@@ -154,4 +154,11 @@ public class SessionManager {
         }
         return count;
     }
+    
+    /**
+     * 获取所有客户端会话
+     */
+    public Map<Integer, ClientSession> getClientSessions() {
+        return new java.util.HashMap<>(clientSessions);
+    }
 }

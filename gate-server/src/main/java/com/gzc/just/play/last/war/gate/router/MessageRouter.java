@@ -2,13 +2,18 @@ package com.gzc.just.play.last.war.gate.router;
 
 import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
+import com.gzc.just.play.last.war.common.router.ServerMessageRouter;
 import com.gzc.just.play.last.war.gate.handler.ClientMessageHandler;
 import com.gzc.just.play.last.war.gate.handler.ServerMessageHandler;
 import com.gzc.just.play.last.war.gate.session.ClientSession;
 import com.gzc.just.play.last.war.gate.session.SessionManager;
+import com.gzc.just.play.last.war.gate.ss.SceneServerManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 消息路由器
@@ -16,7 +21,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-public class MessageRouter {
+public class MessageRouter implements ServerMessageRouter {
     
     @Autowired
     private ClientMessageHandler clientMessageHandler;
@@ -26,6 +31,9 @@ public class MessageRouter {
     
     @Autowired
     private SessionManager sessionManager;
+    
+    @Autowired
+    private SceneServerManager sceneServerManager;
     
     /**
      * 处理来自客户端的消息
@@ -70,6 +78,8 @@ public class MessageRouter {
                 case MessageConstants.CG_PURCHASE_ITEM:
                 case MessageConstants.CG_USE_ITEM:
                     clientMessageHandler.handleGameMessage(session, message);
+                    // 同时转发到SceneServer
+                    sceneServerManager.forwardToSceneServer(session.getSessionId(), messageId, message.getBody());
                     break;
                     
                 // 心跳消息
@@ -130,5 +140,44 @@ public class MessageRouter {
         // 这里可以根据需要优化，比如只广播给特定场景或特定条件的客户端
         // 注意：目前SessionManager没有提供getClientSessions()方法，需要添加或修改实现
         log.debug("Broadcasted message to all clients: messageId={}", message.getMessageId());
+    }
+    
+    /**
+     * 发送消息到指定的客户端
+     */
+    public void sendToClient(int sessionId, int messageId, byte[] message) {
+        ClientSession session = sessionManager.getClientSession(sessionId);
+        if (session != null && session.isActive()) {
+            session.sendMessage(new Message(messageId, message));
+            log.debug("Sent message to client: sessionId={}, messageId={}", sessionId, messageId);
+        } else {
+            log.warn("Failed to send message: session not found or inactive: sessionId={}", sessionId);
+        }
+    }
+    
+    /**
+     * 断开客户端连接
+     */
+    public void disconnectClient(int sessionId) {
+        ClientSession session = sessionManager.getClientSession(sessionId);
+        if (session != null) {
+            session.close();
+            sessionManager.removeClientSession(sessionId);
+            log.info("Disconnected client: sessionId={}", sessionId);
+        } else {
+            log.warn("Failed to disconnect client: session not found: sessionId={}", sessionId);
+        }
+    }
+    
+    /**
+     * 获取所有客户端会话信息
+     */
+    @Override
+    public Map<Integer, Object> getClientSessions() {
+        Map<Integer, Object> sessions = new HashMap<>();
+        for (Map.Entry<Integer, ClientSession> entry : sessionManager.getClientSessions().entrySet()) {
+            sessions.put(entry.getKey(), (Object) entry.getValue());
+        }
+        return sessions;
     }
 }

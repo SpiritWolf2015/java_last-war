@@ -66,6 +66,14 @@ gate.server.port=40001
 gate.server.boss-threads=1
 gate.server.worker-threads=4
 gate.server.idle-time=300
+
+# GateServer ID和密码（用于SceneServer认证）
+gate.server.id=1
+gate.server.password=test_password
+
+# SceneServer连接配置
+scene.server.host=127.0.0.1
+scene.server.port=50001
 ```
 
 ### SceneServer配置
@@ -75,6 +83,12 @@ gate.server.idle-time=300
 ```properties
 # SceneServer Web服务端口
 server.port=8081
+
+# SceneServer Netty服务端口（GateServer连接端口）
+scene.server.port=50001
+scene.server.boss-threads=1
+scene.server.worker-threads=4
+scene.server.password=test_password
 ```
 
 ### TestClient配置
@@ -99,6 +113,9 @@ gate.server.port=40001
 - 用户认证
 - 会话管理
 - 心跳检测
+- 连接和管理SceneServer
+- 转发客户端消息到SceneServer
+- 转发SceneServer消息到客户端
 
 ### SceneServer
 
@@ -107,6 +124,8 @@ gate.server.port=40001
 - 技能系统
 - Buff系统
 - 野怪出生管理
+- 处理来自GateServer的消息
+- 向GateServer发送响应消息
 
 ### TestClient
 
@@ -117,22 +136,25 @@ gate.server.port=40001
 
 ## 测试流程
 
-1. 启动SceneServer和GateServer
-2. 启动TestClient
-3. TestClient会自动连接到GateServer
-4. 发送登录消息
-5. 进入战斗
-6. 选择英雄
-7. 模拟各种游戏操作
+1. 启动SceneServer
+2. 启动GateServer
+3. GateServer会自动连接到SceneServer
+4. 启动TestClient
+5. TestClient会自动连接到GateServer
+6. 发送登录消息
+7. 进入战斗
+8. 选择英雄
+9. 模拟各种游戏操作
+10. GateServer将游戏操作消息转发到SceneServer
+11. SceneServer处理消息并返回响应
 
 ## 下一步计划
 
-1. 完善GateServer与SceneServer之间的通信
-2. 实现更完整的游戏逻辑
-3. 添加更多测试场景
-4. 实现LoginServer
-5. 实现CentralServer
-6. 实现BalanceServer
+1. 实现更完整的游戏逻辑
+2. 添加更多测试场景
+3. 实现LoginServer
+4. 实现CentralServer
+5. 实现BalanceServer
 
 ## 技术栈
 
@@ -141,7 +163,3 @@ gate.server.port=40001
 - Netty 4.1.100
 - Maven
 - Lombok
-
-## 许可证
-
-本项目仅供学习和研究使用。
