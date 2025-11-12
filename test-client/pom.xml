@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.gzc.just.play.last.war</groupId>
-        <artifactId>last-war-parent</artifactId>
-        <version>1.0-SNAPSHOT</version>
+        <groupId>com.lastwar</groupId>
+        <artifactId>java-last-war</artifactId>
+        <version>1.0.0</version>
     </parent>
 
     <artifactId>test-client</artifactId>
@@ -15,8 +15,9 @@
     <dependencies>
         <!-- Common Module -->
         <dependency>
-            <groupId>com.gzc.just.play.last.war</groupId>
+            <groupId>com.lastwar</groupId>
             <artifactId>common</artifactId>
+            <version>1.0.0</version>
         </dependency>
         
         <!-- Spring Boot -->

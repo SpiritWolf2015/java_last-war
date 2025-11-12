@@ -8,15 +8,16 @@ import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.TimeUnit;
 
 /**
  * GateServer到SceneServer的客户端连接
  */
-@Slf4j
 public class SceneServerClient {
+    private static final Logger log = LoggerFactory.getLogger(SceneServerClient.class);
     private final SceneServerInfo serverInfo;
     private EventLoopGroup workerGroup;
     private Channel channel;

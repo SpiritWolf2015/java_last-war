@@ -1,17 +1,16 @@
 package com.gzc.just.play.last.war.gate.session;
 
 import io.netty.channel.Channel;
-import lombok.Data;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 客户端会话
  */
-@Data
-@Slf4j
 public class ClientSession {
+    private static final Logger log = LoggerFactory.getLogger(ClientSession.class);
     // 会话ID
     private final int sessionId;
     
@@ -44,6 +43,79 @@ public class ClientSession {
     
     // 断线重连次数
     private volatile int reconnectCount = 0;
+    
+    // Getter和Setter方法
+    public int getSessionId() {
+        return sessionId;
+    }
+    
+    public Channel getChannel() {
+        return channel;
+    }
+    
+    public String getUsername() {
+        return username;
+    }
+    
+    public void setUsername(String username) {
+        this.username = username;
+    }
+    
+    public long getUserId() {
+        return userId;
+    }
+    
+    public void setUserId(long userId) {
+        this.userId = userId;
+    }
+    
+    public String getToken() {
+        return token;
+    }
+    
+    public void setToken(String token) {
+        this.token = token;
+    }
+    
+    public long getCreateTime() {
+        return createTime;
+    }
+    
+    public long getLastActiveTime() {
+        return lastActiveTime;
+    }
+    
+    public void setLastActiveTime(long lastActiveTime) {
+        this.lastActiveTime = lastActiveTime;
+    }
+    
+    public boolean isAuthenticated() {
+        return authenticated;
+    }
+    
+    public void setAuthenticated(boolean authenticated) {
+        this.authenticated = authenticated;
+    }
+    
+    public int getSceneServerId() {
+        return sceneServerId;
+    }
+    
+    public void setSceneServerId(int sceneServerId) {
+        this.sceneServerId = sceneServerId;
+    }
+    
+    public long getMessageCount() {
+        return messageCount.get();
+    }
+    
+    public int getReconnectCount() {
+        return reconnectCount;
+    }
+    
+    public void setReconnectCount(int reconnectCount) {
+        this.reconnectCount = reconnectCount;
+    }
     
     public ClientSession(int sessionId, Channel channel) {
         this.sessionId = sessionId;
@@ -100,18 +172,5 @@ public class ClientSession {
             incrementMessageCount();
             updateActiveTime();
         }
-    }
-    
-    @Override
-    public String toString() {
-        return "ClientSession{" +
-                "sessionId=" + sessionId +
-                ", username='" + username + '\'' +
-                ", userId=" + userId +
-                ", authenticated=" + authenticated +
-                ", sceneServerId=" + sceneServerId +
-                ", messageCount=" + messageCount.get() +
-                ", reconnectCount=" + reconnectCount +
-                '}';
     }
 }

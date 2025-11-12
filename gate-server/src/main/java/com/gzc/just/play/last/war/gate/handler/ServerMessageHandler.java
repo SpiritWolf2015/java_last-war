@@ -2,16 +2,17 @@ package com.gzc.just.play.last.war.gate.handler;
 
 import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
  * 服务器消息处理器
  */
-@Slf4j
 @Component
 public class ServerMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(ServerMessageHandler.class);
     
     /**
      * 处理来自服务器的消息

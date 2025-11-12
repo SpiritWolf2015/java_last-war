@@ -37,10 +37,28 @@ public class Message {
     }
     
     /**
+     * 设置消息ID
+     */
+    public void setMessageId(int messageId) {
+        if (header != null) {
+            header.setMessageId(messageId);
+        }
+    }
+    
+    /**
      * 获取会话ID
      */
     public int getSessionId() {
         return header != null ? header.getSessionId() : 0;
+    }
+    
+    /**
+     * 设置会话ID
+     */
+    public void setSessionId(int sessionId) {
+        if (header != null) {
+            header.setSessionId(sessionId);
+        }
     }
     
     /**
@@ -58,6 +76,15 @@ public class Message {
     }
     
     /**
+     * 设置序列号
+     */
+    public void setSequence(int sequence) {
+        if (header != null) {
+            header.setSequence(sequence);
+        }
+    }
+    
+    /**
      * 获取时间戳
      */
     public long getTimestamp() {
@@ -65,9 +92,47 @@ public class Message {
     }
     
     /**
+     * 设置时间戳
+     */
+    public void setTimestamp(long timestamp) {
+        if (header != null) {
+            header.setTimestamp(timestamp);
+        }
+    }
+    
+    /**
      * 获取扩展字段
      */
     public int getExt() {
         return header != null ? header.getExt() : 0;
+    }
+    
+    /**
+     * 设置扩展字段
+     */
+    public void setExt(int ext) {
+        if (header != null) {
+            header.setExt(ext);
+        }
+    }
+    
+    /**
+     * 设置消息体
+     */
+    public void setBody(byte[] body) {
+        this.body = body;
+        if (header != null) {
+            header.setLength(body != null ? body.length : 0);
+        }
+    }
+    
+    /**
+     * 设置消息体（字符串）
+     */
+    public void setBody(String body) {
+        this.body = body != null ? body.getBytes(java.nio.charset.StandardCharsets.UTF_8) : null;
+        if (header != null) {
+            header.setLength(this.body != null ? this.body.length : 0);
+        }
     }
 }

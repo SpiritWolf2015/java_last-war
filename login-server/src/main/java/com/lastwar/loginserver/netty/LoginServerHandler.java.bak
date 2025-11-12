@@ -1,0 +1,251 @@
+package com.lastwar.loginserver.netty;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gzc.just.play.last.war.common.message.Message;
+import com.gzc.just.play.last.war.common.net.MessageDecoder;
+import com.gzc.just.play.last.war.common.net.MessageEncoder;
+import com.lastwar.loginserver.auth.AuthService;
+import com.lastwar.loginserver.auth.SessionManager;
+import com.lastwar.loginserver.message.*;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.handler.timeout.IdleState;
+import io.netty.handler.timeout.IdleStateEvent;
+import io.netty.handler.timeout.IdleStateHandler;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * LoginServer的消息处理器
+ */
+@Component
+@Slf4j
+public class LoginServerHandler extends SimpleChannelInboundHandler<Message> {
+    
+    @Autowired
+    private AuthService authService;
+    
+    @Autowired
+    private SessionManager sessionManager;
+    
+    @Autowired
+    private GS2LSMessageSerializer gs2lsMessageSerializer;
+    
+    @Autowired
+    private LS2GSMessageSerializer ls2gsMessageSerializer;
+    
+    @Autowired
+    private GateServerManager gateServerManager;
+    
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    
+    @Override
+    protected void channelRead0(ChannelHandlerContext ctx, Message msg) throws Exception {
+        log.info("Received message: {}", msg);
+        
+        switch (msg.getMessageId()) {
+            case GS2LSMessageId.GS2LS_ASK_LOGIN:
+                handleLoginRequest(ctx, msg);
+                break;
+                
+            case GS2LSMessageId.GS2LS_ASK_VERIFY_SESSION:
+                handleVerifySessionRequest(ctx, msg);
+                break;
+                
+            case GS2LSMessageId.GS2LS_NOTIFY_LOGOUT:
+                handleLogoutRequest(ctx, msg);
+                break;
+                
+            case GS2LSMessageId.GS2LS_ASK_PING:
+                handlePingRequest(ctx, msg);
+                break;
+                
+            case GS2LSMessageId.GS2LS_ASK_REGISTER:
+                handleRegisterRequest(ctx, msg);
+                break;
+                
+            default:
+                log.warn("Unknown message ID: {}", msg.getMessageId());
+                break;
+        }
+    }
+    
+    @Override
+    public void channelActive(ChannelHandlerContext ctx) throws Exception {
+        log.info("New connection established: {}", ctx.channel().remoteAddress());
+        super.channelActive(ctx);
+    }
+    
+    @Override
+    public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+        log.info("Connection closed: {}", ctx.channel().remoteAddress());
+        super.channelInactive(ctx);
+    }
+    
+    @Override
+    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
+        if (evt instanceof IdleStateEvent) {
+            IdleStateEvent event = (IdleStateEvent) evt;
+            if (event.state() == IdleState.READER_IDLE) {
+                log.info("Connection idle, closing: {}", ctx.channel().remoteAddress());
+                ctx.close();
+            }
+        } else {
+            super.userEventTriggered(ctx, evt);
+        }
+    }
+    
+    @Override
+    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+        log.error("Exception occurred in connection: {}", ctx.channel().remoteAddress(), cause);
+        ctx.close();
+    }
+    
+    /**
+     * 处理登录请求
+     */
+    private void handleLoginRequest(ChannelHandlerContext ctx, Message msg) {
+        try {
+            String json = gs2lsMessageSerializer.serialize(msg);
+            GS2LSAskLogin loginRequest = (GS2LSAskLogin) gs2lsMessageSerializer.deserialize(json, msg.getMessageId());
+            
+            LS2GSAskLoginRet response = authService.authenticate(loginRequest);
+            
+            String responseJson = ls2gsMessageSerializer.serialize(response);
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_LOGIN_RET, responseJson.getBytes());
+            
+            ctx.writeAndFlush(responseMessage);
+        } catch (Exception e) {
+            log.error("Error handling login request", e);
+            
+            // 返回错误响应
+            LS2GSAskLoginRet response = new LS2GSAskLoginRet();
+            response.setResult(500);
+            response.setErrorMessage("服务器内部错误");
+            response.setTimestamp(System.currentTimeMillis());
+            
+            String responseJson = ls2gsMessageSerializer.serialize(response);
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_LOGIN_RET, responseJson.getBytes());
+            
+            ctx.writeAndFlush(responseMessage);
+        }
+    }
+    
+    /**
+     * 处理会话验证请求
+     */
+    private void handleVerifySessionRequest(ChannelHandlerContext ctx, Message msg) {
+        try {
+            String json = gs2lsMessageSerializer.serialize(msg);
+            GS2LSAskVerifySession verifyRequest = (GS2LSAskVerifySession) gs2lsMessageSerializer.deserialize(json, msg.getMessageId());
+            
+            LS2GSAskVerifySessionRet response = authService.verifySession(verifyRequest);
+            
+            String responseJson = ls2gsMessageSerializer.serialize(response);
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_VERIFY_SESSION_RET, responseJson.getBytes());
+            
+            ctx.writeAndFlush(responseMessage);
+        } catch (Exception e) {
+            log.error("Error handling verify session request", e);
+            
+            // 返回错误响应
+            LS2GSAskVerifySessionRet response = new LS2GSAskVerifySessionRet();
+            response.setResult(500);
+            response.setErrorMessage("服务器内部错误");
+            response.setTimestamp(System.currentTimeMillis());
+            
+            String responseJson = ls2gsMessageSerializer.serialize(response);
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_VERIFY_SESSION_RET, responseJson.getBytes());
+            
+            ctx.writeAndFlush(responseMessage);
+        }
+    }
+    
+    /**
+     * 处理登出请求
+     */
+    private void handleLogoutRequest(ChannelHandlerContext ctx, Message msg) {
+        try {
+            // 获取令牌信息（这里简化处理，实际应该从消息中获取）
+            String token = ""; // 从消息中获取令牌
+            authService.logout(token);
+            
+            // 返回响应
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_NOTIFY_LOGOUT, new byte[0]);
+            
+            ctx.writeAndFlush(responseMessage);
+        } catch (Exception e) {
+            log.error("Error handling logout request", e);
+        }
+    }
+    
+    /**
+     * 处理心跳请求
+     */
+    private void handlePingRequest(ChannelHandlerContext ctx, Message msg) {
+        try {
+            // 返回心跳响应
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_PING_RET, new byte[0]);
+            
+            ctx.writeAndFlush(responseMessage);
+        } catch (Exception e) {
+            log.error("Error handling ping request", e);
+        }
+    }
+    
+    /**
+     * 处理注册请求
+     */
+    private void handleRegisterRequest(ChannelHandlerContext ctx, Message msg) {
+        try {
+            String json = gs2lsMessageSerializer.serialize(msg);
+            GS2LSAskRegister registerRequest = (GS2LSAskRegister) gs2lsMessageSerializer.deserialize(json, msg.getMessageId());
+            
+            // 验证密码
+            if (!"test_password".equals(registerRequest.getPassword())) {
+                LS2GSAskRegisterRet response = new LS2GSAskRegisterRet();
+                response.setResult(401);
+                response.setErrorMessage("认证失败");
+                response.setTimestamp(System.currentTimeMillis());
+                
+                String responseJson = ls2gsMessageSerializer.serialize(response);
+                Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_REGISTER_RET, responseJson.getBytes());
+                
+                ctx.writeAndFlush(responseMessage);
+                return;
+            }
+            
+            // 注册GateServer
+            gateServerManager.registerGateServer(ctx.channel(), registerRequest);
+            
+            LS2GSAskRegisterRet response = new LS2GSAskRegisterRet();
+            response.setResult(0);
+            response.setLoginServerId(1);
+            response.setLoginServerIp("127.0.0.1");
+            response.setLoginServerPort(30001);
+            response.setHeartbeatInterval(30);
+            response.setTimestamp(System.currentTimeMillis());
+            
+            responseJson = ls2gsMessageSerializer.serialize(response);
+            responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_REGISTER_RET, responseJson.getBytes());
+            
+            ctx.writeAndFlush(responseMessage);
+            
+            log.info("GateServer registered: {}:{}", registerRequest.getGateServerIp(), registerRequest.getGateServerPort());
+        } catch (Exception e) {
+            log.error("Error handling register request", e);
+            
+            // 返回错误响应
+            LS2GSAskRegisterRet response = new LS2GSAskRegisterRet();
+            response.setResult(500);
+            response.setErrorMessage("服务器内部错误");
+            response.setTimestamp(System.currentTimeMillis());
+            
+            String responseJson = ls2gsMessageSerializer.serialize(response);
+            Message responseMessage = new Message(LS2GSMessageId.LS2GS_ASK_REGISTER_RET, responseJson.getBytes());
+            
+            ctx.writeAndFlush(responseMessage);
+        }
+    }
+}

@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.gate.ss;
 import com.gzc.just.play.last.war.common.message.gstoss.*;
 import com.gzc.just.play.last.war.common.router.ServerMessageRouter;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -17,11 +19,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * SceneServer连接管理器
+ * SceneServer连接管理�?
  */
 @Slf4j
 @Component
 public class SceneServerManager {
+    private static final Logger logger = LoggerFactory.getLogger(SceneServerManager.class);
     
     @Value("${scene.server.host:127.0.0.1}")
     private String sceneServerHost;
@@ -45,9 +48,9 @@ public class SceneServerManager {
     
     @PostConstruct
     public void init() {
-        log.info("Initializing SceneServer manager...");
+        logger.info("Initializing SceneServer manager...");
         
-        // 启动连接检查任务
+        // 启动连接检查任�?
         scheduler.scheduleAtFixedRate(this::checkConnections, 30, 30, TimeUnit.SECONDS);
         
         // 添加一个默认的SceneServer
@@ -56,9 +59,9 @@ public class SceneServerManager {
     
     @PreDestroy
     public void destroy() {
-        log.info("Shutting down SceneServer manager...");
+        logger.info("Shutting down SceneServer manager...");
         
-        // 断开所有连接
+        // 断开所有连�?
         for (SceneServerClient client : sceneServerClients.values()) {
             client.disconnect();
         }
@@ -77,16 +80,16 @@ public class SceneServerManager {
         
         sceneServers.put(serverInfo.getServerId(), serverInfo);
         
-        // 创建客户端连接
+        // 创建客户端连�?
         SceneServerHandler handler = new SceneServerHandler(serverInfo, this);
         SceneServerClient client = new SceneServerClient(serverInfo, handler);
         sceneServerClients.put(serverInfo.getServerId(), client);
         
         // 尝试连接
         if (client.connect()) {
-            log.info("Connected to SceneServer {}:{}", host, port);
+            logger.info("Connected to SceneServer {}:{}", host, port);
         } else {
-            log.error("Failed to connect to SceneServer {}:{}", host, port);
+            logger.error("Failed to connect to SceneServer {}:{}", host, port);
         }
     }
     
@@ -94,7 +97,7 @@ public class SceneServerManager {
      * SceneServer注册成功
      */
     public void onSceneServerRegistered(SceneServerInfo serverInfo) {
-        log.info("SceneServer registered: {}", serverInfo.getServerId());
+        logger.info("SceneServer registered: {}", serverInfo.getServerId());
         // 可以在这里进行一些初始化操作
     }
     
@@ -102,16 +105,16 @@ public class SceneServerManager {
      * SceneServer断开连接
      */
     public void onSceneServerDisconnected(SceneServerInfo serverInfo) {
-        log.warn("SceneServer disconnected: {}", serverInfo.getServerId());
+        logger.warn("SceneServer disconnected: {}", serverInfo.getServerId());
         
         // 尝试重新连接
         scheduler.schedule(() -> {
             SceneServerClient client = sceneServerClients.get(serverInfo.getServerId());
             if (client != null) {
-                log.info("Attempting to reconnect to SceneServer {}:{}", 
+                logger.info("Attempting to reconnect to SceneServer {}:{}", 
                          serverInfo.getHost(), serverInfo.getPort());
                 if (!client.connect()) {
-                    log.error("Failed to reconnect to SceneServer {}:{}", 
+                    logger.error("Failed to reconnect to SceneServer {}:{}", 
                               serverInfo.getHost(), serverInfo.getPort());
                 }
             }
@@ -134,18 +137,18 @@ public class SceneServerManager {
             }
         }
         
-        log.warn("No available SceneServer for message forwarding");
+        logger.warn("No available SceneServer for message forwarding");
         return false;
     }
     
     /**
-     * 处理转发到客户端的消息
+     * 处理转发到客户端的消�?
      */
     public void onForwardToClients(SS2GSOrderPostToGC order) {
         for (SS2GSOrderPostToGC.UserNetInfo userInfo : order.getUserNetInfoList()) {
             // 检查目标是否是当前GateServer
             if (userInfo.getGateServerId() == gateServerId) {
-                // 转发消息到指定的客户端
+                // 转发消息到指定的客户�?
                 messageRouter.sendToClient(userInfo.getGateClientId(), 
                                         order.getOtherMessageId(), 
                                         order.getMessage().getBytes());
@@ -162,26 +165,26 @@ public class SceneServerManager {
     }
     
     /**
-     * 检查连接状态
+     * 检查连接状�?
      */
     private void checkConnections() {
         long currentTime = System.currentTimeMillis();
-        long timeoutMillis = 60000; // 60秒超时
+        long timeoutMillis = 60000; // 60秒超�?
         
         for (SceneServerClient client : sceneServerClients.values()) {
             if (client.isConnected()) {
                 SceneServerInfo serverInfo = client.getServerInfo();
                 if (serverInfo.isTimeout(timeoutMillis)) {
-                    log.warn("SceneServer {} connection timeout, reconnecting...", 
+                    logger.warn("SceneServer {} connection timeout, reconnecting...", 
                              serverInfo.getServerId());
                     client.disconnect();
                     
                     // 重新连接
                     scheduler.schedule(() -> {
-                        log.info("Attempting to reconnect to SceneServer {}:{}", 
+                        logger.info("Attempting to reconnect to SceneServer {}:{}", 
                                  serverInfo.getHost(), serverInfo.getPort());
                         if (!client.connect()) {
-                            log.error("Failed to reconnect to SceneServer {}:{}", 
+                            logger.error("Failed to reconnect to SceneServer {}:{}", 
                                       serverInfo.getHost(), serverInfo.getPort());
                         }
                     }, 5, TimeUnit.SECONDS);
@@ -198,7 +201,7 @@ public class SceneServerManager {
     }
     
     /**
-     * 获取SceneServer客户端
+     * 获取SceneServer客户�?
      */
     public SceneServerClient getSceneServerClient(int serverId) {
         return sceneServerClients.get(serverId);

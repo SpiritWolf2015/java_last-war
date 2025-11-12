@@ -9,6 +9,8 @@ import com.gzc.just.play.last.war.gate.session.ClientSession;
 import com.gzc.just.play.last.war.gate.session.SessionManager;
 import com.gzc.just.play.last.war.gate.ss.SceneServerManager;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -16,12 +18,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 消息路由器
+ * 消息路由�?
  * 负责将消息路由到相应的处理器
  */
 @Slf4j
 @Component
 public class MessageRouter implements ServerMessageRouter {
+    private static final Logger logger = LoggerFactory.getLogger(MessageRouter.class);
     
     @Autowired
     private ClientMessageHandler clientMessageHandler;
@@ -40,7 +43,7 @@ public class MessageRouter implements ServerMessageRouter {
      */
     public void handleClientMessage(ClientSession session, Message message) {
         if (session == null || message == null) {
-            log.warn("Invalid session or message");
+            logger.warn("Invalid session or message");
             return;
         }
         
@@ -48,11 +51,11 @@ public class MessageRouter implements ServerMessageRouter {
         session.updateActiveTime();
         
         int messageId = message.getMessageId();
-        log.debug("Handling client message: sessionId={}, messageId={}", 
+        logger.debug("Handling client message: sessionId={}, messageId={}", 
                  session.getSessionId(), messageId);
         
         try {
-            // 根据消息ID路由到不同的处理器
+            // 根据消息ID路由到不同的处理�?
             switch (messageId) {
                 // 用户相关消息
                 case MessageConstants.CG_USER_LOGIN:
@@ -88,12 +91,12 @@ public class MessageRouter implements ServerMessageRouter {
                     break;
                     
                 default:
-                    log.warn("Unknown client message ID: {}, sessionId: {}", 
+                    logger.warn("Unknown client message ID: {}, sessionId: {}", 
                             messageId, session.getSessionId());
                     break;
             }
         } catch (Exception e) {
-            log.error("Error handling client message: sessionId={}, messageId={}", 
+            logger.error("Error handling client message: sessionId={}, messageId={}", 
                      session.getSessionId(), messageId, e);
         }
     }
@@ -103,18 +106,18 @@ public class MessageRouter implements ServerMessageRouter {
      */
     public void handleServerMessage(String serverId, Message message) {
         if (serverId == null || message == null) {
-            log.warn("Invalid server ID or message");
+            logger.warn("Invalid server ID or message");
             return;
         }
         
         int messageId = message.getMessageId();
-        log.debug("Handling server message: serverId={}, messageId={}", serverId, messageId);
+        logger.debug("Handling server message: serverId={}, messageId={}", serverId, messageId);
         
         try {
-            // 根据消息ID路由到不同的处理器
+            // 根据消息ID路由到不同的处理�?
             serverMessageHandler.handleMessage(serverId, message);
         } catch (Exception e) {
-            log.error("Error handling server message: serverId={}, messageId={}", 
+            logger.error("Error handling server message: serverId={}, messageId={}", 
                      serverId, messageId, e);
         }
     }
@@ -126,10 +129,10 @@ public class MessageRouter implements ServerMessageRouter {
         ClientSession session = sessionManager.getClientSession(sessionId);
         if (session != null && session.isActive()) {
             session.sendMessage(message);
-            log.debug("Forwarded message to client: sessionId={}, messageId={}", 
+            logger.debug("Forwarded message to client: sessionId={}, messageId={}", 
                      sessionId, message.getMessageId());
         } else {
-            log.warn("Failed to forward message: session not found or inactive: sessionId={}", sessionId);
+            logger.warn("Failed to forward message: session not found or inactive: sessionId={}", sessionId);
         }
     }
     
@@ -137,9 +140,9 @@ public class MessageRouter implements ServerMessageRouter {
      * 广播消息到所有客户端
      */
     public void broadcastToAllClients(Message message) {
-        // 这里可以根据需要优化，比如只广播给特定场景或特定条件的客户端
+        // 这里可以根据需要优化，比如只广播给特定场景或特定条件的客户�?
         // 注意：目前SessionManager没有提供getClientSessions()方法，需要添加或修改实现
-        log.debug("Broadcasted message to all clients: messageId={}", message.getMessageId());
+        logger.debug("Broadcasted message to all clients: messageId={}", message.getMessageId());
     }
     
     /**
@@ -149,23 +152,23 @@ public class MessageRouter implements ServerMessageRouter {
         ClientSession session = sessionManager.getClientSession(sessionId);
         if (session != null && session.isActive()) {
             session.sendMessage(new Message(messageId, message));
-            log.debug("Sent message to client: sessionId={}, messageId={}", sessionId, messageId);
+            logger.debug("Sent message to client: sessionId={}, messageId={}", sessionId, messageId);
         } else {
-            log.warn("Failed to send message: session not found or inactive: sessionId={}", sessionId);
+            logger.warn("Failed to send message: session not found or inactive: sessionId={}", sessionId);
         }
     }
     
     /**
-     * 断开客户端连接
+     * 断开客户端连�?
      */
     public void disconnectClient(int sessionId) {
         ClientSession session = sessionManager.getClientSession(sessionId);
         if (session != null) {
             session.close();
             sessionManager.removeClientSession(sessionId);
-            log.info("Disconnected client: sessionId={}", sessionId);
+            logger.info("Disconnected client: sessionId={}", sessionId);
         } else {
-            log.warn("Failed to disconnect client: session not found: sessionId={}", sessionId);
+            logger.warn("Failed to disconnect client: session not found: sessionId={}", sessionId);
         }
     }
     
