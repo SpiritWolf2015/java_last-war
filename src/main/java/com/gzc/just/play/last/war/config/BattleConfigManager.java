@@ -11,13 +11,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 战斗配置管理器
+ * ææéç½®ç®¡çå?
  */
 @Component
 public class BattleConfigManager {
     private static final Logger logger = LoggerFactory.getLogger(BattleConfigManager.class);
     
-    // 配置缓存
+    // éç½®ç¼å­
     private static final Map<Integer, BuffConfig> buffConfigMap = new ConcurrentHashMap<>();
     private static final Map<Integer, SkillEffectConfig> skillEffectConfigMap = new ConcurrentHashMap<>();
     private static final Map<Integer, SkillConfig> skillConfigMap = new ConcurrentHashMap<>();
@@ -31,11 +31,11 @@ public class BattleConfigManager {
     }
     
     /**
-     * 加载配置
+     * å è½½éç½®
      */
     private void loadConfigs() {
-        // 这里应该从配置文件或数据库加载配置
-        // 为了简化，我们创建一些默认配置
+        // è¿éåºè¯¥ä»éç½®æä»¶ææ°æ®åºå è½½éç½?
+        // ä¸ºäºç®åï¼æä»¬åå»ºä¸äºé»è®¤éç½?
         
         loadBuffConfigs();
         loadSkillConfigs();
@@ -48,123 +48,123 @@ public class BattleConfigManager {
     }
     
     /**
-     * 加载Buff配置
+     * å è½½Bufféç½®
      */
     private void loadBuffConfigs() {
-        // 示例Buff配置
-        BuffConfig stunBuff = new BuffConfig(1001, "眩晕", 2000, false, false);
+        // ç¤ºä¾Bufféç½®
+        BuffConfig stunBuff = new BuffConfig(1001, "ç©æ", 2000, false, false);
         buffConfigMap.put(1001, stunBuff);
         
-        BuffConfig speedBuff = new BuffConfig(1002, "加速", 5000, true, false);
+        BuffConfig speedBuff = new BuffConfig(1002, "å é?, 5000, true, false);
         buffConfigMap.put(1002, speedBuff);
         
-        // 更多Buff配置...
+        // æ´å¤Bufféç½®...
     }
     
     /**
-     * 加载技能配置
+     * å è½½æè½éç½?
      */
     private void loadSkillConfigs() {
-        // 示例技能配置
-        SkillConfig basicAttack = new SkillConfig(1, "普通攻击", 0, 0, 0, 0, 600, 0, false);
+        // ç¤ºä¾æè½éç½?
+        SkillConfig basicAttack = new SkillConfig(1, "æ®éæ»å?, 0, 0, 0, 0, 600, 0, false);
         skillConfigMap.put(1, basicAttack);
         
-        SkillConfig fireball = new SkillConfig(1001, "火球术", 1000, 500, 2000, 50, 800, 6000, true);
+        SkillConfig fireball = new SkillConfig(1001, "ç«çæ?, 1000, 500, 2000, 50, 800, 6000, true);
         skillConfigMap.put(1001, fireball);
         
-        // 更多技能配置...
+        // æ´å¤æè½éç½?..
     }
     
     /**
-     * 加载技能效果配置
+     * å è½½æè½ææéç½?
      */
     private void loadSkillEffectConfigs() {
-        // 示例技能效果配置
-        SkillEffectConfig damageEffect = new SkillEffectConfig(1, "直接伤害", 0, true);
+        // ç¤ºä¾æè½ææéç½?
+        SkillEffectConfig damageEffect = new SkillEffectConfig(1, "ç´æ¥ä¼¤å®³", 0, true);
         skillEffectConfigMap.put(1, damageEffect);
         
-        SkillEffectConfig stunEffect = new SkillEffectConfig(2, "眩晕", 2000, false);
+        SkillEffectConfig stunEffect = new SkillEffectConfig(2, "ç©æ", 2000, false);
         skillEffectConfigMap.put(2, stunEffect);
         
-        // 更多技能效果配置...
+        // æ´å¤æè½ææéç½?..
     }
     
     /**
-     * 加载物品配置
+     * å è½½ç©åéç½®
      */
     private void loadGoodsConfigs() {
-        // 示例物品配置
-        GoodsConfig healthPotion = new GoodsConfig(1001, "生命药水", 50, 0, 100);
+        // ç¤ºä¾ç©åéç½®
+        GoodsConfig healthPotion = new GoodsConfig(1001, "çå½è¯æ°´", 50, 0, 100);
         goodsConfigMap.put(1001, healthPotion);
         
-        GoodsConfig manaPotion = new GoodsConfig(1002, "魔法药水", 50, 0, 100);
+        GoodsConfig manaPotion = new GoodsConfig(1002, "é­æ³è¯æ°´", 50, 0, 100);
         goodsConfigMap.put(1002, manaPotion);
         
-        // 更多物品配置...
+        // æ´å¤ç©åéç½®...
     }
     
     /**
-     * 加载英雄配置
+     * å è½½è±ééç½®
      */
     private void loadHeroConfigs() {
-        // 示例英雄配置
-        HeroConfig warrior = new HeroConfig(1001, "战士", 600, 0, 60, 30, 300, 0);
+        // ç¤ºä¾è±ééç½®
+        HeroConfig warrior = new HeroConfig(1001, "æå£«", 600, 0, 60, 30, 300, 0);
         heroConfigMap.put(1001, warrior);
         
-        HeroConfig mage = new HeroConfig(1002, "法师", 400, 0, 40, 20, 320, 0);
+        HeroConfig mage = new HeroConfig(1002, "æ³å¸", 400, 0, 40, 20, 320, 0);
         heroConfigMap.put(1002, mage);
         
-        // 更多英雄配置...
+        // æ´å¤è±ééç½®...
     }
     
     /**
-     * 加载地图配置
+     * å è½½å°å¾éç½®
      */
     private void loadMapConfigs() {
-        // 示例地图配置
-        MapConfig summonersRift = new MapConfig(1, "召唤师峡谷", 10000, 10000, 10, 10);
+        // ç¤ºä¾å°å¾éç½®
+        MapConfig summonersRift = new MapConfig(1, "å¬å¤å¸å³¡è°?, 10000, 10000, 10, 10);
         mapConfigMap.put(1, summonersRift);
         
-        // 更多地图配置...
+        // æ´å¤å°å¾éç½®...
     }
     
     /**
-     * 获取Buff配置
+     * è·åBufféç½®
      */
     public static BuffConfig getBuffConfig(int buffId) {
         return buffConfigMap.get(buffId);
     }
     
     /**
-     * 获取技能效果配置
+     * è·åæè½ææéç½?
      */
     public static SkillEffectConfig getSkillEffectConfig(int effectId) {
         return skillEffectConfigMap.get(effectId);
     }
     
     /**
-     * 获取技能配置
+     * è·åæè½éç½?
      */
     public static SkillConfig getSkillConfig(int skillId) {
         return skillConfigMap.get(skillId);
     }
     
     /**
-     * 获取物品配置
+     * è·åç©åéç½®
      */
     public static GoodsConfig getGoodsConfig(int goodsId) {
         return goodsConfigMap.get(goodsId);
     }
     
     /**
-     * 获取英雄配置
+     * è·åè±ééç½®
      */
     public static HeroConfig getHeroConfig(int heroId) {
         return heroConfigMap.get(heroId);
     }
     
     /**
-     * 获取地图配置
+     * è·åå°å¾éç½®
      */
     public static MapConfig getMapConfig(int mapId) {
         return mapConfigMap.get(mapId);

@@ -1,30 +1,25 @@
 package com.gzc.just.play.last.war.common.message;
 
-import lombok.Getter;
-import lombok.Setter;
-
 /**
  * 消息头
  */
-@Getter
-@Setter
 public class MessageHeader {
-    // 消息ID
+    // 娑堟伅ID
     private int messageId;
     
-    // 消息长度
+    // 娑堟伅闀垮害
     private int length;
     
-    // 会话ID
+    // 浼氳瘽ID
     private int sessionId;
     
-    // 序列号
+    // 搴忓垪鍙?
     private int sequence;
     
-    // 时间戳
+    // 鏃堕棿鎴?
     private long timestamp;
     
-    // 扩展字段
+    // 鎵╁睍瀛楁
     private int ext;
     
     public MessageHeader() {
@@ -40,6 +35,55 @@ public class MessageHeader {
     public MessageHeader(int messageId, int length, int sessionId) {
         this(messageId, length);
         this.sessionId = sessionId;
+    }
+    
+    // Getter methods
+    public int getMessageId() {
+        return messageId;
+    }
+    
+    public void setMessageId(int messageId) {
+        this.messageId = messageId;
+    }
+    
+    public int getLength() {
+        return length;
+    }
+    
+    public void setLength(int length) {
+        this.length = length;
+    }
+    
+    public int getSessionId() {
+        return sessionId;
+    }
+    
+    public void setSessionId(int sessionId) {
+        this.sessionId = sessionId;
+    }
+    
+    public int getSequence() {
+        return sequence;
+    }
+    
+    public void setSequence(int sequence) {
+        this.sequence = sequence;
+    }
+    
+    public long getTimestamp() {
+        return timestamp;
+    }
+    
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
+    }
+    
+    public int getExt() {
+        return ext;
+    }
+    
+    public void setExt(int ext) {
+        this.ext = ext;
     }
     
     @Override

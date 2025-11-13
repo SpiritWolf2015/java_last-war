@@ -6,14 +6,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 单位参数管理器
- * 对应C++中的CSSGUParameterMgr
+ * åä½åæ°ç®¡çå?
+ * å¯¹åºC++ä¸­çCSSGUParameterMgr
  */
 public class UnitParameterManager {
     private final Map<EffectType, Integer> parameters = new HashMap<>();
     
     public UnitParameterManager() {
-        // 初始化默认参数
+        // åå§åé»è®¤åæ?
         parameters.put(EffectType.CUR_HP, 100);
         parameters.put(EffectType.MAX_HP, 100);
         parameters.put(EffectType.CUR_MP, 100);
@@ -24,19 +24,19 @@ public class UnitParameterManager {
     }
     
     /**
-     * 获取参数值
+     * è·ååæ°å?
      */
     public int getParameter(EffectType type) {
         return parameters.getOrDefault(type, 0);
     }
     
     /**
-     * 设置参数值
+     * è®¾ç½®åæ°å?
      */
     public void setParameter(EffectType type, int value) {
         parameters.put(type, value);
         
-        // 对于当前值，不能超过最大值
+        // å¯¹äºå½åå¼ï¼ä¸è½è¶è¿æå¤§å?
         if (type == EffectType.CUR_HP) {
             int maxHp = getParameter(EffectType.MAX_HP);
             parameters.put(EffectType.CUR_HP, Math.min(value, maxHp));
@@ -49,17 +49,17 @@ public class UnitParameterManager {
     }
     
     /**
-     * 修改参数值
+     * ä¿®æ¹åæ°å?
      */
     public int changeParameter(EffectType type, int delta) {
         int currentValue = getParameter(type);
         int newValue = currentValue + delta;
         setParameter(type, newValue);
-        return newValue - currentValue; // 返回实际变化量
+        return newValue - currentValue; // è¿åå®éååé?
     }
     
     /**
-     * 复制参数
+     * å¤å¶åæ°
      */
     public void copyParameters(UnitParameterManager other) {
         parameters.clear();

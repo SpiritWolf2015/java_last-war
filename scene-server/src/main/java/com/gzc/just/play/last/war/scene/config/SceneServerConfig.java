@@ -1,17 +1,19 @@
 package com.gzc.just.play.last.war.scene.config;
 
 import com.gzc.just.play.last.war.scene.server.SceneNettyServer;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 
 /**
- * SceneServer配置类
+ * SceneServeréç½®ç±?
  */
-@Slf4j
 @Configuration
 public class SceneServerConfig {
+    private static final Logger log = LoggerFactory.getLogger(SceneServerConfig.class);
+
     
     private final SceneNettyServer sceneNettyServer;
     
@@ -21,7 +23,7 @@ public class SceneServerConfig {
     
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        // 当Spring应用准备就绪后，启动Netty服务器
+        // å½Springåºç¨åå¤å°±ç»ªåï¼å¯å¨Nettyæå¡å?
         log.info("SceneServer Spring application ready, starting Netty server...");
         sceneNettyServer.start();
     }

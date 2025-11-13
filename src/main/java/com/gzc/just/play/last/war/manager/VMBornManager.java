@@ -12,8 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 虚拟怪物出生管理器
- * 对应C++中的CSSVMBornMgr
+ * èææªç©åºçç®¡çå?
+ * å¯¹åºC++ä¸­çCSSVMBornMgr
  */
 public class VMBornManager {
     private static final Logger logger = LoggerFactory.getLogger(VMBornManager.class);
@@ -21,13 +21,13 @@ public class VMBornManager {
     private final Battle battle;
     private final BattleManager battleManager;
     
-    // 怪物出生点配置
+    // æªç©åºçç¹éç½?
     private final Map<Integer, SpawnPoint> spawnPoints = new ConcurrentHashMap<>();
     
-    // 当前已出生的怪物
+    // å½åå·²åºççæªç©
     private final Map<Long, NPC> spawnedMonsters = new ConcurrentHashMap<>();
     
-    // 下一次出生时间
+    // ä¸ä¸æ¬¡åºçæ¶é?
     private long nextSpawnTime = 0;
     
     public VMBornManager(Battle battle, BattleManager battleManager) {
@@ -37,75 +37,75 @@ public class VMBornManager {
     }
     
     /**
-     * 初始化出生点
+     * åå§ååºçç¹
      */
     private void initializeSpawnPoints() {
-        // 这里应该从配置文件加载出生点
-        // 为了简化，我们直接创建一些出生点
+        // è¿éåºè¯¥ä»éç½®æä»¶å è½½åºçç¹
+        // ä¸ºäºç®åï¼æä»¬ç´æ¥åå»ºä¸äºåºçç¹
         
-        // 野区怪物出生点
-        spawnPoints.put(1, new SpawnPoint(1, new Vector3D(200, 0, 200), UnitCamp.NEUTRAL, 10000)); // 10秒刷新
+        // éåºæªç©åºçç?
+        spawnPoints.put(1, new SpawnPoint(1, new Vector3D(200, 0, 200), UnitCamp.NEUTRAL, 10000)); // 10ç§å·æ?
         spawnPoints.put(2, new SpawnPoint(2, new Vector3D(800, 0, 200), UnitCamp.NEUTRAL, 10000));
         spawnPoints.put(3, new SpawnPoint(3, new Vector3D(200, 0, 800), UnitCamp.NEUTRAL, 10000));
         spawnPoints.put(4, new SpawnPoint(4, new Vector3D(800, 0, 800), UnitCamp.NEUTRAL, 10000));
         
-        // 红蓝Buff出生点
-        spawnPoints.put(5, new SpawnPoint(5, new Vector3D(150, 0, 150), UnitCamp.NEUTRAL, 120000)); // 2分钟刷新
+        // çº¢èBuffåºçç?
+        spawnPoints.put(5, new SpawnPoint(5, new Vector3D(150, 0, 150), UnitCamp.NEUTRAL, 120000)); // 2åéå·æ°
         spawnPoints.put(6, new SpawnPoint(6, new Vector3D(850, 0, 150), UnitCamp.NEUTRAL, 120000));
         spawnPoints.put(7, new SpawnPoint(7, new Vector3D(150, 0, 850), UnitCamp.NEUTRAL, 120000));
         spawnPoints.put(8, new SpawnPoint(8, new Vector3D(850, 0, 850), UnitCamp.NEUTRAL, 120000));
         
-        // 大龙和主宰出生点
-        spawnPoints.put(9, new SpawnPoint(9, new Vector3D(500, 0, 300), UnitCamp.NEUTRAL, 300000)); // 5分钟刷新
+        // å¤§é¾åä¸»å®°åºçç¹
+        spawnPoints.put(9, new SpawnPoint(9, new Vector3D(500, 0, 300), UnitCamp.NEUTRAL, 300000)); // 5åéå·æ°
         spawnPoints.put(10, new SpawnPoint(10, new Vector3D(500, 0, 700), UnitCamp.NEUTRAL, 300000));
         
-        // 初始化下次出生时间
-        nextSpawnTime = System.currentTimeMillis() + 30000; // 30秒后开始第一次刷怪
+        // åå§åä¸æ¬¡åºçæ¶é?
+        nextSpawnTime = System.currentTimeMillis() + 30000; // 30ç§åå¼å§ç¬¬ä¸æ¬¡å·æ?
     }
     
     /**
-     * 更新怪物出生
+     * æ´æ°æªç©åºç
      */
     public void update(long currentTime) {
-        // 检查是否到了出生时间
+        // æ£æ¥æ¯å¦å°äºåºçæ¶é?
         if (currentTime >= nextSpawnTime) {
-            // 处理所有出生点
+            // å¤çææåºçç¹
             spawnPoints.values().forEach(spawnPoint -> {
                 if (currentTime >= spawnPoint.getNextSpawnTime()) {
                     spawnMonster(spawnPoint);
                 }
             });
             
-            // 设置下次检查时间
-            nextSpawnTime = currentTime + 5000; // 5秒后再次检查
+            // è®¾ç½®ä¸æ¬¡æ£æ¥æ¶é?
+            nextSpawnTime = currentTime + 5000; // 5ç§ååæ¬¡æ£æ?
         }
         
-        // 清理已死亡的怪物
+        // æ¸çå·²æ­»äº¡çæªç©
         cleanupDeadMonsters();
     }
     
     /**
-     * 在指定出生点生成怪物
+     * å¨æå®åºçç¹çææªç©
      */
     private void spawnMonster(SpawnPoint spawnPoint) {
-        // 检查该位置是否已有怪物
+        // æ£æ¥è¯¥ä½ç½®æ¯å¦å·²ææªç©
         if (isMonsterAtPosition(spawnPoint.getPosition())) {
             return;
         }
         
-        // 创建怪物
+        // åå»ºæªç©
         long monsterGuid = battleManager.generateObjectId();
         NPC monster = new NPC(monsterGuid, spawnPoint.getCamp(), spawnPoint.getMonsterTypeId(), 
                             0, battle, battleManager);
         
-        // 设置位置
+        // è®¾ç½®ä½ç½®
         monster.setPosition(spawnPoint.getPosition());
         
-        // 添加到战场
+        // æ·»å å°æå?
         battle.addGameObject(monster);
         spawnedMonsters.put(monsterGuid, monster);
         
-        // 更新出生点下次刷新时间
+        // æ´æ°åºçç¹ä¸æ¬¡å·æ°æ¶é?
         spawnPoint.updateNextSpawnTime(System.currentTimeMillis());
         
         logger.info("Spawned monster: guid={}, typeId={}, position={}", 
@@ -113,7 +113,7 @@ public class VMBornManager {
     }
     
     /**
-     * 检查指定位置是否已有怪物
+     * æ£æ¥æå®ä½ç½®æ¯å¦å·²ææªç©
      */
     private boolean isMonsterAtPosition(Vector3D position) {
         for (NPC monster : spawnedMonsters.values()) {
@@ -121,7 +121,7 @@ public class VMBornManager {
                 continue;
             }
             
-            // 如果距离很近，认为已有怪物
+            // å¦æè·ç¦»å¾è¿ï¼è®¤ä¸ºå·²ææªç©
             if (monster.getPosition().distanceTo(position) < 100) {
                 return true;
             }
@@ -130,12 +130,12 @@ public class VMBornManager {
     }
     
     /**
-     * 清理已死亡的怪物
+     * æ¸çå·²æ­»äº¡çæªç©
      */
     private void cleanupDeadMonsters() {
         spawnedMonsters.values().removeIf(monster -> {
             if (monster.isDead()) {
-                // 从战场中移除
+                // ä»æåºä¸­ç§»é¤
                 battle.removeGameObject(monster.getGuid());
                 logger.info("Removed dead monster: guid={}", monster.getGuid());
                 return true;
@@ -145,7 +145,7 @@ public class VMBornManager {
     }
     
     /**
-     * 重置所有出生点
+     * éç½®ææåºçç¹
      */
     public void resetSpawnPoints() {
         long currentTime = System.currentTimeMillis();
@@ -155,7 +155,7 @@ public class VMBornManager {
     }
     
     /**
-     * 出生点内部类
+     * åºçç¹åé¨ç±»
      */
     private static class SpawnPoint {
         private final int id;
@@ -171,42 +171,42 @@ public class VMBornManager {
             this.camp = camp;
             this.respawnTime = respawnTime;
             
-            // 根据ID设置怪物类型
+            // æ ¹æ®IDè®¾ç½®æªç©ç±»å
             this.monsterTypeId = getMonsterTypeIdBySpawnPointId(id);
             this.nextSpawnTime = System.currentTimeMillis() + respawnTime;
         }
         
         /**
-         * 根据出生点ID获取怪物类型ID
+         * æ ¹æ®åºçç¹IDè·åæªç©ç±»åID
          */
         private int getMonsterTypeIdBySpawnPointId(int spawnPointId) {
-            // 这里应该从配置中读取
+            // è¿éåºè¯¥ä»éç½®ä¸­è¯»å
             switch (spawnPointId) {
                 case 1:
                 case 2:
                 case 3:
                 case 4:
-                    return 1001; // 普通野怪
+                    return 1001; // æ®ééæ?
                 case 5:
                 case 6:
-                    return 1002; // 红Buff
+                    return 1002; // çº¢Buff
                 case 7:
                 case 8:
-                    return 1003; // 蓝Buff
+                    return 1003; // èBuff
                 case 9:
-                    return 1004; // 大龙
+                    return 1004; // å¤§é¾
                 case 10:
-                    return 1005; // 主宰
+                    return 1005; // ä¸»å®°
                 default:
                     return 1001;
             }
         }
         
         /**
-         * 更新下次出生时间
+         * æ´æ°ä¸æ¬¡åºçæ¶é´
          */
         public void updateNextSpawnTime(long currentTime) {
-            // 添加随机偏移，避免所有怪物同时刷新
+            // æ·»å éæºåç§»ï¼é¿åæææªç©åæ¶å·æ°
             long randomOffset = ThreadLocalRandom.current().nextLong(0, (long) (respawnTime * 0.2));
             this.nextSpawnTime = currentTime + respawnTime + randomOffset;
         }

@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.lastwar</groupId>
+    <groupId>com.gzc.just.play.last.war</groupId>
     <artifactId>java-last-war</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
@@ -41,7 +41,7 @@
             
             <!-- 内部模块依赖 -->
             <dependency>
-                <groupId>com.lastwar</groupId>
+                <groupId>com.gzc.just.play.last.war</groupId>
                 <artifactId>common</artifactId>
                 <version>1.0.0</version>
             </dependency>
@@ -88,12 +88,6 @@
 
     <dependencies>
         <!-- Common Dependencies for all modules -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.30</version>
-            <scope>provided</scope>
-        </dependency>
         
         <!-- Logging -->
         <dependency>

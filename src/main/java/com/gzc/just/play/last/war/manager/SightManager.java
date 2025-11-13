@@ -12,19 +12,19 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 视野管理器
- * 对应C++中的CSSightMgr
+ * è§éç®¡çå?
+ * å¯¹åºC++ä¸­çCSSightMgr
  */
 public class SightManager {
     private static final Logger logger = LoggerFactory.getLogger(SightManager.class);
     
     private final Battle battle;
     
-    // 视野光源和对象
+    // è§éåæºåå¯¹è±?
     private final Map<Long, SightLight> sightLights = new ConcurrentHashMap<>();
     private final Map<Long, SightObject> sightObjects = new ConcurrentHashMap<>();
     
-    // 视野网格
+    // è§éç½æ ¼
     private final int gridWidth;
     private final int gridHeight;
     private final float cellSize;
@@ -33,13 +33,13 @@ public class SightManager {
     public SightManager(Battle battle) {
         this.battle = battle;
         
-        // 初始化视野网格（假设地图大小为10000x10000，每个格子1000）
+        // åå§åè§éç½æ ¼ï¼åè®¾å°å¾å¤§å°ä¸?0000x10000ï¼æ¯ä¸ªæ ¼å­?000ï¼?
         this.gridWidth = 10;
         this.gridHeight = 10;
         this.cellSize = 1000.0f;
         this.sightGrid = new List[gridWidth][gridHeight];
         
-        // 初始化网格
+        // åå§åç½æ ?
         for (int x = 0; x < gridWidth; x++) {
             for (int y = 0; y < gridHeight; y++) {
                 sightGrid[x][y] = new ArrayList<>();
@@ -48,10 +48,10 @@ public class SightManager {
     }
     
     /**
-     * 初始化视野系统
+     * åå§åè§éç³»ç»?
      */
     public void initialize() {
-        // 将所有游戏对象添加到视野系统
+        // å°æææ¸¸æå¯¹è±¡æ·»å å°è§éç³»ç»
         for (GameUnit unit : battle.getGameObjectMap().values()) {
             if (unit instanceof SightLight) {
                 addSightLight((SightLight) unit);
@@ -63,37 +63,37 @@ public class SightManager {
     }
     
     /**
-     * 更新视野
+     * æ´æ°è§é
      */
     public void update(long currentTime) {
-        // 更新视野对象
+        // æ´æ°è§éå¯¹è±¡
         sightObjects.values().forEach(obj -> updateSightObject(obj, currentTime));
         
-        // 更新视野检测
+        // æ´æ°è§éæ£æµ?
         updateVisibility();
     }
     
     /**
-     * 添加视野光源
+     * æ·»å è§éåæº
      */
     public void addSightLight(SightLight light) {
         sightLights.put((long) light.hashCode(), light);
     }
     
     /**
-     * 移除视野光源
+     * ç§»é¤è§éåæº
      */
     public void removeSightLight(SightLight light) {
         sightLights.remove((long) light.hashCode());
     }
     
     /**
-     * 添加视野对象
+     * æ·»å è§éå¯¹è±¡
      */
     public void addSightObject(SightObject obj) {
         sightObjects.put((long) obj.hashCode(), obj);
         
-        // 添加到网格
+        // æ·»å å°ç½æ ?
         int gridX = (int) (obj.getSightPosX() / cellSize);
         int gridY = (int) (obj.getSightPosY() / cellSize);
         
@@ -103,12 +103,12 @@ public class SightManager {
     }
     
     /**
-     * 移除视野对象
+     * ç§»é¤è§éå¯¹è±¡
      */
     public void removeSightObject(SightObject obj) {
         sightObjects.remove((long) obj.hashCode());
         
-        // 从网格中移除
+        // ä»ç½æ ¼ä¸­ç§»é¤
         int gridX = (int) (obj.getSightPosX() / cellSize);
         int gridY = (int) (obj.getSightPosY() / cellSize);
         
@@ -118,24 +118,24 @@ public class SightManager {
     }
     
     /**
-     * 更新视野对象
+     * æ´æ°è§éå¯¹è±¡
      */
     private void updateSightObject(SightObject obj, long currentTime) {
-        // 检查位置是否变化
+        // æ£æ¥ä½ç½®æ¯å¦åå?
         int oldGridX = (int) (obj.getSightPosX() / cellSize);
         int oldGridY = (int) (obj.getSightPosY() / cellSize);
         
         int newGridX = oldGridX;
         int newGridY = oldGridY;
         
-        // 如果对象是GameUnit，更新位置
+        // å¦æå¯¹è±¡æ¯GameUnitï¼æ´æ°ä½ç½?
         if (obj instanceof GameUnit) {
             GameUnit unit = (GameUnit) obj;
             newGridX = (int) (unit.getPosition().x / cellSize);
             newGridY = (int) (unit.getPosition().z / cellSize);
         }
         
-        // 如果位置变化，更新网格
+        // å¦æä½ç½®ååï¼æ´æ°ç½æ ?
         if (oldGridX != newGridX || oldGridY != newGridY) {
             if (oldGridX >= 0 && oldGridX < gridWidth && oldGridY >= 0 && oldGridY < gridHeight) {
                 sightGrid[oldGridX][oldGridY].remove(obj);
@@ -148,20 +148,20 @@ public class SightManager {
     }
     
     /**
-     * 更新可见性
+     * æ´æ°å¯è§æ?
      */
     private void updateVisibility() {
-        // 对于每个视野光源，检测可见的对象
+        // å¯¹äºæ¯ä¸ªè§éåæºï¼æ£æµå¯è§çå¯¹è±¡
         sightLights.values().forEach(light -> {
             List<SightObject> visibleObjects = getVisibleObjects(light);
             
-            // 发送可见对象到客户端
+            // åéå¯è§å¯¹è±¡å°å®¢æ·ç«?
             sendVisibleObjectsToClient(light, visibleObjects);
         });
     }
     
     /**
-     * 获取视野光源可见的对象
+     * è·åè§éåæºå¯è§çå¯¹è±?
      */
     private List<SightObject> getVisibleObjects(SightLight light) {
         List<SightObject> visibleObjects = new ArrayList<>();
@@ -170,33 +170,33 @@ public class SightManager {
         float lightY = light.getSightY();
         float lightDistance = light.getLightDistance();
         
-        // 计算可能相交的网格范围
+        // è®¡ç®å¯è½ç¸äº¤çç½æ ¼èå?
         int startX = Math.max(0, (int) ((lightX - lightDistance) / cellSize));
         int endX = Math.min(gridWidth - 1, (int) ((lightX + lightDistance) / cellSize));
         int startY = Math.max(0, (int) ((lightY - lightDistance) / cellSize));
         int endY = Math.min(gridHeight - 1, (int) ((lightY + lightDistance) / cellSize));
         
-        // 检查网格中的对象
+        // æ£æ¥ç½æ ¼ä¸­çå¯¹è±?
         for (int x = startX; x <= endX; x++) {
             for (int y = startY; y <= endY; y++) {
                 for (SightObject obj : sightGrid[x][y]) {
-                    // 跳过自己
+                    // è·³è¿èªå·±
                     if (obj == light) {
                         continue;
                     }
                     
-                    // 跳过隐身对象
+                    // è·³è¿éèº«å¯¹è±¡
                     if (obj.isInvisible()) {
                         continue;
                     }
                     
-                    // 计算距离
+                    // è®¡ç®è·ç¦»
                     float distance = (float) Math.sqrt(
                         Math.pow(lightX - obj.getSightPosX(), 2) + 
                         Math.pow(lightY - obj.getSightPosY(), 2)
                     );
                     
-                    // 如果在视野范围内
+                    // å¦æå¨è§éèå´å
                     if (distance <= lightDistance) {
                         visibleObjects.add(obj);
                     }
@@ -208,10 +208,10 @@ public class SightManager {
     }
     
     /**
-     * 发送可见对象到客户端
+     * åéå¯è§å¯¹è±¡å°å®¢æ·ç«?
      */
     private void sendVisibleObjectsToClient(SightLight light, List<SightObject> visibleObjects) {
-        // 实现发送可见对象到客户端的逻辑
-        // 这里可以与网络系统集成
+        // å®ç°åéå¯è§å¯¹è±¡å°å®¢æ·ç«¯çé»è¾
+        // è¿éå¯ä»¥ä¸ç½ç»ç³»ç»éæ?
     }
 }

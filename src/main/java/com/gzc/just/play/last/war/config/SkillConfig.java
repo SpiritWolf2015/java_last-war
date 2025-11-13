@@ -1,18 +1,18 @@
 package com.gzc.just.play.last.war.config;
 
 /**
- * 技能配置类
+ * æè½éç½®ç±»
  */
 public class SkillConfig {
     private int id;
     private String name;
-    private long prepareTime;     // 准备时间(毫秒)
-    private long releaseTime;      // 释放时间(毫秒)
-    private long lastingTime;      // 持续时间(毫秒)
-    private int manaCost;          // 魔法消耗
-    private int range;             // 施法范围
-    private long cooldownTime;      // 冷却时间(毫秒)
-    private boolean impact;         // 是否即时命中
+    private long prepareTime;     // åå¤æ¶é´(æ¯«ç§)
+    private long releaseTime;      // éæ¾æ¶é´(æ¯«ç§)
+    private long lastingTime;      // æç»­æ¶é´(æ¯«ç§)
+    private int manaCost;          // é­æ³æ¶è?
+    private int range;             // æ½æ³èå´
+    private long cooldownTime;      // å·å´æ¶é´(æ¯«ç§)
+    private boolean impact;         // æ¯å¦å³æ¶å½ä¸­
     
     public SkillConfig() {
     }

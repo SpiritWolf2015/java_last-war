@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 战斗消息处理器
+ * æææ¶æ¯å¤çå?
  */
 @Component
 public class BattleMessageHandler {
@@ -26,16 +26,16 @@ public class BattleMessageHandler {
     private BattleManager battleManager;
     
     /**
-     * 处理进入战斗
+     * å¤çè¿å¥ææ
      */
     public CompletableFuture<Void> handleEnterBattle(User user, long battleId) {
         return CompletableFuture.runAsync(() -> {
             try {
                 Battle battle = battleManager.getBattle(battleId);
                 if (battle != null) {
-                    // 添加用户到战斗
-                    // 添加到战斗信息数组中
-                    // 发送进入战斗成功消息
+                    // æ·»å ç¨æ·å°ææ?
+                    // æ·»å å°ææä¿¡æ¯æ°ç»ä¸­
+                    // åéè¿å¥æææåæ¶æ?
                     sendEnterBattleResponse(user, true);
                 } else {
                     sendEnterBattleResponse(user, false);
@@ -48,15 +48,15 @@ public class BattleMessageHandler {
     }
     
     /**
-     * 处理选择英雄
+     * å¤çéæ©è±é
      */
     public CompletableFuture<Void> handleSelectHero(User user, int heroTypeId) {
         return CompletableFuture.runAsync(() -> {
             try {
                 Battle battle = battleManager.getBattle(user.getBattleId());
                 if (battle != null) {
-                    // 设置英雄类型
-                    // 发送选择英雄成功消息
+                    // è®¾ç½®è±éç±»å
+                    // åééæ©è±éæåæ¶æ¯
                     sendSelectHeroResponse(user, true, heroTypeId);
                 } else {
                     sendSelectHeroResponse(user, false, heroTypeId);
@@ -69,7 +69,7 @@ public class BattleMessageHandler {
     }
     
     /**
-     * 处理移动指令
+     * å¤çç§»å¨æä»¤
      */
     public CompletableFuture<Void> handleMoveDir(User user, float dirX, float dirZ) {
         return CompletableFuture.runAsync(() -> {
@@ -89,7 +89,7 @@ public class BattleMessageHandler {
     }
     
     /**
-     * 处理停止移动
+     * å¤çåæ­¢ç§»å¨
      */
     public CompletableFuture<Void> handleStopMove(User user) {
         return CompletableFuture.runAsync(() -> {
@@ -108,7 +108,7 @@ public class BattleMessageHandler {
     }
     
     /**
-     * 处理使用技能
+     * å¤çä½¿ç¨æè?
      */
     public CompletableFuture<Void> handleUseSkill(User user, int skillIndex, 
                                               float targetX, float targetZ, long targetGuid) {
@@ -130,7 +130,7 @@ public class BattleMessageHandler {
     }
     
     /**
-     * 处理购买物品
+     * å¤çè´­ä¹°ç©å
      */
     public CompletableFuture<Void> handleBuyGoods(User user, int goodsId) {
         return CompletableFuture.runAsync(() -> {
@@ -151,7 +151,7 @@ public class BattleMessageHandler {
     }
     
     /**
-     * 处理自动攻击
+     * å¤çèªå¨æ»å»
      */
     public CompletableFuture<Void> handleAutoAttack(User user, boolean enable) {
         return CompletableFuture.runAsync(() -> {
@@ -169,16 +169,16 @@ public class BattleMessageHandler {
         });
     }
     
-    // 发送响应消息的方法
+    // åéååºæ¶æ¯çæ¹æ³
     private void sendEnterBattleResponse(User user, boolean success) {
-        // 实现发送进入战斗响应到客户端
+        // å®ç°åéè¿å¥ææååºå°å®¢æ·ç«?
     }
     
     private void sendSelectHeroResponse(User user, boolean success, int heroTypeId) {
-        // 实现发送选择英雄响应到客户端
+        // å®ç°åééæ©è±éååºå°å®¢æ·ç«¯
     }
     
     private void sendBuyGoodsResponse(User user, boolean success, int goodsId) {
-        // 实现发送购买物品响应到客户端
+        // å®ç°åéè´­ä¹°ç©åååºå°å®¢æ·ç«?
     }
 }

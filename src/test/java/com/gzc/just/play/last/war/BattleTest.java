@@ -12,7 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 战斗系统测试
+ * ææç³»ç»æµè¯
  */
 @SpringBootTest
 public class BattleTest {
@@ -22,41 +22,41 @@ public class BattleTest {
     
     @Test
     public void testCreateBattle() {
-        // 创建战斗
+        // åå»ºææ
         CompletableFuture<Battle> battleFuture = battleManager.createBattle(BattleType.FREE, 1);
         
-        // 等待创建完成
+        // ç­å¾åå»ºå®æ
         battleFuture.thenAccept(battle -> {
             System.out.println("Battle created with ID: " + battle.getId());
             
-            // 创建测试用户
+            // åå»ºæµè¯ç¨æ·
             User user1 = new User(1001L, "TestUser1", 10);
             User user2 = new User(1002L, "TestUser2", 10);
             
-            // 添加用户到战斗管理器
+            // æ·»å ç¨æ·å°ææç®¡çå¨
             battleManager.addUser(user1);
             battleManager.addUser(user2);
             
-            // 模拟用户选择英雄
-            // 这里应该通过消息处理器处理
+            // æ¨¡æç¨æ·éæ©è±é
+            // è¿éåºè¯¥éè¿æ¶æ¯å¤çå¨å¤ç?
             System.out.println("Users added to battle");
         }).join();
     }
     
     @Test
     public void testBattleLoop() {
-        // 创建战斗
+        // åå»ºææ
         CompletableFuture<Battle> battleFuture = battleManager.createBattle(BattleType.FREE, 1);
         
-        // 等待创建完成
+        // ç­å¾åå»ºå®æ
         battleFuture.thenAccept(battle -> {
             System.out.println("Starting battle test");
             
-            // 模拟战斗循环
+            // æ¨¡æææå¾ªç¯
             for (int i = 0; i < 10; i++) {
                 battle.update(System.currentTimeMillis(), 50);
                 try {
-                    Thread.sleep(50); // 模拟20 TPS
+                    Thread.sleep(50); // æ¨¡æ20 TPS
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;

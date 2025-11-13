@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.model;
 
 /**
- * 3D向量类
- * 对应C++中的CVector3D
+ * 3Dåéç±?
+ * å¯¹åºC++ä¸­çCVector3D
  */
 public class Vector3D {
     public float x;
@@ -24,49 +24,49 @@ public class Vector3D {
     }
     
     /**
-     * 清零向量
+     * æ¸é¶åé
      */
     public void clear() {
         x = y = z = 0;
     }
     
     /**
-     * 向量加法
+     * åéå æ³
      */
     public Vector3D add(Vector3D other) {
         return new Vector3D(x + other.x, y + other.y, z + other.z);
     }
     
     /**
-     * 向量减法
+     * åéåæ³
      */
     public Vector3D subtract(Vector3D other) {
         return new Vector3D(x - other.x, y - other.y, z - other.z);
     }
     
     /**
-     * 向量乘以标量
+     * åéä¹ä»¥æ é
      */
     public Vector3D multiply(float scalar) {
         return new Vector3D(x * scalar, y * scalar, z * scalar);
     }
     
     /**
-     * 计算向量长度
+     * è®¡ç®åéé¿åº¦
      */
     public float length() {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
     
     /**
-     * 计算两点之间距离
+     * è®¡ç®ä¸¤ç¹ä¹é´è·ç¦»
      */
     public float distanceTo(Vector3D other) {
         return subtract(other).length();
     }
     
     /**
-     * 标准化向量
+     * æ åååé?
      */
     public Vector3D normalize() {
         float len = length();
@@ -101,35 +101,35 @@ public class Vector3D {
     }
     
     /**
-     * 获取X坐标
+     * è·åXåæ 
      */
     public float getX() {
         return x;
     }
     
     /**
-     * 获取Y坐标
+     * è·åYåæ 
      */
     public float getY() {
         return y;
     }
     
     /**
-     * 获取Z坐标
+     * è·åZåæ 
      */
     public float getZ() {
         return z;
     }
     
     /**
-     * 获取Y坐标（兼容int类型）
+     * è·åYåæ ï¼å¼å®¹intç±»åï¼?
      */
     public int getYInt() {
         return (int) y;
     }
     
     /**
-     * 获取X坐标（兼容int类型）
+     * è·åXåæ ï¼å¼å®¹intç±»åï¼?
      */
     public int getXInt() {
         return (int) x;

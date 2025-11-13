@@ -9,8 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * NPC类（野怪、小兵、建筑等）
- * 对应C++中的CSSNPC
+ * NPCç±»ï¼éæªãå°åµãå»ºç­ç­ï¼?
+ * å¯¹åºC++ä¸­çCSSNPC
  */
 public class NPC extends GameUnit {
     private static final Logger logger = LoggerFactory.getLogger(NPC.class);
@@ -23,25 +23,25 @@ public class NPC extends GameUnit {
     private int moveSpeed;
     private float attackRange;
     private long lastAttackTime = 0;
-    private long attackInterval = 1000; // 攻击间隔1秒
+    private long attackInterval = 1000; // æ»å»é´é1ç§?
     private GameUnit attackTarget = null;
     
     public NPC(long guid, UnitCamp camp, int objectId, long masterGuid, Battle battle, BattleManager battleManager) {
         super(guid, camp, objectId, masterGuid, battle, battleManager);
         
-        // 根据对象ID确定NPC类型
+        // æ ¹æ®å¯¹è±¡IDç¡®å®NPCç±»å
         determineNPCType();
         
-        // 初始化属性
+        // åå§åå±æ?
         initNPCAttributes();
     }
     
     /**
-     * 确定NPC类型
+     * ç¡®å®NPCç±»å
      */
     private void determineNPCType() {
-        // 这里应该从配置中获取
-        // 简化处理，根据ID范围判断
+        // è¿éåºè¯¥ä»éç½®ä¸­è·å
+        // ç®åå¤çï¼æ ¹æ®IDèå´å¤æ­
         if (objectId >= 1000 && objectId < 2000) {
             npcType = NPCType.SOLDIER;
             isSoldier = true;
@@ -50,19 +50,19 @@ public class NPC extends GameUnit {
             isWildMonster = true;
         } else if (objectId >= 3000 && objectId < 4000) {
             npcType = NPCType.BUILDING;
-            isMainBuilding = (objectId == 3001 || objectId == 3002); // 假设3001和3002是主基地
+            isMainBuilding = (objectId == 3001 || objectId == 3002); // åè®¾3001å?002æ¯ä¸»åºå°
         } else {
             npcType = NPCType.NEUTRAL;
         }
     }
     
     /**
-     * 初始化NPC属性
+     * åå§åNPCå±æ?
      */
     private void initNPCAttributes() {
         switch (npcType) {
             case SOLDIER:
-                // 小兵属性
+                // å°åµå±æ?
                 setFPData(EffectType.MAX_HP, 500);
                 setFPData(EffectType.CUR_HP, 500);
                 setFPData(EffectType.MAX_MP, 0);
@@ -75,26 +75,26 @@ public class NPC extends GameUnit {
                 break;
                 
             case WILD_MONSTER:
-                // 野怪属性
+                // éæªå±æ?
                 setFPData(EffectType.MAX_HP, 1000);
                 setFPData(EffectType.CUR_HP, 1000);
                 setFPData(EffectType.MAX_MP, 200);
                 setFPData(EffectType.CUR_MP, 200);
                 setFPData(EffectType.ATTACK_POWER, 50);
-                setFPData(EffectType.MOVE_SPEED, 0); // 野怪不移动
+                setFPData(EffectType.MOVE_SPEED, 0); // éæªä¸ç§»å¨
                 moveSpeed = 0;
                 attackRange = 200;
                 attackInterval = 1500;
                 break;
                 
             case BUILDING:
-                // 建筑属性
+                // å»ºç­å±æ?
                 setFPData(EffectType.MAX_HP, 2000);
                 setFPData(EffectType.CUR_HP, 2000);
                 setFPData(EffectType.MAX_MP, 0);
                 setFPData(EffectType.CUR_MP, 0);
                 setFPData(EffectType.ATTACK_POWER, 100);
-                setFPData(EffectType.MOVE_SPEED, 0); // 建筑不移动
+                setFPData(EffectType.MOVE_SPEED, 0); // å»ºç­ä¸ç§»å?
                 moveSpeed = 0;
                 attackRange = 800;
                 attackInterval = 2000;
@@ -102,7 +102,7 @@ public class NPC extends GameUnit {
                 
             case NEUTRAL:
             default:
-                // 中立对象属性
+                // ä¸­ç«å¯¹è±¡å±æ?
                 setFPData(EffectType.MAX_HP, 100);
                 setFPData(EffectType.CUR_HP, 100);
                 setFPData(EffectType.MAX_MP, 0);
@@ -115,89 +115,89 @@ public class NPC extends GameUnit {
                 break;
         }
         
-        // 设置视野
-        sightDistance = 500; // NPC视野500
+        // è®¾ç½®è§é
+        sightDistance = 500; // NPCè§é500
     }
     
     @Override
     public void update(long currentTime, long deltaTime) {
-        // 更新Buff
+        // æ´æ°Buff
         buffs.forEach(buff -> buff.update(currentTime, deltaTime));
         
-        // 如果是小兵，执行移动和攻击逻辑
+        // å¦ææ¯å°åµï¼æ§è¡ç§»å¨åæ»å»é»è¾
         if (isSoldier && !isDead()) {
             updateSoldierAI(currentTime);
         }
         
-        // 如果是野怪，执行攻击逻辑
+        // å¦ææ¯éæªï¼æ§è¡æ»å»é»è¾
         if (isWildMonster && !isDead()) {
             updateMonsterAI(currentTime);
         }
         
-        // 如果是建筑，执行攻击逻辑
+        // å¦ææ¯å»ºç­ï¼æ§è¡æ»å»é»è¾
         if (npcType == NPCType.BUILDING && !isDead()) {
             updateBuildingAI(currentTime);
         }
         
-        // 检查死亡状态
+        // æ£æ¥æ­»äº¡ç¶æ?
         checkDeadState();
     }
     
     /**
-     * 更新小兵AI
+     * æ´æ°å°åµAI
      */
     private void updateSoldierAI(long currentTime) {
-        // 寻找最近的敌人
+        // å¯»æ¾æè¿çæäºº
         GameUnit nearestEnemy = findNearestEnemy();
         
         if (nearestEnemy != null) {
             float distance = getPosition().distanceTo(nearestEnemy.getPosition());
             
-            // 如果在攻击范围内，攻击
+            // å¦æå¨æ»å»èå´åï¼æ»å?
             if (distance <= attackRange) {
                 attack(nearestEnemy, currentTime);
             } else {
-                // 否则向敌人移动
+                // å¦ååæäººç§»å?
                 moveToward(nearestEnemy.getPosition());
             }
         } else {
-            // 没有敌人，沿着兵线前进
+            // æ²¡ææäººï¼æ²¿çåµçº¿åè¿
             moveAlongLane();
         }
     }
     
     /**
-     * 更新野怪AI
+     * æ´æ°éæªAI
      */
     private void updateMonsterAI(long currentTime) {
-        // 如果没有攻击目标，寻找范围内的敌人
+        // å¦ææ²¡ææ»å»ç®æ ï¼å¯»æ¾èå´åçæäº?
         if (attackTarget == null || attackTarget.isDead()) {
             attackTarget = findEnemyInRange(attackRange);
         }
         
-        // 如果有攻击目标，攻击
+        // å¦æææ»å»ç®æ ï¼æ»å»
         if (attackTarget != null) {
             attack(attackTarget, currentTime);
         }
     }
     
     /**
-     * 更新建筑AI
+     * æ´æ°å»ºç­AI
      */
     private void updateBuildingAI(long currentTime) {
-        // 如果没有攻击目标，寻找范围内的敌人
+        // å¦ææ²¡ææ»å»ç®æ ï¼å¯»æ¾èå´åçæäº?
         if (attackTarget == null || attackTarget.isDead()) {
             attackTarget = findEnemyInRange(attackRange);
         }
         
-        // 如果有攻击目标，攻击
+        // å¦æææ»å»ç®æ ï¼æ»å»
         if (attackTarget != null) {
             attack(attackTarget, currentTime);
         }
     }
     
     /**
-     * 寻找最近的敌人
+     * å¯»æ¾æè¿çæäºº
      */
     private GameUnit findNearestEnemy() {
         GameUnit nearestEnemy = null;
@@ -219,7 +219,7 @@ public class NPC extends GameUnit {
     }
     
     /**
-     * 寻找攻击范围内的敌人
+     * å¯»æ¾æ»å»èå´åçæäºº
      */
     private GameUnit findEnemyInRange(float range) {
         for (GameUnit unit : battle.getGameObjectMap().values()) {
@@ -236,7 +236,7 @@ public class NPC extends GameUnit {
     }
     
     /**
-     * 向目标移动
+     * åç®æ ç§»å?
      */
     private void moveToward(Vector3D targetPos) {
         if (moveSpeed <= 0) {
@@ -248,49 +248,49 @@ public class NPC extends GameUnit {
     }
     
     /**
-     * 沿着兵线移动
+     * æ²¿çåµçº¿ç§»å¨
      */
     private void moveAlongLane() {
         if (moveSpeed <= 0) {
             return;
         }
         
-        // 根据阵营确定前进方向
+        // æ ¹æ®éµè¥ç¡®å®åè¿æ¹å
         Vector3D direction;
         if (camp == UnitCamp.TEAM_1) {
-            direction = new Vector3D(1, 0, 0); // 向右移动
+            direction = new Vector3D(1, 0, 0); // åå³ç§»å¨
         } else {
-            direction = new Vector3D(-1, 0, 0); // 向左移动
+            direction = new Vector3D(-1, 0, 0); // åå·¦ç§»å¨
         }
         
         beginMove(direction, true);
     }
     
     /**
-     * 攻击目标
+     * æ»å»ç®æ 
      */
     private void attack(GameUnit target, long currentTime) {
-        // 检查攻击间隔
+        // æ£æ¥æ»å»é´é?
         if (currentTime - lastAttackTime < attackInterval) {
             return;
         }
         
-        // 执行攻击
+        // æ§è¡æ»å»
         int damage = getFPData(EffectType.ATTACK_POWER);
         int[] finalDamage = new int[1];
         target.applyHurt(this, damage, EffectType.PHYSICAL_DAMAGE, finalDamage, true, false);
         
-        // 更新攻击时间
+        // æ´æ°æ»å»æ¶é´
         lastAttackTime = currentTime;
         
-        // 发送攻击消息
+        // åéæ»å»æ¶æ?
         sendAttackMessageToClient(target, finalDamage[0]);
     }
     
     @Override
     protected void checkDeadState() {
         if (getCurrentHp() <= 0 && !isDead()) {
-            die(this); // 自己杀死自己
+            die(this); // èªå·±ææ­»èªå·?
         }
     }
     
@@ -332,9 +332,9 @@ public class NPC extends GameUnit {
     @Override
     public int getCollideRadius() {
         if (npcType == NPCType.BUILDING) {
-            return 100; // 建筑碰撞半径大
+            return 100; // å»ºç­ç¢°æåå¾å¤?
         } else {
-            return 30; // 其他NPC碰撞半径
+            return 30; // å¶ä»NPCç¢°æåå¾
         }
     }
     
@@ -342,16 +342,16 @@ public class NPC extends GameUnit {
     public int beginDead(boolean notifyGC, GameUnit reasonGO) {
         setMoveState(MoveState.DEAD);
         
-        // 发送死亡消息
+        // åéæ­»äº¡æ¶æ?
         sendDeathMessageToClient(reasonGO);
         
-        // 如果是野怪，给予奖励
+        // å¦ææ¯éæªï¼ç»äºå¥å±
         if (isWildMonster && reasonGO instanceof Hero) {
             Hero killer = (Hero) reasonGO;
             giveRewards(killer);
         }
         
-        // 如果是主建筑，触发游戏结束条件
+        // å¦ææ¯ä¸»å»ºç­ï¼è§¦åæ¸¸æç»ææ¡ä»?
         if (isMainBuilding) {
             battle.checkGameEnd();
         }
@@ -360,7 +360,7 @@ public class NPC extends GameUnit {
     }
     
     /**
-     * 死亡处理
+     * æ­»äº¡å¤ç
      */
     public int die(GameUnit reasonGO) {
         setMoveState(MoveState.DEAD);
@@ -385,18 +385,18 @@ public class NPC extends GameUnit {
     }
     
     /**
-     * 给予奖励
+     * ç»äºå¥å±
      */
     private void giveRewards(Hero killer) {
-        // 金币和经验奖励
+        // éå¸åç»éªå¥å?
         int goldReward = 50;
         int expReward = 100;
         
         killer.setGold(killer.getGold() + goldReward);
         killer.setExperience(killer.getExperience() + expReward);
         
-        // 检查是否升级
-        int requiredExp = killer.getLevel() * 200; // 假设每级需要200经验
+        // æ£æ¥æ¯å¦åçº?
+        int requiredExp = killer.getLevel() * 200; // åè®¾æ¯çº§éè¦?00ç»éª
         if (killer.getExperience() >= requiredExp) {
             killer.levelUp();
         }
@@ -404,53 +404,53 @@ public class NPC extends GameUnit {
         sendRewardToClient(killer, goldReward, expReward);
     }
     
-    // 发送消息到客户端的方法
+    // åéæ¶æ¯å°å®¢æ·ç«¯çæ¹æ³
     private void sendAttackMessageToClient(GameUnit target, int damage) {
-        // 实现发送攻击消息到客户端
+        // å®ç°åéæ»å»æ¶æ¯å°å®¢æ·ç«?
     }
     
     private void sendDeathMessageToClient(GameUnit killer) {
-        // 实现发送死亡消息到客户端
+        // å®ç°åéæ­»äº¡æ¶æ¯å°å®¢æ·ç«?
     }
     
     private void sendRewardToClient(Hero killer, int gold, int exp) {
-        // 实现发送奖励消息到客户端
+        // å®ç°åéå¥å±æ¶æ¯å°å®¢æ·ç«?
     }
     
-    // 其他必须实现的抽象方法
+    // å¶ä»å¿é¡»å®ç°çæ½è±¡æ¹æ³?
     @Override
     protected void sendMoveStateToClient() {
-        // 实现发送移动状态到客户端
+        // å®ç°åéç§»å¨ç¶æå°å®¢æ·ç«?
     }
     
     @Override
     protected void sendSkillStateToClient(Skill skill, SkillState state) {
-        // 实现发送技能状态到客户端
+        // å®ç°åéæè½ç¶æå°å®¢æ·ç«?
     }
     
     @Override
     protected void sendControlStateToClient(boolean isControlled, GameUnit reasonGO) {
-        // 实现发送控制状态到客户端
+        // å®ç°åéæ§å¶ç¶æå°å®¢æ·ç«?
     }
     
     @Override
     protected void sendHpChangeToClient(GameUnit reasonGO, HpMpChangeReason reason, int changeValue) {
-        // 实现发送血量变化到客户端
+        // å®ç°åéè¡éååå°å®¢æ·ç«?
     }
     
     @Override
     protected void sendMpChangeToClient(GameUnit reasonGO, HpMpChangeReason reason, int changeValue) {
-        // 实现发送魔法值变化到客户端
+        // å®ç°åéé­æ³å¼ååå°å®¢æ·ç«?
     }
     
     @Override
     protected void sendBuffAddToClient(Buff buff) {
-        // 实现发送Buff添加到客户端
+        // å®ç°åéBuffæ·»å å°å®¢æ·ç«¯
     }
     
     @Override
     protected void sendBuffRemoveToClient(int buffProjectId) {
-        // 实现发送Buff移除到客户端
+        // å®ç°åéBuffç§»é¤å°å®¢æ·ç«¯
     }
     
     // Getters and Setters
@@ -567,13 +567,13 @@ public class NPC extends GameUnit {
 }
 
 /**
- * NPC类型枚举
+ * NPCç±»åæä¸¾
  */
 enum NPCType {
-    SOLDIER(1, "小兵"),
-    WILD_MONSTER(2, "野怪"),
-    BUILDING(3, "建筑"),
-    NEUTRAL(4, "中立");
+    SOLDIER(1, "å°åµ"),
+    WILD_MONSTER(2, "éæ?),
+    BUILDING(3, "å»ºç­"),
+    NEUTRAL(4, "ä¸­ç«");
     
     private final int value;
     private final String description;
@@ -597,6 +597,6 @@ enum NPCType {
                 return type;
             }
         }
-        return NEUTRAL; // 默认中立
+        return NEUTRAL; // é»è®¤ä¸­ç«
     }
 }

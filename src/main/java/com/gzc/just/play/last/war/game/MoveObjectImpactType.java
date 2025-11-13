@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 移动对象碰撞类型枚举
+ * ç§»å¨å¯¹è±¡ç¢°æç±»åæä¸¾
  */
 public enum MoveObjectImpactType {
-    NONE(0, "无碰撞"),
-    INDIVIDUAL(1, "个体"),
-    GROUP(2, "群体"),
-    ALL(3, "全体");
+    NONE(0, "æ ç¢°æ?),
+    INDIVIDUAL(1, "ä¸ªä½"),
+    GROUP(2, "ç¾¤ä½"),
+    ALL(3, "å¨ä½");
     
     private final int value;
     private final String description;
@@ -31,6 +31,6 @@ public enum MoveObjectImpactType {
                 return type;
             }
         }
-        return NONE; // 默认无碰撞
+        return NONE; // é»è®¤æ ç¢°æ?
     }
 }

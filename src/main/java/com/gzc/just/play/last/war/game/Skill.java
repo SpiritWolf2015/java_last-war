@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 技能类
- * 对应C++中的CSSkill
+ * æè½ç±»
+ * å¯¹åºC++ä¸­çCSSkill
  */
 public class Skill {
     private static final Logger logger = LoggerFactory.getLogger(Skill.class);
@@ -35,22 +35,22 @@ public class Skill {
         this.config = config;
         this.master = master;
         
-        // 初始化技能效果
+        // åå§åæè½ææ?
         initEffects();
     }
     
     /**
-     * 初始化技能效果
+     * åå§åæè½ææ?
      */
     private void initEffects() {
-        // 这里应该从配置中加载技能效果
-        // 为了简化，我们创建一个默认效果
+        // è¿éåºè¯¥ä»éç½®ä¸­å è½½æè½ææ?
+        // ä¸ºäºç®åï¼æä»¬åå»ºä¸ä¸ªé»è®¤ææ?
         SkillEffect damageEffect = new SkillEffect(1, null, null, null, null, null);
         effects.add(damageEffect);
     }
     
     /**
-     * 使用技能
+     * ä½¿ç¨æè?
      */
     public boolean use(GameUnit master, Vector3D targetPos, GameUnit targetUnit) {
         if (!canUse()) {
@@ -61,14 +61,14 @@ public class Skill {
         this.targetPosition = targetPos;
         this.target = targetUnit;
         
-        // 设置技能方向
+        // è®¾ç½®æè½æ¹å?
         if (targetUnit != null) {
             this.direction = targetUnit.getPosition().subtract(master.getPosition()).normalize();
         } else if (targetPos != null) {
             this.direction = targetPos.subtract(master.getPosition()).normalize();
         }
         
-        // 开始技能流程
+        // å¼å§æè½æµç¨?
         if (config.getPrepareTime() > 0) {
             setState(SkillState.PREPARE);
         } else if (config.getReleaseTime() > 0) {
@@ -81,7 +81,7 @@ public class Skill {
     }
     
     /**
-     * 技能状态更新
+     * æè½ç¶ææ´æ?
      */
     public void update(long currentTime) {
         switch (state) {
@@ -114,25 +114,25 @@ public class Skill {
     }
     
     /**
-     * 执行即时技能
+     * æ§è¡å³æ¶æè?
      */
     private void executeInstantSkill() {
-        // 创建技能效果
+        // åå»ºæè½ææ?
         createSkillEffects();
         
-        // 应用即时效果
+        // åºç¨å³æ¶ææ
         effects.forEach(effect -> {
             if (effect.isInstant()) {
                 effect.start(master, target, targetPosition);
             }
         });
         
-        // 启动持续效果
+        // å¯å¨æç»­ææ
         startLastingEffects();
     }
     
     /**
-     * 启动持续效果
+     * å¯å¨æç»­ææ
      */
     private void startLastingEffects() {
         setState(SkillState.LASTING);
@@ -140,14 +140,14 @@ public class Skill {
             .filter(effect -> !effect.isInstant())
             .forEach(effect -> effect.start(master, target, targetPosition));
         
-        // 如果没有持续效果，直接进入冷却
+        // å¦ææ²¡ææç»­ææï¼ç´æ¥è¿å¥å·å?
         if (effects.stream().noneMatch(effect -> !effect.isInstant())) {
             startCooldown();
         }
     }
     
     /**
-     * 更新持续效果
+     * æ´æ°æç»­ææ
      */
     private void updateLastingEffects(long currentTime) {
         boolean allFinished = true;
@@ -160,14 +160,14 @@ public class Skill {
             }
         }
         
-        // 如果所有效果都结束了，进入冷却
+        // å¦æææææé½ç»æäºï¼è¿å¥å·å´
         if (allFinished) {
             startCooldown();
         }
     }
     
     /**
-     * 开始冷却
+     * å¼å§å·å?
      */
     public void startCooldown() {
         if (!canCooldown) {
@@ -180,7 +180,7 @@ public class Skill {
     }
     
     /**
-     * 刷新冷却
+     * å·æ°å·å´
      */
     public void refreshCooldown() {
         if (state == SkillState.COOLDOWN) {
@@ -189,11 +189,11 @@ public class Skill {
     }
     
     /**
-     * 取消技能
+     * åæ¶æè?
      */
     public boolean cancel() {
         if (state == SkillState.PREPARE || state == SkillState.RELEASING) {
-            // 结束所有效果
+            // ç»æææææ?
             effects.forEach(SkillEffect::end);
             setState(SkillState.FREE);
             return true;
@@ -202,7 +202,7 @@ public class Skill {
     }
     
     /**
-     * 检查是否可以使用
+     * æ£æ¥æ¯å¦å¯ä»¥ä½¿ç?
      */
     public boolean canUse() {
         return state == SkillState.FREE && 
@@ -212,64 +212,64 @@ public class Skill {
     }
     
     /**
-     * 检查是否在冷却中
+     * æ£æ¥æ¯å¦å¨å·å´ä¸?
      */
     public boolean isInCooldown() {
         return state == SkillState.COOLDOWN;
     }
     
     /**
-     * 检查是否有准备时间
+     * æ£æ¥æ¯å¦æåå¤æ¶é´
      */
     public boolean hasPreTime() {
         return config.getPrepareTime() > 0 || config.getReleaseTime() > 0;
     }
     
     /**
-     * 检查是否是即时命中技能
+     * æ£æ¥æ¯å¦æ¯å³æ¶å½ä¸­æè?
      */
     public boolean isImpactSkill() {
         return !hasPreTime() && config.isImpact();
     }
     
     /**
-     * 检查是否是技能命中前
+     * æ£æ¥æ¯å¦æ¯æè½å½ä¸­å
      */
     public boolean isBeforeHit() {
         return state.getValue() <= SkillState.RELEASING.getValue();
     }
     
     /**
-     * 检查是否正在运行
+     * æ£æ¥æ¯å¦æ­£å¨è¿è¡?
      */
     public boolean isRunning() {
         return state != SkillState.FREE && state != SkillState.END;
     }
     
     /**
-     * 创建技能效果
+     * åå»ºæè½ææ?
      */
     private void createSkillEffects() {
-        // 这里应该根据技能配置创建效果
-        // 为了简化，我们使用默认效果
+        // è¿éåºè¯¥æ ¹æ®æè½éç½®åå»ºææ?
+        // ä¸ºäºç®åï¼æä»¬ä½¿ç¨é»è®¤ææ
     }
     
     /**
-     * 设置技能状态
+     * è®¾ç½®æè½ç¶æ?
      */
     private void setState(SkillState newState) {
         this.state = newState;
         this.stateStartTime = System.currentTimeMillis();
         
-        // 发送状态变化消息到客户端
+        // åéç¶æååæ¶æ¯å°å®¢æ·ç«?
         sendSkillStateToClient();
     }
     
     /**
-     * 发送技能状态到客户端
+     * åéæè½ç¶æå°å®¢æ·ç«?
      */
     private void sendSkillStateToClient() {
-        // 实现发送技能状态到客户端
+        // å®ç°åéæè½ç¶æå°å®¢æ·ç«?
         if (master instanceof Hero) {
             ((Hero) master).sendSkillStateToClient(this, state);
         }

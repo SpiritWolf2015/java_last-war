@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.config;
 
 /**
- * 物品配置类
+ * ç©åéç½®ç±?
  */
 public class GoodsConfig {
     private int id;
     private String name;
-    private int price;             // 价格
-    private int sellPrice;          // 出售价格
-    private int maxStack;           // 最大堆叠数量
+    private int price;             // ä»·æ ¼
+    private int sellPrice;          // åºå®ä»·æ ¼
+    private int maxStack;           // æå¤§å å æ°é?
     
     public GoodsConfig() {
     }

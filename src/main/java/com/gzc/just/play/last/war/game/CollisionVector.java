@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 碰撞向量类
+ * ç¢°æåéç±?
  */
 public class CollisionVector {
     public float x;
@@ -21,7 +21,7 @@ public class CollisionVector {
     }
     
     /**
-     * 计算与另一个向量的距离
+     * è®¡ç®ä¸å¦ä¸ä¸ªåéçè·ç¦»
      */
     public float distanceTo(CollisionVector other) {
         float dx = x - other.x;
@@ -30,7 +30,7 @@ public class CollisionVector {
     }
     
     /**
-     * 向量标准化
+     * åéæ åå?
      */
     public CollisionVector normalize() {
         float length = (float) Math.sqrt(x * x + y * y);

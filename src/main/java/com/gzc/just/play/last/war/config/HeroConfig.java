@@ -1,17 +1,17 @@
 package com.gzc.just.play.last.war.config;
 
 /**
- * 英雄配置类
+ * è±ééç½®ç±?
  */
 public class HeroConfig {
     private int id;
     private String name;
-    private int baseHp;           // 基础血量
-    private int baseHpGrowth;     // 血量成长
-    private int baseAttack;        // 基础攻击力
-    private int baseAttackGrowth;  // 攻击力成长
-    private int baseMoveSpeed;     // 基础移动速度
-    private int baseSightRange;    // 基础视野范围
+    private int baseHp;           // åºç¡è¡é?
+    private int baseHpGrowth;     // è¡éæé?
+    private int baseAttack;        // åºç¡æ»å»å?
+    private int baseAttackGrowth;  // æ»å»åæé?
+    private int baseMoveSpeed;     // åºç¡ç§»å¨éåº¦
+    private int baseSightRange;    // åºç¡è§éèå´
     
     public HeroConfig() {
     }

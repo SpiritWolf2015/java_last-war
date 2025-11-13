@@ -1,17 +1,17 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 移动状态枚举
+ * ç§»å¨ç¶ææä¸?
  */
 public enum MoveState {
-    FREE(0, "空闲"),
-    RUNNING(1, "移动中"),
-    PREPARE_SKILL(2, "准备技能"),
-    RELEASING_SKILL(3, "释放技能"),
-    USING_SKILL(4, "使用技能中"),
-    LASTING_SKILL(5, "持续技能"),
-    CONTROLLED(6, "被控制"),
-    DEAD(7, "死亡");
+    FREE(0, "ç©ºé²"),
+    RUNNING(1, "ç§»å¨ä¸?),
+    PREPARE_SKILL(2, "åå¤æè?),
+    RELEASING_SKILL(3, "éæ¾æè?),
+    USING_SKILL(4, "ä½¿ç¨æè½ä¸­"),
+    LASTING_SKILL(5, "æç»­æè?),
+    CONTROLLED(6, "è¢«æ§å?),
+    DEAD(7, "æ­»äº¡");
     
     private final int value;
     private final String description;
@@ -35,6 +35,6 @@ public enum MoveState {
                 return state;
             }
         }
-        return FREE; // 默认空闲
+        return FREE; // é»è®¤ç©ºé²
     }
 }

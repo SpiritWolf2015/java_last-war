@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.message;
 
 /**
- * 消息处理器接口
+ * æ¶æ¯å¤çå¨æ¥å?
  */
 public interface MessageHandler {
     
     /**
-     * 处理消息
-     * @param context 上下文对象
-     * @param data 消息数据
+     * å¤çæ¶æ¯
+     * @param context ä¸ä¸æå¯¹è±?
+     * @param data æ¶æ¯æ°æ®
      */
     void handle(Object context, byte[] data);
 }

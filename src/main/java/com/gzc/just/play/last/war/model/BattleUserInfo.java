@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.model;
 import com.gzc.just.play.last.war.game.Hero;
 
 /**
- * 战斗用户信息类
- * 对应C++中的SBattleUserInfo
+ * ææç¨æ·ä¿¡æ¯ç±?
+ * å¯¹åºC++ä¸­çSBattleUserInfo
  */
 public class BattleUserInfo {
     private User user;
@@ -19,11 +19,11 @@ public class BattleUserInfo {
     private boolean loadComplete;
     private boolean isReconnect;
     private int position;
-    private long guid; // AI机器人需要
+    private long guid; // AIæºå¨äººéè¦?
     private String nickname;
     private long offlineTime;
     
-    // AI相关
+    // AIç¸å³
     private boolean isAI;
     private int aiChooseRandomNum;
     private long aiNextSelectHeroTime;
@@ -52,7 +52,7 @@ public class BattleUserInfo {
     }
     
     /**
-     * 检查是否没有游戏单位
+     * æ£æ¥æ¯å¦æ²¡ææ¸¸æåä½?
      */
     public boolean hasNoGameUnit() {
         return user == null && !isAI;

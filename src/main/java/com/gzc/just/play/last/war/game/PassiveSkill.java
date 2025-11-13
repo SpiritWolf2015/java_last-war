@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 被动技能类
+ * è¢«å¨æè½ç±»
  */
 public class PassiveSkill {
     private static final Logger logger = LoggerFactory.getLogger(PassiveSkill.class);
@@ -27,7 +27,7 @@ public class PassiveSkill {
     }
     
     /**
-     * 开始被动技能
+     * å¼å§è¢«å¨æè?
      */
     public void start() {
         if (active) {
@@ -40,36 +40,36 @@ public class PassiveSkill {
     }
     
     /**
-     * 更新被动技能
+     * æ´æ°è¢«å¨æè?
      */
     public void update(long currentTime, long deltaTime) {
         if (!active) {
             return;
         }
         
-        // 根据类型更新
+        // æ ¹æ®ç±»åæ´æ°
         switch (type) {
             case PERIODIC:
-                // 周期性触发
+                // å¨ææ§è§¦å?
                 doPeriodicUpdate(currentTime, deltaTime);
                 break;
                 
-            // 其他类型的更新...
+            // å¶ä»ç±»åçæ´æ?..
         }
     }
     
     /**
-     * 周期性更新
+     * å¨ææ§æ´æ?
      */
     private void doPeriodicUpdate(long currentTime, long deltaTime) {
-        // 每5秒触发一次效果
+        // æ¯?ç§è§¦åä¸æ¬¡ææ?
         if (deltaTime >= 5000) {
             onTrigger(type, null, 0, 0, 0);
         }
     }
     
     /**
-     * 触发被动技能
+     * è§¦åè¢«å¨æè?
      */
     public void onTrigger(PassiveSkillType triggerType, GameUnit target, 
                            int para1, int para2, int para3) {
@@ -77,7 +77,7 @@ public class PassiveSkill {
             return;
         }
         
-        // 根据类型执行不同的效果
+        // æ ¹æ®ç±»åæ§è¡ä¸åçææ?
         switch (type) {
             case ON_ATTACK:
                 onAttack(target, para1);
@@ -99,47 +99,47 @@ public class PassiveSkill {
                 onHpLow(target, para1);
                 break;
                 
-            // 其他类型的处理...
+            // å¶ä»ç±»åçå¤ç?..
         }
     }
     
     /**
-     * 攻击时触发
+     * æ»å»æ¶è§¦å?
      */
     private void onAttack(GameUnit target, int para1) {
-        // 实现攻击时触发的效果
+        // å®ç°æ»å»æ¶è§¦åçææ
     }
     
     /**
-     * 被攻击时触发
+     * è¢«æ»å»æ¶è§¦å
      */
     private void onBeAttacked(GameUnit attacker, int damage) {
-        // 实现被攻击时触发的效果
+        // å®ç°è¢«æ»å»æ¶è§¦åçææ?
     }
     
     /**
-     * 击杀时触发
+     * å»ææ¶è§¦å?
      */
     private void onKill(GameUnit victim, int para1) {
-        // 实现击杀时触发的效果
+        // å®ç°å»ææ¶è§¦åçææ
     }
     
     /**
-     * 死亡时触发
+     * æ­»äº¡æ¶è§¦å?
      */
     private void onDie(GameUnit killer, int para1) {
-        // 实现死亡时触发的效果
+        // å®ç°æ­»äº¡æ¶è§¦åçææ
     }
     
     /**
-     * 血量低时触发
+     * è¡éä½æ¶è§¦å?
      */
     private void onHpLow(GameUnit unit, int para1) {
-        // 实现血量低时触发的效果
+        // å®ç°è¡éä½æ¶è§¦åçææ
     }
     
     /**
-     * 结束被动技能
+     * ç»æè¢«å¨æè?
      */
     public void end() {
         if (!active) {
@@ -152,7 +152,7 @@ public class PassiveSkill {
     }
     
     /**
-     * 检查是否已完成
+     * æ£æ¥æ¯å¦å·²å®æ
      */
     public boolean isFinished() {
         return !active;

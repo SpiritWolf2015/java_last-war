@@ -9,39 +9,39 @@ import java.nio.ByteOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 测试字节序处理
+ * æµè¯å­èåºå¤ç?
  */
 public class ByteOrderTest {
     
     @Test
     public void testLittleEndianEncoding() {
-        // 使用小端序写入数据
+        // ä½¿ç¨å°ç«¯åºåå¥æ°æ?
         ByteBuf buffer = Unpooled.buffer();
         try {
-            // 写入一个测试整数，使用小端序
+            // åå¥ä¸ä¸ªæµè¯æ´æ°ï¼ä½¿ç¨å°ç«¯åº?
             int testValue = 0x12345678;
             buffer.order(ByteOrder.LITTLE_ENDIAN).writeInt(testValue);
             
-            // 验证字节序是否正确（小端序）
-            // 0x12345678的小端序表示应该是 0x78, 0x56, 0x34, 0x12
+            // éªè¯å­èåºæ¯å¦æ­£ç¡®ï¼å°ç«¯åºï¼
+            // 0x12345678çå°ç«¯åºè¡¨ç¤ºåºè¯¥æ?0x78, 0x56, 0x34, 0x12
             assertEquals(0x78, buffer.getByte(0));
             assertEquals(0x56, buffer.getByte(1));
             assertEquals(0x34, buffer.getByte(2));
             assertEquals(0x12, buffer.getByte(3));
             
-            // 重置读指针
+            // éç½®è¯»æé?
             buffer.readerIndex(0);
             
-            // 使用小端序读取数据
+            // ä½¿ç¨å°ç«¯åºè¯»åæ°æ?
             int readValue = buffer.order(ByteOrder.LITTLE_ENDIAN).readInt();
             
-            // 验证读取的值是否正确
+            // éªè¯è¯»åçå¼æ¯å¦æ­£ç¡?
             assertEquals(testValue, readValue);
             
-            // 验证如果使用大端序读取会得到不同的值
+            // éªè¯å¦æä½¿ç¨å¤§ç«¯åºè¯»åä¼å¾å°ä¸åçå?
             buffer.readerIndex(0);
             int bigEndianValue = buffer.order(ByteOrder.BIG_ENDIAN).readInt();
-            // 大端序读取的结果应该不同
+            // å¤§ç«¯åºè¯»åçç»æåºè¯¥ä¸å
             assertEquals(0x78563412, bigEndianValue);
             
         } finally {
@@ -51,27 +51,27 @@ public class ByteOrderTest {
     
     @Test
     public void testByteOrderVerification() {
-        // 验证我们的编解码器使用的是小端字节序
+        // éªè¯æä»¬çç¼è§£ç å¨ä½¿ç¨çæ¯å°ç«¯å­èåº
         ByteBuf buffer = Unpooled.buffer();
         try {
-            // 使用小端序写入一个测试值
+            // ä½¿ç¨å°ç«¯åºåå¥ä¸ä¸ªæµè¯å?
             int testValue = 0x12345678;
             buffer.order(ByteOrder.LITTLE_ENDIAN).writeInt(testValue);
             
-            // 验证字节序是否正确（小端序）
-            // 0x12345678的小端序表示应该是 0x78, 0x56, 0x34, 0x12
+            // éªè¯å­èåºæ¯å¦æ­£ç¡®ï¼å°ç«¯åºï¼
+            // 0x12345678çå°ç«¯åºè¡¨ç¤ºåºè¯¥æ?0x78, 0x56, 0x34, 0x12
             assertEquals(0x78, buffer.getByte(0));
             assertEquals(0x56, buffer.getByte(1));
             assertEquals(0x34, buffer.getByte(2));
             assertEquals(0x12, buffer.getByte(3));
             
-            // 重置读指针
+            // éç½®è¯»æé?
             buffer.readerIndex(0);
             
-            // 使用小端序读取数据
+            // ä½¿ç¨å°ç«¯åºè¯»åæ°æ?
             int readValue = buffer.order(ByteOrder.LITTLE_ENDIAN).readInt();
             
-            // 验证读取的值是否正确
+            // éªè¯è¯»åçå¼æ¯å¦æ­£ç¡?
             assertEquals(testValue, readValue);
             
         } finally {

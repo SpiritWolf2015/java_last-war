@@ -1,32 +1,32 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 效果类型枚举
+ * ææç±»åæä¸¾
  */
 public enum EffectType {
-    NONE(0, "无"),
-    CUR_HP(1, "当前血量"),
-    MAX_HP(2, "最大血量"),
-    CUR_MP(3, "当前魔法值"),
-    MAX_MP(4, "最大魔法值"),
-    ATTACK_POWER(5, "攻击力"),
-    DEFENSE_POWER(6, "防御力"),
-    MOVE_SPEED(7, "移动速度"),
-    ATTACK_SPEED(8, "攻击速度"),
-    CRITICAL_RATE(9, "暴击率"),
-    CRITICAL_DAMAGE(10, "暴击伤害"),
-    INVISIBLE(11, "隐身"),
-    ATTACK_RANGE(12, "攻击范围"),
-    LIFE_STEAL(13, "生命偷取"),
-    COOL_DOWN_REDUCTION(14, "冷却缩减"),
-    MAGIC_PENETRATION(15, "法术穿透"),
-    ARMOR_PENETRATION(16, "护甲穿透"),
-    SPELL_POWER(17, "法术强度"),
-    MAGIC_RESIST(18, "魔法抗性"),
-    HEALTH_REGEN(19, "生命回复"),
-    MANA_REGEN(20, "魔法回复"),
-    PHYSICAL_DAMAGE(21, "物理伤害"),
-    MAGIC_DAMAGE(22, "魔法伤害");
+    NONE(0, "æ?),
+    CUR_HP(1, "å½åè¡é?),
+    MAX_HP(2, "æå¤§è¡é?),
+    CUR_MP(3, "å½åé­æ³å?),
+    MAX_MP(4, "æå¤§é­æ³å?),
+    ATTACK_POWER(5, "æ»å»å?),
+    DEFENSE_POWER(6, "é²å¾¡å?),
+    MOVE_SPEED(7, "ç§»å¨éåº¦"),
+    ATTACK_SPEED(8, "æ»å»éåº¦"),
+    CRITICAL_RATE(9, "æ´å»ç?),
+    CRITICAL_DAMAGE(10, "æ´å»ä¼¤å®³"),
+    INVISIBLE(11, "éèº«"),
+    ATTACK_RANGE(12, "æ»å»èå´"),
+    LIFE_STEAL(13, "çå½å·å"),
+    COOL_DOWN_REDUCTION(14, "å·å´ç¼©å"),
+    MAGIC_PENETRATION(15, "æ³æ¯ç©¿é?),
+    ARMOR_PENETRATION(16, "æ¤ç²ç©¿é?),
+    SPELL_POWER(17, "æ³æ¯å¼ºåº¦"),
+    MAGIC_RESIST(18, "é­æ³ææ?),
+    HEALTH_REGEN(19, "çå½åå¤"),
+    MANA_REGEN(20, "é­æ³åå¤"),
+    PHYSICAL_DAMAGE(21, "ç©çä¼¤å®³"),
+    MAGIC_DAMAGE(22, "é­æ³ä¼¤å®³");
     
     private final int value;
     private final String description;
@@ -50,6 +50,6 @@ public enum EffectType {
                 return type;
             }
         }
-        return NONE; // 默认无效果
+        return NONE; // é»è®¤æ ææ?
     }
 }

@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 消息分发器
+ * 娑堟伅鍒嗗彂鍣?
  */
 @Component
 public class MessageDispatcher {
@@ -17,7 +17,7 @@ public class MessageDispatcher {
     private final Map<Integer, MessageHandler> handlers = new ConcurrentHashMap<>();
     
     /**
-     * 注册消息处理器
+     * 娉ㄥ唽娑堟伅澶勭悊鍣?
      */
     public void register(int messageId, MessageHandler handler) {
         handlers.put(messageId, handler);
@@ -25,7 +25,7 @@ public class MessageDispatcher {
     }
     
     /**
-     * 分发消息
+     * 鍒嗗彂娑堟伅
      */
     public void dispatch(int messageId, Object context, byte[] data) {
         MessageHandler handler = handlers.get(messageId);
@@ -41,7 +41,7 @@ public class MessageDispatcher {
     }
     
     /**
-     * 移除消息处理器
+     * 绉婚櫎娑堟伅澶勭悊鍣?
      */
     public void unregister(int messageId) {
         MessageHandler handler = handlers.remove(messageId);

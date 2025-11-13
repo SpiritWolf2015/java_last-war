@@ -1,28 +1,28 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 视野光源接口
- * 对应C++中的ISSightLight
+ * è§éåæºæ¥å£
+ * å¯¹åºC++ä¸­çISSightLight
  */
 public interface SightLight {
     
     /**
-     * 获取视野X坐标
+     * è·åè§éXåæ 
      */
     float getSightX();
     
     /**
-     * 获取视野Y坐标
+     * è·åè§éYåæ 
      */
     float getSightY();
     
     /**
-     * 获取光源距离
+     * è·ååæºè·ç¦»
      */
     float getLightDistance();
     
     /**
-     * 获取位置（需要实现类提供）
+     * è·åä½ç½®ï¼éè¦å®ç°ç±»æä¾ï¼?
      */
     com.gzc.just.play.last.war.model.Vector3D getPosition();
 }

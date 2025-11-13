@@ -1,15 +1,15 @@
 package com.gzc.just.play.last.war.constants;
 
 /**
- * 战斗状态枚举
- * 对应C++中的ESSBattleState
+ * ææç¶ææä¸?
+ * å¯¹åºC++ä¸­çESSBattleState
  */
 public enum BattleState {
-    SELECT_HERO(0, "选英雄阶段"),
-    SELECT_RUNE(1, "选符文阶段"),
-    LOADING(2, "加载阶段"),
-    PLAYING(3, "游戏进行中"),
-    FINISHED(4, "战斗结束");
+    SELECT_HERO(0, "éè±éé¶æ®?),
+    SELECT_RUNE(1, "éç¬¦æé¶æ®?),
+    LOADING(2, "å è½½é¶æ®µ"),
+    PLAYING(3, "æ¸¸æè¿è¡ä¸?),
+    FINISHED(4, "ææç»æ");
     
     private final int value;
     private final String description;
@@ -33,6 +33,6 @@ public enum BattleState {
                 return state;
             }
         }
-        return SELECT_HERO; // 默认值
+        return SELECT_HERO; // é»è®¤å?
     }
 }

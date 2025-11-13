@@ -1,16 +1,16 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 技能状态枚举
+ * æè½ç¶ææä¸?
  */
 public enum SkillState {
-    FREE(0, "可用"),
-    PREPARE(1, "准备中"),
-    RELEASING(2, "释放中"),
-    USING(3, "使用中"),
-    LASTING(4, "持续中"),
-    COOLDOWN(5, "冷却中"),
-    END(6, "结束");
+    FREE(0, "å¯ç¨"),
+    PREPARE(1, "åå¤ä¸?),
+    RELEASING(2, "éæ¾ä¸?),
+    USING(3, "ä½¿ç¨ä¸?),
+    LASTING(4, "æç»­ä¸?),
+    COOLDOWN(5, "å·å´ä¸?),
+    END(6, "ç»æ");
     
     private final int value;
     private final String description;
@@ -34,6 +34,6 @@ public enum SkillState {
                 return state;
             }
         }
-        return FREE; // 默认可用
+        return FREE; // é»è®¤å¯ç¨
     }
 }

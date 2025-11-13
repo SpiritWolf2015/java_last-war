@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 效果管理器
- * 对应C++中的CSSEffectMgr
+ * ææç®¡çå?
+ * å¯¹åºC++ä¸­çCSSEffectMgr
  */
 public class EffectManager {
     private static final Logger logger = LoggerFactory.getLogger(EffectManager.class);
@@ -32,16 +32,16 @@ public class EffectManager {
     }
     
     /**
-     * 更新效果
+     * æ´æ°ææ
      */
     public void update(long currentTime, long deltaTime) {
-        // 更新所有效果
+        // æ´æ°ææææ?
         effects.values().removeIf(effect -> {
             try {
                 effect.update(currentTime);
                 if (effect.isFinished()) {
                     effect.end();
-                    return true; // 移除已结束的效果
+                    return true; // ç§»é¤å·²ç»æçææ
                 }
                 return false;
             } catch (Exception e) {
@@ -52,7 +52,7 @@ public class EffectManager {
     }
     
     /**
-     * 创建技能效果
+     * åå»ºæè½ææ?
      */
     public SkillEffect createSkillEffect(int skillEffectId, GameUnit caster, GameUnit target, 
                                        Vector3D position, Vector3D direction) {
@@ -72,7 +72,7 @@ public class EffectManager {
     }
     
     /**
-     * 移除效果
+     * ç§»é¤ææ
      */
     public void removeEffect(int effectId) {
         SkillEffect effect = effects.remove(effectId);
@@ -82,7 +82,7 @@ public class EffectManager {
     }
     
     /**
-     * 清除所有效果
+     * æ¸é¤ææææ?
      */
     public void clearAllEffects() {
         effects.values().forEach(SkillEffect::end);
@@ -90,7 +90,7 @@ public class EffectManager {
     }
     
     /**
-     * 生成效果ID
+     * çæææID
      */
     private int generateEffectId() {
         return ++effectIdCounter;

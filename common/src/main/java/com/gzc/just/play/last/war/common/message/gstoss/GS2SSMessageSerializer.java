@@ -8,14 +8,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * GateServer到SceneServer的消息序列化工具
+ * GateServerå°SceneServerçæ¶æ¯åºååå·¥å·
  */
 public class GS2SSMessageSerializer {
     private static final Logger logger = LoggerFactory.getLogger(GS2SSMessageSerializer.class);
     private static final ObjectMapper objectMapper = new ObjectMapper();
     
     /**
-     * 将消息对象序列化为字节数组
+     * å°æ¶æ¯å¯¹è±¡åºååä¸ºå­èæ°ç»?
      */
     public static byte[] serialize(Object message) {
         try {
@@ -27,7 +27,7 @@ public class GS2SSMessageSerializer {
     }
     
     /**
-     * 根据消息ID反序列化消息对象
+     * æ ¹æ®æ¶æ¯IDååºååæ¶æ¯å¯¹è±¡
      */
     public static Object deserialize(int messageId, byte[] data) {
         try {

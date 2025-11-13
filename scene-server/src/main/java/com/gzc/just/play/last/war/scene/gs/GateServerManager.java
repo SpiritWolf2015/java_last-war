@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.scene.gs;
 
 import com.gzc.just.play.last.war.common.message.gstoss.SS2GSOrderPostToGC;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import io.netty.channel.Channel;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -15,11 +16,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * GateServer连接管理器
+ * GateServerè¿æ¥ç®¡çå?
  */
-@Slf4j
 @Component
 public class GateServerManager {
+    private static final Logger log = LoggerFactory.getLogger(GateServerManager.class);
+
     
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;
@@ -35,7 +37,7 @@ public class GateServerManager {
     public void init() {
         log.info("Initializing GateServer manager...");
         
-        // 启动连接检查任务
+        // å¯å¨è¿æ¥æ£æ¥ä»»å?
         scheduler.scheduleAtFixedRate(this::checkConnections, 30, 30, TimeUnit.SECONDS);
     }
     
@@ -47,7 +49,7 @@ public class GateServerManager {
     }
     
     /**
-     * 添加GateServer连接
+     * æ·»å GateServerè¿æ¥
      */
     public void addGateServer(Channel channel, GateServerInfo serverInfo) {
         gateServers.put(serverInfo.getServerId(), serverInfo);
@@ -57,60 +59,60 @@ public class GateServerManager {
     }
     
     /**
-     * GateServer认证成功
+     * GateServerè®¤è¯æå
      */
     public void onGateServerAuthenticated(GateServerInfo serverInfo) {
         log.info("GateServer authenticated: id={}", serverInfo.getServerId());
-        // 可以在这里进行一些初始化操作
+        // å¯ä»¥å¨è¿éè¿è¡ä¸äºåå§åæä½
     }
     
     /**
-     * GateServer断开连接
+     * GateServeræ­å¼è¿æ¥
      */
     public void onGateServerDisconnected(GateServerInfo serverInfo) {
         log.warn("GateServer disconnected: id={}", serverInfo.getServerId());
         
-        // 清理连接信息
+        // æ¸çè¿æ¥ä¿¡æ¯
         gateServers.remove(serverInfo.getServerId());
         channelToServerMap.remove(serverInfo.getChannel());
     }
     
     /**
-     * 处理客户端消息
+     * å¤çå®¢æ·ç«¯æ¶æ?
      */
     public void onClientMessage(int sessionId, int messageId, String message) {
         log.info("Processing client message: sessionId={}, messageId={}", sessionId, messageId);
         
-        // 这里应该调用SceneServer的游戏逻辑处理模块
-        // 目前先打印日志，并发送一个简单的响应
+        // è¿éåºè¯¥è°ç¨SceneServerçæ¸¸æé»è¾å¤çæ¨¡å
+        // ç®ååæå°æ¥å¿ï¼å¹¶åéä¸ä¸ªç®åçååº
         
-        // 示例：将消息原样返回给客户端
+        // ç¤ºä¾ï¼å°æ¶æ¯åæ ·è¿åç»å®¢æ·ç«¯
         String responseMessage = "Echo: " + message;
         
         SS2GSOrderPostToGC forwardMsg = new SS2GSOrderPostToGC();
         
-        // 创建用户网络信息
+        // åå»ºç¨æ·ç½ç»ä¿¡æ¯
         SS2GSOrderPostToGC.UserNetInfo userInfo = new SS2GSOrderPostToGC.UserNetInfo();
-        userInfo.setGateServerId(1); // 假设只有一个GateServer，ID为1
+        userInfo.setGateServerId(1); // åè®¾åªæä¸ä¸ªGateServerï¼IDä¸?
         userInfo.setGateClientId(sessionId);
         
         forwardMsg.getUserNetInfoList().add(userInfo);
-        forwardMsg.setOtherMessageId(messageId + 1000); // 响应消息ID = 请求消息ID + 1000
+        forwardMsg.setOtherMessageId(messageId + 1000); // ååºæ¶æ¯ID = è¯·æ±æ¶æ¯ID + 1000
         forwardMsg.setMessage(responseMessage);
         
-        // 发送消息到GateServer
+        // åéæ¶æ¯å°GateServer
         if (gateServers.isEmpty()) {
             log.warn("No available GateServer to forward message");
             return;
         }
         
-        // 获取第一个可用的GateServer
+        // è·åç¬¬ä¸ä¸ªå¯ç¨çGateServer
         GateServerInfo availableServer = gateServers.values().iterator().next();
         sendToGateServer(availableServer.getChannel(), forwardMsg.getMessageId(), forwardMsg);
     }
     
     /**
-     * 发送消息到GateServer
+     * åéæ¶æ¯å°GateServer
      */
     public void sendToGateServer(Channel channel, int messageId, Object message) {
         if (channel == null || !channel.isActive()) {
@@ -144,7 +146,7 @@ public class GateServerManager {
     }
     
     /**
-     * 广播消息到所有GateServer
+     * å¹¿æ­æ¶æ¯å°ææGateServer
      */
     public void broadcastToGateServers(int messageId, Object message) {
         for (GateServerInfo serverInfo : gateServers.values()) {
@@ -155,11 +157,11 @@ public class GateServerManager {
     }
     
     /**
-     * 检查连接状态
+     * æ£æ¥è¿æ¥ç¶æ?
      */
     private void checkConnections() {
         long currentTime = System.currentTimeMillis();
-        long timeoutMillis = 60000; // 60秒超时
+        long timeoutMillis = 60000; // 60ç§è¶æ?
         
         for (GateServerInfo serverInfo : gateServers.values()) {
             if (serverInfo.getChannel() != null && serverInfo.getChannel().isActive()) {
@@ -173,14 +175,14 @@ public class GateServerManager {
     }
     
     /**
-     * 根据通道获取GateServer信息
+     * æ ¹æ®ééè·åGateServerä¿¡æ¯
      */
     public GateServerInfo getGateServerByChannel(Channel channel) {
         return channelToServerMap.get(channel);
     }
     
     /**
-     * 获取所有GateServer信息
+     * è·åææGateServerä¿¡æ¯
      */
     public Map<Integer, GateServerInfo> getGateServers() {
         return new HashMap<>(gateServers);

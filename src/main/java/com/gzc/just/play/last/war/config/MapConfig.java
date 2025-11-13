@@ -1,15 +1,15 @@
 package com.gzc.just.play.last.war.config;
 
 /**
- * 地图配置类
+ * 鍦板浘閰嶇疆绫?
  */
 public class MapConfig {
     private int id;
     private String name;
-    private int width;            // 地图宽度
-    private int height;           // 地图高度
-    private int gridWidth;         // 网格宽度
-    private int gridHeight;        // 网格高度
+    private int width;            // 鍦板浘瀹藉害
+    private int height;           // 鍦板浘楂樺害
+    private int gridWidth;         // 缃戞牸瀹藉害
+    private int gridHeight;        // 缃戞牸楂樺害
     
     public MapConfig() {
     }

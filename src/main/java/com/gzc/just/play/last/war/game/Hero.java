@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 英雄类
- * 对应C++中的CSSHero
+ * è±éç±?
+ * å¯¹åºC++ä¸­çCSSHero
  */
 public class Hero extends GameUnit {
     private static final Logger logger = LoggerFactory.getLogger(Hero.class);
@@ -47,7 +47,7 @@ public class Hero extends GameUnit {
         this.owner = owner;
         this.statistics = new BattleStatistics();
         
-        // 加载英雄配置
+        // å è½½è±ééç½®
         this.heroConfig = BattleConfigManager.getHeroConfig(heroTypeId);
         if (heroConfig == null) {
             logger.error("Hero config not found: id={}", heroTypeId);
@@ -59,40 +59,40 @@ public class Hero extends GameUnit {
     }
     
     /**
-     * 确定阵营
+     * ç¡®å®éµè¥
      */
     private UnitCamp determineCamp(User user) {
-        // 根据用户在战斗中的位置确定阵营
-        // 这里简化处理
+        // æ ¹æ®ç¨æ·å¨ææä¸­çä½ç½®ç¡®å®éµè?
+        // è¿éç®åå¤ç?
         return UnitCamp.TEAM_1;
     }
     
     /**
-     * 初始化技能
+     * åå§åæè?
      */
     private void initSkills() {
-        // 根据英雄类型加载技能
-        // 这里简化处理，实际应该从配置中加载
+        // æ ¹æ®è±éç±»åå è½½æè?
+        // è¿éç®åå¤çï¼å®éåºè¯¥ä»éç½®ä¸­å è½½
         
-        // 普通攻击
+        // æ®éæ»å?
         Skill basicAttack = new Skill(BattleConfigManager.getSkillConfig(1), this);
         skills.add(basicAttack);
         
-        // 三个技能+一个大招
+        // ä¸ä¸ªæè?ä¸ä¸ªå¤§æ?
         for (int i = 1; i <= 4; i++) {
-            int skillId = heroConfig.getId() * 100 + i; // 示例技能ID计算
+            int skillId = heroConfig.getId() * 100 + i; // ç¤ºä¾æè½IDè®¡ç®
             Skill skill = new Skill(BattleConfigManager.getSkillConfig(skillId), this);
             skills.add(skill);
         }
     }
     
     /**
-     * 初始化基础属性
+     * åå§ååºç¡å±æ?
      */
     private void initBaseParameters() {
-        // 设置基础属性
+        // è®¾ç½®åºç¡å±æ?
         int baseHp = heroConfig.getBaseHp() + (level - 1) * heroConfig.getBaseHpGrowth();
-        int baseMp = 100; // 假设基础魔法值为100
+        int baseMp = 100; // åè®¾åºç¡é­æ³å¼ä¸º100
         
         setFPData(EffectType.MAX_HP, baseHp);
         setFPData(EffectType.CUR_HP, baseHp);
@@ -101,31 +101,31 @@ public class Hero extends GameUnit {
         setFPData(EffectType.ATTACK_POWER, heroConfig.getBaseAttack() + (level - 1) * heroConfig.getBaseAttackGrowth());
         setFPData(EffectType.MOVE_SPEED, heroConfig.getBaseMoveSpeed());
         
-        // 设置视野距离
+        // è®¾ç½®è§éè·ç¦»
         this.sightDistance = heroConfig.getBaseSightRange();
     }
     
     @Override
     public void update(long currentTime, long deltaTime) {
-        // 更新技能冷却
+        // æ´æ°æè½å·å?
         skills.forEach(skill -> skill.update(currentTime));
         
-        // 更新Buff
+        // æ´æ°Buff
         buffs.forEach(buff -> buff.update(currentTime, deltaTime));
         
-        // 自动攻击逻辑
+        // èªå¨æ»å»é»è¾
         if (autoAttack && attackTarget != null && !attackTarget.isDead()) {
             tryAutoAttack(currentTime);
         }
         
-        // 回血回蓝
+        // åè¡åè
         updateRegeneration(deltaTime);
     }
     
     @Override
     protected void checkDeadState() {
         if (getCurrentHp() <= 0 && !isDead()) {
-            die(this); // 自己杀死自己
+            die(this); // èªå·±ææ­»èªå·?
         }
     }
     
@@ -151,7 +151,7 @@ public class Hero extends GameUnit {
     
     @Override
     public int getCollideRadius() {
-        return 50; // 英雄碰撞半径
+        return 50; // è±éç¢°æåå¾
     }
 
     @Override
@@ -204,13 +204,13 @@ public class Hero extends GameUnit {
         this.moveState = MoveState.DEAD;
         deathCount++;
         
-        // 发送死亡消息
+        // åéæ­»äº¡æ¶æ?
         sendDeathMessageToClient(reasonGO);
         
-        // 计算复活时间
+        // è®¡ç®å¤æ´»æ¶é´
         long rebornTime = calculateRebornTime();
         
-        // 延迟复活
+        // å»¶è¿å¤æ´»
         battle.addDelayMessage(() -> {
             if (rebornTimes > 0) {
                 reborn();
@@ -243,52 +243,52 @@ public class Hero extends GameUnit {
     }
 
     /**
-     * 开始使用技能
+     * å¼å§ä½¿ç¨æè?
      */
     public void beginUseSkill(Skill skill, Vector3D targetPos, GameUnit targetUnit) {
         if (skill == null || !skill.canUse()) {
             return;
         }
         
-        // 开始技能
+        // å¼å§æè?
         skill.use(this, targetPos, targetUnit);
     }
 
     /**
-     * 尝试自动攻击
+     * å°è¯èªå¨æ»å»
      */
     private void tryAutoAttack(long currentTime) {
         if (skills.isEmpty()) {
             return;
         }
         
-        // 获取普通攻击技能
+        // è·åæ®éæ»å»æè?
         Skill basicAttack = skills.get(0);
         if (basicAttack == null || !basicAttack.canUse()) {
             return;
         }
         
-        // 检查距离
+        // æ£æ¥è·ç¦?
         float distance = getPosition().distanceTo(attackTarget.getPosition());
         if (distance > basicAttack.getRange()) {
-            // 超出攻击范围，移动
+            // è¶åºæ»å»èå´ï¼ç§»å?
             Vector3D direction = attackTarget.getPosition().subtract(getPosition()).normalize();
             beginMove(direction, true);
             return;
         }
         
-        // 使用技能
+        // ä½¿ç¨æè?
         beginUseSkill(basicAttack, attackTarget.getPosition(), attackTarget);
     }
     
     /**
-     * 更新回复
+     * æ´æ°åå¤
      */
     private void updateRegeneration(long deltaTime) {
-        // 每秒回复一定比例的血量和魔法值
+        // æ¯ç§åå¤ä¸å®æ¯ä¾çè¡éåé­æ³å?
         if (deltaTime >= 1000) {
-            int hpRegen = getMaxHp() / 100; // 每秒回复1%最大血量
-            int mpRegen = getMaxMp() / 50; // 每秒回复2%最大魔法值
+            int hpRegen = getMaxHp() / 100; // æ¯ç§åå¤1%æå¤§è¡é?
+            int mpRegen = getMaxMp() / 50; // æ¯ç§åå¤2%æå¤§é­æ³å?
             
             changeCurHp(this, HpMpChangeReason.RECOVER, hpRegen, 0, EffectType.HEALTH_REGEN);
             changeCurMp(this, HpMpChangeReason.RECOVER, mpRegen);
@@ -296,25 +296,25 @@ public class Hero extends GameUnit {
     }
     
     /**
-     * 计算复活时间
+     * è®¡ç®å¤æ´»æ¶é´
      */
     private long calculateRebornTime() {
-        // 基础复活时间 + 死亡次数 * 5秒
+        // åºç¡å¤æ´»æ¶é´ + æ­»äº¡æ¬¡æ° * 5ç§?
         return 5000 + deathCount * 5000;
     }
     
     /**
-     * 复活
+     * å¤æ´»
      */
     private void reborn() {
         dead = false;
         setMoveState(MoveState.FREE);
         
-        // 恢复满血满蓝
+        // æ¢å¤æ»¡è¡æ»¡è
         fullHp();
         fullMp();
         
-        // 传送到复活点
+        // ä¼ éå°å¤æ´»ç?
         Vector3D rebornPosition = battle.getSpawnPosition(camp.getValue());
         setPosition(rebornPosition);
         
@@ -322,16 +322,16 @@ public class Hero extends GameUnit {
     }
     
     /**
-     * 升级
+     * åçº§
      */
     public void levelUp() {
         level++;
         experience = 0;
         
-        // 重新计算属性
+        // éæ°è®¡ç®å±æ?
         initBaseParameters();
         
-        // 升级回满血蓝
+        // åçº§åæ»¡è¡è?
         fullHp();
         fullMp();
         
@@ -339,7 +339,7 @@ public class Hero extends GameUnit {
     }
     
     /**
-     * 购买装备
+     * è´­ä¹°è£å¤
      */
     public boolean buyGoods(int goodsId) {
         com.gzc.just.play.last.war.config.GoodsConfig config = BattleConfigManager.getGoodsConfig(goodsId);
@@ -347,7 +347,7 @@ public class Hero extends GameUnit {
             return false;
         }
         
-        // 检查背包空间
+        // æ£æ¥èåç©ºé?
         if (goods.size() >= GameConstants.MAX_GOODS_COUNT) {
             return false;
         }
@@ -361,7 +361,7 @@ public class Hero extends GameUnit {
     }
     
     /**
-     * 使用技能
+     * ä½¿ç¨æè?
      */
     public boolean useSkill(int skillIndex, Vector3D targetPos, GameUnit targetUnit) {
         if (skillIndex < 0 || skillIndex >= skills.size()) {
@@ -374,10 +374,10 @@ public class Hero extends GameUnit {
         }
         
         if (skill.use(this, targetPos, targetUnit)) {
-            // 消耗魔法值
+            // æ¶èé­æ³å?
             changeCurMp(this, HpMpChangeReason.SKILL, -skill.getManaCost());
             
-            // 进入冷却
+            // è¿å¥å·å´
             skill.startCooldown();
             
             return true;
@@ -387,40 +387,40 @@ public class Hero extends GameUnit {
     }
     
     /**
-     * 击杀英雄时调用
+     * å»æè±éæ¶è°ç?
      */
     public void onKillHero(Hero victim) {
         killCount++;
-        gold += 300; // 击杀英雄奖励
+        gold += 300; // å»æè±éå¥å±
         
-        // 检查是否是首血
+        // æ£æ¥æ¯å¦æ¯é¦è¡
         if (battle.isFirstBlood()) {
-            gold += 100; // 首血额外奖励
+            gold += 100; // é¦è¡é¢å¤å¥å±
             battle.setFirstBlood(false);
         }
         
         sendKillInfoToClient(victim);
     }
     
-    // 发送消息到客户端的方法
+    // åéæ¶æ¯å°å®¢æ·ç«¯çæ¹æ³
     private void sendDeathMessageToClient(GameUnit killer) {
-        // 实现发送死亡消息到客户端
+        // å®ç°åéæ­»äº¡æ¶æ¯å°å®¢æ·ç«?
     }
     
     private void sendRebornMessageToClient() {
-        // 实现发送复活消息到客户端
+        // å®ç°åéå¤æ´»æ¶æ¯å°å®¢æ·ç«?
     }
     
     private void sendLevelUpToClient() {
-        // 实现发送升级消息到客户端
+        // å®ç°åéåçº§æ¶æ¯å°å®¢æ·ç«?
     }
     
     public void sendGoodsChangeToClient(GoodsOp op, Goods goods) {
-        // 实现发送装备变化消息到客户端
+        // å®ç°åéè£å¤ååæ¶æ¯å°å®¢æ·ç«?
     }
     
     private void sendKillInfoToClient(Hero victim) {
-        // 实现发送击杀信息到客户端
+        // å®ç°åéå»æä¿¡æ¯å°å®¢æ·ç«¯
     }
     
     // Getters and Setters

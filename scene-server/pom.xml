@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.lastwar</groupId>
+        <groupId>com.gzc.just.play.last.war</groupId>
         <artifactId>java-last-war</artifactId>
         <version>1.0.0</version>
     </parent>
@@ -15,8 +15,9 @@
     <dependencies>
         <!-- Common Module -->
         <dependency>
-            <groupId>com.lastwar</groupId>
+            <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>common</artifactId>
+            <version>1.0.0</version>
         </dependency>
         
         <!-- Spring Boot Starter -->
@@ -63,7 +64,7 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.gzc.just.play.last.war.scene.SceneServerApplication</mainClass>
+                    <mainClass>com.gzc.just.play.last.war.scene.server.SceneServerApplication</mainClass>
                 </configuration>
             </plugin>
         </plugins>

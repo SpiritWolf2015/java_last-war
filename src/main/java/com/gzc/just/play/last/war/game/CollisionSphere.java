@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 碰撞球体类
+ * ç¢°æçä½ç±?
  */
 public class CollisionSphere {
     private CollisionVector center;
@@ -13,7 +13,7 @@ public class CollisionSphere {
     }
     
     /**
-     * 检查与另一个球体是否碰撞
+     * æ£æ¥ä¸å¦ä¸ä¸ªçä½æ¯å¦ç¢°æ?
      */
     public boolean intersects(CollisionSphere other) {
         float distance = center.distanceTo(other.center);

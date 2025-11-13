@@ -1,68 +1,68 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 移动对象接口
- * 对应C++中的ISSMoveObject
+ * ç§»å¨å¯¹è±¡æ¥å£
+ * å¯¹åºC++ä¸­çISSMoveObject
  */
 public interface MoveObject {
     
     /**
-     * 检查是否可以碰撞
+     * æ£æ¥æ¯å¦å¯ä»¥ç¢°æ?
      */
     boolean canImpact();
     
     /**
-     * 获取碰撞球体
+     * è·åç¢°æçä½
      */
     CollisionSphere getCollisionSphere();
     
     /**
-     * 获取碰撞向量
+     * è·åç¢°æåé
      */
     CollisionVector getCollisionVector();
     
     /**
-     * 获取碰撞半径
+     * è·åç¢°æåå¾
      */
     int getCollisionRadius();
     
     /**
-     * 获取移动速度
+     * è·åç§»å¨éåº¦
      */
     float getSpeed();
     
     /**
-     * 获取碰撞类型
+     * è·åç¢°æç±»å
      */
     MoveObjectImpactType getImpactType();
     
     /**
-     * 开始移动时调用
+     * å¼å§ç§»å¨æ¶è°ç¨
      */
     void onStartMove(CollisionVector dir);
     
     /**
-     * 移动完成时调用
+     * ç§»å¨å®ææ¶è°ç?
      */
     void onMoved(CollisionVector pos);
     
     /**
-     * 移动被阻挡时调用
+     * ç§»å¨è¢«é»æ¡æ¶è°ç¨
      */
     void onMoveBlock();
     
     /**
-     * 方向改变时调用
+     * æ¹åæ¹åæ¶è°ç?
      */
     void onChangeDir(CollisionVector dir);
     
     /**
-     * 眩晕时调用
+     * ç©ææ¶è°ç?
      */
     void onDizziness();
     
     /**
-     * 取消眩晕时调用
+     * åæ¶ç©ææ¶è°ç?
      */
     void onDisDizziness();
 }

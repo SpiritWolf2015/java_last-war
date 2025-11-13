@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.model;
 
 /**
- * 用户类
- * 对应C++中的CSSUser
+ * ç¨æ·ç±?
+ * å¯¹åºC++ä¸­çCSSUser
  */
 public class User {
     private long guid;

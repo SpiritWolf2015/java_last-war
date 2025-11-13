@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.scene.gs;
 
 import com.gzc.just.play.last.war.common.message.Message;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.message.gstoss.*;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
-import lombok.extern.slf4j.Slf4j;
-
 /**
- * SceneServer处理来自GateServer的消息
+ * SceneServerå¤çæ¥èªGateServerçæ¶æ?
  */
-@Slf4j
 public class GateServerHandler extends SimpleChannelInboundHandler<Message> {
+    private static final Logger log = LoggerFactory.getLogger(GateServerHandler.class);
+
     
     private final GateServerInfo gateServerInfo;
     private final GateServerManager manager;
@@ -32,7 +33,7 @@ public class GateServerHandler extends SimpleChannelInboundHandler<Message> {
         log.debug("Received message from GateServer: messageId={}, length={}", 
                   message.getMessageId(), message.getLength());
         
-        // 反序列化消息
+        // ååºååæ¶æ¯
         Object msgObj = com.gzc.just.play.last.war.common.message.gstoss.GS2SSMessageSerializer
             .deserialize(message.getMessageId(), message.getBody());
         if (msgObj == null) {
@@ -40,7 +41,7 @@ public class GateServerHandler extends SimpleChannelInboundHandler<Message> {
             return;
         }
         
-        // 处理不同类型的消息
+        // å¤çä¸åç±»åçæ¶æ?
         if (msgObj instanceof GS2SSAskRegister) {
             handleRegisterRequest(ctx, (GS2SSAskRegister) msgObj);
         } else if (msgObj instanceof GS2SSAskPing) {
@@ -65,19 +66,19 @@ public class GateServerHandler extends SimpleChannelInboundHandler<Message> {
     }
     
     /**
-     * 处理注册请求
+     * å¤çæ³¨åè¯·æ±
      */
     private void handleRegisterRequest(ChannelHandlerContext ctx, GS2SSAskRegister request) {
         log.info("Received register request from GateServer: gsId={}, password={}", 
                  request.getGsId(), request.getPassword());
         
-        // 验证密码
-        String expectedPassword = "test_password"; // 从配置中获取
+        // éªè¯å¯ç 
+        String expectedPassword = "test_password"; // ä»éç½®ä¸­è·å
         boolean validPassword = expectedPassword.equals(request.getPassword());
         
-        // 返回注册结果
+        // è¿åæ³¨åç»æ
         SS2GSAskRegisterRet response = new SS2GSAskRegisterRet();
-        response.setState(validPassword ? 0 : 1); // 0表示成功，非0表示失败
+        response.setState(validPassword ? 0 : 1); // 0è¡¨ç¤ºæåï¼é0è¡¨ç¤ºå¤±è´¥
         
         if (validPassword) {
             gateServerInfo.setServerId(request.getGsId());
@@ -91,36 +92,36 @@ public class GateServerHandler extends SimpleChannelInboundHandler<Message> {
                       request.getGsId(), request.getPassword());
         }
         
-        // 发送响应
+        // åéååº?
         manager.sendToGateServer(ctx.channel(), response.getMessageId(), response);
     }
     
     /**
-     * 处理心跳请求
+     * å¤çå¿è·³è¯·æ±
      */
     private void handlePingRequest(ChannelHandlerContext ctx, GS2SSAskPing request) {
         log.debug("Received ping request from GateServer: timestamp={}", request.getTimestamp());
         
-        // 更新心跳时间
+        // æ´æ°å¿è·³æ¶é´
         gateServerInfo.updatePingTime();
         
-        // 返回心跳响应
+        // è¿åå¿è·³ååº
         SS2GSAskPingRet response = new SS2GSAskPingRet();
         response.setTimestamp(request.getTimestamp());
         
-        // 发送响应
+        // åéååº?
         manager.sendToGateServer(ctx.channel(), response.getMessageId(), response);
     }
     
     /**
-     * 处理客户端消息
+     * å¤çå®¢æ·ç«¯æ¶æ?
      */
     private void handleReportGCMsg(GS2SSReportGCMsg report) {
         log.info("Received client message: sessionId={}, messageId={}", 
                  report.getSessionId(), report.getOtherMessageId());
         
-        // 这里应该调用SceneServer的游戏逻辑处理模块
-        // 目前先打印日志
+        // è¿éåºè¯¥è°ç¨SceneServerçæ¸¸æé»è¾å¤çæ¨¡å
+        // ç®ååæå°æ¥å¿?
         manager.onClientMessage(report.getSessionId(), report.getOtherMessageId(), report.getMessage());
     }
 }

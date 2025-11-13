@@ -1,22 +1,31 @@
 package com.gzc.just.play.last.war.common.message;
 
-import lombok.Getter;
-import lombok.Setter;
-
 /**
  * 消息类
  */
-@Getter
-@Setter
 public class Message {
-    // 消息头
+    // 娑堟伅澶?
     private MessageHeader header;
     
-    // 消息体
+    // 娑堟伅浣?
     private byte[] body;
     
     public Message() {
         this.header = new MessageHeader();
+    }
+    
+    /**
+     * 获取消息头
+     */
+    public MessageHeader getHeader() {
+        return header;
+    }
+    
+    /**
+     * 设置消息头
+     */
+    public void setHeader(MessageHeader header) {
+        this.header = header;
     }
     
     public Message(int messageId, byte[] body) {
@@ -30,14 +39,14 @@ public class Message {
     }
     
     /**
-     * 获取消息ID
+     * 鑾峰彇娑堟伅ID
      */
     public int getMessageId() {
         return header != null ? header.getMessageId() : 0;
     }
     
     /**
-     * 设置消息ID
+     * 璁剧疆娑堟伅ID
      */
     public void setMessageId(int messageId) {
         if (header != null) {
@@ -46,14 +55,14 @@ public class Message {
     }
     
     /**
-     * 获取会话ID
+     * 鑾峰彇浼氳瘽ID
      */
     public int getSessionId() {
         return header != null ? header.getSessionId() : 0;
     }
     
     /**
-     * 设置会话ID
+     * 璁剧疆浼氳瘽ID
      */
     public void setSessionId(int sessionId) {
         if (header != null) {
@@ -62,21 +71,21 @@ public class Message {
     }
     
     /**
-     * 获取消息长度
+     * 鑾峰彇娑堟伅闀垮害
      */
     public int getLength() {
         return header != null ? header.getLength() : 0;
     }
     
     /**
-     * 获取序列号
+     * 鑾峰彇搴忓垪鍙?
      */
     public int getSequence() {
         return header != null ? header.getSequence() : 0;
     }
     
     /**
-     * 设置序列号
+     * 璁剧疆搴忓垪鍙?
      */
     public void setSequence(int sequence) {
         if (header != null) {
@@ -85,14 +94,14 @@ public class Message {
     }
     
     /**
-     * 获取时间戳
+     * 鑾峰彇鏃堕棿鎴?
      */
     public long getTimestamp() {
         return header != null ? header.getTimestamp() : 0;
     }
     
     /**
-     * 设置时间戳
+     * 璁剧疆鏃堕棿鎴?
      */
     public void setTimestamp(long timestamp) {
         if (header != null) {
@@ -101,14 +110,14 @@ public class Message {
     }
     
     /**
-     * 获取扩展字段
+     * 鑾峰彇鎵╁睍瀛楁
      */
     public int getExt() {
         return header != null ? header.getExt() : 0;
     }
     
     /**
-     * 设置扩展字段
+     * 璁剧疆鎵╁睍瀛楁
      */
     public void setExt(int ext) {
         if (header != null) {
@@ -117,7 +126,7 @@ public class Message {
     }
     
     /**
-     * 设置消息体
+     * 璁剧疆娑堟伅浣?
      */
     public void setBody(byte[] body) {
         this.body = body;
@@ -127,12 +136,19 @@ public class Message {
     }
     
     /**
-     * 设置消息体（字符串）
+     * 璁剧疆娑堟伅浣擄紙瀛楃涓诧級
      */
     public void setBody(String body) {
         this.body = body != null ? body.getBytes(java.nio.charset.StandardCharsets.UTF_8) : null;
         if (header != null) {
             header.setLength(this.body != null ? this.body.length : 0);
         }
+    }
+    
+    /**
+     * 获取消息体
+     */
+    public byte[] getBody() {
+        return body;
     }
 }

@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.config;
 
 /**
- * Buff配置类
+ * Buff閰嶇疆绫?
  */
 public class BuffConfig {
     private int id;

@@ -18,8 +18,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 战斗管理器
- * 对应C++中的CSSBattleMgr
+ * ææç®¡çå?
+ * å¯¹åºC++ä¸­çCSSBattleMgr
  */
 @Service
 public class BattleManager {
@@ -38,12 +38,12 @@ public class BattleManager {
     public BattleManager(BattleMessageHandler messageHandler, MessageDispatcher messageDispatcher) {
         this.messageHandler = messageHandler;
         this.messageDispatcher = messageDispatcher;
-        // 使用虚拟线程执行器
+        // ä½¿ç¨èæçº¿ç¨æ§è¡å?
         this.battleExecutor = Executors.newVirtualThreadPerTaskExecutor();
     }
     
     /**
-     * 创建新战斗 - 每个战斗运行在独立虚拟线程中
+     * åå»ºæ°ææ?- æ¯ä¸ªææè¿è¡å¨ç¬ç«èæçº¿ç¨ä¸­
      */
     public CompletableFuture<Battle> createBattle(BattleType type, int mapId) {
         return CompletableFuture.supplyAsync(() -> {
@@ -52,7 +52,7 @@ public class BattleManager {
             
             battleMap.put(battleId, battle);
             
-            // 在虚拟线程中启动战斗
+            // å¨èæçº¿ç¨ä¸­å¯å¨ææ
             Thread.startVirtualThread(() -> {
                 try {
                     battle.start();
@@ -68,14 +68,14 @@ public class BattleManager {
     }
     
     /**
-     * 获取战斗
+     * è·åææ
      */
     public Battle getBattle(long battleId) {
         return battleMap.get(battleId);
     }
     
     /**
-     * 移除战斗
+     * ç§»é¤ææ
      */
     public void removeBattle(long battleId) {
         Battle battle = battleMap.remove(battleId);
@@ -86,14 +86,14 @@ public class BattleManager {
     }
     
     /**
-     * 获取战斗总数
+     * è·åæææ»æ°
      */
     public int getBattleCount() {
         return battleMap.size();
     }
     
     /**
-     * 生成战斗ID
+     * çæææID
      */
     public long generateBattleId() {
         return maxBattleId.incrementAndGet();
@@ -102,21 +102,21 @@ public class BattleManager {
     private final AtomicLong maxObjectId = new AtomicLong(0);
     
     /**
-     * 生成对象ID
+     * çæå¯¹è±¡ID
      */
     public long generateObjectId() {
         return maxObjectId.incrementAndGet();
     }
     
     /**
-     * 添加用户
+     * æ·»å ç¨æ·
      */
     public void addUser(User user) {
         userGuidMap.put(user.getGuid(), user);
     }
     
     /**
-     * 移除用户
+     * ç§»é¤ç¨æ·
      */
     public void removeUser(long userGuid) {
         User user = userGuidMap.remove(userGuid);
@@ -126,17 +126,17 @@ public class BattleManager {
     }
     
     /**
-     * 根据GUID获取用户
+     * æ ¹æ®GUIDè·åç¨æ·
      */
     public User getUserByGuid(long userGuid) {
         return userGuidMap.get(userGuid);
     }
     
     /**
-     * 心跳更新
+     * å¿è·³æ´æ°
      */
     public void onHeartBeat(long currentTime, long deltaTime) {
-        // 更新所有战斗
+        // æ´æ°ææææ?
         battleMap.values().forEach(battle -> {
             try {
                 battle.update(currentTime, deltaTime);

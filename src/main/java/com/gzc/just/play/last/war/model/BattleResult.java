@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.model;
 
 /**
- * 战斗结果类
- * 对应C++中的SBattleResult
+ * ææç»æç±?
+ * å¯¹åºC++ä¸­çSBattleResult
  */
 public class BattleResult {
     private int saveTime;

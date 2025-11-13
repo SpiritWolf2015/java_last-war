@@ -3,27 +3,27 @@ package com.gzc.just.play.last.war.common.router;
 import java.util.Map;
 
 /**
- * 服务器消息路由器接口
+ * æå¡å¨æ¶æ¯è·¯ç±å¨æ¥å£
  */
 public interface ServerMessageRouter {
     
     /**
-     * 发送消息到指定的客户端
-     * @param sessionId 客户端会话ID
-     * @param messageId 消息ID
-     * @param message 消息内容
+     * åéæ¶æ¯å°æå®çå®¢æ·ç«¯
+     * @param sessionId å®¢æ·ç«¯ä¼è¯ID
+     * @param messageId æ¶æ¯ID
+     * @param message æ¶æ¯åå®¹
      */
     void sendToClient(int sessionId, int messageId, byte[] message);
     
     /**
-     * 断开客户端连接
-     * @param sessionId 客户端会话ID
+     * æ­å¼å®¢æ·ç«¯è¿æ?
+     * @param sessionId å®¢æ·ç«¯ä¼è¯ID
      */
     void disconnectClient(int sessionId);
     
     /**
-     * 获取所有客户端会话信息
-     * @return 客户端会话信息映射
+     * è·åææå®¢æ·ç«¯ä¼è¯ä¿¡æ¯
+     * @return å®¢æ·ç«¯ä¼è¯ä¿¡æ¯æ å°?
      */
     Map<Integer, Object> getClientSessions();
 }

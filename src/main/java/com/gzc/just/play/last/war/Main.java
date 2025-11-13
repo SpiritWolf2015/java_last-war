@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * @author grubbyguo(郭志程)
+ * @author grubbyguo(é­å¿ç¨?
  * @date 2025/11/11 16:03
  */
 @SpringBootApplication

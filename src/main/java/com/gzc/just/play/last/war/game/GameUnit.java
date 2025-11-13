@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 游戏单位基类
- * 对应C++中的CSSGameUnit
+ * æ¸¸æåä½åºç±»
+ * å¯¹åºC++ä¸­çCSSGameUnit
  */
 public abstract class GameUnit extends GameObject implements SightLight, SightObject, MoveObject {
     protected final UnitParameterManager parameterManager;
@@ -24,13 +24,13 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     
     protected UnitCamp camp;
     protected MoveState moveState = MoveState.FREE;
-    protected float sightDistance = 1000.0f; // 默认视野距离
+    protected float sightDistance = 1000.0f; // é»è®¤è§éè·ç¦»
     
-    // 移动相关
+    // ç§»å¨ç¸å³
     protected boolean ifActiveMove = true;
     protected int moveEffectId = 0;
     
-    // 回复相关
+    // åå¤ç¸å³
     protected int lastRecHp;
     protected int lastShouldRecHp;
     protected int lastRecMp;
@@ -38,7 +38,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     protected long recoverTickCounter = 0;
     protected long lastRecoverTime = 0;
     
-    // 快速数组ID
+    // å¿«éæ°ç»ID
     protected int fastArrayId;
     protected Battle battle;
 
@@ -50,72 +50,72 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 心跳更新
+     * å¿è·³æ´æ°
      */
     @Override
     public abstract void update(long currentTime, long deltaTime);
     
     /**
-     * 检查死亡状态
+     * æ£æ¥æ­»äº¡ç¶æ?
      */
     protected abstract void checkDeadState();
     
     /**
-     * 获取视野距离
+     * è·åè§éè·ç¦»
      */
     public abstract float getSight();
     
     /**
-     * 寻找敌人
+     * å¯»æ¾æäºº
      */
     public GameUnit lookForEnemy(GameUnit oldEnemy) {
-        return null; // 默认实现，子类可重写
+        return null; // é»è®¤å®ç°ï¼å­ç±»å¯éå
     }
     
     /**
-     * 检查是否为NPC
+     * æ£æ¥æ¯å¦ä¸ºNPC
      */
     public boolean isNPC() {
         return false;
     }
     
     /**
-     * 检查是否为NPC建筑
+     * æ£æ¥æ¯å¦ä¸ºNPCå»ºç­
      */
     public boolean isNPC_Building() {
         return false;
     }
     
     /**
-     * 检查是否为小兵
+     * æ£æ¥æ¯å¦ä¸ºå°åµ
      */
     public boolean isSoldier() {
         return false;
     }
     
     /**
-     * 检查是否为野怪
+     * æ£æ¥æ¯å¦ä¸ºéæ?
      */
     public boolean isWildNPC() {
         return false;
     }
     
     /**
-     * 检查是否为英雄
+     * æ£æ¥æ¯å¦ä¸ºè±é
      */
     public boolean isHero() {
         return false;
     }
     
     /**
-     * 获取默认碰撞组ID
+     * è·åé»è®¤ç¢°æç»ID
      */
     public byte getDefaultImpactGroupId() {
         return 0;
     }
     
     /**
-     * 转换为NPC
+     * è½¬æ¢ä¸ºNPC
      */
     public NPC tryCastToNPC() {
         if (isNPC()) {
@@ -125,7 +125,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 转换为英雄
+     * è½¬æ¢ä¸ºè±é?
      */
     public Hero tryCastToHero() {
         if (isHero()) {
@@ -134,9 +134,9 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         return null;
     }
     
-    // 移动相关方法
+    // ç§»å¨ç¸å³æ¹æ³
     /**
-     * 开始移动
+     * å¼å§ç§»å?
      */
     public int beginMove(Vector3D dir, boolean notifyGC) {
         this.direction = dir.normalize();
@@ -148,7 +148,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始空闲状态
+     * å¼å§ç©ºé²ç¶æ?
      */
     public int beginFree(boolean notifyGC) {
         this.moveState = MoveState.FREE;
@@ -159,7 +159,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始准备技能
+     * å¼å§åå¤æè?
      */
     public int beginPrepareSkill(Skill skill, Vector3D dir, boolean notifyGC) {
         this.direction = dir.normalize();
@@ -171,7 +171,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始释放技能
+     * å¼å§éæ¾æè?
      */
     public int beginReleaseSkill(Skill skill, Vector3D dir, boolean notifyGC) {
         this.direction = dir.normalize();
@@ -183,7 +183,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始使用技能
+     * å¼å§ä½¿ç¨æè?
      */
     public int beginUsingSkill(Skill skill, Vector3D dir, boolean notifyGC) {
         this.direction = dir.normalize();
@@ -195,7 +195,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始持续技能
+     * å¼å§æç»­æè?
      */
     public int beginLastingSkill(Skill skill, Vector3D dir, boolean notifyGC) {
         this.direction = dir.normalize();
@@ -207,12 +207,12 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始死亡
+     * å¼å§æ­»äº?
      */
     public abstract int beginDead(boolean notifyGC, GameUnit reasonGO);
     
     /**
-     * 开始被控制
+     * å¼å§è¢«æ§å¶
      */
     public int beginControlled(boolean notifyGC, GameUnit reasonGO) {
         this.moveState = MoveState.CONTROLLED;
@@ -223,7 +223,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 结束被控制
+     * ç»æè¢«æ§å?
      */
     public int endControlled(boolean notifyGC, GameUnit reasonGO) {
         this.moveState = MoveState.FREE;
@@ -234,43 +234,43 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 开始复活
+     * å¼å§å¤æ´?
      */
     public int beginReliving(boolean notifyGC, GameUnit reasonGO) {
-        // 子类实现具体逻辑
+        // å­ç±»å®ç°å·ä½é»è¾
         return 0;
     }
     
     /**
-     * 结束复活
+     * ç»æå¤æ´»
      */
     public int endReliving(boolean notifyGC, GameUnit reasonGO) {
-        // 子类实现具体逻辑
+        // å­ç±»å®ç°å·ä½é»è¾
         return 0;
     }
     
-    // 血量和魔法值相关
+    // è¡éåé­æ³å¼ç¸å?
     /**
-     * 获取当前血量
+     * è·åå½åè¡é?
      */
     public int getCurrentHp() {
         return getFPData(EffectType.CUR_HP);
     }
     
     /**
-     * 获取当前魔法值
+     * è·åå½åé­æ³å?
      */
     public int getCurrentMp() {
         return getFPData(EffectType.CUR_MP);
     }
     
     /**
-     * 改变血量
+     * æ¹åè¡é?
      */
     public abstract int changeCurHp(GameUnit reasonGO, HpMpChangeReason reason, int changeValue, int skillId, EffectType effectType);
     
     /**
-     * 改变魔法值
+     * æ¹åé­æ³å?
      */
     public int changeCurMp(GameUnit reasonGO, HpMpChangeReason reason, int changeValue) {
         int newMp = Math.max(0, Math.min(getMaxMp(), getCurrentMp() + changeValue));
@@ -285,7 +285,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 恢复满血
+     * æ¢å¤æ»¡è¡
      */
     public int fullHp() {
         int maxHp = getMaxHp();
@@ -295,7 +295,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 恢复满蓝
+     * æ¢å¤æ»¡è
      */
     public int fullMp() {
         int maxMp = getMaxMp();
@@ -304,25 +304,25 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         return 0;
     }
     
-    // Buff系统
+    // Buffç³»ç»
     /**
-     * 检查是否可以添加Buff
+     * æ£æ¥æ¯å¦å¯ä»¥æ·»å Buff
      */
     public boolean canAddBuff() {
         return buffs.size() < GameConstants.MAX_BUFFS;
     }
     
     /**
-     * 添加Buff
+     * æ·»å Buff
      */
     public int addBuff(int buffTypeId) {
         if (!canAddBuff()) {
-            return -1; // Buff数量已达上限
+            return -1; // Buffæ°éå·²è¾¾ä¸é
         }
         
         BuffConfig config = BattleConfigManager.getBuffConfig(buffTypeId);
         if (config == null) {
-            return -1; // Buff配置不存在
+            return -1; // Bufféç½®ä¸å­å?
         }
         
         Buff buff = new Buff(config, this);
@@ -334,7 +334,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 移除Buff
+     * ç§»é¤Buff
      */
     public int removeBuff(int buffProjectId) {
         for (int i = 0; i < buffs.size(); i++) {
@@ -346,12 +346,12 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
                 return 0;
             }
         }
-        return -1; // 未找到指定Buff
+        return -1; // æªæ¾å°æå®Buff
     }
     
-    // 移动效果相关
+    // ç§»å¨ææç¸å³
     /**
-     * 设置移动效果
+     * è®¾ç½®ç§»å¨ææ
      */
     public void setMoveEffect(int moveId, boolean activeMove) {
         this.moveEffectId = moveId;
@@ -359,14 +359,14 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 检查是否被强制移动
+     * æ£æ¥æ¯å¦è¢«å¼ºå¶ç§»å¨
      */
     public boolean isForceMoved() {
         return !ifActiveMove && moveEffectId != 0;
     }
     
     /**
-     * 移除移动效果
+     * ç§»é¤ç§»å¨ææ
      */
     public void removeMoveEffect(int moveId) {
         if (this.moveEffectId == moveId) {
@@ -375,9 +375,9 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         }
     }
     
-    // 被动技能相关
+    // è¢«å¨æè½ç¸å?
     /**
-     * 添加被动技能
+     * æ·»å è¢«å¨æè?
      */
     public int addPassiveSkill(PassiveSkillType type, int uniqueId) {
         passiveSkills.computeIfAbsent(type, k -> new ArrayList<>()).add(new PassiveSkill(uniqueId));
@@ -385,7 +385,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 移除被动技能
+     * ç§»é¤è¢«å¨æè?
      */
     public int removePassiveSkill(PassiveSkillType type, int uniqueId) {
         List<PassiveSkill> skills = passiveSkills.get(type);
@@ -399,15 +399,15 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 获取指定类型的被动技能列表
+     * è·åæå®ç±»åçè¢«å¨æè½åè¡?
      */
     public List<PassiveSkill> getPassiveSkillList(PassiveSkillType type) {
         return passiveSkills.getOrDefault(type, new ArrayList<>());
     }
     
-    // 受伤相关
+    // åä¼¤ç¸å³
     /**
-     * 应用伤害
+     * åºç¨ä¼¤å®³
      */
     public int applyHurt(GameUnit enemyGO, int hurtValue, EffectType hurtType, int[] finalHurtValue, boolean isNormalAttack, boolean isBlast) {
         int actualHurt = calculateActualHurt(hurtValue, hurtType, isNormalAttack, isBlast);
@@ -419,30 +419,30 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
     }
     
     /**
-     * 计算实际伤害
+     * è®¡ç®å®éä¼¤å®³
      */
     protected int calculateActualHurt(int baseHurt, EffectType hurtType, boolean isNormalAttack, boolean isBlast) {
-        // 这里可以实现伤害计算逻辑
+        // è¿éå¯ä»¥å®ç°ä¼¤å®³è®¡ç®é»è¾
         return baseHurt;
     }
     
-    // 辅助方法
+    // è¾å©æ¹æ³
     /**
-     * 获取参数值
+     * è·ååæ°å?
      */
     public int getFPData(EffectType type) {
         return parameterManager.getParameter(type);
     }
     
     /**
-     * 设置参数值
+     * è®¾ç½®åæ°å?
      */
     public void setFPData(EffectType type, int value) {
         parameterManager.setParameter(type, value);
     }
     
     /**
-     * 改变参数值
+     * æ¹ååæ°å?
      */
     public int changeFPData(EffectType type, int changeNum, int percent, boolean ifAdd, int uniqueId) {
         int currentValue = getFPData(type);
@@ -458,83 +458,83 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         return 0;
     }
     
-    // 检查方法
+    // æ£æ¥æ¹æ³?
     /**
-     * 检查是否死亡
+     * æ£æ¥æ¯å¦æ­»äº?
      */
     public boolean isDead() {
         return moveState == MoveState.DEAD || isExpired();
     }
     
     /**
-     * 获取仇恨等级
+     * è·åä»æ¨ç­çº§
      */
     public HateLevel getHateLevel(GameUnit go) {
-        // 实现仇恨计算逻辑
+        // å®ç°ä»æ¨è®¡ç®é»è¾
         return HateLevel.NONE;
     }
     
     /**
-     * 获取当前移动速度
+     * è·åå½åç§»å¨éåº¦
      */
     public int getCurrentMoveSpeed() {
-        // 基础速度可能受到Buff/技能影响
+        // åºç¡éåº¦å¯è½åå°Buff/æè½å½±å?
         return getFPData(EffectType.MOVE_SPEED);
     }
     
-    // 抽象方法
+    // æ½è±¡æ¹æ³
     /**
-     * 获取最大血量
+     * è·åæå¤§è¡é?
      */
     public abstract int getMaxHp();
     
     /**
-     * 获取最大魔法值
+     * è·åæå¤§é­æ³å?
      */
     public abstract int getMaxMp();
     
     /**
-     * 获取碰撞半径
+     * è·åç¢°æåå¾
      */
     public abstract int getCollideRadius();
     
-    // 消息发送方法
+    // æ¶æ¯åéæ¹æ³?
     /**
-     * 发送移动状态到客户端
+     * åéç§»å¨ç¶æå°å®¢æ·ç«?
      */
     protected abstract void sendMoveStateToClient();
     
     /**
-     * 发送技能状态到客户端
+     * åéæè½ç¶æå°å®¢æ·ç«?
      */
     protected abstract void sendSkillStateToClient(Skill skill, SkillState state);
     
     /**
-     * 发送控制状态到客户端
+     * åéæ§å¶ç¶æå°å®¢æ·ç«?
      */
     protected abstract void sendControlStateToClient(boolean isControlled, GameUnit reasonGO);
     
     /**
-     * 发送血量变化到客户端
+     * åéè¡éååå°å®¢æ·ç«?
      */
     protected abstract void sendHpChangeToClient(GameUnit reasonGO, HpMpChangeReason reason, int changeValue);
     
     /**
-     * 发送魔法值变化到客户端
+     * åéé­æ³å¼ååå°å®¢æ·ç«?
      */
     protected abstract void sendMpChangeToClient(GameUnit reasonGO, HpMpChangeReason reason, int changeValue);
     
     /**
-     * 发送Buff添加到客户端
+     * åéBuffæ·»å å°å®¢æ·ç«¯
      */
     protected abstract void sendBuffAddToClient(Buff buff);
     
     /**
-     * 发送Buff移除到客户端
+     * åéBuffç§»é¤å°å®¢æ·ç«¯
      */
     protected abstract void sendBuffRemoveToClient(int buffProjectId);
     
-    // MoveState getter和setter
+    // MoveState getteråsetter
     public MoveState getMoveState() {
         return moveState;
     }
@@ -543,7 +543,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         this.moveState = moveState;
     }
     
-    // Camp getter和setter
+    // Camp getteråsetter
     public UnitCamp getCamp() {
         return camp;
     }
@@ -552,7 +552,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         this.camp = camp;
     }
     
-    // SightObject接口实现
+    // SightObjectæ¥å£å®ç°
     @Override
     public int getSightPosX() {
         return (int) getPosition().x;
@@ -563,7 +563,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         return (int) getPosition().z;
     }
     
-    // SightLight接口实现
+    // SightLightæ¥å£å®ç°
     @Override
     public float getSightX() {
         return getPosition().x;
@@ -574,7 +574,7 @@ public abstract class GameUnit extends GameObject implements SightLight, SightOb
         return getPosition().z;
     }
     
-    // fastArrayId getter和setter
+    // fastArrayId getteråsetter
     public int getFastArrayId() {
         return fastArrayId;
     }

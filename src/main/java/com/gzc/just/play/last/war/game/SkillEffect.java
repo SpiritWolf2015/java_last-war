@@ -7,7 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 技能效果类
+ * æè½ææç±»
  */
 public class SkillEffect {
     private static final Logger logger = LoggerFactory.getLogger(SkillEffect.class);
@@ -29,7 +29,7 @@ public class SkillEffect {
                       Vector3D position, Vector3D direction) {
         this.id = id;
         this.config = config;
-        this.skill = null; // 这个效果可能不属于特定技能
+        this.skill = null; // è¿ä¸ªææå¯è½ä¸å±äºç¹å®æè?
         this.caster = caster;
         this.target = target;
         this.position = position;
@@ -41,7 +41,7 @@ public class SkillEffect {
     }
     
     /**
-     * 开始效果
+     * å¼å§ææ?
      */
     public void start(GameUnit caster, GameUnit target, Vector3D position) {
         if (active) {
@@ -56,11 +56,11 @@ public class SkillEffect {
         this.endTime = startTime + config.getDuration();
         this.active = true;
         
-        // 如果是即时效果，立即应用
+        // å¦ææ¯å³æ¶ææï¼ç«å³åºç¨
         if (config.isInstant()) {
             apply();
         } else {
-            // 持续效果，开始更新
+            // æç»­ææï¼å¼å§æ´æ?
             startUpdate();
         }
         
@@ -69,36 +69,36 @@ public class SkillEffect {
     }
     
     /**
-     * 更新效果
+     * æ´æ°ææ
      */
     public void update(long currentTime) {
         if (!active) {
             return;
         }
         
-        // 如果是即时效果，不需要更新
+        // å¦ææ¯å³æ¶ææï¼ä¸éè¦æ´æ?
         if (config.isInstant()) {
             return;
         }
         
-        // 持续效果更新
+        // æç»­æææ´æ°
         doUpdate(currentTime);
         
-        // 检查是否结束
+        // æ£æ¥æ¯å¦ç»æ?
         if (currentTime >= endTime) {
             end();
         }
     }
     
     /**
-     * 结束效果
+     * ç»æææ
      */
     public void end() {
         if (!active) {
             return;
         }
         
-        // 移除效果
+        // ç§»é¤ææ
         remove();
         
         this.active = false;
@@ -107,11 +107,11 @@ public class SkillEffect {
     }
     
     /**
-     * 应用效果
+     * åºç¨ææ
      */
     private void apply() {
         switch (config.getId()) {
-            case 1: // 直接伤害
+            case 1: // ç´æ¥ä¼¤å®³
                 if (target != null) {
                     int damage = calculateDamage();
                     int[] finalDamage = new int[1];
@@ -119,74 +119,74 @@ public class SkillEffect {
                 }
                 break;
                 
-            case 2: // 眩晕
+            case 2: // ç©æ
                 if (target != null) {
-                    target.addBuff(1001); // 添加眩晕Buff
+                    target.addBuff(1001); // æ·»å ç©æBuff
                 }
                 break;
                 
-            // 更多效果...
+            // æ´å¤ææ...
         }
     }
     
     /**
-     * 持续效果开始更新
+     * æç»­ææå¼å§æ´æ?
      */
     private void startUpdate() {
         switch (config.getId()) {
-            case 2: // 眩晕
+            case 2: // ç©æ
                 if (target != null) {
-                    target.addBuff(1001); // 添加眩晕Buff
+                    target.addBuff(1001); // æ·»å ç©æBuff
                 }
                 break;
                 
-            // 更多持续效果...
+            // æ´å¤æç»­ææ...
         }
     }
     
     /**
-     * 持续效果更新
+     * æç»­æææ´æ°
      */
     private void doUpdate(long currentTime) {
         switch (config.getId()) {
-            case 2: // 眩晕
-                // 眩晕效果在Buff中处理
+            case 2: // ç©æ
+                // ç©æææå¨Buffä¸­å¤ç?
                 break;
                 
-            // 更多持续效果...
+            // æ´å¤æç»­ææ...
         }
     }
     
     /**
-     * 移除效果
+     * ç§»é¤ææ
      */
     private void remove() {
         switch (config.getId()) {
-            case 2: // 眩晕
+            case 2: // ç©æ
                 if (target != null) {
-                    // 移除眩晕Buff
+                    // ç§»é¤ç©æBuff
                     target.removeBuff(1001);
                 }
                 break;
                 
-            // 更多效果...
+            // æ´å¤ææ...
         }
     }
     
     /**
-     * 计算伤害
+     * è®¡ç®ä¼¤å®³
      */
     private int calculateDamage() {
-        // 基础伤害
+        // åºç¡ä¼¤å®³
         int baseDamage = 100;
         
-        // 考虑施法者的攻击力
+        // èèæ½æ³èçæ»å»å?
         if (caster != null) {
             int attackPower = caster.getFPData(EffectType.ATTACK_POWER);
             baseDamage += attackPower;
         }
         
-        // 考虑目标的防御力
+        // èèç®æ çé²å¾¡å
         if (target != null) {
             int defense = target.getFPData(EffectType.DEFENSE_POWER);
             baseDamage = Math.max(1, baseDamage - defense);
@@ -196,28 +196,28 @@ public class SkillEffect {
     }
     
     /**
-     * 检查是否正在生效
+     * æ£æ¥æ¯å¦æ­£å¨çæ?
      */
     public boolean isActive() {
         return active;
     }
     
     /**
-     * 检查是否已结束
+     * æ£æ¥æ¯å¦å·²ç»æ
      */
     public boolean isFinished() {
         return !active;
     }
     
     /**
-     * 检查是否是即时效果
+     * æ£æ¥æ¯å¦æ¯å³æ¶ææ
      */
     public boolean isInstant() {
         return config.isInstant();
     }
     
     /**
-     * 获取剩余时间
+     * è·åå©ä½æ¶é´
      */
     public long getRemainingTime() {
         if (!active) {
@@ -229,7 +229,7 @@ public class SkillEffect {
     }
     
     /**
-     * 获取持续时间
+     * è·åæç»­æ¶é´
      */
     public long getDuration() {
         return config.getDuration();

@@ -1,15 +1,15 @@
 package com.gzc.just.play.last.war.constants;
 
 /**
- * 战斗类型枚举
- * 对应C++中的EBattleType
+ * ææç±»åæä¸¾
+ * å¯¹åºC++ä¸­çEBattleType
  */
 public enum BattleType {
-    FREE(0, "自由中"),
-    ROOM(1, "房间中"),
-    MATCH(2, "匹配中"),
-    GUIDE1(3, "引导1中"),
-    GUIDE2(4, "引导2中");
+    FREE(0, "èªç±ä¸?),
+    ROOM(1, "æ¿é´ä¸?),
+    MATCH(2, "å¹éä¸?),
+    GUIDE1(3, "å¼å¯¼1ä¸?),
+    GUIDE2(4, "å¼å¯¼2ä¸?);
     
     private final int value;
     private final String description;
@@ -33,6 +33,6 @@ public enum BattleType {
                 return type;
             }
         }
-        return FREE; // 默认值
+        return FREE; // é»è®¤å?
     }
 }

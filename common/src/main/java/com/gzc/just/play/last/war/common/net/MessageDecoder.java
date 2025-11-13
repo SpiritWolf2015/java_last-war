@@ -12,29 +12,29 @@ import java.nio.ByteOrder;
 import java.util.List;
 
 /**
- * 消息解码器
- * 将字节流解码为Message对象
+ * æ¶æ¯è§£ç å?
+ * å°å­èæµè§£ç ä¸ºMessageå¯¹è±¡
  */
 public class MessageDecoder extends ByteToMessageDecoder {
     private static final Logger logger = LoggerFactory.getLogger(MessageDecoder.class);
     
-    // 消息头固定长度：消息ID(4) + 长度(4) + 会话ID(4) + 序列号(4) + 时间戳(8) + 扩展(4) = 28字节
+    // æ¶æ¯å¤´åºå®é¿åº¦ï¼æ¶æ¯ID(4) + é¿åº¦(4) + ä¼è¯ID(4) + åºåå?4) + æ¶é´æ?8) + æ©å±(4) = 28å­è
     private static final int HEADER_LENGTH = 28;
     
-    // Unity客户端使用小端字节序，这里也使用小端序保持一致
+    // Unityå®¢æ·ç«¯ä½¿ç¨å°ç«¯å­èåºï¼è¿éä¹ä½¿ç¨å°ç«¯åºä¿æä¸è?
     private static final ByteOrder BYTE_ORDER = ByteOrder.LITTLE_ENDIAN;
     
     @Override
     protected void decode(ChannelHandlerContext ctx, ByteBuf in, List<Object> out) throws Exception {
-        // 检查是否有足够的数据读取消息头
+        // æ£æ¥æ¯å¦æè¶³å¤çæ°æ®è¯»åæ¶æ¯å¤´
         if (in.readableBytes() < HEADER_LENGTH) {
             return;
         }
         
-        // 标记读指针位置
+        // æ è®°è¯»æéä½ç½?
         in.markReaderIndex();
         
-        // 读取消息头 - 使用小端字节序
+        // è¯»åæ¶æ¯å¤?- ä½¿ç¨å°ç«¯å­èåº?
         int messageId = in.order(BYTE_ORDER).readInt();
         int length = in.order(BYTE_ORDER).readInt();
         int sessionId = in.order(BYTE_ORDER).readInt();
@@ -42,25 +42,25 @@ public class MessageDecoder extends ByteToMessageDecoder {
         long timestamp = in.order(BYTE_ORDER).readLong();
         int ext = in.order(BYTE_ORDER).readInt();
         
-        // 检查消息长度是否有效
-        if (length < 0 || length > 1024 * 1024) { // 限制最大消息为1MB
+        // æ£æ¥æ¶æ¯é¿åº¦æ¯å¦ææ?
+        if (length < 0 || length > 1024 * 1024) { // éå¶æå¤§æ¶æ¯ä¸º1MB
             logger.warn("Invalid message length: {}, messageId: {}, sessionId: {}", 
                        length, messageId, sessionId);
             in.resetReaderIndex();
             return;
         }
         
-        // 检查是否有足够的数据读取消息体
+        // æ£æ¥æ¯å¦æè¶³å¤çæ°æ®è¯»åæ¶æ¯ä½
         if (in.readableBytes() < length) {
             in.resetReaderIndex();
             return;
         }
         
-        // 读取消息体 - 保持小端序
+        // è¯»åæ¶æ¯ä½?- ä¿æå°ç«¯åº?
         byte[] body = new byte[length];
         in.order(BYTE_ORDER).readBytes(body);
         
-        // 创建消息头
+        // åå»ºæ¶æ¯å¤?
         MessageHeader header = new MessageHeader();
         header.setMessageId(messageId);
         header.setLength(length);
@@ -69,12 +69,12 @@ public class MessageDecoder extends ByteToMessageDecoder {
         header.setTimestamp(timestamp);
         header.setExt(ext);
         
-        // 创建消息
+        // åå»ºæ¶æ¯
         Message message = new Message();
         message.setHeader(header);
         message.setBody(body);
         
-        // 添加到输出列表
+        // æ·»å å°è¾åºåè¡?
         out.add(message);
         
         if (logger.isDebugEnabled()) {

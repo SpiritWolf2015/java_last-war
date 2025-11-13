@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.lastwar</groupId>
+        <groupId>com.gzc.just.play.last.war</groupId>
         <artifactId>java-last-war</artifactId>
         <version>1.0.0</version>
     </parent>
@@ -13,17 +13,11 @@
     <artifactId>gate-server</artifactId>
 
     <dependencies>
-        <!-- Lombok -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        
         <!-- Common Module -->
         <dependency>
-            <groupId>com.lastwar</groupId>
+            <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>common</artifactId>
+            <version>1.0.0</version>
         </dependency>
         
         <!-- Spring Boot Starter -->
@@ -61,13 +55,6 @@
                     <source>21</source>
                     <target>21</target>
                     <encoding>UTF-8</encoding>
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                            <version>1.18.30</version>
-                        </path>
-                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
             <plugin>
@@ -86,7 +73,7 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.gzc.just.play.last.war.gate.GateServerApplication</mainClass>
+                    <mainClass>com.gzc.just.play.last.war.gateserver.GateServerApplication</mainClass>
                 </configuration>
             </plugin>
         </plugins>

@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * JWT令牌工具类
- * 提供JWT令牌的生成、验证和解析功能
+ * JWTä»¤çå·¥å·ç±?
+ * æä¾JWTä»¤çççæãéªè¯åè§£æåè½
  */
 @Component
 public class JwtTokenUtil {
@@ -38,11 +38,11 @@ public class JwtTokenUtil {
     }
     
     /**
-     * 生成JWT令牌
+     * çæJWTä»¤ç
      * 
-     * @param claims 声明
-     * @param subject 主题
-     * @return JWT令牌
+     * @param claims å£°æ
+     * @param subject ä¸»é¢
+     * @return JWTä»¤ç
      */
     public String generateToken(Map<String, Object> claims, String subject) {
         Date now = new Date();
@@ -58,30 +58,30 @@ public class JwtTokenUtil {
     }
     
     /**
-     * 从令牌中获取用户名
+     * ä»ä»¤çä¸­è·åç¨æ·å?
      * 
-     * @param token JWT令牌
-     * @return 用户名
+     * @param token JWTä»¤ç
+     * @return ç¨æ·å?
      */
     public String getUsernameFromToken(String token) {
         return getClaimFromToken(token, Claims::getSubject);
     }
     
     /**
-     * 从令牌中获取过期时间
+     * ä»ä»¤çä¸­è·åè¿ææ¶é´
      * 
-     * @param token JWT令牌
-     * @return 过期时间
+     * @param token JWTä»¤ç
+     * @return è¿ææ¶é´
      */
     public Date getExpirationDateFromToken(String token) {
         return getClaimFromToken(token, Claims::getExpiration);
     }
     
     /**
-     * 验证令牌
+     * éªè¯ä»¤ç
      * 
-     * @param token JWT令牌
-     * @return 是否有效
+     * @param token JWTä»¤ç
+     * @return æ¯å¦ææ
      */
     public boolean validateToken(String token) {
         try {
@@ -105,11 +105,11 @@ public class JwtTokenUtil {
     }
     
     /**
-     * 从令牌中获取声明
+     * ä»ä»¤çä¸­è·åå£°æ
      * 
-     * @param token JWT令牌
-     * @param claimsResolver 声明解析器
-     * @return 声明
+     * @param token JWTä»¤ç
+     * @param claimsResolver å£°æè§£æå?
+     * @return å£°æ
      */
     public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = getAllClaimsFromToken(token);
@@ -117,10 +117,10 @@ public class JwtTokenUtil {
     }
     
     /**
-     * 从令牌中获取所有声明
+     * ä»ä»¤çä¸­è·åææå£°æ?
      * 
-     * @param token JWT令牌
-     * @return 所有声明
+     * @param token JWTä»¤ç
+     * @return ææå£°æ?
      */
     private Claims getAllClaimsFromToken(String token) {
         return Jwts.parserBuilder()
@@ -131,10 +131,10 @@ public class JwtTokenUtil {
     }
     
     /**
-     * 检查令牌是否过期
+     * æ£æ¥ä»¤çæ¯å¦è¿æ?
      * 
-     * @param token JWT令牌
-     * @return 是否过期
+     * @param token JWTä»¤ç
+     * @return æ¯å¦è¿æ
      */
     public boolean isTokenExpired(String token) {
         try {
@@ -142,21 +142,21 @@ public class JwtTokenUtil {
             return expiration.before(new Date());
         } catch (Exception e) {
             log.error("Error checking token expiration: {}", e.getMessage());
-            return true; // 如果无法解析，视为过期
+            return true; // å¦ææ æ³è§£æï¼è§ä¸ºè¿æ?
         }
     }
     
     /**
-     * 刷新令牌
+     * å·æ°ä»¤ç
      * 
-     * @param token 旧令牌
-     * @return 新令牌
+     * @param token æ§ä»¤ç?
+     * @return æ°ä»¤ç?
      */
     public String refreshToken(String token) {
         try {
             final Claims claims = getAllClaimsFromToken(token);
             
-            // 生成新的令牌，保留原有声明但更新过期时间
+            // çææ°çä»¤çï¼ä¿çåæå£°æä½æ´æ°è¿ææ¶é´
             Date now = new Date();
             Date expiryDate = new Date(now.getTime() + expiration * 1000);
             
@@ -173,10 +173,10 @@ public class JwtTokenUtil {
     }
     
     /**
-     * 生成临时令牌（用于验证）
+     * çæä¸´æ¶ä»¤çï¼ç¨äºéªè¯ï¼
      * 
-     * @param userId 用户ID
-     * @return 临时令牌
+     * @param userId ç¨æ·ID
+     * @return ä¸´æ¶ä»¤ç
      */
     public String generateTempToken(String userId) {
         Map<String, Object> claims = new HashMap<>();
@@ -185,7 +185,7 @@ public class JwtTokenUtil {
         claims.put("timestamp", System.currentTimeMillis());
         
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + 5 * 60 * 1000); // 5分钟过期
+        Date expiryDate = new Date(now.getTime() + 5 * 60 * 1000); // 5åéè¿æ
         
         return Jwts.builder()
                 .setClaims(claims)

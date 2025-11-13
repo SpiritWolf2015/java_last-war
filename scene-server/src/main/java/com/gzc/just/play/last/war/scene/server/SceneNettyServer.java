@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.scene.server;
 
 import com.gzc.just.play.last.war.common.net.MessageDecoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.net.MessageEncoder;
 import com.gzc.just.play.last.war.scene.gs.GateServerHandler;
 import com.gzc.just.play.last.war.scene.gs.GateServerInfo;
@@ -10,7 +12,6 @@ import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -20,12 +21,13 @@ import javax.annotation.PreDestroy;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * SceneServer的Netty服务器
- * 用于处理来自GateServer的连接
+ * SceneServerçNettyæå¡å?
+ * ç¨äºå¤çæ¥èªGateServerçè¿æ?
  */
-@Slf4j
 @Component
 public class SceneNettyServer {
+    private static final Logger log = LoggerFactory.getLogger(SceneNettyServer.class);
+
     
     @Value("${scene.server.port:50001}")
     private int port;
@@ -64,11 +66,11 @@ public class SceneNettyServer {
                         protected void initChannel(SocketChannel ch) throws Exception {
                             ChannelPipeline pipeline = ch.pipeline();
                             
-                            // 使用小端字节序的编解码器
+                            // ä½¿ç¨å°ç«¯å­èåºçç¼è§£ç å¨
                             pipeline.addLast("decoder", new MessageDecoder());
                             pipeline.addLast("encoder", new MessageEncoder());
                             
-                            // 业务处理器
+                            // ä¸å¡å¤çå?
                             pipeline.addLast("handler", new SceneServerHandler(gateServerManager));
                         }
                     });
@@ -108,7 +110,7 @@ public class SceneNettyServer {
     }
     
     /**
-     * SceneServer处理器
+     * SceneServerå¤çå?
      */
     private static class SceneServerHandler extends ChannelInboundHandlerAdapter {
         
@@ -122,17 +124,17 @@ public class SceneNettyServer {
         public void channelActive(ChannelHandlerContext ctx) throws Exception {
             log.info("GateServer connected: {}", ctx.channel().remoteAddress());
             
-            // 创建GateServer信息对象
+            // åå»ºGateServerä¿¡æ¯å¯¹è±¡
             GateServerInfo gateServerInfo = new GateServerInfo();
             gateServerInfo.setServerId(gateServerManager.getGateServers().size() + 1);
             
-            // 创建处理器
+            // åå»ºå¤çå?
             GateServerHandler handler = new GateServerHandler(gateServerInfo, gateServerManager);
             
-            // 将处理器添加到管道
+            // å°å¤çå¨æ·»å å°ç®¡é?
             ctx.pipeline().replace("handler", "handler", handler);
             
-            // 将连接添加到管理器
+            // å°è¿æ¥æ·»å å°ç®¡çå?
             gateServerManager.addGateServer(ctx.channel(), gateServerInfo);
         }
         

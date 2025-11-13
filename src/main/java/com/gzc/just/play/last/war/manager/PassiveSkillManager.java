@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 被动技能管理器
- * 对应C++中的CSSPassiveSkillMgr
+ * è¢«å¨æè½ç®¡çå¨
+ * å¯¹åºC++ä¸­çCSSPassiveSkillMgr
  */
 public class PassiveSkillManager {
     private static final Logger logger = LoggerFactory.getLogger(PassiveSkillManager.class);
@@ -24,7 +24,7 @@ public class PassiveSkillManager {
     }
     
     /**
-     * 更新被动技能
+     * æ´æ°è¢«å¨æè?
      */
     public void update(long currentTime, long deltaTime) {
         passiveSkills.removeIf(skill -> {
@@ -39,7 +39,7 @@ public class PassiveSkillManager {
     }
     
     /**
-     * 添加被动技能
+     * æ·»å è¢«å¨æè?
      */
     public void addPassiveSkill(PassiveSkill skill) {
         passiveSkills.add(skill);
@@ -47,14 +47,14 @@ public class PassiveSkillManager {
     }
     
     /**
-     * 移除被动技能
+     * ç§»é¤è¢«å¨æè?
      */
     public void removePassiveSkill(int uniqueId) {
         passiveSkills.removeIf(skill -> skill.getUniqueId() == uniqueId);
     }
     
     /**
-     * 触发被动技能
+     * è§¦åè¢«å¨æè?
      */
     public void triggerPassiveSkills(PassiveSkillType type, GameUnit trigger, 
                                     GameUnit target, int para1, int para2, int para3) {
@@ -70,7 +70,7 @@ public class PassiveSkillManager {
     }
     
     /**
-     * 清除所有被动技能
+     * æ¸é¤ææè¢«å¨æè?
      */
     public void clearAllPassiveSkills() {
         passiveSkills.clear();

@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 仇恨等级枚举
+ * ä»æ¨ç­çº§æä¸¾
  */
 public enum HateLevel {
-    NONE(0, "无仇恨"),
-    LOW(1, "低仇恨"),
-    MEDIUM(2, "中等仇恨"),
-    HIGH(3, "高仇恨"),
-    HIGHEST(4, "最高仇恨");
+    NONE(0, "æ ä»æ?),
+    LOW(1, "ä½ä»æ?),
+    MEDIUM(2, "ä¸­ç­ä»æ¨"),
+    HIGH(3, "é«ä»æ?),
+    HIGHEST(4, "æé«ä»æ?);
     
     private final int value;
     private final String description;
@@ -32,6 +32,6 @@ public enum HateLevel {
                 return level;
             }
         }
-        return NONE; // 默认无仇恨
+        return NONE; // é»è®¤æ ä»æ?
     }
 }

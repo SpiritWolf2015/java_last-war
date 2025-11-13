@@ -14,18 +14,18 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 移动管理器
- * 对应C++中的CSSMoveMgr
+ * ç§»å¨ç®¡çå?
+ * å¯¹åºC++ä¸­çCSSMoveMgr
  */
 public class MoveManager {
     private static final Logger logger = LoggerFactory.getLogger(MoveManager.class);
     
     private final Battle battle;
     
-    // 移动对象
+    // ç§»å¨å¯¹è±¡
     private final Map<Long, MoveObject> moveObjects = new ConcurrentHashMap<>();
     
-    // 移动网格
+    // ç§»å¨ç½æ ¼
     private final int gridWidth;
     private final int gridHeight;
     private final float cellSize;
@@ -34,13 +34,13 @@ public class MoveManager {
     public MoveManager(Battle battle) {
         this.battle = battle;
         
-        // 初始化移动网格（假设地图大小为10000x10000，每个格子500）
+        // åå§åç§»å¨ç½æ ¼ï¼åè®¾å°å¾å¤§å°ä¸?0000x10000ï¼æ¯ä¸ªæ ¼å­?00ï¼?
         this.gridWidth = 20;
         this.gridHeight = 20;
         this.cellSize = 500.0f;
         this.moveGrid = new List[gridWidth][gridHeight];
         
-        // 初始化网格
+        // åå§åç½æ ?
         for (int x = 0; x < gridWidth; x++) {
             for (int y = 0; y < gridHeight; y++) {
                 moveGrid[x][y] = new ArrayList<>();
@@ -49,10 +49,10 @@ public class MoveManager {
     }
     
     /**
-     * 初始化移动系统
+     * åå§åç§»å¨ç³»ç»?
      */
     public void initialize() {
-        // 将所有游戏对象添加到移动系统
+        // å°æææ¸¸æå¯¹è±¡æ·»å å°ç§»å¨ç³»ç»
         for (GameUnit unit : battle.getGameObjectMap().values()) {
             if (unit instanceof MoveObject) {
                 addMoveObject((MoveObject) unit);
@@ -61,23 +61,23 @@ public class MoveManager {
     }
     
     /**
-     * 更新移动
+     * æ´æ°ç§»å¨
      */
     public void update() {
-        // 更新所有移动对象
+        // æ´æ°ææç§»å¨å¯¹è±?
         moveObjects.values().forEach(this::updateMoveObject);
         
-        // 处理碰撞检测
+        // å¤çç¢°ææ£æµ?
         processCollisions();
     }
     
     /**
-     * 添加移动对象
+     * æ·»å ç§»å¨å¯¹è±¡
      */
     public void addMoveObject(MoveObject obj) {
         moveObjects.put((long) obj.hashCode(), obj);
         
-        // 添加到网格
+        // æ·»å å°ç½æ ?
         int gridX = (int) (obj.getCollisionVector().x / cellSize);
         int gridY = (int) (obj.getCollisionVector().y / cellSize);
         
@@ -87,12 +87,12 @@ public class MoveManager {
     }
     
     /**
-     * 移除移动对象
+     * ç§»é¤ç§»å¨å¯¹è±¡
      */
     public void removeMoveObject(MoveObject obj) {
         moveObjects.remove(obj.hashCode());
         
-        // 从网格中移除
+        // ä»ç½æ ¼ä¸­ç§»é¤
         int gridX = (int) (obj.getCollisionVector().x / cellSize);
         int gridY = (int) (obj.getCollisionVector().y / cellSize);
         
@@ -102,10 +102,10 @@ public class MoveManager {
     }
     
     /**
-     * 更新移动对象
+     * æ´æ°ç§»å¨å¯¹è±¡
      */
     private void updateMoveObject(MoveObject obj) {
-        // 检查位置是否变化
+        // æ£æ¥ä½ç½®æ¯å¦åå?
         if (obj instanceof GameUnit) {
             GameUnit unit = (GameUnit) obj;
             
@@ -115,7 +115,7 @@ public class MoveManager {
             int newGridX = (int) (unit.getPosition().x / cellSize);
             int newGridY = (int) (unit.getPosition().z / cellSize);
             
-            // 如果位置变化，更新网格
+            // å¦æä½ç½®ååï¼æ´æ°ç½æ ?
             if (oldGridX != newGridX || oldGridY != newGridY) {
                 if (oldGridX >= 0 && oldGridX < gridWidth && oldGridY >= 0 && oldGridY < gridHeight) {
                     moveGrid[oldGridX][oldGridY].remove(obj);
@@ -129,16 +129,16 @@ public class MoveManager {
     }
     
     /**
-     * 处理碰撞检测
+     * å¤çç¢°ææ£æµ?
      */
     private void processCollisions() {
-        // 对每个移动对象，检查与其他对象的碰撞
+        // å¯¹æ¯ä¸ªç§»å¨å¯¹è±¡ï¼æ£æ¥ä¸å¶ä»å¯¹è±¡çç¢°æ?
         moveObjects.values().forEach(obj1 -> {
             if (!obj1.canImpact()) {
                 return;
             }
             
-            // 获取对象周围的网格
+            // è·åå¯¹è±¡å¨å´çç½æ ?
             int gridX = (int) (obj1.getCollisionVector().x / cellSize);
             int gridY = (int) (obj1.getCollisionVector().y / cellSize);
             
@@ -147,7 +147,7 @@ public class MoveManager {
             int startY = Math.max(0, gridY - 1);
             int endY = Math.min(gridHeight - 1, gridY + 1);
             
-            // 检查周围网格中的对象
+            // æ£æ¥å¨å´ç½æ ¼ä¸­çå¯¹è±?
             for (int x = startX; x <= endX; x++) {
                 for (int y = startY; y <= endY; y++) {
                     for (MoveObject obj2 : moveGrid[x][y]) {
@@ -155,9 +155,9 @@ public class MoveManager {
                             continue;
                         }
                         
-                        // 检查碰撞
+                        // æ£æ¥ç¢°æ?
                         if (checkCollision(obj1, obj2)) {
-                            // 处理碰撞
+                            // å¤çç¢°æ
                             handleCollision(obj1, obj2);
                         }
                     }
@@ -167,32 +167,32 @@ public class MoveManager {
     }
     
     /**
-     * 检查两个对象是否碰撞
+     * æ£æ¥ä¸¤ä¸ªå¯¹è±¡æ¯å¦ç¢°æ?
      */
     private boolean checkCollision(MoveObject obj1, MoveObject obj2) {
         return obj1.getCollisionSphere().intersects(obj2.getCollisionSphere());
     }
     
     /**
-     * 处理碰撞
+     * å¤çç¢°æ
      */
     private void handleCollision(MoveObject obj1, MoveObject obj2) {
-        // 根据碰撞类型处理
+        // æ ¹æ®ç¢°æç±»åå¤ç
         MoveObjectImpactType type1 = obj1.getImpactType();
         MoveObjectImpactType type2 = obj2.getImpactType();
         
-        // 如果是个体碰撞，只处理两个对象
+        // å¦ææ¯ä¸ªä½ç¢°æï¼åªå¤çä¸¤ä¸ªå¯¹è±?
         if (type1 == MoveObjectImpactType.INDIVIDUAL && type2 == MoveObjectImpactType.INDIVIDUAL) {
             processIndividualCollision(obj1, obj2);
         }
-        // 如果是群体碰撞，处理影响范围内的所有对象
+        // å¦ææ¯ç¾¤ä½ç¢°æï¼å¤çå½±åèå´åçææå¯¹è±?
         else if (type1 == MoveObjectImpactType.GROUP || type2 == MoveObjectImpactType.GROUP) {
             MoveObject source = (type1 == MoveObjectImpactType.GROUP) ? obj1 : obj2;
             MoveObject target = (type1 == MoveObjectImpactType.GROUP) ? obj2 : obj1;
             
             processGroupCollision(source, target);
         }
-        // 如果是全体碰撞，处理所有受影响的对象
+        // å¦ææ¯å¨ä½ç¢°æï¼å¤çææåå½±åçå¯¹è±?
         else if (type1 == MoveObjectImpactType.ALL || type2 == MoveObjectImpactType.ALL) {
             MoveObject source = (type1 == MoveObjectImpactType.ALL) ? obj1 : obj2;
             MoveObject target = (type1 == MoveObjectImpactType.ALL) ? obj2 : obj1;
@@ -202,15 +202,15 @@ public class MoveManager {
     }
     
     /**
-     * 处理个体碰撞
+     * å¤çä¸ªä½ç¢°æ
      */
     private void processIndividualCollision(MoveObject obj1, MoveObject obj2) {
-        // 如果对象是GameUnit，可以处理游戏逻辑
+        // å¦æå¯¹è±¡æ¯GameUnitï¼å¯ä»¥å¤çæ¸¸æé»è¾
         if (obj1 instanceof GameUnit && obj2 instanceof GameUnit) {
             GameUnit unit1 = (GameUnit) obj1;
             GameUnit unit2 = (GameUnit) obj2;
             
-            // 处理阻挡
+            // å¤çé»æ¡
             if (unit1.getMoveState() == MoveState.RUNNING) {
                 unit1.onMoveBlock();
             }
@@ -222,51 +222,51 @@ public class MoveManager {
     }
     
     /**
-     * 处理群体碰撞
+     * å¤çç¾¤ä½ç¢°æ
      */
     private void processGroupCollision(MoveObject source, MoveObject target) {
-        // 实现群体碰撞逻辑
-        // 例如：技能影响范围内的多个敌人
+        // å®ç°ç¾¤ä½ç¢°æé»è¾
+        // ä¾å¦ï¼æè½å½±åèå´åçå¤ä¸ªæäº?
     }
     
     /**
-     * 处理全体碰撞
+     * å¤çå¨ä½ç¢°æ
      */
     private void processAllCollision(MoveObject source, MoveObject target) {
-        // 实现全体碰撞逻辑
-        // 例如：全图技能效果
+        // å®ç°å¨ä½ç¢°æé»è¾
+        // ä¾å¦ï¼å¨å¾æè½ææ?
     }
     
     /**
-     * 寻路算法
+     * å¯»è·¯ç®æ³
      */
     public List<Vector3D> findPath(Vector3D start, Vector3D end, GameUnit unit) {
-        // 简化的A*算法实现
+        // ç®åçA*ç®æ³å®ç°
         List<Vector3D> path = new ArrayList<>();
         
-        // 检查起点和终点是否有效
+        // æ£æ¥èµ·ç¹åç»ç¹æ¯å¦ææ
         if (!isValidPosition(start) || !isValidPosition(end)) {
             return path;
         }
         
-        // 如果起点和终点很近，直接返回
+        // å¦æèµ·ç¹åç»ç¹å¾è¿ï¼ç´æ¥è¿å
         if (start.distanceTo(end) < 100) {
             path.add(end);
             return path;
         }
         
-        // 这里应该实现完整的A*算法
-        // 为了简化，我们只实现一个直线路径
+        // è¿éåºè¯¥å®ç°å®æ´çA*ç®æ³
+        // ä¸ºäºç®åï¼æä»¬åªå®ç°ä¸ä¸ªç´çº¿è·¯å¾?
         path.add(end);
         
         return path;
     }
     
     /**
-     * 检查位置是否有效
+     * æ£æ¥ä½ç½®æ¯å¦ææ?
      */
     private boolean isValidPosition(Vector3D pos) {
-        // 检查是否在地图范围内
+        // æ£æ¥æ¯å¦å¨å°å¾èå´å?
         return pos.x >= 0 && pos.x <= 10000 && pos.z >= 0 && pos.z <= 10000;
     }
 }

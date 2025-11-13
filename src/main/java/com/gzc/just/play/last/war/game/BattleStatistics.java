@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 战斗统计类
+ * ææç»è®¡ç±?
  */
 public class BattleStatistics {
     private int killCount;
@@ -18,12 +18,12 @@ public class BattleStatistics {
     private long totalPlayTime;
     
     public BattleStatistics() {
-        // 初始化所有统计数据
+        // åå§åææç»è®¡æ°æ?
         reset();
     }
     
     /**
-     * 重置统计数据
+     * éç½®ç»è®¡æ°æ®
      */
     public void reset() {
         killCount = 0;

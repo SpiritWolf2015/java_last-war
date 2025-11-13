@@ -4,8 +4,8 @@ import com.gzc.just.play.last.war.constants.BattleState;
 import com.gzc.just.play.last.war.model.Vector3D;
 
 /**
- * 游戏对象基类
- * 对应C++中的CSSGameObject
+ * æ¸¸æå¯¹è±¡åºç±»
+ * å¯¹åºC++ä¸­çCSSGameObject
  */
 public abstract class GameObject {
     protected long guid;
@@ -25,42 +25,42 @@ public abstract class GameObject {
     }
     
     /**
-     * 心跳更新
-     * @param currentTime 当前时间(毫秒)
-     * @param deltaTime 时间间隔(毫秒)
+     * å¿è·³æ´æ°
+     * @param currentTime å½åæ¶é´(æ¯«ç§)
+     * @param deltaTime æ¶é´é´é(æ¯«ç§)
      */
     public abstract void update(long currentTime, long deltaTime);
     
     /**
-     * 设置位置
+     * è®¾ç½®ä½ç½®
      */
     public void setPosition(Vector3D position) {
         this.position = new Vector3D(position);
     }
     
     /**
-     * 设置位置
+     * è®¾ç½®ä½ç½®
      */
     public void setPosition(float x, float y, float z) {
         this.position = new Vector3D(x, y, z);
     }
     
     /**
-     * 设置方向
+     * è®¾ç½®æ¹å
      */
     public void setDirection(Vector3D direction) {
         this.direction = new Vector3D(direction);
     }
     
     /**
-     * 设置方向
+     * è®¾ç½®æ¹å
      */
     public void setDirection(float x, float y, float z) {
         this.direction = new Vector3D(x, y, z);
     }
     
     /**
-     * 标记为过期
+     * æ è®°ä¸ºè¿æ?
      */
     public void setExpired(boolean expired) {
         this.expired = expired;

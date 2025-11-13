@@ -3,33 +3,33 @@ package com.gzc.just.play.last.war.common.serializer;
 import com.gzc.just.play.last.war.common.message.Message;
 
 /**
- * 消息序列化接口
- * 提供统一的消息序列化和反序列化机制
+ * æ¶æ¯åºååæ¥å?
+ * æä¾ç»ä¸çæ¶æ¯åºåååååºååæºå?
  */
 public interface MessageSerializer {
     
     /**
-     * 将消息对象序列化为JSON字符串
+     * å°æ¶æ¯å¯¹è±¡åºååä¸ºJSONå­ç¬¦ä¸?
      * 
-     * @param message 消息对象
-     * @return JSON字符串
+     * @param message æ¶æ¯å¯¹è±¡
+     * @return JSONå­ç¬¦ä¸?
      */
     String serialize(Object message);
     
     /**
-     * 将JSON字符串反序列化为消息对象
+     * å°JSONå­ç¬¦ä¸²ååºååä¸ºæ¶æ¯å¯¹è±¡
      * 
-     * @param json JSON字符串
-     * @param messageId 消息ID
-     * @return 消息对象
+     * @param json JSONå­ç¬¦ä¸?
+     * @param messageId æ¶æ¯ID
+     * @return æ¶æ¯å¯¹è±¡
      */
     Object deserialize(String json, int messageId);
     
     /**
-     * 将消息对象序列化为字节数组
+     * å°æ¶æ¯å¯¹è±¡åºååä¸ºå­èæ°ç»?
      * 
-     * @param message 消息对象
-     * @return 字节数组
+     * @param message æ¶æ¯å¯¹è±¡
+     * @return å­èæ°ç»
      */
     default byte[] serializeToBytes(Object message) {
         String json = serialize(message);
@@ -37,11 +37,11 @@ public interface MessageSerializer {
     }
     
     /**
-     * 将字节数组反序列化为消息对象
+     * å°å­èæ°ç»ååºååä¸ºæ¶æ¯å¯¹è±¡
      * 
-     * @param bytes 字节数组
-     * @param messageId 消息ID
-     * @return 消息对象
+     * @param bytes å­èæ°ç»
+     * @param messageId æ¶æ¯ID
+     * @return æ¶æ¯å¯¹è±¡
      */
     default Object deserializeFromBytes(byte[] bytes, int messageId) {
         if (bytes == null || bytes.length == 0) {

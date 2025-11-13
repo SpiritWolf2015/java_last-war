@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Buff类
+ * Buffç±?
  */
 public class Buff {
     private static final Logger logger = LoggerFactory.getLogger(Buff.class);
@@ -25,16 +25,16 @@ public class Buff {
         this.config = config;
         this.target = target;
         
-        // 生成项目ID
+        // çæé¡¹ç®ID
         this.projectId = ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
         
-        // 初始化时间
+        // åå§åæ¶é?
         this.startTime = 0;
         this.endTime = 0;
     }
     
     /**
-     * 开始Buff
+     * å¼å§Buff
      */
     public void start() {
         if (active) {
@@ -45,7 +45,7 @@ public class Buff {
         this.endTime = startTime + config.getDuration();
         this.active = true;
         
-        // 应用Buff效果
+        // åºç¨Buffææ
         applyEffects();
         
         logger.debug("Buff started: id={}, target={}, duration={}ms", 
@@ -53,94 +53,94 @@ public class Buff {
     }
     
     /**
-     * 更新Buff
+     * æ´æ°Buff
      */
     public void update(long currentTime, long deltaTime) {
         if (!active) {
             return;
         }
         
-        // 检查是否结束
+        // æ£æ¥æ¯å¦ç»æ?
         if (currentTime >= endTime) {
             end();
         }
     }
     
     /**
-     * 结束Buff
+     * ç»æBuff
      */
     public void end() {
         if (!active) {
             return;
         }
         
-        // 移除Buff效果
+        // ç§»é¤Buffææ
         removeEffects();
         
         this.active = false;
         
-        // 从目标处移除自己
+        // ä»ç®æ å¤ç§»é¤èªå·±
         target.removeBuff(projectId);
         
         logger.debug("Buff ended: id={}, target={}", config.getId(), target.getGuid());
     }
     
     /**
-     * 应用Buff效果
+     * åºç¨Buffææ
      */
     private void applyEffects() {
         switch (config.getId()) {
-            case 1001: // 眩晕Buff
-                // 眩晕效果：无法移动和攻击
+            case 1001: // ç©æBuff
+                // ç©æææï¼æ æ³ç§»å¨åæ»å»
                 target.setMoveEffect(1001, false);
                 break;
                 
-            case 1002: // 加速Buff
-                // 加速效果：增加移动速度
-                int speedIncrease = 100; // 增加100点移动速度
+            case 1002: // å éBuff
+                // å éææï¼å¢å ç§»å¨éåº¦
+                int speedIncrease = 100; // å¢å 100ç¹ç§»å¨éåº¦
                 target.changeFPData(EffectType.MOVE_SPEED, speedIncrease, 0, true, projectId);
                 break;
                 
-            // 更多Buff效果...
+            // æ´å¤Buffææ...
         }
     }
     
     /**
-     * 移除Buff效果
+     * ç§»é¤Buffææ
      */
     private void removeEffects() {
         switch (config.getId()) {
-            case 1001: // 眩晕Buff
-                // 移除眩晕效果
+            case 1001: // ç©æBuff
+                // ç§»é¤ç©æææ
                 target.removeMoveEffect(1001);
                 break;
                 
-            case 1002: // 加速Buff
-                // 移除加速效果
-                int speedIncrease = 100; // 减少之前增加的100点移动速度
+            case 1002: // å éBuff
+                // ç§»é¤å éææ?
+                int speedIncrease = 100; // åå°ä¹åå¢å ç?00ç¹ç§»å¨éåº¦
                 target.changeFPData(EffectType.MOVE_SPEED, speedIncrease, 0, false, projectId);
                 break;
                 
-            // 更多Buff效果...
+            // æ´å¤Buffææ...
         }
     }
     
     /**
-     * 检查是否正在生效
+     * æ£æ¥æ¯å¦æ­£å¨çæ?
      */
     public boolean isActive() {
         return active;
     }
     
     /**
-     * 检查是否已结束
+     * æ£æ¥æ¯å¦å·²ç»æ
      */
     public boolean isFinished() {
         return !active;
     }
     
     /**
-     * 获取剩余时间
+     * è·åå©ä½æ¶é´
      */
     public long getRemainingTime() {
         if (!active) {
@@ -152,21 +152,21 @@ public class Buff {
     }
     
     /**
-     * 获取持续时间
+     * è·åæç»­æ¶é´
      */
     public long getDuration() {
         return config.getDuration();
     }
     
     /**
-     * 检查是否是正向Buff
+     * æ£æ¥æ¯å¦æ¯æ­£åBuff
      */
     public boolean isPositive() {
         return config.isPositive();
     }
     
     /**
-     * 检查是否可被移除
+     * æ£æ¥æ¯å¦å¯è¢«ç§»é?
      */
     public boolean isRemovable() {
         return config.isRemovable();

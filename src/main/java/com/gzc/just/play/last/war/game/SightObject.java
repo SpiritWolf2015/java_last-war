@@ -1,28 +1,28 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 视野对象接口
- * 对应C++中的ISSightObject
+ * è§éå¯¹è±¡æ¥å£
+ * å¯¹åºC++ä¸­çISSightObject
  */
 public interface SightObject {
     
     /**
-     * 获取视野对象类型
+     * è·åè§éå¯¹è±¡ç±»å
      */
     SightObjectType getSightObjectType();
     
     /**
-     * 检查是否隐身
+     * æ£æ¥æ¯å¦éèº?
      */
     boolean isInvisible();
     
     /**
-     * 获取视野X坐标
+     * è·åè§éXåæ 
      */
     int getSightPosX();
     
     /**
-     * 获取视野Y坐标
+     * è·åè§éYåæ 
      */
     int getSightPosY();
 }

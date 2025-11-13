@@ -5,7 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 物品类
+ * ç©åç±?
  */
 public class Goods {
     private static final Logger logger = LoggerFactory.getLogger(Goods.class);
@@ -17,7 +17,7 @@ public class Goods {
     private GoodsState state = GoodsState.FREE;
     private boolean isSpecific = false;
     private boolean isComposing = false;
-    private Skill skill; // 如果是技能物品
+    private Skill skill; // å¦ææ¯æè½ç©å?
     
     public Goods(GoodsConfig config, Hero owner) {
         this.config = config;
@@ -25,45 +25,45 @@ public class Goods {
     }
     
     /**
-     * 使用物品
+     * ä½¿ç¨ç©å
      */
     public boolean use() {
         if (state != GoodsState.FREE) {
             return false;
         }
         
-        // 根据物品类型执行不同的效果
+        // æ ¹æ®ç©åç±»åæ§è¡ä¸åçææ?
         switch (config.getId()) {
-            case 1001: // 生命药水
+            case 1001: // çå½è¯æ°´
                 int hpAmount = 200;
                 owner.changeCurHp(owner, HpMpChangeReason.ITEM, hpAmount, 0, EffectType.HEALTH_REGEN);
                 break;
                 
-            case 1002: // 魔法药水
+            case 1002: // é­æ³è¯æ°´
                 int mpAmount = 100;
                 owner.changeCurMp(owner, HpMpChangeReason.ITEM, mpAmount);
                 break;
                 
-            // 更多物品类型...
+            // æ´å¤ç©åç±»å...
         }
         
-        // 减少数量
+        // åå°æ°é
         count--;
         
-        // 如果数量为0，移除物品
+        // å¦ææ°éä¸?ï¼ç§»é¤ç©å?
         if (count <= 0) {
             owner.getGoods().remove(config.getId());
-            return false; // 物品已用完
+            return false; // ç©åå·²ç¨å®?
         }
         
-        // 发送物品变化消息
+        // åéç©åååæ¶æ?
         owner.sendGoodsChangeToClient(GoodsOp.OVERLAP_CHANGE, this);
         
         return true;
     }
     
     /**
-     * 合成物品
+     * åæç©å
      */
     public boolean compose() {
         if (isComposing) {
@@ -73,36 +73,36 @@ public class Goods {
         isComposing = true;
         state = GoodsState.COMPOSING;
         
-        // 发送物品变化消息
+        // åéç©åååæ¶æ?
         owner.sendGoodsChangeToClient(GoodsOp.COMPOSE, this);
         
-        // 模拟合成过程，实际应该从配置中获取合成时间
+        // æ¨¡æåæè¿ç¨ï¼å®éåºè¯¥ä»éç½®ä¸­è·ååææ¶é?
         owner.getBattle().addDelayMessage(() -> {
-            // 合成完成
+            // åæå®æ
             finishComposing();
-        }, 3000); // 3秒合成时间
+        }, 3000); // 3ç§åææ¶é?
         
         return true;
     }
     
     /**
-     * 完成合成
+     * å®æåæ
      */
     private void finishComposing() {
         isComposing = false;
         state = GoodsState.FREE;
         
-        // 这里应该根据合成规则生成新物品
-        // 为了简化，我们假设合成了一个新物品
-        int newGoodsId = config.getId() + 1000; // 新物品ID
+        // è¿éåºè¯¥æ ¹æ®åæè§åçææ°ç©å?
+        // ä¸ºäºç®åï¼æä»¬åè®¾åæäºä¸ä¸ªæ°ç©å
+        int newGoodsId = config.getId() + 1000; // æ°ç©åID
         owner.buyGoods(newGoodsId);
         
-        // 移除原料物品
+        // ç§»é¤åæç©å
         owner.getGoods().remove(config.getId());
     }
     
     /**
-     * 取消合成
+     * åæ¶åæ
      */
     public boolean cancelCompose() {
         if (!isComposing) {
@@ -112,23 +112,23 @@ public class Goods {
         isComposing = false;
         state = GoodsState.FREE;
         
-        // 发送物品变化消息
+        // åéç©åååæ¶æ?
         owner.sendGoodsChangeToClient(GoodsOp.OVERLAP_CHANGE, this);
         
         return true;
     }
     
     /**
-     * 出售物品
+     * åºå®ç©å
      */
     public int sell() {
-        // 获取出售价格
+        // è·ååºå®ä»·æ ¼
         int sellPrice = config.getSellPrice() * count;
         
-        // 增加金币
+        // å¢å éå¸
         owner.setGold(owner.getGold() + sellPrice);
         
-        // 移除物品
+        // ç§»é¤ç©å
         owner.getGoods().remove(config.getId());
         
         return sellPrice;
@@ -209,13 +209,13 @@ public class Goods {
 }
 
 /**
- * 物品状态枚举
+ * ç©åç¶ææä¸?
  */
 enum GoodsState {
-    FREE(0, "空闲"),
-    COOLDOWN(1, "冷却中"),
-    COMPOSING(2, "合成中"),
-    LOCKED(3, "锁定");
+    FREE(0, "ç©ºé²"),
+    COOLDOWN(1, "å·å´ä¸?),
+    COMPOSING(2, "åæä¸?),
+    LOCKED(3, "éå®");
     
     private final int value;
     private final String description;
@@ -239,7 +239,7 @@ enum GoodsState {
                 return state;
             }
         }
-        return FREE; // 默认空闲
+        return FREE; // é»è®¤ç©ºé²
     }
 }
 

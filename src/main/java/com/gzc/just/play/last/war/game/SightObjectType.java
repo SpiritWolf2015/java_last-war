@@ -1,15 +1,15 @@
 package com.gzc.just.play.last.war.game;
 
 /**
- * 视野对象类型枚举
+ * è§éå¯¹è±¡ç±»åæä¸¾
  */
 public enum SightObjectType {
-    INSENSITIVE(0, "不敏感"),
-    SENSITIVE(1, "敏感"),
-    HERO(2, "英雄"),
+    INSENSITIVE(0, "ä¸ææ?),
+    SENSITIVE(1, "ææ"),
+    HERO(2, "è±é"),
     NPC(3, "NPC"),
-    SOLDIER(4, "小兵"),
-    BUILDING(5, "建筑");
+    SOLDIER(4, "å°åµ"),
+    BUILDING(5, "å»ºç­");
     
     private final int value;
     private final String description;
@@ -33,6 +33,6 @@ public enum SightObjectType {
                 return type;
             }
         }
-        return INSENSITIVE; // 默认不敏感
+        return INSENSITIVE; // é»è®¤ä¸ææ?
     }
 }
