@@ -3,33 +3,33 @@ package com.gzc.just.play.last.war.common.serializer;
 import com.gzc.just.play.last.war.common.message.Message;
 
 /**
- * æ¶æ¯åºååæ¥å?
- * æä¾ç»ä¸çæ¶æ¯åºåååååºååæºå?
+ * Interface for message serialization and deserialization.
+ * Provides a unified mechanism for handling message conversions.
  */
 public interface MessageSerializer {
     
     /**
-     * å°æ¶æ¯å¯¹è±¡åºååä¸ºJSONå­ç¬¦ä¸?
+     * Serializes a message object to JSON string.
      * 
-     * @param message æ¶æ¯å¯¹è±¡
-     * @return JSONå­ç¬¦ä¸?
+     * @param message the message object to serialize
+     * @return the JSON string representation of the message
      */
     String serialize(Object message);
     
     /**
-     * å°JSONå­ç¬¦ä¸²ååºååä¸ºæ¶æ¯å¯¹è±¡
+     * Deserializes a JSON string to a message object.
      * 
-     * @param json JSONå­ç¬¦ä¸?
-     * @param messageId æ¶æ¯ID
-     * @return æ¶æ¯å¯¹è±¡
+     * @param json the JSON string to deserialize
+     * @param messageId the ID of the message type
+     * @return the deserialized message object
      */
     Object deserialize(String json, int messageId);
     
     /**
-     * å°æ¶æ¯å¯¹è±¡åºååä¸ºå­èæ°ç»?
+     * Serializes a message object to a byte array.
      * 
-     * @param message æ¶æ¯å¯¹è±¡
-     * @return å­èæ°ç»
+     * @param message the message object to serialize
+     * @return the byte array representation of the message
      */
     default byte[] serializeToBytes(Object message) {
         String json = serialize(message);
@@ -37,11 +37,11 @@ public interface MessageSerializer {
     }
     
     /**
-     * å°å­èæ°ç»ååºååä¸ºæ¶æ¯å¯¹è±¡
+     * Deserializes a byte array to a message object.
      * 
-     * @param bytes å­èæ°ç»
-     * @param messageId æ¶æ¯ID
-     * @return æ¶æ¯å¯¹è±¡
+     * @param bytes the byte array to deserialize
+     * @param messageId the ID of the message type
+     * @return the deserialized message object
      */
     default Object deserializeFromBytes(byte[] bytes, int messageId) {
         if (bytes == null || bytes.length == 0) {
