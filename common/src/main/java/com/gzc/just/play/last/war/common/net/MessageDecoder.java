@@ -11,61 +11,86 @@ import org.slf4j.LoggerFactory;
 import java.nio.ByteOrder;
 import java.util.List;
 
+/**
+ * Message decoder compatible with Unity client protocol.
+ * Decodes messages in the format sent by Unity client: [4-byte message ID][message body]
+ */
 public class MessageDecoder extends ByteToMessageDecoder {
     private static final Logger logger = LoggerFactory.getLogger(MessageDecoder.class);
 
-    private static final int HEADER_LENGTH = 28;
-
+    private static final int HEADER_LENGTH = 4;  // Only message ID in header
+    
+    private static final int MAX_MESSAGE_SIZE = 1024 * 1024;  // 1MB max message size
+    
     private static final ByteOrder BYTE_ORDER = ByteOrder.LITTLE_ENDIAN;
+    
+    // Try to get ProtobufMessageSerializer if available
+    private com.gzc.just.play.last.war.common.serializer.MessageSerializer messageSerializer;
+
+    public MessageDecoder() {
+        try {
+            Class<?> clazz = Class.forName("com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer");
+            this.messageSerializer = (com.gzc.just.play.last.war.common.serializer.MessageSerializer) 
+                clazz.getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+            logger.warn("ProtobufMessageSerializer not available, using default deserialization");
+            this.messageSerializer = null;
+        }
+    }
 
     @Override
     protected void decode(ChannelHandlerContext ctx, ByteBuf in, List<Object> out) throws Exception {
-
+        // Unity client sends: [4-byte message ID][message body]
+        
         if (in.readableBytes() < HEADER_LENGTH) {
-            return;
+            return;  // Not enough data for message ID
         }
 
         in.markReaderIndex();
-
+        
+        // Read message ID
         int messageId = in.order(BYTE_ORDER).readInt();
-        int length = in.order(BYTE_ORDER).readInt();
-        int sessionId = in.order(BYTE_ORDER).readInt();
-        int sequence = in.order(BYTE_ORDER).readInt();
-        long timestamp = in.order(BYTE_ORDER).readLong();
-        int ext = in.order(BYTE_ORDER).readInt();
-
-        if (length < 0 || length > 1024 * 1024) { 
-            logger.warn("Invalid message length: {}, messageId: {}, sessionId: {}", 
-                       length, messageId, sessionId);
+        
+        // We need to determine message length
+        // This is tricky because Unity client doesn't send length in header
+        // We'll need to implement a custom solution
+        
+        // For now, let's check if this is a known message type
+        // In a complete implementation, we would have a way to determine message length
+        // based on message type or use a length-prefix framing protocol
+        
+        // As a temporary solution, we'll read all available bytes as message body
+        int bodyLength = in.readableBytes();
+        
+        // Limit message size to prevent memory issues
+        if (bodyLength > MAX_MESSAGE_SIZE) {
+            logger.warn("Message too large: {}, messageId: {}", bodyLength, messageId);
             in.resetReaderIndex();
             return;
         }
-
-        if (in.readableBytes() < length) {
-            in.resetReaderIndex();
-            return;
-        }
-
-        byte[] body = new byte[length];
-        in.order(BYTE_ORDER).readBytes(body);
-
+        
+        // Read message body
+        byte[] bodyBytes = new byte[bodyLength];
+        in.order(BYTE_ORDER).readBytes(bodyBytes);
+        
+        // Create message header with Unity client format
         MessageHeader header = new MessageHeader();
         header.setMessageId(messageId);
-        header.setLength(length);
-        header.setSessionId(sessionId);
-        header.setSequence(sequence);
-        header.setTimestamp(timestamp);
-        header.setExt(ext);
-
+        header.setLength(bodyLength);
+        header.setSessionId(0);  // Not available in Unity format
+        header.setSequence(0);    // Not available in Unity format
+        header.setTimestamp(System.currentTimeMillis());
+        header.setExt(0);         // Not available in Unity format
+        
+        // Create message
         Message message = new Message();
         message.setHeader(header);
-        message.setBody(body);
-
+        message.setBody(bodyBytes);
+        
         out.add(message);
 
         if (logger.isDebugEnabled()) {
-            logger.debug("Decoded message: messageId={}, length={}, sessionId={}", 
-                       messageId, length, sessionId);
+            logger.debug("Decoded message: messageId={}, bodyLength={}", messageId, bodyLength);
         }
     }
 }

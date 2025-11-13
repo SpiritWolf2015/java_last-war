@@ -1,77 +1,61 @@
 package com.gzc.just.play.last.war.common.message;
 
+/**
+ * Message constants matching Unity client protocol.
+ * Updated to be compatible with Unity client's message IDs.
+ */
 public class MessageConstants {
 
-    public static final int CG_USER_LOGIN = 1001;           
-    public static final int CG_USER_LOGOUT = 1002;          
-    public static final int CG_USER_RECONNECT = 1003;       
+    // Client to Server messages (8192+)
+    public static final int CG_HEARTBEAT = 8192;                    // eMsgToGSToCSFromGC_Begin
+    public static final int CG_USER_LOGIN = 8193;                    // eMsgToGSToCSFromGC_AskLogin
+    public static final int CG_USER_RECONNECT_GAME = 8194;           // eMsgToGSToCSFromGC_AskReconnectGame
+    public static final int CG_COMPLETE_USER_INFO = 8195;            // eMsgToGSToCSFromGC_AskComleteUserInfo
+    public static final int CG_USER_GAME_INFO = 8196;                // eMsgToGSToCSFromGC_AskUserGameInfo
+    public static final int CG_GET_LOGIN_REWARD = 8197;              // eMsgToGSToCSFromGC_UserAskGetCLReward (reused for quick battle)
+    public static final int CG_QUICK_BATTLE = 8197;                  // eMsgToGSToCSFromGC_AskQuickBattle (same as above)
+    public static final int CG_LEAVE_BATTLE = 8198;                  // eMsgToGSToCSFromGC_AskLeaveBattle
+    public static final int CG_CHANGE_BATTLE_SEAT = 8199;            // eMsgToGSToCSFromGC_AskChangeBattleSeat
+    public static final int CG_HERO_READY = 8200;                    // eMsgToGSToCSFromGC_AskReadyBattle
+    public static final int CG_SELECT_HERO = 8201;                    // eMsgToGSToCSFromGC_AskSelectHero
+    public static final int CG_LOAD_COMPLETE = 8204;                  // eMsgToGSToCSFromGC_ReportLoadBattleComplete
+    public static final int CG_BUY_RUNES = 8205;                     // eMsgToGSToCSFromGC_BUYRunes
+    public static final int CG_EQUIP_RUNES = 8206;                    // eMsgToGSToCSFromGC_EuipRunes
+    public static final int CG_UNLOAD_RUNES = 8207;                   // eMsgToGSToCSFromGC_UnloadRunes
+    public static final int CG_COMPOSE_RUNES = 8208;                  // eMsgToGSToCSFromGC_ComposeRunes
+    public static final int CG_EXCHANGE_GOLD = 8209;                  // eMsgToGSToCSFromGC_ExchangeGold
+    public static final int CG_CREATE_BATTLE = 8210;                  // eMsgToGSToCSFromGC_AskCreateBattle
+    public static final int CG_QUICK_MATCH = 8211;                    // eMsgToGSToCSFromGC_AskQuickMatch
+    public static final int CG_CHAT_IN_ROOM = 8212;                     // eMsgToGSToCSFromGC_ChatInRoom
+    public static final int CG_ADD_TO_BATTLE = 8213;                   // eMsgToGSToCSFromGC_AskAddBattle
+    public static final int CG_BUY_GOODS = 8214;                      // eMsgToGSToCSFromGC_AskBuyGoods
 
-    public static final int CG_ENTER_BATTLE = 2001;         
-    public static final int CG_LEAVE_BATTLE = 2002;         
-    public static final int CG_SELECT_HERO = 2003;          
-    public static final int CG_SELECT_RUNE = 2004;           
-    public static final int CG_HERO_READY = 2005;           
-    public static final int CG_LOAD_COMPLETE = 2006;         
-
-    public static final int CG_MOVE_HERO = 3001;            
-    public static final int CG_USE_SKILL = 3002;            
-    public static final int CG_ATTACK_TARGET = 3003;        
-    public static final int CG_PURCHASE_ITEM = 3004;        
-    public static final int CG_USE_ITEM = 3005;             
-
-    public static final int CG_HEARTBEAT = 9001;            
-
-    public static final int GS_USER_LOGIN_RESP = 1101;      
-    public static final int GS_USER_LOGOUT_RESP = 1102;     
-    public static final int GS_USER_RECONNECT_RESP = 1103;  
-
-    public static final int GS_BATTLE_STATE_CHANGE = 2101;  
-    public static final int GS_ENTER_BATTLE_RESP = 2102;    
-    public static final int GS_LEAVE_BATTLE_RESP = 2103;    
-    public static final int GS_SELECT_HERO_RESP = 2104;     
-    public static final int GS_SELECT_RUNE_RESP = 2105;     
-
-    public static final int GS_GO_APPEAR = 3101;           
-    public static final int GS_GO_DISAPPEAR = 3102;         
-    public static final int GS_HP_CHANGE = 3103;            
-    public static final int GS_MP_CHANGE = 3104;            
-    public static final int GS_POS_CHANGE = 3105;           
-    public static final int GS_ROTATION_CHANGE = 3106;      
-    public static final int GS_STATE_CHANGE = 3107;         
-
-    public static final int GS_SKILL_EMIT = 3201;           
-    public static final int GS_SKILL_HIT = 3202;            
-    public static final int GS_BUFF_EFFECT = 3203;          
-    public static final int GS_SKILL_MODEL_START = 3204;    
-    public static final int GS_SKILL_MODEL_STOP = 3205;     
-
-    public static final int GS_BATTLE_HERO_INFO = 3301;     
-    public static final int GS_BATTLE_RESULT = 3302;       
-    public static final int GS_HERO_KILLS = 3303;          
-    public static final int GS_BATTLE_DESTROY = 3304;       
-    public static final int GS_BATTLE_FREE_STATE = 3305;    
-    public static final int GS_BATTLE_CUR_CP = 3306;       
-    public static final int GS_BATTLE_CUR_DEAD_TIMES = 3307; 
-
-    public static final int GS_BUILDING_DESTROY = 3401;     
-    public static final int GS_BUILDING_HP_CHANGE = 3402;    
-
-    public static final int GS_ABSORB_BEGIN = 3501;         
-    public static final int GS_ABSORB_RES = 3502;           
-    public static final int GS_NOTIFY_BORN_OBJ = 3503;      
-    public static final int GS_NOTIFY_SUMMON_LIFE = 3504;   
-    public static final int GS_DESTROY_EMIT_EFFECT = 3505;  
-
-    public static final int GS_HEARTBEAT_RESP = 9101;       
-
-    public static final int GS_SS_USER_OPERATION = 5001;    
-
-    public static final int SS_GS_BROADCAST = 6001;         
-
-    public static final int SERVER_REGISTER = 7001;        
-    public static final int SERVER_REGISTER_RESP = 7002;   
-    public static final int SERVER_HEARTBEAT = 7003;        
-
-    public static final int LOAD_BALANCE_REPORT = 8001;    
-    public static final int USER_ASSIGN = 8002;           
+    // Server to Client messages (0-100)
+    public static final int GS_BEGIN = 0;                              // eMsgToGCFromGS_Begin
+    public static final int GS_PING_RESP = 1;                          // eMsgToGCFromGS_GCAskPingRet
+    public static final int GS_NOTIFY_USER_BASE_INFO = 2;               // eMsgToGCFromGS_NotifyUserBaseInfo
+    public static final int GS_NOTIFY_SYSTEM_ANNOUNCE = 3;              // eMsgToGCFromGS_NotifySystemAnnounce
+    public static final int GS_NOTIFY_NET_CLASH = 4;                    // eMsgToGCFromGS_NotifyNetClash
+    public static final int GS_LOGIN_RESP = 5;                          // eMsgToGCFromGS_GCAskRet (general response)
+    public static final int GS_NOTIFY_USER_ASSET_CHANGE = 6;            // eMsgToGCFromGS_NotifyUserAssetChange
+    public static final int GS_NOTIFY_HERO_LIST = 7;                    // eMsgToGCFromGS_NotifyHeroList
+    public static final int GS_NOTIFY_BATTLE_BASE_INFO = 8;            // eMsgToGCFromGS_NotifyBattleBaseInfo
+    public static final int GS_NOTIFY_BATTLE_SEAT_POS_INFO = 9;        // eMsgToGCFromGS_NotifyBattleSeatPosInfo
+    public static final int GS_NOTIFY_BATTLE_STATE_CHANGE = 10;         // eMsgToGCFromGS_NotifyBattleStateChange
+    public static final int GS_NOTIFY_CUR_BATTLE_CHANGE = 11;           // eMsgToGCFromGS_NotifyCurBattleChange
+    public static final int GS_NOTIFY_GAME_OBJECT_APPEAR = 12;         // eMsgToGCFromGS_NotifyGameObjectAppear
+    public static final int GS_NOTIFY_GAME_OBJECT_DISAPPEAR = 13;       // eMsgToGCFromGS_NotifyGameObjectDisappear
+    public static final int GS_NOTIFY_GAME_OBJECT_FREE_STATE = 14;      // eMsgToGCFromGS_NotifyGameObjectFreeState
+    public static final int GS_NOTIFY_GAME_OBJECT_RUN_STATE = 15;       // eMsgToGCFromGS_NotifyGameObjectRunState
+    public static final int GS_NOTIFY_BATTLE_HERO_INFO = 23;           // eMsgToGCFromGS_NotifyBattleHeroInfo
+    public static final int GS_NOTIFY_BATTLE_RESULT = 24;              // eMsgToGCFromGS_NotifyBattleResult
+    
+    // Server to Server messages (not used by client)
+    public static final int GS_SS_USER_OPERATION = 5001;              // Internal use
+    public static final int SS_GS_BROADCAST = 6001;                  // Internal use
+    public static final int SERVER_REGISTER = 7001;                   // Internal use
+    public static final int SERVER_REGISTER_RESP = 7002;              // Internal use
+    public static final int SERVER_HEARTBEAT = 7003;                 // Internal use
+    public static final int LOAD_BALANCE_REPORT = 8001;               // Internal use
+    public static final int USER_ASSIGN = 8002;                        // Internal use
 }

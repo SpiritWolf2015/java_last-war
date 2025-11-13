@@ -9,36 +9,58 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.ByteOrder;
 
+/**
+ * Message encoder compatible with Unity client protocol.
+ * Encodes messages in the format expected by Unity client: [4-byte message ID][message body]
+ */
 public class MessageEncoder extends MessageToByteEncoder<Message> {
     private static final Logger logger = LoggerFactory.getLogger(MessageEncoder.class);
 
     private static final ByteOrder BYTE_ORDER = ByteOrder.LITTLE_ENDIAN;
+    
+    // Use ProtobufMessageSerializer if available, otherwise use default
+    private com.gzc.just.play.last.war.common.serializer.MessageSerializer messageSerializer;
+
+    public MessageEncoder() {
+        // Try to get ProtobufMessageSerializer if available
+        try {
+            Class<?> clazz = Class.forName("com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer");
+            this.messageSerializer = (com.gzc.just.play.last.war.common.serializer.MessageSerializer) 
+                clazz.getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+            logger.warn("ProtobufMessageSerializer not available, using default serialization");
+            this.messageSerializer = null;
+        }
+    }
 
     @Override
     protected void encode(ChannelHandlerContext ctx, Message message, ByteBuf out) throws Exception {
-
-        if (message.getBody() != null) {
-            message.getHeader().setLength(message.getBody().length);
+        // Get message ID and body
+        int messageId = message.getMessageId();
+        byte[] body;
+        
+        // If message body is an object, serialize it first
+        if (message.getBody() != null && message.getBody().getClass().isArray()) {
+            // Body is already byte array
+            body = (byte[]) message.getBody();
+        } else if (message.getBody() != null && messageSerializer != null) {
+            // Serialize object using our message serializer
+            body = messageSerializer.serializeToBytes(message.getBody());
         } else {
-            message.getHeader().setLength(0);
+            // Convert object to JSON and then to bytes
+            body = message.getBodyAsString().getBytes("UTF-8");
         }
-
-        out.order(BYTE_ORDER).writeInt(message.getHeader().getMessageId());
-        out.order(BYTE_ORDER).writeInt(message.getHeader().getLength());
-        out.order(BYTE_ORDER).writeInt(message.getHeader().getSessionId());
-        out.order(BYTE_ORDER).writeInt(message.getHeader().getSequence());
-        out.order(BYTE_ORDER).writeLong(message.getHeader().getTimestamp());
-        out.order(BYTE_ORDER).writeInt(message.getHeader().getExt());
-
-        if (message.getBody() != null && message.getBody().length > 0) {
-            out.order(BYTE_ORDER).writeBytes(message.getBody());
+        
+        // Write in Unity client expected format: [4-byte message ID][message body]
+        out.order(BYTE_ORDER).writeInt(messageId);
+        
+        if (body != null && body.length > 0) {
+            out.writeBytes(body);
         }
 
         if (logger.isDebugEnabled()) {
-            logger.debug("Encoded message: messageId={}, length={}, sessionId={}", 
-                       message.getHeader().getMessageId(), 
-                       message.getHeader().getLength(),
-                       message.getHeader().getSessionId());
+            logger.debug("Encoded message: messageId={}, bodyLength={}", messageId, 
+                       body != null ? body.length : 0);
         }
     }
 }
