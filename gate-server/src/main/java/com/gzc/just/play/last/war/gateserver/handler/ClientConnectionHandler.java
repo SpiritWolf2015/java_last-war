@@ -35,6 +35,8 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message
         long sessionId = sessionIdGenerator.incrementAndGet();
         ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
         
+        logger.info("Generated session ID: {} for client: {}", sessionId, ctx.channel().remoteAddress());
+        
         super.channelActive(ctx);
     }
     

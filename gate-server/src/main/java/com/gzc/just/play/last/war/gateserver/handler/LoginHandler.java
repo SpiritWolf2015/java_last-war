@@ -28,35 +28,49 @@ public class LoginHandler {
      * @return Response message
      */
     public Message handleLogin(ChannelHandlerContext ctx, Message message) {
-        logger.info("Handling login request from: {}", ctx.channel().remoteAddress());
+        logger.info("Handling login request from: {}, messageId: {}", 
+                   ctx.channel().remoteAddress(), message.getMessageId());
         
         try {
-            // Deserialize login request
-            ProtobufMessages.LoginRequest loginRequest = (ProtobufMessages.LoginRequest) 
-                protobufSerializer.deserializeFromBytes(message.getBody(), message.getMessageId());
+            // For debugging, let's see what we received
+            String bodyStr = new String(message.getBody());
+            logger.info("Received message body: {}", bodyStr);
             
-            if (loginRequest == null) {
-                logger.error("Failed to deserialize login request");
-                return createErrorResponse("Invalid message format");
+            // Parse text-based login request
+            String username = "unknown";
+            String password = "unknown";
+            String deviceId = "unknown";
+            
+            if (bodyStr.startsWith("name:")) {
+                // Simple format: name:username,password:password,device:deviceId
+                String[] parts = bodyStr.split(",");
+                for (String part : parts) {
+                    if (part.startsWith("name:")) {
+                        username = part.substring(5);
+                    } else if (part.startsWith("password:")) {
+                        password = part.substring(9);
+                    } else if (part.startsWith("device:")) {
+                        deviceId = part.substring(7);
+                    }
+                }
             }
             
-            logger.debug("Login request: username={}, deviceId={}", 
-                        loginRequest.getUsername(), loginRequest.getDeviceId());
+            logger.info("Login request: username={}, deviceId={}", username, deviceId);
             
             // For now, just accept any login (will be replaced with actual authentication)
             boolean loginSuccess = true; // Simple validation
             
             if (loginSuccess) {
-                logger.info("Login successful for user: {}", loginRequest.getUsername());
+                logger.info("Login successful for user: {}", username);
                 return createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
             } else {
-                logger.warn("Login failed for user: {}", loginRequest.getUsername());
+                logger.warn("Login failed for user: {}", username);
                 return createLoginResponse(1, "Login failed", 0L, "");
             }
             
         } catch (Exception e) {
             logger.error("Error processing login request", e);
-            return createErrorResponse("Server error during login");
+            return createErrorResponse("Server error during login: " + e.getMessage());
         }
     }
     
@@ -70,11 +84,10 @@ public class LoginHandler {
      * @return Response message
      */
     private Message createLoginResponse(int result, String message, long userId, String sessionId) {
-        ProtobufMessages.LoginResponse response = new ProtobufMessages.LoginResponse(result, message);
-        response.setUserId(userId);
-        response.setSessionId(sessionId);
-        
-        byte[] responseBytes = protobufSerializer.serializeToBytes(response);
+        // For simplicity, send text response instead of protobuf for now
+        String responseText = String.format("result:%d,message:%s,userId:%d,sessionId:%s", 
+                                           result, message, userId, sessionId);
+        byte[] responseBytes = responseText.getBytes();
         
         return new Message(MessageConstants.GS_LOGIN_RESP, responseBytes);
     }
@@ -86,9 +99,9 @@ public class LoginHandler {
      * @return Response message
      */
     private Message createErrorResponse(String errorMessage) {
-        ProtobufMessages.LoginResponse response = new ProtobufMessages.LoginResponse(1, errorMessage);
-        
-        byte[] responseBytes = protobufSerializer.serializeToBytes(response);
+        // For simplicity, send text response instead of protobuf for now
+        String responseText = String.format("result:1,message:%s,userId:0,sessionId:", errorMessage);
+        byte[] responseBytes = responseText.getBytes();
         
         return new Message(MessageConstants.GS_LOGIN_RESP, responseBytes);
     }

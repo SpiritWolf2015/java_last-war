@@ -16,7 +16,7 @@ import java.nio.ByteOrder;
 public class MessageEncoder extends MessageToByteEncoder<Message> {
     private static final Logger logger = LoggerFactory.getLogger(MessageEncoder.class);
 
-    private static final ByteOrder BYTE_ORDER = ByteOrder.LITTLE_ENDIAN;
+    private static final ByteOrder BYTE_ORDER = ByteOrder.BIG_ENDIAN;
     
     // Use ProtobufMessageSerializer if available, otherwise use default
     private com.gzc.just.play.last.war.common.serializer.MessageSerializer messageSerializer;

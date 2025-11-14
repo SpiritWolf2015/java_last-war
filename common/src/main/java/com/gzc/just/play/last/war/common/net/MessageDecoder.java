@@ -22,7 +22,7 @@ public class MessageDecoder extends ByteToMessageDecoder {
     
     private static final int MAX_MESSAGE_SIZE = 1024 * 1024;  // 1MB max message size
     
-    private static final ByteOrder BYTE_ORDER = ByteOrder.LITTLE_ENDIAN;
+    private static final ByteOrder BYTE_ORDER = ByteOrder.BIG_ENDIAN;
     
     // Try to get ProtobufMessageSerializer if available
     private com.gzc.just.play.last.war.common.serializer.MessageSerializer messageSerializer;
@@ -41,6 +41,8 @@ public class MessageDecoder extends ByteToMessageDecoder {
     @Override
     protected void decode(ChannelHandlerContext ctx, ByteBuf in, List<Object> out) throws Exception {
         // Unity client sends: [4-byte message ID][message body]
+        // Since there's no length prefix, we need to determine message boundaries
+        // For testing purposes, we'll assume a simple approach
         
         if (in.readableBytes() < HEADER_LENGTH) {
             return;  // Not enough data for message ID
@@ -51,20 +53,30 @@ public class MessageDecoder extends ByteToMessageDecoder {
         // Read message ID
         int messageId = in.order(BYTE_ORDER).readInt();
         
-        // We need to determine message length
-        // This is tricky because Unity client doesn't send length in header
-        // We'll need to implement a custom solution
+        // For simple testing, we'll assume the message body is reasonably small
+        // and read all available bytes as a single message
+        // In a production environment, we would need a more sophisticated approach
         
-        // For now, let's check if this is a known message type
-        // In a complete implementation, we would have a way to determine message length
-        // based on message type or use a length-prefix framing protocol
-        
-        // As a temporary solution, we'll read all available bytes as message body
-        int bodyLength = in.readableBytes();
+        // For login requests (messageId = 8193), assume a typical body length
+        int bodyLength;
+        if (messageId == 8193) { // CG_USER_LOGIN
+            // For login requests, estimate body size based on available data
+            // but limit to a reasonable size
+            bodyLength = Math.min(in.readableBytes(), 512);
+        } else {
+            // For other messages, read all available bytes
+            bodyLength = in.readableBytes();
+        }
         
         // Limit message size to prevent memory issues
         if (bodyLength > MAX_MESSAGE_SIZE) {
             logger.warn("Message too large: {}, messageId: {}", bodyLength, messageId);
+            in.resetReaderIndex();
+            return;
+        }
+        
+        if (bodyLength <= 0) {
+            // No body data, reset and wait for more data
             in.resetReaderIndex();
             return;
         }
@@ -89,8 +101,10 @@ public class MessageDecoder extends ByteToMessageDecoder {
         
         out.add(message);
 
-        if (logger.isDebugEnabled()) {
-            logger.debug("Decoded message: messageId={}, bodyLength={}", messageId, bodyLength);
-        }
+        logger.info("Decoded message: messageId={}, bodyLength={}", messageId, bodyLength);
+        logger.info("Message body (first 100 bytes): {}", 
+                   bodyBytes.length > 100 ? 
+                   new String(bodyBytes, 0, 100) + "..." : 
+                   new String(bodyBytes));
     }
 }

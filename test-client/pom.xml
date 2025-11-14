@@ -61,6 +61,17 @@
                 <configuration>
                     <mainClass>com.gzc.just.play.last.war.test.TestClientApplication</mainClass>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>default-cli</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>com.gzc.just.play.last.war.test.client.ProtocolTestClient</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

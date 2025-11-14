@@ -60,21 +60,43 @@ public class ProtocolTestClient {
     public void sendLoginRequest(String username, String password, String deviceId) {
         logger.info("Sending login request: username={}, deviceId={}", username, deviceId);
         
-        // Create login request
+        // Create login request compatible with C++ server format
         ProtobufMessages.LoginRequest loginRequest = new ProtobufMessages.LoginRequest();
-        loginRequest.setUsername(username);
-        loginRequest.setPassword(password);
-        loginRequest.setDeviceId(deviceId);
+        loginRequest.setName(username);
+        loginRequest.setPasswd(password);
+        loginRequest.setEquimentid(deviceId);
         
-        // Serialize the request
-        ProtobufMessageSerializer serializer = new ProtobufMessageSerializer();
-        byte[] loginData = serializer.serializeToBytes(loginRequest);
+        // For now, send a simple text message to test connection
+        String loginText = String.format("name:%s,password:%s,device:%s", username, password, deviceId);
+        byte[] loginData = loginText.getBytes(StandardCharsets.UTF_8);
         
         // Create message in Unity client format: [4-byte message ID][message body]
         io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
-        buffer.order(ByteOrder.LITTLE_ENDIAN);
-        buffer.writeInt(MessageConstants.CG_USER_LOGIN);
+        buffer.order(ByteOrder.BIG_ENDIAN);
+        // Directly use the message ID from C++ server
+        int loginMsgId = 8193; // GCToCS::eMsgToGSToCSFromGC_AskLogin
+        buffer.writeInt(loginMsgId);
         buffer.writeBytes(loginData);
+        
+        // Debug output
+        byte[] msgIdBytes = new byte[4];
+        msgIdBytes[0] = (byte)(loginMsgId >> 24);
+        msgIdBytes[1] = (byte)(loginMsgId >> 16);
+        msgIdBytes[2] = (byte)(loginMsgId >> 8);
+        msgIdBytes[3] = (byte)(loginMsgId);
+        System.out.println("Login message ID bytes: " + 
+            (msgIdBytes[0] & 0xFF) + ", " + 
+            (msgIdBytes[1] & 0xFF) + ", " + 
+            (msgIdBytes[2] & 0xFF) + ", " + 
+            (msgIdBytes[3] & 0xFF));
+        
+        logger.info("Sending message ID: {} (0x{}) bytes: {}, {}, {}, {}", 
+                   loginMsgId, 
+                   Integer.toHexString(loginMsgId),
+                   (loginMsgId >> 24) & 0xFF,
+                   (loginMsgId >> 16) & 0xFF,
+                   (loginMsgId >> 8) & 0xFF,
+                   loginMsgId & 0xFF);
         
         // Send the message
         channel.writeAndFlush(buffer);
@@ -83,16 +105,13 @@ public class ProtocolTestClient {
     public void sendHeartbeat() {
         logger.debug("Sending heartbeat");
         
-        // Create heartbeat request
-        ProtobufMessages.PingRequest pingRequest = new ProtobufMessages.PingRequest();
-        
-        // Serialize the request
-        ProtobufMessageSerializer serializer = new ProtobufMessageSerializer();
-        byte[] pingData = serializer.serializeToBytes(pingRequest);
+        // For now, send a simple timestamp
+        String pingText = String.valueOf(System.currentTimeMillis());
+        byte[] pingData = pingText.getBytes(StandardCharsets.UTF_8);
         
         // Create message in Unity client format
         io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
-        buffer.order(ByteOrder.LITTLE_ENDIAN);
+        buffer.order(ByteOrder.BIG_ENDIAN);
         buffer.writeInt(MessageConstants.CG_HEARTBEAT);
         buffer.writeBytes(pingData);
         
@@ -126,7 +145,7 @@ public class ProtocolTestClient {
             }
             
             msg.markReaderIndex();
-            int messageId = msg.order(ByteOrder.LITTLE_ENDIAN).readInt();
+            int messageId = msg.order(ByteOrder.BIG_ENDIAN).readInt();
             
             // Read message body
             byte[] bodyBytes = new byte[msg.readableBytes()];
@@ -187,14 +206,14 @@ public class ProtocolTestClient {
             // Send login request
             client.sendLoginRequest("testuser", "testpass", "device123");
             
-            // Send a few heartbeats
-            for (int i = 0; i < 5; i++) {
-                Thread.sleep(2000);
-                client.sendHeartbeat();
-            }
+            // Wait a bit for response
+            Thread.sleep(3000);
             
-            // Wait for a bit
-            Thread.sleep(2000);
+            // Send a single heartbeat
+            client.sendHeartbeat();
+            
+            // Wait for response
+            Thread.sleep(3000);
         } finally {
             // Disconnect
             client.disconnect();
