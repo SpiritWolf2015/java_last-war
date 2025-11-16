@@ -2,11 +2,18 @@ package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.common.protobuf.LoginResponse;
+import com.gzc.just.play.last.war.common.protobuf.PingRequest;
+import com.gzc.just.play.last.war.common.protobuf.PingResponse;
+import com.gzc.just.play.last.war.common.serializer.JavaSerializer;
+import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -14,7 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Handler for client connections.
  * Processes messages from Unity client and routes them to appropriate handlers.
  */
-public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message> {
+public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf> {
     private static final Logger logger = LoggerFactory.getLogger(ClientConnectionHandler.class);
     
     private final LoginHandler loginHandler;
@@ -26,7 +33,36 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message
         this.authenticatedClients = new ConcurrentHashMap<>();
         this.sessionIdGenerator = new AtomicLong(1000);
     }
-    
+
+    @Override
+    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
+        int length = msg.readableBytes();
+        //首先读取4个字节的长度位
+        int messageId = msg.readIntLE();
+        logger.info("Received message from client: messageId={}", messageId);
+
+        //读取报文内容
+        int bodyLen = length - 4;
+        byte[] bytes = new byte[bodyLen];
+        msg.readBytes(bytes, 0, bodyLen);
+        Object message = JavaSerializer.byteArrayToObject(bytes);
+
+        switch (messageId) {
+            case MessageConstants.CG_USER_LOGIN:
+                handleLogin(ctx, message);
+                break;
+            case MessageConstants.CG_HEARTBEAT:
+                handleHeartbeat(ctx, (PingRequest) message);
+                break;
+//            case MessageConstants.CG_QUICK_BATTLE:
+//                handleQuickBattle(ctx, message);
+//                break;
+            default:
+                logger.warn("Unknown message type: {}", messageId);
+                break;
+        }
+    }
+
     @Override
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         logger.info("Client connected: {}", ctx.channel().remoteAddress());
@@ -39,31 +75,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message
         
         super.channelActive(ctx);
     }
-    
-    @Override
-    protected void channelRead0(ChannelHandlerContext ctx, Message message) throws Exception {
-        int messageId = message.getMessageId();
-        logger.debug("Received message from client: messageId={}", messageId);
-        
-        switch (messageId) {
-            case MessageConstants.CG_USER_LOGIN:
-                handleLogin(ctx, message);
-                break;
-                
-            case MessageConstants.CG_HEARTBEAT:
-                handleHeartbeat(ctx, message);
-                break;
-                
-            case MessageConstants.CG_QUICK_BATTLE:
-                handleQuickBattle(ctx, message);
-                break;
-                
-            default:
-                logger.warn("Unknown message type: {}", messageId);
-                break;
-        }
-    }
-    
+
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
         logger.error("Client connection exception", cause);
@@ -86,13 +98,16 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message
     /**
      * Handle login message.
      */
-    private void handleLogin(ChannelHandlerContext ctx, Message message) {
+    private void handleLogin(ChannelHandlerContext ctx, Object message) {
         try {
-            Message response = loginHandler.handleLogin(ctx, message);
-            ctx.channel().writeAndFlush(response);
-            
-            // If login successful, add to authenticated clients
-            if (response.getMessageId() == MessageConstants.GS_LOGIN_RESP) {
+            LoginResponse response = loginHandler.handleLogin(ctx, message);
+            if (null == response) {
+                return;
+            }
+
+            NetUtils.javaSerializeAndSendMsg(ctx.channel(), MessageConstants.GS_LOGIN_RESP, response);
+
+            if (response.getResult() == 0) {
                 // Check if login was successful (result == 0)
                 // This is simplified - in a real implementation, we would check the response content
                 Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
@@ -108,12 +123,12 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message
     /**
      * Handle heartbeat/ping message.
      */
-    private void handleHeartbeat(ChannelHandlerContext ctx, Message message) {
-        logger.debug("Received heartbeat from client");
+    private void handleHeartbeat(ChannelHandlerContext ctx, PingRequest message) throws IOException {
+        logger.info("Received heartbeat from client");
         
         // Create ping response
-        Message response = createPingResponse(message);
-        ctx.channel().writeAndFlush(response);
+        PingResponse response = createPingResponse(message);
+        NetUtils.javaSerializeAndSendMsg(ctx.channel(), MessageConstants.GS_PING_RESP, response);
     }
     
     /**
@@ -130,10 +145,8 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<Message
     /**
      * Create a ping response.
      */
-    private Message createPingResponse(Message request) {
-        // Simple ping response with current timestamp
-        byte[] timestampBytes = String.valueOf(System.currentTimeMillis()).getBytes();
-        return new Message(MessageConstants.GS_PING_RESP, timestampBytes);
+    private PingResponse createPingResponse(PingRequest request) {
+        return new PingResponse(System.currentTimeMillis());
     }
     
     /**

@@ -8,6 +8,8 @@ import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
+import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
+import io.netty.handler.codec.LengthFieldPrepender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
+import java.nio.ByteOrder;
 
 /**
  * Netty server for the gate server.
@@ -64,12 +67,12 @@ public class GateNettyServer {
                             ChannelPipeline pipeline = ch.pipeline();
 
                             // Add idle state handler to detect disconnected clients
-                            pipeline.addLast("idleStateHandler", 
-                                new io.netty.handler.timeout.IdleStateHandler(0, 0, idleTime));
+//                            pipeline.addLast("idleStateHandler",
+//                                new io.netty.handler.timeout.IdleStateHandler(0, 0, idleTime));
 
                             // Add message encoder and decoder for Unity client compatibility
-                            pipeline.addLast("decoder", new MessageDecoder());
-                            pipeline.addLast("encoder", new MessageEncoder());
+                            pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(ByteOrder.LITTLE_ENDIAN,1024*1024, 0, 4, 0,4, true));
+                            pipeline.addLast("encoder", new LengthFieldPrepender(ByteOrder.LITTLE_ENDIAN, 4,0, false));
 
                             // Add our message handler
                             pipeline.addLast("handler", new ClientConnectionHandler());

@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.common.net;
 
 import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageHeader;
+import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.ByteToMessageDecoder;
@@ -22,10 +23,10 @@ public class MessageDecoder extends ByteToMessageDecoder {
     
     private static final int MAX_MESSAGE_SIZE = 1024 * 1024;  // 1MB max message size
     
-    private static final ByteOrder BYTE_ORDER = ByteOrder.BIG_ENDIAN;
+    private static final ByteOrder BYTE_ORDER = ByteOrder.LITTLE_ENDIAN;
     
     // Try to get ProtobufMessageSerializer if available
-    private com.gzc.just.play.last.war.common.serializer.MessageSerializer messageSerializer;
+    private MessageSerializer messageSerializer;
 
     public MessageDecoder() {
         try {

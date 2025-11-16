@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.common.serializer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gzc.just.play.last.war.common.message.Message;
+import com.gzc.just.play.last.war.common.protobuf.LoginRequest;
+import com.gzc.just.play.last.war.common.protobuf.LoginResponse;
+import com.gzc.just.play.last.war.common.protobuf.PingResponse;
 import com.gzc.just.play.last.war.common.protobuf.ProtobufMessages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,17 +103,17 @@ public class ProtobufMessageSerializer implements MessageSerializer {
         switch (messageId) {
             // Client to Server messages
             case 8193: // eMsgToGSToCSFromGC_AskLogin
-                return ProtobufMessages.LoginRequest.class;
+                return LoginRequest.class;
             case 8197: // eMsgToGSToCSFromGC_AskQuickBattle
                 return ProtobufMessages.QuickBattleRequest.class;
             
             // Server to Client messages
             case 1: // eMsgToGCFromGS_GCAskPingRet
-                return ProtobufMessages.PingResponse.class;
+                return PingResponse.class;
             case 2: // eMsgToGCFromGS_NotifyUserBaseInfo
                 return ProtobufMessages.UserBaseInfo.class;
             case 5: // eMsgToGCFromGS_GCAskRet
-                return ProtobufMessages.LoginResponse.class;
+                return LoginResponse.class;
             case 10: // eMsgToGCFromGS_NotifyBattleStateChange
                 return ProtobufMessages.BattleStateChange.class;
             
