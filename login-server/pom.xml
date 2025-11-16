@@ -20,7 +20,7 @@
     <dependencies>
         <!-- Common module -->
         <dependency>
-            <groupId>com.lastwar</groupId>
+            <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>common</artifactId>
             <version>1.0.0</version>
         </dependency>
