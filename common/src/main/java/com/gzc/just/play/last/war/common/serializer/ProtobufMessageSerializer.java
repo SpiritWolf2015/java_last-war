@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.common.serializer;
 
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -75,15 +76,18 @@ public class ProtobufMessageSerializer implements MessageSerializer {
                 case 8193: // eMsgToGSToCSFromGC_AskLogin - 登录请求
                     return GCToCS.Login.parseFrom(bytes);
                     
-                case 8192: // CG_HEARTBEAT - 心跳请求
-                    return GCToCS.PingRequest.parseFrom(bytes);
+                case 8194: // eMsgToGSToCSFromGC_AskReconnectGame - 重连游戏请求
+                    return GCToCS.ReconnectToGame.parseFrom(bytes);
                     
                 // 服务器到客户端消息
-                case 5: // GS_LOGIN_RESP - 登录响应
-                    return GCToCS.LoginResponse.parseFrom(bytes);
+                case 5: // eMsgToGCFromGS_GCAskRet - 通用响应消息
+                    return GSToGC.AskRet.parseFrom(bytes);
                     
-                case 1: // GS_PING_RESP - 心跳响应
-                    return GCToCS.PingResponse.parseFrom(bytes);
+                case 1: // eMsgToGCFromGS_GCAskPingRet - 心跳响应
+                    return GSToGC.PingRet.parseFrom(bytes);
+                    
+                case 2: // eMsgToGCFromGS_NotifyUserBaseInfo - 用户基本信息通知
+                    return GSToGC.UserBaseInfo.parseFrom(bytes);
                     
                 default:
                     logger.error("未知消息ID，无法反序列化: {}", messageId);

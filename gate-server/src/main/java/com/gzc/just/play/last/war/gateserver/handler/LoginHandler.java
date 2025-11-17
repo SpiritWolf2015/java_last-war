@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +19,7 @@ public class LoginHandler {
      * @param loginRequest 登录消息
      * @return 响应消息
      */
-    public GCToCS.LoginResponse handleLogin(ChannelHandlerContext ctx, GCToCS.Login loginRequest) {
+    public GSToGC.AskRet handleLogin(ChannelHandlerContext ctx, GCToCS.Login loginRequest) {
         logger.info("Handling login request from: {}", ctx.channel().remoteAddress());
 
         try {
@@ -28,13 +29,13 @@ public class LoginHandler {
             
             if (loginSuccess) {
                 logger.info("Login successful for user: {}", loginRequest.getName());
-                GCToCS.LoginResponse response = createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
+                GSToGC.AskRet response = createLoginResponse(8193, 0); // 8193是eMsgToGSToCSFromGC_AskLogin的ID
                 
                 // 返回响应消息，由调用者负责发送
                 return response;
             } else {
                 logger.warn("Login failed for user: {}", loginRequest.getName());
-                GCToCS.LoginResponse response = createLoginResponse(1, "Login failed", 0L, "");
+                GSToGC.AskRet response = createLoginResponse(8193, 1); // 8193是eMsgToGSToCSFromGC_AskLogin的ID
                 
                 // 返回响应消息，由调用者负责发送
                 return response;
@@ -42,26 +43,22 @@ public class LoginHandler {
             
         } catch (Exception e) {
             logger.error("处理登录请求错误", e);
-            return createLoginResponse(1, "Login error: " + e.getMessage(), 0L, "");
+            return createLoginResponse(8193, 1); // 8193是eMsgToGSToCSFromGC_AskLogin的ID
         }
     }
     
     /**
      * 创建登录响应消息。
+     * 根据协议，使用GSToGC.AskRet消息作为响应，其中askid是请求的消息ID，errorcode是错误码
      * 
-     * @param result 0表示成功，非0表示错误
-     * @param message 响应消息
-     * @param userId 用户ID（成功时）
-     * @param sessionId 会话ID（成功时）
+     * @param askId 请求的消息ID
+     * @param errorCode 错误码（0表示成功，非0表示错误）
      * @return 响应消息对象
      */
-    private GCToCS.LoginResponse createLoginResponse(int result, String message, long userId, String sessionId) {
-        return GCToCS.LoginResponse.newBuilder()
-                .setResult(result)
-                .setMessage(message)
-                .setUserId(userId)
-                .setSessionId(sessionId)
-                .setServerTime(System.currentTimeMillis())
+    private GSToGC.AskRet createLoginResponse(int askId, int errorCode) {
+        return GSToGC.AskRet.newBuilder()
+                .setAskid(askId)
+                .setErrorcode(errorCode)
                 .build();
     }
 }

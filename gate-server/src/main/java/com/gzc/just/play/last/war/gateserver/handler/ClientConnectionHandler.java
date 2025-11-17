@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
@@ -48,20 +49,20 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         Object message = null;
         switch (messageId) {
-            case MessageConstants.CG_USER_LOGIN:
+            case 8193: // eMsgToGSToCSFromGC_AskLogin
                 message = messageSerializer.deserializeFromBytes(bytes, messageId);
                 break;
-            case MessageConstants.CG_HEARTBEAT:
+            case 1: // eMsgToGCFromGS_GCAskPingRet
                 message = messageSerializer.deserializeFromBytes(bytes, messageId);
                 break;
         }
 
         switch (messageId) {
-            case MessageConstants.CG_USER_LOGIN:
+            case 8193: // eMsgToGSToCSFromGC_AskLogin
                 handleLogin(ctx, message);
                 break;
-            case MessageConstants.CG_HEARTBEAT:
-                handleHeartbeat(ctx, (GCToCS.PingRequest) message);
+            case 1: // eMsgToGCFromGS_GCAskPingRet
+                handleHeartbeat(ctx, message);
                 break;
 //            case MessageConstants.CG_QUICK_BATTLE:
 //                handleQuickBattle(ctx, message);
@@ -109,16 +110,16 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void handleLogin(ChannelHandlerContext ctx, Object message) {
         try {
-            GCToCS.LoginResponse response = loginHandler.handleLogin(ctx, (GCToCS.Login) message);
+            GSToGC.AskRet response = loginHandler.handleLogin(ctx, (GCToCS.Login) message);
             if (null == response) {
                 return;
             }
 
-            NetUtils.sendMsg(ctx.channel(), MessageConstants.GS_LOGIN_RESP, response);
+            // 发送响应消息，使用正确的消息ID（5表示eMsgToGCFromGS_GCAskRet）
+            NetUtils.sendMsg(ctx.channel(), 5, response);
 
-            if (response.getResult() == 0) {
-                // Check if login was successful (result == 0)
-                // This is simplified - in a real implementation, we would check the response content
+            if (response.getErrorcode() == 0) {
+                // Check if login was successful (errorcode == 0)
                 Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
                 if (sessionId != null) {
                     authenticatedClients.put(sessionId, ctx);
@@ -132,12 +133,12 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /**
      * Handle heartbeat/ping message.
      */
-    private void handleHeartbeat(ChannelHandlerContext ctx, GCToCS.PingRequest message) throws IOException {
+    private void handleHeartbeat(ChannelHandlerContext ctx, Object message) throws IOException {
         logger.info("Received heartbeat from client");
         
-        // Create ping response
-        GCToCS.PingResponse response = createPingResponse(message);
-        NetUtils.sendMsg(ctx.channel(), MessageConstants.GS_PING_RESP, response);
+        // Create ping response using GSToGC.PingRet
+        GSToGC.PingRet response = createPingResponse();
+        NetUtils.sendMsg(ctx.channel(), 1, response); // 1表示eMsgToGCFromGS_GCAskPingRet
     }
     
     /**
@@ -152,11 +153,12 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
     
     /**
-     * Create a ping response.
+     * Create a ping response using GSToGC.PingRet.
      */
-    private GCToCS.PingResponse createPingResponse(GCToCS.PingRequest request) {
-        return GCToCS.PingResponse.newBuilder()
-                .setTimestamp(System.currentTimeMillis())
+    private GSToGC.PingRet createPingResponse() {
+        return GSToGC.PingRet.newBuilder()
+                .setTime(System.currentTimeMillis())
+                .setFlag(0)
                 .build();
     }
     

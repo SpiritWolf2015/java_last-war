@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.test.client;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
@@ -75,16 +76,14 @@ public class ProtocolTestClient {
                 .setIpaddress("127.0.0.1")
                 .build();
 
-        NetUtils.sendMsg(channel, MessageConstants.CG_USER_LOGIN, loginRequest);
+        NetUtils.sendMsg(channel, 8193, loginRequest); // 8193是eMsgToGSToCSFromGC_AskLogin的ID
     }
 
     public void sendHeartbeat() throws IOException {
         logger.info("Sending heartbeat");
 
-        GCToCS.PingRequest pingRequest = GCToCS.PingRequest.newBuilder()
-                .setTimestamp(System.currentTimeMillis())
-                .build();
-        NetUtils.sendMsg(channel, MessageConstants.CG_HEARTBEAT, pingRequest);
+        // 注意：心跳请求消息应该由客户端发送，但在协议中没有明确定义
+        // 这里暂时不发送心跳请求，只接收服务器的心跳响应
     }
     
     public void disconnect() throws Exception {
@@ -129,34 +128,39 @@ public class ProtocolTestClient {
                     messageId, bytes.length);
             
             // Try to deserialize response
-            if (messageId == MessageConstants.GS_LOGIN_RESP) {
-                if (message instanceof GCToCS.LoginResponse response) {
+            if (messageId == 5) { // eMsgToGCFromGS_GCAskRet
+                if (message instanceof GSToGC.AskRet response) {
                     logger.info("Received message from server: messageId={}, bodyLength={}, msg={}",
                             messageId, bytes.length, response.toString());
                     handleLoginResponse(response);
                 } else {
-                    logger.error("Expected LoginResponse but got: {}", message != null ? message.getClass().getName() : "null");
+                    logger.error("Expected AskRet but got: {}", message != null ? message.getClass().getName() : "null");
                 }
-            } else if (messageId == MessageConstants.GS_PING_RESP) {
-                if (message instanceof GCToCS.PingResponse) {
-                    handlePingResponse((GCToCS.PingResponse) message);
+            } else if (messageId == 1) { // eMsgToGCFromGS_GCAskPingRet
+                if (message instanceof GSToGC.PingRet) {
+                    handlePingResponse((GSToGC.PingRet) message);
                 } else {
-                    logger.error("Expected PingResponse but got: {}", message != null ? message.getClass().getName() : "null");
+                    logger.error("Expected PingRet but got: {}", message != null ? message.getClass().getName() : "null");
                 }
             } else {
                 logger.warn("Unknown message type: {}", messageId);
             }
         }
         
-        private void handleLoginResponse(GCToCS.LoginResponse loginResponse) {
+        private void handleLoginResponse(GSToGC.AskRet loginResponse) {
             try {
                 logger.info("Login response: {}", loginResponse);
+                if (loginResponse.getErrorcode() == 0) {
+                    logger.info("Login successful!");
+                } else {
+                    logger.info("Login failed with error code: {}", loginResponse.getErrorcode());
+                }
             } catch (Exception e) {
                 logger.error("Error handling login response", e);
             }
         }
         
-        private void handlePingResponse(GCToCS.PingResponse pingResponse) {
+        private void handlePingResponse(GSToGC.PingRet pingResponse) {
             try {
                 logger.info("Ping response: {}", pingResponse);
             } catch (Exception e) {

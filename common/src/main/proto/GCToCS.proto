@@ -406,27 +406,7 @@ optional string ipaddress = 6;
 optional string equimentid = 7; 
 }
 
-// 登录响应消息（Java项目需要）
-message LoginResponse
-{
-  optional int32 result = 1; // 0表示成功，非0表示错误
-  optional string message = 2; // 响应消息
-  optional int64 userId = 3; // 用户ID（成功时）
-  optional string sessionId = 4; // 会话ID（成功时）
-  optional int64 serverTime = 5; // 服务器时间
-}
 
-// 心跳请求消息（Java项目需要）
-message PingRequest
-{
-  optional int64 timestamp = 1; // 客户端时间戳
-}
-
-// 心跳响应消息（Java项目需要）
-message PingResponse
-{
-  optional int64 timestamp = 1; // 服务器时间戳
-}
 
 message UserGameInfo
 {
