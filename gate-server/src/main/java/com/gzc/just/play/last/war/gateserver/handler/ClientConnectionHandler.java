@@ -3,9 +3,7 @@ package com.gzc.just.play.last.war.gateserver.handler;
 import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.common.protobuf.LoginResponse;
-import com.gzc.just.play.last.war.common.protobuf.PingRequest;
-import com.gzc.just.play.last.war.common.protobuf.PingResponse;
+import com.gzc.just.play.last.war.protobuf.Login;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
@@ -63,7 +61,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 handleLogin(ctx, message);
                 break;
             case MessageConstants.CG_HEARTBEAT:
-                handleHeartbeat(ctx, (PingRequest) message);
+                handleHeartbeat(ctx, (Login.PingRequest) message);
                 break;
 //            case MessageConstants.CG_QUICK_BATTLE:
 //                handleQuickBattle(ctx, message);
@@ -111,7 +109,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void handleLogin(ChannelHandlerContext ctx, Object message) {
         try {
-            LoginResponse response = loginHandler.handleLogin(ctx, message);
+            Login.LoginResponse response = loginHandler.handleLogin(ctx, (Login.LoginRequest) message);
             if (null == response) {
                 return;
             }
@@ -134,11 +132,11 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /**
      * Handle heartbeat/ping message.
      */
-    private void handleHeartbeat(ChannelHandlerContext ctx, PingRequest message) throws IOException {
+    private void handleHeartbeat(ChannelHandlerContext ctx, Login.PingRequest message) throws IOException {
         logger.info("Received heartbeat from client");
         
         // Create ping response
-        PingResponse response = createPingResponse(message);
+        Login.PingResponse response = createPingResponse(message);
         NetUtils.sendMsg(ctx.channel(), MessageConstants.GS_PING_RESP, response);
     }
     
@@ -156,8 +154,11 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /**
      * Create a ping response.
      */
-    private PingResponse createPingResponse(PingRequest request) {
-        return new PingResponse(System.currentTimeMillis());
+    private Login.PingResponse createPingResponse(Login.PingRequest request) {
+        return Login.PingResponse.newBuilder()
+                .setTimestamp(System.currentTimeMillis())
+                .setStatus(0) // 0表示成功
+                .build();
     }
     
     /**

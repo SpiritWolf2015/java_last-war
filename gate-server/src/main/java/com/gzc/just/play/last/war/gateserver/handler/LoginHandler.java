@@ -1,9 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import com.gzc.just.play.last.war.common.message.MessageConstants;
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.common.protobuf.LoginRequest;
-import com.gzc.just.play.last.war.common.protobuf.LoginResponse;
+import com.gzc.just.play.last.war.protobuf.Login;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,11 +15,10 @@ public class LoginHandler {
      * 处理客户端登录请求。
      * 
      * @param ctx 通道上下文
-     * @param message 登录消息
+     * @param loginRequest 登录消息
      * @return 响应消息
      */
-    public LoginResponse handleLogin(ChannelHandlerContext ctx, Object message) {
-        LoginRequest loginRequest = (LoginRequest)message;
+    public Login.LoginResponse handleLogin(ChannelHandlerContext ctx, Login.LoginRequest loginRequest) {
         logger.info("Handling login request from: {}", ctx.channel().remoteAddress());
 
         try {
@@ -32,13 +28,13 @@ public class LoginHandler {
             
             if (loginSuccess) {
                 logger.info("Login successful for user: {}", loginRequest.getUsername());
-                LoginResponse response = createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
+                Login.LoginResponse response = createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
                 
                 // 返回响应消息，由调用者负责发送
                 return response;
             } else {
                 logger.warn("Login failed for user: {}", loginRequest.getUsername());
-                LoginResponse response = createLoginResponse(1, "Login failed", 0L, "");
+                Login.LoginResponse response = createLoginResponse(1, "Login failed", 0L, "");
                 
                 // 返回响应消息，由调用者负责发送
                 return response;
@@ -59,13 +55,13 @@ public class LoginHandler {
      * @param sessionId 会话ID（成功时）
      * @return 响应消息对象
      */
-    private LoginResponse createLoginResponse(int result, String message, long userId, String sessionId) {
-        LoginResponse response = new LoginResponse();
-        response.setResult(result);
-        response.setMessage(message);
-        response.setUserId(userId);
-        response.setSessionId(sessionId);
-        response.setServerTime(System.currentTimeMillis());
-        return response;
+    private Login.LoginResponse createLoginResponse(int result, String message, long userId, String sessionId) {
+        return Login.LoginResponse.newBuilder()
+                .setResult(result)
+                .setMessage(message)
+                .setUserId(userId)
+                .setSessionId(sessionId)
+                .setServerTime(System.currentTimeMillis())
+                .build();
     }
 }
