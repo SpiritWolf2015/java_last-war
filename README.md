@@ -17,7 +17,8 @@
 在项目根目录执行：
 
 ```bash
-mvn clean install
+# 执行 mvn clean install -DskipTests 重新构建整个项目，-DskipTests 表示跳过单元测试
+mvn clean install -DskipTests
 ```
 
 ### 2. 启动服务器
