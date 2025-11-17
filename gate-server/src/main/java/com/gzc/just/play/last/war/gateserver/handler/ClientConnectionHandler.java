@@ -6,7 +6,8 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.protobuf.LoginResponse;
 import com.gzc.just.play.last.war.common.protobuf.PingRequest;
 import com.gzc.just.play.last.war.common.protobuf.PingResponse;
-import com.gzc.just.play.last.war.common.serializer.JavaSerializer;
+import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
+import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
@@ -27,25 +28,35 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private final LoginHandler loginHandler;
     private final ConcurrentHashMap<Long, ChannelHandlerContext> authenticatedClients;
     private final AtomicLong sessionIdGenerator;
+    private final MessageSerializer messageSerializer;
     
     public ClientConnectionHandler() {
         this.loginHandler = new LoginHandler();
         this.authenticatedClients = new ConcurrentHashMap<>();
         this.sessionIdGenerator = new AtomicLong(1000);
+        this.messageSerializer = SerializerFactory.getSerializer();
     }
 
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
-        int length = msg.readableBytes();
-        //首先读取4个字节的长度位
+        // LengthFieldBasedFrameDecoder已经处理了长度字段，这里直接读取消息ID
         int messageId = msg.readIntLE();
         logger.info("Received message from client: messageId={}", messageId);
 
-        //读取报文内容
-        int bodyLen = length - 4;
+        // 读取消息体
+        int bodyLen = msg.readableBytes();
         byte[] bytes = new byte[bodyLen];
-        msg.readBytes(bytes, 0, bodyLen);
-        Object message = JavaSerializer.byteArrayToObject(bytes);
+        msg.readBytes(bytes);
+
+        Object message = null;
+        switch (messageId) {
+            case MessageConstants.CG_USER_LOGIN:
+                message = messageSerializer.deserializeFromBytes(bytes, messageId);
+                break;
+            case MessageConstants.CG_HEARTBEAT:
+                message = messageSerializer.deserializeFromBytes(bytes, messageId);
+                break;
+        }
 
         switch (messageId) {
             case MessageConstants.CG_USER_LOGIN:
@@ -105,7 +116,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return;
             }
 
-            NetUtils.javaSerializeAndSendMsg(ctx.channel(), MessageConstants.GS_LOGIN_RESP, response);
+            NetUtils.sendMsg(ctx.channel(), MessageConstants.GS_LOGIN_RESP, response);
 
             if (response.getResult() == 0) {
                 // Check if login was successful (result == 0)
@@ -128,7 +139,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         
         // Create ping response
         PingResponse response = createPingResponse(message);
-        NetUtils.javaSerializeAndSendMsg(ctx.channel(), MessageConstants.GS_PING_RESP, response);
+        NetUtils.sendMsg(ctx.channel(), MessageConstants.GS_PING_RESP, response);
     }
     
     /**

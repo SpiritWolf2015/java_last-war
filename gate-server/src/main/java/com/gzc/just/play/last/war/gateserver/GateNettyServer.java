@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.gateserver;
 
-import com.gzc.just.play.last.war.common.net.MessageDecoder;
-import com.gzc.just.play.last.war.common.net.MessageEncoder;
 import com.gzc.just.play.last.war.gateserver.handler.ClientConnectionHandler;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.*;
@@ -12,7 +10,6 @@ import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import io.netty.handler.codec.LengthFieldPrepender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

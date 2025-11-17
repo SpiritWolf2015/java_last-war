@@ -1,10 +1,9 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.protobuf.LoginRequest;
 import com.gzc.just.play.last.war.common.protobuf.LoginResponse;
-import com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,18 +14,12 @@ import org.slf4j.LoggerFactory;
 public class LoginHandler {
     private static final Logger logger = LoggerFactory.getLogger(LoginHandler.class);
     
-    private final ProtobufMessageSerializer protobufSerializer;
-    
-    public LoginHandler() {
-        this.protobufSerializer = new ProtobufMessageSerializer();
-    }
-    
     /**
-     * Handle login request from client.
+     * 处理客户端登录请求。
      * 
-     * @param ctx Channel context
-     * @param message Login message
-     * @return Response message
+     * @param ctx 通道上下文
+     * @param message 登录消息
+     * @return 响应消息
      */
     public LoginResponse handleLogin(ChannelHandlerContext ctx, Object message) {
         LoginRequest loginRequest = (LoginRequest)message;
@@ -34,31 +27,37 @@ public class LoginHandler {
 
         try {
             logger.info("Login request: username={}, deviceId={}", loginRequest.getUsername(), loginRequest.getDeviceId());
-            // For now, just accept any login (will be replaced with actual authentication)
-            boolean loginSuccess = true; // Simple validation
+            // 简单验证：目前接受所有登录请求（后续会被实际身份验证替换）
+            boolean loginSuccess = true; // 简单验证
             
             if (loginSuccess) {
                 logger.info("Login successful for user: {}", loginRequest.getUsername());
-                return createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
+                LoginResponse response = createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
+                
+                // 返回响应消息，由调用者负责发送
+                return response;
             } else {
                 logger.warn("Login failed for user: {}", loginRequest.getUsername());
-                return createLoginResponse(1, "Login failed", 0L, "");
+                LoginResponse response = createLoginResponse(1, "Login failed", 0L, "");
+                
+                // 返回响应消息，由调用者负责发送
+                return response;
             }
             
         } catch (Exception e) {
-            logger.error("Error processing login request", e);
-            return null;
+            logger.error("处理登录请求错误", e);
+            return createLoginResponse(1, "Login error: " + e.getMessage(), 0L, "");
         }
     }
     
     /**
-     * Create a login response message.
+     * 创建登录响应消息。
      * 
-     * @param result 0 for success, non-zero for error
-     * @param message Response message
-     * @param userId User ID (if successful)
-     * @param sessionId Session ID (if successful)
-     * @return Response message
+     * @param result 0表示成功，非0表示错误
+     * @param message 响应消息
+     * @param userId 用户ID（成功时）
+     * @param sessionId 会话ID（成功时）
+     * @return 响应消息对象
      */
     private LoginResponse createLoginResponse(int result, String message, long userId, String sessionId) {
         LoginResponse response = new LoginResponse();
@@ -66,20 +65,7 @@ public class LoginHandler {
         response.setMessage(message);
         response.setUserId(userId);
         response.setSessionId(sessionId);
+        response.setServerTime(System.currentTimeMillis());
         return response;
-    }
-    
-    /**
-     * Create an error response message.
-     * 
-     * @param errorMessage Error message
-     * @return Response message
-     */
-    private Message createErrorResponse(String errorMessage) {
-        // For simplicity, send text response instead of protobuf for now
-        String responseText = String.format("result:1,message:%s,userId:0,sessionId:", errorMessage);
-        byte[] responseBytes = responseText.getBytes();
-        
-        return new Message(MessageConstants.GS_LOGIN_RESP, responseBytes);
     }
 }

@@ -22,4 +22,11 @@ public class PingResponse implements Serializable {
     public void setTimestamp(long timestamp) {
         this.timestamp = timestamp;
     }
+
+    @Override
+    public String toString() {
+        return "PingResponse{" +
+                "timestamp=" + timestamp +
+                '}';
+    }
 }

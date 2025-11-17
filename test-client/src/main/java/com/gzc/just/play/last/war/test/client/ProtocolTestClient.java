@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.test.client;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.protobuf.*;
-import com.gzc.just.play.last.war.common.serializer.JavaSerializer;
+import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -71,14 +71,14 @@ public class ProtocolTestClient {
         loginRequest.setPasswd(password);
         loginRequest.setEquimentid(deviceId);
 
-        NetUtils.javaSerializeAndSendMsg(channel, MessageConstants.CG_USER_LOGIN, loginRequest);
+        NetUtils.sendMsg(channel, MessageConstants.CG_USER_LOGIN, loginRequest);
     }
 
     public void sendHeartbeat() throws IOException {
         logger.info("Sending heartbeat");
 
         PingRequest pingRequest = new PingRequest();
-        NetUtils.javaSerializeAndSendMsg(channel, MessageConstants.CG_HEARTBEAT, pingRequest);
+        NetUtils.sendMsg(channel, MessageConstants.CG_HEARTBEAT, pingRequest);
     }
     
     public void disconnect() throws Exception {
@@ -113,7 +113,7 @@ public class ProtocolTestClient {
             
             Object message = null;
             try {
-                message = JavaSerializer.byteArrayToObject(bytes);
+                message = SerializerFactory.getSerializer().deserializeFromBytes(bytes, messageId);
             } catch (Exception e) {
                 logger.error("Failed to deserialize message", e);
                 return;
