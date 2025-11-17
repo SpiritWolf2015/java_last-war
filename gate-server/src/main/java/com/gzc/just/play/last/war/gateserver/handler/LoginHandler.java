@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import com.gzc.just.play.last.war.protobuf.Login;
+import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,23 +18,23 @@ public class LoginHandler {
      * @param loginRequest 登录消息
      * @return 响应消息
      */
-    public Login.LoginResponse handleLogin(ChannelHandlerContext ctx, Login.LoginRequest loginRequest) {
+    public GCToCS.LoginResponse handleLogin(ChannelHandlerContext ctx, GCToCS.Login loginRequest) {
         logger.info("Handling login request from: {}", ctx.channel().remoteAddress());
 
         try {
-            logger.info("Login request: username={}, deviceId={}", loginRequest.getUsername(), loginRequest.getDeviceId());
+            logger.info("Login request: name={}, equimentid={}", loginRequest.getName(), loginRequest.getEquimentid());
             // 简单验证：目前接受所有登录请求（后续会被实际身份验证替换）
             boolean loginSuccess = true; // 简单验证
             
             if (loginSuccess) {
-                logger.info("Login successful for user: {}", loginRequest.getUsername());
-                Login.LoginResponse response = createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
+                logger.info("Login successful for user: {}", loginRequest.getName());
+                GCToCS.LoginResponse response = createLoginResponse(0, "Login successful", 12345L, "session-token-12345");
                 
                 // 返回响应消息，由调用者负责发送
                 return response;
             } else {
-                logger.warn("Login failed for user: {}", loginRequest.getUsername());
-                Login.LoginResponse response = createLoginResponse(1, "Login failed", 0L, "");
+                logger.warn("Login failed for user: {}", loginRequest.getName());
+                GCToCS.LoginResponse response = createLoginResponse(1, "Login failed", 0L, "");
                 
                 // 返回响应消息，由调用者负责发送
                 return response;
@@ -55,8 +55,8 @@ public class LoginHandler {
      * @param sessionId 会话ID（成功时）
      * @return 响应消息对象
      */
-    private Login.LoginResponse createLoginResponse(int result, String message, long userId, String sessionId) {
-        return Login.LoginResponse.newBuilder()
+    private GCToCS.LoginResponse createLoginResponse(int result, String message, long userId, String sessionId) {
+        return GCToCS.LoginResponse.newBuilder()
                 .setResult(result)
                 .setMessage(message)
                 .setUserId(userId)

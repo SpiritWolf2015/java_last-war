@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.test.client;
 
 import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.protobuf.Login;
+import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
@@ -66,10 +66,13 @@ public class ProtocolTestClient {
         logger.info("Sending login request: username={}, deviceId={}", username, deviceId);
         
         // Create login request using Protobuf format
-        Login.LoginRequest loginRequest = Login.LoginRequest.newBuilder()
-                .setUsername(username)
-                .setPassword(password)
-                .setDeviceId(deviceId)
+        GCToCS.Login loginRequest = GCToCS.Login.newBuilder()
+                .setName(username)
+                .setPasswd(password)
+                .setEquimentid(deviceId)
+                .setSdk(1)
+                .setPlatform(1)
+                .setIpaddress("127.0.0.1")
                 .build();
 
         NetUtils.sendMsg(channel, MessageConstants.CG_USER_LOGIN, loginRequest);
@@ -78,7 +81,7 @@ public class ProtocolTestClient {
     public void sendHeartbeat() throws IOException {
         logger.info("Sending heartbeat");
 
-        Login.PingRequest pingRequest = Login.PingRequest.newBuilder()
+        GCToCS.PingRequest pingRequest = GCToCS.PingRequest.newBuilder()
                 .setTimestamp(System.currentTimeMillis())
                 .build();
         NetUtils.sendMsg(channel, MessageConstants.CG_HEARTBEAT, pingRequest);
@@ -127,7 +130,7 @@ public class ProtocolTestClient {
             
             // Try to deserialize response
             if (messageId == MessageConstants.GS_LOGIN_RESP) {
-                if (message instanceof Login.LoginResponse response) {
+                if (message instanceof GCToCS.LoginResponse response) {
                     logger.info("Received message from server: messageId={}, bodyLength={}, msg={}",
                             messageId, bytes.length, response.toString());
                     handleLoginResponse(response);
@@ -135,8 +138,8 @@ public class ProtocolTestClient {
                     logger.error("Expected LoginResponse but got: {}", message != null ? message.getClass().getName() : "null");
                 }
             } else if (messageId == MessageConstants.GS_PING_RESP) {
-                if (message instanceof Login.PingResponse) {
-                    handlePingResponse((Login.PingResponse) message);
+                if (message instanceof GCToCS.PingResponse) {
+                    handlePingResponse((GCToCS.PingResponse) message);
                 } else {
                     logger.error("Expected PingResponse but got: {}", message != null ? message.getClass().getName() : "null");
                 }
@@ -145,7 +148,7 @@ public class ProtocolTestClient {
             }
         }
         
-        private void handleLoginResponse(Login.LoginResponse loginResponse) {
+        private void handleLoginResponse(GCToCS.LoginResponse loginResponse) {
             try {
                 logger.info("Login response: {}", loginResponse);
             } catch (Exception e) {
@@ -153,7 +156,7 @@ public class ProtocolTestClient {
             }
         }
         
-        private void handlePingResponse(Login.PingResponse pingResponse) {
+        private void handlePingResponse(GCToCS.PingResponse pingResponse) {
             try {
                 logger.info("Ping response: {}", pingResponse);
             } catch (Exception e) {
