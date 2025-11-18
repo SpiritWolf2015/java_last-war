@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.test;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer;
+import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -29,7 +29,7 @@ public class SimpleCoreTest {
         
             @Override
             public int getMessageId() {
-                return MessageConstants.CG_USER_LOGIN; // eMsgToGSToCSFromGC_AskLogin
+                return GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE; // eMsgToGSToCSFromGC_AskLogin
             }
         
         @Override
@@ -73,7 +73,7 @@ public class SimpleCoreTest {
             logger.info("Serialized message length: {}", bytes.length);
             
             // 反序列化消息
-            Object deserialized = serializer.deserializeFromBytes(bytes, MessageConstants.CG_USER_LOGIN);
+            Object deserialized = serializer.deserializeFromBytes(bytes, GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE);
             if (deserialized instanceof GCToCS.Login) {
                 GCToCS.Login loginResponse = (GCToCS.Login) deserialized;
                 logger.info("Deserialized message: {}", loginResponse.getName());
@@ -84,7 +84,7 @@ public class SimpleCoreTest {
             
             // 验证路由器功能
             logger.info("Router has {} handlers registered", router.getHandlerCount());
-            logger.info("Router has handler for login (ID={}): {}", MessageConstants.CG_USER_LOGIN, router.hasHandler(MessageConstants.CG_USER_LOGIN));
+            logger.info("Router has handler for login (ID={}): {}", GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE, router.hasHandler(GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE));
             
             logger.info("Core functionality test completed successfully!");
             

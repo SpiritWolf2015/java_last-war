@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.test.serializer;
 
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerRegistry;
+import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,16 +24,16 @@ public class TestMessageDeserializerFactory extends MessageDeserializerFactory {
      */
     private static void registerDeserializers() {
         // 注册登录消息反序列化器
-        MessageDeserializerRegistry.register("test-client", MessageConstants.CG_USER_LOGIN, new TestLoginMessageDeserializer());
+        MessageDeserializerRegistry.register("test-client", GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE, new TestLoginMessageDeserializer());
         
         // 注册重连游戏消息反序列化器
-        MessageDeserializerRegistry.register("test-client", MessageConstants.CG_USER_RECONNECT_GAME, new TestReconnectMessageDeserializer());
+        MessageDeserializerRegistry.register("test-client", GCToCS.MsgNum.eMsgToGSToCSFromGC_AskReconnectGame_VALUE, new TestReconnectMessageDeserializer());
         
         // 注册心跳响应消息反序列化器
-        MessageDeserializerRegistry.register("test-client", MessageConstants.GS_PING_RESP, new TestPingRetMessageDeserializer());
+        MessageDeserializerRegistry.register("test-client", GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE, new TestPingRetMessageDeserializer());
         
         // 注册通用响应消息反序列化器
-        MessageDeserializerRegistry.register("test-client", MessageConstants.GS_LOGIN_RESP, new TestAskRetMessageDeserializer());
+        MessageDeserializerRegistry.register("test-client", GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE, new TestAskRetMessageDeserializer());
         
         logger.info("Registered all Test client message deserializers");
     }

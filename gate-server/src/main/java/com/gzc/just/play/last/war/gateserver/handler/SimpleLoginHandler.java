@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
@@ -17,10 +16,10 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(SimpleLoginHandler.class);
     
     // 登录请求的消息ID
-    private static final int LOGIN_MESSAGE_ID = MessageConstants.CG_USER_LOGIN; // eMsgToGSToCSFromGC_AskLogin
+    private static final int LOGIN_MESSAGE_ID = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE; // eMsgToGSToCSFromGC_AskLogin
     
     // 登录响应的消息ID
-    private static final int LOGIN_RESPONSE_ID = MessageConstants.GS_LOGIN_RESP; // eMsgToGCFromGS_GCAskRet
+    private static final int LOGIN_RESPONSE_ID = GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE; // eMsgToGCFromGS_GCAskRet
     
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

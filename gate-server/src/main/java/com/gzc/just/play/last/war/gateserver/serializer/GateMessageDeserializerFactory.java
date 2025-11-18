@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.gateserver.serializer;
 
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerRegistry;
+import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,16 +24,16 @@ public class GateMessageDeserializerFactory extends MessageDeserializerFactory {
      */
     private static void registerDeserializers() {
         // 注册登录消息反序列化器
-        MessageDeserializerRegistry.register("gate-server", MessageConstants.CG_USER_LOGIN, new LoginMessageDeserializer());
+        MessageDeserializerRegistry.register("gate-server", GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE, new LoginMessageDeserializer());
         
         // 注册重连游戏消息反序列化器
-        MessageDeserializerRegistry.register("gate-server", MessageConstants.CG_USER_RECONNECT_GAME, new ReconnectMessageDeserializer());
+        MessageDeserializerRegistry.register("gate-server", GCToCS.MsgNum.eMsgToGSToCSFromGC_AskReconnectGame_VALUE, new ReconnectMessageDeserializer());
         
         // 注册心跳响应消息反序列化器
-        MessageDeserializerRegistry.register("gate-server", MessageConstants.GS_PING_RESP, new PingRetMessageDeserializer());
+        MessageDeserializerRegistry.register("gate-server", GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE, new PingRetMessageDeserializer());
         
         // 注册通用响应消息反序列化器
-        MessageDeserializerRegistry.register("gate-server", MessageConstants.GS_LOGIN_RESP, new AskRetMessageDeserializer());
+        MessageDeserializerRegistry.register("gate-server", GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE, new AskRetMessageDeserializer());
         
         logger.info("Registered all Gate server message deserializers");
     }

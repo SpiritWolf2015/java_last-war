@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.test.client;
 
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.GSToGC;

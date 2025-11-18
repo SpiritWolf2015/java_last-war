@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.test.serializer;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +10,7 @@ import org.slf4j.LoggerFactory;
  * 使用注解自动注册到反序列化器注册表
  */
 @MessageDeserializer(
-    messageId = MessageConstants.GS_LOGIN_RESP,
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE,
     messageType = GSToGC.AskRet.class,
     module = "test-client"
 )

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.test;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
@@ -67,7 +66,7 @@ public class OptimizedTest {
         byte[] loginBytes = loginRequest.toByteArray();
         
         // 使用工厂创建反序列化器并反序列化消息
-        Object deserialized = factory.createDeserializer(MessageConstants.CG_USER_LOGIN).deserialize(loginBytes);
+        Object deserialized = factory.createDeserializer(GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE).deserialize(loginBytes);
         
         if (deserialized instanceof GCToCS.Login) {
             GCToCS.Login loginResponse = (GCToCS.Login) deserialized;
@@ -112,7 +111,7 @@ public class OptimizedTest {
             
             @Override
             public int getMessageId() {
-                return MessageConstants.CG_USER_LOGIN; // eMsgToGSToCSFromGC_AskLogin
+                return GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE; // eMsgToGSToCSFromGC_AskLogin
             }
             
             @Override
@@ -122,7 +121,7 @@ public class OptimizedTest {
         });
         
         logger.info("Router has {} handlers registered", router.getHandlerCount());
-        logger.info("Router has handler for login (ID={}): {}", MessageConstants.CG_USER_LOGIN, router.hasHandler(MessageConstants.CG_USER_LOGIN));
+        logger.info("Router has handler for login (ID={}): {}", GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE, router.hasHandler(GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE));
         logger.info("Router has handler for unknown (ID=9999): {}", router.hasHandler(9999));
     }
 }

@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.serializer;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,7 +11,6 @@ import org.slf4j.LoggerFactory;
  */
 @MessageDeserializer(
     messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE,
-//        messageId = MessageConstants.GS_LOGIN_RESP,
     messageType = GSToGC.AskRet.class,
     module = "gate-server"
 )
