@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.handler;
 
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializers;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,9 +22,13 @@ public class SimpleMessageRouter {
     // 消息序列化器
     private final MessageSerializer messageSerializer;
     
-    public SimpleMessageRouter(MessageSerializer messageSerializer) {
+    // 消息反序列化器工厂
+    private final MessageDeserializerFactory deserializerFactory;
+    
+    public SimpleMessageRouter(MessageSerializer messageSerializer, MessageDeserializerFactory deserializerFactory) {
         this.messageSerializer = messageSerializer;
-        logger.info("Created SimpleMessageRouter with message serializer");
+        this.deserializerFactory = deserializerFactory;
+        logger.info("Created SimpleMessageRouter with message serializer and deserializer factory");
     }
     
     /**
@@ -46,7 +50,7 @@ public class SimpleMessageRouter {
     public void handleMessage(ChannelHandlerContext ctx, int messageId, byte[] bytes) {
         try {
             // 首先检查是否有反序列化器支持此消息
-            if (!ProtobufDeserializers.hasDeserializer(messageId)) {
+            if (deserializerFactory == null || !deserializerFactory.supportsMessage(messageId)) {
                 logger.warn("No deserializer found for message ID: {}", messageId);
                 return;
             }
@@ -58,8 +62,8 @@ public class SimpleMessageRouter {
                 return;
             }
             
-            // 使用枚举反序列化消息
-            Object message = ProtobufDeserializers.deserialize(messageId, bytes);
+            // 使用工厂创建反序列化器并反序列化消息
+            Object message = deserializerFactory.createDeserializer(messageId).deserialize(bytes);
             if (message == null) {
                 logger.error("Failed to deserialize message with ID: {}", messageId);
                 return;

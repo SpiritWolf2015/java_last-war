@@ -6,17 +6,72 @@ import org.slf4j.LoggerFactory;
 /**
  * Protocol Buffers消息序列化器实现类
  * 提供与Unity客户端兼容的Protobuf序列化/反序列化功能
- * 重构后使用枚举反序列化器，避免switch语句膨胀和重复对象创建
+ * 重构后使用模块化工厂模式，每个模块只负责自己需要的消息类型
  */
 public class ProtobufMessageSerializer implements MessageSerializer {
     private static final Logger logger = LoggerFactory.getLogger(ProtobufMessageSerializer.class);
     
+    // 当前模块的工厂实例
+    private final MessageDeserializerFactory factory;
+    
     /**
-     * 构造函数
+     * 默认构造函数，自动发现工厂
      */
     public ProtobufMessageSerializer() {
-        logger.info("Created ProtobufMessageSerializer with {} supported message types", 
-                   ProtobufDeserializers.getSupportedMessageIds().length);
+        // 自动发现并注册所有工厂
+        MessageDeserializerFactory.discoverFactories();
+        
+        // 获取当前模块的工厂
+        String moduleName = getCurrentModuleName();
+        this.factory = MessageDeserializerFactory.getFactory(moduleName);
+        
+        if (factory != null) {
+            logger.info("Created ProtobufMessageSerializer for module: {} with {} supported message types", 
+                       moduleName, factory.getSupportedMessageIds().length);
+        } else {
+            logger.warn("No factory found for module: {}, falling back to common deserializer", moduleName);
+            // 可以在这里提供一个默认的工厂或者使用枚举方式作为后备
+        }
+    }
+    
+    /**
+     * 带模块名的构造函数
+     * @param moduleName 模块名称
+     */
+    public ProtobufMessageSerializer(String moduleName) {
+        MessageDeserializerFactory.discoverFactories();
+        this.factory = MessageDeserializerFactory.getFactory(moduleName);
+        
+        if (factory != null) {
+            logger.info("Created ProtobufMessageSerializer for module: {} with {} supported message types", 
+                       moduleName, factory.getSupportedMessageIds().length);
+        } else {
+            logger.warn("No factory found for module: {}", moduleName);
+        }
+    }
+    
+    /**
+     * 获取当前模块名称
+     * @return 模块名称
+     */
+    private String getCurrentModuleName() {
+        // 通过检查调用栈来确定当前模块
+        StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
+        for (StackTraceElement element : stackTrace) {
+            String className = element.getClassName();
+            
+            if (className.contains("gate-server")) {
+                return "gate-server";
+            } else if (className.contains("test-client")) {
+                return "test-client";
+            } else if (className.contains("scene-server")) {
+                return "scene-server";
+            }
+            // 可以继续添加其他模块...
+        }
+        
+        // 默认返回gate-server
+        return "gate-server";
     }
     
     @Override
@@ -74,7 +129,15 @@ public class ProtobufMessageSerializer implements MessageSerializer {
             return null;
         }
         
-        // 使用枚举反序列化器处理消息
-        return ProtobufDeserializers.deserialize(messageId, bytes);
+        // 使用模块工厂创建反序列化器并处理消息
+        if (factory != null) {
+            MessageDeserializer deserializer = factory.createDeserializer(messageId);
+            if (deserializer != null) {
+                return deserializer.deserialize(bytes);
+            }
+        }
+        
+        logger.error("No deserializer found for message ID: {} in module: {}", messageId, getCurrentModuleName());
+        return null;
     }
 }

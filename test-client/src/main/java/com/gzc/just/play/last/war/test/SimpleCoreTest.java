@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.test;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import io.netty.channel.ChannelHandlerContext;
@@ -41,11 +42,15 @@ public class SimpleCoreTest {
             logger.info("Starting core functionality test...");
             
             // 创建消息序列化器
-            ProtobufMessageSerializer serializer = new ProtobufMessageSerializer();
+            ProtobufMessageSerializer serializer = new ProtobufMessageSerializer("test-client");
             logger.info("Created ProtobufMessageSerializer");
             
+            // 获取反序列化器工厂
+            MessageDeserializerFactory.discoverFactories();
+            MessageDeserializerFactory factory = MessageDeserializerFactory.getFactory("test-client");
+            
             // 创建消息路由器
-            SimpleMessageRouter router = new SimpleMessageRouter(serializer);
+            SimpleMessageRouter router = new SimpleMessageRouter(serializer, factory);
             logger.info("Created SimpleMessageRouter");
             
             // 注册测试处理器

@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
@@ -29,7 +30,16 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.authenticatedClients = new ConcurrentHashMap<>();
         this.sessionIdGenerator = new AtomicLong(1000);
         this.messageSerializer = SerializerFactory.getSerializer();
-        this.messageRouter = new SimpleMessageRouter(messageSerializer);
+        
+        // 获取当前模块的反序列化器工厂
+        MessageDeserializerFactory deserializerFactory = MessageDeserializerFactory.getFactory("gate-server");
+        if (deserializerFactory == null) {
+            // 如果没有找到工厂，尝试自动发现
+            MessageDeserializerFactory.discoverFactories();
+            deserializerFactory = MessageDeserializerFactory.getFactory("gate-server");
+        }
+        
+        this.messageRouter = new SimpleMessageRouter(messageSerializer, deserializerFactory);
         
         // 注册消息处理器
         messageRouter.registerHandler(new SimpleLoginHandler());

@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.test;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializers;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import io.netty.channel.ChannelHandlerContext;
@@ -20,7 +20,7 @@ public class OptimizedTest {
         try {
             logger.info("Starting optimized system test...");
             
-            // 测试枚举反序列化器
+            // 测试消息反序列化器工厂
             testProtobufDeserializers();
             
             // 测试消息路由器
@@ -34,13 +34,23 @@ public class OptimizedTest {
     }
     
     /**
-     * 测试枚举反序列化器
+     * 测试消息反序列化器工厂
      */
     private static void testProtobufDeserializers() {
-        logger.info("Testing ProtobufDeserializers...");
+        logger.info("Testing MessageDeserializerFactory...");
+        
+        // 自动发现并注册工厂
+        MessageDeserializerFactory.discoverFactories();
+        
+        // 获取test-client模块的工厂
+        MessageDeserializerFactory factory = MessageDeserializerFactory.getFactory("test-client");
+        if (factory == null) {
+            logger.error("No factory found for test-client module");
+            return;
+        }
         
         // 测试支持的消息ID
-        int[] supportedIds = ProtobufDeserializers.getSupportedMessageIds();
+        int[] supportedIds = factory.getSupportedMessageIds();
         logger.info("Supported message IDs: {}", supportedIds);
         
         // 测试登录消息反序列化
@@ -54,7 +64,9 @@ public class OptimizedTest {
                 .build();
         
         byte[] loginBytes = loginRequest.toByteArray();
-        Object deserialized = ProtobufDeserializers.deserialize(8193, loginBytes);
+        
+        // 使用工厂创建反序列化器并反序列化消息
+        Object deserialized = factory.createDeserializer(8193).deserialize(loginBytes);
         
         if (deserialized instanceof GCToCS.Login) {
             GCToCS.Login loginResponse = (GCToCS.Login) deserialized;
@@ -64,8 +76,7 @@ public class OptimizedTest {
         }
         
         // 测试不支持的消息ID
-        Object unknownMessage = ProtobufDeserializers.deserialize(9999, new byte[]{1, 2, 3});
-        if (unknownMessage == null) {
+        if (!factory.supportsMessage(9999)) {
             logger.info("Unknown message ID correctly handled");
         } else {
             logger.error("Unknown message ID incorrectly handled");
@@ -79,10 +90,14 @@ public class OptimizedTest {
         logger.info("Testing SimpleMessageRouter...");
         
         // 创建消息序列化器
-        ProtobufMessageSerializer serializer = new ProtobufMessageSerializer();
+        ProtobufMessageSerializer serializer = new ProtobufMessageSerializer("test-client");
+        
+        // 获取反序列化器工厂
+        MessageDeserializerFactory.discoverFactories();
+        MessageDeserializerFactory factory = MessageDeserializerFactory.getFactory("test-client");
         
         // 创建消息路由器
-        SimpleMessageRouter router = new SimpleMessageRouter(serializer);
+        SimpleMessageRouter router = new SimpleMessageRouter(serializer, factory);
         
         // 注册测试处理器
         router.registerHandler(new SimpleMessageHandler() {
