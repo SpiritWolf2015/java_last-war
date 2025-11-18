@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
 
 /**
  * 简化的消息处理器接口
@@ -27,4 +29,16 @@ public interface SimpleMessageHandler {
      * @return 处理器名称
      */
     String getName();
+    
+    /**
+     * 获取消息反序列化器
+     * @return 消息反序列化器
+     */
+    MessageDeserializer getDeserializer();
+    
+    /**
+     * 获取日志记录器
+     * @return 日志记录器
+     */
+    Logger getLogger();
 }

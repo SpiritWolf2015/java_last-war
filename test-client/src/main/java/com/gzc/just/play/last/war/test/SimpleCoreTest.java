@@ -27,14 +27,34 @@ public class SimpleCoreTest {
             }
         }
         
-            @Override
-            public int getMessageId() {
-                return GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE; // eMsgToGSToCSFromGC_AskLogin
-            }
+        @Override
+        public int getMessageId() {
+            return GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE; // eMsgToGSToCSFromGC_AskLogin
+        }
         
         @Override
         public String getName() {
             return "TestLoginHandler";
+        }
+        
+        @Override
+        public Logger getLogger() {
+            return logger;
+        }
+        
+        @Override
+        public com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer() {
+            return new com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer<>(
+                GCToCS.Login.class, 
+                GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE,
+                bytes -> {
+                    try {
+                        return GCToCS.Login.parseFrom(bytes);
+                    } catch (Exception e) {
+                        throw new RuntimeException("Failed to parse Login message", e);
+                    }
+                }
+            );
         }
     }
     

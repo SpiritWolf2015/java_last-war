@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
@@ -23,6 +25,10 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        handleMessage(message, ctx);
+    }
+    
+    public void handleMessage(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToCS.Login)) {
             logger.error("Expected Login message but got: {}", 
                         message != null ? message.getClass().getName() : "null");
@@ -84,5 +90,21 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     @Override
     public String getName() {
         return "SimpleLoginHandler";
+    }
+    
+    @Override
+    public MessageDeserializer getDeserializer() {
+        return new ProtobufDeserializer<>(GCToCS.Login.class, LOGIN_MESSAGE_ID, bytes -> {
+            try {
+                return GCToCS.Login.parseFrom(bytes);
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to parse Login message", e);
+            }
+        });
+    }
+    
+    @Override
+    public Logger getLogger() {
+        return logger;
     }
 }

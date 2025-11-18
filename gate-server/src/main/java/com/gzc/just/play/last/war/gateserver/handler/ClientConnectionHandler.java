@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadPerClientHandler;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
@@ -24,25 +25,18 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private final ConcurrentHashMap<Long, ChannelHandlerContext> authenticatedClients;
     private final AtomicLong sessionIdGenerator;
     private final MessageSerializer messageSerializer;
-    private final SimpleMessageRouter messageRouter;
+    private final VirtualThreadPerClientHandler virtualThreadHandler;
     
     public ClientConnectionHandler() {
         this.authenticatedClients = new ConcurrentHashMap<>();
         this.sessionIdGenerator = new AtomicLong(1000);
         this.messageSerializer = SerializerFactory.getSerializer();
         
-        // 获取当前模块的反序列化器工厂
-        MessageDeserializerFactory deserializerFactory = MessageDeserializerFactory.getFactory("gate-server");
-        if (deserializerFactory == null) {
-            // 如果没有找到工厂，尝试自动发现
-            MessageDeserializerFactory.discoverFactories();
-            deserializerFactory = MessageDeserializerFactory.getFactory("gate-server");
-        }
-        
-        this.messageRouter = new SimpleMessageRouter(messageSerializer, deserializerFactory);
+        // 创建基于每个客户端连接的虚拟线程处理器
+        this.virtualThreadHandler = new VirtualThreadPerClientHandler();
         
         // 注册消息处理器
-        messageRouter.registerHandler(new SimpleLoginHandler());
+        virtualThreadHandler.registerHandler(new SimpleLoginHandler());
     }
 
     @Override
@@ -56,8 +50,15 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         byte[] bytes = new byte[bodyLen];
         msg.readBytes(bytes);
         
-        // 使用消息路由器处理消息
-        messageRouter.handleMessage(ctx, messageId, bytes);
+        // 获取客户端会话ID
+        Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
+        if (sessionId == null) {
+            logger.warn("No session ID found for client: {}", ctx.channel().remoteAddress());
+            return;
+        }
+        
+        // 使用虚拟线程处理器处理消息
+        virtualThreadHandler.submitMessage(sessionId, messageId, bytes);
     }
 
     @Override
@@ -68,7 +69,11 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long sessionId = sessionIdGenerator.incrementAndGet();
         ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
         
-        logger.info("Generated session ID: {} for client: {}", sessionId, ctx.channel().remoteAddress());
+        // 为该客户端连接创建并启动一个专用的虚拟线程
+        virtualThreadHandler.startClientSession(sessionId, ctx);
+        
+        logger.info("Generated session ID: {} and started virtual thread for client: {}", 
+                   sessionId, ctx.channel().remoteAddress());
         
         super.channelActive(ctx);
     }
@@ -87,9 +92,26 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
         if (sessionId != null) {
             authenticatedClients.remove(sessionId);
+            
+            // 停止该客户端对应的虚拟线程
+            virtualThreadHandler.stopClientSession(sessionId);
         }
         
         super.channelInactive(ctx);
+    }
+    
+    /**
+     * 在连接关闭时停止所有虚拟线程
+     * 优雅地关闭所有客户端会话
+     */
+    @Override
+    public void handlerRemoved(ChannelHandlerContext ctx) throws Exception {
+        logger.info("Client connection handler removed, stopping all virtual threads");
+        
+        // 停止所有虚拟线程会话
+        virtualThreadHandler.stopAllSessions();
+        
+        super.handlerRemoved(ctx);
     }
 
     /**
