@@ -1,9 +1,7 @@
 package com.gzc.just.play.last.war.scene.server;
 
-import com.gzc.just.play.last.war.common.net.MessageDecoder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.gzc.just.play.last.war.common.net.MessageEncoder;
 import com.gzc.just.play.last.war.scene.gs.GateServerHandler;
 import com.gzc.just.play.last.war.scene.gs.GateServerInfo;
 import com.gzc.just.play.last.war.scene.gs.GateServerManager;
@@ -60,10 +58,6 @@ public class SceneNettyServer {
                         @Override
                         protected void initChannel(SocketChannel ch) throws Exception {
                             ChannelPipeline pipeline = ch.pipeline();
-
-                            pipeline.addLast("decoder", new MessageDecoder());
-                            pipeline.addLast("encoder", new MessageEncoder());
-
                             pipeline.addLast("handler", new SceneServerHandler(gateServerManager));
                         }
                     });

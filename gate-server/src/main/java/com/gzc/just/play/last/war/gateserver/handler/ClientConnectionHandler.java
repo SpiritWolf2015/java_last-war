@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.gateserver.handler;
 import com.gzc.just.play.last.war.common.message.Message;
 import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
-import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
+import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
@@ -24,16 +24,19 @@ import java.util.concurrent.atomic.AtomicLong;
 public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf> {
     private static final Logger logger = LoggerFactory.getLogger(ClientConnectionHandler.class);
     
-    private final LoginHandler loginHandler;
     private final ConcurrentHashMap<Long, ChannelHandlerContext> authenticatedClients;
     private final AtomicLong sessionIdGenerator;
     private final MessageSerializer messageSerializer;
+    private final SimpleMessageRouter messageRouter;
     
     public ClientConnectionHandler() {
-        this.loginHandler = new LoginHandler();
         this.authenticatedClients = new ConcurrentHashMap<>();
         this.sessionIdGenerator = new AtomicLong(1000);
         this.messageSerializer = SerializerFactory.getSerializer();
+        this.messageRouter = new SimpleMessageRouter(messageSerializer);
+        
+        // 注册消息处理器
+        messageRouter.registerHandler(new SimpleLoginHandler());
     }
 
     @Override
@@ -46,23 +49,9 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         int bodyLen = msg.readableBytes();
         byte[] bytes = new byte[bodyLen];
         msg.readBytes(bytes);
-        Object message = messageSerializer.deserializeFromBytes(bytes, messageId);
-        if (null == message) {
-            logger.error("Failed to deserialize messageId={}", messageId);
-            return;
-        }
-
-        switch (messageId) {
-            case 8193: // eMsgToGSToCSFromGC_AskLogin
-                handleLogin(ctx, message);
-                break;
-            case 1: // eMsgToGCFromGS_GCAskPingRet
-                handleHeartbeat(ctx, message);
-                break;
-            default:
-                logger.warn("Unknown message type: {}", messageId);
-                break;
-        }
+        
+        // 使用消息路由器处理消息
+        messageRouter.handleMessage(ctx, messageId, bytes);
     }
 
     @Override
@@ -97,62 +86,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         super.channelInactive(ctx);
     }
     
-    /**
-     * Handle login message.
-     */
-    private void handleLogin(ChannelHandlerContext ctx, Object message) {
-        try {
-            GSToGC.AskRet response = loginHandler.handleLogin(ctx, (GCToCS.Login) message);
-            if (null == response) {
-                return;
-            }
-
-            // 发送响应消息，使用正确的消息ID（5表示eMsgToGCFromGS_GCAskRet）
-            NetUtils.sendMsg(ctx.channel(), 5, response);
-
-            if (response.getErrorcode() == 0) {
-                // Check if login was successful (errorcode == 0)
-                Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
-                if (sessionId != null) {
-                    authenticatedClients.put(sessionId, ctx);
-                }
-            }
-        } catch (Exception e) {
-            logger.error("Error handling login", e);
-        }
-    }
     
-    /**
-     * Handle heartbeat/ping message.
-     */
-    private void handleHeartbeat(ChannelHandlerContext ctx, Object message) throws IOException {
-        logger.info("Received heartbeat from client");
-        
-        // Create ping response using GSToGC.PingRet
-        GSToGC.PingRet response = createPingResponse();
-        NetUtils.sendMsg(ctx.channel(), 1, response); // 1表示eMsgToGCFromGS_GCAskPingRet
-    }
-    
-    /**
-     * Handle quick battle request.
-     */
-    private void handleQuickBattle(ChannelHandlerContext ctx, Message message) {
-        logger.debug("Received quick battle request");
-        
-        // For now, just acknowledge the request
-        Message response = createBattleResponse(message);
-        ctx.channel().writeAndFlush(response);
-    }
-    
-    /**
-     * Create a ping response using GSToGC.PingRet.
-     */
-    private GSToGC.PingRet createPingResponse() {
-        return GSToGC.PingRet.newBuilder()
-                .setTime(System.currentTimeMillis())
-                .setFlag(0)
-                .build();
-    }
     
     /**
      * Create a battle response.

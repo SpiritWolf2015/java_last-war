@@ -1,0 +1,81 @@
+package com.gzc.just.play.last.war.common.handler;
+
+import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 简化的消息路由器
+ * 使用非泛型接口，避免类型转换问题
+ */
+public class SimpleMessageRouter {
+    private static final Logger logger = LoggerFactory.getLogger(SimpleMessageRouter.class);
+    
+    // 消息ID到处理器的映射
+    private final Map<Integer, SimpleMessageHandler> handlers = new ConcurrentHashMap<>();
+    
+    // 消息序列化器
+    private final MessageSerializer messageSerializer;
+    
+    public SimpleMessageRouter(MessageSerializer messageSerializer) {
+        this.messageSerializer = messageSerializer;
+    }
+    
+    /**
+     * 注册消息处理器
+     * @param handler 消息处理器
+     */
+    public void registerHandler(SimpleMessageHandler handler) {
+        handlers.put(handler.getMessageId(), handler);
+        logger.info("Registered message handler: {} for message ID: {}", 
+                   handler.getName(), handler.getMessageId());
+    }
+    
+    /**
+     * 处理接收到的消息
+     * @param ctx Netty通道上下文
+     * @param messageId 消息ID
+     * @param bytes 消息字节数据
+     */
+    public void handleMessage(ChannelHandlerContext ctx, int messageId, byte[] bytes) {
+        try {
+            // 查找对应的处理器
+            SimpleMessageHandler handler = handlers.get(messageId);
+            if (handler == null) {
+                logger.warn("No handler found for message ID: {}", messageId);
+                return;
+            }
+            
+            // 反序列化消息
+            Object message = messageSerializer.deserializeFromBytes(bytes, messageId);
+            if (message == null) {
+                logger.error("Failed to deserialize message with ID: {}", messageId);
+                return;
+            }
+            
+            // 处理消息
+            handler.handle(message, ctx);
+            
+        } catch (Exception e) {
+            logger.error("Error handling message with ID: {}", messageId, e);
+        }
+    }
+    
+    /**
+     * 获取已注册的处理器数量
+     */
+    public int getHandlerCount() {
+        return handlers.size();
+    }
+    
+    /**
+     * 检查是否有指定ID的处理器
+     */
+    public boolean hasHandler(int messageId) {
+        return handlers.containsKey(messageId);
+    }
+}

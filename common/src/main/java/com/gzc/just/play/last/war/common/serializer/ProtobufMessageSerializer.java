@@ -6,13 +6,58 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Protocol Buffers消息序列化器实现类
  * 提供与Unity客户端兼容的Protobuf序列化/反序列化功能
+ * 重构后使用反序列化器注册机制，避免switch语句膨胀
  */
 public class ProtobufMessageSerializer implements MessageSerializer {
     private static final Logger logger = LoggerFactory.getLogger(ProtobufMessageSerializer.class);
+    
+    // 消息ID到反序列化器的映射
+    private final Map<Integer, MessageDeserializer<?>> deserializers = new HashMap<>();
+    
+    /**
+     * 构造函数，初始化默认的反序列化器
+     */
+    public ProtobufMessageSerializer() {
+        // 注册默认的反序列化器
+        registerDefaultDeserializers();
+    }
+    
+    /**
+     * 注册默认的反序列化器
+     */
+    private void registerDefaultDeserializers() {
+        // 注册登录请求反序列化器
+        registerDeserializer(ProtobufMessageDeserializer.Factory.createLoginDeserializer());
+        
+        // 注册重连游戏请求反序列化器
+        registerDeserializer(ProtobufMessageDeserializer.Factory.createReconnectDeserializer());
+        
+        // 注册通用响应反序列化器
+        registerDeserializer(ProtobufMessageDeserializer.Factory.createAskRetDeserializer());
+        
+        // 注释掉心跳响应反序列化器，因为客户端到服务器的心跳请求尚未定义
+        // registerDeserializer(ProtobufMessageDeserializer.Factory.createPingRetDeserializer());
+        
+        // 注释掉用户基本信息反序列化器，因为不是所有服务都需要
+        // registerDeserializer(ProtobufMessageDeserializer.Factory.createUserBaseInfoDeserializer());
+    }
+    
+    /**
+     * 注册消息反序列化器
+     * @param deserializer 消息反序列化器
+     * @param <T> 消息类型
+     */
+    public <T> void registerDeserializer(MessageDeserializer<T> deserializer) {
+        deserializers.put(deserializer.getMessageId(), deserializer);
+        logger.debug("Registered deserializer for message type: {} with ID: {}", 
+                    deserializer.getMessageType().getSimpleName(), deserializer.getMessageId());
+    }
     
     @Override
     public String serialize(Object message) {
@@ -69,34 +114,15 @@ public class ProtobufMessageSerializer implements MessageSerializer {
             return null;
         }
         
-        try {
-            // 直接使用Protobuf反序列化
-            switch (messageId) {
-                // 客户端到服务器消息
-                case 8193: // eMsgToGSToCSFromGC_AskLogin - 登录请求
-                    return GCToCS.Login.parseFrom(bytes);
-                    
-                case 8194: // eMsgToGSToCSFromGC_AskReconnectGame - 重连游戏请求
-                    return GCToCS.ReconnectToGame.parseFrom(bytes);
-                    
-                // 服务器到客户端消息
-                case 5: // eMsgToGCFromGS_GCAskRet - 通用响应消息
-                    return GSToGC.AskRet.parseFrom(bytes);
-                    
-                case 1: // eMsgToGCFromGS_GCAskPingRet - 心跳响应
-                    return GSToGC.PingRet.parseFrom(bytes);
-                    
-                case 2: // eMsgToGCFromGS_NotifyUserBaseInfo - 用户基本信息通知
-                    return GSToGC.UserBaseInfo.parseFrom(bytes);
-                    
-                default:
-                    logger.error("未知消息ID，无法反序列化: {}", messageId);
-                    return null;
-            }
-        } catch (Exception e) {
-            logger.error("消息反序列化错误: messageId={}", messageId, e);
+        // 查找对应的反序列化器
+        MessageDeserializer<?> deserializer = deserializers.get(messageId);
+        if (deserializer == null) {
+            logger.error("No deserializer found for message ID: {}", messageId);
             return null;
         }
+        
+        // 使用反序列化器处理消息
+        return deserializer.deserialize(bytes);
     }
     
     
