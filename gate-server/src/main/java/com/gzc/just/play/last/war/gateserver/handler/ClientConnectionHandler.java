@@ -1,10 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import com.gzc.just.play.last.war.common.message.Message;
-import com.gzc.just.play.last.war.common.message.MessageConstants;
-import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
-import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
@@ -85,18 +81,7 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         
         super.channelInactive(ctx);
     }
-    
-    
-    
-    /**
-     * Create a battle response.
-     */
-    private Message createBattleResponse(Message request) {
-        // Simple battle response
-        String responseText = "Battle request received";
-        return new Message(MessageConstants.GS_LOGIN_RESP, responseText.getBytes());
-    }
-    
+
     /**
      * Client connection attributes.
      */
