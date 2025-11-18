@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.test;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageRouter;
+import com.gzc.just.play.last.war.common.message.MessageConstants;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.ProtobufMessageSerializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
@@ -26,10 +27,10 @@ public class SimpleCoreTest {
             }
         }
         
-        @Override
-        public int getMessageId() {
-            return 8193; // eMsgToGSToCSFromGC_AskLogin
-        }
+            @Override
+            public int getMessageId() {
+                return MessageConstants.CG_USER_LOGIN; // eMsgToGSToCSFromGC_AskLogin
+            }
         
         @Override
         public String getName() {
@@ -72,7 +73,7 @@ public class SimpleCoreTest {
             logger.info("Serialized message length: {}", bytes.length);
             
             // 反序列化消息
-            Object deserialized = serializer.deserializeFromBytes(bytes, 8193);
+            Object deserialized = serializer.deserializeFromBytes(bytes, MessageConstants.CG_USER_LOGIN);
             if (deserialized instanceof GCToCS.Login) {
                 GCToCS.Login loginResponse = (GCToCS.Login) deserialized;
                 logger.info("Deserialized message: {}", loginResponse.getName());
@@ -83,7 +84,7 @@ public class SimpleCoreTest {
             
             // 验证路由器功能
             logger.info("Router has {} handlers registered", router.getHandlerCount());
-            logger.info("Router has handler for login (ID=8193): {}", router.hasHandler(8193));
+            logger.info("Router has handler for login (ID={}): {}", MessageConstants.CG_USER_LOGIN, router.hasHandler(MessageConstants.CG_USER_LOGIN));
             
             logger.info("Core functionality test completed successfully!");
             

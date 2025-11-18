@@ -6,7 +6,8 @@ import java.util.ServiceLoader;
 
 /**
  * 消息反序列化器工厂抽象类
- * 使用模板方法模式，定义创建反序列化器的流程
+ * 使用注册表而不是switch-case来存储和查找反序列化器
+ * 支持注解驱动的自动注册
  */
 public abstract class MessageDeserializerFactory {
     private static final Map<String, MessageDeserializerFactory> factories = new HashMap<>();
@@ -52,13 +53,17 @@ public abstract class MessageDeserializerFactory {
      * @param messageId 消息ID
      * @return 反序列化器，如果不支持则返回null
      */
-    public abstract MessageDeserializer createDeserializer(int messageId);
+    public MessageDeserializer createDeserializer(int messageId) {
+        return MessageDeserializerRegistry.getDeserializer(getModuleName(), messageId);
+    }
     
     /**
      * 获取支持的所有消息ID
      * @return 消息ID数组
      */
-    public abstract int[] getSupportedMessageIds();
+    public int[] getSupportedMessageIds() {
+        return MessageDeserializerRegistry.getSupportedMessageIds(getModuleName());
+    }
     
     /**
      * 检查是否支持指定ID的消息
@@ -66,12 +71,6 @@ public abstract class MessageDeserializerFactory {
      * @return 是否支持
      */
     public boolean supportsMessage(int messageId) {
-        int[] supportedIds = getSupportedMessageIds();
-        for (int id : supportedIds) {
-            if (id == messageId) {
-                return true;
-            }
-        }
-        return false;
+        return MessageDeserializerRegistry.supportsMessage(getModuleName(), messageId);
     }
 }
