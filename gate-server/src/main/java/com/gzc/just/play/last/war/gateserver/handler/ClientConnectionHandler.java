@@ -46,15 +46,10 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         int bodyLen = msg.readableBytes();
         byte[] bytes = new byte[bodyLen];
         msg.readBytes(bytes);
-
-        Object message = null;
-        switch (messageId) {
-            case 8193: // eMsgToGSToCSFromGC_AskLogin
-                message = messageSerializer.deserializeFromBytes(bytes, messageId);
-                break;
-            case 1: // eMsgToGCFromGS_GCAskPingRet
-                message = messageSerializer.deserializeFromBytes(bytes, messageId);
-                break;
+        Object message = messageSerializer.deserializeFromBytes(bytes, messageId);
+        if (null == message) {
+            logger.error("Failed to deserialize messageId={}", messageId);
+            return;
         }
 
         switch (messageId) {
@@ -64,9 +59,6 @@ public class ClientConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case 1: // eMsgToGCFromGS_GCAskPingRet
                 handleHeartbeat(ctx, message);
                 break;
-//            case MessageConstants.CG_QUICK_BATTLE:
-//                handleQuickBattle(ctx, message);
-//                break;
             default:
                 logger.warn("Unknown message type: {}", messageId);
                 break;
