@@ -2,7 +2,7 @@
 
 ## 概述
 
-本文档提供了处理从C++服务器复制的proto文件的完整解决方案，确保这些文件能够正确用于Java项目。
+本文档提供了处理从C++服务器(CppServer/ThirdFunc/ProtoFile/*.proto)复制的proto文件的完整解决方案，确保这些文件能够正确用于Java项目。
 
 ## 当前问题
 

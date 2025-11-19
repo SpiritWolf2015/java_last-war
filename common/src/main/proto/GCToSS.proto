@@ -86,7 +86,7 @@ message AskQuickBattleEnd
 
 message AskPingSS
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskPingSS
 optional int64 time = 2;
 }
 
@@ -94,7 +94,7 @@ optional int64 time = 2;
 //eMsgToGSToSSFromGC_AskEnterBattle
 message AskEnterBattle
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskEnterBattle
 optional int64 clientTime = 2;
 optional uint64 battleid = 3;
 optional int32 obuserstate = 4;
@@ -112,7 +112,7 @@ optional float angle = 3;
 //eMsgToGSToSSFromGC_AskMoveDir
 message MoveDir
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskMoveDir
 
 optional Dir dir = 3;
 }
@@ -121,14 +121,14 @@ optional Dir dir = 3;
 //eMsgToGSToSSFromGC_AskStopMove
 message StopMove
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskStopMove
 }
 
 //已换EmsgToss_AskBuyGoods
 //eMsgToGSToSSFromGC_AskBuyGoods
 message BuyGoods
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskBuyGoods
 optional int32 typeid = 3;
 }
 
@@ -136,7 +136,7 @@ optional int32 typeid = 3;
 //eMsgToGSToSSFromGC_AskUseGoods
 message UseGoods
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskUseGoods
 optional int32 goodspos = 3;
 }
 
@@ -144,7 +144,7 @@ optional int32 goodspos = 3;
 //eMsgToGSToSSFromGC_AskSellGoods
 message SellGoods
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskSellGoods
 optional int32 goodspos = 3;
 }
 
@@ -152,7 +152,7 @@ optional int32 goodspos = 3;
 //eMsgToGSToSSFromGC_AskMoveGoods
 message MoveGoods
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskMoveGoods
 optional int32 frompos = 3;
 optional int32 topos=4;
 }
@@ -160,7 +160,7 @@ optional int32 topos=4;
 
 message ReportBattleLoadingState
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_ReportBattleLoadingState
 optional int32 loadingnum = 3;
 }
 
@@ -168,7 +168,7 @@ optional int32 loadingnum = 3;
 //eMsgToGSToSSFromGC_AskUseSkill
 message UseSkill
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskUseSkill
 optional int32 skillid = 3;
 }
 
@@ -176,7 +176,7 @@ optional int32 skillid = 3;
 //名不一致eMsgToGSToSSFromGC_AskLockTargt->eMsgToGSToSSFromGC_AskLockTarget
 message LockTar
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskLockTarget
 optional int64 guid = 3;
 }
 
@@ -184,7 +184,7 @@ optional int64 guid = 3;
 //eMsgToGSToSSFromGC_ReportAltarStrawSolder
 message ReportAltarStrawSolder
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_ReportAltarStrawSolder
 optional int32 type = 2;
 optional int32 index = 3;
 }
@@ -193,7 +193,7 @@ optional int32 index = 3;
 //eMsgToGSToSSFromGC_AskAbsorbMonster
 message Absorb
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskAbsorbMonster
 optional int32 removeid = 2;
 }
 
@@ -201,21 +201,21 @@ optional int32 removeid = 2;
 //协议名不一致eMsgToGSToCSFromGC_AskGasExplosion->eMsgToGSToSSFromGC_AskGasExplosion
 message GasExplosion
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskGasExplosion
 }
 
 //已换Resurrection
 //eMsgToGSToSSFromGC_AskBuyRebornHero
 message BuReborn
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskBuyRebornHero
 }
 
 //已换EmsgToss_eMsgToGSToCSFromGC_GMCmd
 //协议名不一致eMsgToGSToCSFromGC_GMCmd->eMsgToGSToSSFromGC_GMCmd
 message GMCmd
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_GMCmd
 optional string cmd = 2;
 }
 
@@ -223,7 +223,7 @@ optional string cmd = 2;
 //eMsgToGsToCSFromGC_GuideStep->eMsgToGSToSSFromGC_StepId
 message StepID
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_StepId
 optional int32 stepid = 3;
 optional int32 type = 4;
 }
@@ -232,21 +232,21 @@ optional int32 type = 4;
 //eMsgToGSToSSFromGC_AskAutoAttack
 message AutoAtk
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskAutoAttack
 }
 
 //已换EmsgToss_FinishAllGuideToLobby
 //eMsgToGSToSSFromGC_AskGuideEndJumpToHall
 message GuideJumpToHall
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskGuideEndJumpToHall
 }
 
 //已换EmsgToss_AskReconnectInfo
 //协议名不一致eMsgToGSToSSFromGC_AskReconnectInfo->eMsgToGSToSSFromGC_AskReconnect
 message AskReconnect
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskReconnect
 }
 
 message Pos
@@ -256,7 +256,7 @@ optional float z = 2;
 }
 message MoveTar
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskMovePos
 optional Pos pos = 3;
 }
 
@@ -264,39 +264,39 @@ optional Pos pos = 3;
 //协议名不一致eMsgToGsToCSFromGC_GuideSendNpc->eMsgToGSToSSFromGC_AskBornNPC
 message AskBornNPC
 {
-	optional MsgNum msgnum = 1;
+	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskBornNPC
 	optional int32 stepid = 2;
 	optional int32 state = 3;
 }
 message AlwaysAutoAtk
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskAlwaysAutoAtk
 optional bool flag = 2;
 }
 
 //eMsgToGSToSSFromGC_AskTrySelectHero
 message TrySeleceHero
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskTrySelectHero
 optional uint32 heroid = 2;
 }
 
 //eMsgToGSToSSFromGC_AskSelectHero
 message SelectHero
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskSelectHero
 optional int32 heroid = 2;
 }
 
 //eMsgToGSToSSFromGC_AskSelectRunePage
 message SelectRunePage
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskSelectRunePage
 optional int32 pageindex = 2;
 }
 
 //eMsgToGSToSSFromGC_ReportLoadBattleComplete
 message LoadComplete
 {
-optional MsgNum msgnum = 1;
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_ReportLoadBattleComplete
 }

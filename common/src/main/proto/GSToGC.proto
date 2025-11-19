@@ -665,7 +665,7 @@ message SNSInfo
 //???OnNetMsg_NotifyUserFriendsList
 message NotifyUserSNSList
 {
-	optional MsgID msgnum = 1;
+	optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyUserSNSList
 	repeated SNSInfo info = 2;
 }
 
@@ -678,7 +678,7 @@ message NotifyBattleManagerChange
 //???OnNetMsg_NotifyBeAddFriendMsg
 message NotifyBeAddFriendMs
 {
-	optional MsgID msgnum = 1;
+	optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyBeAddFriendMsg
 	optional string sendnickname = 2;
 	optional string recnickname = 3;
 	optional uint64 sdnder_guididx = 4;
@@ -687,7 +687,7 @@ message NotifyBeAddFriendMs
 //???OnNetMsg_NotifyMsgFromUser
 message NotifyMsgFromUser
 {
-	optional MsgID msgnum = 1;
+	optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyMsgFromUser
 	optional uint64 guididx = 2;
 	optional string nickname = 3;
 	optional int32 headid = 4;
@@ -697,7 +697,7 @@ message NotifyMsgFromUser
 //???OnNetMsg_NotifyUserRemoveList
 message NotifyUserSNSListChange
 {
-	optional MsgID msgnum = 1;
+	optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyUserSNSListChange
 	optional uint64 guididx = 2;
 	optional uint32 type = 3;
 }
@@ -705,7 +705,7 @@ message NotifyUserSNSListChange
 //eMsgToGCFromGS_UserBeInvitedToBattle
 message UserBeInvitedToBattle
 {
-	optional MsgID msgnum = 1;
+	optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_UserBeInvitedToBattle
 	optional int32 battleid = 2;
 	optional string pwd = 3;
 	optional string Invitor = 4;
@@ -714,7 +714,7 @@ message UserBeInvitedToBattle
 //???OnNetMsg__NotifyAFPData
 message NotifyAFPData
 {
-	optional MsgID msgnum = 1;
+	optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyAFPData
 	optional uint64 guid = 2;
 	
 	enum EnumFpType{
