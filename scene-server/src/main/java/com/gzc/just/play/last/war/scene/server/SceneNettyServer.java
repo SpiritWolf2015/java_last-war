@@ -112,8 +112,8 @@ public class SceneNettyServer {
             gateServerInfo.setServerId(gateServerManager.getGateServers().size() + 1);
 
             GateServerHandler handler = new GateServerHandler(gateServerInfo, gateServerManager);
-
-            ctx.pipeline().replace("handler", "handler", handler);
+            //todo
+//            ctx.pipeline().replace("handler", "handler", handler);
 
             gateServerManager.addGateServer(ctx.channel(), gateServerInfo);
         }

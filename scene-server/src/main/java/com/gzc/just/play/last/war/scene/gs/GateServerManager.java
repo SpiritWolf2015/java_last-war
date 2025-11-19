@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.scene.gs;
 
-import com.gzc.just.play.last.war.common.message.gstoss.SS2GSOrderPostToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import io.netty.channel.Channel;
@@ -64,18 +63,7 @@ public class GateServerManager {
 
     public void onClientMessage(int sessionId, int messageId, String message) {
         log.info("Processing client message: sessionId={}, messageId={}", sessionId, messageId);
-
         String responseMessage = "Echo: " + message;
-
-        SS2GSOrderPostToGC forwardMsg = new SS2GSOrderPostToGC();
-
-        SS2GSOrderPostToGC.UserNetInfo userInfo = new SS2GSOrderPostToGC.UserNetInfo();
-        userInfo.setGateServerId(1); 
-        userInfo.setGateClientId(sessionId);
-
-        forwardMsg.getUserNetInfoList().add(userInfo);
-        forwardMsg.setOtherMessageId(messageId + 1000); 
-        forwardMsg.setMessage(responseMessage);
 
         if (gateServers.isEmpty()) {
             log.warn("No available GateServer to forward message");
@@ -83,7 +71,7 @@ public class GateServerManager {
         }
 
         GateServerInfo availableServer = gateServers.values().iterator().next();
-        sendToGateServer(availableServer.getChannel(), forwardMsg.getMessageId(), forwardMsg);
+//        sendToGateServer(availableServer.getChannel(), forwardMsg.getMessageId(), forwardMsg);
     }
 
     public void sendToGateServer(Channel channel, int messageId, Object message) {
@@ -93,24 +81,20 @@ public class GateServerManager {
         }
 
         try {
-            byte[] data = com.gzc.just.play.last.war.common.message.gstoss.SS2GSMessageSerializer
-                .serialize(message);
-
+            //todo
+            byte[] data = null;
             if (data == null) {
                 log.error("Failed to serialize message: {}", messageId);
                 return;
             }
 
-            com.gzc.just.play.last.war.common.message.Message msg = 
-                new com.gzc.just.play.last.war.common.message.Message(messageId, data);
-
-            channel.writeAndFlush(msg).addListener(future -> {
-                if (future.isSuccess()) {
-                    log.debug("Message sent to GateServer: {}", messageId);
-                } else {
-                    log.error("Failed to send message to GateServer: {}", messageId, future.cause());
-                }
-            });
+//            channel.writeAndFlush(msg).addListener(future -> {
+//                if (future.isSuccess()) {
+//                    log.debug("Message sent to GateServer: {}", messageId);
+//                } else {
+//                    log.error("Failed to send message to GateServer: {}", messageId, future.cause());
+//                }
+//            });
 
         } catch (Exception e) {
             log.error("Error sending message to GateServer: {}", messageId, e);

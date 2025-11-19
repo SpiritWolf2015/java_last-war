@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.common.serializer;
 
-import com.gzc.just.play.last.war.common.message.Message;
-
 /**
  * Interface for message serialization and deserialization.
  * Provides a unified mechanism for handling message conversions.
