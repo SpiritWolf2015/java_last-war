@@ -11,14 +11,14 @@ enum MsgID
 }
 message AskRegister
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromBS_AskRegisterRet
 	optional int32 gsid = 2;
 	optional int32 port = 3;
 }
 
 message OneUserLoginToken
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToGSFromBS_OneUserLoginToken
 	optional int32 gateclient = 2;
 	optional string token = 3;
 	optional string user_name = 4;

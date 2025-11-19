@@ -49,7 +49,7 @@ enum MsgNum
 
 message AskSSGuideStepComp
 {
-	optional MsgNum msgid = 1;  
+optional MsgNum msgid = 1; // 协议ID: eMsgToGSToSSFromGC_AskGuideStepComp
 	enum edotype{
 			ecomptask = 1;
 			ebuygoods = 2; 
@@ -68,19 +68,19 @@ message AskSSGuideStepComp
 //eMsgToGSToSSFromGC_AskHerosBattleInfo
 message HerosBattleInfo
 {
-	optional MsgNum msgid = 1;
+optional MsgNum msgid = 1; // 协议ID: eMsgToGSToSSFromGC_AskHerosBattleInfo
 }
 
 //eMsgToGSToSSFromGC_AskHeroAttributesInfo
 message AskHeroAttributesInfo
 {
-	optional MsgNum msgid = 1;
+optional MsgNum msgid = 1; // 协议ID: eMsgToGSToSSFromGC_AskHeroAttributesInfo
 }
 
 //eMsgToSSFromGS_AskQuickBattleEnd
 message AskQuickBattleEnd
 {
-	optional MsgNum msgid = 1;
+optional MsgNum msgid = 1; // 协议ID: eMsgToSSFromGS_AskQuickBattleEnd
 	optional int32  other = 2; 
 }
 
@@ -264,7 +264,7 @@ optional Pos pos = 3;
 //协议名不一致eMsgToGsToCSFromGC_GuideSendNpc->eMsgToGSToSSFromGC_AskBornNPC
 message AskBornNPC
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskBornNPC
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToSSFromGC_AskBornNPC
 	optional int32 stepid = 2;
 	optional int32 state = 3;
 }

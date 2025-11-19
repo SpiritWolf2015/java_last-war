@@ -18,13 +18,13 @@ enum MsgID
 }
 message AskPing
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromCS_AskPingRet
 	optional int64 time = 2;
 }
 
 message AskRegisteRet
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_AskRegisteRet
 	optional int32 registe = 2;
 	optional int64 curtime = 3;
 	optional uint32 ssbaseid = 4;
@@ -53,13 +53,13 @@ message OrderPostToGC
 
 message OrderKickoutGC
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_OrderKickoutGC
 	optional int32 gcnid = 2;
 }
 
 message OneSSConnected
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_OneSSConnected
 	optional int32 state = 2;
 	optional int64 time = 3;
 	optional int32 ssid = 4;
@@ -71,7 +71,7 @@ message OneSSConnected
 
 message UserConnectedSS
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_UserConnectedSS
 	optional int32 ssid = 2;
 	repeated int32 gcnid = 3;
 	optional uint64 battleid = 4;
@@ -79,6 +79,6 @@ message UserConnectedSS
 
 message UserDisConnectedSS
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_UserDisConnectedSS
 	repeated int32 gcnid = 2;
 }

@@ -14,25 +14,25 @@ enum MsgID
 }
 message UserOffLine
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromGS_UserOffLine
 	optional int32 usernetid = 2;
 }
 message Asking
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromGS_AskPing
 	optional int64 time = 2;
 }
 
 message ReportGetSomeMsg
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromGS_ReportGetSomeMsg
 	optional int32 gotmsgid = 2;
 	optional uint64 otherval = 3;
 }
 
 message AskRegiste
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToCSFromGS_AskRegiste
 	optional int32 gsid = 2;
 	optional string ip = 3;
 	optional int32 port = 4;
@@ -41,7 +41,7 @@ message AskRegiste
 
 message ReportGCMsg
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToCSFromGS_ReportGCMsg
 	optional int32 nsid = 2;
 	optional int32 othermsgid = 3;
 	optional bytes othermsg = 4;

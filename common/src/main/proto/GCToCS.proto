@@ -80,20 +80,20 @@ enum MsgNum
 
 message AskOneTaskRewards
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskOneTaskRewards
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskOneTaskRewards
 	optional uint32 task_guid = 2;
 }
 
 message CDKReq
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_CDKReq
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_CDKReq
 	optional string cdkstr = 2;
 }
 
 //eMsgToGSToCSFromGC_UIEvent
 message CurtUIEvent
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_UIEvent
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_UIEvent
 	message UIEvent
 	{
 		optional uint32 uiidx = 2;
@@ -104,7 +104,7 @@ message CurtUIEvent
 
 message AskRecoinRune
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskRecoinRune
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskRecoinRune
 	optional uint32 rune_id = 2;
 	optional uint32 pay_type = 3;
 	optional uint32 cost = 4;
@@ -112,18 +112,18 @@ message AskRecoinRune
 
 message BlackListOnlineInfo
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskBlackListOnlineInfo
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskBlackListOnlineInfo
 }
 
 //eMsgToGSToCSFromGC_GmCmd
 message AddCSGMCmd
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_GmCmd
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_GmCmd
 	optional string gmcmd = 2;
 }
 message NotifyOneMatchNeedOneRet
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_NotifyOneMatchNeedOneRet
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_NotifyOneMatchNeedOneRet
 	optional uint32 mapid = 2;
 	optional uint32 fightid = 3;
 	optional bool isAccept = 4;
@@ -131,14 +131,14 @@ message NotifyOneMatchNeedOneRet
 
 message AskChangeheaderId
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskChangeheaderId
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskChangeheaderId
 	optional uint32 newheaderid = 2;
 }
 
 //eMsgToGSToCSFromGC_AskChangeNickName
 message ChangeNickName
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskChangeNickName
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskChangeNickName
 	optional string newnickname = 2;
 }
 
@@ -181,7 +181,7 @@ optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskGoodscfg
 }
 message AskCSCreateGuideBattle
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskGuideBattle
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskGuideBattle
 	optional int32 mapid = 2;
 	enum guidetype
 	{
@@ -257,20 +257,20 @@ optional string chat = 2;
 //eMsgToGSToCSFromGC_AskGetMailGift
 message AskGetMailGift
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskGetMailGift
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskGetMailGift
 	optional int32  mailId = 2; 
 }
 
 //eMsgToGSToCSFromGC_AskMailInfo
 message AskMailInfo
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskMailInfo
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskMailInfo
 	optional int32  mailId = 2; 
 }
 
 message AskBuyGoods
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskBuyGoods
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskBuyGoods
 	optional int32 commondityid = 2;
 	optional int32 consumetype = 3;
 	optional uint32 num = 4;
@@ -286,20 +286,20 @@ enum notice_type
 //eMsgToGSToCSFromGC_UserAskGetCLReward
 message UserAskGetCLReward
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_UserAskGetCLReward
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_UserAskGetCLReward
 }
 
 //eMsgToGSToCSFromGC_Notice
 message Notice
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_Notice
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_Notice
 	optional notice_type type = 2;
 	optional string notice = 3; 
 }
 
 message AskCurtNotice
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskCurtNotice
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskCurtNotice
 	optional notice_type type=2;
 }
 
@@ -317,7 +317,7 @@ optional int32 sex = 4;
 //协议名不一致eMsgToGSToCSFromGC_AskAddToFriendList->ToGSToCSFromGC_AskAddToSNSList
 message AskAddToSNSList
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskAddToSNSList
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskAddToSNSList
 	optional string nickname = 2;
 	optional int32 type= 3;
 }
@@ -325,13 +325,13 @@ message AskAddToSNSList
 //eMsgToGSToCSFromGC_AskCanInviteFriends
 message AskCanInviteFriends
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskCanInviteFriends
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskCanInviteFriends
 }
 
 //eMsgToGSToCSFromGC_AskAddToSNSListByID
 message AskAddToSNSListByID
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskAddToSNSListByID
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskAddToSNSListByID
 	optional uint64 userid = 2;
 	optional int32 type= 3;
 }
@@ -340,7 +340,7 @@ message AskAddToSNSListByID
 //协议名不一致eMsgToGSToCSFromGC_AskRemoveFromFriendList->eMsgToGSToCSFromGC_AskRemoveFromSNSList
 message AskRemoveFromSNSList
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskRemoveFromSNSList
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskRemoveFromSNSList
 	optional uint64 guididx = 2;
 	optional int32 type= 3;
 }
@@ -349,7 +349,7 @@ message AskRemoveFromSNSList
 //eMsgToGSToCSFromGC_AskSendMsgToUser
 message AskSendMsgToUser
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskSendMsgToUser
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskSendMsgToUser
 	optional uint64 guididx = 2;
 	optional string contents = 3;
 }
@@ -358,7 +358,7 @@ message AskSendMsgToUser
 //eMsgToGSToCSFromGC_AskInviteFriendsToBattle
 message AskInviteFriendsToBattle
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskInviteFriendsToBattle
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskInviteFriendsToBattle
 	optional int32	battleid = 2;
 	optional uint64 guididx = 3;
 }
@@ -367,7 +367,7 @@ message AskInviteFriendsToBattle
 //协议名不一致eMsgToGSToCSFromGC_AskSendFriendPersonInfo->eMsgToGSToCSFromGC_AskQueryUserByNickName
 message AskQueryUserByNickName
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskQueryUserByNickName
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_AskQueryUserByNickName
 	optional string nickname = 2;
 }
 
@@ -375,7 +375,7 @@ message AskQueryUserByNickName
 //eMsgToGSToCSFromGC_GCReplyAddFriendRequst
 message GCReplyAddFriendRequst
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_GCReplyAddFriendRequst
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_GCReplyAddFriendRequst
 	optional uint64 guididx = 2;
 	optional int32 reply = 3;
 }
@@ -384,7 +384,7 @@ message GCReplyAddFriendRequst
 //协议名不一致eMsgToGSToCSFromGC_FinishUIGuideTask->eMsgToGSToCSFromGC_CompCSGuideStepId
 message GuideCSStepComp
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_CompCSGuideStepId
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_CompCSGuideStepId
 	optional int32 guidepart = 2;	 
 	optional  bool bcomp = 3;		 
 }
@@ -393,7 +393,7 @@ message GuideCSStepComp
 //协议名不一致eMsgToGSToCSFromGC_GCReplyDownTime->eMsgToGSToCSFromGC_GCReplyInviteToBattle
 message GCReplyInviteToBattle
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_GCReplyInviteToBattle
+optional MsgNum msgnum = 1; // 协议ID: eMsgToGSToCSFromGC_GCReplyInviteToBattle
 	optional string nickname = 2;
 }
 

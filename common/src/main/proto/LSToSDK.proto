@@ -9,7 +9,7 @@ enum MsgID
 
 message UserLogin91
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToGCFromBS_91UserLogin
 	optional string logininfo = 2;
 	optional int32	gcid = 4;
 }

@@ -17,7 +17,7 @@ enum MsgID
 
 message CDKeyEvents
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eQueryCDKeyEvents_CallBack
 	message event_info{
 		optional int32 id = 1;
 		optional string title = 2;
@@ -35,7 +35,7 @@ message CDKeyEvents
 
 message QueryAllAccount
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eQueryAllAccount_CallBack
 	message Account
 	{
 		optional string user_name = 1;
@@ -49,7 +49,7 @@ message QueryAllAccount
 
 message MailCallBack
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMail_CallBack
 	optional int32 mailid = 2;
 	optional int32 mailtype = 3;
 	optional int32 channel = 4;
@@ -63,7 +63,7 @@ message MailCallBack
 
 message QueryNotice
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eQueryNotice_CallBack
 	message Notice
 	{
 		optional uint32 id = 1;
@@ -81,7 +81,7 @@ message QueryNotice
 
 message ChangeNickname
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eChangeNickname_CallBack
 	optional uint64 guid = 2;
 	optional bool reflag = 3;
 	optional string newnickname = 4;
@@ -90,13 +90,13 @@ message ChangeNickname
 
 message BuyGoods
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eBuyGoodsCallBack
 	optional string buygoodsmag = 2;
 }
 
 message CheckNameRsp
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eCheckNickNameLogicCallBack
 	optional string completeInfo = 2;
 	optional int32 gsid = 3;
 	optional int32 gcnetid = 4;
@@ -140,7 +140,7 @@ message MailInfo
 }
 message QueryUser
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eQueryUser_DBCallBack
 	optional string db = 2;
 	optional string login = 3;
 	optional int32	gsid = 4;
@@ -156,6 +156,6 @@ message QueryUser
 }
 message QueryAllUser
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eQueryAllUser_CallBack
 	repeated QueryUser sQueryUser = 2;
 }

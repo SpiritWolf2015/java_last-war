@@ -12,13 +12,13 @@ enum MsgID
 }
 message AskRegister
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToBSFromGS_AskRegister
 	optional int32 gsid = 2;
 	optional int32 listenport = 3;
 }
 
 message ReportAllClientInf
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToBSFromGS_ReportAllClientInfo
 	optional uint32 tokenlist_size = 2;
 }

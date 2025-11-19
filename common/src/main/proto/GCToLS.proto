@@ -11,7 +11,7 @@ enum MsgID
 
 message AskLogin
 {
-	optional MsgID msgid = 1;
+optional MsgID msgid = 1; // 协议ID: eMsgToLSFromGC_AskLogin
 	optional uint32 platform = 2;
 	optional string uin = 3;
 	optional string sessionid = 4;

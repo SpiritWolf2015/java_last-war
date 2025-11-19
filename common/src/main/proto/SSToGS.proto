@@ -13,13 +13,13 @@ enum MsgID
 }
 message AskPingRet
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskPingRet
 	optional int64 time = 2;
 }
 
 message AskRegisteRet 
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskRegisteRet
 	optional int32 state = 2;
 }
 
@@ -38,7 +38,7 @@ message OrderPostToGC
 
 message OrderKickoutGC
 {
-	optional MsgID mgsid = 1;
+optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_OrderKickoutGC
 	optional int32 gsnid = 2;
 }
 
