@@ -54,7 +54,7 @@ public class ProtocolTestClient {
         
         // Initialize virtual thread framework if enabled
         if (useVirtualThreadFramework) {
-            framework = new VirtualThreadServerFramework(VirtualThreadServerFramework.ServerType.GATE_SERVER);
+            framework = new VirtualThreadServerFramework(VirtualThreadServerFramework.ServerType.TEST_CLIENT);
             initializeHandlers();
         }
         

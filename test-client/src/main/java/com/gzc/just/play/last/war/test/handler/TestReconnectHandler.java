@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * 测试客户端的重连消息处理器
  */
 @Component
-@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
+@MessageHandler(serverTypes = {MessageHandler.ServerType.TEST_CLIENT})
 public class TestReconnectHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(TestReconnectHandler.class);
     

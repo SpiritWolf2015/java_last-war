@@ -30,6 +30,7 @@ public @interface MessageHandler {
         LOGIN_SERVER,
         BALANCE_SERVER,
         CENTRAL_SERVER,
-        SCENE_SERVER
+        SCENE_SERVER,
+        TEST_CLIENT
     }
 }

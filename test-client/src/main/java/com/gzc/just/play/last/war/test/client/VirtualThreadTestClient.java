@@ -51,7 +51,7 @@ public class VirtualThreadTestClient {
         
         try {
             // 创建虚拟线程处理框架
-            framework = new VirtualThreadServerFramework(VirtualThreadServerFramework.ServerType.GATE_SERVER);
+            framework = new VirtualThreadServerFramework(VirtualThreadServerFramework.ServerType.TEST_CLIENT);
             
             // 初始化消息处理器
             initializeHandlers();

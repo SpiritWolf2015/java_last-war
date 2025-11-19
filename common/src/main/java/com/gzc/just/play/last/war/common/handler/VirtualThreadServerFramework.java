@@ -21,7 +21,8 @@ public class VirtualThreadServerFramework {
         LOGIN_SERVER("login", "LoginServer"),
         BALANCE_SERVER("balance", "BalanceServer"),
         CENTRAL_SERVER("central", "CentralServer"),
-        SCENE_SERVER("scene", "SceneServer");
+        SCENE_SERVER("scene", "SceneServer"),
+        TEST_CLIENT("test-client", "TestClient");
         
         private final String code;
         private final String name;
