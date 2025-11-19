@@ -6,8 +6,6 @@ import com.gzc.just.play.last.war.sceneserver.handler.*;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,8 +13,8 @@ import org.springframework.stereotype.Component;
  * 使用虚拟线程处理场景相关请求
  */
 @Component
-public class SceneNettyServerRefactored extends VirtualThreadNettyServer {
-    private static final Logger logger = LoggerFactory.getLogger(SceneNettyServerRefactored.class);
+public class SceneNettyServer extends VirtualThreadNettyServer {
+    private static final Logger logger = LoggerFactory.getLogger(SceneNettyServer.class);
     
     @Override
     protected VirtualThreadServerFramework.ServerType getServerType() {

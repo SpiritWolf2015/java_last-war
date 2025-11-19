@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
         BattleActionHandler.class,
         BattleListHandler.class,
         PlayerStatusHandler.class,
-        SceneNettyServerRefactored.class
+        SceneNettyServer.class
 })
 public class SceneServerApplication {
     private static final Logger log = LoggerFactory.getLogger(SceneServerApplication.class);

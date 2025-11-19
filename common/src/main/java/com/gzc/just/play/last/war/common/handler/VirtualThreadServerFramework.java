@@ -17,11 +17,11 @@ public class VirtualThreadServerFramework {
     
     // 服务器类型枚举
     public enum ServerType {
-        GATE_SERVER("gate", "Gate Server"),
-        LOGIN_SERVER("login", "Login Server"),
-        BALANCE_SERVER("balance", "Balance Server"),
-        CENTRAL_SERVER("central", "Central Server"),
-        SCENE_SERVER("scene", "Scene Server");
+        GATE_SERVER("gate", "GateServer"),
+        LOGIN_SERVER("login", "LoginServer"),
+        BALANCE_SERVER("balance", "BalanceServer"),
+        CENTRAL_SERVER("central", "CentralServer"),
+        SCENE_SERVER("scene", "SceneServer");
         
         private final String code;
         private final String name;
