@@ -1,15 +1,19 @@
 package com.gzc.just.play.last.war.test.handler;
 
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 /**
  * 测试客户端的登录消息处理器
  */
+@Component
+@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
 public class TestLoginHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(TestLoginHandler.class);
     

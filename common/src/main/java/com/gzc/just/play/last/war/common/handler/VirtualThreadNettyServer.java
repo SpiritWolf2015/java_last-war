@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.*;
@@ -11,6 +12,7 @@ import io.netty.handler.codec.LengthFieldPrepender;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 import javax.annotation.PostConstruct;
@@ -39,6 +41,9 @@ public abstract class VirtualThreadNettyServer {
     @Value("${server.idle-time:300}")
     protected int idleTime;
     
+    @Autowired
+    protected MessageHandlerScanner messageHandlerScanner;
+    
     protected EventLoopGroup bossGroup;
     protected EventLoopGroup workerGroup;
     protected Channel serverChannel;
@@ -56,9 +61,13 @@ public abstract class VirtualThreadNettyServer {
     protected abstract VirtualThreadServerFramework.ServerType getServerType();
     
     /**
-     * 初始化消息处理器，由子类实现
+     * 初始化消息处理器，使用自动扫描和注册机制
      */
-    protected abstract void initializeHandlers();
+    protected void initializeHandlers() {
+        // 使用消息处理器扫描器自动注册处理器
+        messageHandlerScanner.registerHandlersForServerType(getServerType(), framework);
+        logger.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
+    }
     
     /**
      * 处理连接建立事件，由子类可重写

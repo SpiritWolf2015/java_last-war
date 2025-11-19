@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
@@ -20,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Note: This handler is now integrated with VirtualThreadNettyServer framework.
  */
 @Component
+@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
 public class ClientConnectionHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ClientConnectionHandler.class);
     

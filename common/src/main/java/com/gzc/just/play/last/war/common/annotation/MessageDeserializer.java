@@ -7,7 +7,7 @@ import java.lang.annotation.Target;
 
 /**
  * 消息反序列化器注解
- * 用于标记和注册消息反序列化器
+ * 用于标记实现了MessageDeserializer接口的类，使其能够被自动扫描和注册
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -23,7 +23,12 @@ public @interface MessageDeserializer {
     Class<?> messageType();
     
     /**
-     * 所属模块
+     * 模块名称，用于区分不同模块的反序列化器
      */
     String module() default "";
+    
+    /**
+     * 反序列化器名称，可选
+     */
+    String name() default "";
 }

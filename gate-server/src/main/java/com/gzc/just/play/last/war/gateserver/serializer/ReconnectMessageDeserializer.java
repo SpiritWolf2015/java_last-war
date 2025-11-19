@@ -4,11 +4,13 @@ import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 /**
  * 重连游戏消息反序列化器
  * 使用注解自动注册到反序列化器注册表
  */
+@Component
 @MessageDeserializer(
     messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskReconnectGame_VALUE,
     messageType = GCToCS.ReconnectToGame.class,
