@@ -1,0 +1,29 @@
+syntax = "proto2";
+
+package com.gzc.just.play.last.war.protobuf.ls.LSToGC;
+
+enum MsgID
+{
+	eMsgToGCFromLS_NotifyLoginResult = 512;
+	eMsgToGCFromLS_NotifyServerBSAddr = 513;
+}
+
+message LoginResult
+{
+	optional MsgID msgid = 1;
+	optional int32 result = 2;
+}
+
+message ServerInfo
+{
+	optional string ServerName = 1;
+	optional string ServerAddr = 2;
+	optional int32 ServerPort = 3;
+	optional int32 ServerState = 4;
+}
+
+message ServerBSAddr
+{
+	optional MsgID msgid = 1;
+	repeated ServerInfo serverinfo = 2;
+}
