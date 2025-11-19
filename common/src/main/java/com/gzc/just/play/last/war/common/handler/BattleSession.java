@@ -34,6 +34,9 @@ public class BattleSession {
     // 战斗创建时间
     private final long creationTime = System.currentTimeMillis();
     
+    // 战斗最大玩家数
+    private final int maxPlayers = 10; // 默认最大玩家数为10
+    
     // 战斗ID生成器
     private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
     
@@ -77,6 +80,7 @@ public class BattleSession {
         private final long playerId;
         private final String playerName;
         private final long joinTime;
+        private volatile boolean ready = false;
         
         public BattlePlayer(long playerId, String playerName) {
             this.playerId = playerId;
@@ -94,6 +98,14 @@ public class BattleSession {
         
         public long getJoinTime() {
             return joinTime;
+        }
+        
+        public boolean isReady() {
+            return ready;
+        }
+        
+        public void setReady(boolean ready) {
+            this.ready = ready;
         }
     }
     
@@ -373,8 +385,16 @@ public class BattleSession {
         return creationTime;
     }
     
+    public long getCreateTime() {
+        return creationTime;
+    }
+    
     public int getPlayerCount() {
         return players.size();
+    }
+    
+    public int getMaxPlayers() {
+        return maxPlayers;
     }
     
     public List<BattlePlayer> getPlayers() {

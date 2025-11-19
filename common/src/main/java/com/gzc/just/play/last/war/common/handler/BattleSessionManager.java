@@ -153,6 +153,14 @@ public class BattleSessionManager {
     }
     
     /**
+     * 获取所有活跃战斗的ID集合
+     * @return 活跃战斗ID集合
+     */
+    public java.util.Collection<Long> getAllActiveBattles() {
+        return battleSessions.keySet();
+    }
+    
+    /**
      * 检查指定战斗是否存在
      * @param battleId 战斗ID
      * @return 是否存在

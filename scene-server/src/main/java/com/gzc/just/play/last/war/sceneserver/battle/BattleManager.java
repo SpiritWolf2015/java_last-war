@@ -267,4 +267,68 @@ public class BattleManager {
     public void cleanupFinishedBattles() {
         battleSessionManager.cleanupFinishedBattles();
     }
+    
+    /**
+     * 获取所有战斗列表
+     * @return 战斗列表
+     */
+    public java.util.List<java.util.Map<String, Object>> getBattleList() {
+        java.util.List<java.util.Map<String, Object>> battleList = new java.util.ArrayList<>();
+        
+        // 获取所有活跃的战斗
+        java.util.Collection<Long> battleIds = battleSessionManager.getAllActiveBattles();
+        for (Long battleId : battleIds) {
+            BattleSession battleSession = battleSessionManager.getBattle(battleId);
+            if (battleSession != null) {
+                java.util.Map<String, Object> battleInfo = new java.util.HashMap<>();
+                battleInfo.put("battleId", battleId);
+                battleInfo.put("name", battleSession.getBattleName());
+                battleInfo.put("status", battleSession.getBattleState().name());
+                battleInfo.put("playerCount", battleSession.getPlayerCount());
+                battleInfo.put("maxPlayers", battleSession.getMaxPlayers());
+                battleInfo.put("createTime", battleSession.getCreateTime());
+                battleList.add(battleInfo);
+            }
+        }
+        
+        return battleList;
+    }
+    
+    /**
+     * 获取玩家状态
+     * @param playerId 玩家ID
+     * @return 玩家状态，如果玩家不在任何战斗中返回null
+     */
+    public java.util.Map<String, Object> getPlayerStatus(Long playerId) {
+        java.util.Map<String, Object> playerStatus = null;
+        
+        Long battleId = playerToBattle.get(playerId);
+        if (battleId != null) {
+            BattleSession battleSession = battleSessionManager.getBattle(battleId);
+            if (battleSession != null) {
+                playerStatus = new java.util.HashMap<>();
+                playerStatus.put("playerId", playerId);
+                playerStatus.put("inBattle", true);
+                playerStatus.put("battleId", battleId);
+                playerStatus.put("battleName", battleSession.getBattleName());
+                playerStatus.put("battleStatus", battleSession.getBattleState().name());
+                
+                // 获取玩家在战斗中的详细信息
+                BattleSession.BattlePlayer player = battleSession.getPlayers().stream()
+                    .filter(p -> p.getPlayerId() == playerId)
+                    .findFirst()
+                    .orElse(null);
+                
+                if (player != null) {
+                    playerStatus.put("playerName", player.getPlayerName());
+                    playerStatus.put("joinTime", player.getJoinTime());
+                    playerStatus.put("isReady", player.isReady());
+                } else {
+                    playerStatus.put("playerName", "Unknown");
+                }
+            }
+        }
+        
+        return playerStatus;
+    }
 }

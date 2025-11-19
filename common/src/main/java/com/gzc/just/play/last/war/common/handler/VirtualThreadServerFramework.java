@@ -1,0 +1,170 @@
+package com.gzc.just.play.last.war.common.handler;
+
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * 虚拟线程服务器框架
+ * 提供统一的虚拟线程处理框架，可用于各种服务器（login-server, balance-server, central-server, scene-server）
+ * 采用统一的接口和模式，简化服务器开发
+ */
+public class VirtualThreadServerFramework {
+    private static final Logger logger = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
+    
+    // 服务器类型枚举
+    public enum ServerType {
+        GATE_SERVER("gate", "Gate Server"),
+        LOGIN_SERVER("login", "Login Server"),
+        BALANCE_SERVER("balance", "Balance Server"),
+        CENTRAL_SERVER("central", "Central Server"),
+        SCENE_SERVER("scene", "Scene Server");
+        
+        private final String code;
+        private final String name;
+        
+        ServerType(String code, String name) {
+            this.code = code;
+            this.name = name;
+        }
+        
+        public String getCode() {
+            return code;
+        }
+        
+        public String getName() {
+            return name;
+        }
+    }
+    
+    // 会话管理器
+    private final ConcurrentHashMap<Long, ServerSession> serverSessions = new ConcurrentHashMap<>();
+    private final AtomicLong sessionIdGenerator = new AtomicLong(1000);
+    
+    // 消息处理器管理器
+    private final MessageHandlerManager handlerManager;
+    
+    // 服务器类型
+    private final ServerType serverType;
+    
+    /**
+     * 构造函数
+     * @param serverType 服务器类型
+     */
+    public VirtualThreadServerFramework(ServerType serverType) {
+        this.serverType = serverType;
+        this.handlerManager = new MessageHandlerManager(serverType);
+        
+        logger.info("Initialized VirtualThreadServerFramework for {}", serverType.getName());
+    }
+    
+    /**
+     * 注册消息处理器
+     * @param handler 消息处理器
+     */
+    public void registerHandler(SimpleMessageHandler handler) {
+        handlerManager.registerHandler(handler);
+        logger.info("Registered message handler: {} for server: {}", 
+                   handler.getName(), serverType.getName());
+    }
+    
+    /**
+     * 为连接创建并启动一个专用的虚拟线程会话
+     * @param ctx Netty通道上下文
+     * @return 会话ID
+     */
+    public long startSession(ChannelHandlerContext ctx) {
+        // 生成会话ID
+        long sessionId = sessionIdGenerator.incrementAndGet();
+        
+        // 如果已存在该会话，先停止它
+        stopSession(sessionId);
+        
+        // 创建并启动新的会话
+        ServerSession session = new ServerSession(sessionId, ctx, serverType, handlerManager);
+        session.start();
+        
+        serverSessions.put(sessionId, session);
+        
+        logger.info("Started virtual thread session: {} for server: {}", sessionId, serverType.getName());
+        
+        return sessionId;
+    }
+    
+    /**
+     * 停止会话
+     * @param sessionId 会话ID
+     */
+    public void stopSession(long sessionId) {
+        ServerSession session = serverSessions.get(sessionId);
+        if (session != null) {
+            session.stop();
+            serverSessions.remove(sessionId);
+            
+            logger.info("Stopped virtual thread session: {} for server: {}", sessionId, serverType.getName());
+        }
+    }
+    
+    /**
+     * 向会话提交消息
+     * @param sessionId 会话ID
+     * @param messageId 消息ID
+     * @param messageBytes 消息字节数组
+     * @return 是否成功提交
+     */
+    public boolean submitMessage(long sessionId, int messageId, byte[] messageBytes) {
+        ServerSession session = serverSessions.get(sessionId);
+        if (session == null) {
+            logger.warn("Session {} not found for server: {}, ignoring message: {}", 
+                       sessionId, serverType.getName(), messageId);
+            return false;
+        }
+        
+        return session.submitMessage(messageId, messageBytes);
+    }
+    
+    /**
+     * 停止所有会话
+     */
+    public void stopAllSessions() {
+        // 复制会话ID列表，避免并发修改异常
+        var sessionIds = serverSessions.keySet().toArray(new Long[0]);
+        
+        for (Long sessionId : sessionIds) {
+            stopSession(sessionId);
+        }
+        
+        logger.info("Stopped all sessions for server: {}", serverType.getName());
+    }
+    
+    /**
+     * 获取当前活跃的会话数量
+     */
+    public int getActiveSessionCount() {
+        return serverSessions.size();
+    }
+    
+    /**
+     * 检查指定会话是否活跃
+     */
+    public boolean isSessionActive(long sessionId) {
+        return serverSessions.containsKey(sessionId);
+    }
+    
+    /**
+     * 获取服务器类型
+     */
+    public ServerType getServerType() {
+        return serverType;
+    }
+    
+    /**
+     * 获取消息处理器管理器
+     */
+    public MessageHandlerManager getHandlerManager() {
+        return handlerManager;
+    }
+}

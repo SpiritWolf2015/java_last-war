@@ -1,0 +1,256 @@
+package com.gzc.just.play.last.war.common.handler;
+
+import io.netty.bootstrap.ServerBootstrap;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.*;
+import io.netty.channel.nio.NioEventLoopGroup;
+import io.netty.channel.socket.SocketChannel;
+import io.netty.channel.socket.nio.NioServerSocketChannel;
+import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
+import io.netty.handler.codec.LengthFieldPrepender;
+import io.netty.util.AttributeKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+
+import javax.annotation.PostConstruct;
+import javax.annotation.PreDestroy;
+import java.nio.ByteOrder;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * 虚拟线程Netty服务器基类
+ * 提供统一的Netty服务器实现，支持虚拟线程处理
+ * 各个具体服务器（login-server, balance-server, central-server, scene-server）可以继承此类
+ */
+public abstract class VirtualThreadNettyServer {
+    protected static final Logger logger = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
+    
+    @Value("${server.port:8080}")
+    protected int port;
+    
+    @Value("${server.boss-threads:1}")
+    protected int bossThreads;
+    
+    @Value("${server.worker-threads:4}")
+    protected int workerThreads;
+    
+    @Value("${server.idle-time:300}")
+    protected int idleTime;
+    
+    protected EventLoopGroup bossGroup;
+    protected EventLoopGroup workerGroup;
+    protected Channel serverChannel;
+    
+    // 虚拟线程处理框架
+    protected VirtualThreadServerFramework framework;
+    
+    // 会话管理
+    protected final ConcurrentHashMap<Long, ChannelHandlerContext> activeConnections = new ConcurrentHashMap<>();
+    protected final AtomicLong sessionIdGenerator = new AtomicLong(1000);
+    
+    /**
+     * 获取服务器类型，由子类实现
+     */
+    protected abstract VirtualThreadServerFramework.ServerType getServerType();
+    
+    /**
+     * 初始化消息处理器，由子类实现
+     */
+    protected abstract void initializeHandlers();
+    
+    /**
+     * 处理连接建立事件，由子类可重写
+     */
+    protected void onConnectionActive(ChannelHandlerContext ctx) {
+        long sessionId = framework.startSession(ctx);
+        ctx.channel().attr(ServerAttributes.SESSION_ID).set(sessionId);
+        activeConnections.put(sessionId, ctx);
+        
+        logger.info("Connection established: {} with session ID: {} for server: {}", 
+                   ctx.channel().remoteAddress(), sessionId, getServerType().getName());
+    }
+    
+    /**
+     * 处理连接关闭事件，由子类可重写
+     */
+    protected void onConnectionInactive(ChannelHandlerContext ctx) {
+        Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
+        if (sessionId != null) {
+            framework.stopSession(sessionId);
+            activeConnections.remove(sessionId);
+            
+            logger.info("Connection closed: {} with session ID: {} for server: {}", 
+                       ctx.channel().remoteAddress(), sessionId, getServerType().getName());
+        }
+    }
+    
+    /**
+     * 处理消息读取事件，由子类可重写
+     */
+    protected void onMessageRead(ChannelHandlerContext ctx, ByteBuf msg) {
+        // LengthFieldBasedFrameDecoder已经处理了长度字段，这里直接读取消息ID
+        if (msg.readableBytes() < 4) {
+            logger.warn("Received message with insufficient data for server: {}", getServerType().getName());
+            return;
+        }
+        
+        int messageId = msg.readIntLE();
+        logger.debug("Received message from client: messageId={} for server: {}", messageId, getServerType().getName());
+        
+        // 读取消息体
+        int bodyLen = msg.readableBytes();
+        byte[] bytes = new byte[bodyLen];
+        msg.readBytes(bytes);
+        
+        // 获取会话ID
+        Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
+        if (sessionId == null) {
+            logger.warn("No session ID found for connection: {} for server: {}", 
+                       ctx.channel().remoteAddress(), getServerType().getName());
+            return;
+        }
+        
+        // 使用虚拟线程处理框架处理消息
+        framework.submitMessage(sessionId, messageId, bytes);
+    }
+    
+    /**
+     * 处理异常事件，由子类可重写
+     */
+    protected void onExceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+        logger.error("Connection exception for server: {}", getServerType().getName(), cause);
+        ctx.close();
+    }
+    
+    @PostConstruct
+    public void start() {
+        logger.info("Starting {} on port: {}", getServerType().getName(), port);
+        
+        // 创建虚拟线程处理框架
+        framework = new VirtualThreadServerFramework(getServerType());
+        
+        // 初始化消息处理器
+        initializeHandlers();
+        
+        bossGroup = new NioEventLoopGroup(bossThreads);
+        workerGroup = new NioEventLoopGroup(workerThreads);
+        
+        try {
+            ServerBootstrap bootstrap = new ServerBootstrap();
+            bootstrap.group(bossGroup, workerGroup)
+                    .channel(NioServerSocketChannel.class)
+                    .option(ChannelOption.SO_BACKLOG, 1024)
+                    .option(ChannelOption.SO_REUSEADDR, true)
+                    .childOption(ChannelOption.TCP_NODELAY, true)
+                    .childOption(ChannelOption.SO_KEEPALIVE, true)
+                    .childOption(ChannelOption.SO_RCVBUF, 65536)
+                    .childOption(ChannelOption.SO_SNDBUF, 65536)
+                    .childHandler(new ChannelInitializer<SocketChannel>() {
+                        @Override
+                        protected void initChannel(SocketChannel ch) throws Exception {
+                            ChannelPipeline pipeline = ch.pipeline();
+                            
+                            // 添加空闲状态处理器
+                            // pipeline.addLast("idleStateHandler",
+                            //     new IdleStateHandler(0, 0, idleTime));
+                            
+                            // 添加消息编码和解码器，支持与Unity客户端的兼容性
+                            pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(
+                                    ByteOrder.LITTLE_ENDIAN, 1024*1024, 0, 4, 0, 4, true));
+                            pipeline.addLast("encoder", new LengthFieldPrepender(
+                                    ByteOrder.LITTLE_ENDIAN, 4, 0, false));
+                            
+                            // 添加我们的消息处理器
+                            pipeline.addLast("handler", new ServerChannelHandler());
+                        }
+                    });
+            
+            ChannelFuture future = bootstrap.bind(port).sync();
+            serverChannel = future.channel();
+            
+            logger.info("{} started successfully on port: {}", getServerType().getName(), port);
+            
+        } catch (InterruptedException e) {
+            logger.error("{} startup interrupted", getServerType().getName(), e);
+            Thread.currentThread().interrupt();
+            stop();
+        } catch (Exception e) {
+            logger.error("{} startup failed", getServerType().getName(), e);
+            stop();
+        }
+    }
+    
+    @PreDestroy
+    public void stop() {
+        logger.info("Stopping {}...", getServerType().getName());
+        
+        // 停止所有虚拟线程会话
+        if (framework != null) {
+            framework.stopAllSessions();
+        }
+        
+        if (serverChannel != null) {
+            serverChannel.close();
+        }
+        
+        if (workerGroup != null) {
+            workerGroup.shutdownGracefully();
+        }
+        
+        if (bossGroup != null) {
+            bossGroup.shutdownGracefully();
+        }
+        
+        logger.info("{} stopped", getServerType().getName());
+    }
+    
+    /**
+     * 获取当前活跃连接数
+     */
+    public int getActiveConnectionCount() {
+        return activeConnections.size();
+    }
+    
+    /**
+     * 服务器通道处理器
+     */
+    private class ServerChannelHandler extends SimpleChannelInboundHandler<ByteBuf> {
+        @Override
+        protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
+            onMessageRead(ctx, msg);
+        }
+        
+        @Override
+        public void channelActive(ChannelHandlerContext ctx) throws Exception {
+            onConnectionActive(ctx);
+            super.channelActive(ctx);
+        }
+        
+        @Override
+        public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+            onConnectionInactive(ctx);
+            super.channelInactive(ctx);
+        }
+        
+        @Override
+        public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+            onExceptionCaught(ctx, cause);
+        }
+    }
+    
+    /**
+     * 服务器连接属性
+     */
+    public static class ServerAttributes {
+        public static final AttributeKey<Long> SESSION_ID = 
+            AttributeKey.valueOf("sessionId");
+        public static final AttributeKey<Long> USER_ID = 
+            AttributeKey.valueOf("userId");
+        public static final AttributeKey<String> USERNAME = 
+            AttributeKey.valueOf("username");
+        public static final AttributeKey<String> SERVER_TYPE = 
+            AttributeKey.valueOf("serverType");
+    }
+}
