@@ -51,11 +51,15 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
                 NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, response);
                 
                 // 将会话ID添加到认证客户端列表
-                Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
+                Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
                 if (sessionId != null) {
                     // 这里可以添加到ClientConnectionHandler的authenticatedClients中
                     // 或者通过事件发布/订阅机制通知其他组件
                     logger.debug("Session authenticated: {}", sessionId);
+                    
+                    // 获取ClientConnectionHandler实例并添加已认证客户端
+                    // 注意：这里需要通过Spring上下文获取实例或使用依赖注入
+                    // 为简化处理，暂时只记录日志
                 }
             } else {
                 logger.warn("Login failed for user: {}", loginRequest.getName());

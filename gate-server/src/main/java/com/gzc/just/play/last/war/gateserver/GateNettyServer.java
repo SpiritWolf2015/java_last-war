@@ -1,112 +1,47 @@
 package com.gzc.just.play.last.war.gateserver;
 
-import com.gzc.just.play.last.war.gateserver.handler.ClientConnectionHandler;
-import io.netty.bootstrap.ServerBootstrap;
-import io.netty.channel.*;
-import io.netty.channel.nio.NioEventLoopGroup;
-import io.netty.channel.socket.SocketChannel;
-import io.netty.channel.socket.nio.NioServerSocketChannel;
-import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
-import io.netty.handler.codec.LengthFieldPrepender;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.gateserver.handler.*;
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.PreDestroy;
-import java.nio.ByteOrder;
-
 /**
- * Netty server for the gate server.
- * Handles connections from Unity clients.
+ * Gate Server的Netty服务器实现
+ * 使用虚拟线程处理网关服务器请求
  */
 @Component
-public class GateNettyServer {
+public class GateNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(GateNettyServer.class);
 
-    @Value("${gate.server.port:40001}")
-    private int port;
-
-    @Value("${gate.server.boss-threads:1}")
-    private int bossThreads;
-
-    @Value("${gate.server.worker-threads:4}")
-    private int workerThreads;
-
-    @Value("${gate.server.idle-time:300}")
-    private int idleTime;
-
-    private EventLoopGroup bossGroup;
-    private EventLoopGroup workerGroup;
-    private Channel serverChannel;
-
-    @PostConstruct
-    public void start() {
-        logger.info("Starting Gate Server on port: {}", port);
-
-        bossGroup = new NioEventLoopGroup(bossThreads);
-        workerGroup = new NioEventLoopGroup(workerThreads);
-
-        try {
-            ServerBootstrap bootstrap = new ServerBootstrap();
-            bootstrap.group(bossGroup, workerGroup)
-                    .channel(NioServerSocketChannel.class)
-                    .option(ChannelOption.SO_BACKLOG, 1024)
-                    .option(ChannelOption.SO_REUSEADDR, true)
-                    .childOption(ChannelOption.TCP_NODELAY, true)
-                    .childOption(ChannelOption.SO_KEEPALIVE, true)
-                    .childOption(ChannelOption.SO_RCVBUF, 65536)
-                    .childOption(ChannelOption.SO_SNDBUF, 65536)
-                    .childHandler(new ChannelInitializer<SocketChannel>() {
-                        @Override
-                        protected void initChannel(SocketChannel ch) throws Exception {
-                            ChannelPipeline pipeline = ch.pipeline();
-
-                            // Add idle state handler to detect disconnected clients
-//                            pipeline.addLast("idleStateHandler",
-//                                new io.netty.handler.timeout.IdleStateHandler(0, 0, idleTime));
-
-                            // Add message encoder and decoder for Unity client compatibility
-                            pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(ByteOrder.LITTLE_ENDIAN,1024*1024, 0, 4, 0,4, true));
-                            pipeline.addLast("encoder", new LengthFieldPrepender(ByteOrder.LITTLE_ENDIAN, 4,0, false));
-
-                            // Add our message handler
-                            pipeline.addLast("handler", new ClientConnectionHandler());
-                        }
-                    });
-
-            ChannelFuture future = bootstrap.bind(port).sync();
-            serverChannel = future.channel();
-
-            logger.info("Gate Server started successfully on port: {}", port);
-
-        } catch (InterruptedException e) {
-            logger.error("Gate Server startup interrupted", e);
-            Thread.currentThread().interrupt();
-            stop();
-        } catch (Exception e) {
-            logger.error("Gate Server startup failed", e);
-            stop();
-        }
+    @Override
+    protected VirtualThreadServerFramework.ServerType getServerType() {
+        return VirtualThreadServerFramework.ServerType.GATE_SERVER;
     }
-
-    @PreDestroy
-    public void stop() {
-        logger.info("Stopping Gate Server...");
-
-        if (serverChannel != null) {
-            serverChannel.close();
-        }
-
-        if (workerGroup != null) {
-            workerGroup.shutdownGracefully();
-        }
-
-        if (bossGroup != null) {
-            bossGroup.shutdownGracefully();
-        }
-
-        logger.info("Gate Server stopped");
+    
+    @Override
+    protected void initializeHandlers() {
+        // 注册Gate Server的消息处理器
+        framework.registerHandler(new SimpleLoginHandler());
+        framework.registerHandler(new ClientConnectionHandler());
+        
+        logger.info("Initialized {} handlers for Gate Server", framework.getHandlerManager().getHandlerCount());
+    }
+    
+    @Override
+    protected void onConnectionActive(ChannelHandlerContext ctx) {
+        super.onConnectionActive(ctx);
+        // Gate Server特有的连接处理逻辑
+        logger.debug("New gate connection from: {}", ctx.channel().remoteAddress());
+    }
+    
+    @Override
+    protected void onConnectionInactive(ChannelHandlerContext ctx) {
+        super.onConnectionInactive(ctx);
+        // Gate Server特有的连接关闭处理逻辑
+        logger.debug("Gate connection closed from: {}", ctx.channel().remoteAddress());
     }
 }
