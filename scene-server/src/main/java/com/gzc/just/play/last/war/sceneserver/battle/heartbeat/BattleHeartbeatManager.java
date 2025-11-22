@@ -1,0 +1,87 @@
+package com.gzc.just.play.last.war.sceneserver.battle.heartbeat;
+
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.Date;
+
+/**
+ * 战斗心跳管理器
+ * 定期处理战斗相关的心跳事件
+ * 对应C++的OnBattleHeartBeat
+ */
+@Slf4j
+@Component
+public class BattleHeartbeatManager {
+    
+    @Autowired
+    private BattleService battleService;
+    
+    /** 心跳时间间隔（毫秒） */
+    private static final long HEARTBEAT_INTERVAL = 1000; // 1秒
+    
+    /** 最后一次心跳时间 */
+    private long lastHeartbeatTime = System.currentTimeMillis();
+    
+    /** 心跳计数 */
+    private long heartbeatCount = 0;
+    
+    /**
+     * 处理战斗心跳
+     * 每1秒执行一次
+     */
+    @Scheduled(fixedRate = HEARTBEAT_INTERVAL)
+    public void processHeartbeat() {
+        long currentTime = System.currentTimeMillis();
+        long tickSpan = currentTime - lastHeartbeatTime;
+        lastHeartbeatTime = currentTime;
+        
+        heartbeatCount++;
+        
+        try {
+            // 处理战斗心跳
+            battleService.processBattleHeartbeat();
+            
+            // 每10秒输出一次日志
+            if (heartbeatCount % 10 == 0) {
+                logHeartbeatStatus();
+            }
+        } catch (Exception e) {
+            log.error("处理战斗心跳异常", e);
+        }
+    }
+    
+    /**
+     * 输出心跳状态日志
+     */
+    private void logHeartbeatStatus() {
+        int activeBattleCount = battleService.getActiveBattleCount();
+        
+        log.debug("战斗心跳状态 - 心跳计数: {}, 活跃战斗数: {}, 时间: {}", 
+                heartbeatCount, activeBattleCount, new Date());
+    }
+    
+    /**
+     * 获取最后一次心跳时间
+     */
+    public long getLastHeartbeatTime() {
+        return lastHeartbeatTime;
+    }
+    
+    /**
+     * 获取心跳计数
+     */
+    public long getHeartbeatCount() {
+        return heartbeatCount;
+    }
+    
+    /**
+     * 重置心跳计数
+     */
+    public void resetHeartbeatCount() {
+        heartbeatCount = 0;
+    }
+}
