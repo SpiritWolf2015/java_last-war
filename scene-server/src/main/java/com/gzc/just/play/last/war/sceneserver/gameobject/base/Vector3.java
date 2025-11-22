@@ -1,0 +1,113 @@
+package com.gzc.just.play.last.war.sceneserver.gameobject.base;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * 三维向量类 - 表示方向和大小
+ * 
+ * @author AI Assistant
+ * @version 1.0.0
+ * @since 2025-11-22
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Vector3 {
+    private float x;  // X分量
+    private float y;  // Y分量
+    private float z;  // Z分量
+
+    /**
+     * 获取向量的长度（模）
+     */
+    public float length() {
+        return (float) Math.sqrt(x * x + y * y + z * z);
+    }
+
+    /**
+     * 规范化向量（单位向量）
+     */
+    public Vector3 normalize() {
+        float len = length();
+        if (len == 0) {
+            return new Vector3(0, 0, 0);
+        }
+        return new Vector3(x / len, y / len, z / len);
+    }
+
+    /**
+     * 向量点积
+     */
+    public float dot(Vector3 other) {
+        if (other == null) {
+            return 0;
+        }
+        return x * other.x + y * other.y + z * other.z;
+    }
+
+    /**
+     * 向量叉积
+     */
+    public Vector3 cross(Vector3 other) {
+        if (other == null) {
+            return new Vector3(0, 0, 0);
+        }
+        return new Vector3(
+                y * other.z - z * other.y,
+                z * other.x - x * other.z,
+                x * other.y - y * other.x
+        );
+    }
+
+    /**
+     * 向量加法
+     */
+    public Vector3 add(Vector3 other) {
+        if (other == null) {
+            return new Vector3(x, y, z);
+        }
+        return new Vector3(x + other.x, y + other.y, z + other.z);
+    }
+
+    /**
+     * 向量减法
+     */
+    public Vector3 subtract(Vector3 other) {
+        if (other == null) {
+            return new Vector3(x, y, z);
+        }
+        return new Vector3(x - other.x, y - other.y, z - other.z);
+    }
+
+    /**
+     * 向量缩放
+     */
+    public Vector3 scale(float scalar) {
+        return new Vector3(x * scalar, y * scalar, z * scalar);
+    }
+
+    /**
+     * 计算与另一个向量的夹角（弧度）
+     */
+    public float angleTo(Vector3 other) {
+        if (other == null) {
+            return 0;
+        }
+        float len1 = length();
+        float len2 = other.length();
+        if (len1 == 0 || len2 == 0) {
+            return 0;
+        }
+        float cosAngle = dot(other) / (len1 * len2);
+        // 确保值在 [-1, 1] 范围内
+        cosAngle = Math.max(-1, Math.min(1, cosAngle));
+        return (float) Math.acos(cosAngle);
+    }
+
+    @Override
+    public String toString() {
+        return String.format("Vector3{x=%.2f, y=%.2f, z=%.2f}", x, y, z);
+    }
+}
