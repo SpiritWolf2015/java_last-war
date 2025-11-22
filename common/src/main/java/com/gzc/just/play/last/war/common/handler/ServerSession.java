@@ -257,4 +257,11 @@ public class ServerSession {
     public boolean isRunning() {
         return running.get();
     }
+    
+    /**
+     * 检查会话是否活跃
+     */
+    public boolean isActive() {
+        return running.get() && ctx != null && ctx.channel().isActive();
+    }
 }

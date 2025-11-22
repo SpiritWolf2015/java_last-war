@@ -262,6 +262,22 @@ public class BattleManager {
     }
     
     /**
+     * 获取当前的战斗数量（别名）
+     * @return 战斗数量
+     */
+    public int getBattleCount() {
+        return getActiveBattleCount();
+    }
+    
+    /**
+     * 获取当前活跃的玩家数量
+     * @return 活跃玩家数量
+     */
+    public int getActivePlayerCount() {
+        return playerToBattle.size();
+    }
+    
+    /**
      * 清理已结束的战斗
      */
     public void cleanupFinishedBattles() {

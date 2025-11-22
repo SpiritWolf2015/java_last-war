@@ -1,0 +1,189 @@
+package com.gzc.just.play.last.war.centralserver.user.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+/**
+ * 用户实体类
+ * 替代C++的CSUser
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "users")
+public class User {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long userId;
+    
+    @Column(nullable = false, unique = true, length = 50)
+    private String username;
+    
+    @Column(nullable = false, length = 255)
+    private String passwordHash;
+    
+    @Column(length = 50)
+    private String nickname;
+    
+    @Column(nullable = false)
+    private Integer level = 1;
+    
+    @Column(nullable = false)
+    private Long exp = 0L;
+    
+    @Column(nullable = false)
+    private Long gold = 0L;
+    
+    @Column(nullable = false)
+    private Long gems = 0L;
+    
+    @Column(nullable = false)
+    private Integer power = 100;  // 体力值
+    
+    @Column(nullable = false)
+    private Long maxPower = 100L;  // 最大体力值
+    
+    @Column(name = "last_power_recover_time")
+    private LocalDateTime lastPowerRecoverTime;
+    
+    @Column(name = "guild_id")
+    private Long guildId;  // 所属公会ID
+    
+    @Column(name = "main_character_id")
+    private Long mainCharacterId;  // 主角色ID
+    
+    @Column(name = "battle_power")
+    private Integer battlePower = 0;  // 战斗力
+    
+    @Column(name = "win_count")
+    private Integer winCount = 0;  // 胜场数
+    
+    @Column(name = "lose_count")
+    private Integer loseCount = 0;  // 负场数
+    
+    @Column(name = "rank_score")
+    private Integer rankScore = 0;  // 排名分数
+    
+    @Column(name = "rank_tier")
+    private Integer rankTier = 0;  // 排名段位
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UserStatus status = UserStatus.OFFLINE;  // 用户状态
+    
+    @Column(name = "last_login_time")
+    private LocalDateTime lastLoginTime;
+    
+    @Column(name = "last_logout_time")
+    private LocalDateTime lastLogoutTime;
+    
+    @Column(name = "create_time", nullable = false, updatable = false)
+    private LocalDateTime createTime = LocalDateTime.now();
+    
+    @Column(name = "update_time")
+    private LocalDateTime updateTime = LocalDateTime.now();
+    
+    @Column(name = "is_vip")
+    private Boolean isVip = false;
+    
+    @Column(name = "vip_level")
+    private Integer vipLevel = 0;
+    
+    @Column(name = "vip_expire_time")
+    private LocalDateTime vipExpireTime;
+    
+    @Column(length = 500)
+    private String remarks;
+    
+    @Transient
+    private Boolean isOnline = false;  // 是否在线（非持久化字段）
+    
+    @Transient
+    private Long serverId;  // 所在服务器ID（非持久化字段）
+    
+    /**
+     * 用户状态枚举
+     */
+    public enum UserStatus {
+        OFFLINE,      // 离线
+        ONLINE,       // 在线
+        IN_BATTLE,    // 战斗中
+        IN_MATCH,     // 匹配中
+        BUSY          // 忙碌
+    }
+    
+    /**
+     * 更新用户级别和经验
+     */
+    public void addExp(long expGain) {
+        this.exp += expGain;
+        // 升级逻辑可以在Service中处理
+    }
+    
+    /**
+     * 增加金币
+     */
+    public void addGold(long amount) {
+        this.gold += amount;
+    }
+    
+    /**
+     * 增加钻石
+     */
+    public void addGems(long amount) {
+        this.gems += amount;
+    }
+    
+    /**
+     * 恢复体力值
+     */
+    public void recoverPower(int amount) {
+        this.power = Math.min((int) (this.power + amount), this.maxPower.intValue());
+        this.lastPowerRecoverTime = LocalDateTime.now();
+    }
+    
+    /**
+     * 消耗体力值
+     */
+    public boolean consumePower(int amount) {
+        if (this.power >= amount) {
+            this.power -= amount;
+            return true;
+        }
+        return false;
+    }
+    
+    /**
+     * 获取胜率
+     */
+    public double getWinRate() {
+        int totalBattles = winCount + loseCount;
+        if (totalBattles == 0) {
+            return 0.0;
+        }
+        return (double) winCount / totalBattles * 100;
+    }
+    
+    /**
+     * 预更新处理
+     */
+    @PreUpdate
+    public void preUpdate() {
+        this.updateTime = LocalDateTime.now();
+    }
+    
+    /**
+     * 预持久化处理
+     */
+    @PrePersist
+    public void prePersist() {
+        this.createTime = LocalDateTime.now();
+        this.updateTime = LocalDateTime.now();
+    }
+}
