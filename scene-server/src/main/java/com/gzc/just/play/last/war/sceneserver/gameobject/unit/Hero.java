@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Data
+@lombok.EqualsAndHashCode(callSuper=false)
 public class Hero extends GameUnit {
     private static final long serialVersionUID = 1L;
 
@@ -48,7 +49,7 @@ public class Hero extends GameUnit {
     
     // 队伍和位置
     private int teamId;                 // 队伍ID (1 or 2)
-    private int position;               // 位置
+    private int battlePosition;         // 战斗位置（1-5）
     
     // 战斗能力值
     private double battlePower;         // 战斗力
@@ -82,7 +83,7 @@ public class Hero extends GameUnit {
         this.offline = false;
         
         this.teamId = 0;
-        this.position = 0;
+        this.battlePosition = 0;
         
         this.battlePower = 100;
     }

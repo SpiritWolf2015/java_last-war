@@ -113,8 +113,8 @@ public class MoveManager {
         }
         
         // 创建移动方向
-        Vector3 direction = new Vector3(dx / distance, 0, dz / distance);
-        this.moveDirection = direction.multiply(speed);
+        Vector3 direction = new Vector3((float)(dx / distance), 0, (float)(dz / distance));
+        this.moveDirection = direction.multiply((float)speed);
         this.targetPosition = target;
         this.targetUnit = null;
         this.isMoving = true;
@@ -208,7 +208,7 @@ public class MoveManager {
         
         // 计算移动距离
         double deltaSeconds = deltaTime / 1000.0;
-        Vector3 movement = moveDirection.multiply(deltaSeconds);
+        Vector3 movement = moveDirection.multiply((float)deltaSeconds);
         
         // 计算新位置
         double newX = currentPos.getX() + movement.getX();

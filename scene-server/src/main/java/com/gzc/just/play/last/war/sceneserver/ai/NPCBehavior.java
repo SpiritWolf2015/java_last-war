@@ -35,7 +35,10 @@ public class NPCBehavior {
      */
     public NPCBehavior(NPC npc) {
         this.npc = npc;
-        this.homePosition = npc.getPosition().clone();
+        Position pos = npc.getPosition();
+        if (pos != null) {
+            this.homePosition = new Position(pos.getX(), pos.getY(), pos.getZ());
+        }
     }
     
     /**
@@ -56,7 +59,7 @@ public class NPCBehavior {
      * @param currentTime 当前时间毫秒
      */
     public void update(long currentTime) {
-        if (npc.getHealth() <= 0) {
+        if (npc.getCurrentHealth() <= 0) {
             changeState(AIState.DEAD, currentTime);
             return;
         }
@@ -160,7 +163,7 @@ public class NPCBehavior {
      */
     public void setHomePosition(Position position) {
         if (position != null) {
-            this.homePosition = position.clone();
+            this.homePosition = new Position(position.getX(), position.getY(), position.getZ());
         }
     }
     

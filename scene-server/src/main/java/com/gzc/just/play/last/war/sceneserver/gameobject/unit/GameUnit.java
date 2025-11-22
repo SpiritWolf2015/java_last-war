@@ -23,6 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 @Slf4j
 @Data
+@lombok.EqualsAndHashCode(callSuper=false)
 public abstract class GameUnit extends GameObject {
     private static final long serialVersionUID = 1L;
 

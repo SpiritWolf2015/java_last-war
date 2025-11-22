@@ -161,6 +161,29 @@ public class Skill {
     }
 
     /**
+     * 升级技能（带升级数量）
+     */
+    public void upgradeSkill(int levelUp) {
+        for (int i = 0; i < levelUp; i++) {
+            upgrade();
+        }
+    }
+
+    /**
+     * 更新技能冷却
+     */
+    public void updateCooldown(long currentTime) {
+        this.lastCastTime = currentTime;
+    }
+
+    /**
+     * 获取技能名称（getter）
+     */
+    public String getName() {
+        return skillName;
+    }
+
+    /**
      * 获取技能信息字符串
      */
     public String getInfoString() {

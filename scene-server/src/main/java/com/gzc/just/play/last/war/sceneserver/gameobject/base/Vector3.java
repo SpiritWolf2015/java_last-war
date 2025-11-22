@@ -18,6 +18,16 @@ public class Vector3 {
     private float x;  // X分量
     private float y;  // Y分量
     private float z;  // Z分量
+    
+    // 常用的向量常数
+    public static final Vector3 ZERO = new Vector3(0, 0, 0);
+    public static final Vector3 ONE = new Vector3(1, 1, 1);
+    public static final Vector3 UP = new Vector3(0, 1, 0);
+    public static final Vector3 DOWN = new Vector3(0, -1, 0);
+    public static final Vector3 RIGHT = new Vector3(1, 0, 0);
+    public static final Vector3 LEFT = new Vector3(-1, 0, 0);
+    public static final Vector3 FORWARD = new Vector3(0, 0, 1);
+    public static final Vector3 BACKWARD = new Vector3(0, 0, -1);
 
     /**
      * 获取向量的长度（模）
@@ -86,6 +96,20 @@ public class Vector3 {
      */
     public Vector3 scale(float scalar) {
         return new Vector3(x * scalar, y * scalar, z * scalar);
+    }
+
+    /**
+     * 向量乘法（别名）
+     */
+    public Vector3 multiply(float scalar) {
+        return scale(scalar);
+    }
+
+    /**
+     * 向量乘法（别名）
+     */
+    public Vector3 multiply(double scalar) {
+        return scale((float) scalar);
     }
 
     /**

@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Data
+@lombok.EqualsAndHashCode(callSuper=false)
 public abstract class NPC extends GameUnit {
     private static final long serialVersionUID = 1L;
 

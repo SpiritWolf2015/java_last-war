@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight;
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import java.util.*;
@@ -62,7 +63,7 @@ public class SightManager {
         switch (observer.getObjectType()) {
             case HERO:
                 return DEFAULT_HERO_SIGHT_RANGE;
-            case MINION:
+            case SOLDIER:
                 return DEFAULT_MINION_SIGHT_RANGE;
             case BUILDING:
                 return DEFAULT_BUILDING_SIGHT_RANGE;
@@ -332,7 +333,7 @@ public class SightManager {
      */
     private boolean isEnemy(GameUnit unit) {
         return observer.getCamp() != null && unit.getCamp() != null &&
-               !observer.getCamp().isFriendly(unit.getCamp());
+               GameObjectCamp.isEnemy(observer.getCamp(), unit.getCamp());
     }
     
     /**

@@ -128,7 +128,7 @@ public class DamageCalculator {
      */
     private static boolean checkDodge(GameUnit defender) {
         // 躲避率 = 速度 / 500
-        float dodgeRate = Math.min(0.5f, defender.getSpeed() / 500.0f);
+        float dodgeRate = Math.min(0.5f, (float)(defender.getSpeed() / 500.0));
         return RANDOM.nextFloat() < dodgeRate;
     }
 
@@ -142,7 +142,7 @@ public class DamageCalculator {
         switch (damageType) {
             case PHYSICAL:
                 // 物理伤害受攻击力影响
-                totalBonus = 1.0f + (attacker.getAttack() / 100.0f) * 0.1f;
+                totalBonus = 1.0f + (float)(attacker.getAttack() / 100.0) * 0.1f;
                 break;
             case MAGICAL:
                 // 魔法伤害受智力影响（如果有的话）
