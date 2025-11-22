@@ -433,6 +433,89 @@ public abstract class GameUnit extends GameObject {
         listeners.forEach(listener -> listener.onKillAchieved(this, victim));
     }
 
+    /**
+     * 获取属性值（用于通用属性访问）
+     * @param type 属性类型
+     * @return 属性值
+     */
+    public double getAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType type) {
+        if (type == null) {
+            return 0;
+        }
+        
+        switch (type) {
+            case ATTACK:
+                return attack;
+            case DEFENSE:
+                return defense;
+            case SPEED:
+                return speed;
+            case MAX_HEALTH:
+                return maxHealth;
+            case CURRENT_HEALTH:
+                return currentHealth;
+            case MAX_MANA:
+                return maxMana;
+            case CURRENT_MANA:
+                return currentMana;
+            case CRITICAL_RATE:
+                return criticalRate;
+            case GOLD:
+                // 这是一个占位符，实际的金币应该存储在其他地方
+                return 0;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * 修改属性值（用于通用属性修改）
+     * @param type 属性类型
+     * @param delta 变化量
+     */
+    public void modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType type, double delta) {
+        if (type == null) {
+            return;
+        }
+        
+        switch (type) {
+            case ATTACK:
+                this.attack += delta;
+                break;
+            case DEFENSE:
+                this.defense += delta;
+                break;
+            case SPEED:
+                this.speed += delta;
+                break;
+            case MAX_HEALTH:
+                this.maxHealth = Math.max(1, (int)(maxHealth + delta));
+                if (currentHealth > maxHealth) {
+                    currentHealth = maxHealth;
+                }
+                break;
+            case CURRENT_HEALTH:
+                this.currentHealth = Math.max(0, Math.min(maxHealth, (int)(currentHealth + delta)));
+                break;
+            case MAX_MANA:
+                this.maxMana = Math.max(0, (int)(maxMana + delta));
+                if (currentMana > maxMana) {
+                    currentMana = maxMana;
+                }
+                break;
+            case CURRENT_MANA:
+                this.currentMana = Math.max(0, Math.min(maxMana, (int)(currentMana + delta)));
+                break;
+            case CRITICAL_RATE:
+                this.criticalRate = Math.max(0, Math.min(1, criticalRate + delta));
+                break;
+            case GOLD:
+                // 这是一个占位符，实际的金币应该存储在其他地方
+                log.warn("尝试修改GameUnit中的金币属性，但此属性不在此类中管理");
+                break;
+        }
+    }
+
     @Override
     public String toString() {
         return String.format("GameUnit{id=%d, type=%s, camp=%s, hp=%d/%d, alive=%b, dead=%b, kill=%d, death=%d}",
