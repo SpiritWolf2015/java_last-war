@@ -110,10 +110,4 @@ public class MatchRequest {
         CANCELLED,
         TIMEOUT
     }
-    
-    public enum MatchType {
-        RANDOM,
-        TEAM,
-        RANKED
-    }
 }

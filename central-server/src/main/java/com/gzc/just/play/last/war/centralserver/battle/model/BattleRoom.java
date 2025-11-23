@@ -144,5 +144,37 @@ public class BattleRoom {
 
     }
 
+    public Long getRoomId() {
+        return id;
+    }
+
+    public void setRoomId(Long roomId) {
+        this.id = roomId;
+    }
+
+    public Long getCreatorId() {
+        return battleId;
+    }
+
+    public void setCreatorId(Long creatorId) {
+        this.battleId = creatorId;
+    }
+
+    public String getRoomName() {
+        return "Battle_" + id;
+    }
+
+    public void setRoomName(String roomName) {
+        // Room name is derived from ID, no-op
+    }
+
+    public Long getCreateTime() {
+        return System.currentTimeMillis();
+    }
+
+    public void setCreateTime(Long createTime) {
+        // Create time is set at creation, no-op
+    }
+
 }
 

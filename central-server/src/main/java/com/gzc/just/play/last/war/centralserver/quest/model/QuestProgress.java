@@ -76,6 +76,8 @@ public class QuestProgress {
 
         COMPLETED,
 
+        FINISHED,
+
         ABANDONED
 
     }

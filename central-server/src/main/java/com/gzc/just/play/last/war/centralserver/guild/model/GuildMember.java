@@ -38,6 +38,7 @@ public class GuildMember {
     
     public enum Role {
         LEADER,
+        DEPUTY,
         OFFICER,
         MEMBER;
         
