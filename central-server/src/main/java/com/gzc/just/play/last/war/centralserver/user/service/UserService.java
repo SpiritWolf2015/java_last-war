@@ -316,17 +316,13 @@ public class UserService {
      * 用户会话类
      */
     @lombok.Data
-    @lombok.NoArgsConstructor
+    @lombok.NoArgsConstructor(access = lombok.AccessLevel.PUBLIC)
     public static class UserSession {
         private Long userId;
         private String username;
         private String sessionId;
         private LocalDateTime loginTime;
-        private LocalDateTime lastActiveTime;
-        
-        public UserSession() {
-            this.lastActiveTime = LocalDateTime.now();
-        }
+        private LocalDateTime lastActiveTime = LocalDateTime.now();
         
         public void updateActivity() {
             this.lastActiveTime = LocalDateTime.now();

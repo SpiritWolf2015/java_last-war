@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.guild.model;
 
 import lombok.Data;
-
 import jakarta.persistence.*;
 import java.util.List;
 
@@ -47,7 +46,6 @@ public class Guild {
     @Transient
     private List<GuildMember> members;
     
-    // Additional methods
     public Integer getExp() {
         return exp;
     }
@@ -62,5 +60,21 @@ public class Guild {
     
     public void setMaxMembers(Integer maxMembers) {
         this.maxMembers = maxMembers;
+    }
+    
+    public Integer getMemberCount() {
+        return memberCount;
+    }
+    
+    public void setMemberCount(Integer memberCount) {
+        this.memberCount = memberCount;
+    }
+    
+    public Integer getLevel() {
+        return level;
+    }
+    
+    public void setLevel(Integer level) {
+        this.level = level;
     }
 }
