@@ -171,9 +171,9 @@ public class DamageCalculator {
         // 最终伤害 = 基础伤害 - (防御力 * 抵消率)
         int defenseReduction = (int)(defender.getDefense() * BASE_DEFENSE_REDUCTION_RATE);
         int finalDamage = damage - defenseReduction;
-
-        // 伤害最低为基础伤害的10%
-        finalDamage = Math.max((int)(damage * MIN_DAMAGE_MULTIPLIER), finalDamage);
+        
+        // 伤害最低为基础伤害的10%，或者至少为1
+        finalDamage = Math.max(Math.max((int)(damage * MIN_DAMAGE_MULTIPLIER), MIN_FINAL_DAMAGE), finalDamage);
 
         return finalDamage;
     }
