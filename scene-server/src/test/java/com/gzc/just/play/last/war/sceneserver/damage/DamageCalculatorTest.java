@@ -73,6 +73,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试4: 防御力减伤")
     void testDefenseReduction() {
+        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
         DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 200, DamageType.PHYSICAL);
         assertTrue(result.getFinalDamage() < 200);
     }
@@ -81,6 +82,7 @@ class DamageCalculatorTest {
     @DisplayName("测试5: 防御力不能完全抵消伤害")
     void testDefenseMinimumDamage() {
         defender.setDefense(500);
+        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
         DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PHYSICAL);
         // 最小伤害为 1
         assertTrue(result.getFinalDamage() >= 1);
@@ -89,6 +91,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试6: 伤害类型影响防御")
     void testDamageTypeDefense() {
+        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
         DamageResult physicalResult = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PHYSICAL);
         DamageResult pureDamageResult = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PURE);
         
@@ -150,6 +153,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试10: 技能伤害计算")
     void testSkillDamage() {
+        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
         DamageResult result = DamageCalculator.calculateSkillDamage(attacker, defender, 101, 1.5f);
         assertNotNull(result);
         assertTrue(result.getFinalDamage() > 0);

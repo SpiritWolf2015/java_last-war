@@ -16,7 +16,16 @@ import java.util.Random;
  */
 @Slf4j
 public class DamageCalculator {
-    private static final Random RANDOM = new Random();
+    private final Random random = new Random();
+    
+    // 单例模式
+    private static final DamageCalculator INSTANCE = new DamageCalculator();
+    
+    public static DamageCalculator getInstance() {
+        return INSTANCE;
+    }
+    
+    private DamageCalculator() {}
 
     // 默认系数
     private static final float BASE_DEFENSE_REDUCTION_RATE = 0.5f;  // 防御力抵消率
@@ -35,6 +44,14 @@ public class DamageCalculator {
      */
     public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender, 
                                               int baseDamage, DamageType damageType) {
+        return getInstance().calculateDamageInternal(attacker, defender, baseDamage, damageType);
+    }
+    
+    /**
+     * 内部计算方法（实例方法）
+     */
+    private DamageResult calculateDamageInternal(GameUnit attacker, GameUnit defender, 
+                                               int baseDamage, DamageType damageType) {
         DamageResult result = new DamageResult();
         result.setAttackerId(attacker.getObjectId());
         result.setDefenderId(defender.getObjectId());
@@ -116,8 +133,9 @@ public class DamageCalculator {
      * @return 伤害结果
      */
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
+        DamageCalculator instance = getInstance();
         // 普通攻击伤害 = 攻击力 * (0.8 - 1.2)
-        int baseDamage = (int)(attacker.getAttack() * (0.8f + RANDOM.nextFloat() * 0.4f));
+        int baseDamage = (int)(attacker.getAttack() * (0.8f + instance.random.nextFloat() * 0.4f));
         DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.PHYSICAL);
         result.setDamageReason("普通攻击");
         return result;
@@ -126,10 +144,10 @@ public class DamageCalculator {
     /**
      * 检查躲避
      */
-    private static boolean checkDodge(GameUnit defender) {
+    private boolean checkDodge(GameUnit defender) {
         // 躲避率 = 速度 / 500
         float dodgeRate = Math.min(0.5f, (float)(defender.getSpeed() / 500.0));
-        return RANDOM.nextFloat() < dodgeRate;
+        return random.nextFloat() < dodgeRate;
     }
 
     /**
@@ -181,9 +199,9 @@ public class DamageCalculator {
     /**
      * 检查暴击
      */
-    private static boolean checkCritical(GameUnit attacker) {
+    private boolean checkCritical(GameUnit attacker) {
         // 暴击率来自单位的暴击率属性
-        return RANDOM.nextFloat() < attacker.getCriticalRate();
+        return random.nextFloat() < attacker.getCriticalRate();
     }
 
     /**
