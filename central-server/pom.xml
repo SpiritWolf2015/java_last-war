@@ -22,14 +22,12 @@
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>common</artifactId>
-            <version>1.0.0</version>
         </dependency>
         
         <!-- Scene Server Module (if needed) -->
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>scene-server</artifactId>
-            <version>1.0.0</version>
         </dependency>
 
         <!-- Spring Boot -->
@@ -71,15 +69,6 @@
         <dependency>
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
-            <version>8.0.33</version>
-        </dependency>
-
-        <!-- Lombok -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.30</version>
-            <scope>provided</scope>
         </dependency>
 
         <!-- SLF4J for logging -->
@@ -106,8 +95,6 @@
             <artifactId>mockito-core</artifactId>
             <scope>test</scope>
         </dependency>
-
-
     </dependencies>
 
     <build>

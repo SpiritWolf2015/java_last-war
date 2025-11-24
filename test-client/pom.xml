@@ -17,14 +17,12 @@
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>common</artifactId>
-            <version>1.0.0</version>
         </dependency>
         
         <!-- Gate Server Module -->
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>gate-server</artifactId>
-            <version>1.0.0</version>
         </dependency>
         
         <!-- Spring Boot -->
@@ -37,7 +35,6 @@
         <dependency>
             <groupId>io.netty</groupId>
             <artifactId>netty-all</artifactId>
-            <version>${netty.version}</version>
         </dependency>
         
         <!-- Test -->

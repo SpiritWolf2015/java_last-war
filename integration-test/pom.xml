@@ -22,21 +22,18 @@
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>login-server</artifactId>
-            <version>1.0.0</version>
             <scope>test</scope>
         </dependency>
         
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>central-server</artifactId>
-            <version>1.0.0</version>
             <scope>test</scope>
         </dependency>
         
         <dependency>
             <groupId>com.gzc.just.play.last.war</groupId>
             <artifactId>balance-server</artifactId>
-            <version>1.0.0</version>
             <scope>test</scope>
         </dependency>
 
@@ -71,7 +68,6 @@
         <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
-            <version>3.19.0</version>
             <scope>test</scope>
         </dependency>
 
