@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.handler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
-import com.gzc.just.play.last.war.sceneserver.battle.BattleManager;
+import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 创建战斗处理器
+ * 重构版本：使用BattleMessageRoutingService处理消息
  * 处理创建战斗的消息
  */
 @Component
@@ -19,61 +20,49 @@ public class CreateBattleHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(CreateBattleHandler.class);
     
     @Autowired
-    private BattleManager battleManager;
+    private BattleMessageRoutingService battleMessageRoutingService;
     
     private static final int CREATE_BATTLE = 1001;
     
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        // 从上下文中获取玩家ID
-        io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
-        Long playerId = ctx.channel().attr(playerIdKey).get();
-        if (playerId == null) {
-            logger.error("Player ID not found in context, cannot process create battle message");
-            return;
-        }
-        
-        // 从消息中解析战斗名称
-        String battleName = extractBattleName(message);
-        if (battleName == null || battleName.trim().isEmpty()) {
-            battleName = "Battle-" + System.currentTimeMillis();
-        }
-        
-        // 创建新战斗
-        long battleId = battleManager.createBattle(battleName);
-        if (battleId > 0) {
-            // 将创建者加入战斗
-            String playerName = extractPlayerName(message, "Player" + playerId);
-            battleManager.addPlayerToBattle(playerId, playerName, battleId);
+        try {
+            // 从上下文中获取玩家ID
+            io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
+            Long playerId = ctx.channel().attr(playerIdKey).get();
+            if (playerId == null) {
+                logger.error("Player ID not found in context, cannot process create battle message");
+                return;
+            }
             
-            // 发送创建成功响应
-            sendCreateBattleResponse(ctx, battleId, true, "Battle created successfully");
+            // 将消息序列化为字节数组
+            byte[] messageBytes = serializeMessage(message);
             
-            logger.info("Player {} created and joined battle: {}", playerId, battleId);
-        } else {
-            // 发送创建失败响应
-            sendCreateBattleResponse(ctx, -1, false, "Failed to create battle");
+            // 使用消息路由服务处理创建战斗消息
+            boolean success = battleMessageRoutingService.routeCreateBattleMessage(ctx, CREATE_BATTLE, messageBytes);
             
-            logger.error("Player {} failed to create battle", playerId);
+            if (!success) {
+                logger.error("Failed to handle create battle message for player: {}", playerId);
+            }
+            
+        } catch (Exception e) {
+            logger.error("Error handling create battle message", e);
         }
     }
     
-    private String extractBattleName(Object message) {
-        // 实际实现中应该从消息对象中解析战斗名称
-        // 这里返回示例值
-        return "DefaultBattle";
-    }
-    
-    private String extractPlayerName(Object message, String defaultValue) {
-        // 实际实现中应该从消息对象中解析玩家名称
-        // 这里返回示例值
-        return defaultValue;
-    }
-    
-    private void sendCreateBattleResponse(ChannelHandlerContext ctx, long battleId, boolean success, String message) {
-        // 实际实现中应该构造并发送创建战斗响应消息
-        logger.info("Sending create battle response: battleId={}, success={}, message={}", 
-                   battleId, success, message);
+    /**
+     * 将消息对象序列化为字节数组
+     * 实际实现中应该根据具体的消息类型进行序列化
+     */
+    private byte[] serializeMessage(Object message) {
+        try {
+            // 实际实现中应该根据具体的消息类型进行序列化
+            // 这里返回示例值
+            return new byte[0];
+        } catch (Exception e) {
+            logger.error("Failed to serialize create battle message", e);
+            return new byte[0];
+        }
     }
 
     @Override
@@ -88,7 +77,7 @@ public class CreateBattleHandler implements SimpleMessageHandler {
     
     @Override
     public MessageDeserializer getDeserializer() {
-        // 返回反序列化器
+        // 返回默认的反序列化器，实际应该根据具体消息类型返回对应的反序列化器
         return new ProtobufDeserializer<>(Object.class, CREATE_BATTLE, bytes -> {
             // 实际实现中应该根据具体的消息类型进行反序列化
             // 这里只是示例，返回null

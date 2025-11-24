@@ -155,7 +155,7 @@ public class BattleController {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            battleService.endBattle(battleId, winnerTeamId);
+            battleService.endBattle(battleId);
             
             response.put("success", true);
             response.put("message", "战斗已结束");

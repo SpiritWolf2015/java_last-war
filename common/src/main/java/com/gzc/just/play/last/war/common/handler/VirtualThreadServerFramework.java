@@ -168,4 +168,45 @@ public class VirtualThreadServerFramework {
     public MessageHandlerManager getHandlerManager() {
         return handlerManager;
     }
+    
+    /**
+     * 初始化框架
+     */
+    public void init() {
+        logger.info("Initializing VirtualThreadServerFramework for {}", serverType.getName());
+    }
+    
+    /**
+     * 处理消息
+     * @param messageId 消息ID
+     * @param messageData 消息数据
+     * @param ctx Netty通道上下文
+     */
+    public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx) {
+        try {
+            // 通过消息处理器管理器处理消息
+            handlerManager.processMessage(messageId, messageData, ctx);
+        } catch (Exception e) {
+            logger.error("Error processing message: {}", messageId, e);
+        }
+    }
+    
+    /**
+     * 关闭框架
+     */
+    public void shutdown() {
+        // 停止所有会话
+        for (ServerSession session : serverSessions.values()) {
+            try {
+                session.stop();
+            } catch (Exception e) {
+                logger.error("Error stopping session", e);
+            }
+        }
+        
+        // 清空会话
+        serverSessions.clear();
+        
+        logger.info("Shutdown VirtualThreadServerFramework for {}", serverType.getName());
+    }
 }

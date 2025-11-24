@@ -408,4 +408,8 @@ public class BattleSession {
     public boolean isRunning() {
         return running.get();
     }
+    
+    public Thread getProcessingThread() {
+        return processingThread;
+    }
 }

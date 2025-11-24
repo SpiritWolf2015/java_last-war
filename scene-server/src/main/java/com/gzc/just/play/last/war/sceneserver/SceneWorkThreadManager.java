@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver;
 
-import com.gzc.just.play.last.war.sceneserver.battle.BattleManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -22,14 +22,11 @@ import javax.annotation.PreDestroy;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 场景服务器工作线程管理器
+ * 重构版本：移除BattleLogicThreadActor，使用EnhancedBattleSessionManager管理虚拟线程战斗会话
  * 对应C++的CSSWorkThreadMgr类，负责管理场景服务器的线程池和战斗逻辑处理
  */
 @Component
@@ -40,10 +37,16 @@ public class SceneWorkThreadManager {
     private SceneConfig sceneConfig;
     
     @Autowired
-    private BattleManager battleManager;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
     
     @Autowired
     private GateServerManager gateServerManager;
+    
+    @Autowired
+    private VirtualThreadServerFramework virtualThreadServerFramework;
+    
+    @Autowired
+    private com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService battleMessageRoutingService;
     
     @Value("${scene.server.id:1}")
     private int sceneServerId;
@@ -53,15 +56,6 @@ public class SceneWorkThreadManager {
     
     @Value("${scene.server.mini.battle.obj.num:100}")
     private int miniBattleObjNum;
-    
-    // 虚拟线程执行器，用于处理战斗逻辑
-    private ExecutorService virtualThreadExecutor;
-    
-    // 战斗逻辑线程Actor，每个对应一个虚拟线程
-    private ConcurrentHashMap<Integer, BattleLogicThreadActor> battleLogicThreadActors;
-    
-    // 线程ID到Actor的映射
-    private ConcurrentHashMap<Long, BattleLogicThreadActor> threadIdToActorMap;
     
     // 系统初始化时间
     private Instant initTime;
@@ -79,29 +73,14 @@ public class SceneWorkThreadManager {
     
     @PostConstruct
     public void init() {
-        logger.info("Initializing SceneWorkThreadManager with threadNum: {}", threadNum);
+        logger.info("Initializing SceneWorkThreadManager with virtual thread battle sessions");
         
         initTime = Instant.now();
         
-        // 初始化虚拟线程执行器
-        virtualThreadExecutor = Executors.newVirtualThreadPerTaskExecutor();
-        
-        // 初始化战斗逻辑线程Actor
-        battleLogicThreadActors = new ConcurrentHashMap<>(threadNum);
-        threadIdToActorMap = new ConcurrentHashMap<>();
-        
-        // 创建并启动战斗逻辑线程Actor
-        for (int i = 0; i < threadNum; i++) {
-            final int actorIndex = i; // 创建final副本供lambda使用
-            BattleLogicThreadActor actor = new BattleLogicThreadActor(i, sceneConfig, battleManager);
-            battleLogicThreadActors.put(i, actor);
-            
-            // 在虚拟线程中启动Actor
-            CompletableFuture.runAsync(actor::start, virtualThreadExecutor)
-                .thenAccept(v -> {
-                    threadIdToActorMap.put(Thread.currentThread().threadId(), actor);
-                    logger.debug("Started BattleLogicThreadActor {} in thread {}", actorIndex, Thread.currentThread().threadId());
-                });
+        // 初始化虚拟线程服务器框架
+        if (virtualThreadServerFramework != null) {
+            virtualThreadServerFramework.init();
+            logger.info("VirtualThreadServerFramework initialized");
         }
         
         logger.info("SceneWorkThreadManager initialized successfully");
@@ -111,46 +90,22 @@ public class SceneWorkThreadManager {
     public void destroy() {
         logger.info("Destroying SceneWorkThreadManager");
         
-        // 停止所有战斗逻辑线程Actor
-        battleLogicThreadActors.values().forEach(BattleLogicThreadActor::stop);
+        // 清理所有战斗会话
+        if (enhancedBattleSessionManager != null) {
+            enhancedBattleSessionManager.clearAllBattles();
+        }
         
-        // 关闭虚拟线程执行器
-        if (virtualThreadExecutor != null && !virtualThreadExecutor.isShutdown()) {
-            virtualThreadExecutor.shutdown();
+        // 关闭虚拟线程服务器框架
+        if (virtualThreadServerFramework != null) {
+            virtualThreadServerFramework.shutdown();
         }
         
         logger.info("SceneWorkThreadManager destroyed");
     }
     
     /**
-     * 获取负载最小的Actor
-     */
-    public BattleLogicThreadActor getMinLoadActor() {
-        BattleLogicThreadActor minLoadActor = null;
-        int minLoad = Integer.MAX_VALUE;
-        
-        for (BattleLogicThreadActor actor : battleLogicThreadActors.values()) {
-            int currentLoad = actor.getPendingWorkNum();
-            if (currentLoad < minLoad) {
-                minLoad = currentLoad;
-                minLoadActor = actor;
-            }
-        }
-        
-        return minLoadActor;
-    }
-    
-    /**
-     * 根据战斗ID获取对应的Actor
-     */
-    public BattleLogicThreadActor getActorByBattleId(long battleId) {
-        // 使用简单的哈希算法将战斗ID分配到特定Actor
-        int actorIndex = (int) (battleId % threadNum);
-        return battleLogicThreadActors.get(actorIndex);
-    }
-    
-    /**
      * 处理来自GateServer的消息
+     * 重构版本：使用BattleMessageRoutingService将消息路由到对应的处理组件
      */
     public void handleGSMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData) {
         // 获取GateServer信息
@@ -160,25 +115,22 @@ public class SceneWorkThreadManager {
             return;
         }
         
-        // 将消息路由到适当的Actor处理
-        BattleLogicThreadActor actor = getMinLoadActor();
-        if (actor != null) {
-            actor.submitGSMessage(gsInfo, messageId, messageData, ctx);
-        } else {
-            logger.error("No available BattleLogicThreadActor to handle message");
+        // 使用消息路由服务处理消息
+        boolean success = battleMessageRoutingService.routeGSMessage(ctx, messageId, messageData);
+        if (!success) {
+            logger.error("Failed to route GS message: messageId={}", messageId);
         }
     }
     
     /**
      * 处理来自CentralServer的消息
+     * 重构版本：使用BattleMessageRoutingService将消息路由到对应的处理组件
      */
     public void handleCSMessage(int messageId, byte[] messageData) {
-        // 将消息路由到适当的Actor处理
-        BattleLogicThreadActor actor = getMinLoadActor();
-        if (actor != null) {
-            actor.submitCSMessage(messageId, messageData);
-        } else {
-            logger.error("No available BattleLogicThreadActor to handle message");
+        // 使用消息路由服务处理消息
+        boolean success = battleMessageRoutingService.routeCSMessage(messageId, messageData);
+        if (!success) {
+            logger.error("Failed to route CS message: messageId={}", messageId);
         }
     }
     
@@ -191,6 +143,11 @@ public class SceneWorkThreadManager {
         // 这里简化处理，实际应该发送心跳消息并等待响应
         runCounts.incrementAndGet();
         
+        // 触发战斗会话管理器心跳
+        if (enhancedBattleSessionManager != null) {
+            enhancedBattleSessionManager.onHeartbeat();
+        }
+        
         // 可以在这里添加连接状态检查和重连逻辑
         if (runCounts.get() % 12 == 0) { // 每分钟记录一次
             logger.debug("CS connection check, run count: {}", runCounts.get());
@@ -199,6 +156,7 @@ public class SceneWorkThreadManager {
     
     /**
      * 性能统计报告
+     * 重构版本：使用EnhancedBattleSessionManager获取性能统计
      */
     @Scheduled(fixedDelay = 10000) // 每10秒报告一次
     public void profileReport() {
@@ -212,16 +170,16 @@ public class SceneWorkThreadManager {
         if (currentTime - lastReportTime >= msgStaticsInterval) {
             if (lastReport.compareAndSet(lastReportTime, currentTime)) {
                 logger.info("Scene Server Performance Report:");
-                logger.info("- Thread count: {}", threadNum);
-                logger.info("- Total battles: {}", battleManager.getBattleCount());
-                logger.info("- Total active players: {}", battleManager.getActivePlayerCount());
+                logger.info("- Thread count: {} (virtual threads per battle)", "N/A");
+                logger.info("- Scene server ID: {}", sceneServerId);
                 
-                // 报告各Actor负载情况
-                for (int i = 0; i < threadNum; i++) {
-                    BattleLogicThreadActor actor = battleLogicThreadActors.get(i);
-                    if (actor != null) {
-                        logger.info("- Actor {}: {} pending tasks", i, actor.getPendingWorkNum());
-                    }
+                // 从EnhancedBattleSessionManager获取性能统计
+                if (enhancedBattleSessionManager != null) {
+                    var stats = enhancedBattleSessionManager.getPerformanceStats();
+                    logger.info("- Total battles: {}", stats.get("totalBattles"));
+                    logger.info("- Active battles: {}", stats.get("activeBattles"));
+                    logger.info("- Total players: {}", stats.get("totalPlayers"));
+                    logger.info("- Total queue size: {}", stats.get("totalQueueSize"));
                 }
             }
         }
@@ -238,6 +196,8 @@ public class SceneWorkThreadManager {
             logger.error("Failed to send message to CentralServer, msgId: {}", msgId, e);
         }
     }
+    
+
     
     // Getter和Setter方法
     public int getSceneServerId() {
@@ -268,130 +228,14 @@ public class SceneWorkThreadManager {
         return runCounts.get();
     }
     
+    public EnhancedBattleSessionManager getEnhancedBattleSessionManager() {
+        return enhancedBattleSessionManager;
+    }
+    
     /**
-     * 内部类：战斗逻辑线程Actor
-     * 对应C++的BattleLogicThreadActor类
+     * 处理用户断开连接
      */
-    public static class BattleLogicThreadActor implements Runnable {
-        private static final Logger logger = LoggerFactory.getLogger(BattleLogicThreadActor.class);
-        
-        private final int actorId;
-        private final SceneConfig sceneConfig;
-        private final BattleManager battleManager;
-        
-        // 消息队列，使用CompletableFuture实现的虚拟线程安全队列
-        private final CompletableFuture<Void> messageQueue;
-        private final AtomicLong pendingWorkNum = new AtomicLong(0);
-        
-        // Actor状态
-        private volatile boolean running = false;
-        
-        public BattleLogicThreadActor(int actorId, SceneConfig sceneConfig, BattleManager battleManager) {
-            this.actorId = actorId;
-            this.sceneConfig = sceneConfig;
-            this.battleManager = battleManager;
-            this.messageQueue = CompletableFuture.completedFuture(null);
-        }
-        
-        public void start() {
-            running = true;
-            logger.info("Starting BattleLogicThreadActor {}", actorId);
-            run();
-        }
-        
-        public void stop() {
-            running = false;
-            logger.info("Stopping BattleLogicThreadActor {}", actorId);
-        }
-        
-        @Override
-        public void run() {
-            while (running) {
-                try {
-                    // 处理消息队列中的消息
-                    messageQueue.thenRun(() -> {
-                        try {
-                            // 模拟消息处理
-                            Thread.sleep(1);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            running = false;
-                        }
-                    }).join();
-                } catch (Exception e) {
-                    logger.error("Error in BattleLogicThreadActor {}", actorId, e);
-                }
-            }
-        }
-        
-        /**
-         * 提交来自GateServer的消息
-         */
-        public void submitGSMessage(GateServerInfo gsInfo, int messageId, byte[] messageData, ChannelHandlerContext ctx) {
-            pendingWorkNum.incrementAndGet();
-            
-            messageQueue.thenRunAsync(() -> {
-                try {
-                    handleGSMessageInternal(gsInfo, messageId, messageData, ctx);
-                } finally {
-                    pendingWorkNum.decrementAndGet();
-                }
-            });
-        }
-        
-        /**
-         * 提交来自CentralServer的消息
-         */
-        public void submitCSMessage(int messageId, byte[] messageData) {
-            pendingWorkNum.incrementAndGet();
-            
-            messageQueue.thenRunAsync(() -> {
-                try {
-                    handleCSMessageInternal(messageId, messageData);
-                } finally {
-                    pendingWorkNum.decrementAndGet();
-                }
-            });
-        }
-        
-        /**
-         * 内部处理来自GateServer的消息
-         */
-        private void handleGSMessageInternal(GateServerInfo gsInfo, int messageId, byte[] messageData, ChannelHandlerContext ctx) {
-            // 根据消息类型处理不同的战斗逻辑
-            switch (messageId) {
-                case CSToSS.MsgId.eMsgToSSFromCS_OrderBeginNewBattle_VALUE:
-                    // 处理创建战斗请求
-                    break;
-                case CSToSS.MsgId.eMsgToSSFromCS_NotifyUserInfo_VALUE:
-                    // 处理用户信息通知
-                    break;
-                case CSToSS.MsgId.eMsgToSSFromCS_NotifyBattleStateChange_VALUE:
-                    // 处理战斗状态变化
-                    break;
-                case CSToSS.MsgId.eMsgToSSFromCS_NotifyUserOffline_VALUE:
-                    // 处理用户离线通知
-                    break;
-                default:
-                    logger.warn("Unknown message type from GS: {}", messageId);
-            }
-        }
-        
-        /**
-         * 内部处理来自CentralServer的消息
-         */
-        private void handleCSMessageInternal(int messageId, byte[] messageData) {
-            // 根据消息类型处理不同的逻辑
-            logger.debug("Processing CS message: {} in Actor {}", messageId, actorId);
-            // 实现具体的消息处理逻辑
-        }
-        
-        public int getPendingWorkNum() {
-            return (int) pendingWorkNum.get();
-        }
-        
-        public int getActorId() {
-            return actorId;
-        }
+    public void handleUserDisconnection(ChannelHandlerContext ctx) {
+        battleMessageRoutingService.handleUserDisconnection(ctx);
     }
 }

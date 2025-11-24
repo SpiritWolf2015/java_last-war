@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -126,6 +127,27 @@ public class MessageHandlerManager {
      */
     public int getHandlerCount() {
         return handlers.size();
+    }
+    
+    /**
+     * 处理消息
+     * @param messageId 消息ID
+     * @param messageData 消息数据
+     * @param ctx Netty通道上下文
+     */
+    public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx) {
+        SimpleMessageHandler handler = handlers.get(messageId);
+        if (handler != null) {
+            try {
+                handler.handle(messageData, ctx);
+            } catch (Exception e) {
+                logger.error("Error processing message: {} for server: {}", 
+                          messageId, serverType.getName(), e);
+            }
+        } else {
+            logger.warn("No handler found for message: {} for Server: {}", 
+                       messageId, serverType.getName());
+        }
     }
     
     /**
