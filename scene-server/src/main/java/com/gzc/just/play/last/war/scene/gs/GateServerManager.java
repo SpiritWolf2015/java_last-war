@@ -27,7 +27,55 @@ public class GateServerManager {
     private final Map<Integer, GateServerInfo> gateServers = new HashMap<>();
     private final Map<Channel, GateServerInfo> channelToServerMap = new HashMap<>();
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
-
+    
+    protected ScheduledExecutorService createScheduler() {
+        return scheduler;
+    }
+    
+    public GateServerInfo getGateServer(int serverId) {
+        return gateServers.get(serverId);
+    }
+    
+    public Map<Integer, GateServerInfo> getGateServers() {
+        return new HashMap<>(gateServers);
+    }
+    
+    public Map<Channel, GateServerInfo> getChannelToServerMap() {
+        return new HashMap<>(channelToServerMap);
+    }
+    
+    public Map<Integer, GateServerInfo> getActiveGateServers() {
+        Map<Integer, GateServerInfo> activeServers = new HashMap<>();
+        for (Map.Entry<Integer, GateServerInfo> entry : gateServers.entrySet()) {
+            Channel channel = null;
+            // 查找对应的通道
+            for (Map.Entry<Channel, GateServerInfo> channelEntry : channelToServerMap.entrySet()) {
+                if (channelEntry.getValue().equals(entry.getValue())) {
+                    channel = channelEntry.getKey();
+                    break;
+                }
+            }
+            
+            if (channel != null && channel.isActive()) {
+                activeServers.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return activeServers;
+    }
+    
+    public int getGateServerCount() {
+        return gateServers.size();
+    }
+    
+    public void removeGateServer(Channel channel) {
+        GateServerInfo serverInfo = channelToServerMap.get(channel);
+        if (serverInfo != null) {
+            gateServers.remove(serverInfo.getServerId());
+            channelToServerMap.remove(channel);
+            log.info("Removed GateServer: id={}", serverInfo.getServerId());
+        }
+    }
+    
     @PostConstruct
     public void init() {
         log.info("Initializing GateServer manager...");
@@ -110,25 +158,27 @@ public class GateServerManager {
     }
 
     private void checkConnections() {
-        long currentTime = System.currentTimeMillis();
-        long timeoutMillis = 60000; 
-
-        for (GateServerInfo serverInfo : gateServers.values()) {
-            if (serverInfo.getChannel() != null && serverInfo.getChannel().isActive()) {
-                if (serverInfo.isTimeout(timeoutMillis)) {
-                    log.warn("GateServer {} connection timeout, disconnecting...", 
-                             serverInfo.getServerId());
-                    serverInfo.getChannel().close();
+        log.debug("Checking connections for {} GateServers", gateServers.size());
+        for (Map.Entry<Integer, GateServerInfo> entry : gateServers.entrySet()) {
+            Channel channel = null;
+            // 查找对应的通道
+            for (Map.Entry<Channel, GateServerInfo> channelEntry : channelToServerMap.entrySet()) {
+                if (channelEntry.getValue().equals(entry.getValue())) {
+                    channel = channelEntry.getKey();
+                    break;
                 }
+            }
+            
+            if (channel == null || !channel.isActive()) {
+                log.warn("GateServer {} connection lost", entry.getKey());
+                removeGateServer(channel);
+            } else {
+                entry.getValue().updatePingTime();
             }
         }
     }
 
     public GateServerInfo getGateServerByChannel(Channel channel) {
         return channelToServerMap.get(channel);
-    }
-
-    public Map<Integer, GateServerInfo> getGateServers() {
-        return new HashMap<>(gateServers);
     }
 }

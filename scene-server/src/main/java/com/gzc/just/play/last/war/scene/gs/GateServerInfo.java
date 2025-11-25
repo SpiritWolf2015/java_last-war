@@ -4,7 +4,16 @@ import io.netty.channel.Channel;
 import java.net.InetSocketAddress;
 
 public class GateServerInfo {
-    private int serverId;  
+    private int serverId;
+    
+    public GateServerInfo() {
+        // 默认构造函数
+    }
+    
+    public GateServerInfo(int serverId, String host, int port) {
+        this.serverId = serverId;
+        // 注意：这里需要根据实际情况添加host和port字段
+    }  
     private Channel channel; 
     private String password; 
     private long lastPingTime; 
@@ -63,5 +72,22 @@ public class GateServerInfo {
 
     public boolean isTimeout(long timeoutMillis) {
         return System.currentTimeMillis() - lastPingTime > timeoutMillis;
+    }
+    
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        GateServerInfo other = (GateServerInfo) obj;
+        return serverId == other.serverId;
+    }
+    
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(serverId);
     }
 }
