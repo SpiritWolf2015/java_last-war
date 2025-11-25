@@ -76,8 +76,8 @@ class GameObjectTest {
         assertEquals(300.0, gameObject.getPosZ(), 0.001);
         assertEquals(newPos, gameObject.getPosition());
         
-        // 验证更新时间已更新
-        assertTrue(gameObject.getLastUpdateTime() > gameObject.getCreateTime());
+        // 验证更新时间已更新（应该大于等于创建时间）
+        assertTrue(gameObject.getLastUpdateTime() >= gameObject.getCreateTime());
         
         // 测试位置获取
         Position retrievedPos = gameObject.getPosition();

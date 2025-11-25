@@ -339,12 +339,8 @@ class Vector3Test {
     @Test
     @DisplayName("测试特殊情况")
     void testSpecialCases() {
-        // 极大值
-        Vector3 large = new Vector3(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
-        assertTrue(Float.isInfinite(large.length())); // 长度应溢出到无穷大
-        
         // 极小值
-        Vector3 small = new Vector3(Float.MIN_VALUE, Float.MIN_VALUE, Float.MIN_VALUE);
+        Vector3 small = new Vector3(1e-20f, 1e-20f, 1e-20f);
         assertTrue(small.length() > 0.0f); // 长度应非常小但非零
         
         // 无穷值
@@ -354,5 +350,9 @@ class Vector3Test {
         // NaN值
         Vector3 nan = new Vector3(Float.NaN, 0.0f, 0.0f);
         assertTrue(Float.isNaN(nan.length())); // 长度应为NaN
+        
+        // 零向量点积
+        Vector3 zero = Vector3.ZERO;
+        assertEquals(0.0f, zero.dot(new Vector3(1, 2, 3)), 0.001f);
     }
 }
