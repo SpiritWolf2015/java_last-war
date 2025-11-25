@@ -11,7 +11,7 @@ start "Scene Server" start-scene-server.bat
 timeout /t 3 > nul
 start "Gate Server" start-gate-server.bat
 timeout /t 3 > nul
-start "Test Client" start-test-client.bat
+start "Robot Client" start-test-client.bat
 
 echo All servers started.
 echo Use 'run-integration-tests.bat' to run integration tests.

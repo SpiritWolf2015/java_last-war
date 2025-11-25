@@ -34,7 +34,7 @@
         <module>login-server</module>
         <module>central-server</module>
         <module>balance-server</module>
-        <module>test-client</module>
+        <module>robot-client</module>
         <module>integration-test</module>
     </modules>
 

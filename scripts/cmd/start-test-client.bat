@@ -1,5 +1,5 @@
 @echo off
-echo Starting Test Client...
-cd test-client
+echo Starting Robot Client...
+cd robot-client
 mvn spring-boot:run
 cd ..

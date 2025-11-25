@@ -10,9 +10,9 @@ cd ..
 echo Waiting for server to start...
 timeout /t 10 /nobreak
 
-echo Step 2: Running Protocol Test Client...
-cd test-client
-java -cp "target/classes;../common/target/classes" com.gzc.just.play.last.war.test.client.ProtocolTestClient
+echo Step 2: Running Protocol Robot Client...
+cd robot-client
+java -cp "target/classes;../common/target/classes" com.gzc.just.play.last.war.robot.client.RobotProtocolClient
 cd ..
 
 echo Test completed.
