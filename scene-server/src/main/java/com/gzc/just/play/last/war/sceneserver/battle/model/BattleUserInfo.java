@@ -1,19 +1,32 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.io.Serializable;
 
 /**
  * 战斗用户信息（对应C++的SBattleUserInfo）
  * 存储单个玩家在战斗中的相关信息
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class BattleUserInfo implements Serializable {
+    
+    // 构造函数
+    public BattleUserInfo() {
+        // 初始化默认值
+        this.heroChoosed = false;
+        this.loadComplete = false;
+        this.reconnected = false;
+        this.offline = false;
+        this.isAI = false;
+        this.isGM = false;
+        this.isObserver = false;
+    }
+    
+    public BattleUserInfo(Long userId, String nickname, Long characterId, Integer characterTypeId) {
+        this();
+        this.userId = userId;
+        this.nickname = nickname;
+        this.characterId = characterId;
+        this.characterTypeId = characterTypeId;
+    }
     private static final long serialVersionUID = 1L;
 
     // ==================== 用户基本信息 ====================
@@ -155,5 +168,215 @@ public class BattleUserInfo implements Serializable {
             this.currentHealth = this.maxHealth;
         }
         this.currentHealth = Math.max(0, this.currentHealth - damage);
+    }
+    
+    // ==================== Getter和Setter方法 ====================
+    
+    public Long getUserId() {
+        return userId;
+    }
+    
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+    
+    public String getNickname() {
+        return nickname;
+    }
+    
+    public void setNickname(String nickname) {
+        this.nickname = nickname;
+    }
+    
+    public Long getCharacterId() {
+        return characterId;
+    }
+    
+    public void setCharacterId(Long characterId) {
+        this.characterId = characterId;
+    }
+    
+    public Integer getCharacterTypeId() {
+        return characterTypeId;
+    }
+    
+    public void setCharacterTypeId(Integer characterTypeId) {
+        this.characterTypeId = characterTypeId;
+    }
+    
+    public Boolean getHeroChoosed() {
+        return heroChoosed;
+    }
+    
+    public void setHeroChoosed(Boolean heroChoosed) {
+        this.heroChoosed = heroChoosed;
+    }
+    
+    public Boolean getLoadComplete() {
+        return loadComplete;
+    }
+    
+    public void setLoadComplete(Boolean loadComplete) {
+        this.loadComplete = loadComplete;
+    }
+    
+    public Boolean getReconnected() {
+        return reconnected;
+    }
+    
+    public void setReconnected(Boolean reconnected) {
+        this.reconnected = reconnected;
+    }
+    
+    public Boolean getOffline() {
+        return offline;
+    }
+    
+    public void setOffline(Boolean offline) {
+        this.offline = offline;
+    }
+    
+    public Integer getTeamId() {
+        return teamId;
+    }
+    
+    public void setTeamId(Integer teamId) {
+        this.teamId = teamId;
+    }
+    
+    public Integer getPosition() {
+        return position;
+    }
+    
+    public void setPosition(Integer position) {
+        this.position = position;
+    }
+    
+    public Integer getCurrentHealth() {
+        return currentHealth;
+    }
+    
+    public void setCurrentHealth(Integer currentHealth) {
+        this.currentHealth = currentHealth;
+    }
+    
+    public Integer getMaxHealth() {
+        return maxHealth;
+    }
+    
+    public void setMaxHealth(Integer maxHealth) {
+        this.maxHealth = maxHealth;
+    }
+    
+    public Integer getAttack() {
+        return attack;
+    }
+    
+    public void setAttack(Integer attack) {
+        this.attack = attack;
+    }
+    
+    public Integer getDefense() {
+        return defense;
+    }
+    
+    public void setDefense(Integer defense) {
+        this.defense = defense;
+    }
+    
+    public Integer getSpeed() {
+        return speed;
+    }
+    
+    public void setSpeed(Integer speed) {
+        this.speed = speed;
+    }
+    
+    public String getSkillIds() {
+        return skillIds;
+    }
+    
+    public void setSkillIds(String skillIds) {
+        this.skillIds = skillIds;
+    }
+    
+    public Integer getKillCount() {
+        return killCount;
+    }
+    
+    public void setKillCount(Integer killCount) {
+        this.killCount = killCount;
+    }
+    
+    public Integer getDeathCount() {
+        return deathCount;
+    }
+    
+    public void setDeathCount(Integer deathCount) {
+        this.deathCount = deathCount;
+    }
+    
+    public Integer getGoldGain() {
+        return goldGain;
+    }
+    
+    public void setGoldGain(Integer goldGain) {
+        this.goldGain = goldGain;
+    }
+    
+    public Integer getExpGain() {
+        return expGain;
+    }
+    
+    public void setExpGain(Integer expGain) {
+        this.expGain = expGain;
+    }
+    
+    public Integer getKillStreak() {
+        return killStreak;
+    }
+    
+    public void setKillStreak(Integer killStreak) {
+        this.killStreak = killStreak;
+    }
+    
+    public Integer getMaxKillStreak() {
+        return maxKillStreak;
+    }
+    
+    public void setMaxKillStreak(Integer maxKillStreak) {
+        this.maxKillStreak = maxKillStreak;
+    }
+    
+    public Boolean getIsAI() {
+        return isAI;
+    }
+    
+    public void setIsAI(Boolean isAI) {
+        this.isAI = isAI;
+    }
+    
+    public Boolean getIsGM() {
+        return isGM;
+    }
+    
+    public void setIsGM(Boolean isGM) {
+        this.isGM = isGM;
+    }
+    
+    public Boolean getIsObserver() {
+        return isObserver;
+    }
+    
+    public void setIsObserver(Boolean isObserver) {
+        this.isObserver = isObserver;
+    }
+    
+    public Long getOfflineTime() {
+        return offlineTime;
+    }
+    
+    public void setOfflineTime(Long offlineTime) {
+        this.offlineTime = offlineTime;
     }
 }

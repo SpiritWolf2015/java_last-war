@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Random;
 
@@ -14,8 +15,9 @@ import java.util.Random;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Slf4j
 public class DamageCalculator {
+    
+    private static final Logger log = LoggerFactory.getLogger(DamageCalculator.class);
     private final Random random = new Random();
     
     // 单例模式
@@ -26,13 +28,13 @@ public class DamageCalculator {
     }
     
     private DamageCalculator() {}
-
+    
     // 默认系数
     private static final float BASE_DEFENSE_REDUCTION_RATE = 0.5f;  // 防御力抵消率
     private static final float CRITICAL_MULTIPLIER = 1.5f;           // 暴击倍数
     private static final float MIN_DAMAGE_MULTIPLIER = 0.1f;         // 最小伤害倍数
     private static final int MIN_FINAL_DAMAGE = 1;                   // 最小伤害
-
+    
     /**
      * 计算最终伤害
      * 
@@ -43,7 +45,7 @@ public class DamageCalculator {
      * @return 伤害结果
      */
     public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender, 
-                                              int baseDamage, DamageType damageType) {
+                                             int baseDamage, DamageType damageType) {
         return getInstance().calculateDamageInternal(attacker, defender, baseDamage, damageType);
     }
     
@@ -52,61 +54,52 @@ public class DamageCalculator {
      */
     private DamageResult calculateDamageInternal(GameUnit attacker, GameUnit defender, 
                                                int baseDamage, DamageType damageType) {
-        DamageResult result = new DamageResult();
-        result.setAttackerId(attacker.getObjectId());
-        result.setDefenderId(defender.getObjectId());
-        result.setDamageType(damageType);
-        result.setTimestamp(System.currentTimeMillis());
-
+        DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+                                              baseDamage, baseDamage, baseDamage, baseDamage,
+                                              damageType, false, 1.0f, false, false, false, 
+                                              System.currentTimeMillis(), "基础伤害");
+        
         // 验证有效性
         if (baseDamage <= 0) {
-            result.setFinalDamage(0);
-            result.setBaseDamage(baseDamage);
             return result;
         }
-
+        
         // 步骤1：基础伤害
-        result.setBaseDamage(baseDamage);
         int damage = baseDamage;
-
+        
         // 步骤2：检查躲避
         if (checkDodge(defender)) {
-            result.setDodged(true);
-            result.setFinalDamage(0);
-            log.debug("{}躲避了来自{}的伤害", defender.getObjectId(), attacker.getObjectId());
-            return result;
+            return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+                                   0, 0, 0, 0, 
+                                   damageType, false, 1.0f, false, true, false, 
+                                   System.currentTimeMillis(), "躲避");
         }
-
+        
         // 步骤3：应用加成
         damage = applyBonus(damage, attacker, defender, damageType);
-        result.setDamageAfterBonus(damage);
-
+        
         // 步骤4：应用防御
         if (damageType.canBeDefended()) {
             damage = applyDefense(damage, defender);
         }
-        result.setDamageAfterDefense(damage);
-
+        
         // 步骤5：检查暴击
         boolean isCritical = checkCritical(attacker);
         if (isCritical) {
             damage = (int)(damage * CRITICAL_MULTIPLIER);
-            result.setCritical(true);
-            result.setCriticalMultiplier(CRITICAL_MULTIPLIER);
         }
-
+        
         // 步骤6：最小伤害检查
         damage = Math.max(MIN_FINAL_DAMAGE, damage);
-
-        result.setFinalDamage(damage);
-
-        log.debug("伤害计算: 攻击者={}, 防守者={}, 类型={}, 基础伤害={}, 最终伤害={}, 暴击={}", 
-                attacker.getObjectId(), defender.getObjectId(), damageType, 
-                baseDamage, damage, isCritical);
-
-        return result;
+        
+        // 创建最终结果
+        return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+                              baseDamage, damage, damage, damage,
+                              damageType, isCritical, CRITICAL_MULTIPLIER, false, false, false, 
+                              System.currentTimeMillis(), 
+                              isCritical ? "暴击" : "普通伤害");
     }
-
+    
     /**
      * 计算技能伤害
      * 
@@ -124,7 +117,7 @@ public class DamageCalculator {
         result.setDamageReason("技能 #" + skillId);
         return result;
     }
-
+    
     /**
      * 计算普通攻击伤害
      * 
@@ -140,7 +133,7 @@ public class DamageCalculator {
         result.setDamageReason("普通攻击");
         return result;
     }
-
+    
     /**
      * 检查躲避
      */
@@ -149,13 +142,13 @@ public class DamageCalculator {
         float dodgeRate = Math.min(0.5f, (float)(defender.getSpeed() / 500.0));
         return random.nextFloat() < dodgeRate;
     }
-
+    
     /**
      * 应用加成
      */
     private static int applyBonus(int damage, GameUnit attacker, GameUnit defender, DamageType damageType) {
         float totalBonus = 1.0f;
-
+        
         // 基于伤害类型的加成
         switch (damageType) {
             case PHYSICAL:
@@ -174,13 +167,13 @@ public class DamageCalculator {
             default:
                 totalBonus = 1.0f;
         }
-
+        
         // 保证倍数在合理范围
         totalBonus = Math.max(MIN_DAMAGE_MULTIPLIER, totalBonus);
-
+        
         return (int)(damage * totalBonus);
     }
-
+    
     /**
      * 应用防御
      */
@@ -192,10 +185,10 @@ public class DamageCalculator {
         
         // 伤害最低为基础伤害的10%，或者至少为1
         finalDamage = Math.max(Math.max((int)(damage * MIN_DAMAGE_MULTIPLIER), MIN_FINAL_DAMAGE), finalDamage);
-
+        
         return finalDamage;
     }
-
+    
     /**
      * 检查暴击
      */
@@ -203,34 +196,26 @@ public class DamageCalculator {
         // 暴击率来自单位的暴击率属性
         return random.nextFloat() < attacker.getCriticalRate();
     }
-
+    
     /**
      * 计算真实伤害（不能被防御）
      */
     public static DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
-        DamageResult result = new DamageResult();
-        result.setAttackerId(attacker.getObjectId());
-        result.setDefenderId(defender.getObjectId());
-        result.setDamageType(DamageType.TRUE_DAMAGE);
-        result.setBaseDamage(damage);
-        result.setFinalDamage(Math.max(MIN_FINAL_DAMAGE, damage));
-        result.setTimestamp(System.currentTimeMillis());
-        result.setDamageReason("真实伤害");
+        DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+                                          damage, damage, damage, damage,
+                                          DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false, 
+                                          System.currentTimeMillis(), "真实伤害");
         return result;
     }
-
+    
     /**
      * 计算治疗效果
      */
     public static DamageResult calculateHealing(GameUnit healer, GameUnit target, int healAmount) {
-        DamageResult result = new DamageResult();
-        result.setAttackerId(healer.getObjectId());
-        result.setDefenderId(target.getObjectId());
-        result.setDamageType(DamageType.HEAL);
-        result.setBaseDamage(-healAmount);  // 治疗用负数表示
-        result.setFinalDamage(-Math.max(0, healAmount));
-        result.setTimestamp(System.currentTimeMillis());
-        result.setDamageReason("治疗");
+        DamageResult result = new DamageResult(healer.getObjectId(), target.getObjectId(), 
+                                          -healAmount, -healAmount, -healAmount, -healAmount,
+                                          DamageType.HEAL, false, 1.0f, false, false, false, 
+                                          System.currentTimeMillis(), "治疗");
         return result;
     }
 }

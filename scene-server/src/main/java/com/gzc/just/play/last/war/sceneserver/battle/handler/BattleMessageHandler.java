@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -10,9 +11,10 @@ import org.springframework.stereotype.Component;
  * 处理来自客户端和其他服务器的战斗相关消息
  * 对应C++的SSBattleMgr中的消息处理逻辑
  */
-@Slf4j
 @Component
 public class BattleMessageHandler {
+    
+    private static final Logger log = LoggerFactory.getLogger(BattleMessageHandler.class);
     
     @Autowired
     private BattleService battleService;

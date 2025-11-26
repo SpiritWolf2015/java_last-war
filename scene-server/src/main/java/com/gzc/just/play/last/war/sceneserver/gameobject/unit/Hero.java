@@ -3,7 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import lombok.Data;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 英雄类 - 玩家操控的单位
@@ -15,10 +16,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Slf4j
 @Data
 @lombok.EqualsAndHashCode(callSuper=false)
 public class Hero extends GameUnit {
+    
+    private static final Logger log = LoggerFactory.getLogger(Hero.class);
     private static final long serialVersionUID = 1L;
 
     // 英雄属性
@@ -132,7 +134,7 @@ public class Hero extends GameUnit {
      * 获得经验
      */
     public void gainExperience(long amount) {
-        if (isDead() || isOffline()) {
+        if (isDead()) {
             return;
         }
 

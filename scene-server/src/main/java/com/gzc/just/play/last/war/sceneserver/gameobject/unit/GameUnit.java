@@ -4,8 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import lombok.Data;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,10 +21,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Slf4j
-@Data
-@lombok.EqualsAndHashCode(callSuper=false)
 public abstract class GameUnit extends GameObject {
+    
+    private static final Logger log = LoggerFactory.getLogger(GameUnit.class);
     private static final long serialVersionUID = 1L;
 
     // 战斗属性
@@ -65,6 +64,207 @@ public abstract class GameUnit extends GameObject {
     private long lastManaRecoverTime;   // 最后恢复魔力的时间
     private double healthRecoverRate;   // 生命恢复速率（每秒）
     private double manaRecoverRate;     // 魔力恢复速率（每秒）
+
+    // Getter和Setter方法
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+    
+    public void setMaxHealth(int maxHealth) {
+        this.maxHealth = maxHealth;
+    }
+    
+    public int getCurrentHealth() {
+        return currentHealth;
+    }
+    
+    public void setCurrentHealth(int currentHealth) {
+        this.currentHealth = currentHealth;
+    }
+    
+    public int getMaxMana() {
+        return maxMana;
+    }
+    
+    public void setMaxMana(int maxMana) {
+        this.maxMana = maxMana;
+    }
+    
+    public int getCurrentMana() {
+        return currentMana;
+    }
+    
+    public void setCurrentMana(int currentMana) {
+        this.currentMana = currentMana;
+    }
+    
+    public double getAttack() {
+        return attack;
+    }
+    
+    public void setAttack(double attack) {
+        this.attack = attack;
+    }
+    
+    public double getDefense() {
+        return defense;
+    }
+    
+    public void setDefense(double defense) {
+        this.defense = defense;
+    }
+    
+    public double getSpeed() {
+        return speed;
+    }
+    
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+    
+    public double getCriticalRate() {
+        return criticalRate;
+    }
+    
+    public void setCriticalRate(double criticalRate) {
+        this.criticalRate = criticalRate;
+    }
+    
+    public boolean isAlive() {
+        return alive;
+    }
+    
+    public void setAlive(boolean alive) {
+        this.alive = alive;
+    }
+    
+    public boolean isDead() {
+        return dead;
+    }
+    
+    public void setDead(boolean dead) {
+        this.dead = dead;
+    }
+    
+    public boolean isUnderControl() {
+        return underControl;
+    }
+    
+    public void setUnderControl(boolean underControl) {
+        this.underControl = underControl;
+    }
+    
+    public boolean isSilent() {
+        return silent;
+    }
+    
+    public void setSilent(boolean silent) {
+        this.silent = silent;
+    }
+    
+    public long getDeathTime() {
+        return deathTime;
+    }
+    
+    public void setDeathTime(long deathTime) {
+        this.deathTime = deathTime;
+    }
+    
+    public boolean isMoving() {
+        return moving;
+    }
+    
+    public void setMoving(boolean moving) {
+        this.moving = moving;
+    }
+    
+    public double getMoveSpeed() {
+        return moveSpeed;
+    }
+    
+    public void setMoveSpeed(double moveSpeed) {
+        this.moveSpeed = moveSpeed;
+    }
+    
+    public GameUnit getCurrentTarget() {
+        return currentTarget;
+    }
+    
+    public void setCurrentTarget(GameUnit currentTarget) {
+        this.currentTarget = currentTarget;
+    }
+    
+    public int getTotalDamageDealt() {
+        return totalDamageDealt;
+    }
+    
+    public void setTotalDamageDealt(int totalDamageDealt) {
+        this.totalDamageDealt = totalDamageDealt;
+    }
+    
+    public int getTotalDamageReceived() {
+        return totalDamageReceived;
+    }
+    
+    public void setTotalDamageReceived(int totalDamageReceived) {
+        this.totalDamageReceived = totalDamageReceived;
+    }
+    
+    public int getKillCount() {
+        return killCount;
+    }
+    
+    public void setKillCount(int killCount) {
+        this.killCount = killCount;
+    }
+    
+    public int getDeathCount() {
+        return deathCount;
+    }
+    
+    public void setDeathCount(int deathCount) {
+        this.deathCount = deathCount;
+    }
+    
+    public List<GameUnitListener> getListeners() {
+        return listeners;
+    }
+    
+    public void setListeners(List<GameUnitListener> listeners) {
+        this.listeners = listeners;
+    }
+    
+    public long getLastHealthRecoverTime() {
+        return lastHealthRecoverTime;
+    }
+    
+    public void setLastHealthRecoverTime(long lastHealthRecoverTime) {
+        this.lastHealthRecoverTime = lastHealthRecoverTime;
+    }
+    
+    public long getLastManaRecoverTime() {
+        return lastManaRecoverTime;
+    }
+    
+    public void setLastManaRecoverTime(long lastManaRecoverTime) {
+        this.lastManaRecoverTime = lastManaRecoverTime;
+    }
+    
+    public double getHealthRecoverRate() {
+        return healthRecoverRate;
+    }
+    
+    public void setHealthRecoverRate(double healthRecoverRate) {
+        this.healthRecoverRate = healthRecoverRate;
+    }
+    
+    public double getManaRecoverRate() {
+        return manaRecoverRate;
+    }
+    
+    public void setManaRecoverRate(double manaRecoverRate) {
+        this.manaRecoverRate = manaRecoverRate;
+    }
 
     /**
      * 构造函数

@@ -1,9 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,9 +8,6 @@ import java.util.List;
  * 战斗信息（对应C++的SSBattle）
  * 包含战斗的核心数据和状态
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class BattleInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -101,6 +94,136 @@ public class BattleInfo implements Serializable {
      */
     public boolean isInProgress() {
         return status == BattleStatus.IN_PROGRESS;
+    }
+    
+    // ==================== Getter和Setter方法 ====================
+    
+    public Long getBattleId() {
+        return battleId;
+    }
+    
+    public void setBattleId(Long battleId) {
+        this.battleId = battleId;
+    }
+    
+    public BattleStatus getStatus() {
+        return status;
+    }
+    
+    public void setStatus(BattleStatus status) {
+        this.status = status;
+    }
+    
+    public BattleType getBattleType() {
+        return battleType;
+    }
+    
+    public void setBattleType(BattleType battleType) {
+        this.battleType = battleType;
+    }
+    
+    public Long getStartTime() {
+        return startTime;
+    }
+    
+    public void setStartTime(Long startTime) {
+        this.startTime = startTime;
+    }
+    
+    public Long getEndTime() {
+        return endTime;
+    }
+    
+    public void setEndTime(Long endTime) {
+        this.endTime = endTime;
+    }
+    
+    public Long getDuration() {
+        return duration;
+    }
+    
+    public void setDuration(Long duration) {
+        this.duration = duration;
+    }
+    
+    public List<BattleUserInfo> getBattleUsers() {
+        return battleUsers;
+    }
+    
+    public void setBattleUsers(List<BattleUserInfo> battleUsers) {
+        this.battleUsers = battleUsers;
+    }
+    
+    public List<Long> getTeam1Players() {
+        return team1Players;
+    }
+    
+    public void setTeam1Players(List<Long> team1Players) {
+        this.team1Players = team1Players;
+    }
+    
+    public List<Long> getTeam2Players() {
+        return team2Players;
+    }
+    
+    public void setTeam2Players(List<Long> team2Players) {
+        this.team2Players = team2Players;
+    }
+    
+    public Integer getMapId() {
+        return mapId;
+    }
+    
+    public void setMapId(Integer mapId) {
+        this.mapId = mapId;
+    }
+    
+    public Integer getMaxPlayers() {
+        return maxPlayers;
+    }
+    
+    public void setMaxPlayers(Integer maxPlayers) {
+        this.maxPlayers = maxPlayers;
+    }
+    
+    public Integer getWinnerTeamId() {
+        return winnerTeamId;
+    }
+    
+    public void setWinnerTeamId(Integer winnerTeamId) {
+        this.winnerTeamId = winnerTeamId;
+    }
+    
+    public List<Long> getWinnerList() {
+        return winnerList;
+    }
+    
+    public void setWinnerList(List<Long> winnerList) {
+        this.winnerList = winnerList;
+    }
+    
+    public BattleRecord getBattleRecord() {
+        return battleRecord;
+    }
+    
+    public void setBattleRecord(BattleRecord battleRecord) {
+        this.battleRecord = battleRecord;
+    }
+    
+    public Boolean getSaved() {
+        return saved;
+    }
+    
+    public void setSaved(Boolean saved) {
+        this.saved = saved;
+    }
+    
+    public Long getHeartBeatTime() {
+        return heartBeatTime;
+    }
+    
+    public void setHeartBeatTime(Long heartBeatTime) {
+        this.heartBeatTime = heartBeatTime;
     }
     
     /**

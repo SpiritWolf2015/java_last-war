@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.heartbeat;
 
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -13,9 +14,10 @@ import java.util.Date;
  * 定期处理战斗相关的心跳事件
  * 对应C++的OnBattleHeartBeat
  */
-@Slf4j
 @Component
 public class BattleHeartbeatManager {
+    
+    private static final Logger log = LoggerFactory.getLogger(BattleHeartbeatManager.class);
     
     @Autowired
     private BattleService battleService;

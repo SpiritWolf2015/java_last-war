@@ -1,9 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * 三维向量类 - 表示方向和大小
  * 
@@ -11,9 +7,6 @@ import lombok.NoArgsConstructor;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Vector3 {
     private float x;  // X分量
     private float y;  // Y分量
@@ -30,12 +23,55 @@ public class Vector3 {
     public static final Vector3 BACKWARD = new Vector3(0, 0, -1);
 
     /**
+     * 构造函数
+     */
+    public Vector3() {
+        this.x = 0;
+        this.y = 0;
+        this.z = 0;
+    }
+    
+    /**
+     * 带参数的构造函数
+     */
+    public Vector3(float x, float y, float z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+    
+    // Getter和Setter方法
+    public float getX() {
+        return x;
+    }
+    
+    public void setX(float x) {
+        this.x = x;
+    }
+    
+    public float getY() {
+        return y;
+    }
+    
+    public void setY(float y) {
+        this.y = y;
+    }
+    
+    public float getZ() {
+        return z;
+    }
+    
+    public void setZ(float z) {
+        this.z = z;
+    }
+    
+    /**
      * 获取向量的长度（模）
      */
     public float length() {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
-
+    
     /**
      * 规范化向量（单位向量）
      */
@@ -46,7 +82,7 @@ public class Vector3 {
         }
         return new Vector3(x / len, y / len, z / len);
     }
-
+    
     /**
      * 向量点积
      */
@@ -56,7 +92,7 @@ public class Vector3 {
         }
         return x * other.x + y * other.y + z * other.z;
     }
-
+    
     /**
      * 向量叉积
      */
@@ -70,7 +106,7 @@ public class Vector3 {
                 x * other.y - y * other.x
         );
     }
-
+    
     /**
      * 向量加法
      */
@@ -80,7 +116,7 @@ public class Vector3 {
         }
         return new Vector3(x + other.x, y + other.y, z + other.z);
     }
-
+    
     /**
      * 向量减法
      */
@@ -90,28 +126,28 @@ public class Vector3 {
         }
         return new Vector3(x - other.x, y - other.y, z - other.z);
     }
-
+    
     /**
      * 向量缩放
      */
     public Vector3 scale(float scalar) {
         return new Vector3(x * scalar, y * scalar, z * scalar);
     }
-
+    
     /**
      * 向量乘法（别名）
      */
     public Vector3 multiply(float scalar) {
         return scale(scalar);
     }
-
+    
     /**
      * 向量乘法（别名）
      */
     public Vector3 multiply(double scalar) {
         return scale((float) scalar);
     }
-
+    
     /**
      * 计算与另一个向量的夹角（弧度）
      */

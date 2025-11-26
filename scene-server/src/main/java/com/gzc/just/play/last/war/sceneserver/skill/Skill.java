@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
-import lombok.Data;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 技能基础类
@@ -12,9 +12,9 @@ import lombok.extern.slf4j.Slf4j;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Slf4j
-@Data
 public class Skill {
+    
+    private static final Logger log = LoggerFactory.getLogger(Skill.class);
     // 技能信息
     private int skillId;                // 技能ID
     private String skillName;           // 技能名称
@@ -194,5 +194,183 @@ public class Skill {
     @Override
     public String toString() {
         return getInfoString();
+    }
+    
+    // ==================== Getter和Setter方法 ====================
+    
+    public int getSkillId() {
+        return skillId;
+    }
+    
+    public void setSkillId(int skillId) {
+        this.skillId = skillId;
+    }
+    
+    public String getSkillName() {
+        return skillName;
+    }
+    
+    public void setSkillName(String skillName) {
+        this.skillName = skillName;
+    }
+    
+    public SkillType getSkillType() {
+        return skillType;
+    }
+    
+    public void setSkillType(SkillType skillType) {
+        this.skillType = skillType;
+    }
+    
+    public int getSkillLevel() {
+        return skillLevel;
+    }
+    
+    public void setSkillLevel(int skillLevel) {
+        this.skillLevel = skillLevel;
+    }
+    
+    public int getManaCost() {
+        return manaCost;
+    }
+    
+    public void setManaCost(int manaCost) {
+        this.manaCost = manaCost;
+    }
+    
+    public int getGoldCost() {
+        return goldCost;
+    }
+    
+    public void setGoldCost(int goldCost) {
+        this.goldCost = goldCost;
+    }
+    
+    public long getCooldownTime() {
+        return cooldownTime;
+    }
+    
+    public void setCooldownTime(long cooldownTime) {
+        this.cooldownTime = cooldownTime;
+    }
+    
+    public long getLastCastTime() {
+        return lastCastTime;
+    }
+    
+    public void setLastCastTime(long lastCastTime) {
+        this.lastCastTime = lastCastTime;
+    }
+    
+    public float getDamageMultiplier() {
+        return damageMultiplier;
+    }
+    
+    public void setDamageMultiplier(float damageMultiplier) {
+        this.damageMultiplier = damageMultiplier;
+    }
+    
+    public int getBaseDamage() {
+        return baseDamage;
+    }
+    
+    public void setBaseDamage(int baseDamage) {
+        this.baseDamage = baseDamage;
+    }
+    
+    public float getDamageIncreaseRate() {
+        return damageIncreaseRate;
+    }
+    
+    public void setDamageIncreaseRate(float damageIncreaseRate) {
+        this.damageIncreaseRate = damageIncreaseRate;
+    }
+    
+    public float getCastRange() {
+        return castRange;
+    }
+    
+    public void setCastRange(float castRange) {
+        this.castRange = castRange;
+    }
+    
+    public float getEffectRange() {
+        return effectRange;
+    }
+    
+    public void setEffectRange(float effectRange) {
+        this.effectRange = effectRange;
+    }
+    
+    public int getMaxTargets() {
+        return maxTargets;
+    }
+    
+    public void setMaxTargets(int maxTargets) {
+        this.maxTargets = maxTargets;
+    }
+    
+    public boolean isTargetEnemy() {
+        return targetEnemy;
+    }
+    
+    public void setTargetEnemy(boolean targetEnemy) {
+        this.targetEnemy = targetEnemy;
+    }
+    
+    public boolean isTargetAlly() {
+        return targetAlly;
+    }
+    
+    public void setTargetAlly(boolean targetAlly) {
+        this.targetAlly = targetAlly;
+    }
+    
+    public boolean isTargetSelf() {
+        return targetSelf;
+    }
+    
+    public void setTargetSelf(boolean targetSelf) {
+        this.targetSelf = targetSelf;
+    }
+    
+    public String getEffectDescription() {
+        return effectDescription;
+    }
+    
+    public void setEffectDescription(String effectDescription) {
+        this.effectDescription = effectDescription;
+    }
+    
+    public int getEffectDuration() {
+        return effectDuration;
+    }
+    
+    public void setEffectDuration(int effectDuration) {
+        this.effectDuration = effectDuration;
+    }
+    
+    public boolean isInterruptible() {
+        return interruptible;
+    }
+    
+    public void setInterruptible(boolean interruptible) {
+        this.interruptible = interruptible;
+    }
+    
+    public boolean isAvailable() {
+        return available;
+    }
+    
+    public void setAvailable(boolean available) {
+        this.available = available;
+    }
+    
+    public boolean isEnabled() {
+        return enabled;
+    }
+    
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 }

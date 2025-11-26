@@ -3,7 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.controller;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,10 +17,11 @@ import java.util.Map;
  * 战斗控制器
  * 提供HTTP接口处理战斗相关请求
  */
-@Slf4j
 @RestController
 @RequestMapping("/api/battle")
 public class BattleController {
+    
+    private static final Logger log = LoggerFactory.getLogger(BattleController.class);
     
     @Autowired
     private BattleService battleService;

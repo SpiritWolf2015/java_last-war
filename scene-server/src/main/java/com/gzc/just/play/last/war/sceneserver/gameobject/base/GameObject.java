@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import lombok.Data;
 import java.io.Serializable;
 import java.util.UUID;
 
@@ -13,7 +12,6 @@ import java.util.UUID;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Data
 public abstract class GameObject implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -59,6 +57,143 @@ public abstract class GameObject implements Serializable {
         this.lastUpdateTime = this.createTime;
         this.masterGuid = 0;
         this.visibilityRange = 1000;
+    }
+
+    // Getter和Setter方法
+    public long getObjectId() {
+        return objectId;
+    }
+    
+    public void setObjectId(long objectId) {
+        this.objectId = objectId;
+    }
+    
+    public String getObjectUUID() {
+        return objectUUID;
+    }
+    
+    public void setObjectUUID(String objectUUID) {
+        this.objectUUID = objectUUID;
+    }
+    
+    public GameObjectType getObjectType() {
+        return objectType;
+    }
+    
+    public void setObjectType(GameObjectType objectType) {
+        this.objectType = objectType;
+    }
+    
+    public GameObjectCamp getCamp() {
+        return camp;
+    }
+    
+    public void setCamp(GameObjectCamp camp) {
+        this.camp = camp;
+    }
+    
+    public long getMasterGuid() {
+        return masterGuid;
+    }
+    
+    public void setMasterGuid(long masterGuid) {
+        this.masterGuid = masterGuid;
+    }
+    
+    public double getPosX() {
+        return posX;
+    }
+    
+    public void setPosX(double posX) {
+        this.posX = posX;
+    }
+    
+    public double getPosY() {
+        return posY;
+    }
+    
+    public void setPosY(double posY) {
+        this.posY = posY;
+    }
+    
+    public double getPosZ() {
+        return posZ;
+    }
+    
+    public void setPosZ(double posZ) {
+        this.posZ = posZ;
+    }
+    
+    public float getDirectionX() {
+        return directionX;
+    }
+    
+    public void setDirectionX(float directionX) {
+        this.directionX = directionX;
+    }
+    
+    public float getDirectionY() {
+        return directionY;
+    }
+    
+    public void setDirectionY(float directionY) {
+        this.directionY = directionY;
+    }
+    
+    public float getDirectionZ() {
+        return directionZ;
+    }
+    
+    public void setDirectionZ(float directionZ) {
+        this.directionZ = directionZ;
+    }
+    
+    public boolean isActive() {
+        return active;
+    }
+    
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+    
+    public boolean isDestroyed() {
+        return destroyed;
+    }
+    
+    public void setDestroyed(boolean destroyed) {
+        this.destroyed = destroyed;
+    }
+    
+    public long getCreateTime() {
+        return createTime;
+    }
+    
+    public void setCreateTime(long createTime) {
+        this.createTime = createTime;
+    }
+    
+    public long getLastUpdateTime() {
+        return lastUpdateTime;
+    }
+    
+    public void setLastUpdateTime(long lastUpdateTime) {
+        this.lastUpdateTime = lastUpdateTime;
+    }
+    
+    public boolean isVisible() {
+        return visible;
+    }
+    
+    public void setVisible(boolean visible) {
+        this.visible = visible;
+    }
+    
+    public long getVisibilityRange() {
+        return visibilityRange;
+    }
+    
+    public void setVisibilityRange(long visibilityRange) {
+        this.visibilityRange = visibilityRange;
     }
 
     /**

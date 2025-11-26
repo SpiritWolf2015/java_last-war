@@ -4,7 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +17,10 @@ import java.util.List;
  * 重构版本：使用EnhancedBattleSessionManager管理战斗会话
  * 处理战斗相关的业务逻辑
  */
-@Slf4j
 @Service
 public class BattleService {
+    
+    private static final Logger log = LoggerFactory.getLogger(BattleService.class);
     
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;

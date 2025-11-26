@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -13,11 +12,61 @@ import lombok.NoArgsConstructor;
  */
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class Position {
     private double x;  // X坐标
     private double y;  // Y坐标
     private double z;  // Z坐标
+    
+    /**
+     * 构造函数
+     */
+    public Position(double x, double y, double z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+    
+    /**
+     * 获取X坐标
+     */
+    public double getX() {
+        return x;
+    }
+    
+    /**
+     * 获取Y坐标
+     */
+    public double getY() {
+        return y;
+    }
+    
+    /**
+     * 获取Z坐标
+     */
+    public double getZ() {
+        return z;
+    }
+    
+    /**
+     * 设置X坐标
+     */
+    public void setX(double x) {
+        this.x = x;
+    }
+    
+    /**
+     * 设置Y坐标
+     */
+    public void setY(double y) {
+        this.y = y;
+    }
+    
+    /**
+     * 设置Z坐标
+     */
+    public void setZ(double z) {
+        this.z = z;
+    }
 
     /**
      * 计算到另一个位置的距离

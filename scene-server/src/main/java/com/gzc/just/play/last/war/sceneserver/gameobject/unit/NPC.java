@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import lombok.Data;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * NPC类 - 非玩家控制的单位
@@ -15,15 +15,31 @@ import lombok.extern.slf4j.Slf4j;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Slf4j
-@Data
-@lombok.EqualsAndHashCode(callSuper=false)
 public abstract class NPC extends GameUnit {
+    
+    private static final Logger log = LoggerFactory.getLogger(NPC.class);
     private static final long serialVersionUID = 1L;
 
     // NPC属性
     private int npcTypeId;              // NPC类型ID
     private String npcName;             // NPC名称
+    
+    // Getter和Setter方法
+    public int getNpcTypeId() {
+        return npcTypeId;
+    }
+    
+    public void setNpcTypeId(int npcTypeId) {
+        this.npcTypeId = npcTypeId;
+    }
+    
+    public String getNpcName() {
+        return npcName;
+    }
+    
+    public void setNpcName(String npcName) {
+        this.npcName = npcName;
+    }
     
     // AI相关
     private boolean hasAI;              // 是否拥有AI
@@ -69,6 +85,83 @@ public abstract class NPC extends GameUnit {
     public void destroy() {
         log.info("销毁NPC: npcId={}, npcName={}", npcTypeId, npcName);
         super.destroy();
+    }
+    
+    /**
+     * 获取是否拥有AI
+     */
+    public boolean isHasAI() {
+        return hasAI;
+    }
+    
+    /**
+     * 获取AI状态
+     */
+    public int getAiState() {
+        return aiState;
+    }
+    
+    /**
+     * 设置AI状态
+     */
+    public void setAiState(int aiState) {
+        this.aiState = aiState;
+    }
+    
+    /**
+     * 获取掉落金币最小值
+     */
+    public int getDropGoldMin() {
+        return dropGoldMin;
+    }
+    
+    /**
+     * 设置掉落金币最小值
+     */
+    public void setDropGoldMin(int dropGoldMin) {
+        this.dropGoldMin = dropGoldMin;
+    }
+    
+    /**
+     * 获取掉落金币最大值
+     */
+    public int getDropGoldMax() {
+        return dropGoldMax;
+    }
+    
+    /**
+     * 设置掉落金币最大值
+     */
+    public void setDropGoldMax(int dropGoldMax) {
+        this.dropGoldMax = dropGoldMax;
+    }
+    
+    /**
+     * 获取掉落经验最小值
+     */
+    public int getDropExpMin() {
+        return dropExpMin;
+    }
+    
+    /**
+     * 设置掉落经验最小值
+     */
+    public void setDropExpMin(int dropExpMin) {
+        this.dropExpMin = dropExpMin;
+    }
+    
+    /**
+     * 获取掉落经验最大值
+     */
+    public int getDropExpMax() {
+        return dropExpMax;
+    }
+    
+    /**
+     * 设置掉落经验最大值
+     */
+    public void setDropExpMax(int dropExpMax) {
+        this.dropExpMax = dropExpMax;
     }
 
     /**

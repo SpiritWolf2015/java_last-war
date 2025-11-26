@@ -1,9 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * 伤害结果DTO - 表示一次伤害计算的结果
  * 
@@ -11,9 +7,6 @@ import lombok.NoArgsConstructor;
  * @version 1.0.0
  * @since 2025-11-22
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class DamageResult {
     private long attackerId;            // 攻击者ID
     private long defenderId;            // 防守者ID
@@ -32,6 +25,119 @@ public class DamageResult {
     
     private long timestamp;             // 时间戳
     private String damageReason;        // 伤害原因（如技能名称）
+    
+    // Getter和Setter方法
+    public long getAttackerId() {
+        return attackerId;
+    }
+    
+    public void setAttackerId(long attackerId) {
+        this.attackerId = attackerId;
+    }
+    
+    public long getDefenderId() {
+        return defenderId;
+    }
+    
+    public void setDefenderId(long defenderId) {
+        this.defenderId = defenderId;
+    }
+    
+    public int getBaseDamage() {
+        return baseDamage;
+    }
+    
+    public void setBaseDamage(int baseDamage) {
+        this.baseDamage = baseDamage;
+    }
+    
+    public int getDamageAfterBonus() {
+        return damageAfterBonus;
+    }
+    
+    public void setDamageAfterBonus(int damageAfterBonus) {
+        this.damageAfterBonus = damageAfterBonus;
+    }
+    
+    public int getDamageAfterDefense() {
+        return damageAfterDefense;
+    }
+    
+    public void setDamageAfterDefense(int damageAfterDefense) {
+        this.damageAfterDefense = damageAfterDefense;
+    }
+    
+    public int getFinalDamage() {
+        return finalDamage;
+    }
+    
+    public void setFinalDamage(int finalDamage) {
+        this.finalDamage = finalDamage;
+    }
+    
+    public DamageType getDamageType() {
+        return damageType;
+    }
+    
+    public void setDamageType(DamageType damageType) {
+        this.damageType = damageType;
+    }
+    
+    public boolean isCritical() {
+        return isCritical;
+    }
+    
+    public void setCritical(boolean critical) {
+        isCritical = critical;
+    }
+    
+    public float getCriticalMultiplier() {
+        return criticalMultiplier;
+    }
+    
+    public void setCriticalMultiplier(float criticalMultiplier) {
+        this.criticalMultiplier = criticalMultiplier;
+    }
+    
+    public boolean isLethal() {
+        return isLethal;
+    }
+    
+    public void setLethal(boolean lethal) {
+        isLethal = lethal;
+    }
+    
+    public boolean isDodged() {
+        return isDodged;
+    }
+    
+    public void setDodged(boolean dodged) {
+        isDodged = dodged;
+    }
+    
+    public boolean isResisted() {
+        return isResisted;
+    }
+    
+    public void setResisted(boolean resisted) {
+        isResisted = resisted;
+    }
+    
+    public long getTimestamp() {
+        return timestamp;
+    }
+    
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
+    }
+    
+    public String getDamageReason() {
+        return damageReason;
+    }
+    
+    public void setDamageReason(String damageReason) {
+        this.damageReason = damageReason;
+    }
 
     /**
      * 构造函数 - 快速创建基础伤害结果
@@ -50,6 +156,31 @@ public class DamageResult {
         this.isLethal = false;
         this.isDodged = false;
         this.isResisted = false;
+    }
+    
+    /**
+     * 全参数构造函数 - 用于DamageCalculator
+     */
+    public DamageResult(long attackerId, long defenderId, 
+                     int baseDamage, int damageAfterBonus, int damageAfterDefense, 
+                     int finalDamage, DamageType damageType, 
+                     boolean isCritical, float criticalMultiplier, 
+                     boolean isLethal, boolean isDodged, boolean isResisted, 
+                     long timestamp, String damageReason) {
+        this.attackerId = attackerId;
+        this.defenderId = defenderId;
+        this.baseDamage = baseDamage;
+        this.damageAfterBonus = damageAfterBonus;
+        this.damageAfterDefense = damageAfterDefense;
+        this.finalDamage = finalDamage;
+        this.damageType = damageType;
+        this.isCritical = isCritical;
+        this.criticalMultiplier = criticalMultiplier;
+        this.isLethal = isLethal;
+        this.isDodged = isDodged;
+        this.isResisted = isResisted;
+        this.timestamp = timestamp;
+        this.damageReason = damageReason;
     }
 
     /**
