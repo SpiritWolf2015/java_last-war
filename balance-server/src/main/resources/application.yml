@@ -1,0 +1,57 @@
+# BalanceServer 配置文件
+# 负载均衡服务器配置
+
+server:
+  port: 8085
+
+# BalanceServer Netty服务配置
+balance:
+  server:
+    port: 70001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: balance_password
+
+# 负载均衡配置
+balance:
+  algorithm: round-robin
+  health:
+    check:
+      interval: 30
+      timeout: 5
+
+# 服务器连接配置
+central:
+  server:
+    host: 127.0.0.1
+    port: 60001
+    id: 1
+
+# 日志配置
+logging:
+  level:
+    com.lastwar: INFO
+    io.netty: WARN
+
+---
+# 开发环境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+---
+# 测试环境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+
+---
+# 生产环境配置
+spring:
+  config:
+    activate:
+      on-profile: prod

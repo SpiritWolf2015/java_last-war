@@ -1,0 +1,39 @@
+# RobotClient 配置文件
+# 测试客户端配置
+
+server:
+  port: 8083
+
+# GateServer连接配置
+gate:
+  server:
+    host: 127.0.0.1
+    port: 40001
+
+# 日志配置
+logging:
+  level:
+    com.gzc.just.play.last.war: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+---
+# 开发环境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+---
+# 测试环境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+
+---
+# 生产环境配置
+spring:
+  config:
+    activate:
+      on-profile: prod

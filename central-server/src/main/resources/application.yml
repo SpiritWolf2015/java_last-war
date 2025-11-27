@@ -1,0 +1,109 @@
+# CentralServer 配置文件
+# 中央服务器配置
+
+server:
+  port: 8084
+
+# CentralServer Netty服务配置
+central:
+  server:
+    port: 60001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: central_password
+
+# 服务器连接配置
+login:
+  server:
+    host: 127.0.0.1
+    port: 30001
+    id: 1
+
+gate:
+  server:
+    host: 127.0.0.1
+    port: 40001
+    id: 1
+
+scene:
+  server:
+    host: 127.0.0.1
+    port: 50001
+    id: 1
+
+# Spring 配置
+spring:
+  application:
+    name: central-server
+  
+  # 数据库配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/lastwar_game?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        use_sql_comments: true
+
+  # Redis配置
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 60000ms
+    jedis:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+        max-wait: -1ms
+
+  # Jackson配置
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+
+# 日志配置
+logging:
+  level:
+    com.lastwar: INFO
+    io.netty: WARN
+    org.springframework.web: INFO
+    org.springframework.data: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+---
+# 开发环境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+---
+# 测试环境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+
+---
+# 生产环境配置
+spring:
+  config:
+    activate:
+      on-profile: prod

@@ -1,0 +1,54 @@
+# GateServer 配置文件
+# 网关服务器配置
+
+server:
+  port: 8082
+
+# GateServer Netty服务配置
+gate:
+  server:
+    port: 40001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: test_password
+
+# 服务器连接配置
+scene:
+  server:
+    host: 127.0.0.1
+    port: 50001
+
+login:
+  server:
+    host: 127.0.0.1
+    port: 30001
+
+# 日志配置
+logging:
+  level:
+    com.gzc.just.play.last.war: DEBUG
+    io.netty: WARN
+    com.lastwar: DEBUG
+
+---
+# 开发环境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+---
+# 测试环境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+
+---
+# 生产环境配置
+spring:
+  config:
+    activate:
+      on-profile: prod
