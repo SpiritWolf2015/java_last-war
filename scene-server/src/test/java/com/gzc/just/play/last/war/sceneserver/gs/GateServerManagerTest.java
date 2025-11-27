@@ -1,7 +1,7 @@
-package com.gzc.just.play.last.war.scene.gs;
+package com.gzc.just.play.last.war.sceneserver.gs;
 
-import com.gzc.just.play.last.war.scene.gs.GateServerInfo;
-import com.gzc.just.play.last.war.scene.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import io.netty.channel.Channel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ public class GateServerManagerTest {
     @DisplayName("测试初始化")
     public void testInitialization() {
         // 验证初始状态
-        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServers();
+        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServersMap();
         Map<Channel, GateServerInfo> channelToServerMap = gateServerManager.getChannelToServerMap();
 
         assertThat(gateServers).isNotNull();
@@ -70,7 +70,7 @@ public class GateServerManagerTest {
         gateServerManager.addGateServer(mockChannel, serverInfo);
 
         // 验证结果
-        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServers();
+        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServersMap();
         Map<Channel, GateServerInfo> channelToServerMap = gateServerManager.getChannelToServerMap();
 
         assertThat(gateServers).hasSize(1);
@@ -97,7 +97,7 @@ public class GateServerManagerTest {
         gateServerManager.addGateServer(channel3, server3);
 
         // 验证结果
-        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServers();
+        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServersMap();
         assertThat(gateServers).hasSize(3);
     }
 
@@ -110,13 +110,13 @@ public class GateServerManagerTest {
         
         // 添加服务器
         gateServerManager.addGateServer(mockChannel, serverInfo);
-        assertThat(gateServerManager.getGateServers()).hasSize(1);
+        assertThat(gateServerManager.getGateServersMap()).hasSize(1);
         
         // 移除服务器
         gateServerManager.removeGateServer(mockChannel);
         
         // 验证结果
-        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServers();
+        Map<Integer, GateServerInfo> gateServers = gateServerManager.getGateServersMap();
         Map<Channel, GateServerInfo> channelToServerMap = gateServerManager.getChannelToServerMap();
         
         assertThat(gateServers).isEmpty();
@@ -186,14 +186,14 @@ public class GateServerManagerTest {
         gateServerManager.addGateServer(channel2, server2);
         
         // 验证服务器添加成功
-        Map<Integer, GateServerInfo> allServers = gateServerManager.getGateServers();
+        Map<Integer, GateServerInfo> allServers = gateServerManager.getGateServersMap();
         assertThat(allServers).hasSize(2);
         
         // 手动移除一个服务器，模拟连接检查的功能
         gateServerManager.removeGateServer(channel2);
         
         // 验证服务器被正确移除
-        Map<Integer, GateServerInfo> remainingServers = gateServerManager.getGateServers();
+        Map<Integer, GateServerInfo> remainingServers = gateServerManager.getGateServersMap();
         assertThat(remainingServers).hasSize(1);
         assertThat(remainingServers).containsValue(server1);
         assertThat(remainingServers).doesNotContainValue(server2);
