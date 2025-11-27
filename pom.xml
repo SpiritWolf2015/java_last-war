@@ -37,6 +37,7 @@
         <module>balance-server</module>
         <module>robot-client</module>
         <module>integration-test</module>
+        <module>all-in-one</module>
     </modules>
 
     <dependencyManagement>
@@ -83,6 +84,12 @@
             <dependency>
                 <groupId>com.gzc.just.play.last.war</groupId>
                 <artifactId>balance-server</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            
+            <dependency>
+                <groupId>com.gzc.just.play.last.war</groupId>
+                <artifactId>all-in-one</artifactId>
                 <version>${project.version}</version>
             </dependency>
             

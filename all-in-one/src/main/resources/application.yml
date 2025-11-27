@@ -1,0 +1,373 @@
+# Last War All-in-One Server 配置文件
+# 整合所有服务器模块的配置到一个文件中
+# 所有服务器模块将绑定到127.0.0.1的不同端口
+
+server:
+  port: 8081
+  servlet:
+    context-path: /all-in-one
+
+spring:
+  application:
+    name: all-in-one-server
+    
+  # 所有服务器共享的数据库配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/last_war_java?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:lastwar}
+    password: ${DB_PASSWORD:lastwar123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      maximum-pool-size: 50
+      minimum-idle: 20
+      pool-name: AllInOneHikariCP
+      auto-commit: true
+      connection-test-query: SELECT 1
+      
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        use_sql-comments: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+        
+  # Redis配置
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: 0
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 30
+        max-idle: 15
+        min-idle: 8
+        max-wait: 3000ms
+        time-between-eviction-runs: 30000ms
+
+# ===========================================
+# 各个服务器模块的独立配置
+# ===========================================
+
+# Scene Server 配置
+scene:
+  server:
+    port: 50001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: scene_password
+    
+  # 游戏服务器配置
+  game:
+    max-players: 1000
+    welcome-message: "欢迎来到Last War All-in-One服务器!"
+    tick-interval: 50
+    
+  # 数据库配置
+  database:
+    connection-pool-size: 20
+    connection-timeout: 30000
+    idle-timeout: 600000
+    
+  # 缓存配置
+  cache:
+    player-cache-ttl: 300
+    npc-cache-ttl: 600
+    config-cache-ttl: 3600
+    max-cache-size: 10000
+    
+  # 战斗配置
+  battle:
+    max-duration: 1800
+    tick-interval: 50
+    max-participants: 20
+    
+  # NPC配置
+  npc:
+    respawn-time: 300
+    update-interval: 100
+    max-instances: 500
+    
+  # 网络配置
+  network:
+    max-connections: 2000
+    read-timeout: 30000
+    write-timeout: 30000
+    heartbeat-interval: 30000
+
+# Gate Server 配置
+gate:
+  server:
+    port: 40001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: gate_password
+    
+  # 服务器连接配置
+  scene:
+    server:
+      host: 127.0.0.1
+      port: 50001
+      
+  login:
+    server:
+      host: 127.0.0.1
+      port: 30001
+
+# Login Server 配置
+login:
+  server:
+    port: 30001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: login_password
+    
+  # SDK连接配置
+  sdk:
+    server:
+      host: 127.0.0.1
+      port: 9001
+      
+  # GateServer连接配置
+  gate:
+    server:
+      host: 127.0.0.1
+      port: 40001
+      id: 1
+      password: gate_password
+      
+  # 会话配置
+  session:
+    timeout: 1800
+    cleanup:
+      interval: 60
+      
+  # 用户认证配置
+  auth:
+    token:
+      expire: 3600
+      secret: last_war_token_secret
+    max:
+      retry: 5
+    lock:
+      time: 300
+
+# Central Server 配置
+central:
+  server:
+    port: 60001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: central_password
+    
+  # 服务器连接配置
+  login:
+    server:
+      host: 127.0.0.1
+      port: 30001
+      id: 1
+      
+  gate:
+    server:
+      host: 127.0.0.1
+      port: 40001
+      id: 1
+      
+  scene:
+    server:
+      host: 127.0.0.1
+      port: 50001
+      id: 1
+
+# Balance Server 配置
+balance:
+  server:
+    port: 70001
+    boss-threads: 1
+    worker-threads: 4
+    idle-time: 300
+    id: 1
+    password: balance_password
+    
+  # 负载均衡配置
+  algorithm: round-robin
+  health:
+    check:
+      interval: 30
+      timeout: 5
+      
+  # 服务器连接配置
+  central:
+    server:
+      host: 127.0.0.1
+      port: 60001
+      id: 1
+
+# Robot Client 配置
+robot:
+  client:
+    gate:
+      server:
+        host: 127.0.0.1
+        port: 40001
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.gzc.just.play.last.war: INFO
+    io.netty: WARN
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.data.redis: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/all-in-one-server.log
+
+# All-in-One 特定配置
+allinone:
+  # 服务器启动顺序控制
+  startup:
+    sequence:
+      - login-server
+      - gate-server
+      - scene-server
+      - central-server
+      - balance-server
+      - robot-client
+    delay-between-servers: 2000  # 服务器启动间隔(ms)
+    
+  # 健康检查配置
+  health:
+    check-interval: 10000
+    timeout: 5000
+    
+  # 监控配置
+  monitoring:
+    enabled: true
+    metrics:
+      enabled: true
+      export:
+        prometheus:
+          enabled: true
+
+---
+# 开发环境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/last_war_java_dev?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    
+  redis:
+    host: localhost
+    port: 6379
+    
+logging:
+  level:
+    root: INFO
+    com.gzc.just.play.last.war: DEBUG
+
+---
+# 测试环境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+  
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+    
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    generate-ddl: true
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+      jakarta.persistence.schema-generation.database.action: create
+    show-sql: true
+    
+  sql:
+    init:
+      mode: never
+      
+  h2:
+    console:
+      enabled: true
+      
+  redis:
+    host: localhost
+    port: 6379
+    database: 1
+    
+logging:
+  level:
+    root: WARN
+    com.gzc.just.play.last.war: DEBUG
+
+---
+# 生产环境配置
+spring:
+  config:
+    activate:
+      on-profile: prod
+  
+  datasource:
+    url: jdbc:mysql://${DB_HOST:db-cluster.lastwar.com}:3306/last_war_java?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=true
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    
+  redis:
+    cluster:
+      nodes:
+        - ${REDIS_HOST1:redis1.lastwar.com}:6379
+        - ${REDIS_HOST2:redis2.lastwar.com}:6379
+        - ${REDIS_HOST3:redis3.lastwar.com}:6379
+    
+logging:
+  level:
+    root: WARN
+    com.gzc.just.play.last.war: INFO
+  file:
+    name: /var/log/lastwar/all-in-one-server.log
