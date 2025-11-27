@@ -113,12 +113,6 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, JpaSpecif
     Page<Player> findExperienceLeaderboard(@Param("level") Integer level, Pageable pageable);
     
     /**
-     * 查找某时间段注册的玩家
-     */
-    @Query("SELECT p FROM Player p WHERE DATE(p.createTime) = CURRENT_DATE")
-    List<Player> findTodayRegisteredPlayers();
-    
-    /**
      * 查找最近登录但没有完成新手引导的玩家
      */
     @Query("SELECT p FROM Player p WHERE p.lastLoginTime > :time AND p.level = 1")
@@ -127,42 +121,42 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, JpaSpecif
     /**
      * 更新玩家在线状态
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Player p SET p.isOnline = :isOnline, p.lastLoginTime = CASE WHEN :isOnline = true THEN :now ELSE p.lastLoginTime END, p.lastLogoutTime = CASE WHEN :isOnline = false THEN :now ELSE p.lastLogoutTime END WHERE p.playerId = :playerId")
     int updatePlayerOnlineStatus(@Param("playerId") Long playerId, @Param("isOnline") Boolean isOnline, @Param("now") LocalDateTime now);
     
     /**
      * 更新玩家等级和经验
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Player p SET p.level = :level, p.experience = :experience WHERE p.playerId = :playerId")
     int updatePlayerLevelAndExperience(@Param("playerId") Long playerId, @Param("level") Integer level, @Param("experience") Long experience);
     
     /**
      * 增加玩家经验
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Player p SET p.experience = p.experience + :experience, p.level = :level WHERE p.playerId = :playerId")
     int addPlayerExperience(@Param("playerId") Long playerId, @Param("experience") Long experience, @Param("level") Integer level);
     
     /**
      * 解除玩家封禁
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Player p SET p.isBanned = false, p.banReason = NULL, p.banEndTime = NULL WHERE p.playerId = :playerId")
     int unbanPlayer(@Param("playerId") Long playerId);
     
     /**
      * 更新玩家最后登录时间和登录次数
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Player p SET p.lastLoginTime = :now, p.loginCount = p.loginCount + 1 WHERE p.playerId = :playerId")
     int updateLoginInfo(@Param("playerId") Long playerId, @Param("now") LocalDateTime now);
     
     /**
      * 批量更新玩家最后登出时间
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Player p SET p.isOnline = false, p.lastLogoutTime = :now WHERE p.isOnline = true")
     int batchUpdateLastLogoutTime(@Param("now") LocalDateTime now);
 }

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * 处理来自客户端和其他服务器的战斗相关消息
  * 对应C++的SSBattleMgr中的消息处理逻辑
  */
-@Component
+@Component("battleServiceMessageHandler")
 public class BattleMessageHandler {
     
     private static final Logger log = LoggerFactory.getLogger(BattleMessageHandler.class);

@@ -7,7 +7,7 @@ import java.util.function.Function;
  * 提供通用的Protobuf消息反序列化功能
  * @param <T> 消息类型
  */
-public class ProtobufDeserializer<T> implements MessageDeserializer {
+public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
     private final Class<T> messageType;
     private final int messageId;
     private final Function<byte[], T> deserializer;
@@ -30,7 +30,7 @@ public class ProtobufDeserializer<T> implements MessageDeserializer {
      * @return 反序列化后的消息对象
      */
     @Override
-    public Object deserialize(byte[] bytes) {
+    public T deserialize(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
             return null;
         }

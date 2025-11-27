@@ -20,46 +20,29 @@ public interface PlayerAttributeRepository extends JpaRepository<PlayerAttribute
     /**
      * 根据玩家ID和属性类型查找
      */
-    Optional<PlayerAttribute> findByPlayerIdAndAttributeType(Long playerId, Integer attributeType);
-    
-    /**
-     * 根据玩家ID和属性类型查找（仅有效记录）
-     */
-    Optional<PlayerAttribute> findByPlayerIdAndAttributeTypeAndIsActiveTrue(Long playerId, Integer attributeType);
+    @Query("SELECT pa FROM PlayerAttribute pa WHERE pa.player.playerId = :playerId AND pa.attributeType = :attributeType")
+    Optional<PlayerAttribute> findByPlayerIdAndAttributeType(@Param("playerId") Long playerId, @Param("attributeType") Integer attributeType);
     
     /**
      * 查找玩家的所有属性
      */
-    List<PlayerAttribute> findByPlayerId(Long playerId);
-    
-    /**
-     * 查找玩家的所有有效属性
-     */
-    List<PlayerAttribute> findByPlayerIdAndIsActiveTrue(Long playerId);
+    @Query("SELECT pa FROM PlayerAttribute pa WHERE pa.player.playerId = :playerId")
+    List<PlayerAttribute> findByPlayerId(@Param("playerId") Long playerId);
     
     /**
      * 查找指定类型的属性
      */
-    List<PlayerAttribute> findByAttributeTypeAndIsActiveTrue(Integer attributeType);
-    
-    /**
-     * 根据属性名称查找
-     */
-    List<PlayerAttribute> findByAttributeNameAndIsActiveTrue(String attributeName);
-    
-    /**
-     * 查找玩家的指定属性
-     */
-    Optional<PlayerAttribute> findByPlayerIdAndAttributeNameAndIsActiveTrue(Long playerId, String attributeName);
+    List<PlayerAttribute> findByAttributeType(Integer attributeType);
     
     /**
      * 自定义查询：获取玩家的属性总览
      */
-    @Query("SELECT pa FROM PlayerAttribute pa WHERE pa.playerId = :playerId AND pa.isActive = true ORDER BY pa.attributeType, pa.attributeName")
+    @Query("SELECT pa FROM PlayerAttribute pa WHERE pa.player.playerId = :playerId ORDER BY pa.attributeType")
     List<PlayerAttribute> findPlayerAttributesOverview(@Param("playerId") Long playerId);
     
     /**
      * 分页查询玩家属性
      */
-    Page<PlayerAttribute> findByPlayerIdAndIsActiveTrue(Long playerId, Pageable pageable);
+    @Query("SELECT pa FROM PlayerAttribute pa WHERE pa.player.playerId = :playerId")
+    Page<PlayerAttribute> findByPlayerId(@Param("playerId") Long playerId, Pageable pageable);
 }

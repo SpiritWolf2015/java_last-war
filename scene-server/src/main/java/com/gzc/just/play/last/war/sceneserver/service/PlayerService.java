@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -273,7 +274,10 @@ public class PlayerService {
      */
     @Transactional(readOnly = true)
     public List<Player> getTodayRegisteredPlayers() {
-        return playerRepository.findTodayRegisteredPlayers();
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfDay = today.atStartOfDay();
+        LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
+        return playerRepository.findByCreateTimeBetween(startOfDay, endOfDay);
     }
     
     /**

@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.common.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 提供统一的虚拟线程处理框架，可用于各种服务器（login-server, balance-server, central-server, scene-server）
  * 采用统一的接口和模式，简化服务器开发
  */
+@Component
 public class VirtualThreadServerFramework {
     private static final Logger logger = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
     

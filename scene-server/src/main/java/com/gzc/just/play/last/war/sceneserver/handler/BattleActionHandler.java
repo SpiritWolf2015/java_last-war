@@ -76,7 +76,7 @@ public class BattleActionHandler implements SimpleMessageHandler {
     }
     
     @Override
-    public MessageDeserializer getDeserializer() {
+    public MessageDeserializer<Object> getDeserializer() {
         // 返回默认的反序列化器，实际应该根据具体消息类型返回对应的反序列化器
         return new ProtobufDeserializer<>(Object.class, BATTLE_ACTION, bytes -> {
             // 实际实现中应该根据具体的消息类型进行反序列化

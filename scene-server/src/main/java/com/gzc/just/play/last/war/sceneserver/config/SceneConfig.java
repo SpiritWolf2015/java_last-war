@@ -3,9 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import jakarta.annotation.PostConstruct;
 
 /**
@@ -237,5 +239,10 @@ public class SceneConfig {
     
     public boolean isPathfindingEnabled() {
         return pathfindingEnabled;
+    }
+
+    @Bean
+    public VirtualThreadServerFramework.ServerType sceneServerType() {
+        return VirtualThreadServerFramework.ServerType.SCENE_SERVER;
     }
 }

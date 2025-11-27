@@ -34,7 +34,7 @@ public interface SimpleMessageHandler {
      * 获取消息反序列化器
      * @return 消息反序列化器
      */
-    MessageDeserializer getDeserializer();
+    MessageDeserializer<Object> getDeserializer();
     
     /**
      * 获取日志记录器

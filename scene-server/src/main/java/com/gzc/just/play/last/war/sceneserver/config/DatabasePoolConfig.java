@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 
 import javax.sql.DataSource;
 
@@ -17,6 +18,7 @@ import javax.sql.DataSource;
  * 作为Phase 4.3数据库持久化集成的一部分
  */
 @Configuration
+@Profile("!test")
 public class DatabasePoolConfig {
     
     @Value("${spring.datasource.url}")

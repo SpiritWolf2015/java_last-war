@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +25,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 场景战斗管理器
  * 对应C++的CSSBattleMgr类，负责管理场景中的战斗实例
  */
-@Component
+@Component("sceneBattleCoordinator")
 public class SceneBattleManager {
     private static final Logger logger = LoggerFactory.getLogger(SceneBattleManager.class);
     
@@ -35,6 +36,7 @@ public class SceneBattleManager {
     private SceneWorkThreadManager sceneWorkThreadManager;
     
     @Autowired
+    @Lazy
     private AIManager aiManager;
     
     // 战斗实例映射表

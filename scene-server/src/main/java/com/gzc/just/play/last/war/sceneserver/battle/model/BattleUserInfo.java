@@ -1,11 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
+import jakarta.persistence.*;
 import java.io.Serializable;
 
 /**
  * 战斗用户信息（对应C++的SBattleUserInfo）
  * 存储单个玩家在战斗中的相关信息
  */
+@Entity
+@Table(name = "battle_user_info")
+@IdClass(BattleUserInfoId.class)
 public class BattleUserInfo implements Serializable {
     
     // 构造函数
@@ -29,8 +33,20 @@ public class BattleUserInfo implements Serializable {
     }
     private static final long serialVersionUID = 1L;
 
+    // ==================== 主键 ====================
+    /** 战斗ID（联合主键的一部分） */
+    @Id
+    @Column(name = "battle_id")
+    private Long battleId;
+    
+    /** 战斗信息引用 */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "battle_id", referencedColumnName = "battle_id", insertable = false, updatable = false)
+    private BattleInfo battleInfo;
+    
     // ==================== 用户基本信息 ====================
     /** 玩家用户ID */
+    @Id
     private Long userId;
     
     /** 玩家昵称 */
@@ -109,6 +125,9 @@ public class BattleUserInfo implements Serializable {
     
     /** 是否为观战者 */
     private Boolean isObserver;
+    
+    /** 是否为获胜者 */
+    private Boolean isWinner;
     
     /** 离线时间 */
     private Long offlineTime;
@@ -378,5 +397,21 @@ public class BattleUserInfo implements Serializable {
     
     public void setOfflineTime(Long offlineTime) {
         this.offlineTime = offlineTime;
+    }
+    
+    public Boolean getIsWinner() {
+        return isWinner;
+    }
+    
+    public void setIsWinner(Boolean isWinner) {
+        this.isWinner = isWinner;
+    }
+    
+    public BattleInfo getBattleInfo() {
+        return battleInfo;
+    }
+    
+    public void setBattleInfo(BattleInfo battleInfo) {
+        this.battleInfo = battleInfo;
     }
 }

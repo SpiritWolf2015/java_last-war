@@ -57,18 +57,18 @@ public interface BattleRepository extends JpaRepository<BattleInfo, Long> {
     /**
      * 查找指定时间范围内的战斗
      */
-    List<BattleInfo> findByStartTimeBetween(LocalDateTime startTime, LocalDateTime endTime);
+    List<BattleInfo> findByStartTimeBetween(Long startTime, Long endTime);
     
     /**
      * 查找指定时间范围内的战斗（分页）
      */
-    Page<BattleInfo> findByStartTimeBetween(LocalDateTime startTime, LocalDateTime endTime, Pageable pageable);
+    Page<BattleInfo> findByStartTimeBetween(Long startTime, Long endTime, Pageable pageable);
     
     /**
      * 查找超时的战斗
      */
     @Query("SELECT b FROM BattleInfo b WHERE b.status = 0 AND b.startTime < :timeoutTime")
-    List<BattleInfo> findTimedOutBattles(@Param("timeoutTime") LocalDateTime timeoutTime);
+    List<BattleInfo> findTimedOutBattles(@Param("timeoutTime") Long timeoutTime);
     
     /**
      * 统计指定状态的战斗数量
@@ -107,7 +107,7 @@ public interface BattleRepository extends JpaRepository<BattleInfo, Long> {
      * 查找最近一小时的战斗
      */
     @Query("SELECT b FROM BattleInfo b WHERE b.startTime >= :oneHourAgo ORDER BY b.startTime DESC")
-    List<BattleInfo> findRecentBattles(@Param("oneHourAgo") LocalDateTime oneHourAgo);
+    List<BattleInfo> findRecentBattles(@Param("oneHourAgo") Long oneHourAgo);
     
     /**
      * 删除战斗记录

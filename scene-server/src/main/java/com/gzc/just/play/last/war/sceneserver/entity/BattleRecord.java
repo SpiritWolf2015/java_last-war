@@ -17,6 +17,10 @@ public class BattleRecord {
     @Column(name = "player_id", nullable = false)
     private Long playerId;
     
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "player_id", referencedColumnName = "player_id", insertable = false, updatable = false)
+    private Player player;
+    
     @Column(name = "battle_id", nullable = false)
     private Long battleId;
     
@@ -92,6 +96,14 @@ public class BattleRecord {
     
     public void setPlayerId(Long playerId) {
         this.playerId = playerId;
+    }
+    
+    public Player getPlayer() {
+        return player;
+    }
+    
+    public void setPlayer(Player player) {
+        this.player = player;
     }
     
     public Long getBattleId() {

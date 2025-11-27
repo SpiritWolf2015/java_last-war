@@ -61,7 +61,10 @@ public class DamageCalculator {
         
         // 验证有效性
         if (baseDamage <= 0) {
-            return result;
+            return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+                                   0, 0, 0, 0,
+                                   damageType, false, 1.0f, false, false, false, 
+                                   System.currentTimeMillis(), baseDamage == 0 ? "零伤害" : "无效伤害");
         }
         
         // 步骤1：基础伤害

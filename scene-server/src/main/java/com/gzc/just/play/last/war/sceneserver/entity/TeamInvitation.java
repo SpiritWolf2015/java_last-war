@@ -17,6 +17,10 @@ public class TeamInvitation {
     @Column(name = "team_id", nullable = false)
     private Long teamId;
     
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "team_id", referencedColumnName = "team_id", insertable = false, updatable = false)
+    private Team team;
+    
     @Column(name = "inviter_id", nullable = false)
     private Long inviterId;
     
@@ -72,6 +76,14 @@ public class TeamInvitation {
     
     public void setTeamId(Long teamId) {
         this.teamId = teamId;
+    }
+    
+    public Team getTeam() {
+        return team;
+    }
+    
+    public void setTeam(Team team) {
+        this.team = team;
     }
     
     public Long getInviterId() {

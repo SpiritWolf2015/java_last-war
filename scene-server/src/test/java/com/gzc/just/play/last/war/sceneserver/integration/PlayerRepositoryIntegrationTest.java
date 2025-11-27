@@ -7,11 +7,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureTestEntityManager;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,22 +28,24 @@ import static org.junit.jupiter.api.Assertions.*;
  * 测试PlayerRepository的各种数据库操作
  * 作为Phase 4.3数据库持久化集成的一部分
  */
-@DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@SpringBootTest
+@AutoConfigureTestDatabase
+@AutoConfigureTestEntityManager
 @ActiveProfiles("test")
+@Transactional
 @DisplayName("玩家Repository集成测试")
 public class PlayerRepositoryIntegrationTest {
     
     @Autowired
     private PlayerRepository playerRepository;
     
+    @Autowired
+    private TestEntityManager entityManager;
+    
     private Player testPlayer;
     
     @BeforeEach
     void setUp() {
-        // 清空测试数据
-        playerRepository.deleteAll();
-        
         // 创建测试玩家
         testPlayer = new Player("testuser", "hashedPassword", "salt123", "Test Player");
         testPlayer.setLevel(5);
@@ -48,6 +53,7 @@ public class PlayerRepositoryIntegrationTest {
         testPlayer.setVipLevel(1);
         testPlayer.setIsOnline(true);
         testPlayer.setCreateTime(LocalDateTime.now().minusDays(1));
+        testPlayer.setUpdateTime(LocalDateTime.now());
         testPlayer = playerRepository.save(testPlayer);
     }
     
@@ -246,6 +252,7 @@ public class PlayerRepositoryIntegrationTest {
     @DisplayName("更新玩家登录信息")
     void testUpdateLoginInfo() {
         LocalDateTime loginTime = LocalDateTime.now();
+        loginTime = loginTime.withNano((loginTime.getNano() / 1000) * 1000);
         int updated = playerRepository.updateLoginInfo(testPlayer.getPlayerId(), loginTime);
         
         assertEquals(1, updated, "应该更新1个玩家");

@@ -4,6 +4,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -34,18 +36,40 @@ public class DatabaseConfig {
      * 配置Hibernate相关属性
      */
     @Bean
-    public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+    @Profile("!test")
+    public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource, Environment env) {
         LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
         em.setDataSource(dataSource);
-        em.setPackagesToScan("com.gzc.just.play.last.war.sceneserver.entity");
+        em.setPackagesToScan(
+            "com.gzc.just.play.last.war.sceneserver.entity",
+            "com.gzc.just.play.last.war.sceneserver.battle.model"
+        );
         
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
         em.setJpaVendorAdapter(vendorAdapter);
         
         Properties jpaProperties = new Properties();
         jpaProperties.put("hibernate.dialect", "org.hibernate.dialect.MySQL8Dialect");
-        jpaProperties.put("hibernate.hbm2ddl.auto", "validate");
-        jpaProperties.put("hibernate.show_sql", "false");
+        
+        // 根据环境设置不同的DDL策略
+        String[] activeProfiles = env.getActiveProfiles();
+        boolean isTestEnv = false;
+        if (activeProfiles != null) {
+            for (String profile : activeProfiles) {
+                if ("test".equals(profile)) {
+                    isTestEnv = true;
+                    break;
+                }
+            }
+        }
+        
+        if (isTestEnv) {
+            jpaProperties.put("hibernate.hbm2ddl.auto", "create-drop");
+            jpaProperties.put("hibernate.show_sql", "true");
+        } else {
+            jpaProperties.put("hibernate.hbm2ddl.auto", "validate");
+            jpaProperties.put("hibernate.show_sql", "false");
+        }
         jpaProperties.put("hibernate.format_sql", "true");
         jpaProperties.put("hibernate.use_sql_comments", "true");
         jpaProperties.put("hibernate.jdbc.batch_size", "20");
@@ -62,6 +86,7 @@ public class DatabaseConfig {
      * 事务管理器Bean
      */
     @Bean
+    @Profile("!test")
     public PlatformTransactionManager transactionManager(LocalContainerEntityManagerFactoryBean entityManagerFactory) {
         JpaTransactionManager transactionManager = new JpaTransactionManager();
         transactionManager.setEntityManagerFactory(entityManagerFactory.getObject());
@@ -109,21 +134,5 @@ public class DatabaseConfig {
         return template;
     }
     
-    /**
-     * 专门用于字符串操作的RedisTemplate
-     */
-    @Bean
-    public RedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory redisConnectionFactory) {
-        RedisTemplate<String, String> template = new RedisTemplate<>();
-        template.setConnectionFactory(redisConnectionFactory);
-        
-        StringRedisSerializer stringSerializer = new StringRedisSerializer();
-        template.setKeySerializer(stringSerializer);
-        template.setValueSerializer(stringSerializer);
-        template.setHashKeySerializer(stringSerializer);
-        template.setHashValueSerializer(stringSerializer);
-        
-        template.afterPropertiesSet();
-        return template;
-    }
+    
 }

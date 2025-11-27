@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 战斗管理器
  * 负责创建和管理战斗会话，每个战斗会话对应一个虚拟线程
  */
-@Component
+@Component("sceneBattleManager")
 public class BattleManager {
     private static final Logger logger = LoggerFactory.getLogger(BattleManager.class);
     

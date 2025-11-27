@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
+import jakarta.persistence.*;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,17 +9,24 @@ import java.util.List;
  * 战斗信息（对应C++的SSBattle）
  * 包含战斗的核心数据和状态
  */
+@Entity
+@Table(name = "battle_info")
 public class BattleInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     // ==================== 战斗基础信息 ====================
     /** 战斗ID */
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "battle_id")
     private Long battleId;
     
     /** 战斗状态 */
+    @Enumerated(EnumType.ORDINAL)
     private BattleStatus status;
     
     /** 战斗类型 */
+    @Enumerated(EnumType.ORDINAL)
     private BattleType battleType;
     
     // ==================== 战斗时间 ====================
@@ -33,6 +41,7 @@ public class BattleInfo implements Serializable {
     
     // ==================== 参战玩家 ====================
     /** 战斗中的玩家信息列表 */
+    @OneToMany(mappedBy = "battleInfo", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<BattleUserInfo> battleUsers = new ArrayList<>();
     
     /** 队伍1玩家列表 */
