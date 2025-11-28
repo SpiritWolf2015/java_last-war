@@ -56,26 +56,26 @@ public class AllInOneApplication {
 
     public static void main(String[] args) {
         log.info("============================================================");
-        log.info("🚀 Starting Last War All-in-One Server Application");
-        log.info("📦 Integrated Server Modules: Scene, Gate, Login, Central, Balance, Robot");
-        log.info("🌐 All servers will bind to 127.0.0.1 with different ports");
+        log.info("Starting Last War All-in-One Server Application");
+        log.info("Integrated Server Modules: Scene, Gate, Login, Central, Balance, Robot");
+        log.info("All servers will bind to 127.0.0.1 with different ports");
         log.info("============================================================");
         
         try {
             // 启动Spring Boot应用
             SpringApplication.run(AllInOneApplication.class, args);
             
-            log.info("✅ All-in-One Server Application started successfully!");
-            log.info("📊 Server Status:");
-            log.info("   • Login Server:    127.0.0.1:30001 (Netty) / 8080 (HTTP)");
-            log.info("   • Gate Server:     127.0.0.1:40001 (Netty) / 8082 (HTTP)");
-            log.info("   • Scene Server:    127.0.0.1:50001 (Netty) / 8083 (HTTP)");
-            log.info("   • Central Server:  127.0.0.1:60001 (Netty) / 8084 (HTTP)");
-            log.info("   • Balance Server:  127.0.0.1:70001 (Netty) / 8085 (HTTP)");
-            log.info("   • Robot Client:    127.0.0.1:8083 (HTTP)");
+            log.info("All-in-One Server Application started successfully!");
+            log.info("Server Status:");
+            log.info("   Login Server:    127.0.0.1:30001 (Netty) / 8080 (HTTP)");
+            log.info("   Gate Server:     127.0.0.1:40001 (Netty) / 8082 (HTTP)");
+            log.info("   Scene Server:    127.0.0.1:50001 (Netty) / 8083 (HTTP)");
+            log.info("   Central Server:  127.0.0.1:60001 (Netty) / 8084 (HTTP)");
+            log.info("   Balance Server:  127.0.0.1:70001 (Netty) / 8085 (HTTP)");
+            log.info("   Robot Client:    127.0.0.1:8083 (HTTP)");
             
         } catch (Exception e) {
-            log.error("❌ Failed to start All-in-One Server Application", e);
+            log.error("Failed to start All-in-One Server Application", e);
             System.exit(1);
         }
     }
@@ -94,9 +94,9 @@ public class AllInOneApplication {
      */
     static {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            log.info("🛑 Shutting down All-in-One Server Application...");
+            log.info("Shutting down All-in-One Server Application...");
             serverExecutor.shutdown();
-            log.info("✅ All-in-One Server Application shutdown completed");
+            log.info("All-in-One Server Application shutdown completed");
         }));
     }
 }
