@@ -4,7 +4,7 @@ echo Last War All-in-One Server Startup Script
 echo ========================================================
 
 REM 设置Java环境
-set JAVA_HOME=C:\Program Files\Java\jdk-21
+set JAVA_HOME=D:\soft\green\jdk\konaJdk\TencentKona-21.0.8.b1
 set PATH=%JAVA_HOME%\bin;%PATH%
 
 REM 检查Java版本

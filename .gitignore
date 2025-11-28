@@ -4,6 +4,7 @@ target/
 !**/src/test/**/target/
 .kotlin
 *.log
+*.db
 
 ### IntelliJ IDEA ###
 .idea/*

@@ -8,8 +8,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,7 +19,6 @@ import java.util.regex.Pattern;
  * Caffeine缓存服务实现
  * 为All-in-One开发模式提供高性能本地缓存支持
  */
-@Service
 public class CaffeineCacheService implements UnifiedCacheService {
     
     private static final Logger logger = LoggerFactory.getLogger(CaffeineCacheService.class);

@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.centralserver.match;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
-import com.gzc.just.play.last.war.centralserver.service.UserService;
+import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.match.model.MatchRequest;
 import com.gzc.just.play.last.war.centralserver.match.model.MatchResult;
 import com.gzc.just.play.last.war.centralserver.match.model.MatchTeam;
@@ -31,7 +31,7 @@ public class BattleMatchManager {
     private BattleManager battleManager;
     
     @Autowired
-    private UserService userService;
+    private UserStatusService userService;
     
     @Autowired
     private CentralServerConfig config;

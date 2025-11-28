@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.centralserver.user.controller;
 import com.gzc.just.play.last.war.centralserver.user.dto.UserLoginRequest;
 import com.gzc.just.play.last.war.centralserver.user.dto.UserRegisterRequest;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.centralserver.user.service.UserService;
+import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +25,7 @@ public class UserController {
     private static final Logger logger = LoggerFactory.getLogger(UserController.class);
     
     @Autowired
-    private UserService userService;
+    private UserStatusService userService;
     
     /**
      * 用户登录
@@ -90,7 +90,7 @@ public class UserController {
     @GetMapping("/{userId}")
     public ResponseEntity<Map<String, Object>> getUserInfo(@PathVariable Long userId) {
         try {
-            User user = userService.getUserInfo(userId);
+            User user = userService.getUserInfoObject(userId);
             Map<String, Object> result = new HashMap<>();
             if (user != null) {
                 result.put("success", true);
