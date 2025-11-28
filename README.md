@@ -8,7 +8,8 @@
 - **login-server**: 登录服务器，处理用户认证和会话管理
 - **scene-server**: 场景服务器，实现游戏核心逻辑
 - **gate-server**: 网关服务器，处理客户端连接和消息路由
-- **test-client**: 测试客户端，模拟Unity客户端发送各种游戏操作消息
+- **robot-client**: 机器人客户端，模拟Unity客户端发送各种游戏操作消息
+- **all-in-one**: 包含所有服务器子模块、机器人客户端子模块，用于开发阶段只需要启动一个Java进程就可以调试所有子模块逻辑，使用SQLite+Caffeine替代MySQL+Redis
 
 ## 快速开始
 
@@ -68,6 +69,13 @@ start-test-client.bat
 
 # Linux/Mac
 cd test-client && mvn spring-boot:run
+```
+
+### 4. 启动all-in-one
+
+```bash
+cd all-in-one
+java -jar target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one
 ```
 
 ## 配置说明
