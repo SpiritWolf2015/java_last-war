@@ -1,0 +1,100 @@
+# All-in-One开发模式配置
+# 使用SQLite数据库和Caffeine缓存，无需外部依赖
+
+spring:
+  profiles:
+    active: dev-all-in-one
+    
+  # SQLite数据库配置
+  datasource:
+    url: jdbc:sqlite:file:dev_data.db?mode=memory&cache=shared
+    driver-class-name: org.sqlite.JDBC
+    
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.SQLiteDialect
+        format_sql: true
+        
+  # 禁用Redis
+  redis:
+    enabled: false
+    
+  # 服务器配置
+  server:
+    port: 8080
+    servlet:
+      context-path: /
+
+# 缓存配置 - Caffeine
+cache:
+  type: caffeine
+  caffeine:
+    # 缓存配置
+    maximum-size: 10000
+    expire-after-write: 10m
+    expire-after-access: 5m
+    
+    # 统计信息
+    record-stats: true
+    
+# 日志配置
+logging:
+  level:
+    com.gzc.just.play.last.war: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+# 开发工具配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+# All-in-One特定配置
+all-in-one:
+  enabled: true
+  mode: development
+  
+  # 数据库配置
+  database:
+    type: sqlite
+    file: dev_data.db
+    memory-mode: true
+    
+  # 缓存配置
+  cache:
+    type: caffeine
+    max-size: 10000
+    
+  # 调试配置
+  debug:
+    enabled: true
+    reset-on-startup: false
+    
+# 游戏服务器配置
+server:
+  # 单进程模式配置
+  single-process: true
+  
+  # 模块配置（在单进程中模拟多个服务器）
+  modules:
+    scene-server: true
+    gate-server: true
+    login-server: true
+    central-server: true
+    
+  # 网络配置
+  network:
+    internal-communication: localhost
+    external-communication: disabled

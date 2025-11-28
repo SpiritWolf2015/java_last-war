@@ -1,0 +1,120 @@
+# All-in-One开发环境配置文件
+# 使用SQLite数据库和Caffeine缓存
+
+# Spring配置
+spring:
+  # 数据源配置
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:./data/lastwar_dev.db
+    username: 
+    password: 
+    
+    # SQLite连接属性
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 1
+      idle-timeout: 600000
+      max-lifetime: 1800000
+    
+  # JPA配置
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: update
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        jdbc.batch_size: 20
+        order_inserts: true
+        order_updates: true
+        connection.foreign_keys: true
+        connection.journal_mode: WAL
+        connection.synchronous: NORMAL
+        
+  # 缓存配置
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=10000,expireAfterWrite=300s,expireAfterAccess=180s
+    
+# SQLite特定配置
+sqlite:
+  # 数据库文件路径
+  database:
+    path: ./data/lastwar_dev.db
+  
+  # 日志配置
+  show-sql: false
+  format-sql: true
+  
+# Caffeine缓存配置
+caffeine:
+  # 最大缓存条目数
+  maximum-size: 10000
+  
+  # 写入后过期时间（秒）
+  expire-after-write: 300
+  
+  # 访问后过期时间（秒）
+  expire-after-access: 180
+  
+  # 是否记录统计信息
+  record-stats: true
+
+# 应用配置
+server:
+  port: 8080
+  
+# 日志配置
+logging:
+  level:
+    com.gzc.just.play.last.war: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: ./logs/lastwar-dev.log
+    max-size: 10MB
+    max-history: 7
+
+# All-in-One模式特有配置
+all-in-one:
+  # 启用所有服务器模块
+  enabled-modules:
+    - scene-server
+    - gate-server
+    - login-server
+    - central-server
+    - balance-server
+  
+  # 数据库配置
+  database:
+    type: sqlite
+    file: ./data/lastwar_dev.db
+    
+  # 缓存配置
+  cache:
+    type: caffeine
+    
+  # 调试配置
+  debug:
+    # 是否启用热重载
+    hot-reload: true
+    
+    # 自动清理缓存间隔（分钟）
+    cache-cleanup-interval: 30
+    
+    # 数据库重置选项
+    database:
+      # 启动时是否重置数据库
+      reset-on-startup: false
+      
+      # 是否启用测试数据
+      test-data: true

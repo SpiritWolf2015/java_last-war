@@ -26,6 +26,8 @@
         <jjwt.version>0.11.5</jjwt.version>
         <jakarta.persistence.version>3.1.0</jakarta.persistence.version>
         <jmh.version>1.36</jmh.version>
+        <sqlite.version>3.42.0.0</sqlite.version>
+        <caffeine.version>3.1.8</caffeine.version>
     </properties>
 
     <modules>
@@ -243,6 +245,20 @@
                 <groupId>mysql</groupId>
                 <artifactId>mysql-connector-java</artifactId>
                 <version>${mysql.version}</version>
+            </dependency>
+            
+            <!-- SQLite -->
+            <dependency>
+                <groupId>org.xerial</groupId>
+                <artifactId>sqlite-jdbc</artifactId>
+                <version>${sqlite.version}</version>
+            </dependency>
+            
+            <!-- Caffeine -->
+            <dependency>
+                <groupId>com.github.ben-manes.caffeine</groupId>
+                <artifactId>caffeine</artifactId>
+                <version>${caffeine.version}</version>
             </dependency>
             
             <!-- JMH基准测试依赖 -->
