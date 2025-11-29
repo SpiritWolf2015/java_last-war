@@ -34,20 +34,7 @@ public class AutoConfiguration {
         }
     }
     
-    /**
-     * Caffeine缓存自动配置
-     */
-    @Configuration
-    @ConditionalOnClass(name = "com.github.benmanes.caffeine.cache.Caffeine")
-    @ConditionalOnProperty(name = "spring.profiles.active", havingValue = "dev-all-in-one")
-    static class CaffeineAutoConfiguration {
-        
-        @Bean
-        @ConditionalOnMissingBean
-        public com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService caffeineCacheService() {
-            return new com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService();
-        }
-    }
+    // Caffeine缓存配置已在DataAccessConfig中定义，此处不再重复定义
     
     /**
      * 开发环境自动配置

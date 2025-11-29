@@ -2,6 +2,10 @@ package com.gzc.just.play.last.war.common.share.distributed;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.ReturnType;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -19,6 +23,8 @@ import java.util.function.Supplier;
  * Based on Redis implementation
  */
 @Component
+@ConditionalOnClass(RedisConnectionFactory.class)
+@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class DistributedLock {
 
     private static final Logger log = LoggerFactory.getLogger(DistributedLock.class);
@@ -34,6 +40,7 @@ public class DistributedLock {
     // Default lock timeout in seconds
     private static final long DEFAULT_LOCK_TIMEOUT = 30L; // seconds
     
+    @Autowired(required = false)
     public DistributedLock(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }

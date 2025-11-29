@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.handler.*;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,6 +16,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class SceneNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(SceneNettyServer.class);
+    
+    @Value("${scene.server.port:50001}")
+    private int sceneServerPort;
+    
+    @Override
+    protected int getNettyPort() {
+        return sceneServerPort;
+    }
     
     @Override
     protected VirtualThreadServerFramework.ServerType getServerType() {

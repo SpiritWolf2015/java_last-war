@@ -34,8 +34,7 @@ import java.util.Map;
 
  */
 
-@Component
-
+@Component("central-userMessageHandler")
 public class UserMessageHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(UserMessageHandler.class);

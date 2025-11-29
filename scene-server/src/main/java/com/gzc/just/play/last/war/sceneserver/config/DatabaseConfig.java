@@ -26,9 +26,12 @@ import java.util.Properties;
  * 
  * 配置MySQL数据库连接、JPA设置和Redis缓存
  * 作为Phase 4.3数据库持久化集成的一部分
+ * 
+ * 注意：此配置在dev-all-in-one模式下不加载，all-in-one使用SQLiteDataSourceConfig
  */
 @Configuration
 @EnableTransactionManagement
+@Profile("!dev-all-in-one")
 public class DatabaseConfig {
     
     /**

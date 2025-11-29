@@ -10,7 +10,7 @@ import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
 
-@Component
+@Component("central-centralServerConfig")
 @Configuration
 public class CentralServerConfig {
     private static final Logger logger = LoggerFactory.getLogger(CentralServerConfig.class);

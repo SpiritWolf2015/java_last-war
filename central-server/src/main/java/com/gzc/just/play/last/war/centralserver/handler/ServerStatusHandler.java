@@ -16,7 +16,7 @@ import java.util.Map;
  * 服务器状态处理器
  * 处理服务器状态查询相关的消息
  */
-@Component
+@Component("central-serverStatusHandler")
 public class ServerStatusHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ServerStatusHandler.class);
     

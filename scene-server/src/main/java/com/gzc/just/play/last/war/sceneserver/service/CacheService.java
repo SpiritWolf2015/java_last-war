@@ -5,6 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -23,6 +27,9 @@ import java.util.function.Supplier;
  * 作为Phase 4.3数据库持久化集成的一部分
  */
 @Service
+@ConditionalOnClass(RedisConnectionFactory.class)
+@ConditionalOnBean(RedisTemplate.class)
+@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheService {
     
     private static final Logger logger = LoggerFactory.getLogger(CacheService.class);

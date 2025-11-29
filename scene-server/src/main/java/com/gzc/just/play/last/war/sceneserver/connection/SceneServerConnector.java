@@ -20,10 +20,10 @@ public class SceneServerConnector {
     
     private final ServerConnectionManager connectionManager;
     
-    @Value("${server.central.host:localhost}")
+    @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
     
-    @Value("${server.central.port:8001}")
+    @Value("${central.server.port:6001}")
     private int centralServerPort;
     
     public SceneServerConnector(ServerConnectionManager connectionManager) {

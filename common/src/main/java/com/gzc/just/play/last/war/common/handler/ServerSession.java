@@ -67,13 +67,10 @@ public class ServerSession {
         this.handlerManager = handlerManager;
         this.running = new AtomicBoolean(false);
         
-        // 创建并启动专用的虚拟线程
+        // 创建并启动专用的虚拟线程（虚拟线程默认就是守护线程）
         this.processingThread = Thread.ofVirtual()
                 .name(serverType.getCode() + "-Session-" + sessionId)
                 .start(this::processMessagesLoop);
-        
-        // 设置为守护线程
-        this.processingThread.setDaemon(true);
     }
     
     /**

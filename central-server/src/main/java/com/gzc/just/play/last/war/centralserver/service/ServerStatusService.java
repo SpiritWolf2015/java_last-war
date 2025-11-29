@@ -10,7 +10,7 @@ import java.util.*;
  * Server Status Service
  * Monitors and reports server status and statistics
  */
-@Service
+@Service("central-serverStatusService")
 public class ServerStatusService {
     private static final Logger logger = LoggerFactory.getLogger(ServerStatusService.class);
     

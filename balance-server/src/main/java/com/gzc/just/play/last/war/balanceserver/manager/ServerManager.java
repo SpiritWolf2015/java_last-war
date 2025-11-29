@@ -28,8 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
  */
 
-@Component
-
+@Component("balance-serverManager")
 public class ServerManager {
 
     private static final Logger logger = LoggerFactory.getLogger(ServerManager.class);

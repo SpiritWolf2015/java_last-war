@@ -4,6 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +21,9 @@ import java.util.function.Supplier;
  * Cache manager
  * Provides Redis cache operations, supports common cache functions
  */
-@Component
+@Component("redisCacheManager")
+@ConditionalOnClass(RedisConnectionFactory.class)
+@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheManager {
 
     private static final Logger log = LoggerFactory.getLogger(CacheManager.class);
@@ -28,6 +34,7 @@ public class CacheManager {
     // Default expiration time (seconds)
     private static final long DEFAULT_EXPIRE = 3600; // 1 hour
     
+    @Autowired(required = false)
     public CacheManager(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;

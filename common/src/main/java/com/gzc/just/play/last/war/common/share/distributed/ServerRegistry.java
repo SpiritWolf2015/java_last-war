@@ -2,7 +2,11 @@ package com.gzc.just.play.last.war.common.share.distributed;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,12 +21,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * Manages registration and discovery of server instances
  */
 @Component
+@ConditionalOnClass(RedisConnectionFactory.class)
+@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class ServerRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(ServerRegistry.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
     
+    @Autowired(required = false)
     public ServerRegistry(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
@@ -48,6 +55,12 @@ public class ServerRegistry {
      */
     @PostConstruct
     public void init() {
+        // 如果 redisTemplate 为 null,跳过初始化
+        if (redisTemplate == null) {
+            log.info("Redis is not available, skipping ServerRegistry initialization");
+            return;
+        }
+        
         try {
             log.info("Initializing server registry for service: {}", currentServiceName);
             
@@ -77,6 +90,10 @@ public class ServerRegistry {
      * Register service
      */
     public void registerService(ServerInstance instance) {
+        if (redisTemplate == null) {
+            return;
+        }
+        
         String key = SERVER_REGISTRY_KEY + instance.getServiceName() + ":" + instance.getInstanceId();
         
         // 构建服务器信息
@@ -100,6 +117,10 @@ public class ServerRegistry {
      * 注销服务
      */
     public void deregisterService(String serviceName, String instanceId) {
+        if (redisTemplate == null) {
+            return;
+        }
+        
         String key = SERVER_REGISTRY_KEY + serviceName + ":" + instanceId;
         redisTemplate.delete(key);
         
@@ -117,6 +138,10 @@ public class ServerRegistry {
      */
     @Scheduled(fixedRate = 30000) // Execute every 30 seconds
     public void refreshServiceCache() {
+        if (redisTemplate == null) {
+            return;
+        }
+        
         try {
             // Scan all service keys
             Set<String> keys = redisTemplate.keys(SERVER_REGISTRY_KEY + "*");
@@ -200,6 +225,10 @@ public class ServerRegistry {
      */
     @Scheduled(fixedRate = 10000) // Execute every 10 seconds
     public void sendHealthCheck() {
+        if (redisTemplate == null) {
+            return;
+        }
+        
         try {
             if (currentInstance == null) {
                 return;
@@ -225,6 +254,10 @@ public class ServerRegistry {
      * Check if service is healthy
      */
     public boolean isServiceHealthy(String serviceName, int port) {
+        if (redisTemplate == null) {
+            return true; // 没有 Redis 时默认健康
+        }
+        
         String key = HEALTH_CHECK_KEY + serviceName + ":" + port;
         Long lastHeartbeat = (Long) redisTemplate.opsForValue().get(key);
         

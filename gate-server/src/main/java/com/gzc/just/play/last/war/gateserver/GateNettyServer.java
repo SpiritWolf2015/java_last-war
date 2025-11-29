@@ -17,6 +17,14 @@ import org.springframework.stereotype.Component;
 public class GateNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(GateNettyServer.class);
 
+    @Value("${gate.server.port:40001}")
+    private int gateServerPort;
+    
+    @Override
+    protected int getNettyPort() {
+        return gateServerPort;
+    }
+
     @Override
     protected VirtualThreadServerFramework.ServerType getServerType() {
         return VirtualThreadServerFramework.ServerType.GATE_SERVER;

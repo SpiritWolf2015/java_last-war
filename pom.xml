@@ -28,7 +28,7 @@
         <jmh.version>1.36</jmh.version>
         <sqlite.version>3.42.0.0</sqlite.version>
         <caffeine.version>3.1.8</caffeine.version>
-        <hibernate.community.dialects.version>6.4.1.Final</hibernate.community.dialects.version>
+        <hibernate.community.dialects.version>6.3.1.Final</hibernate.community.dialects.version>
     </properties>
 
     <modules>
@@ -264,7 +264,7 @@
             
             <!-- Hibernate Community Dialects for SQLite -->
             <dependency>
-                <groupId>org.hibernate.community</groupId>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-community-dialects</artifactId>
                 <version>${hibernate.community.dialects.version}</version>
             </dependency>

@@ -22,8 +22,7 @@ import jakarta.annotation.PreDestroy;
 
 @Slf4j
 
-@Component
-
+@Component("central-centralServerConnector")
 @RequiredArgsConstructor
 
 public class CentralServerConnector {
@@ -34,37 +33,37 @@ public class CentralServerConnector {
 
     
 
-    @Value("${server.scene.host:localhost}")
+    @Value("${scene.server.host:127.0.0.1}")
 
     private String sceneServerHost;
 
     
 
-    @Value("${server.scene.port:8005}")
+    @Value("${scene.server.port:50001}")
 
     private int sceneServerPort;
 
     
 
-    @Value("${server.login.host:localhost}")
+    @Value("${login.server.host:127.0.0.1}")
 
     private String loginServerHost;
 
     
 
-    @Value("${server.login.port:8003}")
+    @Value("${login.server.port:30001}")
 
     private int loginServerPort;
 
     
 
-    @Value("${server.balance.host:localhost}")
+    @Value("${balance.server.host:127.0.0.1}")
 
     private String balanceServerHost;
 
     
 
-    @Value("${server.balance.port:8004}")
+    @Value("${balance.server.port:7001}")
 
     private int balanceServerPort;
 

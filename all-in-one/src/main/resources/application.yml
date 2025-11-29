@@ -10,6 +10,10 @@ server:
 spring:
   application:
     name: all-in-one-server
+  
+  # 默认使用dev-all-in-one profile
+  profiles:
+    active: dev-all-in-one
     
   # 所有服务器共享的数据库配置
   datasource:
@@ -41,21 +45,6 @@ spring:
           batch_size: 20
         order_inserts: true
         order_updates: true
-        
-  # Redis配置
-  redis:
-    host: ${REDIS_HOST:localhost}
-    port: ${REDIS_PORT:6379}
-    password: ${REDIS_PASSWORD:}
-    database: 0
-    timeout: 3000ms
-    lettuce:
-      pool:
-        max-active: 30
-        max-idle: 15
-        min-idle: 8
-        max-wait: 3000ms
-        time-between-eviction-runs: 30000ms
 
 # ===========================================
 # 各个服务器模块的独立配置
@@ -173,7 +162,7 @@ login:
 # Central Server 配置
 central:
   server:
-    port: 60001
+    port: 6001
     boss-threads: 1
     worker-threads: 4
     idle-time: 300
@@ -202,7 +191,7 @@ central:
 # Balance Server 配置
 balance:
   server:
-    port: 70001
+    port: 7001
     boss-threads: 1
     worker-threads: 4
     idle-time: 300
@@ -220,7 +209,7 @@ balance:
   central:
     server:
       host: 127.0.0.1
-      port: 60001
+      port: 6001
       id: 1
 
 # Robot Client 配置
@@ -248,6 +237,9 @@ logging:
 
 # All-in-One 特定配置
 allinone:
+  # 开发模式禁用 Redis
+  enable-redis: false
+  
   # 服务器启动顺序控制
   startup:
     sequence:

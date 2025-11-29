@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 匹配服务
  * 负责处理玩家匹配逻辑
  */
-@Service
+@Service("central-matchmakingService")
 public class MatchmakingService {
     private static final Logger logger = LoggerFactory.getLogger(MatchmakingService.class);
     

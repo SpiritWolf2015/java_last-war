@@ -22,11 +22,15 @@ import java.util.Properties;
 /**
  * Database configuration
  * Configure data source, JPA and transaction management
+ * 
+ * 注意：此配置类用于生产环境（MySQL/PostgreSQL等）
+ * dev-all-in-one模式使用SQLiteDataSourceConfig
  */
 @Configuration
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.gzc.just.play.last.war", 
                        repositoryBaseClass = BaseRepositoryImpl.class)
+@org.springframework.context.annotation.Profile("!dev-all-in-one")
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);

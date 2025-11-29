@@ -17,7 +17,7 @@ import java.util.Map;
  * 匹配处理器
  * 处理玩家匹配相关的消息，如开始匹配、取消匹配等
  */
-@Component
+@Component("central-matchmakingHandler")
 public class MatchmakingHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(MatchmakingHandler.class);
     

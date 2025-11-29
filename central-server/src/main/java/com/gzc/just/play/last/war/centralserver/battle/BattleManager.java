@@ -19,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-@Component
+@Component("central-battleManager")
 public class BattleManager {
     private static final Logger logger = LoggerFactory.getLogger(BattleManager.class);
     
@@ -30,6 +30,7 @@ public class BattleManager {
     private UserStatusService userService;
     
     @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
     private BattleMatchManager matchManager;
     
     private final ConcurrentHashMap<Long, Battle> battleMap = new ConcurrentHashMap<>();

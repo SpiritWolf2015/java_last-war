@@ -17,7 +17,7 @@ import java.util.Map;
  * 排行榜处理器
  * 处理排行榜相关的消息，如获取排行榜列表、获取个人排名等
  */
-@Component
+@Component("central-rankingHandler")
 public class RankingHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(RankingHandler.class);
     

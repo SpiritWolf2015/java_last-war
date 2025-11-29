@@ -20,22 +20,22 @@ public class GateServerConnector {
     
     private final ServerConnectionManager connectionManager;
     
-    @Value("${server.central.host:localhost}")
+    @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
     
-    @Value("${server.central.port:8001}")
+    @Value("${central.server.port:6001}")
     private int centralServerPort;
     
-    @Value("${server.scene.host:localhost}")
+    @Value("${scene.server.host:127.0.0.1}")
     private String sceneServerHost;
     
-    @Value("${server.scene.port:8005}")
+    @Value("${scene.server.port:50001}")
     private int sceneServerPort;
     
-    @Value("${server.login.host:localhost}")
+    @Value("${login.server.host:127.0.0.1}")
     private String loginServerHost;
     
-    @Value("${server.login.port:8003}")
+    @Value("${login.server.port:30001}")
     private int loginServerPort;
     
     public GateServerConnector(ServerConnectionManager connectionManager) {

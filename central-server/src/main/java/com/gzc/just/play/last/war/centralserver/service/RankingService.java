@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Ranking Service
  * Manages player rankings and leaderboards
  */
-@Service
+@Service("central-rankingService")
 public class RankingService {
     private static final Logger logger = LoggerFactory.getLogger(RankingService.class);
     

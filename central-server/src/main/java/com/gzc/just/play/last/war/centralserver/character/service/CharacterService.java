@@ -17,7 +17,7 @@ import java.util.Optional;
  * 角色管理服务
  * 替代C++的SSCharacterMgr
  */
-@Service
+@Service("central-characterService")
 @Transactional
 public class CharacterService {
     private static final Logger logger = LoggerFactory.getLogger(CharacterService.class);

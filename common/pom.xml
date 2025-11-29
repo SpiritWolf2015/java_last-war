@@ -83,6 +83,12 @@
             <artifactId>sqlite-jdbc</artifactId>
         </dependency>
         
+        <!-- Hibernate Community Dialects for SQLite -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-community-dialects</artifactId>
+        </dependency>
+        
         <!-- Caffeine -->
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>

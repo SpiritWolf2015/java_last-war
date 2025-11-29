@@ -29,9 +29,6 @@ import java.util.concurrent.atomic.AtomicLong;
 public abstract class VirtualThreadNettyServer {
     protected static final Logger logger = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
     
-    @Value("${server.port:8080}")
-    protected int port;
-    
     @Value("${server.boss-threads:1}")
     protected int bossThreads;
     
@@ -59,6 +56,15 @@ public abstract class VirtualThreadNettyServer {
      * 获取服务器类型，由子类实现
      */
     protected abstract VirtualThreadServerFramework.ServerType getServerType();
+    
+    /**
+     * 获取 Netty 服务器端口，由子类实现
+     * 子类应该读取各自的端口配置，例如：
+     * - LoginServer: ${login.server.port:30001}
+     * - CentralServer: ${central.server.port:60001}
+     * - SceneServer: ${scene.server.port:50001}
+     */
+    protected abstract int getNettyPort();
     
     /**
      * 初始化消息处理器，使用自动扫描和注册机制
@@ -135,6 +141,7 @@ public abstract class VirtualThreadNettyServer {
     
     @PostConstruct
     public void start() {
+        int port = getNettyPort();
         logger.info("Starting {} on port: {}", getServerType().getName(), port);
         
         // 创建虚拟线程处理框架

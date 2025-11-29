@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
  * 用户服务
  * 管理用户信息、状态和好友关系
  */
-@Service("userService")
+@Service("userStatusService")
 public class UserStatusService {
     private static final Logger logger = LoggerFactory.getLogger(UserStatusService.class);
     

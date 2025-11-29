@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 用户管理服务
  * 替代C++的CSUserMgr
  */
-@Service
+@Service("central-userService")
 @Transactional
 public class UserService {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);

@@ -22,12 +22,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
-@Component
+@Component("central-battleMatchManager")
 public class BattleMatchManager {
     private static final Logger logger = LoggerFactory.getLogger(BattleMatchManager.class);
     private static final long MATCH_REQUEST_TIMEOUT = 300000;
     
     @Autowired
+    @org.springframework.context.annotation.Lazy
     private BattleManager battleManager;
     
     @Autowired

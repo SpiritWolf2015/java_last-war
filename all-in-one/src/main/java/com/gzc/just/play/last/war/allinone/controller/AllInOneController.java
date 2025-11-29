@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.common.share.controller;
+package com.gzc.just.play.last.war.allinone.controller;
 
 import com.gzc.just.play.last.war.common.share.service.DataAccessManager;
 import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;

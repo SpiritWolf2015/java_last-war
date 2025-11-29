@@ -16,9 +16,11 @@ import javax.sql.DataSource;
  * 
  * 配置HikariCP连接池参数，优化数据库连接性能
  * 作为Phase 4.3数据库持久化集成的一部分
+ * 
+ * 注意：此配置在dev-all-in-one模式下不加载，all-in-one使用SQLiteDataSourceConfig
  */
 @Configuration
-@Profile("!test")
+@Profile({"!test", "!dev-all-in-one"})
 public class DatabasePoolConfig {
     
     @Value("${spring.datasource.url}")

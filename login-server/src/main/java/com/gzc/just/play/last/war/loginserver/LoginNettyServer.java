@@ -17,6 +17,14 @@ import org.springframework.stereotype.Component;
 public class LoginNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(LoginNettyServer.class);
     
+    @Value("${login.server.port:30001}")
+    private int loginServerPort;
+    
+    @Override
+    protected int getNettyPort() {
+        return loginServerPort;
+    }
+    
     @Override
     protected VirtualThreadServerFramework.ServerType getServerType() {
         return VirtualThreadServerFramework.ServerType.LOGIN_SERVER;
