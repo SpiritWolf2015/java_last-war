@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "player_attributes", 
        indexes = {
-           @Index(name = "idx_player_id", columnList = "player_id"),
+           @Index(name = "idx_attribute_player_id", columnList = "player_id"),
            @Index(name = "idx_attribute_type", columnList = "attribute_type")
        },
        uniqueConstraints = {
