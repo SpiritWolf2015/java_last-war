@@ -43,12 +43,12 @@ public class PlayerService {
     public Player createPlayer(String username, String passwordHash, String salt, String nickname) {
         // 检查用户名是否已存在
         if (playerRepository.findByUsername(username).isPresent()) {
-            throw new RuntimeException("用户名已存在: " + username);
+            throw new RuntimeException("Username already exists: " + username);
         }
         
         // 检查昵称是否已存在
         if (playerRepository.findByNickname(nickname).isPresent()) {
-            throw new RuntimeException("昵称已存在: " + nickname);
+            throw new RuntimeException("Nickname already exists: " + nickname);
         }
         
         // 创建玩家
@@ -58,7 +58,7 @@ public class PlayerService {
         // 创建玩家基础属性
         initializePlayerAttributes(player);
         
-        logger.info("创建新玩家: {}", player);
+        logger.info("Created new player: {}", player);
         return player;
     }
     
@@ -81,7 +81,7 @@ public class PlayerService {
         // 移动速度
         playerAttributeService.createAttribute(player, PlayerAttribute.ATTRIBUTE_TYPE_SPEED, 100);
         
-        logger.info("初始化玩家属性: {}", player.getPlayerId());
+        logger.info("Initialized player attributes: {}", player.getPlayerId());
     }
     
     /**
@@ -123,11 +123,11 @@ public class PlayerService {
      */
     public Player loginPlayer(Long playerId) {
         Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("玩家不存在: " + playerId));
+                .orElseThrow(() -> new RuntimeException("Player not found: " + playerId));
         
         // 检查是否被封禁
         if (player.isCurrentlyBanned()) {
-            throw new RuntimeException("玩家已被封禁: " + player.getBanReason());
+            throw new RuntimeException("Player is banned: " + player.getBanReason());
         }
         
         // 更新登录信息
@@ -136,7 +136,7 @@ public class PlayerService {
         player.incrementLoginCount();
         
         player = playerRepository.save(player);
-        logger.info("玩家登录: {}", playerId);
+        logger.info("Player login: {}", playerId);
         
         return player;
     }
@@ -147,7 +147,7 @@ public class PlayerService {
     public void logoutPlayer(Long playerId) {
         int updated = playerRepository.updatePlayerOnlineStatus(playerId, false, LocalDateTime.now());
         if (updated > 0) {
-            logger.info("玩家登出: {}", playerId);
+            logger.info("Player logout: {}", playerId);
         }
     }
     
@@ -156,7 +156,7 @@ public class PlayerService {
      */
     public int logoutAllOnlinePlayers() {
         int updated = playerRepository.batchUpdateLastLogoutTime(LocalDateTime.now());
-        logger.info("批量登出在线玩家数量: {}", updated);
+        logger.info("Batch logout online players count: {}", updated);
         return updated;
     }
     
@@ -166,7 +166,7 @@ public class PlayerService {
     @CacheEvict(value = "players", key = "#playerId")
     public Player addExperience(Long playerId, long experience) {
         Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("玩家不存在: " + playerId));
+                .orElseThrow(() -> new RuntimeException("Player not found: " + playerId));
         
         player.addExperience(experience);
         
@@ -179,7 +179,7 @@ public class PlayerService {
         }
         
         player = playerRepository.save(player);
-        logger.info("玩家增加经验: {} +{} 等级: {}", playerId, experience, player.getLevel());
+        logger.info("Player added experience: {} +{} Level: {}", playerId, experience, player.getLevel());
         
         return player;
     }
@@ -188,7 +188,7 @@ public class PlayerService {
      * 玩家升级时更新属性
      */
     private void levelUpPlayerAttributes(Player player, int newLevel) {
-        // 每级增加基础属性
+        // Add basic attributes per level
         playerAttributeService.adjustAttributeValue(
                 player.getPlayerId(), PlayerAttribute.ATTRIBUTE_TYPE_MAX_HEALTH, newLevel * 10);
         playerAttributeService.adjustAttributeValue(
@@ -198,11 +198,11 @@ public class PlayerService {
         playerAttributeService.adjustAttributeValue(
                 player.getPlayerId(), PlayerAttribute.ATTRIBUTE_TYPE_DEFENSE, newLevel);
         
-        // 恢复生命值和法力值到满值
+        // Restore health and mana to full value
         playerAttributeService.resetAttributeToMax(player.getPlayerId(), PlayerAttribute.ATTRIBUTE_TYPE_HEALTH);
         playerAttributeService.resetAttributeToMax(player.getPlayerId(), PlayerAttribute.ATTRIBUTE_TYPE_MANA);
         
-        logger.info("玩家升级属性更新: {} -> 等级 {}", player.getPlayerId(), newLevel);
+        logger.info("Player level up attributes updated: {} -> Level {}", player.getPlayerId(), newLevel);
     }
     
     /**
@@ -211,7 +211,7 @@ public class PlayerService {
     @CacheEvict(value = "players", key = "#playerId")
     public Player banPlayer(Long playerId, String reason, LocalDateTime endTime) {
         Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("玩家不存在: " + playerId));
+                .orElseThrow(() -> new RuntimeException("Player not found: " + playerId));
         
         player.banPlayer(reason, endTime);
         player = playerRepository.save(player);
@@ -220,7 +220,7 @@ public class PlayerService {
         player.setIsOnline(false);
         playerRepository.save(player);
         
-        logger.info("玩家被封禁: {} 原因: {} 到期时间: {}", playerId, reason, endTime);
+        logger.info("Player banned: {} Reason: {} Expiry time: {}", playerId, reason, endTime);
         return player;
     }
     
@@ -231,7 +231,7 @@ public class PlayerService {
     public Player unbanPlayer(Long playerId) {
         int updated = playerRepository.unbanPlayer(playerId);
         if (updated > 0) {
-            logger.info("玩家解除封禁: {}", playerId);
+            logger.info("Player unbanned: {}", playerId);
         }
         
         return playerRepository.findById(playerId).orElse(null);
@@ -302,10 +302,10 @@ public class PlayerService {
     @CacheEvict(value = "players", key = "#playerId")
     public void deletePlayer(Long playerId) {
         if (!playerRepository.existsById(playerId)) {
-            throw new RuntimeException("玩家不存在: " + playerId);
+            throw new RuntimeException("Player not found: " + playerId);
         }
         
         playerRepository.deleteById(playerId);
-        logger.info("删除玩家: {}", playerId);
+        logger.info("Deleted player: {}", playerId);
     }
 }

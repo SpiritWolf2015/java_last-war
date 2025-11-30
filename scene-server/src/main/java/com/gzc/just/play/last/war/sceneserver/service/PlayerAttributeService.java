@@ -39,14 +39,14 @@ public class PlayerAttributeService {
                 .findByPlayerIdAndAttributeType(playerId, attributeType);
         
         if (existingAttribute.isPresent()) {
-            logger.warn("玩家属性已存在: 玩家ID={}, 属性类型={}", playerId, attributeType);
+            logger.warn("Player attribute already exists: PlayerID={}, AttributeType={}", playerId, attributeType);
             return existingAttribute.get();
         }
         
         PlayerAttribute attribute = new PlayerAttribute(player, attributeType, baseValue);
         attribute = playerAttributeRepository.save(attribute);
         
-        logger.info("创建玩家属性: 玩家ID={}, 属性类型={}, 基础值={}", 
+        logger.info("Created player attribute: PlayerID={}, AttributeType={}, BaseValue={}", 
                 playerId, attributeType, baseValue);
         
         return attribute;
@@ -77,12 +77,12 @@ public class PlayerAttributeService {
     public PlayerAttribute updateAttributeValue(Long playerId, int attributeType, int newValue) {
         PlayerAttribute attribute = playerAttributeRepository
                 .findByPlayerIdAndAttributeType(playerId, attributeType)
-                .orElseThrow(() -> new RuntimeException("玩家属性不存在: 玩家ID=" + playerId + ", 属性类型=" + attributeType));
+                .orElseThrow(() -> new RuntimeException("Player attribute not found: PlayerID=" + playerId + ", AttributeType=" + attributeType));
         
         attribute.setCurrentValue(newValue);
         attribute = playerAttributeRepository.save(attribute);
         
-        logger.info("更新玩家属性: 玩家ID={}, 属性类型={}, 新值={}", playerId, attributeType, newValue);
+        logger.info("Updated player attribute: PlayerID={}, AttributeType={}, NewValue={}", playerId, attributeType, newValue);
         
         return attribute;
     }
@@ -94,7 +94,7 @@ public class PlayerAttributeService {
     public PlayerAttribute adjustAttributeValue(Long playerId, int attributeType, int adjustment) {
         PlayerAttribute attribute = playerAttributeRepository
                 .findByPlayerIdAndAttributeType(playerId, attributeType)
-                .orElseThrow(() -> new RuntimeException("玩家属性不存在: 玩家ID=" + playerId + ", 属性类型=" + attributeType));
+                .orElseThrow(() -> new RuntimeException("Player attribute not found: PlayerID=" + playerId + ", AttributeType=" + attributeType));
         
         attribute.adjustCurrentValue(adjustment);
         
@@ -120,7 +120,7 @@ public class PlayerAttributeService {
         
         attribute = playerAttributeRepository.save(attribute);
         
-        logger.debug("调整玩家属性: 玩家ID={}, 属性类型={}, 调整值={}, 当前值={}", 
+        logger.debug("Adjusted player attribute: PlayerID={}, AttributeType={}, Adjustment={}, CurrentValue={}", 
                 playerId, attributeType, adjustment, attribute.getCurrentValue());
         
         return attribute;
@@ -133,12 +133,12 @@ public class PlayerAttributeService {
     public PlayerAttribute resetAttributeToBase(Long playerId, int attributeType) {
         PlayerAttribute attribute = playerAttributeRepository
                 .findByPlayerIdAndAttributeType(playerId, attributeType)
-                .orElseThrow(() -> new RuntimeException("玩家属性不存在: 玩家ID=" + playerId + ", 属性类型=" + attributeType));
+                .orElseThrow(() -> new RuntimeException("Player attribute not found: PlayerID=" + playerId + ", AttributeType=" + attributeType));
         
         attribute.resetToBase();
         attribute = playerAttributeRepository.save(attribute);
         
-        logger.info("重置玩家属性到基础值: 玩家ID={}, 属性类型={}", playerId, attributeType);
+        logger.info("Reset player attribute to base value: PlayerID={}, AttributeType={}", playerId, attributeType);
         
         return attribute;
     }
@@ -150,7 +150,7 @@ public class PlayerAttributeService {
     public PlayerAttribute resetAttributeToMax(Long playerId, int attributeType) {
         PlayerAttribute attribute = playerAttributeRepository
                 .findByPlayerIdAndAttributeType(playerId, attributeType)
-                .orElseThrow(() -> new RuntimeException("玩家属性不存在: 玩家ID=" + playerId + ", 属性类型=" + attributeType));
+                .orElseThrow(() -> new RuntimeException("Player attribute not found: PlayerID=" + playerId + ", AttributeType=" + attributeType));
         
         // 对于非最大值属性，恢复到基础值
         if (attributeType == PlayerAttribute.ATTRIBUTE_TYPE_HEALTH) {
@@ -171,7 +171,7 @@ public class PlayerAttributeService {
         
         attribute = playerAttributeRepository.save(attribute);
         
-        logger.info("重置玩家属性到最大值: 玩家ID={}, 属性类型={}", playerId, attributeType);
+        logger.info("Reset player attribute to maximum value: PlayerID={}, AttributeType={}", playerId, attributeType);
         
         return attribute;
     }
@@ -183,12 +183,12 @@ public class PlayerAttributeService {
     public PlayerAttribute updateAttributeBaseValue(Long playerId, int attributeType, int newBaseValue) {
         PlayerAttribute attribute = playerAttributeRepository
                 .findByPlayerIdAndAttributeType(playerId, attributeType)
-                .orElseThrow(() -> new RuntimeException("玩家属性不存在: 玩家ID=" + playerId + ", 属性类型=" + attributeType));
+                .orElseThrow(() -> new RuntimeException("Player attribute not found: PlayerID=" + playerId + ", AttributeType=" + attributeType));
         
         attribute.setBaseValue(newBaseValue);
         attribute = playerAttributeRepository.save(attribute);
         
-        logger.info("更新玩家属性基础值: 玩家ID={}, 属性类型={}, 新基础值={}", 
+        logger.info("Updated player attribute base value: PlayerID={}, AttributeType={}, NewBaseValue={}", 
                 playerId, attributeType, newBaseValue);
         
         return attribute;
@@ -202,14 +202,14 @@ public class PlayerAttributeService {
         // 验证所有属性都属于该玩家
         for (PlayerAttribute attr : attributes) {
             if (!attr.getPlayer().getPlayerId().equals(playerId)) {
-                throw new RuntimeException("属性不属于指定玩家: 玩家ID=" + playerId + ", 属性玩家ID=" + 
+                throw new RuntimeException("Attribute does not belong to specified player: PlayerID=" + playerId + ", AttributePlayerID=" + 
                         attr.getPlayer().getPlayerId());
             }
         }
         
         List<PlayerAttribute> savedAttributes = playerAttributeRepository.saveAll(attributes);
         
-        logger.info("批量更新玩家属性: 玩家ID={}, 属性数量={}", playerId, attributes.size());
+        logger.info("Batch updated player attributes: PlayerID={}, AttributeCount={}", playerId, attributes.size());
         
         return savedAttributes;
     }
@@ -295,7 +295,7 @@ public class PlayerAttributeService {
         
         updateAttributeValue(playerId, PlayerAttribute.ATTRIBUTE_TYPE_HEALTH, newHealth);
         
-        logger.info("玩家受到伤害: 玩家ID={}, 伤害={}, 防御={}, 实际伤害={}, 剩余生命={}", 
+        logger.info("Player took damage: PlayerID={}, Damage={}, Defense={}, ActualDamage={}, RemainingHealth={}", 
                 playerId, damage, defense, actualDamage, newHealth);
         
         return actualDamage;
@@ -318,7 +318,7 @@ public class PlayerAttributeService {
         
         updateAttributeValue(playerId, PlayerAttribute.ATTRIBUTE_TYPE_HEALTH, newHealth);
         
-        logger.info("玩家治疗: 玩家ID={}, 治疗量={}, 实际治疗={}, 当前生命={}/{}/{}", 
+        logger.info("Player healed: PlayerID={}, HealAmount={}, ActualHeal={}, CurrentHealth={}/{}/{}", 
                 playerId, healAmount, actualHeal, newHealth, maxHealth);
         
         return actualHeal;
@@ -336,7 +336,7 @@ public class PlayerAttributeService {
         
         updateAttributeValue(playerId, PlayerAttribute.ATTRIBUTE_TYPE_MANA, currentMana - manaCost);
         
-        logger.debug("玩家消耗法力: 玩家ID={}, 消耗={}, 当前法力={}", playerId, manaCost, currentMana - manaCost);
+        logger.debug("Player consumed mana: PlayerID={}, Consumed={}, CurrentMana={}", playerId, manaCost, currentMana - manaCost);
         
         return true;
     }
@@ -358,7 +358,7 @@ public class PlayerAttributeService {
         
         updateAttributeValue(playerId, PlayerAttribute.ATTRIBUTE_TYPE_MANA, newMana);
         
-        logger.debug("玩家恢复法力: 玩家ID={}, 恢复量={}, 实际恢复={}, 当前法力={}/{}/{}", 
+        logger.debug("Player restored mana: PlayerID={}, RestoreAmount={}, ActualRestore={}, CurrentMana={}/{}/{}", 
                 playerId, manaAmount, actualRestore, newMana, maxMana);
         
         return actualRestore;

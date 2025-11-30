@@ -66,7 +66,7 @@ public class CacheService {
             }
             return null;
         } catch (Exception e) {
-            logger.error("获取缓存失败: key={}, clazz={}", key, clazz.getName(), e);
+            logger.error("Failed to get cache: key={}, clazz={}", key, clazz.getName(), e);
             return null;
         }
     }
@@ -91,9 +91,9 @@ public class CacheService {
             }
             redisTemplate.opsForValue().set(key, jsonValue, timeout, timeUnit);
         } catch (JsonProcessingException e) {
-            logger.error("序列化缓存值失败: key={}, value={}", key, value, e);
+            logger.error("Failed to serialize cache value: key={}, value={}", key, value, e);
         } catch (Exception e) {
-            logger.error("设置缓存失败: key={}, value={}", key, value, e);
+            logger.error("Failed to set cache: key={}, value={}", key, value, e);
         }
     }
     
@@ -111,7 +111,7 @@ public class CacheService {
         try {
             redisTemplate.delete(key);
         } catch (Exception e) {
-            logger.error("删除缓存失败: key={}", key, e);
+            logger.error("Failed to delete cache: key={}", key, e);
         }
     }
     
@@ -122,7 +122,7 @@ public class CacheService {
         try {
             redisTemplate.delete(keys);
         } catch (Exception e) {
-            logger.error("批量删除缓存失败: keys={}", keys, e);
+            logger.error("Failed to batch delete cache: keys={}", keys, e);
         }
     }
     
@@ -136,7 +136,7 @@ public class CacheService {
                 redisTemplate.delete(keys);
             }
         } catch (Exception e) {
-            logger.error("按模式删除缓存失败: pattern={}", pattern, e);
+            logger.error("Failed to delete cache by pattern: pattern={}", pattern, e);
         }
     }
     
@@ -147,7 +147,7 @@ public class CacheService {
         try {
             return Boolean.TRUE.equals(redisTemplate.hasKey(key));
         } catch (Exception e) {
-            logger.error("检查缓存存在性失败: key={}", key, e);
+            logger.error("Failed to check cache existence: key={}", key, e);
             return false;
         }
     }
@@ -301,7 +301,7 @@ public class CacheService {
             
             return result;
         } catch (Exception e) {
-            logger.error("批量获取缓存失败: keys={}", keys, e);
+            logger.error("Failed to batch get cache: keys={}", keys, e);
             return java.util.Collections.emptyMap();
         }
     }

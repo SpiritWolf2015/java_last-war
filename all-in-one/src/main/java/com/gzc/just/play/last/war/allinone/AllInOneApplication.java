@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.allinone;
 
+import java.io.File;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -7,11 +8,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.ComponentScans;
-import org.springframework.context.annotation.FilterType;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 
 /**
  * Last War All-in-One Server Application
@@ -50,6 +46,9 @@ public class AllInOneApplication {
         log.info("============================================================");
         
         try {
+            // 创建data目录（如果不存在）
+            createDataDirectory();
+            
             // 启动Spring Boot应用
             SpringApplication.run(AllInOneApplication.class, args);
             
@@ -59,6 +58,40 @@ public class AllInOneApplication {
         } catch (Exception e) {
             log.error("Failed to start All-in-One Server Application", e);
             System.exit(1);
+        }
+    }
+    
+    /**
+     * 创建data目录（如果不存在）
+     */
+    private static void createDataDirectory() {
+        try {
+            File dataDir = new File("./data");
+            if (!dataDir.exists()) {
+                boolean created = dataDir.mkdirs();
+                if (created) {
+                    log.info("Data directory created successfully: {}", dataDir.getAbsolutePath());
+                } else {
+                    log.error("Failed to create data directory: {}", dataDir.getAbsolutePath());
+                }
+            } else {
+                log.info("Data directory already exists: {}", dataDir.getAbsolutePath());
+            }
+            
+            // 同时创建logs目录
+            File logsDir = new File("./logs");
+            if (!logsDir.exists()) {
+                boolean created = logsDir.mkdirs();
+                if (created) {
+                    log.info("Logs directory created successfully: {}", logsDir.getAbsolutePath());
+                } else {
+                    log.error("Failed to create logs directory: {}", logsDir.getAbsolutePath());
+                }
+            } else {
+                log.info("Logs directory already exists: {}", logsDir.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            log.error("Error creating directories", e);
         }
     }
 }
