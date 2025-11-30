@@ -74,8 +74,7 @@ cd test-client && mvn spring-boot:run
 ### 4. 启动all-in-one
 
 ```bash
-cd all-in-one
-java -jar target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one
+java -jar all-in-one/target/all-in-one-1.0.0.jar
 ```
 
 ## 配置说明
