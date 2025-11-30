@@ -46,7 +46,7 @@ public class SQLiteDataSourceConfig {
      */
     @Bean
     public DataSource dataSource() {
-        logger.info("初始化SQLite数据源，数据库路径: {}", databasePath);
+        logger.info("init SQLite db,db file path: {}", databasePath);
         
         DriverManagerDataSource dataSource = new DriverManagerDataSource();
         dataSource.setDriverClassName("org.sqlite.JDBC");
@@ -132,7 +132,7 @@ public class SQLiteDataSourceConfig {
         private static final Logger logger = LoggerFactory.getLogger(SQLiteDatabaseInitializer.class);
         
         public SQLiteDatabaseInitializer() {
-            logger.info("SQLite数据库初始化器已创建");
+            logger.info("SQLiteDatabaseInitializer created");
             // 这里可以添加数据库初始化脚本
             // 例如：创建必要的表结构、初始化数据等
         }
@@ -141,7 +141,7 @@ public class SQLiteDataSourceConfig {
          * 执行数据库初始化脚本
          */
         public void initialize() {
-            logger.info("SQLite数据库初始化完成");
+            logger.info("SQLite initialize over");
         }
     }
 }
