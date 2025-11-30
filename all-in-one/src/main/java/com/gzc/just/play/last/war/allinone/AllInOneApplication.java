@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Last War All-in-One Server Application
@@ -35,6 +36,7 @@ import org.springframework.context.annotation.ComponentScan;
     "com.gzc.just.play.last.war.balanceserver",   // balance-server模块
     "com.gzc.just.play.last.war.common"           // common模块
 })
+@EnableScheduling
 public class AllInOneApplication {
     private static final Logger log = LoggerFactory.getLogger(AllInOneApplication.class);
 
