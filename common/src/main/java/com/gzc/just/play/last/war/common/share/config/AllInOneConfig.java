@@ -25,7 +25,7 @@ public class AllInOneConfig {
      */
     @Bean
     public EnvironmentDetector environmentDetector() {
-        logger.info("当前激活的Profile: {}", activeProfile);
+        logger.info("Current active profile: {}", activeProfile);
         
         EnvironmentDetector detector = new EnvironmentDetector();
         detector.setActiveProfile(activeProfile);
@@ -40,7 +40,7 @@ public class AllInOneConfig {
     @Profile("dev-all-in-one")
     @ConditionalOnProperty(name = "all-in-one.enabled", havingValue = "true", matchIfMissing = true)
     public DevelopmentConfig developmentConfig() {
-        logger.info("初始化All-in-One开发环境配置");
+        logger.info("Initializing All-in-One development environment configuration");
         
         DevelopmentConfig config = new DevelopmentConfig();
         config.setDatabaseType("SQLite");
@@ -56,7 +56,7 @@ public class AllInOneConfig {
     @Bean
     @Profile("prod")
     public ProductionConfig productionConfig() {
-        logger.info("初始化生产环境配置");
+        logger.info("Initializing production environment configuration");
         
         ProductionConfig config = new ProductionConfig();
         config.setDatabaseType("MySQL");

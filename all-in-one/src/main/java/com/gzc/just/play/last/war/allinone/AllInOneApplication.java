@@ -46,6 +46,9 @@ public class AllInOneApplication {
         log.info("============================================================");
         
         try {
+            // 设置默认profile
+            System.setProperty("spring.profiles.active", "dev-all-in-one");
+            
             // 创建data目录（如果不存在）
             createDataDirectory();
             

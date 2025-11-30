@@ -44,7 +44,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 .recordStats()
                 .build();
         
-        logger.info("Caffeine缓存服务初始化完成，最大缓存数量: {}", DEFAULT_MAXIMUM_SIZE);
+        logger.info("Caffeine cache service initialized successfully, maximum cache size: {}", DEFAULT_MAXIMUM_SIZE);
     }
     
     @Override

@@ -33,7 +33,7 @@ public class MatchmakingService {
         playerInfo.setQueueTime(System.currentTimeMillis());
         
         waitingPlayers.put(playerId, playerInfo);
-        logger.info("玩家 {} (等级 {}) 加入匹配队列", playerName, level);
+        logger.info("Player {} (level {}) joined matchmaking queue", playerName, level);
     }
     
     /**
@@ -42,7 +42,7 @@ public class MatchmakingService {
     public void removePlayerFromQueue(long playerId) {
         PlayerQueueInfo playerInfo = waitingPlayers.remove(playerId);
         if (playerInfo != null) {
-            logger.info("玩家 {} 离开匹配队列", playerInfo.getPlayerName());
+            logger.info("Player {} left matchmaking queue", playerInfo.getPlayerName());
         }
     }
     
@@ -69,7 +69,7 @@ public class MatchmakingService {
     public boolean cancelMatchmaking(long playerId) {
         PlayerQueueInfo playerInfo = waitingPlayers.remove(playerId);
         if (playerInfo != null) {
-            logger.info("玩家 {} 取消匹配", playerInfo.getPlayerName());
+            logger.info("Player {} canceled matchmaking", playerInfo.getPlayerName());
             return true;
         }
         return false;

@@ -17,7 +17,6 @@ import org.springframework.context.annotation.DependsOn;
  * 使用虚拟线程处理场景相关请求
  */
 @Component("sceneNettyServer")
-@DependsOn("messageHandlerScanner")
 public class SceneNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(SceneNettyServer.class);
     

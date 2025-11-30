@@ -29,10 +29,10 @@ public class DataAccessManager {
         this.cacheService = cacheService;
         this.environmentDetector = environmentDetector;
         
-        logger.info("数据访问管理器初始化完成");
-        logger.info("当前环境: {}", environmentDetector.getActiveProfile());
-        logger.info("数据访问服务类型: {}", dataAccessService.getDatabaseType());
-        logger.info("缓存服务类型: {}", cacheService.getCacheType());
+        logger.info("Data access manager initialized successfully");
+        logger.info("Current environment: {}", environmentDetector.getActiveProfile());
+        logger.info("Data access service type: {}", dataAccessService.getDatabaseType());
+        logger.info("Cache service type: {}", cacheService.getCacheType());
     }
     
     /**
@@ -93,7 +93,7 @@ public class DataAccessManager {
             result.setActiveProfile(environmentDetector.getActiveProfile());
             
             result.setOverallHealthy(true);
-            result.setMessage("所有组件健康");
+            result.setMessage("All components healthy");
             
         } catch (Exception e) {
             logger.error("健康检查失败", e);

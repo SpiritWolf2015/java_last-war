@@ -22,17 +22,27 @@ import java.util.concurrent.atomic.AtomicLong;
  * Note: This handler is now integrated with VirtualThreadNettyServer framework.
  */
 @Component
-@DependsOn("messageDeserializerScanner")
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
 public class ClientConnectionHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ClientConnectionHandler.class);
     
     private final ConcurrentHashMap<Long, ChannelHandlerContext> authenticatedClients;
-    private final MessageSerializer messageSerializer;
+    private MessageSerializer messageSerializer;
     
     public ClientConnectionHandler() {
         this.authenticatedClients = new ConcurrentHashMap<>();
-        this.messageSerializer = SerializerFactory.getSerializer();
+        // Delay serializer initialization to avoid circular dependencies
+        this.messageSerializer = null;
+    }
+    
+    /**
+     * Lazy initialization of message serializer
+     */
+    private MessageSerializer getMessageSerializer() {
+        if (messageSerializer == null) {
+            messageSerializer = SerializerFactory.getSerializer();
+        }
+        return messageSerializer;
     }
 
     /**

@@ -27,7 +27,7 @@ public class DataAccessConfig {
     @Profile("dev-all-in-one")
     @Primary
     public DataAccessService sqliteDataAccessService() {
-        logger.info("初始化SQLite数据访问服务（开发环境）");
+        logger.info("Initializing SQLite data access service (development environment)");
         return new SQLiteDataAccessService();
     }
     
@@ -38,7 +38,7 @@ public class DataAccessConfig {
     @Profile("dev-all-in-one")
     @Primary
     public UnifiedCacheService caffeineCacheService() {
-        logger.info("初始化Caffeine缓存服务（开发环境）");
+        logger.info("Initializing Caffeine cache service (development environment)");
         return new CaffeineCacheService();
     }
     
@@ -50,10 +50,10 @@ public class DataAccessConfig {
     @Profile("prod")
     @Primary
     public DataAccessService mysqlDataAccessService() {
-        logger.info("初始化MySQL数据访问服务（生产环境）");
-        // TODO: 实现MySQLDataAccessService
+        logger.info("Initializing MySQL data access service (production environment)");
+        // TODO: Implement MySQLDataAccessService
         // return new MySQLDataAccessService();
-        logger.warn("MySQL数据访问服务尚未实现，使用默认实现");
+        logger.warn("MySQL data access service not yet implemented, using default implementation");
         return null;
     }
     
@@ -65,10 +65,10 @@ public class DataAccessConfig {
     @Profile("prod")
     @Primary
     public UnifiedCacheService redisCacheService() {
-        logger.info("初始化Redis缓存服务（生产环境）");
-        // TODO: 实现RedisCacheService
+        logger.info("Initializing Redis cache service (production environment)");
+        // TODO: Implement RedisCacheService
         // return new RedisCacheService();
-        logger.warn("Redis缓存服务尚未实现，使用默认实现");
+        logger.warn("Redis cache service not yet implemented, using default implementation");
         return null;
     }
 }

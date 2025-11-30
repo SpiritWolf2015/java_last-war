@@ -75,6 +75,46 @@ public class VirtualThreadServerFramework {
     }
     
     /**
+     * 注册泛型消息处理器
+     * @param handler 泛型消息处理器
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void registerHandler(com.gzc.just.play.last.war.common.message.MessageHandler handler) {
+        // 创建适配器，将泛型处理器转换为接口类型
+        SimpleMessageHandler adapter = new SimpleMessageHandler() {
+            @Override
+            public void handle(Object message, io.netty.channel.ChannelHandlerContext ctx) throws Exception {
+                handler.handle(message, ctx);
+            }
+            
+            @Override
+            public int getMessageId() {
+                return handler.getMessageId();
+            }
+            
+            @Override
+            public String getName() {
+                return handler.getName();
+            }
+            
+            @Override
+            public com.gzc.just.play.last.war.common.serializer.MessageDeserializer<Object> getDeserializer() {
+                return (com.gzc.just.play.last.war.common.serializer.MessageDeserializer<Object>) 
+                    handler.getDeserializer();
+            }
+            
+            @Override
+            public org.slf4j.Logger getLogger() {
+                return handler.getLogger();
+            }
+        };
+        
+        handlerManager.registerHandler(adapter);
+        logger.info("Registered generic message handler: {} for server: {}", 
+                   handler.getName(), serverType.getName());
+    }
+    
+    /**
      * 为连接创建并启动一个专用的虚拟线程会话
      * @param ctx Netty通道上下文
      * @return 会话ID

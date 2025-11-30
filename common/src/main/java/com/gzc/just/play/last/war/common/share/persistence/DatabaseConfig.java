@@ -26,7 +26,7 @@ import java.util.Properties;
  * 注意：此配置类用于生产环境（MySQL/PostgreSQL等）
  * dev-all-in-one模式使用SQLiteDataSourceConfig
  */
-@Configuration
+@Configuration("commonDatabaseConfig")
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.gzc.just.play.last.war", 
                        repositoryBaseClass = BaseRepositoryImpl.class)

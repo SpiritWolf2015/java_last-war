@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * Balance Server的Netty服务器实现
  * 使用虚拟线程处理负载均衡请求
  */
-@Component("balance-balanceNettyServer")
+@Component("balanceNettyServer")
 public class BalanceNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(BalanceNettyServer.class);
     
