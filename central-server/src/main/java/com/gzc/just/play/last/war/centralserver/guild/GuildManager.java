@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository
 
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
 
-import com.gzc.just.play.last.war.centralserver.repository.PlayerRepository;
+import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
 
 import com.gzc.just.play.last.war.centralserver.model.Player;
 
@@ -49,7 +49,7 @@ public class GuildManager {
 
     private final GuildMemberRepository guildMemberRepository;
 
-    private final PlayerRepository playerRepository;
+    private final CentralPlayerRepository playerRepository;
 
     
 

@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +21,7 @@ import javax.sql.DataSource;
  * 注意：此配置在dev-all-in-one模式下不加载，all-in-one使用SQLiteDataSourceConfig
  */
 @Configuration
-@Profile({"!test", "!dev-all-in-one"})
+@Profile("!dev-all-in-one")
 public class DatabasePoolConfig {
     
     @Value("${spring.datasource.url}")
@@ -69,6 +70,7 @@ public class DatabasePoolConfig {
      */
     @Bean
     @Primary
+    @ConditionalOnMissingBean(DataSource.class)
     @ConfigurationProperties(prefix = "spring.datasource.hikari")
     public DataSource dataSource() {
         HikariConfig config = new HikariConfig();

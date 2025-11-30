@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.balanceserver.handler.*;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,6 +22,13 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
     @Value("${balance.server.port:7001}")
     private int balanceServerPort;
     
+    @Autowired
+    private ApplicationContext applicationContext;
+    
+    public BalanceNettyServer() {
+        logger.info("BalanceNettyServer bean is being constructed");
+    }
+    
     @Override
     protected int getNettyPort() {
         return balanceServerPort;
@@ -32,13 +41,36 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
     
     @Override
     protected void initializeHandlers() {
-        // 注册Balance Server的消息处理器
-        framework.registerHandler(new ServerStatusHandler());
-        framework.registerHandler(new LoadBalanceHandler());
-        framework.registerHandler(new ServerListHandler());
-        framework.registerHandler(new HealthCheckHandler());
-        
-        logger.info("Initialized {} handlers for Balance Server", framework.getHandlerManager().getHandlerCount());
+        try {
+            // 从Spring容器中获取Bean，而不是直接new
+            if (applicationContext != null) {
+                ServerStatusHandler serverStatusHandler = applicationContext.getBean(ServerStatusHandler.class);
+                framework.registerHandler(serverStatusHandler);
+                
+                LoadBalanceHandler loadBalanceHandler = applicationContext.getBean(LoadBalanceHandler.class);
+                framework.registerHandler(loadBalanceHandler);
+                
+                ServerListHandler serverListHandler = applicationContext.getBean(ServerListHandler.class);
+                framework.registerHandler(serverListHandler);
+                
+                HealthCheckHandler healthCheckHandler = applicationContext.getBean(HealthCheckHandler.class);
+                framework.registerHandler(healthCheckHandler);
+                
+                logger.info("Initialized {} handlers for Balance Server from Spring context", framework.getHandlerManager().getHandlerCount());
+            } else {
+                logger.warn("ApplicationContext not available, using direct instantiation for handlers");
+                // 降级方案
+                framework.registerHandler(new ServerStatusHandler());
+                framework.registerHandler(new LoadBalanceHandler());
+                framework.registerHandler(new ServerListHandler());
+                framework.registerHandler(new HealthCheckHandler());
+                
+                logger.info("Initialized {} handlers for Balance Server using direct instantiation", framework.getHandlerManager().getHandlerCount());
+            }
+        } catch (Exception e) {
+            logger.error("Error initializing Balance Server handlers", e);
+            throw new RuntimeException("Failed to initialize Balance Server handlers", e);
+        }
     }
     
     @Override

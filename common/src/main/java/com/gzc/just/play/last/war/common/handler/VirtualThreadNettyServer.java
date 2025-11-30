@@ -38,7 +38,7 @@ public abstract class VirtualThreadNettyServer {
     @Value("${server.idle-time:300}")
     protected int idleTime;
     
-    @Autowired
+    @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
     
     protected EventLoopGroup bossGroup;
@@ -70,9 +70,13 @@ public abstract class VirtualThreadNettyServer {
      * 初始化消息处理器，使用自动扫描和注册机制
      */
     protected void initializeHandlers() {
-        // 使用消息处理器扫描器自动注册处理器
-        messageHandlerScanner.registerHandlersForServerType(getServerType(), framework);
-        logger.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
+        // 如果MessageHandlerScanner可用，使用它自动注册处理器
+        if (messageHandlerScanner != null) {
+            messageHandlerScanner.registerHandlersForServerType(getServerType(), framework);
+            logger.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
+        } else {
+            logger.warn("MessageHandlerScanner not available, handlers must be registered manually by subclass");
+        }
     }
     
     /**
@@ -144,16 +148,18 @@ public abstract class VirtualThreadNettyServer {
         int port = getNettyPort();
         logger.info("Starting {} on port: {}", getServerType().getName(), port);
         
-        // 创建虚拟线程处理框架
-        framework = new VirtualThreadServerFramework(getServerType());
-        
-        // 初始化消息处理器
-        initializeHandlers();
-        
-        bossGroup = new NioEventLoopGroup(bossThreads);
-        workerGroup = new NioEventLoopGroup(workerThreads);
-        
         try {
+            // 创建虚拟线程处理框架
+            logger.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
+            framework = new VirtualThreadServerFramework(getServerType());
+            
+            // 初始化消息处理器
+            logger.debug("Initializing handlers for {}", getServerType().getName());
+            initializeHandlers();
+            
+            logger.debug("Creating EventLoopGroups for {}", getServerType().getName());
+            bossGroup = new NioEventLoopGroup(bossThreads);
+            workerGroup = new NioEventLoopGroup(workerThreads);
             ServerBootstrap bootstrap = new ServerBootstrap();
             bootstrap.group(bossGroup, workerGroup)
                     .channel(NioServerSocketChannel.class)
@@ -193,8 +199,8 @@ public abstract class VirtualThreadNettyServer {
             Thread.currentThread().interrupt();
             stop();
         } catch (Exception e) {
-            logger.error("{} startup failed", getServerType().getName(), e);
-            stop();
+            logger.error("{} startup failed with exception: {}", getServerType().getName(), e.getMessage(), e);
+            throw new RuntimeException("Failed to start " + getServerType().getName(), e);
         }
     }
     

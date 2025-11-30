@@ -24,7 +24,7 @@ public class BattleMessageRoutingService {
     @Autowired
     private BattleMessageParser battleMessageParser;
     
-    @Autowired
+    @Autowired(required = false)
     private VirtualThreadServerFramework virtualThreadServerFramework;
     
     @Autowired

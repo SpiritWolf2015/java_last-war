@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
@@ -21,6 +22,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Note: This handler is now integrated with VirtualThreadNettyServer framework.
  */
 @Component
+@DependsOn("messageDeserializerScanner")
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
 public class ClientConnectionHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ClientConnectionHandler.class);

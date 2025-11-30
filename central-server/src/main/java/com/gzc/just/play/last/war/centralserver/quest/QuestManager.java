@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository
 
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRepository;
 
-import com.gzc.just.play.last.war.centralserver.repository.PlayerRepository;
+import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
 
 import com.gzc.just.play.last.war.centralserver.model.Player;
 
@@ -49,7 +49,7 @@ public class QuestManager {
 
     private final QuestProgressRepository questProgressRepository;
 
-    private final PlayerRepository playerRepository;
+    private final CentralPlayerRepository playerRepository;
 
     
 

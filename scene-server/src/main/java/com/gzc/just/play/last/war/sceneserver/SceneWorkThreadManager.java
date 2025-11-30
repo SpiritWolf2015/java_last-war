@@ -42,7 +42,7 @@ public class SceneWorkThreadManager {
     @Autowired
     private GateServerManager gateServerManager;
     
-    @Autowired
+    @Autowired(required = false)
     private VirtualThreadServerFramework virtualThreadServerFramework;
     
     @Autowired

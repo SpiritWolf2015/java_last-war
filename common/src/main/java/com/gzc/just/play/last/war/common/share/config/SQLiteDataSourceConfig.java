@@ -6,8 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.JpaTransactionManager;
+import java.util.Arrays;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -21,6 +23,11 @@ import java.util.Properties;
  */
 @Configuration
 @Profile("dev-all-in-one")
+@EnableJpaRepositories(
+    basePackages = "com.gzc.just.play.last.war.centralserver",
+    entityManagerFactoryRef = "entityManagerFactory",
+    transactionManagerRef = "transactionManager"
+)
 public class SQLiteDataSourceConfig {
     
     private static final Logger logger = LoggerFactory.getLogger(SQLiteDataSourceConfig.class);
@@ -63,15 +70,18 @@ public class SQLiteDataSourceConfig {
     public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
         LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
         em.setDataSource(dataSource());
-        em.setPackagesToScan(
-            "com.gzc.just.play.last.war.sceneserver.entity",
+        String[] packagesToScan = new String[] {
             "com.gzc.just.play.last.war.centralserver.model",
             "com.gzc.just.play.last.war.centralserver.user.model",
             "com.gzc.just.play.last.war.centralserver.guild.model",
             "com.gzc.just.play.last.war.centralserver.quest.model",
             "com.gzc.just.play.last.war.centralserver.inventory.model",
-            "com.gzc.just.play.last.war.centralserver.character.model"
-        );
+            "com.gzc.just.play.last.war.centralserver.character.model",
+            "com.gzc.just.play.last.war.sceneserver.entity",
+            "com.gzc.just.play.last.war.sceneserver.battle.model"
+        };
+        logger.info("Configuring SQLite EntityManagerFactory with packages: {}", Arrays.toString(packagesToScan));
+        em.setPackagesToScan(packagesToScan);
         
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
         em.setJpaVendorAdapter(vendorAdapter);

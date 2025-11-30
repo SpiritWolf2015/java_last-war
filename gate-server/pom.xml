@@ -43,6 +43,10 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <classifier>exec</classifier>
+                    <mainClass>com.gzc.just.play.last.war.gateserver.GateServerApplication</mainClass>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

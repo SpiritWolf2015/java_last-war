@@ -6,19 +6,30 @@ import com.gzc.just.play.last.war.gateserver.handler.*;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.DependsOn;
 
 /**
  * Gate Server的Netty服务器实现
  * 使用虚拟线程处理网关服务器请求
  */
 @Component
+@DependsOn("messageHandlerScanner")
 public class GateNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(GateNettyServer.class);
 
     @Value("${gate.server.port:40001}")
     private int gateServerPort;
+    
+    @Autowired
+    private ApplicationContext applicationContext;
+    
+    public GateNettyServer() {
+        logger.info("GateNettyServer bean is being constructed");
+    }
     
     @Override
     protected int getNettyPort() {
@@ -32,11 +43,28 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     
     @Override
     protected void initializeHandlers() {
-        // 注册Gate Server的消息处理器
-        framework.registerHandler(new SimpleLoginHandler());
-        framework.registerHandler(new ClientConnectionHandler());
-        
-        logger.info("Initialized {} handlers for Gate Server", framework.getHandlerManager().getHandlerCount());
+        try {
+            // 从Spring容器中获取Bean，而不是直接new
+            if (applicationContext != null) {
+                SimpleLoginHandler simpleLoginHandler = applicationContext.getBean(SimpleLoginHandler.class);
+                framework.registerHandler(simpleLoginHandler);
+                
+                ClientConnectionHandler clientConnectionHandler = applicationContext.getBean(ClientConnectionHandler.class);
+                framework.registerHandler(clientConnectionHandler);
+                
+                logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
+            } else {
+                logger.warn("ApplicationContext not available, using direct instantiation for handlers");
+                // 降级方案：如果无法从容器获取，直接实例化
+                framework.registerHandler(new SimpleLoginHandler());
+                framework.registerHandler(new ClientConnectionHandler());
+                
+                logger.info("Initialized {} handlers for Gate Server using direct instantiation", framework.getHandlerManager().getHandlerCount());
+            }
+        } catch (Exception e) {
+            logger.error("Error initializing Gate Server handlers", e);
+            throw new RuntimeException("Failed to initialize Gate Server handlers", e);
+        }
     }
     
     @Override

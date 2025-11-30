@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
 import jakarta.annotation.PostConstruct;
 import java.util.Collection;
 import java.util.HashMap;
@@ -50,6 +51,8 @@ public class MessageDeserializerScanner {
         
         logger.info("Completed message deserializer scanning. Found {} deserializers.", 
                    deserializers.size());
+        
+        AutoMessageDeserializerFactory.registerScanner(this);
     }
     
     /**

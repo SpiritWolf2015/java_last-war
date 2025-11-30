@@ -8,10 +8,8 @@ import java.util.Objects;
 
 
 
-@Entity
-
+@Entity(name = "CentralPlayer")
 @Table(name = "players")
-
 public class Player {
 
     
