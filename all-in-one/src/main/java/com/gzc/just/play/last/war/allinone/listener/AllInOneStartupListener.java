@@ -45,8 +45,14 @@ public class AllInOneStartupListener {
                 logger.info("✓ SceneServer bean initialized successfully");
             }
             
+            // 尝试获取GateNettyServer Bean（通过反射避免直接导入）
+            Object gateServer = event.getApplicationContext().getBean("gateNettyServer");
+            if (gateServer != null) {
+                logger.info("✓ GateServer bean initialized successfully");
+            }
+            
             // 尝试获取BalanceNettyServer Bean（通过反射避免直接导入）
-            Object balanceServer = event.getApplicationContext().getBean("balance-balanceNettyServer");
+            Object balanceServer = event.getApplicationContext().getBean("balanceNettyServer");
             if (balanceServer != null) {
                 logger.info("✓ BalanceServer bean initialized successfully");
             }
