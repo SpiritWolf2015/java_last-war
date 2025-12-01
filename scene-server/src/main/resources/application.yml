@@ -11,6 +11,24 @@ spring:
   application:
     name: scene-server
     
+  # Nacos服务发现配置
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NAMESPACE:lastwar}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+        register-enabled: true
+        service: ${spring.application.name}
+        heart-beat-interval: 5000
+        heart-beat-timeout: 15000
+        ip: ${NACOS_IP:}
+        port: ${scene.server.port:50001}
+        metadata:
+          version: 1.0.0
+          region: ${REGION:default}
+    
   # JPA/数据库配置
   datasource:
     url: jdbc:mysql://localhost:3306/last_war_java?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true

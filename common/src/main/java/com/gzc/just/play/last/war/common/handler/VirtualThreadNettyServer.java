@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.net.InetAddress;
 import java.nio.ByteOrder;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -38,8 +41,14 @@ public abstract class VirtualThreadNettyServer {
     @Value("${server.idle-time:300}")
     protected int idleTime;
     
+    @Value("${spring.cloud.nacos.discovery.enabled:true}")
+    protected boolean nacosEnabled;
+    
     @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
+    
+    @Autowired(required = false)
+    protected ServiceRegistry serviceRegistry;
     
     protected EventLoopGroup bossGroup;
     protected EventLoopGroup workerGroup;
@@ -51,6 +60,9 @@ public abstract class VirtualThreadNettyServer {
     // 会话管理
     protected final ConcurrentHashMap<Long, ChannelHandlerContext> activeConnections = new ConcurrentHashMap<>();
     protected final AtomicLong sessionIdGenerator = new AtomicLong(1000);
+    
+    // 服务实例信息
+    protected ServiceInstance serviceInstance;
     
     /**
      * 获取服务器类型，由子类实现
@@ -194,6 +206,9 @@ public abstract class VirtualThreadNettyServer {
             
             logger.info("{} started successfully on port: {}", getServerType().getName(), port);
             
+            // TCP监听成功后，注册到Nacos
+            registerToNacos(port);
+            
         } catch (InterruptedException e) {
             logger.error("{} startup interrupted", getServerType().getName(), e);
             Thread.currentThread().interrupt();
@@ -204,9 +219,51 @@ public abstract class VirtualThreadNettyServer {
         }
     }
     
+    /**
+     * 注册服务到Nacos
+     */
+    protected void registerToNacos(int port) {
+        if (!nacosEnabled) {
+            logger.info("Nacos discovery is disabled, skip service registration");
+            return;
+        }
+        
+        if (serviceRegistry == null) {
+            logger.warn("ServiceRegistry not available, cannot register to Nacos");
+            return;
+        }
+        
+        try {
+            String hostAddress = InetAddress.getLocalHost().getHostAddress();
+            String serviceName = getServerType().name().toLowerCase().replace("_", "-");
+            String instanceId = serviceName + "-" + hostAddress + "-" + port;
+            
+            serviceInstance = new ServiceInstance();
+            serviceInstance.setInstanceId(instanceId);
+            serviceInstance.setServiceName(serviceName);
+            serviceInstance.setHost(hostAddress);
+            serviceInstance.setPort(port);
+            serviceInstance.setScheme("tcp");
+            
+            // 添加TCP就绪标记
+            serviceInstance.addMetadata("tcpReady", "true");
+            serviceInstance.addMetadata("serverType", getServerType().name());
+            serviceInstance.addMetadata("startTime", String.valueOf(System.currentTimeMillis()));
+            
+            serviceRegistry.register(serviceInstance);
+            logger.info("Registered {} to Nacos: instanceId={}, host={}, port={}", 
+                       getServerType().getName(), instanceId, hostAddress, port);
+        } catch (Exception e) {
+            logger.error("Failed to register {} to Nacos", getServerType().getName(), e);
+        }
+    }
+    
     @PreDestroy
     public void stop() {
         logger.info("Stopping {}...", getServerType().getName());
+        
+        // 从Nacos注销
+        deregisterFromNacos();
         
         // 停止所有虚拟线程会话
         if (framework != null) {
@@ -226,6 +283,20 @@ public abstract class VirtualThreadNettyServer {
         }
         
         logger.info("{} stopped", getServerType().getName());
+    }
+    
+    /**
+     * 从Nacos注销服务
+     */
+    protected void deregisterFromNacos() {
+        if (serviceInstance != null && serviceRegistry != null) {
+            try {
+                serviceRegistry.deregister(serviceInstance);
+                logger.info("Deregistered {} from Nacos", getServerType().getName());
+            } catch (Exception e) {
+                logger.error("Failed to deregister {} from Nacos", getServerType().getName(), e);
+            }
+        }
     }
     
     /**

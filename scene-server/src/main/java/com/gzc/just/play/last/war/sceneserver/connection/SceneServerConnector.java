@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.connection;
 
+import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,17 +9,18 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * SceneServer connector
  * Responsible for establishing and maintaining connections from SceneServer to other servers
+ * 支持Nacos服务发现和静态配置两种模式
  */
 @Component
-public class SceneServerConnector {
+public class SceneServerConnector extends NacosAwareConnector {
     
     private static final Logger log = LoggerFactory.getLogger(SceneServerConnector.class);
-    
-    private final ServerConnectionManager connectionManager;
     
     @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
@@ -26,13 +28,24 @@ public class SceneServerConnector {
     @Value("${central.server.port:6001}")
     private int centralServerPort;
     
-    public SceneServerConnector(ServerConnectionManager connectionManager) {
-        this.connectionManager = connectionManager;
+    @PostConstruct
+    public void init() {
+        log.info("Initializing SceneServer connections...");
+        initializeConnections();
+        log.info("SceneServer connections initialization completed");
     }
     
-    @PostConstruct
-    public void initializeConnections() {
-        log.info("Initializing SceneServer connections...");
+    @Override
+    protected Map<String, ServerConnectionManager.ServerType> getDependencies() {
+        Map<String, ServerConnectionManager.ServerType> dependencies = new HashMap<>();
+        // Nacos服务名与ServerType的映射
+        dependencies.put("central-server", ServerConnectionManager.ServerType.CENTRAL_SERVER);
+        return dependencies;
+    }
+    
+    @Override
+    protected void initializeWithStaticConfig() {
+        log.info("Initializing with static configuration (Nacos disabled)");
         
         // Register server configuration
         connectionManager.registerServerConfig(
@@ -45,12 +58,10 @@ public class SceneServerConnector {
         
         // Start heartbeat detection
         connectionManager.startHeartbeat();
-        
-        log.info("SceneServer connections initialization completed");
     }
     
     /**
-     * Establish server connections
+     * Establish server connections (静态配置模式)
      */
     private void establishConnections() {
         try {
@@ -66,15 +77,9 @@ public class SceneServerConnector {
     }
     
     @PreDestroy
-    public void shutdownConnections() {
+    public void shutdown() {
         log.info("Shutting down SceneServer connections...");
-        
-        // Stop heartbeat
-        connectionManager.stopHeartbeat();
-        
-        // Close all connections
-        connectionManager.shutdownAll();
-        
+        shutdownConnections();
         log.info("SceneServer connections shut down");
     }
 }

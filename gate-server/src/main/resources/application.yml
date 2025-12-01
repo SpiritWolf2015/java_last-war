@@ -4,6 +4,28 @@
 server:
   port: 8082
 
+spring:
+  application:
+    name: gate-server
+    
+  # Nacos服务发现配置
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NAMESPACE:lastwar}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+        register-enabled: true
+        service: ${spring.application.name}
+        heart-beat-interval: 5000
+        heart-beat-timeout: 15000
+        ip: ${NACOS_IP:}
+        port: ${gate.server.port:40001}
+        metadata:
+          version: 1.0.0
+          region: ${REGION:default}
+
 # GateServer Netty服务配置
 gate:
   server:
