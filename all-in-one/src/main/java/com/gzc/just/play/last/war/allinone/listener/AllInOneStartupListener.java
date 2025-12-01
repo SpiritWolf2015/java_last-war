@@ -24,9 +24,9 @@ public class AllInOneStartupListener {
         logger.info("All core servers should now be running:");
         logger.info("  - LoginServer on port 30001");
         logger.info("  - GateServer on port 40001");
-        logger.info("  - SceneServer on port 50001 (REQUIRED)");
+        logger.info("  - SceneServer on port 50001");
         logger.info("  - CentralServer on port 6001");
-        logger.info("  - BalanceServer on port 7001 (REQUIRED)");
+        logger.info("  - BalanceServer on port 7001");
         logger.info("  - HTTP Server on port 8088");
         logger.info("============================================================");
         
@@ -42,19 +42,19 @@ public class AllInOneStartupListener {
             // 尝试获取SceneNettyServer Bean（通过反射避免直接导入）
             Object sceneServer = event.getApplicationContext().getBean("sceneNettyServer");
             if (sceneServer != null) {
-                logger.info("✓ SceneServer bean initialized successfully");
+                logger.info("SceneServer bean initialized successfully");
             }
             
             // 尝试获取GateNettyServer Bean（通过反射避免直接导入）
             Object gateServer = event.getApplicationContext().getBean("gateNettyServer");
             if (gateServer != null) {
-                logger.info("✓ GateServer bean initialized successfully");
+                logger.info("GateServer bean initialized successfully");
             }
             
             // 尝试获取BalanceNettyServer Bean（通过反射避免直接导入）
             Object balanceServer = event.getApplicationContext().getBean("balanceNettyServer");
             if (balanceServer != null) {
-                logger.info("✓ BalanceServer bean initialized successfully");
+                logger.info("BalanceServer bean initialized successfully");
             }
         } catch (Exception e) {
             logger.warn("Could not verify all servers during startup check: {}", e.getMessage());

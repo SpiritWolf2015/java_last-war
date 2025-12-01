@@ -52,7 +52,7 @@ public class BattleHeartbeatManager {
                 logHeartbeatStatus();
             }
         } catch (Exception e) {
-            log.error("处理战斗心跳异常", e);
+            log.error("Error processing battle heartbeat", e);
         }
     }
     
@@ -62,7 +62,7 @@ public class BattleHeartbeatManager {
     private void logHeartbeatStatus() {
         int activeBattleCount = battleService.getActiveBattleCount();
         
-        log.debug("战斗心跳状态 - 心跳计数: {}, 活跃战斗数: {}, 时间: {}", 
+        log.debug("Battle heartbeat status - heartbeat count: {}, active battle count: {}, time: {}", 
                 heartbeatCount, activeBattleCount, new Date());
     }
     
