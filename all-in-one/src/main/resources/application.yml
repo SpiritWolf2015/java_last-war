@@ -28,7 +28,7 @@ spring:
         namespace: lastwar
         group: DEFAULT_GROUP
         enabled: true
-    
+      
   # 所有服务器共享的数据库配置
   datasource:
     url: jdbc:mysql://localhost:3306/last_war_java?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -267,3 +267,9 @@ allinone:
       export:
         prometheus:
           enabled: true
+
+# 服务注册IP配置 - all-in-one模式使用127.0.0.1
+nacos:
+  service:
+    register:
+      ip: 127.0.0.1

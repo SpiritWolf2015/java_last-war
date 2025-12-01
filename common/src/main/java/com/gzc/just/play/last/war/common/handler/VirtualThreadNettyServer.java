@@ -44,6 +44,9 @@ public abstract class VirtualThreadNettyServer {
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
     
+    @Value("${nacos.service.register.ip:127.0.0.1}")
+    protected String nacosRegisterIp;
+    
     @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
     
@@ -234,7 +237,8 @@ public abstract class VirtualThreadNettyServer {
         }
         
         try {
-            String hostAddress = InetAddress.getLocalHost().getHostAddress();
+            // 使用配置的IP地址进行服务注册，默认为127.0.0.1
+            String hostAddress = nacosRegisterIp;
             String serviceName = getServerType().name().toLowerCase().replace("_", "-");
             String instanceId = serviceName + "-" + hostAddress + "-" + port;
             
