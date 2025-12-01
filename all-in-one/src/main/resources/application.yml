@@ -67,6 +67,7 @@ spring:
 # Scene Server 配置
 scene:
   server:
+    host: 127.0.0.1
     port: 50001
     boss-threads: 1
     worker-threads: 4
@@ -115,6 +116,7 @@ scene:
 # Gate Server 配置
 gate:
   server:
+    host: 127.0.0.1
     port: 40001
     boss-threads: 1
     worker-threads: 4
@@ -136,6 +138,7 @@ gate:
 # Login Server 配置
 login:
   server:
+    host: 127.0.0.1
     port: 30001
     boss-threads: 1
     worker-threads: 4
@@ -176,6 +179,7 @@ login:
 # Central Server 配置
 central:
   server:
+    host: 127.0.0.1
     port: 6001
     boss-threads: 1
     worker-threads: 4
@@ -205,6 +209,7 @@ central:
 # Balance Server 配置
 balance:
   server:
+    host: 127.0.0.1
     port: 7001
     boss-threads: 1
     worker-threads: 4

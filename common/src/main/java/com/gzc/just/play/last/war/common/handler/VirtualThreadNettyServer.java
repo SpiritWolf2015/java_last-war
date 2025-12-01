@@ -41,6 +41,9 @@ public abstract class VirtualThreadNettyServer {
     @Value("${server.idle-time:300}")
     protected int idleTime;
     
+    @Value("${server.host:127.0.0.1}")
+    protected String serverHost;
+    
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
     
@@ -80,6 +83,20 @@ public abstract class VirtualThreadNettyServer {
      * - SceneServer: ${scene.server.port:50001}
      */
     protected abstract int getNettyPort();
+    
+    /**
+     * 获取 Netty 服务器主机地址，由子类实现
+     * 子类应该读取各自的主机配置，例如：
+     * - LoginServer: ${login.server.host:127.0.0.1}
+     * - CentralServer: ${central.server.host:127.0.0.1}
+     * - BalanceServer: ${balance.server.host:127.0.0.1}
+     * - SceneServer: ${scene.server.host:127.0.0.1}
+     * - GateServer: ${gate.server.host:127.0.0.1}
+     * 如果子类不重写，将使用基类中的默认值
+     */
+    protected String getNettyHost() {
+        return serverHost;
+    }
     
     /**
      * 初始化消息处理器，使用自动扫描和注册机制
@@ -204,7 +221,7 @@ public abstract class VirtualThreadNettyServer {
                         }
                     });
             
-            ChannelFuture future = bootstrap.bind(port).sync();
+            ChannelFuture future = bootstrap.bind(getNettyHost(), port).sync();
             serverChannel = future.channel();
             
             logger.info("{} started successfully on port: {}", getServerType().getName(), port);

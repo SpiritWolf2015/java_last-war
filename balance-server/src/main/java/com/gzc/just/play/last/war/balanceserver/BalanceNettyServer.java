@@ -22,6 +22,9 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
     @Value("${balance.server.port:7001}")
     private int balanceServerPort;
     
+    @Value("${balance.server.host:127.0.0.1}")
+    private String balanceServerHost;
+    
     @Autowired
     private ApplicationContext applicationContext;
     
@@ -32,6 +35,11 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
     @Override
     protected int getNettyPort() {
         return balanceServerPort;
+    }
+    
+    @Override
+    protected String getNettyHost() {
+        return balanceServerHost;
     }
     
     @Override

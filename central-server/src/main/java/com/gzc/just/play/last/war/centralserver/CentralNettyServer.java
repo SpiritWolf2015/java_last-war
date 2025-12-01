@@ -35,10 +35,18 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
 
     @Value("${central.server.port:6001}")
     private int centralServerPort;
+    
+    @Value("${central.server.host:127.0.0.1}")
+    private String centralServerHost;
 
     @Override
     protected int getNettyPort() {
         return centralServerPort;
+    }
+    
+    @Override
+    protected String getNettyHost() {
+        return centralServerHost;
     }
 
     @Override

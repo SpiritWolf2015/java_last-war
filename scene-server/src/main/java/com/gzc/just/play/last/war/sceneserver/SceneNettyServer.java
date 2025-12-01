@@ -23,6 +23,9 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;
     
+    @Value("${scene.server.host:127.0.0.1}")
+    private String sceneServerHost;
+    
     @Autowired
     private ApplicationContext applicationContext;
     
@@ -33,6 +36,11 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     @Override
     protected int getNettyPort() {
         return sceneServerPort;
+    }
+    
+    @Override
+    protected String getNettyHost() {
+        return sceneServerHost;
     }
     
     @Override

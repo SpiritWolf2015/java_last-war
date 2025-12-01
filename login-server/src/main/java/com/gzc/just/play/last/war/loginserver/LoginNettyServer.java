@@ -20,9 +20,17 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
     @Value("${login.server.port:30001}")
     private int loginServerPort;
     
+    @Value("${login.server.host:127.0.0.1}")
+    private String loginServerHost;
+    
     @Override
     protected int getNettyPort() {
         return loginServerPort;
+    }
+    
+    @Override
+    protected String getNettyHost() {
+        return loginServerHost;
     }
     
     @Override

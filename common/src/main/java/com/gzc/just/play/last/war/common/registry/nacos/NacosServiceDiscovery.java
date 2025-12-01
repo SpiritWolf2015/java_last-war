@@ -44,6 +44,9 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     private boolean enabled;
     
+    @Value("${nacos.service.register.ip:127.0.0.1}")
+    private String nacosRegisterIp;
+    
     /**
      * 初始化Nacos命名服务
      */
@@ -156,7 +159,9 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         ServiceInstance serviceInstance = new ServiceInstance();
         serviceInstance.setInstanceId(instance.getInstanceId());
         serviceInstance.setServiceName(instance.getServiceName());
-        serviceInstance.setHost(instance.getIp());
+        // 在all-in-one模式下，使用配置的IP地址而不是Nacos中注册的IP
+        // 这样可以确保在同一台机器上运行多个服务实例时，使用127.0.0.1进行内部通信
+        serviceInstance.setHost(nacosRegisterIp);
         serviceInstance.setPort(instance.getPort());
         serviceInstance.setScheme("tcp");
         serviceInstance.setMetadata(instance.getMetadata());

@@ -23,6 +23,9 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     @Value("${gate.server.port:40001}")
     private int gateServerPort;
     
+    @Value("${gate.server.host:127.0.0.1}")
+    private String gateServerHost;
+    
     @Autowired
     private ApplicationContext applicationContext;
     
@@ -33,6 +36,11 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     @Override
     protected int getNettyPort() {
         return gateServerPort;
+    }
+    
+    @Override
+    protected String getNettyHost() {
+        return gateServerHost;
     }
 
     @Override
