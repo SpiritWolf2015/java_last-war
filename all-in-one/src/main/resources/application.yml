@@ -18,6 +18,16 @@ spring:
   # 禁用Bean定义覆盖，确保Bean命名明确
   main:
     allow-bean-definition-overriding: false
+  
+  # Nacos配置
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        # 使用Last War Game命名空间，注意这里需要使用命名空间的ID，不是名称
+        namespace: lastwar
+        group: DEFAULT_GROUP
+        enabled: true
     
   # 所有服务器共享的数据库配置
   datasource:

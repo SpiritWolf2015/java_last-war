@@ -14,6 +14,14 @@ spring:
     host: localhost
     port: 6379
     
+  # Nacos配置 - 开发环境
+  cloud:
+    nacos:
+      discovery:
+        namespace: lastwar
+        group: DEFAULT_GROUP
+        enabled: true
+    
 # 日志配置 - 在log4j2.xml中设置
 logging:
   config: classpath:log4j2.xml
