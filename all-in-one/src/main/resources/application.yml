@@ -15,9 +15,9 @@ spring:
   profiles:
     active: dev-all-in-one
   
-  # 允许Bean定义覆盖，解决与Spring Cloud Alibaba的Bean冲突
+  # 禁用Bean定义覆盖，确保Bean命名明确
   main:
-    allow-bean-definition-overriding: true
+    allow-bean-definition-overriding: false
     
   # 所有服务器共享的数据库配置
   datasource:

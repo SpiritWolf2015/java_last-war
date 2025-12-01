@@ -17,7 +17,7 @@ import java.util.Properties;
 /**
  * Nacos服务注册实现
  */
-@Component("customNacosServiceRegistry")
+@Component("lastWarNacosServiceRegistry")
 public class NacosServiceRegistry implements ServiceRegistry {
     
     private static final Logger logger = LoggerFactory.getLogger(NacosServiceRegistry.class);

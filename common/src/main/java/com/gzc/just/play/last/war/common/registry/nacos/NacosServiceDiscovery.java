@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 /**
  * Nacos服务发现实现
  */
-@Component("customNacosServiceDiscovery")
+@Component("lastWarNacosServiceDiscovery")
 public class NacosServiceDiscovery implements ServiceDiscovery {
     
     private static final Logger logger = LoggerFactory.getLogger(NacosServiceDiscovery.class);
