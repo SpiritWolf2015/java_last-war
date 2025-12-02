@@ -36,7 +36,7 @@ public class MessageHandlerScanner {
         SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.BALANCE_SERVER, MessageHandler.ServerType.BALANCE_SERVER);
         SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, MessageHandler.ServerType.CENTRAL_SERVER);
         SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.SCENE_SERVER, MessageHandler.ServerType.SCENE_SERVER);
-        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.TEST_CLIENT, MessageHandler.ServerType.TEST_CLIENT);
+        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, MessageHandler.ServerType.ROBOT_CLIENT);
     }
     
     @PostConstruct

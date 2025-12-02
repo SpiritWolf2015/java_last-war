@@ -31,6 +31,6 @@ public @interface MessageHandler {
         BALANCE_SERVER,
         CENTRAL_SERVER,
         SCENE_SERVER,
-        TEST_CLIENT
+        ROBOT_CLIENT
     }
 }

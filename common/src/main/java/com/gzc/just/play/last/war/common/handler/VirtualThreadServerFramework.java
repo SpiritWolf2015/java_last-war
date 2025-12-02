@@ -24,7 +24,7 @@ public class VirtualThreadServerFramework {
         BALANCE_SERVER("balance", "BalanceServer"),
         CENTRAL_SERVER("central", "CentralServer"),
         SCENE_SERVER("scene", "SceneServer"),
-        TEST_CLIENT("test-client", "TestClient");
+        ROBOT_CLIENT("robot-client", "RobotClient");
         
         private final String code;
         private final String name;

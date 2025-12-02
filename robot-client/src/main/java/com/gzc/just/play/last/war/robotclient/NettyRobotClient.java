@@ -57,7 +57,7 @@ public class NettyRobotClient {
         
         // 创建虚拟线程框架
         this.virtualThreadFramework = new VirtualThreadServerFramework(
-            VirtualThreadServerFramework.ServerType.TEST_CLIENT);
+            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT);
         
         // 初始化消息处理器
         initMessageHandlers();
