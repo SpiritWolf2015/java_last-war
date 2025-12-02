@@ -352,35 +352,23 @@ public class NettyRobotClient {
     }
     
     /**
-     * 发送消息
-     * 使用ByteBuf封装数据，与NetUtils.sendMessage保持一致
+     * 发送消息（直接复用NetUtils）
      */
-    public CompletableFuture<Void> sendMessage(int messageId, byte[] data) {
+    public CompletableFuture<Void> sendMessage(int messageId, Object data) {
         if (!connected.get() || channel == null) {
             return CompletableFuture.failedFuture(new IllegalStateException("Not connected"));
         }
         
-        // 使用ByteBuf封装消息，与NetUtils保持一致
-        // 格式：[4字节消息ID(小端序)][消息体]
-        // LengthFieldPrepender会自动在前面添加长度字段
-        io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
-        buffer.order(java.nio.ByteOrder.LITTLE_ENDIAN);
-        // 写入消息ID（小端序）
-        buffer.writeIntLE(messageId);
-        // 写入消息体
-        buffer.writeBytes(data);
-        
         CompletableFuture<Void> future = new CompletableFuture<>();
-        channel.writeAndFlush(buffer).addListener((ChannelFuture channelFuture) -> {
-            if (channelFuture.isSuccess()) {
-                sendCount.incrementAndGet();
-                future.complete(null);
-            } else {
-                log.error("Robot {} failed to send message: {}", 
-                        robotId, channelFuture.cause().getMessage());
-                future.completeExceptionally(channelFuture.cause());
-            }
-        });
+        try {
+            // 直接调用NetUtils发送消息
+            NetUtils.sendMsg(channel, messageId, data);
+            sendCount.incrementAndGet();
+            future.complete(null);
+        } catch (Exception e) {
+            log.error("Robot {} failed to send message: {}", robotId, e.getMessage());
+            future.completeExceptionally(e);
+        }
         
         return future;
     }
@@ -399,7 +387,7 @@ public class NettyRobotClient {
                     Thread.sleep(5000); // 5秒心跳间隔
                     
                     // 发送心跳消息
-                    sendMessage(1002, "heartbeat".getBytes()).get();
+                    sendMessage(1002, "heartbeat").get();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
