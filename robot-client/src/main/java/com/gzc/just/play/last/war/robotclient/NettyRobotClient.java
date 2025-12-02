@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.robotclient;
 
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -14,10 +17,11 @@ import org.slf4j.LoggerFactory;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 基于Netty的机器人客户端
- * 使用Java虚拟线程处理消息
+ * 使用统一的VirtualThreadServerFramework虚拟线程框架处理消息
  */
 public class NettyRobotClient {
     private static final Logger log = LoggerFactory.getLogger(NettyRobotClient.class);
@@ -35,8 +39,15 @@ public class NettyRobotClient {
     private volatile boolean connecting = false;
     private volatile boolean running = false;
     
-    // 消息处理器
-    private RobotMessageHandler messageHandler;
+    // 虚拟线程框架
+    private final VirtualThreadServerFramework virtualThreadFramework;
+    private volatile long sessionId = -1;
+    
+    // 统计信息
+    private final AtomicLong messageCount = new AtomicLong(0);
+    private final AtomicLong sendCount = new AtomicLong(0);
+    private final AtomicLong recvCount = new AtomicLong(0);
+    private volatile long lastHeartbeatTime = 0;
     
     public NettyRobotClient(RobotClientConfig config) {
         this.config = config;
@@ -44,7 +55,135 @@ public class NettyRobotClient {
         this.workerGroup = new NioEventLoopGroup(1);
         this.bootstrap = new Bootstrap();
         
+        // 创建虚拟线程框架
+        this.virtualThreadFramework = new VirtualThreadServerFramework(
+            VirtualThreadServerFramework.ServerType.TEST_CLIENT);
+        
+        // 初始化消息处理器
+        initMessageHandlers();
+        
         initBootstrap();
+    }
+    
+    /**
+     * 初始化消息处理器
+     */
+    private void initMessageHandlers() {
+        // 登录响应处理器
+        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
+            @Override
+            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+                log.info("Robot {} received login response", robotId);
+            }
+            
+            @Override
+            public int getMessageId() {
+                return 1001;
+            }
+            
+            @Override
+            public String getName() {
+                return "LoginResponseHandler";
+            }
+            
+            @Override
+            public MessageDeserializer<Object> getDeserializer() {
+                return null; // 简化实现
+            }
+            
+            @Override
+            public Logger getLogger() {
+                return log;
+            }
+        });
+        
+        // 心跳响应处理器
+        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
+            @Override
+            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+                lastHeartbeatTime = System.currentTimeMillis();
+                recvCount.incrementAndGet();
+                log.debug("Robot {} received heartbeat response", robotId);
+            }
+            
+            @Override
+            public int getMessageId() {
+                return 1002;
+            }
+            
+            @Override
+            public String getName() {
+                return "HeartbeatResponseHandler";
+            }
+            
+            @Override
+            public MessageDeserializer<Object> getDeserializer() {
+                return null; // 简化实现
+            }
+            
+            @Override
+            public Logger getLogger() {
+                return log;
+            }
+        });
+        
+        // 移动响应处理器
+        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
+            @Override
+            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+                recvCount.incrementAndGet();
+                log.debug("Robot {} received move response", robotId);
+            }
+            
+            @Override
+            public int getMessageId() {
+                return 1003;
+            }
+            
+            @Override
+            public String getName() {
+                return "MoveResponseHandler";
+            }
+            
+            @Override
+            public MessageDeserializer<Object> getDeserializer() {
+                return null; // 简化实现
+            }
+            
+            @Override
+            public Logger getLogger() {
+                return log;
+            }
+        });
+        
+        // 技能响应处理器
+        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
+            @Override
+            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+                recvCount.incrementAndGet();
+                log.debug("Robot {} received skill response", robotId);
+            }
+            
+            @Override
+            public int getMessageId() {
+                return 1004;
+            }
+            
+            @Override
+            public String getName() {
+                return "SkillResponseHandler";
+            }
+            
+            @Override
+            public MessageDeserializer<Object> getDeserializer() {
+                return null; // 简化实现
+            }
+            
+            @Override
+            public Logger getLogger() {
+                return log;
+            }
+        });
     }
     
     // Getter方法
@@ -75,9 +214,7 @@ public class NettyRobotClient {
         this.connectionTime = connectionTime;
     }
     
-    public void setMessageHandler(RobotMessageHandler handler) {
-        this.messageHandler = handler;
-    }
+    // setMessageHandler方法已移除，因为我们现在使用虚拟线程框架处理消息
     
     /**
      * 初始化Netty Bootstrap
@@ -99,8 +236,64 @@ public class NettyRobotClient {
                             65536, 0, 4, 0, 4));
                         pipeline.addLast("frameEncoder", new LengthFieldPrepender(4));
                         
-                        // 添加消息处理器
-                        pipeline.addLast("messageHandler", new RobotMessageHandler(NettyRobotClient.this));
+                        // 添加虚拟线程框架处理器
+                        pipeline.addLast("virtualThreadHandler", new ChannelInboundHandlerAdapter() {
+                            @Override
+                            public void channelActive(ChannelHandlerContext ctx) throws Exception {
+                                // 连接建立时启动虚拟线程会话
+                                sessionId = virtualThreadFramework.startSession(ctx);
+                                log.info("Robot {} connected with session ID: {}", robotId, sessionId);
+                            }
+                            
+                            @Override
+                            public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+                                if (msg instanceof io.netty.buffer.ByteBuf) {
+                                    io.netty.buffer.ByteBuf byteBuf = (io.netty.buffer.ByteBuf) msg;
+                                    
+                                    // 提取消息数据
+                                    byte[] messageBytes = new byte[byteBuf.readableBytes()];
+                                    byteBuf.readBytes(messageBytes);
+                                    
+                                    // 解析消息ID
+                                    if (messageBytes.length < 4) {
+                                        log.warn("Robot {} received invalid message, length too short: {}", 
+                                                robotId, messageBytes.length);
+                                        return;
+                                    }
+                                    
+                                    int messageId = ((messageBytes[0] & 0xFF) << 24) |
+                                                   ((messageBytes[1] & 0xFF) << 16) |
+                                                   ((messageBytes[2] & 0xFF) << 8) |
+                                                   (messageBytes[3] & 0xFF);
+                                    
+                                    // 提取消息内容（跳过消息头4字节）
+                                    byte[] messageContent = new byte[messageBytes.length - 4];
+                                    System.arraycopy(messageBytes, 4, messageContent, 0, messageContent.length);
+                                    
+                                    // 提交消息到虚拟线程框架处理
+                                    messageCount.incrementAndGet();
+                                    virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
+                                }
+                            }
+                            
+                            @Override
+                            public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+                                // 连接断开时停止虚拟线程会话
+                                if (sessionId != -1) {
+                                    virtualThreadFramework.stopSession(sessionId);
+                                    log.info("Robot {} disconnected with session ID: {}", robotId, sessionId);
+                                    sessionId = -1;
+                                }
+                                setConnected(false);
+                            }
+                            
+                            @Override
+                            public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+                                log.error("Robot {} connection error", robotId, cause);
+                                setConnected(false);
+                                ctx.close();
+                            }
+                        });
                     }
                 });
     }
@@ -143,6 +336,12 @@ public class NettyRobotClient {
             connected.set(false);
             running = false;
             
+            // 停止虚拟线程会话
+            if (sessionId != -1) {
+                virtualThreadFramework.stopSession(sessionId);
+                sessionId = -1;
+            }
+            
             if (channel != null) {
                 channel.close();
             }
@@ -171,6 +370,7 @@ public class NettyRobotClient {
         CompletableFuture<Void> future = new CompletableFuture<>();
         channel.writeAndFlush(fullMessage).addListener((ChannelFuture channelFuture) -> {
             if (channelFuture.isSuccess()) {
+                sendCount.incrementAndGet();
                 future.complete(null);
             } else {
                 log.error("Robot {} failed to send message: {}", 
@@ -196,7 +396,7 @@ public class NettyRobotClient {
                     Thread.sleep(5000); // 5秒心跳间隔
                     
                     // 发送心跳消息
-                    sendMessage(1001, "heartbeat".getBytes()).get();
+                    sendMessage(1002, "heartbeat".getBytes()).get();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
@@ -212,5 +412,33 @@ public class NettyRobotClient {
      */
     public void stopHeartbeat() {
         running = false;
+    }
+    
+    /**
+     * 获取消息计数
+     */
+    public long getMessageCount() {
+        return messageCount.get();
+    }
+    
+    /**
+     * 获取发送计数
+     */
+    public long getSendCount() {
+        return sendCount.get();
+    }
+    
+    /**
+     * 获取接收计数
+     */
+    public long getRecvCount() {
+        return recvCount.get();
+    }
+    
+    /**
+     * 获取最后心跳时间
+     */
+    public long getLastHeartbeatTime() {
+        return lastHeartbeatTime;
     }
 }
