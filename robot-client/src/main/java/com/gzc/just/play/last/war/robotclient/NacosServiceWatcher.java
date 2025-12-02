@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.robotclient;
 
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
-import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,11 +26,8 @@ public class NacosServiceWatcher {
     private static final Logger log = LoggerFactory.getLogger(NacosServiceWatcher.class);
     
     // 服务发现客户端
-    @Autowired
+    @Autowired(required = false)
     private DiscoveryClient discoveryClient;
-    
-    @Autowired
-    private NamingService namingService;
     
     // 服务实例缓存
     private final Map<String, List<Instance>> serviceInstances = new ConcurrentHashMap<>();
@@ -144,6 +140,11 @@ public class NacosServiceWatcher {
      * 检查服务状态
      */
     private void checkServices() {
+        if (discoveryClient == null) {
+            log.debug("DiscoveryClient not available, skipping service check");
+            return;
+        }
+        
         try {
             // 获取登录服务器实例
             List<ServiceInstance> loginServices = discoveryClient.getInstances("login-server");

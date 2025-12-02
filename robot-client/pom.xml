@@ -79,6 +79,8 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <mainClass>com.gzc.just.play.last.war.robotclient.RobotClientApplication</mainClass>
+                    <!-- 添加classifier，使得生成两个jar：普通jar供依赖，exec jar用于执行 -->
+                    <classifier>exec</classifier>
                 </configuration>
                 <executions>
                     <execution>
