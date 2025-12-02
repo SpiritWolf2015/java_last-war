@@ -6,15 +6,18 @@ import io.netty.handler.codec.ByteToMessageDecoder;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 
 import java.util.List;
+import java.nio.ByteOrder;
 
 /**
  * 消息解码器
+ * 使用小端序解码，与Unity客户端协议兼容
  */
+@Deprecated
 public class MessageDecoder extends LengthFieldBasedFrameDecoder {
     
     public MessageDecoder() {
-        // 最大帧长度，长度字段偏移量，长度字段长度
-        super(1024 * 1024, 0, 4, 0, 4);
+        // 使用小端序配置，最大帧长度1MB，长度字段偏移0，长度字段长度4字节
+        super(ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, 0, 4, true);
     }
     
     @Override

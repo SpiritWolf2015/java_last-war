@@ -14,6 +14,8 @@ import io.netty.handler.timeout.IdleStateHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.ByteOrder;
+
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -231,10 +233,11 @@ public class NettyRobotClient {
                         pipeline.addLast("idleStateHandler", new IdleStateHandler(
                             0, 0, 30, TimeUnit.SECONDS));
                         
-                        // 添加长度字段编解码器
+                        // 添加消息编码和解码器，支持与Unity客户端的兼容性
                         pipeline.addLast("frameDecoder", new LengthFieldBasedFrameDecoder(
-                            65536, 0, 4, 0, 4));
-                        pipeline.addLast("frameEncoder", new LengthFieldPrepender(4));
+                                ByteOrder.LITTLE_ENDIAN, 1024*1024, 0, 4, 0, 4, true));
+                        pipeline.addLast("frameEncoder", new LengthFieldPrepender(
+                                ByteOrder.LITTLE_ENDIAN, 4, 0, false));
                         
                         // 添加虚拟线程框架处理器
                         pipeline.addLast("virtualThreadHandler", new ChannelInboundHandlerAdapter() {
