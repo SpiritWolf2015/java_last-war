@@ -353,22 +353,25 @@ public class NettyRobotClient {
     
     /**
      * 发送消息
+     * 使用ByteBuf封装数据，与NetUtils.sendMessage保持一致
      */
     public CompletableFuture<Void> sendMessage(int messageId, byte[] data) {
         if (!connected.get() || channel == null) {
             return CompletableFuture.failedFuture(new IllegalStateException("Not connected"));
         }
         
-        // 构造完整消息
-        byte[] fullMessage = new byte[4 + data.length];
-        fullMessage[0] = (byte) ((messageId >> 24) & 0xFF);
-        fullMessage[1] = (byte) ((messageId >> 16) & 0xFF);
-        fullMessage[2] = (byte) ((messageId >> 8) & 0xFF);
-        fullMessage[3] = (byte) (messageId & 0xFF);
-        System.arraycopy(data, 0, fullMessage, 4, data.length);
+        // 使用ByteBuf封装消息，与NetUtils保持一致
+        // 格式：[4字节消息ID(小端序)][消息体]
+        // LengthFieldPrepender会自动在前面添加长度字段
+        io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
+        buffer.order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        // 写入消息ID（小端序）
+        buffer.writeIntLE(messageId);
+        // 写入消息体
+        buffer.writeBytes(data);
         
         CompletableFuture<Void> future = new CompletableFuture<>();
-        channel.writeAndFlush(fullMessage).addListener((ChannelFuture channelFuture) -> {
+        channel.writeAndFlush(buffer).addListener((ChannelFuture channelFuture) -> {
             if (channelFuture.isSuccess()) {
                 sendCount.incrementAndGet();
                 future.complete(null);
