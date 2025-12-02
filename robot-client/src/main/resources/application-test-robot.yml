@@ -1,0 +1,48 @@
+# Robot Client 测试配置文件
+# 用于测试robot-client在all-in-one模式下的功能
+
+spring:
+  profiles:
+    active: dev-all-in-one
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        namespace: lastwar
+        group: DEFAULT_GROUP
+        enabled: true
+
+# Robot Client 配置
+robot:
+  client:
+    # 启用机器人客户端
+    enabled: true
+    
+    # 机器人数量配置
+    max-robots: 10
+    initial-count: 2
+    initial-robot-id: 10000
+    
+    # 启动延迟（毫秒），等待其他服务器完全启动
+    startup-delay: 10000
+    
+    # 心跳和重连配置
+    heartbeat-interval: 5000
+    reconnect-interval: 10000
+    
+    # 机器人默认配置
+    robot-default:
+      username-prefix: test_robot
+      password: "123456"
+      nickname-prefix: TestRobot
+      sex: 1
+      header-id: 1
+      platform-id: test
+
+# 日志配置
+logging:
+  level:
+    com.gzc.just.play.last.war.robotclient: DEBUG
+    com.gzc.just.play.last.war.allinone: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

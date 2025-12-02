@@ -31,3 +31,10 @@ nacos:
   service:
     register:
       ip: 127.0.0.1
+
+# Robot Client 配置 - 开发环境启用
+robot:
+  client:
+    enabled: true
+    initial-count: 3
+    startup-delay: 15000  # 等待其他服务器完全启动

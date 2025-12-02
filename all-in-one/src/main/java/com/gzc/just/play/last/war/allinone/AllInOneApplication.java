@@ -20,6 +20,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * - SceneServer（端口 50001）：场景和战斗管理【必需的核心服务】
  * - CentralServer（端口 6001）：中央服务器，状态同步
  * - BalanceServer（端口 7001）：负载均衡【必需的核心服务】
+ * - RobotClient：机器人客户端，用于压力测试【可选】
  * 
  * HTTP服务在端口 8088 上运行
  */
@@ -35,7 +36,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
     "com.gzc.just.play.last.war.centralserver",   // central-server模块
     "com.gzc.just.play.last.war.balanceserver",   // balance-server模块
     "com.gzc.just.play.last.war.common",          // common模块
-    "com.gzc.just.play.last.war.robot",           // robot-client模块
+    "com.gzc.just.play.last.war.robotclient",     // robot-client模块
     "com.gzc.just.play.last.war.testclient"       // testclient模块
 })
 @EnableScheduling
