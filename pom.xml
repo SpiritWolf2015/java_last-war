@@ -136,6 +136,12 @@
             
             <dependency>
                 <groupId>com.gzc.just.play.last.war</groupId>
+                <artifactId>robot-client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            
+            <dependency>
+                <groupId>com.gzc.just.play.last.war</groupId>
                 <artifactId>all-in-one</artifactId>
                 <version>${project.version}</version>
             </dependency>

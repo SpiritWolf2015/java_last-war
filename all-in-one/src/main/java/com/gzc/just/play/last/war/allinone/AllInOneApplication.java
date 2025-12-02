@@ -34,7 +34,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
     "com.gzc.just.play.last.war.loginserver",     // login-server模块
     "com.gzc.just.play.last.war.centralserver",   // central-server模块
     "com.gzc.just.play.last.war.balanceserver",   // balance-server模块
-    "com.gzc.just.play.last.war.common"           // common模块
+    "com.gzc.just.play.last.war.common",          // common模块
+    "com.gzc.just.play.last.war.robot",           // robot-client模块
+    "com.gzc.just.play.last.war.testclient"       // testclient模块
 })
 @EnableScheduling
 public class AllInOneApplication {

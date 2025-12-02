@@ -231,13 +231,32 @@ balance:
       port: 6001
       id: 1
 
-# Robot Client 配置
+# Robot Client 配置 - 仅在all-in-one模式下有效
 robot:
   client:
-    gate:
-      server:
-        host: 127.0.0.1
-        port: 40001
+    # 启用/禁用机器人客户端
+    enabled: false
+    
+    # 机器人数量配置
+    max-robots: 50
+    initial-count: 5
+    initial-robot-id: 10000
+    
+    # 启动延迟（毫秒），等待其他服务器完全启动
+    startup-delay: 5000
+    
+    # 心跳和重连配置
+    heartbeat-interval: 1000
+    reconnect-interval: 5000
+    
+    # 机器人默认配置
+    robot-default:
+      username-prefix: test_robot
+      password: "123456"
+      nickname-prefix: TestRobot
+      sex: 1
+      header-id: 1
+      platform-id: test
 
 # 日志配置 - 使用Log4j2
 logging:

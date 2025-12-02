@@ -1,64 +1,33 @@
-package com.gzc.just.play.last.war.testclient.robot;
+package com.gzc.just.play.last.war.robotclient;
 
 import java.io.Serializable;
 import java.util.Objects;
 
 /**
  * 机器人客户端配置
- * 对应C++: CCClient的配置参数
+ * 基于C++配置结构实现
  */
 public class RobotClientConfig implements Serializable {
     private static final long serialVersionUID = 1L;
     
-    /**
-     * 机器人ID
-     */
+    // 基本配置
     private long robotId;
-    
-    /**
-     * 机器人用户名
-     */
     private String username;
-    
-    /**
-     * 机器人密码
-     */
     private String password;
-    
-    /**
-     * 机器人昵称
-     */
     private String nickname;
+    private int sex = 1;
+    private int headerId = 1;
+    private String platformId = "test";
     
-    /**
-     * 机器人性别 (0=男, 1=女)
-     */
-    private int sex;
+    // 服务器配置
+    private String loginServerHost = "127.0.0.1";
+    private int loginServerPort = 30001;
+    private String gateServerHost = "127.0.0.1";
+    private int gateServerPort = 40001;
     
-    /**
-     * 机器人头像ID
-     */
-    private int headerId;
-    
-    /**
-     * 登录服务器地址
-     */
-    private String loginServerHost;
-    
-    /**
-     * 登录服务器端口
-     */
-    private int loginServerPort;
-    
-    /**
-     * 平台ID
-     */
-    private int platformId;
-    
-    /**
-     * 连接超时时间(毫秒)
-     */
-    private long connectionTimeout = 30000;
+    // AI配置
+    private boolean enableAI = true;
+    private int aiType = 1; // 1-简单AI, 2-高级AI
     
     public RobotClientConfig() {
     }
@@ -70,6 +39,7 @@ public class RobotClientConfig implements Serializable {
         this.nickname = nickname;
     }
     
+    // Getters and Setters
     public long getRobotId() {
         return robotId;
     }
@@ -118,6 +88,14 @@ public class RobotClientConfig implements Serializable {
         this.headerId = headerId;
     }
     
+    public String getPlatformId() {
+        return platformId;
+    }
+    
+    public void setPlatformId(String platformId) {
+        this.platformId = platformId;
+    }
+    
     public String getLoginServerHost() {
         return loginServerHost;
     }
@@ -134,42 +112,51 @@ public class RobotClientConfig implements Serializable {
         this.loginServerPort = loginServerPort;
     }
     
-    public int getPlatformId() {
-        return platformId;
+    public String getGateServerHost() {
+        return gateServerHost;
     }
     
-    public void setPlatformId(int platformId) {
-        this.platformId = platformId;
+    public void setGateServerHost(String gateServerHost) {
+        this.gateServerHost = gateServerHost;
     }
     
-    public long getConnectionTimeout() {
-        return connectionTimeout;
+    public int getGateServerPort() {
+        return gateServerPort;
     }
     
-    public void setConnectionTimeout(long connectionTimeout) {
-        this.connectionTimeout = connectionTimeout;
+    public void setGateServerPort(int gateServerPort) {
+        this.gateServerPort = gateServerPort;
+    }
+    
+    public boolean isEnableAI() {
+        return enableAI;
+    }
+    
+    public void setEnableAI(boolean enableAI) {
+        this.enableAI = enableAI;
+    }
+    
+    public int getAiType() {
+        return aiType;
+    }
+    
+    public void setAiType(int aiType) {
+        this.aiType = aiType;
     }
     
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        RobotClientConfig config = (RobotClientConfig) o;
-        return robotId == config.robotId &&
-                sex == config.sex &&
-                headerId == config.headerId &&
-                loginServerPort == config.loginServerPort &&
-                platformId == config.platformId &&
-                Objects.equals(username, config.username) &&
-                Objects.equals(password, config.password) &&
-                Objects.equals(nickname, config.nickname) &&
-                Objects.equals(loginServerHost, config.loginServerHost);
+        RobotClientConfig that = (RobotClientConfig) o;
+        return robotId == that.robotId &&
+                Objects.equals(username, that.username) &&
+                Objects.equals(password, that.password);
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(robotId, username, password, nickname, sex, headerId, 
-                            loginServerHost, loginServerPort, platformId);
+        return Objects.hash(robotId, username, password);
     }
     
     @Override
@@ -180,9 +167,13 @@ public class RobotClientConfig implements Serializable {
                 ", nickname='" + nickname + '\'' +
                 ", sex=" + sex +
                 ", headerId=" + headerId +
+                ", platformId='" + platformId + '\'' +
                 ", loginServerHost='" + loginServerHost + '\'' +
                 ", loginServerPort=" + loginServerPort +
-                ", platformId=" + platformId +
+                ", gateServerHost='" + gateServerHost + '\'' +
+                ", gateServerPort=" + gateServerPort +
+                ", enableAI=" + enableAI +
+                ", aiType=" + aiType +
                 '}';
     }
 }

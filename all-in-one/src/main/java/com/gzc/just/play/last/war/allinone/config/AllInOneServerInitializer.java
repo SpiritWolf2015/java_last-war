@@ -33,5 +33,22 @@ public class AllInOneServerInitializer implements ApplicationListener<Applicatio
         } catch (Exception e) {
             logger.warn("BalanceNettyServer bean not found or initialization failed: {}", e.getMessage());
         }
+        
+        try {
+            // 检查机器人客户端是否启用并初始化
+            boolean robotEnabled = Boolean.parseBoolean(
+                System.getProperty("robot.client.enabled", "false"));
+            
+            if (robotEnabled) {
+                Object robotManager = event.getApplicationContext().getBean("robotManager");
+                if (robotManager != null) {
+                    logger.info("✓ RobotManager bean successfully initialized");
+                }
+            } else {
+                logger.info("Robot client is disabled");
+            }
+        } catch (Exception e) {
+            logger.info("Robot client not configured or initialization skipped");
+        }
     }
 }
