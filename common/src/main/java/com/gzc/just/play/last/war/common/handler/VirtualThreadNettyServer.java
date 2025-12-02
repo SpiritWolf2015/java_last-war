@@ -73,6 +73,10 @@ public abstract class VirtualThreadNettyServer {
     // 服务实例信息
     protected ServiceInstance serviceInstance;
     
+    // 防止重复启动标志
+    private volatile boolean started = false;
+    private final Object startLock = new Object();
+    
     /**
      * 获取服务器类型，由子类实现
      */
@@ -180,6 +184,15 @@ public abstract class VirtualThreadNettyServer {
     
     @PostConstruct
     public void start() {
+        // 防止重复启动
+        synchronized (startLock) {
+            if (started) {
+                logger.warn("{} is already started, skipping duplicate start", getServerType().getName());
+                return;
+            }
+            started = true;
+        }
+        
         int port = getNettyPort();
         logger.info("Starting {} on port: {}", getServerType().getName(), port);
         
