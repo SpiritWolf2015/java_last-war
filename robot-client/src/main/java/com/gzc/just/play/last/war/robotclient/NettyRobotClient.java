@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.robotclient;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
@@ -232,12 +233,8 @@ public class NettyRobotClient {
                         // 添加空闲检测
                         pipeline.addLast("idleStateHandler", new IdleStateHandler(
                             0, 0, 30, TimeUnit.SECONDS));
-                        
                         // 添加消息编码和解码器，支持与Unity客户端的兼容性
-                        pipeline.addLast("frameDecoder", new LengthFieldBasedFrameDecoder(
-                                ByteOrder.LITTLE_ENDIAN, 1024*1024, 0, 4, 0, 4, true));
-                        pipeline.addLast("frameEncoder", new LengthFieldPrepender(
-                                ByteOrder.LITTLE_ENDIAN, 4, 0, false));
+                        NetUtils.addNettyCodec(pipeline);
                         
                         // 添加虚拟线程框架处理器
                         pipeline.addLast("virtualThreadHandler", new ChannelInboundHandlerAdapter() {

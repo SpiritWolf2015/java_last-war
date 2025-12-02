@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.common.handler;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import io.netty.bootstrap.ServerBootstrap;
@@ -213,11 +214,7 @@ public abstract class VirtualThreadNettyServer {
                             //     new IdleStateHandler(0, 0, idleTime));
                             
                             // 添加消息编码和解码器，支持与Unity客户端的兼容性
-                            pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(
-                                    ByteOrder.LITTLE_ENDIAN, 1024*1024, 0, 4, 0, 4, true));
-                            pipeline.addLast("encoder", new LengthFieldPrepender(
-                                    ByteOrder.LITTLE_ENDIAN, 4, 0, false));
-                            
+                            NetUtils.addNettyCodec(pipeline);
                             // 添加我们的消息处理器
                             pipeline.addLast("handler", new ServerChannelHandler());
                         }

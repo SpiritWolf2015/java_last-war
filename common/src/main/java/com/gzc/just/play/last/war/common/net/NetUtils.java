@@ -4,6 +4,9 @@ import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import static com.gzc.just.play.last.war.common.serializer.SerializerFactory.SerializerType;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelPipeline;
+import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
+import io.netty.handler.codec.LengthFieldPrepender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,4 +76,13 @@ public class NetUtils {
         // 发送消息
         channel.writeAndFlush(buffer);
     }
+
+    // 添加消息编码和解码器，支持与Unity客户端的兼容性
+    public static void addNettyCodec(ChannelPipeline pipeline) {
+        pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(
+                ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, 0, 4, true));
+        pipeline.addLast("encoder", new LengthFieldPrepender(
+                ByteOrder.LITTLE_ENDIAN, 4, 0, false));
+    }
+
 }
