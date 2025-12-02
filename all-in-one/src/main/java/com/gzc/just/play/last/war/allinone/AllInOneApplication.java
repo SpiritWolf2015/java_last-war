@@ -15,10 +15,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * 整合所有服务器模块到单一应用程序中
  * 
  * 在此模式下，以下服务器将自动启动：
- * - LoginServer（端口 30001）：用户认证和登录
- * - GateServer（端口 40001）：网关，连接转发
+ * - LoginServer（端口 30001）：用户认证和登录【必需的核心服务】
+ * - GateServer（端口 40001）：网关，连接转发【必需的核心服务】
  * - SceneServer（端口 50001）：场景和战斗管理【必需的核心服务】
- * - CentralServer（端口 6001）：中央服务器，状态同步
+ * - CentralServer（端口 6001）：中央服务器，状态同步【必需的核心服务】
  * - BalanceServer（端口 7001）：负载均衡【必需的核心服务】
  * - RobotClient：机器人客户端，用于压力测试【可选】
  * 
@@ -37,7 +37,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
     "com.gzc.just.play.last.war.balanceserver",   // balance-server模块
     "com.gzc.just.play.last.war.common",          // common模块
     "com.gzc.just.play.last.war.robotclient",     // robot-client模块
-    "com.gzc.just.play.last.war.testclient"       // testclient模块
 })
 @EnableScheduling
 public class AllInOneApplication {
