@@ -78,7 +78,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.gzc.just.play.last.war.robot.client.SimpleRobotClientApplication</mainClass>
+                    <mainClass>com.gzc.just.play.last.war.robotclient.RobotClientApplication</mainClass>
                 </configuration>
                 <executions>
                     <execution>
@@ -93,7 +93,7 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.gzc.just.play.last.war.robot.client.SimpleRobotClientApplication</mainClass>
+                    <mainClass>com.gzc.just.play.last.war.robotclient.RobotClientApplication</mainClass>
                 </configuration>
                 <executions>
                     <execution>
@@ -102,7 +102,7 @@
                             <goal>java</goal>
                         </goals>
                         <configuration>
-                            <mainClass>com.gzc.just.play.last.war.robot.client.RobotProtocolClient</mainClass>
+                            <mainClass>com.gzc.just.play.last.war.robotclient.RobotClientApplication</mainClass>
                         </configuration>
                     </execution>
                 </executions>
