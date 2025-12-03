@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.ls.LSToSDK;
+package com.gzc.just.play.last.war.protobuf.ls.lstosdk;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.ls";
+option java_package = "com.gzc.just.play.last.war.protobuf.ls.lstosdk";
 option java_outer_classname = "LSToSDK";
 
 enum MsgID
@@ -12,8 +12,7 @@ enum MsgID
 
 message UserLogin91
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGCFromBS_91UserLogin
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGCFromBS_91UserLogin
 	optional string logininfo = 2;
 	optional int32	gcid = 4;
 }
-

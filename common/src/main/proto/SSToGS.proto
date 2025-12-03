@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.ss.SSToGS;
+package com.gzc.just.play.last.war.protobuf.ss.sstogs;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.ss";
+option java_package = "com.gzc.just.play.last.war.protobuf.ss.sstogs";
 option java_outer_classname = "SSToGS";
 
 enum MsgID
@@ -16,13 +16,13 @@ enum MsgID
 }
 message AskPingRet
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromSS_AskPingRet
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskPingRet
 	optional int64 time = 2;
 }
 
 message AskRegisteRet 
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromSS_AskRegisteRet
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskRegisteRet
 	optional int32 state = 2;
 }
 
@@ -33,7 +33,7 @@ message OrderPostToGC
 		optional int32 gsid = 1;
 		optional int32 gcnid = 2;
 	}
-	optional MsgID msgid = 1;
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromSS_OrderPostToGC
 	repeated UserNetInfo usernetinfo = 2;
 	optional int32 othermsgid = 3;
 	optional string othermsg = 4;
@@ -41,8 +41,7 @@ message OrderPostToGC
 
 message OrderKickoutGC
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromSS_OrderKickoutGC
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_OrderKickoutGC
 	optional int32 gsnid = 2;
 }
-
 

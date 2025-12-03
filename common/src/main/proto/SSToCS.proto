@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.ss.SSToCS;
+package com.gzc.just.play.last.war.protobuf.ss.sstocs;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.ss";
+option java_package = "com.gzc.just.play.last.war.protobuf.ss.sstocs";
 option java_outer_classname = "SSToCS";
 
 enum MsgID
@@ -56,13 +56,13 @@ enum MsgID
 //eMsgToCSFromSS_AskSSGameLogSwitch
 message GameLogSwitch
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSSGameLogSwitch
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSSGameLogSwitch
 }
 
  //eMsgToCSFromSS_UpdateGuideBattleStep
  message UpGuideBattleStep  
  {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_UpdateGuideBattleStep
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_UpdateGuideBattleStep
 	optional int64  guid = 2;
 	optional int32  taskid = 3;	
 	optional int32  num = 4;	
@@ -71,7 +71,7 @@ optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_UpdateGuideBattleStep
 //eMsgToCSFromSS_BattleLog
 message BattleLog
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_BattleLog
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_BattleLog
 	optional int64  guid = 2;	
 	optional int32 log_type = 3;
 	optional string log_str = 4;
@@ -79,40 +79,40 @@ optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_BattleLog
 
 message AskPing
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskPing
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskPing
 	optional int64 time = 2;
 }
 
 message ReportGotSomeMsg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_ReportGotSomeMsg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_ReportGotSomeMsg
 	optional int32 gotmsgid = 2;
 	optional uint64 otherval = 3;
 }
 
 message ReportBattleShowResult
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_ReportBattleShowResult
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_ReportBattleShowResult
 	optional uint64 battleid = 2;
 	optional int32 result = 3;
 }
 
 message AskChangeFirstWinTime
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskChangeFirstWinTime
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskChangeFirstWinTime
 	optional uint64 guid = 2;
 	optional int64 curtime = 3;
 }
 
 message AddGold
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskAddGold
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskAddGold
 	optional uint64 guid = 2;
 	optional int64 gold = 3;
 }
 message AskRegiste
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskRegiste
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskRegiste
 	optional int32 ssid = 2;
 	optional string ip = 3;
 	optional int32 port = 4;
@@ -121,7 +121,7 @@ optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskRegiste
 
 message ReportBattleFinished
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_ReportBattleFinished
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_ReportBattleFinished
 	optional int64 battleid = 2;
 	optional int32 campid = 3;
 	optional int32 res = 4;
@@ -141,7 +141,7 @@ message userData
 }
 message AskUpdateData
 { 
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskUpdateData
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskUpdateData 
 	repeated userData	user_data = 2;
 }
 
@@ -152,96 +152,96 @@ message UserNetInfo
 }
 message ReportUserOffline
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_ReportUserOffline
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_ReportUserOffline
 	optional uint64 guid = 2;
 	optional UserNetInfo usernetinfo = 3;
 }
 
 message AskAllCfgList
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskAllCfgList
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskAllCfgList
 }
 
 message AskHeroCfgList
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskHeroCfgList
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskHeroCfgList
 }
 message AskGoodsfgList
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskGoodsfgList
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskGoodsfgList
 }
 message AskShopfgList
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskShopfgList
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskShopfgList
 }
 message AskPublicLuaStr
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskPublicLuaStr
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskPublicLuaStr
 }
 message AskMapCfgList
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskMapCfgList
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskMapCfgList
 	optional int32 mapid = 2;
 }
 
 message AskNewSkillCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskNewSkillCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskNewSkillCfg
 }
 message AskSkillEffectAccountCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectAccountCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectAccountCfg
 }
 message AskSkillEffectLeadingCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectLeadingCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectLeadingCfg
 }
 message AskSkillEffectRangeCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectRangeCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectRangeCfg
 }
 message AskSkillEffectBufCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectBufCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectBufCfg
 }
 
 message AskSkillEffectSummonCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectSummonCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectSummonCfg
 }
 
 //
 message AskSkillEffectMoveCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectMoveCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectMoveCfg
 }
 
 message AskSkillEffectSwitchCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskSkillEffectSwitchCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskSkillEffectSwitchCfg
 }
 
 message AskPassitiveSkillCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskPassitiveSkillCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskPassitiveSkillCfg
 }
 
 message AskPassitiveEffectBloodSeekCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskPassitiveEffectBloodSeekCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskPassitiveEffectBloodSeekCfg
 }
 
 message AskPassitiveEffectReboundCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskPassitiveEffectReboundCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskPassitiveEffectReboundCfg
 }
 message AskPassitiveEffectReliveCfg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskPassitiveEffectReliveCfg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskPassitiveEffectReliveCfg
 }
 message AskUpdateGuideStep
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskUpdateGuideStep
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskUpdateGuideStep
 	optional uint64 guid = 2;
 	optional int32 state = 3;
 	optional int32 stepid = 4;
@@ -249,28 +249,28 @@ optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskUpdateGuideStep
 
 message AskUserGoHall
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AskUserGoHall
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AskUserGoHall
 	optional uint64 guid = 2;
 	optional int32 type = 3;
 }
 
 message SyncAllBattleInfo
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_AllBattleInfo
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_AllBattleInfo
 	repeated uint64 playbattle = 2;
 	optional uint64 maxbattleid = 3;
 }
 
 message CreateBattleResponse
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_CreateBattleResponse
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_CreateBattleResponse
 	optional int64 battleid = 2;
 	optional bool rst = 3;
 }
 
 message FinishBattle
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_FinishBattle
+	optional MsgID mgsid = 1; // 协议ID: eMsgToCSFromSS_FinishBattle
 	optional int64 battleid = 2;
 	optional int32 winGrpID = 3;
 	repeated BattleUserData battelUserDataList = 4;
@@ -295,6 +295,5 @@ optional MsgID mgsid = 1; // 鍗忚ID: eMsgToCSFromSS_FinishBattle
 		optional bool	ifAiRobot = 16;
 	}
 }
-
 
 

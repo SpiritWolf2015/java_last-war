@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.bs.BSToLS;
+package com.gzc.just.play.last.war.protobuf.bs.bstols;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.bs";
+option java_package = "com.gzc.just.play.last.war.protobuf.bs.bstols";
 option java_outer_classname = "BSToLS";
 
 enum MsgID
@@ -15,6 +15,5 @@ enum MsgID
 
 message AskRegister
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToLSFromBS_AskRegister
+	optional MsgID msgid = 1; // 协议ID: eMsgToLSFromBS_AskRegister
 }
-

@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
-import com.gzc.just.play.last.war.protobuf.gc.GCToLS;
-import com.gzc.just.play.last.war.protobuf.ls.LSToGC;
+import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
+import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,8 +27,8 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     private AuthService authService;
 
     // 使用正确的登录消息ID，与C++服务器保持一致
-    private static final int LOGIN = GCToLS.MsgID.eMsgToLSFromGC_AskLogin_VALUE;
-    private static final int LOGINRESULT = LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult_VALUE;
+    private static final int LOGIN = 40961; // eMsgToLSFromGC_AskLogin
+    private static final int LOGINRESULT = 512; // eMsgToGCFromLS_NotifyLoginResult
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -111,8 +111,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
                 .build();
                 
             // 使用 NetUtils 发送消息
-            com.gzc.just.play.last.war.common.net.NetUtils.sendMsg(
-                ctx.channel(), LOGINRESULT, responseWithId);
+            NetUtils.sendMsg(ctx.channel(), LOGINRESULT, responseWithId);
 
             logger.info("Sent login response: {}", responseWithId.getResult());
         } catch (Exception e) {

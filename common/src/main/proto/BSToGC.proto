@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.bs;
+package com.gzc.just.play.last.war.protobuf.bs.bstogc;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.bs";
+option java_package = "com.gzc.just.play.last.war.protobuf.bs.bstogc";
 option java_outer_classname = "BSToGC";
 
 enum MsgID
@@ -11,11 +11,11 @@ enum MsgID
 	eMsgToGCFromBS_OneClinetLoginCheckRet = 204;
 }
 
-//宸叉崲OnNetMsg_NotifyGateServerAddress
+//已换OnNetMsg_NotifyGateServerAddress
 //eMsgToGCFromBS_AskGateAddressRet
 message AskGateAddressRet
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGCFromBS_AskGateAddressRet
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGCFromBS_AskGateAddressRet
 	optional int32 gateclient = 2;
 	optional string token = 3;
 	optional string user_name = 4;
@@ -26,7 +26,6 @@ optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGCFromBS_AskGateAddressRet
 //eMsgToGCFromBS_OneClinetLoginCheckRet
 message ClinetLoginCheckRet
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGCFromBS_OneClinetLoginCheckRet
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGCFromBS_OneClinetLoginCheckRet
 	optional uint32 login_success = 2;
 }
-

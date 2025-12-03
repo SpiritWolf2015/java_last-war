@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
-import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
-import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,10 +22,10 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(SimpleLoginHandler.class);
     
     // 登录请求的消息ID
-    private static final int LOGIN_MESSAGE_ID = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE; // eMsgToGSToCSFromGC_AskLogin
+    private static final int LOGIN_MESSAGE_ID = 8193; // eMsgToGSToCSFromGC_AskLogin
     
     // 登录响应的消息ID
-    private static final int LOGIN_RESPONSE_ID = GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE; // eMsgToGCFromGS_GCAskRet
+    private static final int LOGIN_RESPONSE_ID = 5; // eMsgToGCFromGS_GCAskRet
     
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

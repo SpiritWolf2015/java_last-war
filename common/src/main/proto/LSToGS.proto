@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.ls.LSToGS;
+package com.gzc.just.play.last.war.protobuf.ls.lstogs;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.ls";
+option java_package = "com.gzc.just.play.last.war.protobuf.ls.lstogs";
 option java_outer_classname = "LSToGS";
 
 enum MsgID
@@ -21,13 +21,13 @@ enum MsgID
 }
 message AskPing
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromCS_AskPingRet
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromCS_AskPingRet
 	optional int64 time = 2;
 }
 
 message AskRegisteRet
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToGSFromCS_AskRegisteRet
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_AskRegisteRet
 	optional int32 registe = 2;
 	optional int64 curtime = 3;
 	optional uint32 ssbaseid = 4;
@@ -48,7 +48,7 @@ message OrderPostToGC
 		optional int32 gsid = 1;
 		optional int32 gcnid = 2;
 	}
-	optional MsgID msgid = 1;
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_OrderPostToGC
 	repeated UserNetInfo usernetinfo = 2;
 	optional int32 othermsgid = 3;
 	optional bytes othermsg = 4;
@@ -56,13 +56,13 @@ message OrderPostToGC
 
 message OrderKickoutGC
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToGSFromCS_OrderKickoutGC
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_OrderKickoutGC
 	optional int32 gcnid = 2;
 }
 
 message OneSSConnected
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToGSFromCS_OneSSConnected
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_OneSSConnected
 	optional int32 state = 2;
 	optional int64 time = 3;
 	optional int32 ssid = 4;
@@ -74,8 +74,7 @@ optional MsgID msgid = 1; // 鍗忚ID: eMsgToGSFromCS_OneSSConnected
 
 message UserConnectedSS
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToGSFromCS_UserConnectedSS
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromCS_UserConnectedSS
 	optional int32 ssid = 2;
 	repeated int32 gcnid = 3;
 }
-

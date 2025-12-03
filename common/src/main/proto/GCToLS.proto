@@ -1,8 +1,8 @@
 syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.gc.GCToLS;
+package com.gzc.just.play.last.war.protobuf.gc.gctols;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.gc";
+option java_package = "com.gzc.just.play.last.war.protobuf.gc.gctols";
 option java_outer_classname = "GCToLS";
 
 enum MsgID
@@ -14,7 +14,7 @@ enum MsgID
 
 message AskLogin
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToLSFromGC_AskLogin
+	optional MsgID msgid = 1; // 协议ID: eMsgToLSFromGC_AskLogin
 	optional uint32 platform = 2;
 	optional string uin = 3;
 	optional string sessionid = 4;

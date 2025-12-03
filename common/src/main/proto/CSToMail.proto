@@ -1,9 +1,12 @@
 syntax = "proto2";
 
-option java_package = "com.gzc.just.play.last.war.protobuf.cs";
+package com.gzc.just.play.last.war.protobuf.cs.cstomail;
+
+option java_package = "com.gzc.just.play.last.war.protobuf.cs.cstomail";
 option java_outer_classname = "CSToMail";
 
-enum MsgID
+
+ enum MsgID
 {
 	eMsg_AskNickNameMailListRes = 30000;
 	eMsg_AskNickNameMailListReq = 30001;
@@ -12,11 +15,11 @@ enum MsgID
 //eMsg_AskNickNameMailListReq
 message UserMailReq
 {
-optional MsgID mgsid = 1; // 协议ID: eMsg_AskNickNameMailListReq
+	optional MsgID mgsid = 1; // 协议ID: eMsg_AskNickNameMailListReq 
 	optional string name = 2;
 }
 message UserMailRes
 {
-optional MsgID mgsid = 1; // 协议ID: eMsg_AskNickNameMailListRes
+	optional MsgID mgsid = 1; // 协议ID: eMsg_AskNickNameMailListRes 
 	 
 }

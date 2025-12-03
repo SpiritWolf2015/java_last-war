@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.serializer;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.protobuf.gs.GSToGC;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @MessageDeserializer(
-    messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE,
+    messageId = 1, // eMsgToGCFromGS_GCAskPingRet
     messageType = GSToGC.PingRet.class,
     module = "gate-server"
 )

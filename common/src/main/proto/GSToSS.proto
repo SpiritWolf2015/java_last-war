@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.gs.GSToSS;
+package com.gzc.just.play.last.war.protobuf.gs.gstoss;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.gs";
+option java_package = "com.gzc.just.play.last.war.protobuf.gs.gstoss";
 option java_outer_classname = "GSToSS";
 
 enum MsgID
@@ -17,28 +17,27 @@ enum MsgID
 
 message UserOffLine
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToSSFromGS_UserOffLine
+	optional MsgID mgsid = 1; // 协议ID: eMsgToSSFromGS_UserOffLine
 	optional int32 usernetid = 2;
 }
 message AskPing
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToSSFromGS_AskPing
+	optional MsgID mgsid = 1; // 协议ID: eMsgToSSFromGS_AskPing
 	optional int64 time = 2;
 }
 
 message AskRegiste
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToSSFromGS_AskRegiste
+	optional MsgID msgid = 1; // 协议ID: eMsgToSSFromGS_AskRegiste
 	optional int32 gsid = 2;
 	optional string pwd = 3;
 }
 
 message ReportGCMsg
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToSSFromGS_ReportGCMsg
+	optional MsgID mgsid = 1; // 协议ID: eMsgToSSFromGS_ReportGCMsg
 	optional int32 nsid = 2;
 	optional string othermsg = 3;
 	optional int32 othermsgid = 4;
 }
-
 

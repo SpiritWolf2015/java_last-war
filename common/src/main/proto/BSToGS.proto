@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.bs.BSToGS;
+package com.gzc.just.play.last.war.protobuf.bs.bstogs;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.bs";
+option java_package = "com.gzc.just.play.last.war.protobuf.bs.bstogs";
 option java_outer_classname = "BSToGS";
 
 enum MsgID
@@ -14,18 +14,17 @@ enum MsgID
 }
 message AskRegister
 {
-optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromBS_AskRegisterRet
+	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromBS_AskRegisterRet
 	optional int32 gsid = 2;
 	optional int32 port = 3;
 }
 
 message OneUserLoginToken
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgToGSFromBS_OneUserLoginToken
+	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromBS_OneUserLoginToken
 	optional int32 gateclient = 2;
 	optional string token = 3;
 	optional string user_name = 4;
 	optional int32 port = 5;
 	optional string ip =6;
 }
-

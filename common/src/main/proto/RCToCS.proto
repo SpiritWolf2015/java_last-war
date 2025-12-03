@@ -1,8 +1,8 @@
-﻿syntax = "proto2";
+syntax = "proto2";
 
-package com.gzc.just.play.last.war.protobuf.rc.RCToCS;
+package com.gzc.just.play.last.war.protobuf.rc.rctocs;
 
-option java_package = "com.gzc.just.play.last.war.protobuf.rc";
+option java_package = "com.gzc.just.play.last.war.protobuf.rc.rctocs";
 option java_outer_classname = "RCToCS";
 
 enum MsgID
@@ -25,12 +25,12 @@ enum MsgID
  
 message QueryCDKey
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskQueryCDkey
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskQueryCDkey
 }
 
 message CreateCDKey
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskCreateCDKey
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskCreateCDKey
 	optional string title = 2;
 	optional int32 platform = 3;
 	optional uint64 end_time = 4;
@@ -49,7 +49,7 @@ optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskCreateCDKey
 //eMsgRC2CS_AskAddOneMail
 message AskAddMailReq
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskAddOneMail
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskAddOneMail
 	optional int32 type = 2; 
 	optional int32 sdk = 3; 
 	optional string title = 4;
@@ -64,28 +64,28 @@ optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskAddOneMail
 
 message AskRegist
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskRegist
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskRegist
 	optional bytes key = 2;
 }
 
 message AskServerInfo
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskServerInfo
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskServerInfo
 }
 
 message AskServerUserInfo
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskServerUserInfo
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskServerUserInfo
 }
 
 message AskNoticeInfo
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskNoticeInfo
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskNoticeInfo
 }
 
 message AskAddNotice
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskAddNotice
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskAddNotice
 	optional int32 platform = 2;
 	optional bytes title = 3;
 	optional int32 flag = 4;
@@ -98,7 +98,6 @@ optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskAddNotice
 
 message AskDeleteNotice
 {
-optional MsgID msgid = 1; // 鍗忚ID: eMsgRC2CS_AskDeleteNotice
+	optional MsgID msgid = 1; // 协议ID: eMsgRC2CS_AskDeleteNotice
 	optional int32 noticeId = 2;
 }
-

@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.serializer;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.protobuf.gc.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @MessageDeserializer(
-    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskReconnectGame_VALUE,
+    messageId = 8194, // eMsgToGSToCSFromGC_AskReconnectGame
     messageType = GCToCS.ReconnectToGame.class,
     module = "gate-server"
 )
