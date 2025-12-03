@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.SceneBattleManager;
 import com.gzc.just.play.last.war.sceneserver.battle.SceneBattleManager.SceneBattle;
 import com.gzc.just.play.last.war.sceneserver.battle.SceneBattleManager.SceneBattle.AIEntity;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfig;
-import com.gzc.just.play.last.war.protobuf.ss.SSToCS.SSToCS;
+import com.gzc.just.play.last.war.protobuf.ss.SSToCS;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,6 +1,9 @@
-syntax = "proto2";
+﻿syntax = "proto2";
 
 package com.gzc.just.play.last.war.protobuf.ls.LSToBS;
+
+option java_package = "com.gzc.just.play.last.war.protobuf.ls";
+option java_outer_classname = "LSToBS";
 
 enum MsgID
 {
@@ -12,13 +15,14 @@ enum MsgID
 
 message AskRegisterRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToBSFromLS_AskRegisterRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToBSFromLS_AskRegisterRet
 }
 
 message UserLoginToken
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToBSFromLS_OneClinetLoginCheckRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToBSFromLS_OneClinetLoginCheckRet
 	optional string uin = 2;
 	optional string sessionid = 3;
 	optional uint32 platform = 4;
 }
+

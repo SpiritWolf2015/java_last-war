@@ -1,6 +1,9 @@
-syntax = "proto2";
+﻿syntax = "proto2";
 
 package com.gzc.just.play.last.war.protobuf.ss.SSToGS;
+
+option java_package = "com.gzc.just.play.last.war.protobuf.ss";
+option java_outer_classname = "SSToGS";
 
 enum MsgID
 {
@@ -13,13 +16,13 @@ enum MsgID
 }
 message AskPingRet
 {
-optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskPingRet
+optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromSS_AskPingRet
 	optional int64 time = 2;
 }
 
 message AskRegisteRet 
 {
-optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskRegisteRet
+optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromSS_AskRegisteRet
 	optional int32 state = 2;
 }
 
@@ -38,7 +41,8 @@ message OrderPostToGC
 
 message OrderKickoutGC
 {
-optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_OrderKickoutGC
+optional MsgID mgsid = 1; // 鍗忚ID: eMsgToGSFromSS_OrderKickoutGC
 	optional int32 gsnid = 2;
 }
+
 

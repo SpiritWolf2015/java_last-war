@@ -1,7 +1,9 @@
 syntax = "proto2";
 
+option java_package = "com.gzc.just.play.last.war.protobuf.cs";
+option java_outer_classname = "CSToMail";
 
- enum MsgID
+enum MsgID
 {
 	eMsg_AskNickNameMailListRes = 30000;
 	eMsg_AskNickNameMailListReq = 30001;

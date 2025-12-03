@@ -1,6 +1,9 @@
-syntax = "proto2";
+﻿syntax = "proto2";
 
 package com.gzc.just.play.last.war.protobuf.gs;
+
+option java_package = "com.gzc.just.play.last.war.protobuf.gs";
+option java_outer_classname = "GSToGC";
 
 enum MsgID
 {
@@ -163,21 +166,21 @@ enum MsgID
 	eMsgToGCFromGS_NotifyGameObjectUsingSkillState = 240;
 	eMsgToGCFromGS_NotifyGameObjectLastingSkillState = 241;
 	
-	//新手引导 300-350
+	//鏂版墜寮曞 300-350
 	eMsgToGCFromGS_GuideResp = 300; 
 	eMsgToGCFromCS_GuideKillsInfo = 301;
 	eMsgToGCFromGS_GuideAward = 302;
-	//任务系统 400-450
+	//浠诲姟绯荤粺 400-450
 	eMsgToGCFromGS_UpdateAllTask = 400;
 	eMsgToGCFromGS_UpdateAllDailyTask = 401;
 	eMsgToGCFromGS_AddOneTask = 402;
 	eMsgToGCFromGS_UpdateOneTask = 403;
 	eMsgToGCFromGS_DelOneTask = 404;
 	eMsgToGCFromGS_RewardsOneTask = 405;
-	//技能模块后续 550-600
+	//鎶€鑳芥ā鍧楀悗缁?550-600
 	eMsgToGCFromGS_NotifySkillModelStartLink = 550;
 	eMsgToGCFromGS_NotifySkillModelStopLink = 551;
-	//邮件返回值601-605
+	//閭欢杩斿洖鍊?01-605
 	eMsgToGCFromGS_NotifyMailRet = 601;
 	
 	eMsgToGCFromGS_End = 1000;
@@ -192,57 +195,57 @@ message TaskData
 
 message NotifyUpdateAllTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_UpdateAllTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_UpdateAllTask
 	repeated TaskData taskList = 2;
 }
 
 message NotifyUpdateAllDailyTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_UpdateAllDailyTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_UpdateAllDailyTask
 	repeated TaskData taskList = 2;
 }
 
 message NotifyAddOneTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_AddOneTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_AddOneTask
 	optional TaskData oneTask = 2;
 }
 
 message NotifyUpdateOneTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_UpdateOneTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_UpdateOneTask
 	optional TaskData oneTask = 2;
 }
 
 message NotifyDelOneTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_DelOneTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_DelOneTask
 	optional uint32 task_guid = 2;
 }
 
 message NotifyRewardsOneTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_RewardsOneTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_RewardsOneTask
 	optional uint32 task_guid = 2;
 }
 
 //eMsgToGCFromGS_NotifyMailRet
 message NotifyMailRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMailRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMailRet
 	optional int32 mailid = 2;
 	optional int32 errcode = 3;
 }
 
 message NotifyIsOnSS
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromCS_NotifyIsOnSS
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromCS_NotifyIsOnSS
 	optional uint32 ssid = 2;
 }
 
 message NotifyOtherItemInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyOtherItemInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyOtherItemInfo
 	message OtherItem{
 		optional uint32 item_id = 1;
 		optional uint32 item_num = 2;
@@ -254,27 +257,27 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyOtherItemInfo
 
 message RecoinRuneRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_RecoinRuneRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_RecoinRuneRet
 	optional uint32 rune_id = 2;
 }
 
 message UnloadRune
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_UnloadRune
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_UnloadRune
 	optional int32 page = 2;
 	optional int32 pos = 3;
 }
  
 message GuideCSStepInfo
 {
-optional MsgID 	 msgid = 1; // 协议ID: eMsgToGCFromGS_GuideResp
+optional MsgID 	 msgid = 1; // 鍗忚ID: eMsgToGCFromGS_GuideResp
 	optional bool    allcomp = 2;
 	repeated uint32  taskid = 3;
 }
-//新手奖励ntype:1 金币，2钻石，3商品id
+//鏂版墜濂栧姳ntype:1 閲戝竵锛?閽荤煶锛?鍟嗗搧id
 message GuideAward
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_GuideAward
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_GuideAward
 	enum dtype
 	{
 		type_gold = 1;
@@ -291,36 +294,36 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_GuideAward
 //???
 message GuideKillsInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromCS_GuideKillsInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromCS_GuideKillsInfo
 	optional uint64 guid = 2;		//killerGuid
-	optional int32 npctype = 3;		//击杀英雄，击杀祭坛 
+	optional int32 npctype = 3;		//鍑绘潃鑻遍泟锛屽嚮鏉€绁潧 
 }
 
 
 message NotifyUserLvInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserLvInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserLvInfo
 	optional uint32 curlv = 2;
 	optional uint32 curexp = 3;
 }
 
 message NotifyNewHeaderid
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyNewHeaderid
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyNewHeaderid
 	optional uint64 guid = 2;
 	optional uint32 newheaderid = 3;
 }
 
 message NotifyOneMatchNeedOne
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyOneMatchNeedOne
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyOneMatchNeedOne
 	optional uint32 mapid = 2;
 	optional uint32 fightid = 3;
 }
 
 message NotifyNewNickname
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyNewNickname
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyNewNickname
 	optional uint64 guid = 2;
 	optional string newnickname = 3;
 }
@@ -340,24 +343,24 @@ message RunesBagInfo
 }
 message NotifyRunesList
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyRunesList
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyRunesList
 	repeated RunesBagInfo runesbaginfo = 2;
 	repeated RunesSlot runes_slot_info = 3;
 }
 message NotifyRemoveCommodity
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyRemoveCommodity
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyRemoveCommodity
 	repeated uint32 Commodityid = 2;
 }
 message NotifyGetNewCommodity
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGetNewCommodity
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGetNewCommodity
 	optional uint32 Commodityid = 2;	
 }
 
 message NotifyMatchTeamBaseInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchTeamBaseInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMatchTeamBaseInfo
 	optional uint32 teamid = 2;
 	optional uint32 matchtype = 3;
 	optional uint32 mapid = 4;
@@ -365,7 +368,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchTeamBaseInfo
 
 message NotifyMatchTeamPlayerInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchTeamPlayerInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMatchTeamPlayerInfo
 	optional uint32 postion = 2;
 	optional bool isInsert = 3;
 	optional string nickname = 4;
@@ -375,13 +378,13 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchTeamPlayerInfo
 
 message NotifyMatchTeamSwitch
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchTeamSwitch
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMatchTeamSwitch
 	optional bool startflag = 2;
 }
 
 message NotifyMatchInviteJoin
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchInviteJoin
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMatchInviteJoin
 	optional string nickname = 2;
 }
 
@@ -389,7 +392,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMatchInviteJoin
 
 //eMsgToGCFromBS_NotifyHerosInfo
 message NotifyHerosInfo{
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromBS_NotifyHerosInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromBS_NotifyHerosInfo
 	message heropanelinfo{
 		optional int32 camgpid = 1;
 		optional int64 guid = 2;
@@ -411,7 +414,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromBS_NotifyHerosInfo
 }
 
 message NotifyGoodsExpired{
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromBS_NotifyGoodsExpired
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromBS_NotifyGoodsExpired
 	repeated int32 commondityid = 2;
 }
 
@@ -443,7 +446,7 @@ message ShortMail
 
 message DelAndSortMail
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyIfMailDelAndSort
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyIfMailDelAndSort
 	optional int32 mailid = 2;
 	optional bool mailidDel = 3;
 	optional bool sort = 4;
@@ -451,7 +454,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyIfMailDelAndSort
 
 message MailInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMailInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMailInfo
 	optional int32 mailid = 2; 
 	optional string mailcontent = 3; 
 	optional string sender = 4; 
@@ -461,7 +464,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMailInfo
 
 message NotifyMailList
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserMail
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserMail
 	repeated ShortMail mailList = 2;
 }
 
@@ -486,13 +489,13 @@ message GoodsCfgInfo
 
 message GoodsBuyCfgInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGoodsCfgInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGoodsCfgInfo
 	repeated GoodsCfgInfo info = 2;
 }
 
 message HeroAttributes
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroAttributes
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroAttributes
 	optional uint64 guid = 2;
 	optional int32 PlayerSpeed = 3;
     optional int32 AttackInterval = 4;
@@ -506,39 +509,39 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroAttributes
 
 message HeroAssist
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroAssist
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroAssist
 	optional uint64 guid = 2;
 	optional int32 assist = 3;
 }
 message BattleMatcherCount
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleMatherCount
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleMatherCount
 	optional int32 count = 2;
 	optional int32 maxcount = 3;
 }
 
 message BattleSpanTime
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleSpanTime
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleSpanTime
 	optional int64 spanTime = 2;
 }
 
 message BattleDelayTime
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleDelayTime
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleDelayTime
 	optional int64 delayTime = 2;
 }
 
 //eMsgToGCFromGS_NotifyUserBaseUpLv
 message UserBaseUpLv
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserBaseUpLv
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserBaseUpLv
 	optional int32 lv = 2;
 } 
 //eMsgToGCFromGs_NotifySecondaryGuideTask
 message SecondGuideTask
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGs_NotifySecondaryGuideTask
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGs_NotifySecondaryGuideTask
 	message task_info
 	{
 	optional int32 taskid = 1;
@@ -550,19 +553,19 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGs_NotifySecondaryGuideTask
 //eMsgToGCFromGS_NotifyGuideTips
 message GameTips
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGuideTips
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGuideTips
 	optional int32 errocode =2;
 	optional int32 campid = 3;
 }
 
 message NotifyUserReturnBattleRoom
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserReturnBattleRoom
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserReturnBattleRoom
 }
 
 message BroadcastBattleHeroInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadcastBattleHeroInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_BroadcastBattleHeroInfo
 	message HeroInfo
 	{
 		optional uint64 guid = 1;
@@ -591,7 +594,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadcastBattleHeroInfo
 //eMsgToGCFromCS_NotifyGuideLastComStep
 message GuideLastStep
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromCS_NotifyGuideLastComStep
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromCS_NotifyGuideLastComStep
 	optional bool  ifComp = 2;
 	optional int32 stepid = 3;
 }
@@ -599,7 +602,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromCS_NotifyGuideLastComStep
 //eMsgToGCFromGS_NotifyUserCLDays
 message NotifyUserCLDays
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserCLDays
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserCLDays
 	optional uint32 month = 2;
 	optional uint32 today = 3;
 	optional uint32 totalCldays = 4;
@@ -610,7 +613,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserCLDays
 //eMsgToGCFromGS_NotifyNotice
 message GameNotice
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyNotice
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyNotice
 	message Notice{
 		optional string title = 1;
 		optional uint32 flag = 2;
@@ -623,7 +626,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyNotice
 //eMsgToGCFromGS_NotifyUserGuideSetups
 message GuideSteps
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserGuideSetups
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserGuideSetups
 	optional uint64 guid = 2;
 	optional int32  type = 3;	
 	optional bool   ifComp = 4;	 
@@ -634,7 +637,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserGuideSetups
 //eMsgToGCFromGS_GCAskPingRet
 message PingRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_GCAskPingRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_GCAskPingRet
 	optional int64 time = 2;
 	optional int32 flag = 3;
 }
@@ -642,7 +645,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_GCAskPingRet
 //???OnNetMsg_NotifyQueryNickNameRet
 message NotifyQueryNickNameRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyQueryNickNameRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyQueryNickNameRet
 	message QueryInfo
 	{
 		optional string nickname = 1;
@@ -665,20 +668,20 @@ message SNSInfo
 //???OnNetMsg_NotifyUserFriendsList
 message NotifyUserSNSList
 {
-optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyUserSNSList
+optional MsgID msgnum = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserSNSList
 	repeated SNSInfo info = 2;
 }
 
 //???OnNetMsg__NotifyBattleManagerChange
 message NotifyBattleManagerChange
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleManagerChange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleManagerChange
 }
 
 //???OnNetMsg_NotifyBeAddFriendMsg
 message NotifyBeAddFriendMs
 {
-optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyBeAddFriendMsg
+optional MsgID msgnum = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBeAddFriendMsg
 	optional string sendnickname = 2;
 	optional string recnickname = 3;
 	optional uint64 sdnder_guididx = 4;
@@ -687,7 +690,7 @@ optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyBeAddFriendMsg
 //???OnNetMsg_NotifyMsgFromUser
 message NotifyMsgFromUser
 {
-optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyMsgFromUser
+optional MsgID msgnum = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMsgFromUser
 	optional uint64 guididx = 2;
 	optional string nickname = 3;
 	optional int32 headid = 4;
@@ -697,7 +700,7 @@ optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyMsgFromUser
 //???OnNetMsg_NotifyUserRemoveList
 message NotifyUserSNSListChange
 {
-optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyUserSNSListChange
+optional MsgID msgnum = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserSNSListChange
 	optional uint64 guididx = 2;
 	optional uint32 type = 3;
 }
@@ -705,7 +708,7 @@ optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyUserSNSListChange
 //eMsgToGCFromGS_UserBeInvitedToBattle
 message UserBeInvitedToBattle
 {
-optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_UserBeInvitedToBattle
+optional MsgID msgnum = 1; // 鍗忚ID: eMsgToGCFromGS_UserBeInvitedToBattle
 	optional int32 battleid = 2;
 	optional string pwd = 3;
 	optional string Invitor = 4;
@@ -714,51 +717,51 @@ optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_UserBeInvitedToBattle
 //???OnNetMsg__NotifyAFPData
 message NotifyAFPData
 {
-optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyAFPData
+optional MsgID msgnum = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyAFPData
 	optional uint64 guid = 2;
 	
 	enum EnumFpType{
-		PhyHurt = 1;//物理伤害
-		MagicHurt = 2;//魔法伤害
-		CurHP = 3;//当前HP
-		CurMP = 4;//当前MP
-		PhyAttack = 5;//物攻
-		MagicAttack = 6;//魔攻
-		PhyDefense = 7;//物抗
-		MagicDefense = 8;//魔抗
-		MoveSpeed = 9;//移动速度
-		AttackSpeed = 10;//攻速
-		MaxHP = 11;//最大MP
-		MaxMP = 12;//最大HP
-		HPRecoverRate = 13;//HP回复
-		MPRecoverRate = 14;//MP回复
-		ReliveTime = 15;//复活时间	
-		Dizziness = 16;//昏迷
-		Silence = 17;//沉默
-		PosMove = 18;//未使用
-		Rebound = 19;//未使用
-		PhySuckBlood = 20;//物理吸血
-		Disarm = 21;//缴械
-		Restrain = 22;//束缚
-		CriPersent = 23;//暴击概率
-		CriHarm = 24;//暴击伤害加成
-		CPRecover = 25;//金钱回复
-		PassitiveSkill = 26;//被动
-		Invisible = 27;//隐身
-		AttackDist = 28;//射程
-		TrueHurt = 29;//真实伤害
-		PhyPassNum = 30;//物理穿透数值
-		PhyPassPercent = 31;//物理穿透比例
-		MagicPassNum = 32;//魔法穿透数值
-		MagicPassPercent = 33;//魔法穿透比例
-		CooldownReduce = 34;//冷却缩减
-		PhyDmgReduce = 35;//物理减伤千分比
-		MagicDmgReduce = 36;//魔法减伤千分比
-		TrueDmgReduce = 37;//真实减伤千分比
-		PhyDmgReduceNum = 38;//物理减伤数值
-		MagicDmgReduceNum = 39;//魔法减伤数值
-		TrueDmgReduceNum = 40;//真实减伤数值
-		MagicSuckBlood = 41;//法术吸血
+		PhyHurt = 1;//鐗╃悊浼ゅ
+		MagicHurt = 2;//榄旀硶浼ゅ
+		CurHP = 3;//褰撳墠HP
+		CurMP = 4;//褰撳墠MP
+		PhyAttack = 5;//鐗╂敾
+		MagicAttack = 6;//榄旀敾
+		PhyDefense = 7;//鐗╂姉
+		MagicDefense = 8;//榄旀姉
+		MoveSpeed = 9;//绉诲姩閫熷害
+		AttackSpeed = 10;//鏀婚€?
+		MaxHP = 11;//鏈€澶P
+		MaxMP = 12;//鏈€澶P
+		HPRecoverRate = 13;//HP鍥炲
+		MPRecoverRate = 14;//MP鍥炲
+		ReliveTime = 15;//澶嶆椿鏃堕棿	
+		Dizziness = 16;//鏄忚糠
+		Silence = 17;//娌夐粯
+		PosMove = 18;//鏈娇鐢?
+		Rebound = 19;//鏈娇鐢?
+		PhySuckBlood = 20;//鐗╃悊鍚歌
+		Disarm = 21;//缂存
+		Restrain = 22;//鏉熺細
+		CriPersent = 23;//鏆村嚮姒傜巼
+		CriHarm = 24;//鏆村嚮浼ゅ鍔犳垚
+		CPRecover = 25;//閲戦挶鍥炲
+		PassitiveSkill = 26;//琚姩
+		Invisible = 27;//闅愯韩
+		AttackDist = 28;//灏勭▼
+		TrueHurt = 29;//鐪熷疄浼ゅ
+		PhyPassNum = 30;//鐗╃悊绌块€忔暟鍊?
+		PhyPassPercent = 31;//鐗╃悊绌块€忔瘮渚?
+		MagicPassNum = 32;//榄旀硶绌块€忔暟鍊?
+		MagicPassPercent = 33;//榄旀硶绌块€忔瘮渚?
+		CooldownReduce = 34;//鍐峰嵈缂╁噺
+		PhyDmgReduce = 35;//鐗╃悊鍑忎激鍗冨垎姣?
+		MagicDmgReduce = 36;//榄旀硶鍑忎激鍗冨垎姣?
+		TrueDmgReduce = 37;//鐪熷疄鍑忎激鍗冨垎姣?
+		PhyDmgReduceNum = 38;//鐗╃悊鍑忎激鏁板€?
+		MagicDmgReduceNum = 39;//榄旀硶鍑忎激鏁板€?
+		TrueDmgReduceNum = 40;//鐪熷疄鍑忎激鏁板€?
+		MagicSuckBlood = 41;//娉曟湳鍚歌
 	}
 	message FPInfo
 	{
@@ -773,7 +776,7 @@ optional MsgID msgnum = 1; // 协议ID: eMsgToGCFromGS_NotifyAFPData
 //eMsgToGCFromGS_NotifyUserBaseInfo
 message UserBaseInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserBaseInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserBaseInfo
 	optional uint64 guid = 2;
 	optional string name = 3;
 	optional string nickname = 4;
@@ -793,7 +796,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserBaseInfo
 
 message NotifySystemAnnounce
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySystemAnnounce
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySystemAnnounce
 	optional int32 type = 2;
 	optional string announce = 3;
 }
@@ -802,19 +805,19 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySystemAnnounce
 //eMsgToGCFromGS_NotifyNetClash
 message NetClash
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyNetClash
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyNetClash
 }
 
 //???OnNetMsg_WarningToSelectHero
 message WarningToSelectHero
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_WarningToSelectHero
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_WarningToSelectHero
 }
 
 //???OnNetMsg_NotifySkillModelLeading
 message NotifySkillModelLeading
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelLeading
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelLeading
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional int32 uniqueid = 4;
@@ -826,14 +829,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelLeading
 //eMsgToGCFromGS_GCAskRet
 message AskRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_GCAskRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_GCAskRet
 	optional int32 askid = 2;
 	optional int32 errorcode = 3;
 }
 
 message NotifyCSHeroList
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCSHeroList
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyCSHeroList
 	message HeroListCfg
 	{
 		optional uint32 heroid = 1;
@@ -844,14 +847,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCSHeroList
 }
 message HeroList
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroList
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroList
 	repeated uint32 heroid = 2;
 	optional int64 timeDiff = 3;
 }
 
 message BattleBaseInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleBaseInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleBaseInfo
 optional uint64 battleid = 2;
 optional uint32 mapid = 3;
 optional bool ifReconnect = 4;
@@ -859,7 +862,7 @@ optional bool ifReconnect = 4;
 
 message RoomBaseInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyRoomBaseInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyRoomBaseInfo
 optional uint64 roomid = 2;
 optional uint32 mapid = 3;
 }
@@ -894,7 +897,7 @@ finish = 5;
 //???OnNetMsg_NotifyBattleStateChange
 message BattleStateChange
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleStateChange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleStateChange
 	optional int32 state = 2;
 	optional int32 statetimeleft = 3;
 }
@@ -902,7 +905,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleStateChange
 //???OnNetMsg_NotifyCurBattleChange
 message CurBattleChange
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurBattleChange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyCurBattleChange
 optional int32 ssid = 2;
 optional uint64 battleid = 3;
 optional int32 mapid = 4;
@@ -929,7 +932,7 @@ enum ObjType
 }
 message GOAppear
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectAppear
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectAppear
 message AppearInfo
 {
 	optional uint64 masterguid = 1;
@@ -948,14 +951,14 @@ repeated AppearInfo info = 2;
 //???OnNetMsg_NotifyGameObjectDisAppear
 message DisappearInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectDisappear
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectDisappear
 	repeated uint64 guid = 2;
 }
 
 //???OnNetMsg_NotifyGameObjectFreeState
 message FreeState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectFreeState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectFreeState
 	optional uint64 objguid = 2;
 	optional Pos pos = 3;
 	optional Dir dir = 4;
@@ -964,7 +967,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectFreeState
 //???OnNetMsg_NotifyGameObjectRunState
 message RunningState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectRunState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectRunState
 	optional uint64 objguid = 2;
 	optional Pos pos = 3;
 	optional Dir dir = 4;
@@ -974,7 +977,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectRunState
 //???OnNetMsg_NotifyPrepareSkill
 message PrepareSkillState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectPrepareSkillState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectPrepareSkillState
 	optional uint64 objguid = 2;
 	optional int32 skillid = 3;
 	optional Pos pos = 4;
@@ -986,7 +989,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectPrepareSki
 //???OnNetMsg_NotifyReleaseSkill
 message ReleasingSkillState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectReleaseSkillState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectReleaseSkillState
 	optional uint64 objguid = 2;
 	optional int32 skillid = 3;
 	optional Pos pos = 4;
@@ -997,7 +1000,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectReleaseSki
 //???OnNetMsg_NotifyUsingSkill
 message UsingSkillState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectUsingSkillState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectUsingSkillState
 	optional uint64 objguid = 2;
 	optional int32 skillid = 3;
 	optional Pos pos = 4;
@@ -1008,7 +1011,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectUsingSkill
 //???OnNetMsg_NotifyLastingSkill
 message LastingSkillState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectLastingSkillState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectLastingSkillState
 	optional uint64 objguid = 2;
 	optional int32 skillid = 3;
 	optional Pos pos = 4;
@@ -1019,7 +1022,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectLastingSki
 //???OnNetMsg_NotifyGameObjectDeadState
 message DeadState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectDeadState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectDeadState
 	optional uint64 objguid = 2;
 	optional Pos pos = 3;
 	optional Dir dir = 4;
@@ -1046,7 +1049,7 @@ message NotifyGoodsInfo
 //???OnNetMsg_NotifyBattleStart
 message BattleLoadingState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleLoadingState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleLoadingState
 	optional int64 guid = 2;
 	optional int32 loadper = 3;
 }
@@ -1060,14 +1063,14 @@ message HeroPosInfo
 //???OnNetMsg_NotifyBattleHeroInfo
 message HeroInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleHeroInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleHeroInfo
 	optional HeroPosInfo heroposinfo = 2;
 }
 
 //???OnNetMsg_NotifyRoomChat
 message ChatInRoom
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_ChatInRoom
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_ChatInRoom
 	optional int32 pos = 2;
 	optional string chat = 3;
 }
@@ -1075,7 +1078,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_ChatInRoom
 //???OnNetMsg_NotifySkillHitTarget
 message SkillHitTar
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillHitTarget
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillHitTarget
 	optional int64 guid = 2;
 	optional int32 skillid = 3;
 	optional int64 targuid = 4;
@@ -1093,7 +1096,7 @@ BuffEffectReason = 5;
 //???OnNetMsg_NotifyHPChange
 message HPChange
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHPChange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHPChange
 	optional uint64 guid = 2;
 	optional int32 hp = 3;
 	optional HPMPChangeReason reason = 4;
@@ -1102,7 +1105,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHPChange
 //???OnNetMsg_NotifyMPChange
 message MpChange
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMPChange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMPChange
 	optional uint64 guid = 2;
 	optional int32 mp = 3;
 	optional HPMPChangeReason reason = 4;
@@ -1110,7 +1113,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMPChange
 
 message TryToChooseHero
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyTryToChooseHero
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyTryToChooseHero
 	optional int32 pos = 2;
 	optional int32 heroid = 3;
 }
@@ -1118,14 +1121,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyTryToChooseHero
 //???OnNetMsg_NotifyToChooseHero
 message NotifyChooseHeroTimeEnd
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyChooseHeroTimeEnd
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyChooseHeroTimeEnd
 	repeated HeroPosInfo heroposinfo = 2; 
 }
 
 //???OnNetMsg_NotifySkillUnitInfo
 message SkillEntityInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillEntityInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillEntityInfo
 	optional int64 guid = 2;
 	optional int32 skillid = 3;
 	optional Dir dir = 4;
@@ -1137,7 +1140,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillEntityInfo
 //???OnNetMsg_NotifyFightPropertyInfo
 message FPInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyFightPropertyInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyFightPropertyInfo
 	optional uint64 guid = 2;
 	repeated int32 info = 3;
 }
@@ -1145,7 +1148,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyFightPropertyInfo
 //???OnNetMsg_NotifyHpInfo
 message NotifyHPInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHPInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHPInfo
 	message HPInfo
 	{
 		optional uint64 guid = 1;
@@ -1159,7 +1162,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHPInfo
 //???OnNetMsg_NotifyMpInfo
 message NotifyMPInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMPInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyMPInfo
 	message MPInfo
 	{
 		optional uint64 guid = 1;
@@ -1173,7 +1176,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyMPInfo
 //???OnNetMsg_NotifyHeroInfo
 message NotifyHeroInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroInfo
 	optional uint64 guid = 2;
 	optional int32 level = 3;
 	optional int32 exp = 4;
@@ -1185,7 +1188,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroInfo
 //???OnNetMsg_NotifySkillInfo
 message NotifySkillInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillInfo
 	optional uint64 guid = 2;
 	optional int32 skillslot = 3;
 	optional int32 skillid = 4;
@@ -1203,14 +1206,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillInfo
 //???OnNetMsg_NotifyBattleFinish
 message BattleFinish
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleFinish
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleFinish
 	optional uint64 bulidguid = 2;
 }
 
 //???OnNetMsg_NotifyExpInfo
 message Exp
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyExpInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyExpInfo
 	optional uint64 guid = 2;
 	optional int32 exp = 3;
 }
@@ -1218,7 +1221,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyExpInfo
 //???OnNetMsg_NotifyLvInfo
 message LevelInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroLevelInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroLevelInfo
 	optional uint64 guid = 2;
 	optional int32 level = 3;
 }
@@ -1226,7 +1229,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroLevelInfo
 //???OnNetMsg_NotifyAbsorbBegin
 message AbsorbBegin
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAbsorbBegin
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyAbsorbBegin
 	optional uint64 guid = 2;
 	optional uint64 monsterguid = 3;
 }
@@ -1234,7 +1237,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAbsorbBegin
 //???OnNetMsg_NotifyAbsorbMonsterResult
 message AbsorbRes
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAbsorbMonsterResult
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyAbsorbMonsterResult
 	optional uint64 guid = 2;
 	optional bool res = 3;
 	optional int32 absorb1 = 4;
@@ -1244,14 +1247,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAbsorbMonsterResult
 //CancelAbsorb?????
 message CancelAbsorb
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCancelAbsorbSkill
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyCancelAbsorbSkill
 	optional int32 monsterid = 2;
 }
 
 //???OnNetMst_NotifyUserGameInfo
 message UserGameInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserGameInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyUserGameInfo
 	optional int32 headid = 2;
 	optional string nickname = 3;
 	optional int32 level = 4;
@@ -1275,7 +1278,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyUserGameInfo
 //???OnNetMsg_NotifyHeroKills
 message HeroKills
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroKills
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroKills
 	optional uint64 guid = 2;
 	optional int32 kills = 3;
 }
@@ -1283,7 +1286,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroKills
 //???OnNetMsg_NotifyCurDeadTimes
 message CurDeadTimes
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurDeadTimes
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyCurDeadTimes
 	optional uint64 objguid = 2;
 	optional int32 deadtimes = 3;
 	optional int32 killer_camp = 4;
@@ -1297,7 +1300,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurDeadTimes
 //???OnNetMsg_NotifyCurCP
 message CurCP
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurCP
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyCurCP
 	optional uint64 targetguid = 2;
 	optional int32 person_cp = 3;
 	optional int32 team_cp = 4;
@@ -1306,7 +1309,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurCP
 //???
 message CurAtkSpeed
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurAtkSpeed
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyCurAtkSpeed
 	message SpeedInfo
 	{
 		optional uint64 guid = 1;
@@ -1319,7 +1322,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyCurAtkSpeed
 //???OnNetMsg_NotifyFuryValue
 message FuryVal
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyFuryValue
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyFuryValue
 	optional uint64 guid = 2;
 	optional int32 fury = 3;
 }
@@ -1327,19 +1330,19 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyFuryValue
 //???OnNetMsg_NotifyFuryState
 message FuryState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyFuryState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyFuryState
 	optional uint64 guid = 2;
 	optional int32 state = 3;
 }
 
 message NotifyHeroReborn
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroReborn
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroReborn
 }
 //???OnNetMsg_NotifyHeroRebornTimes
 message RebornTimes
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroRebornTimes
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyHeroRebornTimes
 	optional uint64 masterguid = 2;
 	optional int64 sendtimes = 3;
 	optional int64 gold = 4;
@@ -1350,14 +1353,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyHeroRebornTimes
 //???OnNetMsg_NotifyBuyRebornSuccess
 message RebornSuccess
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBuyRebornSuccess
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBuyRebornSuccess
 	optional uint64 guid = 2;
 }
 
 //???OnNetMsg_NotifyCPChange
 message PersonCPChange
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPersonalCPChange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyPersonalCPChange
 	optional uint64 guid = 2;
 	optional int32 cp = 3;
 }
@@ -1365,7 +1368,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPersonalCPChange
 //???OnNetMsg_BroadCurBattleResult
 message BroadcastBatteleRes
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadCurBattleResult
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_BroadCurBattleResult
 	optional bool  ifwin = 2;
 	repeated ResInfo resinfo = 3;
 	message ResInfo
@@ -1385,7 +1388,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadCurBattleResult
 
 message BroadcastBattelePersonalRes
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadBattlePersonalResult
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_BroadBattlePersonalResult
 	optional int64 got_gold = 2;
 	optional int32 old_lv = 3;
 	optional int32 old_exp = 4;
@@ -1397,7 +1400,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadBattlePersonalResult
 //???OnNetMst_BroadBuildingDestroyByWho
 message BroadcastBuildingDestory
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadBuildingDestroyByWho
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_BroadBuildingDestroyByWho
 	optional uint64 buildingguid = 2;
 	optional int32 building_camp = 3;
 	optional uint64 killer_guid = 4;
@@ -1407,7 +1410,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadBuildingDestroyByWho
 //??????????BattleSeatPosInfo????????????????????????
 message HeroMoveInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleSeatPosInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBattleSeatPosInfo
 	optional uint64 guid = 2;
 	optional Dir dir = 3;
 	optional Pos pos = 4;
@@ -1416,7 +1419,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleSeatPosInfo
 //???OnNetMsg_BroadcastPlayFinishVedio
 message PlayFinishVedio
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadcastPlayFinishVedio
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_BroadcastPlayFinishVedio
 	
 	optional int32 wincamp = 2;
 	optional int32 losercamp = 3;
@@ -1427,13 +1430,13 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_BroadcastPlayFinishVedio
 //???OnNetMsg_NotifyLeaveBattleSuccess
 message LeaveBattleSuccess
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyLeaveBattleSuccess
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyLeaveBattleSuccess
 }
 
 //???OnNotifyBornSoldier
 message BornSoler
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBornSolder
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBornSolder
 	optional int32 type = 2;
 	optional int32 camp = 3;
 	optional Pos pos = 4;
@@ -1443,7 +1446,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBornSolder
 //???OnNetMsg_NotifySkillEnd
 message SkillEnd
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillEnd
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillEnd
 	optional int64 guid = 2;
 	optional int32 skillid = 3;
 	optional int64 targuid = 4;
@@ -1452,7 +1455,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillEnd
 
 message AltarBSIco
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAltarBSIco
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyAltarBSIco
 	optional int32 index = 2;
 	optional int32 type = 3;
 	optional int32 optype = 4;
@@ -1469,7 +1472,7 @@ enum SkillState
 //???OnNetMsg_NotifyGameOjectReleaseSkill
 message GOReleaseSkill
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectReleaseSkill
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectReleaseSkill
 	optional uint64 guid = 2;
 	optional int32 skillid = 3;
 	optional SkillState state = 4;
@@ -1482,7 +1485,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectReleaseSki
 //???OnNetMsg_NotifyGameObjectSkillCD
 message GOSkillCD
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectSkillCD
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectSkillCD
 	optional uint64 guid = 2;
 	optional int32 skillid = 3;
 	optional int32 time = 4;
@@ -1491,7 +1494,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectSkillCD
 //???OnNetMsg_NotifySkillModelEmit
 message EmitSkill
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelEmit
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelEmit
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional int32 uniqueid = 4;
@@ -1504,13 +1507,13 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelEmit
 //???OnNetMsg_NotifySkillModelEmitDestroy
 message DestroyEmitEffect
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelEmitDestroy
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelEmitDestroy
 	optional int32 uniqueid = 2;
 }
 
 message HitTar
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelHitTarget
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelHitTarget
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional uint64 targuid = 4;
@@ -1519,7 +1522,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelHitTarget
 //???OnNetMsg_NotifySkillModelRange
 message RangeEffect
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelRange
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelRange
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional uint32 uniqueid = 4;	//?????????????????
@@ -1530,7 +1533,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelRange
 //???OnNetMsg_NotifySkillModelRangeEnd
 message RangeEffectEnd
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelRangeEnd
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelRangeEnd
 	optional uint64 guid = 2;
 	optional uint32 uniqueid = 3;
 }
@@ -1538,7 +1541,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelRangeEnd
 //???OnNetMsg_NotifySkillModelSummonEffect
 message SummonEffect
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelSummonEffect
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelSummonEffect
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional uint64 npcguid = 4;
@@ -1547,7 +1550,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelSummonEffe
 //???OnNetMsg_NotifySkillModelBuf
 message BuffEffect
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelBufEffect
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelBufEffect
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional uint32 uniqueid = 4;
@@ -1559,7 +1562,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelBufEffect
 //???OnNetMsg_NotifySummonLifeTime
 message NotifySummonLifeTime
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySummonLifeTime
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySummonLifeTime
 	optional uint64 guid = 2;
 	optional int32 lifetime = 3;
 	optional int32 resttime = 4;
@@ -1570,7 +1573,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySummonLifeTime
 //???OnNetMsg_NotifySkillModelStartForceMove
 message NotifySkillModelStartForceMove
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartForceMove
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelStartForceMove
 	optional uint64 guid = 2;
 	optional int32 effectid = 3;
 	optional Dir dir = 4;
@@ -1581,7 +1584,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartForce
 //???OnNetMsg_NotifySkillModelStartForceMoveStop
 message NotifySkillModelStartForceMoveStop
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartForceMoveStop
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelStartForceMoveStop
 	optional uint64 guid = 2;
 	optional int32 effectid = 3;
 	optional Pos pos = 4;
@@ -1590,7 +1593,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartForce
 //???OnNetMsg_NotifySkillModelStartForceMoveTeleport
 message NotifySkillModelStartForceMoveTeleport
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport
 	optional uint64 guid = 2;
 	optional int32 effectid = 3;
 	optional Pos beginpos = 4;
@@ -1601,7 +1604,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartForce
 //??OnNetMsg_NotifySkillModelPurification
 message NotifySkillModelPurification
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelPurification
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelPurification
 	optional uint64 guid = 2;
 	optional uint64 targetguid = 3;
 	optional int32 effectid = 4;
@@ -1609,7 +1612,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelPurificati
 
 message NotifySkillModelStartLink
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartLink
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelStartLink
 	optional uint64 guid = 2;
 	optional Pos beginpos = 3;
 	optional uint64 targetguid = 4;
@@ -1619,14 +1622,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStartLink
 
 message NotifySkillModelStopLink
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelStopLink
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelStopLink
 	optional uint32 uniqueid = 2;
 }
 
 //???OnNetMsg_NotifySkillPassitive
 message NotifyPassitiveSkillRelease
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPassitiveSkillRelease
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyPassitiveSkillRelease
 	optional uint64 guid = 2;
 	optional int32 skillid = 3;
 	optional int32 timeLeft = 4;
@@ -1635,7 +1638,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPassitiveSkillReleas
 //???OnNetMsg_NotifySkillPassitiveLoad
 message NotifyPassitiveSkillLoad
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPassitiveSkillLoad
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyPassitiveSkillLoad
 	optional uint64 guid = 2;
 	optional int32 skillid = 3;
 	optional int32 uniqueid = 4;
@@ -1644,7 +1647,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPassitiveSkillLoad
 //???OnNetMsg_NotifySkillPassitiveUnLoad
 message NotifyPassitiveSkillUnLoad
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPassitiveSkillUnload
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyPassitiveSkillUnload
 	optional uint64 guid = 2;
 	optional int32 skillid = 3;
 	optional int32 uniqueid = 4;
@@ -1653,7 +1656,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyPassitiveSkillUnload
 //???OnNetMsg_NotifySkillModelEmitTurn
 message NotifySkillModelEmitTurn
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelEmitTurn
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillModelEmitTurn
 	optional uint64 guid = 2;
 	optional uint32 effectid = 3;
 	optional int32 progectid = 4;
@@ -1666,14 +1669,14 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillModelEmitTurn
 //???OnNetMsg_NotifyBornObj
 message NotifyBornObj
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyBornObj
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToSSFromCS_NotifyBornObj
 	optional int32 type = 2;
 }
 
 //???OnNetMsg_NotifyReconnectInfo
 message NotifyReconnectInfo
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromCS_NotifyReconnectInfo
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromCS_NotifyReconnectInfo
 	optional int32 battlestate = 2;
 	optional int32 remain_times = 3;
 	optional bool ifob = 4;
@@ -1691,13 +1694,13 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromCS_NotifyReconnectInfo
 //???OnNetMsg_NotifyOBReturnBattleRoom
 message NotifyOBReturnBattleRoom
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyOBReturnBattleRoom
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyOBReturnBattleRoom
 }
 
 //???OnNetMsg_NotifyOBAppear
 message NotifyOBAppear
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyOBAppear
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyOBAppear
 	optional uint64 obid = 2;
 	optional int32 camp = 3;
 }
@@ -1705,13 +1708,13 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyOBAppear
 //???OnNetMsg__NotifyKillNPC
 message NotifyKillNPC
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyKillNPC
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyKillNPC
 	optional uint64 guid = 2;
 	optional uint32 killnum = 3;
 } 
 message NotifyAltarBSIco
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAltarBSOk
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyAltarBSOk
 	optional uint32 altarid = 2;
 	optional uint32 objtype = 3; 
 	optional uint32 optype = 4;
@@ -1720,7 +1723,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyAltarBSOk
 //???OnNetMsg_NotifySkillUpLv
 message NotifySkillUpLv
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillUpLv
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifySkillUpLv
 	optional uint64 guid = 2;
 	optional uint32 skillpos = 3;
 	optional uint32 skillid = 4;
@@ -1731,7 +1734,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifySkillUpLv
 //???OnNetMsg_NotifyBlastHurt
 message NotifyBlastHurt
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBlastHurt
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyBlastHurt
 	optional uint64 guid = 2;
 	optional int32 blasthp = 3;
 }
@@ -1739,7 +1742,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBlastHurt
 //???OnNetMsg__NotifyGameObjectReliveState
 message NotifyGameObjectReliveState
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectReliveState
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGameObjectReliveState
 	optional uint64 guid = 2;
 	optional Pos pos = 3;
 	optional Dir dir = 4;
@@ -1747,40 +1750,40 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGameObjectReliveStat
 
 message NotifyCurGold
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGs_NotifyCurGold
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGs_NotifyCurGold
 	optional uint64 gold = 2;
 }
 //eMsgToGCFromGs_NotifyCurDiamond = 123
 message NotifyCurDiamond
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGs_NotifyCurDiamond
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGs_NotifyCurDiamond
 	optional uint64 Diamond = 2;
 }
 
 //eMsgToGCFromGS_NotifyGetloginRewardSuccess
 message GetloginRewardSuccess
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGetloginRewardSuccess
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGetloginRewardSuccess
 }
 
 //eMsgToGCFromGS_NotifyGetloginReward_Skin
 message GetloginReward_Skin
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGetloginReward_Skin
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGetloginReward_Skin
 	optional int64 skinid = 2;
 }
 
 //eMsgToGCFromGS_NotifyGetloginReward_Rune
 message GetloginReward_Rune
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGetloginReward_Rune
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGetloginReward_Rune
 	optional int64 runeid = 2;
 }
 
 //eMsgToGCFromGS_NotifyGetloginReward_Hero
 message GetloginReward_Hero
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGetloginReward_Hero
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_NotifyGetloginReward_Hero
 	optional uint32 heroid = 2;
 	optional int64 expired_time = 3;
 }
@@ -1788,7 +1791,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyGetloginReward_Hero
 //eMsgToGCFromBS_NotifyCanInviteFriends
 message CanInviteFriends
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromBS_NotifyCanInviteFriends
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromBS_NotifyCanInviteFriends
 	message Friends{
 		optional int32 HeaderId = 1;
 		optional string nickname = 2;
@@ -1800,7 +1803,7 @@ optional MsgID msgid = 1; // 协议ID: eMsgToGCFromBS_NotifyCanInviteFriends
 //eMsgToGCFromBS_NotifyCurLastHitNum = 142;
 message LastHitNum
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromBS_NotifyCurLastHitNum
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromBS_NotifyCurLastHitNum
 	optional uint64 guid = 2;
 	optional int32 lhnum = 3;
 }
@@ -1816,6 +1819,7 @@ optional int32 maxUserCount = 6;
 }
 message AskRoomListRet
 {
-optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_AskRoomListRet
+optional MsgID msgid = 1; // 鍗忚ID: eMsgToGCFromGS_AskRoomListRet
 	repeated RoomInfo roomlist = 2;
 }
+

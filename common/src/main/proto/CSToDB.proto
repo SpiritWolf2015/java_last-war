@@ -1,6 +1,9 @@
-syntax = "proto2";
+﻿syntax = "proto2";
 
 package com.gzc.just.play.last.war.protobuf.cs.CSToDB;
+
+option java_package = "com.gzc.just.play.last.war.protobuf.cs";
+option java_outer_classname = "CSToDB";
 
 enum MsgID
 {
@@ -29,20 +32,20 @@ enum MsgID
 
 message UpdateCDKeyInfo
 {
-optional MsgID msgid = 1; // 协议ID: eUpdateCDKeyInfo
+optional MsgID msgid = 1; // 鍗忚ID: eUpdateCDKeyInfo
 	optional string sql_str = 2;
 }
 
 message InsertCDKeyInfo
 {
-optional MsgID msgid = 1; // 协议ID: eInsertCDKeyInfo
+optional MsgID msgid = 1; // 鍗忚ID: eInsertCDKeyInfo
 	optional string sql_str = 2;
 }
 
 //eInsertCDKeyEvents
 message CDKeyEvents
 {
-optional MsgID msgid = 1; // 协议ID: eInsertCDKeyEvents
+optional MsgID msgid = 1; // 鍗忚ID: eInsertCDKeyEvents
 	optional string sql_str = 2;
 }
 
@@ -50,7 +53,7 @@ optional MsgID msgid = 1; // 协议ID: eInsertCDKeyEvents
 //eUpdateUserGameMail_DBCallBack
 message UpdateUserMail
 {
-optional MsgID  msgid = 1; // 协议ID: eUpdateUserGameMail_DBCallBack
+optional MsgID  msgid = 1; // 鍗忚ID: eUpdateUserGameMail_DBCallBack
 	optional int64  objid = 2;
 	optional int32  mailid = 3;
 	optional int32  cstate = 4;	
@@ -64,9 +67,9 @@ message StoreUserdata
 	optional int32				n8Sex = 4; 
 	optional int64				n64Diamond = 5;
 	optional int64				n64Gold = 6;
-	optional int64				tRegisteUTCMillisec = 7;	//注册时间(s)
-	optional int64				tLastLoginUTCMillisec = 8;	//上次登录时间(s)
-	optional int64				tLastLogOutUTCTime = 9;		//下线时间(主动退出，断线s)
+	optional int64				tRegisteUTCMillisec = 7;	//娉ㄥ唽鏃堕棿(s)
+	optional int64				tLastLoginUTCMillisec = 8;	//涓婃鐧诲綍鏃堕棿(s)
+	optional int64				tLastLogOutUTCTime = 9;		//涓嬬嚎鏃堕棿(涓诲姩閫€鍑猴紝鏂嚎s)
 	optional int64				n64Score = 10;
 	optional int32				un32TotalGameInns = 11;
 	optional int32				un32TotalWinInns = 12;
@@ -87,7 +90,7 @@ message StoreUserdata
 	{
 			optional int32			un32HeroID = 1;
 			optional int64			endTime = 2; // time(NULL)
-			optional int64			buyTime = 3; //购买时间   time(NULL)
+			optional int64			buyTime = 3; //璐拱鏃堕棿   time(NULL)
 	}
 	repeated SUserHeroDBData sSUserHeroDBData = 25;
 	message SUserRelationshipInfo
@@ -125,41 +128,41 @@ message StoreUserdata
 }
 message QueryNotice
 {
-optional MsgID msgid = 1; // 协议ID: eQueryNotice_DBCall
+optional MsgID msgid = 1; // 鍗忚ID: eQueryNotice_DBCall
 }
 
 message ExeSQL_Call
 {
-optional MsgID msgid = 1; // 协议ID: eExeSQL_Call
+optional MsgID msgid = 1; // 鍗忚ID: eExeSQL_Call
 	optional string sql = 2;
 }
 message ChangeNickName
 {
-optional MsgID msgid = 1; // 协议ID: eChangeNickName_DBCall
+optional MsgID msgid = 1; // 鍗忚ID: eChangeNickName_DBCall
 	optional string nickname = 2;
 	optional int64 guid = 3;
 }
 message AlterItem
 {
-optional MsgID mgsid = 1; // 协议ID: eAlterItem_DBCall
+optional MsgID mgsid = 1; // 鍗忚ID: eAlterItem_DBCall
 	optional string sql_str = 2;
 }
 
 message DeleteNotice
 {
-optional MsgID mgsid = 1; // 协议ID: eDeleteNotice_DBCall
+optional MsgID mgsid = 1; // 鍗忚ID: eDeleteNotice_DBCall
 	optional uint32 id = 2;
 }
 
 message InsertNotice
 {
-optional MsgID mgsid = 1; // 协议ID: eInsertNotice_DBCall
+optional MsgID mgsid = 1; // 鍗忚ID: eInsertNotice_DBCall
 	optional string sql_str = 2;
 }
 
 message AlterSNSList
 {
-optional MsgID mgsid = 1; // 协议ID: eAlterSNSList_DBCall
+optional MsgID mgsid = 1; // 鍗忚ID: eAlterSNSList_DBCall
 	optional uint64 user_id = 2;
 	optional uint64 related_id = 3;
 	optional uint32 related = 4;
@@ -169,7 +172,7 @@ optional MsgID mgsid = 1; // 协议ID: eAlterSNSList_DBCall
 //eQueryObjId_DBCallBack
 message QueryObjIdxReq
 {
-optional MsgID msgid = 1; // 协议ID: eQueryObjId_DBCallBack
+optional MsgID msgid = 1; // 鍗忚ID: eQueryObjId_DBCallBack
 	optional string Logininfo = 2;
 	optional int32	gsid = 3;
 	optional int32 gcnetid = 4;
@@ -178,7 +181,7 @@ optional MsgID msgid = 1; // 协议ID: eQueryObjId_DBCallBack
 
 message NicknameConflict
 {
-optional MsgID mgsid = 1; // 协议ID: eNicknameConflict_DBCallBack
+optional MsgID mgsid = 1; // 鍗忚ID: eNicknameConflict_DBCallBack
 	optional string newnickname = 2;
 	optional int32 gsid = 3;
 	optional int32 gcnetid = 4;
@@ -191,7 +194,7 @@ optional MsgID mgsid = 1; // 协议ID: eNicknameConflict_DBCallBack
 
 message BuyGoods
 {
-optional MsgID mgsid = 1; // 协议ID: eBuyGoods_DBCallBack
+optional MsgID mgsid = 1; // 鍗忚ID: eBuyGoods_DBCallBack
 	optional string buygoodsmag = 2;
 }
 
@@ -230,26 +233,26 @@ message  GameMailInfo
 //eUpdateGameMail_DBCallBack
 message UpdateGameMail
 {
-optional MsgID mgsid = 1; // 协议ID: eUpdateGameMail_DBCallBack
+optional MsgID mgsid = 1; // 鍗忚ID: eUpdateGameMail_DBCallBack
 	repeated GameMailInfo maillist = 2; 
 }
 
 message InsertUser
 {
-optional MsgID mgsid = 1; // 协议ID: eInsertUser_DBCallBack
+optional MsgID mgsid = 1; // 鍗忚ID: eInsertUser_DBCallBack
 	optional int64  guid = 2;
 	optional string sqlstr = 3;
 }
 message UpdateUser
 {
-optional MsgID mgsid = 1; // 协议ID: eUpdateUser_DBCallBack
+optional MsgID mgsid = 1; // 鍗忚ID: eUpdateUser_DBCallBack
 	optional int64  guid = 2;
 	optional string sqlstr = 3;
 }
 
 message CheckNameReq
 {
-optional MsgID mgsid = 1; // 协议ID: eCheckNickNameDBCallBack
+optional MsgID mgsid = 1; // 鍗忚ID: eCheckNickNameDBCallBack
 	optional int32 gsid = 2;
 	optional int32 gcnetid = 3;
 	optional int32 gsnetid = 4;
@@ -261,7 +264,7 @@ optional MsgID mgsid = 1; // 协议ID: eCheckNickNameDBCallBack
 
 message QueryUserReq
 {
-optional MsgID msgid = 1; // 协议ID: eQueryUser_DBCallBack
+optional MsgID msgid = 1; // 鍗忚ID: eQueryUser_DBCallBack
 	optional string Logininfo = 2;
 	optional int32	gsid = 3;
 	optional int32 gcnetid = 4;
@@ -269,3 +272,4 @@ optional MsgID msgid = 1; // 协议ID: eQueryUser_DBCallBack
 	optional int64 objid = 6; 
 	optional string uname = 7;
 }
+

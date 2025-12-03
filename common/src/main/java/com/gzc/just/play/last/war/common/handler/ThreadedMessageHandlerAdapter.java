@@ -86,13 +86,20 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
      */
     private Class<?> getMessageClass(int messageId) {
         // 这里可以根据消息ID映射到具体的类
-        switch (messageId) {
-            case 8193:
-                return com.gzc.just.play.last.war.protobuf.gc.GCToCS.Login.class;
-            case 8194:
-                return com.gzc.just.play.last.war.protobuf.gc.GCToCS.ReconnectToGame.class;
-            default:
-                return null;
+        // 由于protobuf类现在由protobuf-maven-plugin生成，我们需要使用反射来加载类
+        try {
+            switch (messageId) {
+                case 40961: // GCToLS.AskLogin
+                    return Class.forName("com.gzc.just.play.last.war.protobuf.gc.GCToLS$AskLogin");
+                case 40962: // LSToGC.AskLoginRsp
+                    return Class.forName("com.gzc.just.play.last.war.protobuf.ls.LSToGC$AskLoginRsp");
+                default:
+                    logger.warn("Unknown message ID: {}", messageId);
+                    return null;
+            }
+        } catch (ClassNotFoundException e) {
+            logger.error("Failed to find message class for ID: {}", messageId, e);
+            return null;
         }
     }
     
@@ -104,12 +111,8 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
      */
     private Object deserializeMessage(Class<?> messageClass, byte[] messageBytes) {
         try {
-            if (messageClass == com.gzc.just.play.last.war.protobuf.gc.GCToCS.Login.class) {
-                return com.gzc.just.play.last.war.protobuf.gc.GCToCS.Login.parseFrom(messageBytes);
-            } else if (messageClass == com.gzc.just.play.last.war.protobuf.gc.GCToCS.ReconnectToGame.class) {
-                return com.gzc.just.play.last.war.protobuf.gc.GCToCS.ReconnectToGame.parseFrom(messageBytes);
-            }
-            return null;
+            // 使用反射调用parseFrom方法
+            return messageClass.getMethod("parseFrom", byte[].class).invoke(null, messageBytes);
         } catch (Exception e) {
             logger.error("Failed to deserialize message", e);
             return null;

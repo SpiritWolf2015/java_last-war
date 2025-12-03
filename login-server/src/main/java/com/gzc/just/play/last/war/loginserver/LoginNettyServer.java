@@ -41,7 +41,7 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
     @Override
     protected void initializeHandlers() {
         // 注册Login Server的消息处理器
-        framework.registerHandler(new LoginMessageHandler());
+        framework.registerHandler(new LoginMessageHandler());//todo 是否可以删除？
         framework.registerHandler(new LogoutMessageHandler());
         framework.registerHandler(new RegisterMessageHandler());
         framework.registerHandler(new TokenValidationHandler());

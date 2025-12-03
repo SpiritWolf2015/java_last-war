@@ -2,6 +2,9 @@ syntax = "proto2";
 
 package com.gzc.just.play.last.war.protobuf.gc.GCToLS;
 
+option java_package = "com.gzc.just.play.last.war.protobuf.gc";
+option java_outer_classname = "GCToLS";
+
 enum MsgID
 {
 	eMsgToLSFromGC_Begin = 40960;

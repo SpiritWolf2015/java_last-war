@@ -3,51 +3,42 @@ package com.gzc.just.play.last.war.common.serializer;
 import java.util.function.Function;
 
 /**
- * Protocol Buffers消息反序列化器
+ * Protobuf消息反序列化器
  * 提供通用的Protobuf消息反序列化功能
  * @param <T> 消息类型
  */
 public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
-    private final Class<T> messageType;
+    
+    private final Class<T> messageClass;
     private final int messageId;
-    private final Function<byte[], T> deserializer;
+    private final Function<byte[], T> deserializeFunction;
     
     /**
      * 构造函数
-     * @param messageType 消息类型
+     * @param messageClass 消息类型
      * @param messageId 消息ID
-     * @param deserializer 反序列化函数
+     * @param deserializeFunction 反序列化函数
      */
-    public ProtobufDeserializer(Class<T> messageType, int messageId, Function<byte[], T> deserializer) {
-        this.messageType = messageType;
+    public ProtobufDeserializer(Class<T> messageClass, int messageId, Function<byte[], T> deserializeFunction) {
+        this.messageClass = messageClass;
         this.messageId = messageId;
-        this.deserializer = deserializer;
+        this.deserializeFunction = deserializeFunction;
     }
     
-    /**
-     * 反序列化消息字节数组
-     * @param bytes 消息字节数组
-     * @return 反序列化后的消息对象
-     */
     @Override
     public T deserialize(byte[] bytes) {
-        if (bytes == null || bytes.length == 0) {
-            return null;
+        if (deserializeFunction != null) {
+            return deserializeFunction.apply(bytes);
         }
-        
-        try {
-            return deserializer.apply(bytes);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to deserialize message of type " + messageType.getName(), e);
-        }
+        return null;
     }
     
     /**
      * 获取消息类型
      * @return 消息类型
      */
-    public Class<T> getMessageType() {
-        return messageType;
+    public Class<T> getMessageClass() {
+        return messageClass;
     }
     
     /**

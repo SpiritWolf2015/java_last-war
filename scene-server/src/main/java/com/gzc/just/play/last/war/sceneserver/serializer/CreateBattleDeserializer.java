@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.serializer;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.protobuf.cs.CSToSS.CSToSS;
+import com.gzc.just.play.last.war.protobuf.cs.CSToSS;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

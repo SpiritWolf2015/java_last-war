@@ -1,6 +1,9 @@
-syntax = "proto2";
+﻿syntax = "proto2";
 
 package com.gzc.just.play.last.war.protobuf.gc.GCToBS;
+
+option java_package = "com.gzc.just.play.last.war.protobuf.gc";
+option java_outer_classname = "GCToBS";
 
 enum MsgNum
 {
@@ -10,11 +13,11 @@ enum MsgNum
   eMsgToBSFromGC_End = 33000;
 }
 
-//宸叉崲GameAskGateAddress
+//瀹稿弶宕睪ameAskGateAddress
 //eMsgToBSFromGC_AskGateAddress
 message AskGateAddress
 {
-  optional MsgNum msgnum = 1; // 协议ID: eMsgToBSFromGC_AskGateAddress
+  optional MsgNum msgnum = 1; // 鍗忚ID: eMsgToBSFromGC_AskGateAddress
   optional int32 plat = 2;
   optional string username = 3;
   optional string token = 4;
@@ -22,10 +25,11 @@ message AskGateAddress
 
 message OneClinetLogin
 {
-  optional MsgNum msgnum = 1; // 协议ID: eMsgToBSFromGC_OneClinetLogin
+  optional MsgNum msgnum = 1; // 鍗忚ID: eMsgToBSFromGC_OneClinetLogin
   optional string uin = 2;
   optional string sessionid = 3;
   optional uint32 plat = 4;
   optional uint32 login_success = 5;
   optional uint32 nsid = 6;
 }
+
