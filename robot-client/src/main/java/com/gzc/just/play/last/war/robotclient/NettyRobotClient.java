@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.robotclient;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -90,11 +89,6 @@ public class NettyRobotClient {
             }
             
             @Override
-            public MessageDeserializer<Object> getDeserializer() {
-                return null; // 简化实现
-            }
-            
-            @Override
             public Logger getLogger() {
                 return log;
             }
@@ -117,11 +111,6 @@ public class NettyRobotClient {
             @Override
             public String getName() {
                 return "HeartbeatResponseHandler";
-            }
-            
-            @Override
-            public MessageDeserializer<Object> getDeserializer() {
-                return null; // 简化实现
             }
             
             @Override
@@ -149,11 +138,6 @@ public class NettyRobotClient {
             }
             
             @Override
-            public MessageDeserializer<Object> getDeserializer() {
-                return null; // 简化实现
-            }
-            
-            @Override
             public Logger getLogger() {
                 return log;
             }
@@ -175,11 +159,6 @@ public class NettyRobotClient {
             @Override
             public String getName() {
                 return "SkillResponseHandler";
-            }
-            
-            @Override
-            public MessageDeserializer<Object> getDeserializer() {
-                return null; // 简化实现
             }
             
             @Override

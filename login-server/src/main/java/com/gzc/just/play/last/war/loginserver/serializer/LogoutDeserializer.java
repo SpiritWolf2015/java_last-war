@@ -1,0 +1,31 @@
+package com.gzc.just.play.last.war.loginserver.serializer;
+
+import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * 登出消息反序列化器
+ * 处理用户登出请求
+ * 
+ * 注意：当前登出消息没有对应的protobuf定义，返回原始字节数组
+ * 后续需要根据实际协议定义进行修改
+ */
+@Component
+@MessageDeserializer(
+    messageId = 4002, // LOGOUT
+    messageType = byte[].class,
+    module = "login-server",
+    name = "LogoutDeserializer"
+)
+public class LogoutDeserializer implements com.gzc.just.play.last.war.common.serializer.MessageDeserializer<byte[]> {
+    private static final Logger logger = LoggerFactory.getLogger(LogoutDeserializer.class);
+    
+    @Override
+    public byte[] deserialize(byte[] bytes) {
+        // 当前没有具体的protobuf消息类型，返回原始字节数组
+        // 后续需要根据实际协议定义进行修改
+        return bytes;
+    }
+}

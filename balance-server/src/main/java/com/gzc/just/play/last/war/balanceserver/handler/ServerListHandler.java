@@ -4,10 +4,6 @@ package com.gzc.just.play.last.war.balanceserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
-
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
-
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -206,26 +202,6 @@ public class ServerListHandler implements SimpleMessageHandler {
     public String getName() {
 
         return "ServerListHandler";
-
-    }
-
-    
-
-    @Override
-
-    public MessageDeserializer getDeserializer() {
-
-        // 杩斿洖鍙嶅簭鍒楀寲鍣
-
-        return new ProtobufDeserializer<>(Object.class, SERVER_LIST, bytes -> {
-
-            // 瀹為檯瀹炵幇涓搴旇ユ牴鎹鍏蜂綋鐨勬秷鎭绫诲瀷杩涜屽弽搴忓垪鍖
-
-            // 杩欓噷鍙鏄绀轰緥锛岃繑鍥瀗ull
-
-            return null;
-
-        });
 
     }
 

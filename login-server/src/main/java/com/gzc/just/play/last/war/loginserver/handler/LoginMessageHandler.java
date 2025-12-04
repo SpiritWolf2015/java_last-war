@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.loginserver.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
@@ -127,25 +126,6 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     @Override
     public String getName() {
         return "LoginMessageHandler";
-    }
-
-    @Override
-    public MessageDeserializer getDeserializer() {
-        // 返回用于处理 AskLogin 消息的反序列化器
-        return new MessageDeserializer() {
-            @Override
-            public Object deserialize(byte[] data) {
-                try {
-                    logger.debug("Deserializing login message with {} bytes", data.length);
-
-                    // 使用 AskLogin.parseFrom 方法解析消息
-                    return GCToLS.AskLogin.parseFrom(data);
-                } catch (Exception e) {
-                    logger.error("Failed to deserialize login message", e);
-                    return null;
-                }
-            }
-        };
     }
 
     @Override

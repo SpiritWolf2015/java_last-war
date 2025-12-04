@@ -98,12 +98,6 @@ public class VirtualThreadServerFramework {
             }
             
             @Override
-            public com.gzc.just.play.last.war.common.serializer.MessageDeserializer<Object> getDeserializer() {
-                return (com.gzc.just.play.last.war.common.serializer.MessageDeserializer<Object>) 
-                    handler.getDeserializer();
-            }
-            
-            @Override
             public org.slf4j.Logger getLogger() {
                 return handler.getLogger();
             }

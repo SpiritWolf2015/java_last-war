@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.gateserver.handler;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
@@ -98,17 +96,6 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     @Override
     public String getName() {
         return "SimpleLoginHandler";
-    }
-    
-    @Override
-    public MessageDeserializer getDeserializer() {
-        return new ProtobufDeserializer<>(GCToCS.Login.class, LOGIN_MESSAGE_ID, bytes -> {
-            try {
-                return GCToCS.Login.parseFrom(bytes);
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to parse Login message", e);
-            }
-        });
     }
     
     @Override

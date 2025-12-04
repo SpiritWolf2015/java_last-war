@@ -1,8 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -99,16 +97,6 @@ public class BattleMessageHandler implements SimpleMessageHandler {
     @Override
     public String getName() {
         return "BattleMessageHandler";
-    }
-    
-    @Override
-    public MessageDeserializer getDeserializer() {
-        // 返回默认的反序列化器，实际应该根据具体消息类型返回对应的反序列化器
-        return new ProtobufDeserializer<>(Object.class, BATTLE_ACTION, bytes -> {
-            // 实际实现中应该根据具体的消息类型进行反序列化
-            // 这里只是示例，返回null
-            return null;
-        });
     }
     
     @Override

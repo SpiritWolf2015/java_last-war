@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.robotclient.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,12 +31,6 @@ public class MoveResponseHandler implements SimpleMessageHandler {
     public String getName() {
         return "MoveResponseHandler";
     }
-    
-    @Override
-    public MessageDeserializer<Object> getDeserializer() {
-        return null; // 使用默认反序列化器
-    }
-    
     @Override
     public Logger getLogger() {
         return log;

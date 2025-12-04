@@ -109,12 +109,6 @@ public class ClientConnectionHandler implements SimpleMessageHandler {
     }
     
     @Override
-    public com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer() {
-        // This handler doesn't deserialize messages
-        return null;
-    }
-    
-    @Override
     public Logger getLogger() {
         return logger;
     }

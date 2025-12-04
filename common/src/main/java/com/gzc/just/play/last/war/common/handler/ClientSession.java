@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -183,6 +185,7 @@ public class ClientSession {
     
     /**
      * 处理单个消息
+     * 使用统一的反序列化器注册表获取反序列化器
      * @param messageContext 消息上下文
      */
     private void processMessage(MessageContext messageContext) {
@@ -197,8 +200,17 @@ public class ClientSession {
                 return;
             }
             
+            // 从统一注册表获取反序列化器
+            MessageDeserializer deserializer = AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
+            if (deserializer == null) {
+                logger.error("No deserializer registered for message ID: {} in session: {}. " +
+                           "Please create a @MessageDeserializer annotated class for this message.", 
+                           messageId, sessionId);
+                return;
+            }
+            
             // 反序列化消息
-            Object message = messageHandler.getDeserializer().deserialize(messageBytes);
+            Object message = deserializer.deserialize(messageBytes);
             if (message == null) {
                 logger.error("Failed to deserialize message with ID: {} in session: {}", messageId, sessionId);
                 return;

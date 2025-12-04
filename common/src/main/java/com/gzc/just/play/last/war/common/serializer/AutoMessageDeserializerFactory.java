@@ -10,6 +10,8 @@ import java.util.Map;
 /**
  * 基于自动扫描的消息反序列化器工厂
  * 使用MessageDeserializerScanner获取自动注册的反序列化器
+ * 
+ * 这是统一的反序列化器获取入口，所有消息反序列化都应该通过此类获取反序列化器
  */
 @Component
 public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
@@ -28,6 +30,51 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
             throw new IllegalStateException("MessageDeserializerScanner has not been initialized yet");
         }
         return scanner;
+    }
+    
+    /**
+     * 静态方法：根据消息ID获取反序列化器
+     * 这是统一的反序列化器获取入口
+     * @param messageId 消息ID
+     * @return 反序列化器，如果未注册则返回null
+     */
+    public static MessageDeserializer getDeserializerStatic(int messageId) {
+        MessageDeserializerScanner scanner = sharedScanner;
+        if (scanner == null) {
+            logger.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {}", messageId);
+            return null;
+        }
+        return scanner.getDeserializer(messageId);
+    }
+    
+    /**
+     * 静态方法：根据消息ID和模块获取反序列化器
+     * @param messageId 消息ID
+     * @param module 模块名称
+     * @return 反序列化器，如果未注册则返回null
+     */
+    public static MessageDeserializer getDeserializerStatic(int messageId, String module) {
+        MessageDeserializerScanner scanner = sharedScanner;
+        if (scanner == null) {
+            logger.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}", 
+                       messageId, module);
+            return null;
+        }
+        MessageDeserializer deserializer = scanner.getDeserializer(messageId, module);
+        if (deserializer != null) {
+            return deserializer;
+        }
+        // 回退到全局查找
+        return scanner.getDeserializer(messageId);
+    }
+    
+    /**
+     * 静态方法：检查是否有指定消息ID的反序列化器
+     * @param messageId 消息ID
+     * @return 是否已注册
+     */
+    public static boolean hasDeserializer(int messageId) {
+        return getDeserializerStatic(messageId) != null;
     }
     
     private String moduleName;

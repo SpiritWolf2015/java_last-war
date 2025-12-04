@@ -1,8 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -166,17 +164,6 @@ public class RankingHandler implements SimpleMessageHandler {
     @Override
     public Logger getLogger() {
         return logger;
-    }
-    
-    @Override
-    public MessageDeserializer getDeserializer() {
-        return new MessageDeserializer() {
-            @Override
-            public Object deserialize(byte[] bytes) {
-                // 简化实现，实际应该根据具体的protobuf消息类型反序列化
-                return null;
-            }
-        };
     }
     
     @Override

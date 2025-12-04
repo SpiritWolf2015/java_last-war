@@ -1,8 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.serializer.ProtobufDeserializer;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import com.gzc.just.play.last.war.sceneserver.battle.BattleManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -60,16 +58,6 @@ public class LeaveBattleHandler implements SimpleMessageHandler {
     @Override
     public String getName() {
         return "LeaveBattleHandler";
-    }
-    
-    @Override
-    public MessageDeserializer getDeserializer() {
-        // 返回反序列化器
-        return new ProtobufDeserializer<>(Object.class, LEAVE_BATTLE, bytes -> {
-            // 实际实现中应该根据具体的消息类型进行反序列化
-            // 这里只是示例，返回null
-            return null;
-        });
     }
     
     @Override
