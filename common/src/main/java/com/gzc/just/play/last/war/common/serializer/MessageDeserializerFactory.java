@@ -53,7 +53,7 @@ public abstract class MessageDeserializerFactory {
      * @param messageId 消息ID
      * @return 反序列化器，如果不支持则返回null
      */
-    public MessageDeserializer createDeserializer(int messageId) {
+    public <T> MessageDeserializer<T> createDeserializer(int messageId) {
         return MessageDeserializerRegistry.getDeserializer(getModuleName(), messageId);
     }
     
