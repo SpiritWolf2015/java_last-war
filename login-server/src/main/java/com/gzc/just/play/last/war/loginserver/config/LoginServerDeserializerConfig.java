@@ -32,20 +32,6 @@ import org.springframework.stereotype.Component;
     module = "login-server",
     name = "AskLoginDeserializer"
 )
-// 可以继续添加更多消息类型：
-// @MessageDeserializer(
-//     messageId = 40962,
-//     messageType = GCToLS.Logout.class,
-//     module = "login-server",
-//     compression = true  // 启用压缩
-// )
-// @MessageDeserializer(
-//     messageId = 40963,
-//     messageType = GCToLS.TokenValidation.class,
-//     module = "login-server",
-//     encryption = true,  // 启用加密
-//     encryptionType = "aes"
-// )
 public class LoginServerDeserializerConfig {
     // 无需实现任何方法
     // 扫描器会自动根据注解创建GenericProtobufDeserializer实例
