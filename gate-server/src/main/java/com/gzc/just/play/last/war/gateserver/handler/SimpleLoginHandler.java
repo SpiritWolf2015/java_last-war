@@ -49,8 +49,18 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
             
             if (loginSuccess) {
                 logger.info("Login successful for user: {}", loginRequest.getName());
-                GSToGC.AskRet response = createLoginResponse(LOGIN_MESSAGE_ID, 0);
-                NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, response);
+                
+                // Send UserBaseInfo (2) to notify login success
+                GSToGC.UserBaseInfo userBaseInfo = GSToGC.UserBaseInfo.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo)
+                    .setGuid(10001) // Mock GUID
+                    .setName(loginRequest.getName())
+                    .setNickname("Nick_" + loginRequest.getName())
+                    .setHeadid(1)
+                    .setSex(1)
+                    .setLevel(1)
+                    .build();
+                NetUtils.sendMsg(ctx.channel(), 2, userBaseInfo);
                 
                 // 将会话ID添加到认证客户端列表
                 Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();

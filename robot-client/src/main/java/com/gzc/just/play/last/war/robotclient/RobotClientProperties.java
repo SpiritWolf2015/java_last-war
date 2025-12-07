@@ -184,7 +184,7 @@ public class RobotClientProperties {
         private String nicknamePrefix = "TestRobot";
         private int sex = 1;
         private int headerId = 1;
-        private String platformId = "test";
+        private int platformId = 0;
         
         // Getters and Setters
         public String getUsernamePrefix() {
@@ -227,11 +227,11 @@ public class RobotClientProperties {
             this.headerId = headerId;
         }
         
-        public String getPlatformId() {
+        public int getPlatformId() {
             return platformId;
         }
         
-        public void setPlatformId(String platformId) {
+        public void setPlatformId(int platformId) {
             this.platformId = platformId;
         }
     }

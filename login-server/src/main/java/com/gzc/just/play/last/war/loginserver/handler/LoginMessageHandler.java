@@ -28,6 +28,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     // 使用正确的登录消息ID，与C++服务器保持一致
     private static final int LOGIN = 40961; // eMsgToLSFromGC_AskLogin
     private static final int LOGINRESULT = 512; // eMsgToGCFromLS_NotifyLoginResult
+    private static final int BSADDR = 513; // eMsgToGCFromLS_NotifyServerBSAddr
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -37,37 +38,30 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         if (message instanceof byte[]) {
             // 从字节数组解析AskLogin消息
             askLogin = GCToLS.AskLogin.parseFrom((byte[]) message);
-
-            if (askLogin == null) {
-                logger.error("Failed to parse login message");
-                sendLoginResponse(ctx, LSToGC.LoginResult.newBuilder().setResult(-1).build());
-                return;
-            }
         } else if (message instanceof GCToLS.AskLogin) {
             askLogin = (GCToLS.AskLogin) message;
         } else {
             logger.error("Unexpected message type: {}", message.getClass().getName());
-            sendLoginResponse(ctx, LSToGC.LoginResult.newBuilder().setResult(-2).build());
+            sendLoginResult(ctx, -2);
+            return;
+        }
+        
+        if (askLogin == null) {
+            logger.error("Failed to parse login message");
+            sendLoginResult(ctx, -1);
             return;
         }
 
         // 验证登录信息
-        if (askLogin.getUin() == null || askLogin.getUin().trim().isEmpty()) {
-            logger.warn("Login request with empty uin");
-            sendLoginResponse(ctx, LSToGC.LoginResult.newBuilder().setResult(-3).build());
-            return;
-        }
-
-        if (askLogin.getSessionid() == null || askLogin.getSessionid().trim().isEmpty()) {
-            logger.warn("Login request with empty sessionid for uin: {}", askLogin.getUin());
-            sendLoginResponse(ctx, LSToGC.LoginResult.newBuilder().setResult(-4).build());
-            return;
-        }
-
-        // 提取登录信息
         String username = askLogin.getUin();
         String token = askLogin.getSessionid();
         int platform = askLogin.getPlatform();
+        
+        if (username == null || username.trim().isEmpty()) {
+            logger.warn("Login request with empty uin");
+            sendLoginResult(ctx, -1);
+            return;
+        }
 
         // 记录登录请求
         logger.info("Login request from platform={}, uin={}", platform, username);
@@ -77,44 +71,58 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
         // 检查登录结果
         boolean success = (Boolean) loginResult.getOrDefault("success", false);
-        String messageStr = (String) loginResult.getOrDefault("message", "Login failed");
-
-        // 创建登录响应
-        LSToGC.LoginResult response;
+        
         if (success) {
             // 登录成功，保存用户ID到通道上下文
             Long userId = (Long) loginResult.get("userId");
             io.netty.util.AttributeKey<Long> userIdKey = io.netty.util.AttributeKey.valueOf("userId");
             ctx.channel().attr(userIdKey).set(userId);
 
-            // 创建成功响应
-            response = LSToGC.LoginResult.newBuilder().setResult(userId.intValue()).build();
-            logger.info("User {} (ID: {}) logged in successfully from platform {}", username, userId, platform);
+            // 1. 发送登录结果
+            sendLoginResult(ctx, userId.intValue());
+            logger.info("User {} (ID: {}) logged in successfully", username, userId);
+            
+            // 2. 发送BS服务器列表
+            sendServerBSAddr(ctx);
         } else {
-            // 创建失败响应
-            response = LSToGC.LoginResult.newBuilder().setResult(-5).build();
-            logger.warn("Login failed for user: {} from platform {}: {}", username, platform, messageStr);
+            // 发送失败响应
+            sendLoginResult(ctx, -1);
+            logger.warn("Login failed for user: {}", username);
         }
-
-        // 发送登录响应
-        sendLoginResponse(ctx, response);
     }
 
-    // 发送登录响应消息
-    private void sendLoginResponse(ChannelHandlerContext ctx, LSToGC.LoginResult response) {
+    private void sendLoginResult(ChannelHandlerContext ctx, int result) {
         try {
-            // 确保设置消息ID
-            LSToGC.LoginResult responseWithId = LSToGC.LoginResult.newBuilder()
-                .mergeFrom(response)
+            LSToGC.LoginResult response = LSToGC.LoginResult.newBuilder()
+                .setResult(result)
                 .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult)
                 .build();
-                
-            // 使用 NetUtils 发送消息
-            NetUtils.sendMsg(ctx.channel(), LOGINRESULT, responseWithId);
-
-            logger.info("Sent login response: {}", responseWithId.getResult());
+            NetUtils.sendMsg(ctx.channel(), LOGINRESULT, response);
         } catch (Exception e) {
-            logger.error("Failed to send login response", e);
+            logger.error("Failed to send login result", e);
+        }
+    }
+    
+    private void sendServerBSAddr(ChannelHandlerContext ctx) {
+        try {
+            // 这里硬编码一个BS地址，实际应该从配置或服务发现获取
+            LSToGC.ServerBSAddr.Builder builder = LSToGC.ServerBSAddr.newBuilder();
+            builder.setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr);
+            
+            LSToGC.ServerInfo.Builder serverInfo = LSToGC.ServerInfo.newBuilder();
+            // serverInfo.setServerId(1); // Proto definition does not have ServerId
+            serverInfo.setServerName("TestServer");
+            serverInfo.setServerState(1); // 正常状态
+            serverInfo.setServerAddr("127.0.0.1");
+            serverInfo.setServerPort(9002); 
+            
+            builder.addServerinfo(serverInfo);
+            
+            LSToGC.ServerBSAddr response = builder.build();
+            NetUtils.sendMsg(ctx.channel(), BSADDR, response);
+            logger.info("Sent BS address list to client");
+        } catch (Exception e) {
+            logger.error("Failed to send BS address", e);
         }
     }
 

@@ -17,7 +17,7 @@ public class RobotClientConfig implements Serializable {
     private String nickname;
     private int sex = 1;
     private int headerId = 1;
-    private String platformId = "test";
+    private int platformId = 0;
     
     // 服务器配置
     private String loginServerHost = "127.0.0.1";
@@ -88,11 +88,11 @@ public class RobotClientConfig implements Serializable {
         this.headerId = headerId;
     }
     
-    public String getPlatformId() {
+    public int getPlatformId() {
         return platformId;
     }
     
-    public void setPlatformId(String platformId) {
+    public void setPlatformId(int platformId) {
         this.platformId = platformId;
     }
     
