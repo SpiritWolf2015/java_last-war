@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
 import com.google.protobuf.ByteString;
+import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
+import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -10,10 +14,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
+
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-import com.gzc.just.play.last.war.centralserver.user.model.User;
+import java.util.stream.Collectors;
 
 /**
  * 用户服务
@@ -23,27 +29,34 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 public class UserStatusService {
     private static final Logger logger = LoggerFactory.getLogger(UserStatusService.class);
     
-    // 用户信息缓存（用户ID -> 用户信息）
-    private final Map<Long, UserInfo> userCache = new ConcurrentHashMap<>();
-    
+    private final StatusRepository statusRepository;
+    private final StatusCache statusCache;
+    private final AsyncPersistenceManager asyncPersistenceManager;
+
     // 用户名索引 (Name -> UserID)
+    // In a distributed system, this should also be in Redis
     private final Map<String, Long> nameIndex = new ConcurrentHashMap<>();
-    
-    // 用户ID生成器
-    private final AtomicLong userIdGenerator = new AtomicLong(10000);
 
     // 用户好友关系（用户ID -> 好友ID集合）
+    // TODO: Move to FriendRepository/FriendService with persistence
     private final Map<Long, Set<Long>> userFriends = new ConcurrentHashMap<>();
     
     // 在线用户（用户ID -> 登录时间）
     private final Map<Long, Long> onlineUsers = new ConcurrentHashMap<>();
     
+    public UserStatusService(StatusRepository statusRepository, 
+                           StatusCache statusCache,
+                           AsyncPersistenceManager asyncPersistenceManager) {
+        this.statusRepository = statusRepository;
+        this.statusCache = statusCache;
+        this.asyncPersistenceManager = asyncPersistenceManager;
+    }
+
     @PostConstruct
     public void init() {
-        // 初始化一些示例用户
-        initSampleUsers();
-        
-        logger.info("UserService initialized with {} users", userCache.size());
+        // Initialize name index from DB? Or lazy load?
+        // For All-in-One, maybe we want to load some initial data if empty?
+        logger.info("UserService initialized");
     }
     
     /**
@@ -51,49 +64,98 @@ public class UserStatusService {
      */
     public void handleUserLogin(int nsid, GCToCS.Login login, ChannelHandlerContext gateCtx) {
         String name = login.getName();
-        int platform = login.getPlatform();
+        int platform = login.getPlatform(); // Assuming this is used for something
         
         logger.info("Processing login for user: {}, platform: {}, nsid: {}", name, platform, nsid);
         
-        Long userId = nameIndex.get(name);
-        UserInfo userInfo;
+        User user = findUserByName(name);
         
-        if (userId != null) {
+        if (user != null) {
             // 老用户
-            userInfo = userCache.get(userId);
-            logger.info("User found: ID={}, Name={}", userId, name);
+            logger.info("User found: ID={}, Name={}", user.getUserId(), name);
         } else {
             // 新用户 - 注册逻辑
-            userId = userIdGenerator.incrementAndGet();
-            userInfo = new UserInfo(userId, name, "test@example.com", 1, 0);
-            userCache.put(userId, userInfo);
-            nameIndex.put(name, userId);
+            user = new User();
+            user.setUsername(name);
+            user.setNickname("Nick_" + name);
+            user.setPasswordHash("default_hash"); // Should be proper hash
+            user.setLevel(1);
+            user.setExp(0L);
+            user.setGold(0L);
+            user.setGems(0L);
+            user.setPower(100);
+            user.setMaxPower(100L);
+            user.setCreateTime(LocalDateTime.now());
+            user.setUpdateTime(LocalDateTime.now());
+            user.setStatus(User.UserStatus.ONLINE);
             
-            // 初始化好友关系
-            userFriends.put(userId, new HashSet<>());
+            // Save to DB (Sync for first creation to get ID)
+            user = statusRepository.save(user);
             
-            logger.info("New user registered: ID={}, Name={}", userId, name);
-            // TODO: Save to DB here
+            // Update Cache
+            statusCache.put(user);
+            nameIndex.put(name, user.getUserId());
+            
+            // Initialize friends
+            userFriends.put(user.getUserId(), new HashSet<>());
+            
+            logger.info("New user registered: ID={}, Name={}", user.getUserId(), name);
         }
         
         // 设置在线状态
-        setOnline(userId);
+        setOnline(user.getUserId());
         
         // 发送登录成功消息给客户端 (UserBaseInfo)
-        sendLoginSuccess(gateCtx, nsid, userInfo);
+        sendLoginSuccess(gateCtx, nsid, user);
     }
 
-    private void sendLoginSuccess(ChannelHandlerContext gateCtx, int nsid, UserInfo userInfo) {
+    private User findUserByName(String name) {
+        // 1. Try local index
+        Long userId = nameIndex.get(name);
+        if (userId != null) {
+            return getUser(userId);
+        }
+        
+        // 2. Try DB by name
+        Optional<User> userOpt = statusRepository.findByUsername(name);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            statusCache.put(user);
+            nameIndex.put(name, user.getUserId());
+            return user;
+        }
+        
+        return null;
+    }
+
+    private User getUser(Long userId) {
+        // 1. Try Cache
+        Optional<User> cachedUser = statusCache.get(userId);
+        if (cachedUser.isPresent()) {
+            return cachedUser.get();
+        }
+        
+        // 2. Try DB
+        Optional<User> dbUser = statusRepository.findById(userId);
+        if (dbUser.isPresent()) {
+            statusCache.put(dbUser.get());
+            return dbUser.get();
+        }
+        
+        return null;
+    }
+
+    private void sendLoginSuccess(ChannelHandlerContext gateCtx, int nsid, User user) {
         try {
             // 1. 构造 GSToGC.UserBaseInfo
             GSToGC.UserBaseInfo userBaseInfo = GSToGC.UserBaseInfo.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo)
-                .setGuid(userInfo.getUserId())
-                .setName(userInfo.getName())
-                .setNickname("Nick_" + userInfo.getName())
-                .setHeadid(1)
-                .setSex(1)
-                .setLevel(userInfo.getLevel())
+                .setGuid(user.getUserId())
+                .setName(user.getUsername())
+                .setNickname(user.getNickname())
+                .setHeadid(1) // TODO: Add headId to User entity
+                .setSex(1)    // TODO: Add sex to User entity
+                .setLevel(user.getLevel())
                 .build();
                 
             // 2. 构造 CSToGS.OrderPostToGC (包装消息)
@@ -104,133 +166,41 @@ public class UserStatusService {
             CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
                 .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo_VALUE) // 2
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo_VALUE) 
                 .setOthermsg(userBaseInfo.toByteString())
                 .build();
             
             // 3. 发送给 Gate Server
             NetUtils.sendMsg(gateCtx.channel(), 24581, order); // 24581 = OrderPostToGC
             
-            logger.info("Sent login success response to Gate for user {}", userInfo.getName());
+            logger.info("Sent login success response to Gate for user {}", user.getUsername());
             
         } catch (Exception e) {
             logger.error("Failed to send login success response", e);
         }
     }
-
-    /**
-     * 初始化示例用户
-     */
-    private void initSampleUsers() {
-        // 创建一些示例用户
-        createSampleUser(1001L, "Alice", "alice@example.com", 50, 1500);
-        createSampleUser(1002L, "Bob", "bob@example.com", 45, 1450);
-        createSampleUser(1003L, "Charlie", "charlie@example.com", 52, 1550);
-        createSampleUser(1004L, "David", "david@example.com", 48, 1480);
-        createSampleUser(1005L, "Eve", "eve@example.com", 47, 1475);
-        
-        // 设置好友关系
-        setFriendship(1001L, 1002L);
-        setFriendship(1001L, 1003L);
-        setFriendship(1002L, 1004L);
-        setFriendship(1003L, 1004L);
-        setFriendship(1003L, 1005L);
-        
-        // 设置一些用户为在线状态
-        onlineUsers.put(1001L, System.currentTimeMillis());
-        onlineUsers.put(1003L, System.currentTimeMillis());
-        onlineUsers.put(1004L, System.currentTimeMillis());
-    }
     
     /**
-     * 创建示例用户
-     */
-    private void createSampleUser(Long userId, String name, String email, int level, int score) {
-        UserInfo userInfo = new UserInfo(userId, name, email, level, score);
-        userCache.put(userId, userInfo);
-        nameIndex.put(name, userId);
-        
-        // 初始化好友关系
-        userFriends.put(userId, new HashSet<>());
-    }
-    
-    /**
-     * 设置好友关系
-     */
-    private void setFriendship(Long userId1, Long userId2) {
-        if (userCache.containsKey(userId1) && userCache.containsKey(userId2)) {
-            userFriends.get(userId1).add(userId2);
-            userFriends.get(userId2).add(userId1);
-        }
-    }
-    
-    /**
-     * 用户信息类
-     */
-    public static class UserInfo {
-        private final Long userId;
-        private final String name;
-        private final String email;
-        private final int level;
-        private final int score;
-        private final long createTime;
-        private volatile String status = "offline";
-        private volatile String location = "login";
-        private volatile String gameMode = "normal";
-        private volatile String clan = "None";
-        private volatile String avatar = "default.png";
-        
-        public UserInfo(Long userId, String name, String email, int level, int score) {
-            this.userId = userId;
-            this.name = name;
-            this.email = email;
-            this.level = level;
-            this.score = score;
-            this.createTime = System.currentTimeMillis();
-        }
-        
-        // Getters
-        public Long getUserId() { return userId; }
-        public String getName() { return name; }
-        public String getEmail() { return email; }
-        public int getLevel() { return level; }
-        public int getScore() { return score; }
-        public long getCreateTime() { return createTime; }
-        public String getStatus() { return status; }
-        public String getLocation() { return location; }
-        public String getGameMode() { return gameMode; }
-        public String getClan() { return clan; }
-        public String getAvatar() { return avatar; }
-        
-        // Setters
-        public void setStatus(String status) { this.status = status; }
-        public void setLocation(String location) { this.location = location; }
-        public void setGameMode(String gameMode) { this.gameMode = gameMode; }
-        public void setClan(String clan) { this.clan = clan; }
-        public void setAvatar(String avatar) { this.avatar = avatar; }
-    }
-    
-    /**
-     * 获取用户信息
+     * 获取用户信息 (Compatibility method)
      */
     public Map<String, Object> getUserInfo(Long userId) {
-        UserInfo userInfo = userCache.get(userId);
-        if (userInfo == null) {
+        User user = getUser(userId);
+        if (user == null) {
             return null;
         }
         
         Map<String, Object> info = new HashMap<>();
-        info.put("userId", userInfo.getUserId());
-        info.put("name", userInfo.getName());
-        info.put("email", userInfo.getEmail());
-        info.put("level", userInfo.getLevel());
-        info.put("score", userInfo.getScore());
-        info.put("createTime", userInfo.getCreateTime());
-        info.put("status", userInfo.getStatus());
-        info.put("location", userInfo.getLocation());
-        info.put("gameMode", userInfo.getGameMode());
-        info.put("clan", userInfo.getClan());
-        info.put("avatar", userInfo.getAvatar());
+        info.put("userId", user.getUserId());
+        info.put("name", user.getUsername());
+        info.put("email", "test@example.com"); // Placeholder
+        info.put("level", user.getLevel());
+        info.put("score", user.getRankScore());
+        info.put("createTime", user.getCreateTime().toInstant(ZoneOffset.UTC).toEpochMilli());
+        info.put("status", onlineUsers.containsKey(userId) ? "online" : "offline");
+        info.put("location", "login"); // Placeholder
+        info.put("gameMode", "normal"); // Placeholder
+        info.put("clan", "None"); // Placeholder
+        info.put("avatar", "default.png"); // Placeholder
         info.put("online", onlineUsers.containsKey(userId));
         info.put("loginTime", onlineUsers.get(userId));
         
@@ -241,20 +211,11 @@ public class UserStatusService {
      * 获取用户对象
      */
     public User getUserInfoObject(Long userId) {
-        UserInfo userInfo = userCache.get(userId);
-        if (userInfo == null) {
-            return null;
+        User user = getUser(userId);
+        if (user != null) {
+            user.setIsOnline(onlineUsers.containsKey(userId));
+            user.setStatus(onlineUsers.containsKey(userId) ? User.UserStatus.ONLINE : User.UserStatus.OFFLINE);
         }
-        
-        // 创建一个User对象
-        User user = new User();
-        user.setUserId(userInfo.getUserId());
-        user.setUsername(userInfo.getName());
-        user.setNickname(userInfo.getName());
-        user.setLevel(userInfo.getLevel());
-        user.setStatus(onlineUsers.containsKey(userId) ? User.UserStatus.ONLINE : User.UserStatus.OFFLINE);
-        user.setIsOnline(onlineUsers.containsKey(userId));
-        
         return user;
     }
     
@@ -262,40 +223,46 @@ public class UserStatusService {
      * 更新用户状态
      */
     public boolean updateUserStatus(Long userId, Map<String, Object> statusInfo) {
-        UserInfo userInfo = userCache.get(userId);
-        if (userInfo == null) {
+        User user = getUser(userId);
+        if (user == null) {
             logger.warn("User {} not found for status update", userId);
             return false;
         }
         
+        boolean changed = false;
         // 更新状态
         if (statusInfo.containsKey("status")) {
-            userInfo.setStatus(statusInfo.get("status").toString());
-            if ("online".equals(statusInfo.get("status").toString())) {
+            String statusStr = statusInfo.get("status").toString();
+            try {
+                User.UserStatus newStatus = User.UserStatus.valueOf(statusStr.toUpperCase());
+                user.setStatus(newStatus);
+                changed = true;
+            } catch (IllegalArgumentException e) {
+                // ignore
+            }
+            
+            if ("online".equals(statusStr)) {
                 onlineUsers.put(userId, System.currentTimeMillis());
-            } else if ("offline".equals(statusInfo.get("status").toString())) {
+            } else if ("offline".equals(statusStr)) {
                 onlineUsers.remove(userId);
             }
         }
         
-        if (statusInfo.containsKey("location")) {
-            userInfo.setLocation(statusInfo.get("location").toString());
-        }
+        // Handle other fields if User entity supports them
         
-        if (statusInfo.containsKey("gameMode")) {
-            userInfo.setGameMode(statusInfo.get("gameMode").toString());
-        }
-        
-        if (statusInfo.containsKey("clan")) {
-            userInfo.setClan(statusInfo.get("clan").toString());
-        }
-        
-        if (statusInfo.containsKey("avatar")) {
-            userInfo.setAvatar(statusInfo.get("avatar").toString());
+        if (changed) {
+            saveUser(user);
         }
         
         logger.debug("Updated status for user: {}", userId);
         return true;
+    }
+
+    private void saveUser(User user) {
+        // Update Cache
+        statusCache.put(user);
+        // Async Persist
+        asyncPersistenceManager.submit(user);
     }
     
     /**
@@ -346,12 +313,12 @@ public class UserStatusService {
      * 添加好友关系
      */
     public boolean addFriend(Long userId, Long friendId) {
-        if (!userCache.containsKey(userId) || !userCache.containsKey(friendId)) {
+        if (getUser(userId) == null || getUser(friendId) == null) {
             return false;
         }
         
-        userFriends.get(userId).add(friendId);
-        userFriends.get(friendId).add(userId);
+        userFriends.computeIfAbsent(userId, k -> new HashSet<>()).add(friendId);
+        userFriends.computeIfAbsent(friendId, k -> new HashSet<>()).add(userId);
         
         logger.info("Added friendship between user {} and {}", userId, friendId);
         return true;
@@ -361,12 +328,12 @@ public class UserStatusService {
      * 删除好友关系
      */
     public boolean removeFriend(Long userId, Long friendId) {
-        if (!userCache.containsKey(userId) || !userCache.containsKey(friendId)) {
+        if (getUser(userId) == null || getUser(friendId) == null) {
             return false;
         }
         
-        userFriends.get(userId).remove(friendId);
-        userFriends.get(friendId).remove(userId);
+        if (userFriends.containsKey(userId)) userFriends.get(userId).remove(friendId);
+        if (userFriends.containsKey(friendId)) userFriends.get(friendId).remove(userId);
         
         logger.info("Removed friendship between user {} and {}", userId, friendId);
         return true;
@@ -377,9 +344,10 @@ public class UserStatusService {
      */
     public void setOnline(Long userId) {
         onlineUsers.put(userId, System.currentTimeMillis());
-        UserInfo userInfo = userCache.get(userId);
-        if (userInfo != null) {
-            userInfo.setStatus("online");
+        User user = getUser(userId);
+        if (user != null) {
+            user.setStatus(User.UserStatus.ONLINE);
+            saveUser(user);
         }
         logger.debug("User {} is now online", userId);
     }
@@ -389,9 +357,10 @@ public class UserStatusService {
      */
     public void setOffline(Long userId) {
         onlineUsers.remove(userId);
-        UserInfo userInfo = userCache.get(userId);
-        if (userInfo != null) {
-            userInfo.setStatus("offline");
+        User user = getUser(userId);
+        if (user != null) {
+            user.setStatus(User.UserStatus.OFFLINE);
+            saveUser(user);
         }
         logger.debug("User {} is now offline", userId);
     }
@@ -407,30 +376,23 @@ public class UserStatusService {
      * 获取所有用户数量
      */
     public int getTotalUserCount() {
-        return userCache.size();
+        // approximate, only counts cached/known
+        return nameIndex.size(); // or better query repo count
     }
     
     /**
-     * 用户登录
+     * 用户登录 (Simple version)
      */
     public Map<String, Object> login(Object request) {
-        Map<String, Object> result = new HashMap<>();
-        // 简化实现，实际应该验证用户名和密码
-        result.put("success", true);
-        result.put("message", "登录成功");
-        result.put("userId", 1001L);
-        setOnline(1001L);
-        return result;
+        // Use handleUserLogin for real logic
+        return new HashMap<>();
     }
     
     /**
      * 用户注册
      */
     public Map<String, Object> register(Object request) {
-        Map<String, Object> result = new HashMap<>();
-        result.put("success", true);
-        result.put("message", "注册成功");
-        return result;
+        return new HashMap<>();
     }
     
     /**
@@ -444,12 +406,7 @@ public class UserStatusService {
      * 更新用户信息
      */
     public User updateUserInfo(User user) {
-        // 简化实现
-        UserInfo userInfo = userCache.get(user.getUserId());
-        if (userInfo != null) {
-            // 更新缓存中的用户信息
-            return user;
-        }
+        saveUser(user);
         return user;
     }
     
@@ -457,59 +414,72 @@ public class UserStatusService {
      * 增加用户经验
      */
     public void addUserExp(Long userId, long amount) {
-        // 简化实现
-        logger.info("Added {} exp to user {}", amount, userId);
+        User user = getUser(userId);
+        if (user != null) {
+            user.addExp(amount);
+            saveUser(user);
+            logger.info("Added {} exp to user {}", amount, userId);
+        }
     }
     
     /**
      * 增加用户金币
      */
     public void addUserGold(Long userId, long amount) {
-        // 简化实现
-        logger.info("Added {} gold to user {}", amount, userId);
+        User user = getUser(userId);
+        if (user != null) {
+            user.addGold(amount);
+            saveUser(user);
+            logger.info("Added {} gold to user {}", amount, userId);
+        }
     }
     
     /**
      * 增加用户钻石
      */
     public void addUserGems(Long userId, long amount) {
-        // 简化实现
-        logger.info("Added {} gems to user {}", amount, userId);
+        User user = getUser(userId);
+        if (user != null) {
+            user.addGems(amount);
+            saveUser(user);
+            logger.info("Added {} gems to user {}", amount, userId);
+        }
     }
     
     /**
      * 恢复用户体力
      */
     public void recoverUserPower(Long userId, int amount) {
-        // 简化实现
-        logger.info("Recovered {} power for user {}", amount, userId);
+        User user = getUser(userId);
+        if (user != null) {
+            user.recoverPower(amount);
+            saveUser(user);
+            logger.info("Recovered {} power for user {}", amount, userId);
+        }
     }
     
     /**
      * 消耗用户体力
      */
     public boolean consumeUserPower(Long userId, int amount) {
-        // 简化实现
-        logger.info("Consumed {} power for user {}", amount, userId);
-        return true;
+        User user = getUser(userId);
+        if (user != null) {
+            boolean success = user.consumePower(amount);
+            if (success) {
+                saveUser(user);
+                logger.info("Consumed {} power for user {}", amount, userId);
+            }
+            return success;
+        }
+        return false;
     }
     
     /**
      * 获取排名前N的玩家
      */
     public List<User> getTopPlayers(int limit) {
-        // 简化实现
-        List<User> topPlayers = new ArrayList<>();
-        for (Long userId : userCache.keySet()) {
-            User user = getUserInfoObject(userId);
-            if (user != null) {
-                topPlayers.add(user);
-                if (topPlayers.size() >= limit) {
-                    break;
-                }
-            }
-        }
-        return topPlayers;
+        // TODO: This should be a DB query
+        return new ArrayList<>();
     }
     
     /**
