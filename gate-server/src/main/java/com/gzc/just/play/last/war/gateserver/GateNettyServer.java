@@ -58,6 +58,9 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 
                 ClientConnectionHandler clientConnectionHandler = applicationContext.getBean(ClientConnectionHandler.class);
                 framework.registerHandler(clientConnectionHandler);
+
+                OrderPostToGCHandler orderPostToGCHandler = applicationContext.getBean(OrderPostToGCHandler.class);
+                framework.registerHandler(orderPostToGCHandler);
                 
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
             } else {
@@ -65,6 +68,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 // 降级方案：如果无法从容器获取，直接实例化
                 framework.registerHandler(new SimpleLoginHandler());
                 framework.registerHandler(new ClientConnectionHandler());
+                framework.registerHandler(new OrderPostToGCHandler());
                 
                 logger.info("Initialized {} handlers for Gate Server using direct instantiation", framework.getHandlerManager().getHandlerCount());
             }
@@ -86,5 +90,12 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         super.onConnectionInactive(ctx);
         // Gate Server特有的连接关闭处理逻辑
         logger.debug("Gate connection closed from: {}", ctx.channel().remoteAddress());
+    }
+
+    /**
+     * 获取客户端连接
+     */
+    public ChannelHandlerContext getClientConnection(long sessionId) {
+        return activeConnections.get(sessionId);
     }
 }

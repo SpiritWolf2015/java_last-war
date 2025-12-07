@@ -1,13 +1,17 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,6 +28,9 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     
     // 登录响应的消息ID
     private static final int LOGIN_RESPONSE_ID = 5; // eMsgToGCFromGS_GCAskRet
+
+    @Autowired
+    private GateServerConnector gateServerConnector;
     
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -44,40 +51,29 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
                    loginRequest.getName(), loginRequest.getEquimentid());
         
         try {
-            // 简单验证：目前接受所有登录请求（后续会被实际身份验证替换）
-            boolean loginSuccess = true;
-            
-            if (loginSuccess) {
-                logger.info("Login successful for user: {}", loginRequest.getName());
-                
-                // Send UserBaseInfo (2) to notify login success
-                GSToGC.UserBaseInfo userBaseInfo = GSToGC.UserBaseInfo.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo)
-                    .setGuid(10001) // Mock GUID
-                    .setName(loginRequest.getName())
-                    .setNickname("Nick_" + loginRequest.getName())
-                    .setHeadid(1)
-                    .setSex(1)
-                    .setLevel(1)
-                    .build();
-                NetUtils.sendMsg(ctx.channel(), 2, userBaseInfo);
-                
-                // 将会话ID添加到认证客户端列表
-                Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
-                if (sessionId != null) {
-                    // 这里可以添加到ClientConnectionHandler的authenticatedClients中
-                    // 或者通过事件发布/订阅机制通知其他组件
-                    logger.debug("Session authenticated: {}", sessionId);
-                    
-                    // 获取ClientConnectionHandler实例并添加已认证客户端
-                    // 注意：这里需要通过Spring上下文获取实例或使用依赖注入
-                    // 为简化处理，暂时只记录日志
-                }
-            } else {
-                logger.warn("Login failed for user: {}", loginRequest.getName());
-                GSToGC.AskRet response = createLoginResponse(LOGIN_MESSAGE_ID, 1);
-                NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, response);
+            // Get Session ID (NSID)
+            Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
+            if (sessionId == null) {
+                logger.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
+                return;
             }
+
+            // Forward to Central Server
+            GSToCS.ReportGCMsg reportMsg = GSToCS.ReportGCMsg.newBuilder()
+                .setMsgid(GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg)
+                .setNsid(sessionId.intValue())
+                .setOthermsgid(LOGIN_MESSAGE_ID)
+                .setOthermsg(loginRequest.toByteString())
+                .build();
+
+            gateServerConnector.getConnectionManager().sendMsg(
+                ServerConnectionManager.ServerType.CENTRAL_SERVER, 
+                8195, // eMsgToCSFromGS_ReportGCMsg
+                reportMsg
+            );
+            
+            logger.info("Forwarded Login request to Central Server for NSID: {}", sessionId);
+
         } catch (Exception e) {
             logger.error("Error handling login", e);
             GSToGC.AskRet response = createLoginResponse(LOGIN_MESSAGE_ID, 1);

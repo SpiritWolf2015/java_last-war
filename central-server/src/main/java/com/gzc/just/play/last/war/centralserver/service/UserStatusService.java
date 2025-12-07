@@ -1,11 +1,18 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import com.google.protobuf.ByteString;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 
 /**
@@ -19,6 +26,12 @@ public class UserStatusService {
     // 用户信息缓存（用户ID -> 用户信息）
     private final Map<Long, UserInfo> userCache = new ConcurrentHashMap<>();
     
+    // 用户名索引 (Name -> UserID)
+    private final Map<String, Long> nameIndex = new ConcurrentHashMap<>();
+    
+    // 用户ID生成器
+    private final AtomicLong userIdGenerator = new AtomicLong(10000);
+
     // 用户好友关系（用户ID -> 好友ID集合）
     private final Map<Long, Set<Long>> userFriends = new ConcurrentHashMap<>();
     
@@ -33,6 +46,78 @@ public class UserStatusService {
         logger.info("UserService initialized with {} users", userCache.size());
     }
     
+    /**
+     * 处理用户登录请求 (Central Server Core Logic)
+     */
+    public void handleUserLogin(int nsid, GCToCS.Login login, ChannelHandlerContext gateCtx) {
+        String name = login.getName();
+        int platform = login.getPlatform();
+        
+        logger.info("Processing login for user: {}, platform: {}, nsid: {}", name, platform, nsid);
+        
+        Long userId = nameIndex.get(name);
+        UserInfo userInfo;
+        
+        if (userId != null) {
+            // 老用户
+            userInfo = userCache.get(userId);
+            logger.info("User found: ID={}, Name={}", userId, name);
+        } else {
+            // 新用户 - 注册逻辑
+            userId = userIdGenerator.incrementAndGet();
+            userInfo = new UserInfo(userId, name, "test@example.com", 1, 0);
+            userCache.put(userId, userInfo);
+            nameIndex.put(name, userId);
+            
+            // 初始化好友关系
+            userFriends.put(userId, new HashSet<>());
+            
+            logger.info("New user registered: ID={}, Name={}", userId, name);
+            // TODO: Save to DB here
+        }
+        
+        // 设置在线状态
+        setOnline(userId);
+        
+        // 发送登录成功消息给客户端 (UserBaseInfo)
+        sendLoginSuccess(gateCtx, nsid, userInfo);
+    }
+
+    private void sendLoginSuccess(ChannelHandlerContext gateCtx, int nsid, UserInfo userInfo) {
+        try {
+            // 1. 构造 GSToGC.UserBaseInfo
+            GSToGC.UserBaseInfo userBaseInfo = GSToGC.UserBaseInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo)
+                .setGuid(userInfo.getUserId())
+                .setName(userInfo.getName())
+                .setNickname("Nick_" + userInfo.getName())
+                .setHeadid(1)
+                .setSex(1)
+                .setLevel(userInfo.getLevel())
+                .build();
+                
+            // 2. 构造 CSToGS.OrderPostToGC (包装消息)
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+                
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo_VALUE) // 2
+                .setOthermsg(userBaseInfo.toByteString())
+                .build();
+            
+            // 3. 发送给 Gate Server
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order); // 24581 = OrderPostToGC
+            
+            logger.info("Sent login success response to Gate for user {}", userInfo.getName());
+            
+        } catch (Exception e) {
+            logger.error("Failed to send login success response", e);
+        }
+    }
+
     /**
      * 初始化示例用户
      */
@@ -63,6 +148,7 @@ public class UserStatusService {
     private void createSampleUser(Long userId, String name, String email, int level, int score) {
         UserInfo userInfo = new UserInfo(userId, name, email, level, score);
         userCache.put(userId, userInfo);
+        nameIndex.put(name, userId);
         
         // 初始化好友关系
         userFriends.put(userId, new HashSet<>());

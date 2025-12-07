@@ -247,6 +247,25 @@ public class ServerConnectionManager {
     }
     
     /**
+     * Send message to a specific server type
+     * @param serverType Target server type
+     * @param msgId Message ID
+     * @param msg Message body
+     */
+    public void sendMsg(ServerType serverType, int msgId, Object msg) {
+        Channel channel = getConnection(serverType);
+        if (channel != null && channel.isActive()) {
+            try {
+                com.gzc.just.play.last.war.common.net.NetUtils.sendMsg(channel, msgId, msg);
+            } catch (Exception e) {
+                log.error("Failed to send message {} to server {}", msgId, serverType.getName(), e);
+            }
+        } else {
+            log.warn("Cannot send message {} to server {}, no active connection", msgId, serverType.getName());
+        }
+    }
+
+    /**
      * Start heartbeat detection
      */
     public void startHeartbeat() {

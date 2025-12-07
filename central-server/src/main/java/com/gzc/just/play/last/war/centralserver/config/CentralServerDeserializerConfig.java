@@ -1,0 +1,24 @@
+package com.gzc.just.play.last.war.centralserver.config;
+
+import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
+import org.springframework.stereotype.Component;
+
+/**
+ * Central Server Message Deserializer Configuration
+ */
+@Component
+@MessageDeserializer(
+    messageId = 8195, // eMsgToCSFromGS_ReportGCMsg
+    messageType = GSToCS.ReportGCMsg.class,
+    module = "central-server",
+    name = "ReportGCMsgDeserializer"
+)
+@MessageDeserializer(
+    messageId = 8194, // eMsgToCSFromGS_AskRegiste
+    messageType = GSToCS.AskRegiste.class,
+    module = "central-server",
+    name = "AskRegisteDeserializer"
+)
+public class CentralServerDeserializerConfig {
+}
