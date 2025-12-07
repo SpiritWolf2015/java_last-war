@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.robotclient;
 
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,11 +34,14 @@ public class RobotClient {
     private final AtomicLong sendCount = new AtomicLong(0);
     private final AtomicLong recvCount = new AtomicLong(0);
     
-    public RobotClient(long robotId, String username, String password, String nickname) {
+    private final MessageHandlerScanner messageHandlerScanner;
+
+    public RobotClient(long robotId, String username, String password, String nickname, MessageHandlerScanner messageHandlerScanner) {
         this.robotId = robotId;
         this.username = username;
         this.password = password;
         this.nickname = nickname;
+        this.messageHandlerScanner = messageHandlerScanner;
         
         logger.info("Robot client created: id={}, username={}", robotId, username);
     }
@@ -59,7 +63,7 @@ public class RobotClient {
             config.setLoginServerPort(port);
             
             // 创建Netty客户端
-            nettyClient = new NettyRobotClient(config);
+            nettyClient = new NettyRobotClient(config, messageHandlerScanner);
             
             // 连接到服务器
             boolean success = nettyClient.connect().get();

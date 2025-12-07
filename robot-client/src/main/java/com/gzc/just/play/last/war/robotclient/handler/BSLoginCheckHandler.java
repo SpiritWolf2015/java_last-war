@@ -1,0 +1,51 @@
+package com.gzc.just.play.last.war.robotclient.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
+import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+public class BSLoginCheckHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(BSLoginCheckHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        BSToGC.ClinetLoginCheckRet checkRet = null;
+        if (message instanceof byte[]) {
+            checkRet = BSToGC.ClinetLoginCheckRet.parseFrom((byte[]) message);
+        } else if (message instanceof BSToGC.ClinetLoginCheckRet) {
+            checkRet = (BSToGC.ClinetLoginCheckRet) message;
+        }
+
+        NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
+        if (client == null) {
+            log.warn("BSLoginCheckHandler: Robot client not found in channel attributes");
+            return;
+        }
+
+        if (checkRet != null) {
+            log.info("Robot {} BS login check result: {}", client.getRobotId(), checkRet.getLoginSuccess());
+        }
+    }
+
+    @Override
+    public int getMessageId() {
+        return 204;
+    }
+
+    @Override
+    public String getName() {
+        return "BSLoginCheckHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

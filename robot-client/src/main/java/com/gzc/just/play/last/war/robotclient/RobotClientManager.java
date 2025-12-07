@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+
 /**
  * 机器人客户端管理器
  * 基于C++ RobotMgr类实现
@@ -26,6 +28,9 @@ public class RobotClientManager {
     
     @Autowired
     private RobotClientProperties properties;
+
+    @Autowired
+    private MessageHandlerScanner messageHandlerScanner;
     
     @Autowired(required = false)
     private NacosServiceWatcher nacosServiceWatcher;
@@ -90,7 +95,8 @@ public class RobotClientManager {
                 config.getRobotId(),
                 config.getUsername(),
                 config.getPassword(),
-                config.getNickname()
+                config.getNickname(),
+                messageHandlerScanner
         );
         
         // 连接到登录服务器

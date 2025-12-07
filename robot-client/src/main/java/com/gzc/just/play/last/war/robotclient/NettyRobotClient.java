@@ -1,20 +1,19 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
-import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.handler.timeout.IdleStateHandler;
+import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +29,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public class NettyRobotClient {
     private static final Logger log = LoggerFactory.getLogger(NettyRobotClient.class);
     
+    public static final AttributeKey<NettyRobotClient> CLIENT_KEY = AttributeKey.valueOf("NettyRobotClient");
+
     // 机器人状态
     private final RobotClientConfig config;
     private final long robotId;
@@ -59,10 +60,13 @@ public class NettyRobotClient {
     private final AtomicLong sendCount = new AtomicLong(0);
     private final AtomicLong recvCount = new AtomicLong(0);
     private volatile long lastHeartbeatTime = 0;
+
+    private final MessageHandlerScanner messageHandlerScanner;
     
-    public NettyRobotClient(RobotClientConfig config) {
+    public NettyRobotClient(RobotClientConfig config, MessageHandlerScanner messageHandlerScanner) {
         this.config = config;
         this.robotId = config.getRobotId();
+        this.messageHandlerScanner = messageHandlerScanner;
         this.workerGroup = new NioEventLoopGroup(1);
         this.bootstrap = new Bootstrap();
         
@@ -80,142 +84,14 @@ public class NettyRobotClient {
      * 初始化消息处理器
      */
     private void initMessageHandlers() {
-        // 登录响应处理器 - eMsgToGCFromLS_NotifyLoginResult (512)
-        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
-            @Override
-            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-                // 解析登录结果
-                LSToGC.LoginResult loginResult = null;
-                if (message instanceof byte[]) {
-                    loginResult = LSToGC.LoginResult.parseFrom((byte[]) message);
-                } else if (message instanceof LSToGC.LoginResult) {
-                    loginResult = (LSToGC.LoginResult) message;
-                }
-                
-                if (loginResult != null) {
-                    log.info("Robot {} received login response: result={}", robotId, loginResult.getResult());
-                    if (loginResult.getResult() >= 0) { 
-                         log.info("Robot {} login success", robotId);
-                    } else {
-                         log.warn("Robot {} login failed", robotId);
-                    }
-                }
-            }
-            @Override public int getMessageId() { return 512; }
-            @Override public String getName() { return "LoginResponseHandler"; }
-            @Override public Logger getLogger() { return log; }
-        });
-        
-        // 服务器列表响应处理器 - eMsgToGCFromLS_NotifyServerBSAddr (513)
-        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
-            @Override
-            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-                LSToGC.ServerBSAddr bsAddr = null;
-                if (message instanceof byte[]) {
-                    bsAddr = LSToGC.ServerBSAddr.parseFrom((byte[]) message);
-                } else if (message instanceof LSToGC.ServerBSAddr) {
-                    bsAddr = (LSToGC.ServerBSAddr) message;
-                }
-                
-                if (bsAddr != null && bsAddr.getServerinfoCount() > 0) {
-                    LSToGC.ServerInfo info = bsAddr.getServerinfo(0);
-                    log.info("Robot {} received BS address: {}:{}", robotId, info.getServerAddr(), info.getServerPort());
-                    
-                    // Switch state and reconnect to Balance Server
-                    // We must execute this asynchronously to avoid blocking the IO thread too long, 
-                    // though connect() is async anyway.
-                    // Important: disconnect current channel first.
-                    disconnect();
-                    connectionState = ConnectionState.BALANCE_SERVER;
-                    connect(info.getServerAddr(), info.getServerPort());
-                }
-            }
-            @Override public int getMessageId() { return 513; }
-            @Override public String getName() { return "BSAddrResponseHandler"; }
-            @Override public Logger getLogger() { return log; }
-        });
-
-        // BS登录检查响应 - eMsgToGCFromBS_OneClinetLoginCheckRet (204)
-        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
-            @Override
-            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-                BSToGC.ClinetLoginCheckRet checkRet = null;
-                if (message instanceof byte[]) {
-                    checkRet = BSToGC.ClinetLoginCheckRet.parseFrom((byte[]) message);
-                } else if (message instanceof BSToGC.ClinetLoginCheckRet) {
-                    checkRet = (BSToGC.ClinetLoginCheckRet) message;
-                }
-                
-                if (checkRet != null) {
-                    log.info("Robot {} BS login check result: {}", robotId, checkRet.getLoginSuccess());
-                }
-            }
-            @Override public int getMessageId() { return 204; }
-            @Override public String getName() { return "BSLoginCheckHandler"; }
-            @Override public Logger getLogger() { return log; }
-        });
-
-        // Gate地址响应 - eMsgToGCFromBS_AskGateAddressRet (203)
-        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
-            @Override
-            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-                BSToGC.AskGateAddressRet gateRet = null;
-                if (message instanceof byte[]) {
-                    gateRet = BSToGC.AskGateAddressRet.parseFrom((byte[]) message);
-                } else if (message instanceof BSToGC.AskGateAddressRet) {
-                    gateRet = (BSToGC.AskGateAddressRet) message;
-                }
-                
-                if (gateRet != null) {
-                    log.info("Robot {} received Gate address: {}:{} Token: {}", robotId, gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
-                    
-                    // Connect to Gate Server
-                    disconnect();
-                    connectionState = ConnectionState.GATE_SERVER;
-                    connect(gateRet.getIp(), gateRet.getPort());
-                }
-            }
-            @Override public int getMessageId() { return 203; }
-            @Override public String getName() { return "GateAddrResponseHandler"; }
-            @Override public Logger getLogger() { return log; }
-        });
-        
-        // Gate登录响应 (UserBaseInfo) - eMsgToGCFromGS_NotifyUserBaseInfo (2)
-        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
-            @Override
-            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-                GSToGC.UserBaseInfo userInfo = null;
-                if (message instanceof byte[]) {
-                    userInfo = GSToGC.UserBaseInfo.parseFrom((byte[]) message);
-                } else if (message instanceof GSToGC.UserBaseInfo) {
-                    userInfo = (GSToGC.UserBaseInfo) message;
-                }
-                
-                if (userInfo != null) {
-                    log.info("Robot {} Login Gate Success! GUID: {}, Name: {}, Level: {}", 
-                            robotId, userInfo.getGuid(), userInfo.getName(), userInfo.getLevel());
-                    
-                    // Start Heartbeat
-                    startHeartbeat();
-                }
-            }
-            @Override public int getMessageId() { return 2; }
-            @Override public String getName() { return "UserBaseInfoHandler"; }
-            @Override public Logger getLogger() { return log; }
-        });
-        
-        // 心跳响应处理器
-        virtualThreadFramework.registerHandler(new SimpleMessageHandler() {
-            @Override
-            public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-                lastHeartbeatTime = System.currentTimeMillis();
-                recvCount.incrementAndGet();
-                log.debug("Robot {} received heartbeat response", robotId);
-            }
-            @Override public int getMessageId() { return 1002; }
-            @Override public String getName() { return "HeartbeatResponseHandler"; }
-            @Override public Logger getLogger() { return log; }
-        });
+        if (messageHandlerScanner != null) {
+            messageHandlerScanner.registerHandlersForServerType(
+                VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, 
+                this.virtualThreadFramework
+            );
+        } else {
+            log.warn("MessageHandlerScanner is null, no handlers registered for robot {}", robotId);
+        }
     }
     
     // Getters
@@ -231,6 +107,10 @@ public class NettyRobotClient {
     public long getConnectionTime() { return connectionTime; }
     public void setConnectionTime(long connectionTime) { this.connectionTime = connectionTime; }
     
+    public void setConnectionState(ConnectionState state) {
+        this.connectionState = state;
+    }
+
     private void initBootstrap() {
         bootstrap.group(workerGroup)
                 .channel(NioSocketChannel.class)
@@ -243,6 +123,7 @@ public class NettyRobotClient {
                         pipeline.addLast("virtualThreadHandler", new ChannelInboundHandlerAdapter() {
                             @Override
                             public void channelActive(ChannelHandlerContext ctx) throws Exception {
+                                ctx.channel().attr(CLIENT_KEY).set(NettyRobotClient.this);
                                 sessionId = virtualThreadFramework.startSession(ctx);
                                 log.info("Robot {} connected with session ID: {}", robotId, sessionId);
                                 
@@ -433,6 +314,11 @@ public class NettyRobotClient {
     
     public void stopHeartbeat() {
         running = false;
+    }
+
+    public void onHeartbeatReceived() {
+        lastHeartbeatTime = System.currentTimeMillis();
+        recvCount.incrementAndGet();
     }
     
     public long getMessageCount() { return messageCount.get(); }
