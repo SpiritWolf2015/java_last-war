@@ -66,7 +66,7 @@ public class RobotClient {
             nettyClient = new NettyRobotClient(config, messageHandlerScanner);
             
             // 连接到服务器
-            boolean success = nettyClient.connect().get();
+            boolean success = nettyClient.connectToLoginServer(host, port).get();
             
             if (success) {
                 connected.set(true);

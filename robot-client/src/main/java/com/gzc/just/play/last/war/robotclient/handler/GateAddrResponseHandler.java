@@ -32,10 +32,7 @@ public class GateAddrResponseHandler implements SimpleMessageHandler {
         if (gateRet != null) {
             log.info("Robot {} received Gate address: {}:{} Token: {}", client.getRobotId(), gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
 
-            // Connect to Gate Server
-            client.disconnect();
-            client.setConnectionState(NettyRobotClient.ConnectionState.GATE_SERVER);
-            client.connect(gateRet.getIp(), gateRet.getPort());
+            client.connectToGateServer(gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
         }
     }
 

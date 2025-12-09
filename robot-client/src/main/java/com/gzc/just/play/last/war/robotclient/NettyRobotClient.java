@@ -7,6 +7,8 @@ import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
+import com.gzc.just.play.last.war.robotclient.statemachine.RobotState;
+import com.gzc.just.play.last.war.robotclient.statemachine.RobotStateMachine;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -17,6 +19,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.EnumMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -28,7 +31,6 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class NettyRobotClient {
     private static final Logger log = LoggerFactory.getLogger(NettyRobotClient.class);
-    
     public static final AttributeKey<NettyRobotClient> CLIENT_KEY = AttributeKey.valueOf("NettyRobotClient");
 
     // 机器人状态
@@ -36,25 +38,23 @@ public class NettyRobotClient {
     private final long robotId;
     private final AtomicBoolean connected = new AtomicBoolean(false);
     private volatile long connectionTime = 0;
-    
-    public enum ConnectionState {
-        LOGIN_SERVER,
-        BALANCE_SERVER,
-        GATE_SERVER
-    }
-    private volatile ConnectionState connectionState = ConnectionState.LOGIN_SERVER;
-    
+
     // 网络组件
     private final EventLoopGroup workerGroup;
     private final Bootstrap bootstrap;
     private volatile Channel channel;
     private volatile boolean connecting = false;
     private volatile boolean running = false;
-    
+
     // 虚拟线程框架
     private final VirtualThreadServerFramework virtualThreadFramework;
     private volatile long sessionId = -1;
-    
+
+    // 状态机
+    private final RobotStateMachine stateMachine;
+    private final EnumMap<RobotState, Runnable> stateActions;
+    private volatile String gateToken = "token_placeholder";
+
     // 统计信息
     private final AtomicLong messageCount = new AtomicLong(0);
     private final AtomicLong sendCount = new AtomicLong(0);
@@ -62,22 +62,31 @@ public class NettyRobotClient {
     private volatile long lastHeartbeatTime = 0;
 
     private final MessageHandlerScanner messageHandlerScanner;
-    
+
     public NettyRobotClient(RobotClientConfig config, MessageHandlerScanner messageHandlerScanner) {
         this.config = config;
         this.robotId = config.getRobotId();
         this.messageHandlerScanner = messageHandlerScanner;
         this.workerGroup = new NioEventLoopGroup(1);
         this.bootstrap = new Bootstrap();
-        
+
         // 创建虚拟线程框架
         this.virtualThreadFramework = new VirtualThreadServerFramework(
             VirtualThreadServerFramework.ServerType.ROBOT_CLIENT);
-        
-        // 初始化消息处理器
+
+        this.stateMachine = new RobotStateMachine();
+        this.stateActions = initStateActions();
+
         initMessageHandlers();
-        
         initBootstrap();
+    }
+    
+    private EnumMap<RobotState, Runnable> initStateActions() {
+        EnumMap<RobotState, Runnable> actions = new EnumMap<>(RobotState.class);
+        actions.put(RobotState.LOGIN_SERVER, this::sendLoginRequest);
+        actions.put(RobotState.BALANCE_SERVER, this::sendBalanceLoginRequest);
+        actions.put(RobotState.GATE_SERVER, this::sendGateLoginRequest);
+        return actions;
     }
     
     /**
@@ -86,14 +95,14 @@ public class NettyRobotClient {
     private void initMessageHandlers() {
         if (messageHandlerScanner != null) {
             messageHandlerScanner.registerHandlersForServerType(
-                VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, 
+                VirtualThreadServerFramework.ServerType.ROBOT_CLIENT,
                 this.virtualThreadFramework
             );
         } else {
             log.warn("MessageHandlerScanner is null, no handlers registered for robot {}", robotId);
         }
     }
-    
+
     // Getters
     public long getRobotId() { return robotId; }
     public RobotClientConfig getConfig() { return config; }
@@ -106,10 +115,6 @@ public class NettyRobotClient {
     }
     public long getConnectionTime() { return connectionTime; }
     public void setConnectionTime(long connectionTime) { this.connectionTime = connectionTime; }
-    
-    public void setConnectionState(ConnectionState state) {
-        this.connectionState = state;
-    }
 
     private void initBootstrap() {
         bootstrap.group(workerGroup)
@@ -126,25 +131,15 @@ public class NettyRobotClient {
                                 ctx.channel().attr(CLIENT_KEY).set(NettyRobotClient.this);
                                 sessionId = virtualThreadFramework.startSession(ctx);
                                 log.info("Robot {} connected with session ID: {}", robotId, sessionId);
-                                
-                                // Send appropriate login based on state
-                                switch (connectionState) {
-                                    case LOGIN_SERVER:
-                                        sendLoginRequest();
-                                        break;
-                                    case BALANCE_SERVER:
-                                        sendBalanceLoginRequest();
-                                        break;
-                                    case GATE_SERVER:
-                                        sendGateLoginRequest();
-                                        break;
+                                Runnable action = stateActions.get(stateMachine.getCurrentState());
+                                if (action != null) {
+                                    action.run();
                                 }
                             }
-                            
+
                             @Override
                             public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-                                if (msg instanceof io.netty.buffer.ByteBuf) {
-                                    io.netty.buffer.ByteBuf byteBuf = (io.netty.buffer.ByteBuf) msg;
+                                if (msg instanceof io.netty.buffer.ByteBuf byteBuf) {
                                     byte[] messageBytes = new byte[byteBuf.readableBytes()];
                                     byteBuf.readBytes(messageBytes);
                                     if (messageBytes.length < 4) {
@@ -160,7 +155,7 @@ public class NettyRobotClient {
                                     virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
                                 }
                             }
-                            
+
                             @Override
                             public void channelInactive(ChannelHandlerContext ctx) throws Exception {
                                 if (sessionId != -1) {
@@ -170,7 +165,7 @@ public class NettyRobotClient {
                                 }
                                 setConnected(false);
                             }
-                            
+
                             @Override
                             public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
                                 log.error("Robot {} connection error", robotId, cause);
@@ -181,7 +176,7 @@ public class NettyRobotClient {
                     }
                 });
     }
-    
+
     private void sendLoginRequest() {
         try {
             GCToLS.AskLogin askLogin = GCToLS.AskLogin.newBuilder()
@@ -196,7 +191,7 @@ public class NettyRobotClient {
             log.error("Robot {} failed to send LS login request", robotId, e);
         }
     }
-    
+
     private void sendBalanceLoginRequest() {
         try {
             GCToBS.OneClinetLogin login = GCToBS.OneClinetLogin.newBuilder()
@@ -221,7 +216,7 @@ public class NettyRobotClient {
                 .setSdk(0)
                 .setPlatform(config.getPlatformId())
                 .setName(config.getUsername())
-                .setPasswd("token_placeholder")
+                .setPasswd(gateToken)
                 .setIpaddress("127.0.0.1")
                 .setEquimentid("device_id")
                 .build();
@@ -231,7 +226,29 @@ public class NettyRobotClient {
             log.error("Robot {} failed to send Gate login request", robotId, e);
         }
     }
-    
+
+    public CompletableFuture<Boolean> connectToLoginServer() {
+        return connectToLoginServer(config.getLoginServerHost(), config.getLoginServerPort());
+    }
+
+    public CompletableFuture<Boolean> connectToLoginServer(String host, int port) {
+        stateMachine.switchTo(RobotState.LOGIN_SERVER);
+        return connect(host, port);
+    }
+
+    public CompletableFuture<Boolean> connectToBalanceServer(String host, int port) {
+        stateMachine.switchTo(RobotState.BALANCE_SERVER);
+        return connect(host, port);
+    }
+
+    public CompletableFuture<Boolean> connectToGateServer(String host, int port, String token) {
+        if (token != null && !token.isEmpty()) {
+            this.gateToken = token;
+        }
+        stateMachine.switchTo(RobotState.GATE_SERVER);
+        return connect(host, port);
+    }
+
     public CompletableFuture<Boolean> connect(String host, int port) {
         if (connected.get() || connecting) {
             disconnect();
@@ -255,9 +272,9 @@ public class NettyRobotClient {
     }
 
     public CompletableFuture<Boolean> connect() {
-        return connect(config.getLoginServerHost(), config.getLoginServerPort());
+        return connectToLoginServer();
     }
-    
+
     public void disconnect() {
         if (connected.get()) {
             connected.set(false);
@@ -272,12 +289,12 @@ public class NettyRobotClient {
             log.info("Robot {} disconnected", robotId);
         }
     }
-    
+
     public void shutdown() {
         disconnect();
         workerGroup.shutdownGracefully();
     }
-    
+
     public CompletableFuture<Void> sendMessage(int messageId, Object data) {
         if (!connected.get() || channel == null) {
             return CompletableFuture.failedFuture(new IllegalStateException("Not connected"));
@@ -293,7 +310,7 @@ public class NettyRobotClient {
         }
         return future;
     }
-    
+
     public void startHeartbeat() {
         running = true;
         Thread.startVirtualThread(() -> {
@@ -311,7 +328,7 @@ public class NettyRobotClient {
             }
         });
     }
-    
+
     public void stopHeartbeat() {
         running = false;
     }
@@ -320,7 +337,7 @@ public class NettyRobotClient {
         lastHeartbeatTime = System.currentTimeMillis();
         recvCount.incrementAndGet();
     }
-    
+
     public long getMessageCount() { return messageCount.get(); }
     public long getSendCount() { return sendCount.get(); }
     public long getRecvCount() { return recvCount.get(); }

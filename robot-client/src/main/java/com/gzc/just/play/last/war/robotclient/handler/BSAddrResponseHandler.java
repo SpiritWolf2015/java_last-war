@@ -33,10 +33,7 @@ public class BSAddrResponseHandler implements SimpleMessageHandler {
             LSToGC.ServerInfo info = bsAddr.getServerinfo(0);
             log.info("Robot {} received BS address: {}:{}", client.getRobotId(), info.getServerAddr(), info.getServerPort());
             
-            // Switch state and reconnect to Balance Server
-            client.disconnect();
-            client.setConnectionState(NettyRobotClient.ConnectionState.BALANCE_SERVER);
-            client.connect(info.getServerAddr(), info.getServerPort());
+            client.connectToBalanceServer(info.getServerAddr(), info.getServerPort());
         }
     }
 
