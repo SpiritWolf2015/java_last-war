@@ -8,15 +8,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Component;
 
 /**
  * Fallback implementation that keeps tokens locally when Redis is unavailable. This
  * is primarily useful for unit tests or single-process demo environments.
+ * When Redis is available, RedisGateTokenService (marked @Primary) will be preferred.
  */
-@Component
-@ConditionalOnMissingBean(GateTokenService.class)
+@Component("inMemoryGateTokenService")
 public class InMemoryGateTokenService implements GateTokenService {
 
     private static final Logger log = LoggerFactory.getLogger(InMemoryGateTokenService.class);
