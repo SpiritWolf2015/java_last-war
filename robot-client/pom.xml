@@ -48,12 +48,12 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-commons</artifactId>
         </dependency>
-        
-        <!-- Stateless4j for lightweight state machine -->
+
+        <!-- 轻量级状态机库 -->
         <dependency>
-            <groupId>com.github.oxo42</groupId>
+            <groupId>com.github.stateless4j</groupId>
             <artifactId>stateless4j</artifactId>
-            <version>2.5.0</version>
+            <version>2.6.0</version>
         </dependency>
         
         <!-- Test -->
@@ -63,13 +63,6 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-
-    <repositories>
-        <repository>
-            <id>central</id>
-            <url>https://repo1.maven.org/maven2</url>
-        </repository>
-    </repositories>
 
     <build>
         <plugins>
