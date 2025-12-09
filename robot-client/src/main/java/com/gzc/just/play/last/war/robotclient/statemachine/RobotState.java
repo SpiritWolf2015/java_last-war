@@ -6,5 +6,8 @@ package com.gzc.just.play.last.war.robotclient.statemachine;
 public enum RobotState {
     LOGIN_SERVER,
     BALANCE_SERVER,
-    GATE_SERVER
+    GATE_SERVER,
+    MATCHMAKING,
+    BATTLE_PREPARATION,
+    BATTLE_SCENE
 }

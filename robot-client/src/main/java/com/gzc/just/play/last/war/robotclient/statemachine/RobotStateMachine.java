@@ -19,6 +19,9 @@ public class RobotStateMachine {
         configureLoginState(config);
         configureBalanceState(config);
         configureGateState(config);
+        configureMatchmakingState(config);
+        configureBattlePreparationState(config);
+        configureBattleSceneState(config);
         this.stateMachine = new StateMachine<>(RobotState.LOGIN_SERVER, config);
     }
 
@@ -37,6 +40,29 @@ public class RobotStateMachine {
 
     private void configureGateState(StateMachineConfig<RobotState, RobotEvent> config) {
         config.configure(RobotState.GATE_SERVER)
+                .permit(RobotEvent.SWITCH_TO_MATCHMAKING, RobotState.MATCHMAKING)
+                .permit(RobotEvent.SWITCH_TO_LOGIN, RobotState.LOGIN_SERVER)
+                .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER);
+    }
+
+    private void configureMatchmakingState(StateMachineConfig<RobotState, RobotEvent> config) {
+        config.configure(RobotState.MATCHMAKING)
+                .permit(RobotEvent.SWITCH_TO_BATTLE_PREPARATION, RobotState.BATTLE_PREPARATION)
+                .permit(RobotEvent.SWITCH_TO_GATE, RobotState.GATE_SERVER)
+                .permit(RobotEvent.SWITCH_TO_LOGIN, RobotState.LOGIN_SERVER)
+                .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER);
+    }
+
+    private void configureBattlePreparationState(StateMachineConfig<RobotState, RobotEvent> config) {
+        config.configure(RobotState.BATTLE_PREPARATION)
+                .permit(RobotEvent.SWITCH_TO_BATTLE_SCENE, RobotState.BATTLE_SCENE)
+                .permit(RobotEvent.SWITCH_TO_MATCHMAKING, RobotState.MATCHMAKING)
+                .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER);
+    }
+
+    private void configureBattleSceneState(StateMachineConfig<RobotState, RobotEvent> config) {
+        config.configure(RobotState.BATTLE_SCENE)
+                .permit(RobotEvent.SWITCH_TO_MATCHMAKING, RobotState.MATCHMAKING)
                 .permit(RobotEvent.SWITCH_TO_LOGIN, RobotState.LOGIN_SERVER)
                 .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER);
     }
@@ -67,6 +93,9 @@ public class RobotStateMachine {
             case LOGIN_SERVER -> RobotEvent.SWITCH_TO_LOGIN;
             case BALANCE_SERVER -> RobotEvent.SWITCH_TO_BALANCE;
             case GATE_SERVER -> RobotEvent.SWITCH_TO_GATE;
+            case MATCHMAKING -> RobotEvent.SWITCH_TO_MATCHMAKING;
+            case BATTLE_PREPARATION -> RobotEvent.SWITCH_TO_BATTLE_PREPARATION;
+            case BATTLE_SCENE -> RobotEvent.SWITCH_TO_BATTLE_SCENE;
         };
     }
 

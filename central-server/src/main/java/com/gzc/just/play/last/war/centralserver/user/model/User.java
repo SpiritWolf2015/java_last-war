@@ -31,6 +31,12 @@ public class User {
     @Column(length = 50)
     private String nickname;
     
+    @Column(name = "head_id")
+    private Integer headId = 1;
+    
+    @Column(name = "gender")
+    private Integer gender = 1;
+    
     @Column(nullable = false)
     private Integer level = 1;
     

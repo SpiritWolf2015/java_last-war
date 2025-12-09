@@ -75,19 +75,14 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
                 PlayerStatusHandler playerStatusHandler = applicationContext.getBean(PlayerStatusHandler.class);
                 framework.registerHandler(playerStatusHandler);
                 
+                // 注册 Gate 转发消息处理器
+                ReportGCMsgHandler reportGCMsgHandler = applicationContext.getBean(ReportGCMsgHandler.class);
+                framework.registerHandler(reportGCMsgHandler);
+                
                 logger.info("Initialized {} handlers for Scene Server from Spring context", framework.getHandlerManager().getHandlerCount());
             } else {
-                logger.warn("ApplicationContext not available, using direct instantiation for handlers");
-                // 降级方案：如果无法从容器获取，直接实例化（可能缺少依赖）
-                framework.registerHandler(new CreateBattleHandler());
-                framework.registerHandler(new JoinBattleHandler());
-                framework.registerHandler(new LeaveBattleHandler());
-                framework.registerHandler(new StartBattleHandler());
-                framework.registerHandler(new BattleActionHandler());
-                framework.registerHandler(new BattleListHandler());
-                framework.registerHandler(new PlayerStatusHandler());
-                
-                logger.info("Initialized {} handlers for Scene Server using direct instantiation", framework.getHandlerManager().getHandlerCount());
+                logger.warn("ApplicationContext not available, handlers cannot be initialized without Spring context");
+                logger.error("Scene Server handlers require Spring context for dependency injection");
             }
         } catch (Exception e) {
             logger.error("Error initializing Scene Server handlers", e);

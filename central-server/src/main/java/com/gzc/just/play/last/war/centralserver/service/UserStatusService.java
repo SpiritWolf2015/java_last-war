@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
 import com.google.protobuf.ByteString;
+import com.google.protobuf.MessageLite;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 @Service("userStatusService")
 public class UserStatusService {
     private static final Logger logger = LoggerFactory.getLogger(UserStatusService.class);
+    private static final List<Integer> DEFAULT_HERO_POOL = List.of(1001, 1002, 1003, 1004);
     
     private final StatusRepository statusRepository;
     private final StatusCache statusCache;
@@ -152,10 +154,13 @@ public class UserStatusService {
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo)
                 .setGuid(user.getUserId())
                 .setName(user.getUsername())
-                .setNickname(user.getNickname())
-                .setHeadid(1) // TODO: Add headId to User entity
-                .setSex(1)    // TODO: Add sex to User entity
+                .setNickname(user.getNickname() != null ? user.getNickname() : user.getUsername())
+                .setHeadid(user.getHeadId() != null ? user.getHeadId() : 1)
+                .setSex(user.getGender() != null ? user.getGender() : 1)
                 .setLevel(user.getLevel())
+                .setCurscore(user.getRankScore() != null ? user.getRankScore() : 0)
+                .setCurdiamoand(user.getGems() != null ? user.getGems() : 0)
+                .setCurgold(user.getGold() != null ? user.getGold() : 0)
                 .build();
                 
             // 2. 构造 CSToGS.OrderPostToGC (包装消息)
@@ -175,8 +180,84 @@ public class UserStatusService {
             
             logger.info("Sent login success response to Gate for user {}", user.getUsername());
             
+            // 4. 发送 HeroList
+            sendHeroList(gateCtx, nsid);
+            
         } catch (Exception e) {
             logger.error("Failed to send login success response", e);
+        }
+    }
+    
+    /**
+     * 发送英雄列表给客户端
+     */
+    private void sendHeroList(ChannelHandlerContext gateCtx, int nsid) {
+        try {
+            GSToGC.HeroList heroList = GSToGC.HeroList.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
+                .addAllHeroid(DEFAULT_HERO_POOL)
+                .setTimeDiff(0)
+                .build();
+            
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+            
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE)
+                .setOthermsg(heroList.toByteString())
+                .build();
+            
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+            logger.debug("Sent HeroList to Gate for nsid {}", nsid);
+        } catch (Exception e) {
+            logger.error("Failed to send HeroList", e);
+        }
+    }
+    
+    /**
+     * 处理用户完善信息请求
+     */
+    public void handleCompleteUserInfo(int nsid, GCToCS.CompleteInfo completeInfo, ChannelHandlerContext gateCtx) {
+        String nickname = completeInfo.getNickname();
+        int headId = completeInfo.getHeadid();
+        int sex = completeInfo.getSex();
+        
+        logger.info("Processing complete user info for nsid {}: nickname={}, headId={}, sex={}", 
+                nsid, nickname, headId, sex);
+        
+        // TODO: 根据 nsid 查找对应的用户并更新信息
+        // 目前简化处理，直接发送成功响应
+        sendAskRet(gateCtx, nsid, 8195, 0);
+    }
+    
+    /**
+     * 发送 AskRet 响应
+     */
+    private void sendAskRet(ChannelHandlerContext gateCtx, int nsid, int askId, int errorCode) {
+        try {
+            GSToGC.AskRet askRet = GSToGC.AskRet.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
+                .setAskid(askId)
+                .setErrorcode(errorCode)
+                .build();
+            
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+            
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE)
+                .setOthermsg(askRet.toByteString())
+                .build();
+            
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+        } catch (Exception e) {
+            logger.error("Failed to send AskRet", e);
         }
     }
     

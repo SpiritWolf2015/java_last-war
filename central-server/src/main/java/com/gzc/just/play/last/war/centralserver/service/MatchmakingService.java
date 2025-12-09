@@ -1,5 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 匹配服务
@@ -18,9 +24,145 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service("central-matchmakingService")
 public class MatchmakingService {
     private static final Logger logger = LoggerFactory.getLogger(MatchmakingService.class);
+    private static final int DEFAULT_MAP_ID = 1002;
     
     // 等待匹配的玩家队列
     private final Map<Long, PlayerQueueInfo> waitingPlayers = new ConcurrentHashMap<>();
+    
+    // nsid -> playerId 映射
+    private final Map<Integer, Long> nsidToPlayerMap = new ConcurrentHashMap<>();
+    
+    // nsid -> Gate ChannelHandlerContext 映射
+    private final Map<Integer, ChannelHandlerContext> nsidToGateCtx = new ConcurrentHashMap<>();
+    
+    // 战斗 ID 生成器
+    private final AtomicLong battleIdGenerator = new AtomicLong(System.currentTimeMillis());
+
+    /**
+     * 处理创建匹配队伍请求
+     */
+    public void handleCreateMatchTeam(int nsid, GCToCS.AskCreateMatchTeam msg, ChannelHandlerContext gateCtx) {
+        int matchType = msg.getMatchtype();
+        int mapId = msg.hasMapid() ? msg.getMapid() : DEFAULT_MAP_ID;
+        
+        // 存储 nsid 到 Gate 上下文的映射
+        nsidToGateCtx.put(nsid, gateCtx);
+        
+        // 创建玩家队列信息
+        PlayerQueueInfo playerInfo = new PlayerQueueInfo();
+        playerInfo.setPlayerId(nsid); // 使用 nsid 作为临时 playerId
+        playerInfo.setNsid(nsid);
+        playerInfo.setPlayerName("Player_" + nsid);
+        playerInfo.setLevel(1);
+        playerInfo.setMatchType(matchType);
+        playerInfo.setMapId(mapId);
+        playerInfo.setQueueTime(System.currentTimeMillis());
+        playerInfo.setGateCtx(gateCtx);
+        
+        waitingPlayers.put((long) nsid, playerInfo);
+        nsidToPlayerMap.put(nsid, (long) nsid);
+        
+        logger.info("Player nsid {} created match team, matchType={}, mapId={}", nsid, matchType, mapId);
+        
+        // 发送成功响应
+        sendAskRet(gateCtx, nsid, 8280, 0);
+    }
+
+    /**
+     * 处理开始匹配请求
+     */
+    public void handleStartMatch(int nsid, GCToCS.AskStartMatch msg, ChannelHandlerContext gateCtx) {
+        Long playerId = nsidToPlayerMap.get(nsid);
+        if (playerId == null) {
+            logger.warn("Player nsid {} not in match team, cannot start match", nsid);
+            sendAskRet(gateCtx, nsid, 8284, 1); // 错误码 1: 未创建队伍
+            return;
+        }
+        
+        PlayerQueueInfo playerInfo = waitingPlayers.get(playerId);
+        if (playerInfo == null) {
+            logger.warn("Player nsid {} queue info not found", nsid);
+            sendAskRet(gateCtx, nsid, 8284, 2); // 错误码 2: 队列信息丢失
+            return;
+        }
+        
+        playerInfo.setMatching(true);
+        logger.info("Player nsid {} started matching", nsid);
+        
+        // 发送成功响应
+        sendAskRet(gateCtx, nsid, 8284, 0);
+    }
+
+    /**
+     * 处理停止匹配请求
+     */
+    public void handleStopMatch(int nsid, GCToCS.AskStopMatch msg, ChannelHandlerContext gateCtx) {
+        Long playerId = nsidToPlayerMap.remove(nsid);
+        if (playerId != null) {
+            waitingPlayers.remove(playerId);
+            logger.info("Player nsid {} stopped matching", nsid);
+        }
+        nsidToGateCtx.remove(nsid);
+        sendAskRet(gateCtx, nsid, 8285, 0);
+    }
+
+    /**
+     * 发送 AskRet 响应
+     */
+    private void sendAskRet(ChannelHandlerContext gateCtx, int nsid, int askId, int errorCode) {
+        try {
+            GSToGC.AskRet askRet = GSToGC.AskRet.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
+                .setAskid(askId)
+                .setErrorcode(errorCode)
+                .build();
+            
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+            
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE)
+                .setOthermsg(askRet.toByteString())
+                .build();
+            
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+        } catch (Exception e) {
+            logger.error("Failed to send AskRet", e);
+        }
+    }
+
+    /**
+     * 发送战斗基本信息给客户端
+     */
+    private void sendBattleBaseInfo(ChannelHandlerContext gateCtx, int nsid, long battleId, int mapId) {
+        try {
+            GSToGC.BattleBaseInfo battleInfo = GSToGC.BattleBaseInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo)
+                .setBattleid(battleId)
+                .setMapid(mapId)
+                .setIfReconnect(false)
+                .build();
+            
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+            
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE)
+                .setOthermsg(battleInfo.toByteString())
+                .build();
+            
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+            logger.info("Sent BattleBaseInfo to nsid {}, battleId={}, mapId={}", nsid, battleId, mapId);
+        } catch (Exception e) {
+            logger.error("Failed to send BattleBaseInfo", e);
+        }
+    }
     
     /**
      * 添加玩家到匹配队列
@@ -119,29 +261,41 @@ public class MatchmakingService {
     /**
      * 执行匹配逻辑
      */
-    @Scheduled(fixedRate = 5000) // 每5秒执行一次匹配
+    @Scheduled(fixedRate = 2000) // 每2秒执行一次匹配
     public void processMatching() {
-        if (waitingPlayers.size() < 2) {
+        // 收集正在匹配的玩家
+        List<PlayerQueueInfo> matchingPlayers = new ArrayList<>();
+        for (PlayerQueueInfo player : waitingPlayers.values()) {
+            if (player.isMatching()) {
+                matchingPlayers.add(player);
+            }
+        }
+        
+        if (matchingPlayers.size() < 2) {
             return; // 至少需要2个玩家才能匹配
         }
         
-        // 按等级分组匹配
-        Map<Integer, List<PlayerQueueInfo>> levelGroups = new HashMap<>();
-        for (PlayerQueueInfo player : waitingPlayers.values()) {
-            int level = player.getLevelGroup();
-            levelGroups.computeIfAbsent(level, k -> new ArrayList<>()).add(player);
+        // 按地图分组匹配
+        Map<Integer, List<PlayerQueueInfo>> mapGroups = new HashMap<>();
+        for (PlayerQueueInfo player : matchingPlayers) {
+            int mapId = player.getMapId();
+            mapGroups.computeIfAbsent(mapId, k -> new ArrayList<>()).add(player);
         }
         
         // 尝试匹配
-        for (List<PlayerQueueInfo> group : levelGroups.values()) {
+        for (Map.Entry<Integer, List<PlayerQueueInfo>> entry : mapGroups.entrySet()) {
+            List<PlayerQueueInfo> group = entry.getValue();
+            int mapId = entry.getKey();
+            
             if (group.size() >= 2) {
                 // 创建匹配结果
                 List<PlayerQueueInfo> matchedPlayers = group.subList(0, 2);
-                createBattle(matchedPlayers);
+                createBattle(matchedPlayers, mapId);
                 
                 // 从队列中移除已匹配的玩家
                 for (PlayerQueueInfo player : matchedPlayers) {
                     waitingPlayers.remove(player.getPlayerId());
+                    nsidToPlayerMap.remove(player.getNsid());
                 }
                 
                 break; // 本轮只处理一组匹配
@@ -152,29 +306,24 @@ public class MatchmakingService {
     /**
      * 创建战斗
      */
-    private void createBattle(List<PlayerQueueInfo> players) {
-        if (players.size() != 2) {
-            logger.warn("创建战斗时玩家数量不为2: {}", players.size());
+    private void createBattle(List<PlayerQueueInfo> players, int mapId) {
+        if (players.size() < 2) {
+            logger.warn("创建战斗时玩家数量不足: {}", players.size());
             return;
         }
         
-        PlayerQueueInfo player1 = players.get(0);
-        PlayerQueueInfo player2 = players.get(1);
+        long battleId = battleIdGenerator.incrementAndGet();
         
-        logger.info("匹配成功: {} (等级 {}) vs {} (等级 {})", 
-                player1.getPlayerName(), player1.getLevel(),
-                player2.getPlayerName(), player2.getLevel());
+        logger.info("匹配成功: battleId={}, mapId={}, players={}", 
+                battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
         
-        // 这里应该调用战斗服务创建战斗实例
-        // 实际实现中应该调用 BattleMatchManager.createBattle()
-    }
-    
-    /**
-     * 获取玩家等级组
-     */
-    private int getLevelGroup(int level) {
-        // 每10级为一个组
-        return (level / 10) * 10;
+        // 向所有匹配的玩家发送 BattleBaseInfo
+        for (PlayerQueueInfo player : players) {
+            ChannelHandlerContext gateCtx = player.getGateCtx();
+            if (gateCtx != null && gateCtx.channel().isActive()) {
+                sendBattleBaseInfo(gateCtx, player.getNsid(), battleId, mapId);
+            }
+        }
     }
     
     /**
@@ -182,42 +331,42 @@ public class MatchmakingService {
      */
     public static class PlayerQueueInfo {
         private long playerId;
+        private int nsid;
         private String playerName;
         private int level;
+        private int matchType;
+        private int mapId;
         private long queueTime;
+        private boolean matching;
+        private ChannelHandlerContext gateCtx;
         
         // getters and setters
-        public long getPlayerId() {
-            return playerId;
-        }
+        public long getPlayerId() { return playerId; }
+        public void setPlayerId(long playerId) { this.playerId = playerId; }
         
-        public void setPlayerId(long playerId) {
-            this.playerId = playerId;
-        }
+        public int getNsid() { return nsid; }
+        public void setNsid(int nsid) { this.nsid = nsid; }
         
-        public String getPlayerName() {
-            return playerName;
-        }
+        public String getPlayerName() { return playerName; }
+        public void setPlayerName(String playerName) { this.playerName = playerName; }
         
-        public void setPlayerName(String playerName) {
-            this.playerName = playerName;
-        }
+        public int getLevel() { return level; }
+        public void setLevel(int level) { this.level = level; }
         
-        public int getLevel() {
-            return level;
-        }
+        public int getMatchType() { return matchType; }
+        public void setMatchType(int matchType) { this.matchType = matchType; }
         
-        public void setLevel(int level) {
-            this.level = level;
-        }
+        public int getMapId() { return mapId; }
+        public void setMapId(int mapId) { this.mapId = mapId; }
         
-        public long getQueueTime() {
-            return queueTime;
-        }
+        public long getQueueTime() { return queueTime; }
+        public void setQueueTime(long queueTime) { this.queueTime = queueTime; }
         
-        public void setQueueTime(long queueTime) {
-            this.queueTime = queueTime;
-        }
+        public boolean isMatching() { return matching; }
+        public void setMatching(boolean matching) { this.matching = matching; }
+        
+        public ChannelHandlerContext getGateCtx() { return gateCtx; }
+        public void setGateCtx(ChannelHandlerContext gateCtx) { this.gateCtx = gateCtx; }
         
         public int getLevelGroup() {
             // 每10级为一个组

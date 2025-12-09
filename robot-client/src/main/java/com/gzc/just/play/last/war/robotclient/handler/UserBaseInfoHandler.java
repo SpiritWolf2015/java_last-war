@@ -30,11 +30,7 @@ public class UserBaseInfoHandler implements SimpleMessageHandler {
         }
 
         if (userInfo != null) {
-            log.info("Robot {} Login Gate Success! GUID: {}, Name: {}, Level: {}",
-                    client.getRobotId(), userInfo.getGuid(), userInfo.getName(), userInfo.getLevel());
-
-            // Start Heartbeat
-            client.startHeartbeat();
+            client.onUserBaseInfo(userInfo);
         }
     }
 

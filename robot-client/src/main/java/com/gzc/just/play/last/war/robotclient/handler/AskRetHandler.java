@@ -1,0 +1,51 @@
+package com.gzc.just.play.last.war.robotclient.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+public class AskRetHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(AskRetHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        GSToGC.AskRet askRet;
+        if (message instanceof GSToGC.AskRet) {
+            askRet = (GSToGC.AskRet) message;
+        } else if (message instanceof byte[]) {
+            askRet = GSToGC.AskRet.parseFrom((byte[]) message);
+        } else {
+            log.warn("AskRetHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            return;
+        }
+
+        NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
+        if (client == null) {
+            log.warn("AskRetHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            return;
+        }
+        client.handleAskRet(askRet);
+    }
+
+    @Override
+    public int getMessageId() {
+        return 5;
+    }
+
+    @Override
+    public String getName() {
+        return "AskRetHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

@@ -36,6 +36,10 @@ balance:
     id: 1
     password: balance_password
 
+gate:
+  token:
+    ttl-seconds: 120
+
 # 负载均衡配置
 balance:
   algorithm: round-robin

@@ -96,6 +96,24 @@ public class MessageHandlerManager {
     }
     
     /**
+     * 注册消息处理器（指定消息ID）
+     * @param messageId 消息ID
+     * @param handler 消息处理器
+     */
+    public void registerHandler(int messageId, SimpleMessageHandler handler) {
+        if (handler == null) {
+            logger.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
+            return;
+        }
+        
+        handlers.put(messageId, handler);
+        
+        String messageName = messageNames.getOrDefault(messageId, "Unknown");
+        logger.info("Registered message handler: {} for message: {} (ID: {}) in server: {}", 
+                   handler.getName(), messageName, messageId, serverType.getName());
+    }
+    
+    /**
      * 获取消息处理器
      * @param messageId 消息ID
      * @return 消息处理器，如果没有找到则返回null

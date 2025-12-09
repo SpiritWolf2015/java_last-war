@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -9,9 +10,11 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,8 +32,14 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     // 登录响应的消息ID
     private static final int LOGIN_RESPONSE_ID = 5; // eMsgToGCFromGS_GCAskRet
 
-    @Autowired
-    private GateServerConnector gateServerConnector;
+    private final GateServerConnector gateServerConnector;
+    private final GateTokenService gateTokenService;
+
+    public SimpleLoginHandler(GateServerConnector gateServerConnector,
+                              GateTokenService gateTokenService) {
+        this.gateServerConnector = gateServerConnector;
+        this.gateTokenService = gateTokenService;
+    }
     
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -38,46 +47,51 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     }
     
     public void handleMessage(Object message, ChannelHandlerContext ctx) throws Exception {
-        if (!(message instanceof GCToCS.Login)) {
-            logger.error("Expected Login message but got: {}", 
+        if (!(message instanceof GCToCS.Login loginRequest)) {
+            logger.error("Expected Login message but got: {}",
                         message != null ? message.getClass().getName() : "null");
             return;
         }
-        
-        GCToCS.Login loginRequest = (GCToCS.Login) message;
-        
-        logger.info("Handling login request from: {}", ctx.channel().remoteAddress());
-        logger.info("Login request: name={}, equimentid={}", 
-                   loginRequest.getName(), loginRequest.getEquimentid());
-        
-        try {
-            // Get Session ID (NSID)
-            Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
-            if (sessionId == null) {
-                logger.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
-                return;
-            }
 
-            // Forward to Central Server
+        logger.info("Handling login request from {} for user {}", ctx.channel().remoteAddress(), loginRequest.getName());
+
+        Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
+        if (sessionId == null) {
+            logger.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
+            sendLoginError(ctx, 1001);
+            return;
+        }
+
+        if (!gateTokenService.validateAndBindSession(loginRequest.getName(), loginRequest.getPasswd(), sessionId)) {
+            logger.warn("Gate token validation failed for user {} session {}", loginRequest.getName(), sessionId);
+            sendLoginError(ctx, 401);
+            return;
+        }
+
+        ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
+        ctx.channel().attr(ClientAttributes.USERNAME).set(loginRequest.getName());
+
+        try {
+            GCToCS.Login enrichedLogin = enrichLoginRequest(loginRequest, ctx.channel().remoteAddress());
+
             GSToCS.ReportGCMsg reportMsg = GSToCS.ReportGCMsg.newBuilder()
                 .setMsgid(GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg)
                 .setNsid(sessionId.intValue())
                 .setOthermsgid(LOGIN_MESSAGE_ID)
-                .setOthermsg(loginRequest.toByteString())
+                .setOthermsg(enrichedLogin.toByteString())
                 .build();
 
             gateServerConnector.getConnectionManager().sendMsg(
-                ServerConnectionManager.ServerType.CENTRAL_SERVER, 
+                ServerConnectionManager.ServerType.CENTRAL_SERVER,
                 8195, // eMsgToCSFromGS_ReportGCMsg
                 reportMsg
             );
-            
+
             logger.info("Forwarded Login request to Central Server for NSID: {}", sessionId);
 
         } catch (Exception e) {
             logger.error("Error handling login", e);
-            GSToGC.AskRet response = createLoginResponse(LOGIN_MESSAGE_ID, 1);
-            NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, response);
+            sendLoginError(ctx, 500);
         }
     }
     
@@ -92,6 +106,25 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
                 .setAskid(askId)
                 .setErrorcode(errorCode)
                 .build();
+    }
+
+    private void sendLoginError(ChannelHandlerContext ctx, int errorCode) {
+        try {
+            NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, createLoginResponse(LOGIN_MESSAGE_ID, errorCode));
+        } catch (IOException ioException) {
+            logger.error("Failed to send login error response", ioException);
+        }
+    }
+
+    private GCToCS.Login enrichLoginRequest(GCToCS.Login loginRequest, SocketAddress remoteAddress) {
+        GCToCS.Login.Builder builder = loginRequest.toBuilder();
+        if (remoteAddress instanceof InetSocketAddress inetSocketAddress) {
+            String ip = inetSocketAddress.getAddress() != null ? inetSocketAddress.getAddress().getHostAddress() : inetSocketAddress.getHostString();
+            if (ip != null && !ip.isBlank()) {
+                builder.setIpaddress(ip);
+            }
+        }
+        return builder.build();
     }
     
     @Override

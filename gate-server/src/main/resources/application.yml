@@ -35,6 +35,8 @@ gate:
     idle-time: 300
     id: 1
     password: test_password
+  token:
+    ttl-seconds: 120
 
 # 服务器连接配置
 scene:

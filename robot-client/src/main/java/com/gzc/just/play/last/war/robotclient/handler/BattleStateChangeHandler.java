@@ -1,0 +1,51 @@
+package com.gzc.just.play.last.war.robotclient.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+public class BattleStateChangeHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(BattleStateChangeHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        GSToGC.BattleStateChange stateChange;
+        if (message instanceof GSToGC.BattleStateChange) {
+            stateChange = (GSToGC.BattleStateChange) message;
+        } else if (message instanceof byte[]) {
+            stateChange = GSToGC.BattleStateChange.parseFrom((byte[]) message);
+        } else {
+            log.warn("BattleStateChangeHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            return;
+        }
+
+        NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
+        if (client == null) {
+            log.warn("BattleStateChangeHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            return;
+        }
+        client.onBattleStateChanged(stateChange);
+    }
+
+    @Override
+    public int getMessageId() {
+        return 10;
+    }
+
+    @Override
+    public String getName() {
+        return "BattleStateChangeHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

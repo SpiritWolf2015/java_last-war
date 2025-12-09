@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.gateserver;
 
+import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.handler.*;
@@ -28,6 +29,9 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     
     @Autowired
     private ApplicationContext applicationContext;
+
+    @Autowired(required = false)
+    private GateTokenService gateTokenService;
     
     public GateNettyServer() {
         logger.info("GateNettyServer bean is being constructed");
@@ -62,15 +66,22 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 OrderPostToGCHandler orderPostToGCHandler = applicationContext.getBean(OrderPostToGCHandler.class);
                 framework.registerHandler(orderPostToGCHandler);
                 
+                // 注册匹配消息转发器
+                MatchMessageForwarder matchMessageForwarder = applicationContext.getBean(MatchMessageForwarder.class);
+                framework.registerHandler(matchMessageForwarder);
+                // 为多个消息 ID 注册同一个转发器
+                framework.getHandlerManager().registerHandler(8195, matchMessageForwarder); // CompleteInfo
+                framework.getHandlerManager().registerHandler(8281, matchMessageForwarder); // AskAddMatchTeam
+                framework.getHandlerManager().registerHandler(8282, matchMessageForwarder); // AskRemoveMatchTeam
+                framework.getHandlerManager().registerHandler(8283, matchMessageForwarder); // AskInviteJoinMatchTeam
+                framework.getHandlerManager().registerHandler(8284, matchMessageForwarder); // AskStartMatch
+                framework.getHandlerManager().registerHandler(8285, matchMessageForwarder); // AskStopMatch
+                
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
             } else {
-                logger.warn("ApplicationContext not available, using direct instantiation for handlers");
-                // 降级方案：如果无法从容器获取，直接实例化
-                framework.registerHandler(new SimpleLoginHandler());
-                framework.registerHandler(new ClientConnectionHandler());
-                framework.registerHandler(new OrderPostToGCHandler());
-                
-                logger.info("Initialized {} handlers for Gate Server using direct instantiation", framework.getHandlerManager().getHandlerCount());
+                logger.warn("ApplicationContext not available, handlers cannot be initialized without Spring context");
+                // 降级方案：无法直接实例化需要依赖注入的 handlers
+                logger.error("Gate Server handlers require Spring context for dependency injection");
             }
         } catch (Exception e) {
             logger.error("Error initializing Gate Server handlers", e);
@@ -81,15 +92,21 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
-        // Gate Server特有的连接处理逻辑
-        logger.debug("New gate connection from: {}", ctx.channel().remoteAddress());
+        Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
+        if (sessionId != null) {
+            ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
+        }
+        logger.debug("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
     }
     
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
+        Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
+        if (sessionId != null && gateTokenService != null) {
+            gateTokenService.releaseSession(sessionId);
+        }
         super.onConnectionInactive(ctx);
-        // Gate Server特有的连接关闭处理逻辑
-        logger.debug("Gate connection closed from: {}", ctx.channel().remoteAddress());
+        logger.debug("Gate connection closed from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
     }
 
     /**

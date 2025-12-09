@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import com.google.protobuf.ByteString;
+import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -17,8 +18,17 @@ import org.springframework.stereotype.Component;
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
+    private static final int MSG_ID_ASK_LOGIN = 8193;
+    private static final int MSG_ID_COMPLETE_INFO = 8195;
+    private static final int MSG_ID_CREATE_MATCH_TEAM = 8280;
+    private static final int MSG_ID_START_MATCH = 8284;
+    private static final int MSG_ID_STOP_MATCH = 8285;
+
     @Autowired
     private UserStatusService userStatusService;
+
+    @Autowired
+    private MatchmakingService matchmakingService;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -38,17 +48,70 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         int otherMsgId = reportMsg.getOthermsgid();
         ByteString otherMsg = reportMsg.getOthermsg();
 
-        // Check if it is AskLogin (8193)
-        if (otherMsgId == 8193) { 
-             try {
-                 GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
-                 userStatusService.handleUserLogin(nsid, login, ctx);
-             } catch (Exception e) {
-                 logger.error("Failed to parse inner Login message", e);
-             }
-        } else {
-             logger.debug("Received forwarded message {} from Gate for user {}", otherMsgId, nsid);
-             // TODO: Dispatch to other handlers based on otherMsgId
+        switch (otherMsgId) {
+            case MSG_ID_ASK_LOGIN:
+                handleAskLogin(nsid, otherMsg, ctx);
+                break;
+            case MSG_ID_COMPLETE_INFO:
+                handleCompleteInfo(nsid, otherMsg, ctx);
+                break;
+            case MSG_ID_CREATE_MATCH_TEAM:
+                handleCreateMatchTeam(nsid, otherMsg, ctx);
+                break;
+            case MSG_ID_START_MATCH:
+                handleStartMatch(nsid, otherMsg, ctx);
+                break;
+            case MSG_ID_STOP_MATCH:
+                handleStopMatch(nsid, otherMsg, ctx);
+                break;
+            default:
+                logger.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
+                break;
+        }
+    }
+
+    private void handleAskLogin(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
+            userStatusService.handleUserLogin(nsid, login, ctx);
+        } catch (Exception e) {
+            logger.error("Failed to parse inner Login message", e);
+        }
+    }
+
+    private void handleCompleteInfo(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.CompleteInfo completeInfo = GCToCS.CompleteInfo.parseFrom(otherMsg);
+            userStatusService.handleCompleteUserInfo(nsid, completeInfo, ctx);
+        } catch (Exception e) {
+            logger.error("Failed to parse CompleteInfo message", e);
+        }
+    }
+
+    private void handleCreateMatchTeam(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.AskCreateMatchTeam createMatch = GCToCS.AskCreateMatchTeam.parseFrom(otherMsg);
+            matchmakingService.handleCreateMatchTeam(nsid, createMatch, ctx);
+        } catch (Exception e) {
+            logger.error("Failed to parse AskCreateMatchTeam message", e);
+        }
+    }
+
+    private void handleStartMatch(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.AskStartMatch startMatch = GCToCS.AskStartMatch.parseFrom(otherMsg);
+            matchmakingService.handleStartMatch(nsid, startMatch, ctx);
+        } catch (Exception e) {
+            logger.error("Failed to parse AskStartMatch message", e);
+        }
+    }
+
+    private void handleStopMatch(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.AskStopMatch stopMatch = GCToCS.AskStopMatch.parseFrom(otherMsg);
+            matchmakingService.handleStopMatch(nsid, stopMatch, ctx);
+        } catch (Exception e) {
+            logger.error("Failed to parse AskStopMatch message", e);
         }
     }
 
