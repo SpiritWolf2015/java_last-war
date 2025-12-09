@@ -256,7 +256,7 @@ robot:
       nickname-prefix: TestRobot
       sex: 1
       header-id: 1
-      platform-id: test
+      platform-id: 0
 
 # 日志配置 - 使用Log4j2
 logging:
