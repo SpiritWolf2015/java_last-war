@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 处理 Gate 转发来的客户端战斗消息
  */
-@Component
+@Component("sceneReportGCMsgHandler")
 @MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ReportGCMsgHandler.class);

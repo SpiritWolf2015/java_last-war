@@ -13,8 +13,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-@Component
-@MessageHandler(name = "ReportGCMsgHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER)
+@Component("centralReportGCMsgHandler")
+@MessageHandler(name = "CentralReportGCMsgHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
