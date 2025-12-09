@@ -28,7 +28,7 @@ public class RobotStateMachine {
     private void configureLoginState(StateMachineConfig<RobotState, RobotEvent> config) {
         config.configure(RobotState.LOGIN_SERVER)
                 .permit(RobotEvent.SWITCH_TO_BALANCE, RobotState.BALANCE_SERVER)
-                .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER);
+                .permitReentry(RobotEvent.RESET);
     }
 
     private void configureBalanceState(StateMachineConfig<RobotState, RobotEvent> config) {
