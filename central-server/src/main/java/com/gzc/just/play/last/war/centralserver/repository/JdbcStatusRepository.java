@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.List;
 
 @Repository
-@Profile("all-in-one")
+@Profile({"all-in-one", "dev-all-in-one"})
 public class JdbcStatusRepository implements StatusRepository {
 
     private final JdbcTemplate jdbcTemplate;
