@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 @Component
-@Profile("all-in-one")
+@Profile({"all-in-one", "dev-all-in-one"})
 public class CaffeineStatusCache implements StatusCache {
 
     private final Cache<Long, User> cache;
