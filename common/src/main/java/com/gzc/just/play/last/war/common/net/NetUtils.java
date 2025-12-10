@@ -35,7 +35,7 @@ public class NetUtils {
         byte[] msgData = serializer.serializeToBytes(netMsg);
         if (null == msgData) {
             logger.error("serializeToBytes return null,msgId={}", msgId);
-            return;
+            throw new IOException("serializeToBytes return null,msgId=" + msgId);
         }
 
         // 创建Unity客户端兼容的消息格式：[4字节消息ID][消息体]
@@ -47,7 +47,7 @@ public class NetUtils {
         // 写入消息体
         buffer.writeBytes(msgData);
 
-        logger.info("send msg id={},dataLen={}", msgId, msgData.length);
+        logger.debug("send msg id={},dataLen={}", msgId, msgData.length);
         // 发送消息
         channel.writeAndFlush(buffer);
     }
