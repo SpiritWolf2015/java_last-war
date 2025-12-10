@@ -121,7 +121,7 @@ public class ServerSession {
         SimpleMessageHandler handler = handlerManager.getHandler(messageId);
         if (handler == null) {
             String messageName = handlerManager.getMessageName(messageId);
-            logger.warn("No handler found for message: {} (ID: {}) in session: {} for server: {}", 
+            logger.error("submitMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
                        messageName, messageId, sessionId, serverType.getName());
             return false;
         }
@@ -201,7 +201,7 @@ public class ServerSession {
             SimpleMessageHandler messageHandler = handlerManager.getHandler(messageId);
             if (messageHandler == null) {
                 String messageName = handlerManager.getMessageName(messageId);
-                logger.warn("No handler found for message: {} (ID: {}) in session: {} for server: {}", 
+                logger.error("processMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
                            messageName, messageId, sessionId, serverType.getName());
                 return;
             }
