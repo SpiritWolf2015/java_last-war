@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.robotclient.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -20,15 +21,19 @@ public class HeartbeatResponseHandler implements SimpleMessageHandler {
             log.warn("HeartbeatResponseHandler: Robot client not found in channel attributes");
             return;
         }
-        
-        // 更新客户端状态
+        if (!(message instanceof GSToGC.PingRet)) {
+            log.warn("HeartbeatResponseHandler: Unexpected message type {}", message == null ? "null" : message.getClass().getName());
+            return;
+        }
+
+        GSToGC.PingRet pingRet = (GSToGC.PingRet) message;
         client.onHeartbeatReceived();
-        log.debug("Robot {} received heartbeat response", client.getRobotId());
+        log.debug("Robot {} received heartbeat response (time={}, flag={})", client.getRobotId(), pingRet.getTime(), pingRet.getFlag());
     }
 
     @Override
     public int getMessageId() {
-        return 1002;
+        return GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE;
     }
 
     @Override

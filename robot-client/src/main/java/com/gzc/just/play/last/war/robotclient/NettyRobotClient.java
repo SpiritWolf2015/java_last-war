@@ -50,6 +50,7 @@ public class NettyRobotClient {
     private static final int MSG_ID_SS_LOAD_COMPLETE = 16520;
     private static final int MSG_ID_SS_MOVE_POS = 16409;
     private static final int MSG_ID_SS_USE_SKILL = 16395;
+    private static final int MSG_ID_SS_HEARTBEAT = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE;
     private static final int DEFAULT_MATCH_MAP = 1002;
 
     // 机器人状态
@@ -88,6 +89,7 @@ public class NettyRobotClient {
     private final AtomicLong messageCount = new AtomicLong(0);
     private final AtomicLong sendCount = new AtomicLong(0);
     private final AtomicLong recvCount = new AtomicLong(0);
+    private volatile long lastHeartbeatSentTime = 0;
     private volatile long lastHeartbeatTime = 0;
 
     private final MessageHandlerScanner messageHandlerScanner;
@@ -319,7 +321,7 @@ public class NettyRobotClient {
     public void disconnect() {
         if (connected.get()) {
             connected.set(false);
-            running = false;
+            stopHeartbeat();
             if (sessionId != -1) {
                 virtualThreadFramework.stopSession(sessionId);
                 sessionId = -1;
@@ -357,12 +359,14 @@ public class NettyRobotClient {
             return;
         }
         running = true;
+        lastHeartbeatSentTime = 0;
+        log.info("Robot {} heartbeat loop started", robotId);
         Thread.startVirtualThread(() -> {
             Thread.currentThread().setName("Robot-" + robotId + "-Heartbeat");
             while (running && connected.get()) {
                 try {
                     Thread.sleep(5000);
-                    sendMessage(1002, new byte[0]).get();
+                    sendHeartbeat();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
@@ -373,19 +377,43 @@ public class NettyRobotClient {
         });
     }
 
+    private void sendHeartbeat() throws Exception {
+        long sendTime = System.currentTimeMillis();
+        GCToSS.AskPingSS heartbeat = GCToSS.AskPingSS.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS)
+            .setTime(sendTime)
+            .build();
+        sendMessage(MSG_ID_SS_HEARTBEAT, heartbeat).get();
+        lastHeartbeatSentTime = sendTime;
+        log.debug("Robot {} sent heartbeat request", robotId);
+    }
+
     public void stopHeartbeat() {
+        if (!running) {
+            return;
+        }
         running = false;
+        lastHeartbeatSentTime = 0;
+        log.info("Robot {} heartbeat loop stopped", robotId);
     }
 
     public void onHeartbeatReceived() {
-        lastHeartbeatTime = System.currentTimeMillis();
+        long receiveTime = System.currentTimeMillis();
+        lastHeartbeatTime = receiveTime;
         recvCount.incrementAndGet();
+        long roundTripMs = lastHeartbeatSentTime > 0 ? Math.max(0, receiveTime - lastHeartbeatSentTime) : -1;
+        if (roundTripMs >= 0) {
+            log.debug("Robot {} heartbeat acknowledged in {} ms", robotId, roundTripMs);
+        } else {
+            log.debug("Robot {} received heartbeat response", robotId);
+        }
     }
 
     public long getMessageCount() { return messageCount.get(); }
     public long getSendCount() { return sendCount.get(); }
     public long getRecvCount() { return recvCount.get(); }
     public long getLastHeartbeatTime() { return lastHeartbeatTime; }
+    public long getLastHeartbeatSentTime() { return lastHeartbeatSentTime; }
 
     public void onUserBaseInfo(GSToGC.UserBaseInfo userInfo) {
         this.userGuid = userInfo.getGuid();

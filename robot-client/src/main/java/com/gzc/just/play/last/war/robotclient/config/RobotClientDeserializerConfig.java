@@ -44,8 +44,8 @@ import org.springframework.stereotype.Component;
     name = "UserBaseInfoDeserializer"
 )
 @MessageDeserializer(
-    messageId = 1002, // Heartbeat Response
-    messageType = byte[].class,
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE,
+    messageType = GSToGC.PingRet.class,
     module = "robot-client",
     name = "HeartbeatResponseDeserializer"
 )
