@@ -73,12 +73,10 @@ public class RobotClient {
                 loginTime.set(System.currentTimeMillis());
                 lastHeartbeatTime.set(System.currentTimeMillis());
                 
-                // 启动心跳
-                nettyClient.startHeartbeat();
-                
                 logger.info("Robot {} connected successfully", robotId);
                 return true;
             } else {
+
                 logger.error("Robot {} failed to connect", robotId);
                 return false;
             }
@@ -124,13 +122,13 @@ public class RobotClient {
                 return false;
             }
             
-            int messageId = ((message[0] & 0xFF) << 24) |
-                           ((message[1] & 0xFF) << 16) |
-                           ((message[2] & 0xFF) << 8) |
-                           (message[3] & 0xFF);
+            int messageId = java.nio.ByteBuffer.wrap(message, 0, 4)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .getInt();
             
             // 提取消息内容（跳过消息头4字节）
             byte[] messageContent = new byte[message.length - 4];
+
             System.arraycopy(message, 4, messageContent, 0, messageContent.length);
             
             // 通过Netty客户端发送消息
