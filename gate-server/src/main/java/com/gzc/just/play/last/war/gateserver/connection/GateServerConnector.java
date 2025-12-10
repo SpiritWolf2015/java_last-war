@@ -77,8 +77,10 @@ public class GateServerConnector extends NacosAwareConnector {
                 new ServerConnectionManager.ServerConfig(loginServerHost, loginServerPort)
         );
         
+        connectionManager.startHeartbeat();
         log.info("GateServer connections configured");
     }
+
     
     @PreDestroy
     public void shutdown() {

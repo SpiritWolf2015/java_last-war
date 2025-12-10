@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.common.connection;
 
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
+import com.google.protobuf.InvalidProtocolBufferException;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -14,6 +17,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+
 /**
  * Server connection manager
  * Manages TCP connections between servers, providing connection pools, heartbeat detection and reconnection functionality
@@ -22,14 +26,19 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ServerConnectionManager {
     
     private static final Logger log = LoggerFactory.getLogger(ServerConnectionManager.class);
+    private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
+    private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
     
     // Connection pool management
     private final ConcurrentHashMap<ServerType, ConnectionPool> connectionPools = new ConcurrentHashMap<>();
+
     
     // Heartbeat detection
     private final ScheduledExecutorService heartbeatExecutor = Executors.newScheduledThreadPool(2);
+    private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
     
     // Connection status monitoring
+
     private final ConcurrentHashMap<ServerType, AtomicBoolean> connectionStatus = new ConcurrentHashMap<>();
     
     // Server configurations
@@ -269,28 +278,32 @@ public class ServerConnectionManager {
      * Start heartbeat detection
      */
     public void startHeartbeat() {
-        // Send heartbeat every 30 seconds
+        if (!heartbeatStarted.compareAndSet(false, true)) {
+            return;
+        }
         heartbeatExecutor.scheduleAtFixedRate(() -> {
             for (Map.Entry<ServerType, AtomicBoolean> entry : connectionStatus.entrySet()) {
                 ServerType serverType = entry.getKey();
                 AtomicBoolean isConnected = entry.getValue();
                 
                 if (isConnected.get()) {
-                    // Send heartbeat
                     sendHeartbeat(serverType);
                 } else {
-                    // Attempt reconnection
                     log.info("Server {} is disconnected, attempting to reconnect", serverType.getName());
                     reconnect(serverType);
                 }
             }
         }, 5, 30, TimeUnit.SECONDS);
     }
+
     
     /**
      * Stop heartbeat detection
      */
     public void stopHeartbeat() {
+        if (!heartbeatStarted.getAndSet(false)) {
+            return;
+        }
         heartbeatExecutor.shutdown();
         try {
             if (!heartbeatExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
@@ -300,6 +313,7 @@ public class ServerConnectionManager {
             Thread.currentThread().interrupt();
         }
     }
+
     
     /**
      * Send heartbeat
@@ -307,13 +321,70 @@ public class ServerConnectionManager {
      */
     private void sendHeartbeat(ServerType serverType) {
         Channel channel = getConnection(serverType);
-        if (channel != null && channel.isActive()) {
-            // Send heartbeat message
-            HeartbeatMessage heartbeat = new HeartbeatMessage(System.currentTimeMillis());
-            channel.writeAndFlush(heartbeat);
-            log.debug("Sent heartbeat to {} server", serverType.getName());
+        if (channel == null || !channel.isActive()) {
+            return;
+        }
+        MessageDecoder.ServerMessage heartbeat = new MessageDecoder.ServerMessage(
+                HEARTBEAT_REQUEST_MSG_ID,
+                buildHeartbeatPayload()
+        );
+        channel.writeAndFlush(heartbeat);
+        log.debug("Sent heartbeat ping to {} server", serverType.getName());
+    }
+
+    private byte[] buildHeartbeatPayload() {
+        return GSToCS.Asking.newBuilder()
+            .setMgsid(GSToCS.MsgID.eMsgToCSFromGS_AskPing)
+            .setTime(System.currentTimeMillis())
+            .build()
+            .toByteArray();
+    }
+
+    
+    private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType, MessageDecoder.ServerMessage serverMessage) {
+        int messageId = serverMessage.getMessageId();
+        if (messageId == HEARTBEAT_RESPONSE_MSG_ID) {
+            handleHeartbeatResponse(serverType, serverMessage.getData());
+        } else if (messageId == HEARTBEAT_REQUEST_MSG_ID) {
+            handleHeartbeatRequest(ctx, serverMessage.getData());
+        } else {
+            log.debug("Received unsupported server message {} from {}", messageId, serverType.getName());
         }
     }
+    
+    private void handleHeartbeatResponse(ServerType serverType, byte[] data) {
+        try {
+            CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(data);
+            AtomicBoolean status = connectionStatus.get(serverType);
+            if (status != null) {
+                status.set(true);
+            }
+            log.debug("Received heartbeat pong from {} server (time={})", serverType.getName(), pong.hasTime() ? pong.getTime() : -1);
+        } catch (InvalidProtocolBufferException e) {
+            log.error("Failed to parse heartbeat response from {} server", serverType.getName(), e);
+        }
+    }
+
+    
+    private void handleHeartbeatRequest(ChannelHandlerContext ctx, byte[] data) {
+        try {
+            GSToCS.Asking ping = GSToCS.Asking.parseFrom(data);
+            CSToGS.AskPing pong = CSToGS.AskPing.newBuilder()
+                .setMgsid(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet)
+                .setTime(System.currentTimeMillis())
+                .build();
+            ctx.writeAndFlush(new MessageDecoder.ServerMessage(
+                HEARTBEAT_RESPONSE_MSG_ID,
+                pong.toByteArray()
+            ));
+            log.debug("Responded heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), ping.hasTime() ? ping.getTime() : 0L);
+        } catch (InvalidProtocolBufferException e) {
+            log.error("Failed to parse heartbeat ping from {}", ctx.channel().remoteAddress(), e);
+        }
+    }
+
+
+
     
     /**
      * Reconnect to server
@@ -403,21 +474,7 @@ public class ServerConnectionManager {
         log.info("Server connection manager shutdown completed");
     }
     
-    /**
-     * Heartbeat message
-     */
-    public static class HeartbeatMessage {
-        private final long timestamp;
-        
-        public HeartbeatMessage(long timestamp) {
-            this.timestamp = timestamp;
-        }
-        
-        public long getTimestamp() {
-            return timestamp;
-        }
-    }
-    
+
     /**
      * Server connection handler
      */
@@ -443,14 +500,14 @@ public class ServerConnectionManager {
         
         @Override
         protected void channelRead0(ChannelHandlerContext ctx, Object msg) {
-            // Handle heartbeat response
-            if (msg instanceof HeartbeatMessage) {
-                HeartbeatMessage heartbeat = (HeartbeatMessage) msg;
-                log.debug("Received heartbeat from {} server: timestamp={}", 
-                         serverType.getName(), heartbeat.getTimestamp());
+            if (msg instanceof MessageDecoder.ServerMessage serverMessage) {
+                handleServerMessage(ctx, serverType, serverMessage);
+                return;
             }
-            // Other message handling...
+            log.debug("Ignoring unsupported message {} from {} server", 
+                      msg == null ? "null" : msg.getClass().getName(), serverType.getName());
         }
+
         
         @Override
         public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
