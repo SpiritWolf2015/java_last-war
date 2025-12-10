@@ -49,24 +49,20 @@ public class RobotClient {
     /**
      * 连接到服务器
      */
-    public boolean connect(String host, int port) {
+    public boolean connect(RobotClientConfig config) {
         try {
-            logger.info("Robot {} connecting to {}:{}", robotId, host, port);
+            if (config == null) {
+                throw new IllegalArgumentException("RobotClientConfig must not be null");
+            }
+            RobotClientConfig runtimeConfig = config.copy();
+            logger.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(), runtimeConfig.getLoginServerPort());
             
-            // 创建Netty客户端配置
-            RobotClientConfig config = new RobotClientConfig();
-            config.setRobotId(robotId);
-            config.setUsername(username);
-            config.setPassword(password);
-            config.setNickname(nickname);
-            config.setLoginServerHost(host);
-            config.setLoginServerPort(port);
+            nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner);
             
-            // 创建Netty客户端
-            nettyClient = new NettyRobotClient(config, messageHandlerScanner);
-            
-            // 连接到服务器
-            boolean success = nettyClient.connectToLoginServer(host, port).get();
+            boolean success = nettyClient.connectToLoginServer(
+                runtimeConfig.getLoginServerHost(),
+                runtimeConfig.getLoginServerPort()
+            ).get();
             
             if (success) {
                 connected.set(true);
@@ -76,15 +72,17 @@ public class RobotClient {
                 logger.info("Robot {} connected successfully", robotId);
                 return true;
             } else {
-
+                connected.set(false);
                 logger.error("Robot {} failed to connect", robotId);
                 return false;
             }
         } catch (Exception e) {
+            connected.set(false);
             logger.error("Robot {} failed to connect: {}", robotId, e.getMessage(), e);
             return false;
         }
     }
+
     
     /**
      * 断开连接

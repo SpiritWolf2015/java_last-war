@@ -144,8 +144,27 @@ public class RobotClientConfig implements Serializable {
         this.aiType = aiType;
     }
     
+    public RobotClientConfig copy() {
+        RobotClientConfig copy = new RobotClientConfig();
+        copy.setRobotId(robotId);
+        copy.setUsername(username);
+        copy.setPassword(password);
+        copy.setNickname(nickname);
+        copy.setSex(sex);
+        copy.setHeaderId(headerId);
+        copy.setPlatformId(platformId);
+        copy.setLoginServerHost(loginServerHost);
+        copy.setLoginServerPort(loginServerPort);
+        copy.setGateServerHost(gateServerHost);
+        copy.setGateServerPort(gateServerPort);
+        copy.setEnableAI(enableAI);
+        copy.setAiType(aiType);
+        return copy;
+    }
+    
     @Override
     public boolean equals(Object o) {
+
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         RobotClientConfig that = (RobotClientConfig) o;

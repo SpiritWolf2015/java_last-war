@@ -41,9 +41,12 @@ public class RobotClientManager {
     
     // 机器人客户端列表
     private final Map<Long, RobotClient> robotClients = new ConcurrentHashMap<>();
+    private final Map<Long, RobotClientConfig> robotConfigs = new ConcurrentHashMap<>();
+    private final Map<Long, AtomicBoolean> reconnectingRobots = new ConcurrentHashMap<>();
     
     // 线程池
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+
     private final ScheduledExecutorService scheduledExecutor = Executors.newScheduledThreadPool(2);
     
     /**
@@ -99,15 +102,18 @@ public class RobotClientManager {
                 messageHandlerScanner
         );
         
-        // 连接到登录服务器
-        if (robot.connect(config.getLoginServerHost(), config.getLoginServerPort())) {
+        RobotClientConfig runtimeConfig = prepareConfigForRobot(config);
+        if (robot.connect(runtimeConfig)) {
             robotClients.put(config.getRobotId(), robot);
+            robotConfigs.put(config.getRobotId(), runtimeConfig.copy());
+            reconnectingRobots.remove(config.getRobotId());
             logger.info("Robot {} created and connected", config.getRobotId());
         } else {
             logger.error("Failed to create robot {}", config.getRobotId());
         }
         
         return robot;
+
     }
     
     /**
@@ -143,16 +149,29 @@ public class RobotClientManager {
         logger.info("{} robots created successfully", count);
     }
     
+    private RobotClientConfig prepareConfigForRobot(RobotClientConfig sourceConfig) {
+        RobotClientConfig configCopy = sourceConfig.copy();
+        configCopy.setLoginServerHost(properties.getLoginServer().getHost());
+        configCopy.setLoginServerPort(properties.getLoginServer().getPort());
+        configCopy.setGateServerHost(properties.getGateServer().getHost());
+        configCopy.setGateServerPort(properties.getGateServer().getPort());
+        return configCopy;
+    }
+    
     /**
      * 断开机器人
      */
+
     public void disconnectRobot(long robotId) {
         RobotClient robot = robotClients.get(robotId);
         if (robot != null) {
             robot.disconnect();
             robotClients.remove(robotId);
+            robotConfigs.remove(robotId);
+            reconnectingRobots.remove(robotId);
             logger.info("Robot {} disconnected and removed", robotId);
         }
+
     }
     
     /**
@@ -167,8 +186,11 @@ public class RobotClientManager {
         });
         
         robotClients.clear();
+        robotConfigs.clear();
+        reconnectingRobots.clear();
         logger.info("All robots disconnected");
     }
+
     
     /**
      * 获取机器人客户端
@@ -200,26 +222,25 @@ public class RobotClientManager {
         }
         
         long currentTime = System.currentTimeMillis();
-        long timeoutMs = 60000; // 60秒超时
+        long timeoutMs = Math.max(properties.getHeartbeatInterval() * 3, 60000);
         
         robotClients.forEach((id, robot) -> {
-            if (robot.isConnected() && 
-                (currentTime - robot.getLastHeartbeatTime() > timeoutMs)) {
-                
-                logger.warn("Robot {} heartbeat timeout, reconnecting...", id);
-                
-                // 重连逻辑
-                executorService.submit(() -> {
-                    try {
-                        // 简化的重连逻辑
-                        Thread.sleep(1000);
-                        logger.info("Robot {} reconnected", id);
-                    } catch (Exception e) {
-                        logger.error("Robot {} failed to reconnect: {}", id, e.getMessage(), e);
-                    }
-                });
+            if (!robot.isConnected()) {
+                scheduleReconnect(id, robot);
+                return;
             }
+            long lastHeartbeat = robot.getLastHeartbeatTime();
+            if (lastHeartbeat <= 0) {
+                return;
+            }
+            long elapsed = currentTime - lastHeartbeat;
+            if (elapsed <= timeoutMs) {
+                return;
+            }
+            logger.warn("Robot {} heartbeat timeout ({} ms), scheduling reconnect", id, elapsed);
+            scheduleReconnect(id, robot);
         });
+
     }
     
     /**
@@ -250,9 +271,43 @@ public class RobotClientManager {
                 robotClients.size(), connectedCount, totalMessages, totalSent, totalRecv);
     }
     
+    private void scheduleReconnect(long robotId, RobotClient robot) {
+        AtomicBoolean inProgress = reconnectingRobots.computeIfAbsent(robotId, key -> new AtomicBoolean(false));
+        if (!inProgress.compareAndSet(false, true)) {
+            logger.debug("Robot {} reconnect already in progress", robotId);
+            return;
+        }
+        executorService.submit(() -> {
+            try {
+                RobotClientConfig baseConfig = robotConfigs.get(robotId);
+                if (baseConfig == null) {
+                    logger.warn("No configuration found for robot {}, skipping reconnect", robotId);
+                    return;
+                }
+                robot.disconnect();
+                Thread.sleep(Math.max(500L, properties.getReconnectInterval()));
+                RobotClientConfig runtimeConfig = prepareConfigForRobot(baseConfig);
+                if (robot.connect(runtimeConfig)) {
+                    robotConfigs.put(robotId, runtimeConfig.copy());
+                    logger.info("Robot {} reconnected successfully", robotId);
+                } else {
+                    logger.warn("Robot {} failed to reconnect", robotId);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                logger.error("Robot {} reconnect interrupted", robotId, e);
+            } catch (Exception e) {
+                logger.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
+            } finally {
+                inProgress.set(false);
+            }
+        });
+    }
+    
     /**
      * 更新服务器地址
      */
+
     private void updateServerAddresses() {
         if (nacosServiceWatcher != null) {
             try {
