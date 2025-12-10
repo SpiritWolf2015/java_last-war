@@ -10,8 +10,10 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import java.util.Map;
+
 
 /**
  * 登录消息处理器
@@ -25,8 +27,15 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     @Autowired
     private AuthService authService;
 
+    @Value("${balance.server.host:127.0.0.1}")
+    private String balanceServerHost;
+
+    @Value("${balance.server.port:70001}")
+    private int balanceServerPort;
+
     // 使用正确的登录消息ID，与C++服务器保持一致
     private static final int LOGIN = 40961; // eMsgToLSFromGC_AskLogin
+
     private static final int LOGINRESULT = 512; // eMsgToGCFromLS_NotifyLoginResult
     private static final int BSADDR = 513; // eMsgToGCFromLS_NotifyServerBSAddr
 
@@ -110,14 +119,14 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             builder.setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr);
             
             LSToGC.ServerInfo.Builder serverInfo = LSToGC.ServerInfo.newBuilder();
-            // serverInfo.setServerId(1); // Proto definition does not have ServerId
-            serverInfo.setServerName("TestServer");
+            serverInfo.setServerName("BalanceServer");
             serverInfo.setServerState(1); // 正常状态
-            serverInfo.setServerAddr("127.0.0.1");
-            serverInfo.setServerPort(9002); 
+            serverInfo.setServerAddr(balanceServerHost);
+            serverInfo.setServerPort(balanceServerPort);
             
             builder.addServerinfo(serverInfo);
             
+
             LSToGC.ServerBSAddr response = builder.build();
             NetUtils.sendMsg(ctx.channel(), BSADDR, response);
             logger.info("Sent BS address list to client");
