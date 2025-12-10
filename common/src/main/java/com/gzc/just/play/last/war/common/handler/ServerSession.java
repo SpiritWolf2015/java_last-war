@@ -6,8 +6,10 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+
 
 /**
  * 服务器会话类，封装一个连接的消息处理逻辑
@@ -15,6 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class ServerSession {
     private static final Logger logger = LoggerFactory.getLogger(ServerSession.class);
+    private static final Map<VirtualThreadServerFramework.ServerType, String> SERVER_MODULE_MAP = Map.of(
+        VirtualThreadServerFramework.ServerType.GATE_SERVER, "gate-server",
+        VirtualThreadServerFramework.ServerType.LOGIN_SERVER, "login-server",
+        VirtualThreadServerFramework.ServerType.BALANCE_SERVER, "balance-server",
+        VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, "central-server",
+        VirtualThreadServerFramework.ServerType.SCENE_SERVER, "scene-server",
+        VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, "robot-client"
+    );
     
     private final long sessionId;
     private final ChannelHandlerContext ctx;
@@ -22,10 +32,12 @@ public class ServerSession {
     private final MessageHandlerManager handlerManager;
     private final Thread processingThread;
     private final AtomicBoolean running;
+    private final String moduleName;
     
     // 消息队列，线程安全
     private final ConcurrentLinkedQueue<MessageContext> messageQueue = new ConcurrentLinkedQueue<>();
     
+
     /**
      * 消息上下文，封装消息和相关信息
      */
@@ -68,11 +80,13 @@ public class ServerSession {
         this.serverType = serverType;
         this.handlerManager = handlerManager;
         this.running = new AtomicBoolean(false);
+        this.moduleName = SERVER_MODULE_MAP.get(serverType);
         
         // 创建并启动专用的虚拟线程（虚拟线程默认就是守护线程）
         this.processingThread = Thread.ofVirtual()
                 .name(serverType.getCode() + "-Session-" + sessionId)
                 .start(this::processMessagesLoop);
+
     }
     
     /**
@@ -207,7 +221,9 @@ public class ServerSession {
             }
             
             // 从统一注册表获取反序列化器
-            MessageDeserializer deserializer = AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
+            MessageDeserializer deserializer = moduleName != null
+                ? AutoMessageDeserializerFactory.getDeserializerStatic(messageId, moduleName)
+                : AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
             if (deserializer == null) {
                 logger.error("No deserializer registered for message: {} (ID: {}) in session: {} for server: {}. " +
                            "Please create a @MessageDeserializer annotated class for this message.", 
@@ -215,6 +231,7 @@ public class ServerSession {
                 return;
             }
             
+
             // 反序列化消息
             Object message = deserializer.deserialize(messageBytes);
             if (message == null) {
