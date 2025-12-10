@@ -124,14 +124,22 @@ public class ServerConnectionManager {
         }
         
         public Channel getConnection() {
-            // Remove closed connections
-            connections.removeIf(channel -> !channel.isActive());
-            return connections.poll();
+            Channel channel;
+            while ((channel = connections.poll()) != null) {
+                if (channel.isActive()) {
+                    connections.offer(channel);
+                    return channel;
+                }
+                decrementActiveConnectionsSafely();
+            }
+
+            return null;
         }
         
         public boolean addConnection(Channel channel) {
             if (activeConnections.get() >= maxConnections) {
                 return false;
+
             }
             connections.offer(channel);
             activeConnections.incrementAndGet();
@@ -139,8 +147,9 @@ public class ServerConnectionManager {
         }
         
         public void removeConnection(Channel channel) {
-            connections.remove(channel);
-            activeConnections.decrementAndGet();
+            if (connections.remove(channel)) {
+                decrementActiveConnectionsSafely();
+            }
         }
         
         public int getActiveConnections() {
@@ -153,9 +162,14 @@ public class ServerConnectionManager {
                 if (channel.isOpen()) {
                     channel.close();
                 }
-                activeConnections.decrementAndGet();
+                decrementActiveConnectionsSafely();
             }
         }
+        
+        private void decrementActiveConnectionsSafely() {
+            activeConnections.updateAndGet(current -> current > 0 ? current - 1 : 0);
+        }
+
     }
     
     /**
