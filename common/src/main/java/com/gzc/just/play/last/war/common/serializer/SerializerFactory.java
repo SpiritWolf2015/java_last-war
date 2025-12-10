@@ -11,7 +11,6 @@ public class SerializerFactory {
      */
     public enum SerializerType {
         PROTOBUF,
-        JAVA
     }
     
     // 默认使用Protobuf序列化
@@ -19,8 +18,7 @@ public class SerializerFactory {
     
     // 序列化器单例实例
     private static volatile MessageSerializer protobufSerializer;
-    private static volatile MessageSerializer javaSerializer;
-    
+
     /**
      * 设置当前使用的序列化类型
      * @param type 序列化类型
@@ -47,15 +45,6 @@ public class SerializerFactory {
      */
     public static MessageSerializer getSerializer() {
         switch (currentSerializerType) {
-            case JAVA:
-                if (javaSerializer == null) {
-                    synchronized (SerializerFactory.class) {
-                        if (javaSerializer == null) {
-                            javaSerializer = new JavaSerializer();
-                        }
-                    }
-                }
-                return javaSerializer;
             default:
                 if (protobufSerializer == null) {
                     synchronized (SerializerFactory.class) {
@@ -76,8 +65,6 @@ public class SerializerFactory {
         switch (currentSerializerType) {
             case PROTOBUF:
                 return "Protobuf";
-            case JAVA:
-                return "Java";
             default:
                 return "Unknown";
         }
@@ -88,6 +75,5 @@ public class SerializerFactory {
      */
     public static synchronized void resetSerializers() {
         protobufSerializer = null;
-        javaSerializer = null;
     }
 }

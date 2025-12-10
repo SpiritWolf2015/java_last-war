@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.common.net;
 
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
-import static com.gzc.just.play.last.war.common.serializer.SerializerFactory.SerializerType;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelPipeline;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
@@ -28,31 +27,7 @@ public class NetUtils {
         MessageSerializer serializer = SerializerFactory.getSerializer();
         sendMessage(channel, msgId, netMsg, serializer);
     }
-    
-    /**
-     * 使用Java序列化发送消息（保留以兼容现有代码）
-     */
-    public static void javaSerializeAndSendMsg(Channel channel, int msgId, Object netMsg) throws IOException {
-        SerializerType originalType = SerializerFactory.getCurrentSerializerType();
-        SerializerFactory.setSerializerType(SerializerFactory.SerializerType.JAVA);
-        MessageSerializer serializer = SerializerFactory.getSerializer();
-        sendMessage(channel, msgId, netMsg, serializer);
-        // 恢复原始序列化类型
-        SerializerFactory.setSerializerType(originalType);
-    }
-    
-    /**
-     * 使用Protobuf序列化发送消息（保留以兼容现有代码）
-     */
-    public static void protobufSerializeAndSendMsg(Channel channel, int msgId, Object netMsg) throws IOException {
-        SerializerType originalType = SerializerFactory.getCurrentSerializerType();
-        SerializerFactory.setSerializerType(SerializerFactory.SerializerType.PROTOBUF);
-        MessageSerializer serializer = SerializerFactory.getSerializer();
-        sendMessage(channel, msgId, netMsg, serializer);
-        // 恢复原始序列化类型
-        SerializerFactory.setSerializerType(originalType);
-    }
-    
+
     /**
      * 使用指定的序列化器发送消息
      */
