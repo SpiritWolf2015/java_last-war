@@ -51,30 +51,28 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
     protected void initializeHandlers() {
         try {
             // 从Spring容器中获取Bean，而不是直接new
-            if (applicationContext != null) {
-                ServerStatusHandler serverStatusHandler = applicationContext.getBean(ServerStatusHandler.class);
-                framework.registerHandler(serverStatusHandler);
-                
-                LoadBalanceHandler loadBalanceHandler = applicationContext.getBean(LoadBalanceHandler.class);
-                framework.registerHandler(loadBalanceHandler);
-                
-                ServerListHandler serverListHandler = applicationContext.getBean(ServerListHandler.class);
-                framework.registerHandler(serverListHandler);
-                
-                HealthCheckHandler healthCheckHandler = applicationContext.getBean(HealthCheckHandler.class);
-                framework.registerHandler(healthCheckHandler);
-                
-                logger.info("Initialized {} handlers for Balance Server from Spring context", framework.getHandlerManager().getHandlerCount());
-            } else {
-                logger.warn("ApplicationContext not available, using direct instantiation for handlers");
-                // 降级方案
-                framework.registerHandler(new ServerStatusHandler());
-                framework.registerHandler(new LoadBalanceHandler());
-                framework.registerHandler(new ServerListHandler());
-                framework.registerHandler(new HealthCheckHandler());
-                
-                logger.info("Initialized {} handlers for Balance Server using direct instantiation", framework.getHandlerManager().getHandlerCount());
+            if (applicationContext == null) {
+                throw new IllegalStateException("ApplicationContext is not available; cannot register balance handlers");
             }
+
+            ServerStatusHandler serverStatusHandler = applicationContext.getBean(ServerStatusHandler.class);
+            framework.registerHandler(serverStatusHandler);
+            
+            LoadBalanceHandler loadBalanceHandler = applicationContext.getBean(LoadBalanceHandler.class);
+            framework.registerHandler(loadBalanceHandler);
+            
+            ServerListHandler serverListHandler = applicationContext.getBean(ServerListHandler.class);
+            framework.registerHandler(serverListHandler);
+            
+            HealthCheckHandler healthCheckHandler = applicationContext.getBean(HealthCheckHandler.class);
+            framework.registerHandler(healthCheckHandler);
+
+            BalanceLoginHandler balanceLoginHandler = applicationContext.getBean(BalanceLoginHandler.class);
+            framework.registerHandler(balanceLoginHandler);
+            
+            logger.info("Initialized {} handlers for Balance Server from Spring context", framework.getHandlerManager().getHandlerCount());
+
+
         } catch (Exception e) {
             logger.error("Error initializing Balance Server handlers", e);
             throw new RuntimeException("Failed to initialize Balance Server handlers", e);
