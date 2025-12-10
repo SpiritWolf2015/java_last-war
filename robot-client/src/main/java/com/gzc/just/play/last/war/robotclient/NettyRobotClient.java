@@ -168,17 +168,24 @@ public class NettyRobotClient {
                             @Override
                             public void channelRead(ChannelHandlerContext ctx, Object msg) {
                                 if (msg instanceof io.netty.buffer.ByteBuf byteBuf) {
-                                    int readableBytes = byteBuf.readableBytes();
-                                    if (readableBytes < 4) {
-                                        return;
+                                    try {
+                                        int readableBytes = byteBuf.readableBytes();
+                                        if (readableBytes < 4) {
+                                            return;
+                                        }
+                                        int messageId = byteBuf.readIntLE();
+                                        byte[] messageContent = new byte[readableBytes - 4];
+                                        byteBuf.readBytes(messageContent);
+                                        messageCount.incrementAndGet();
+                                        virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
+                                    } finally {
+                                        byteBuf.release();
                                     }
-                                    int messageId = byteBuf.readIntLE();
-                                    byte[] messageContent = new byte[readableBytes - 4];
-                                    byteBuf.readBytes(messageContent);
-                                    messageCount.incrementAndGet();
-                                    virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
+                                } else {
+                                    ctx.fireChannelRead(msg);
                                 }
                             }
+
 
 
                             @Override
