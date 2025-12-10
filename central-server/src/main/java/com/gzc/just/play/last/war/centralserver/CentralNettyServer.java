@@ -43,27 +43,7 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
     protected VirtualThreadServerFramework.ServerType getServerType() {
         return VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
     }
-    
-    @Override
-    protected void initializeHandlers() {
-        // 从Spring容器获取Handler以确保依赖注入生效
-        try {
-            if (applicationContext != null) {
-                framework.registerHandler(applicationContext.getBean(ServerStatusHandler.class));
-                framework.registerHandler(applicationContext.getBean(UserMessageHandler.class));
-                framework.registerHandler(applicationContext.getBean(MatchmakingHandler.class));
-                framework.registerHandler(applicationContext.getBean(RankingHandler.class));
-                framework.registerHandler(applicationContext.getBean(ReportGCMsgHandler.class)); // 新增的Handler
-                
-                logger.info("Initialized {} handlers for Central Server from Spring context", framework.getHandlerManager().getHandlerCount());
-            } else {
-                logger.error("ApplicationContext is null, cannot register handlers correctly!");
-            }
-        } catch (Exception e) {
-            logger.error("Error initializing Central Server handlers", e);
-        }
-    }
-    
+
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);

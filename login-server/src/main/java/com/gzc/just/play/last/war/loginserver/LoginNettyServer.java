@@ -42,19 +42,7 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
     protected VirtualThreadServerFramework.ServerType getServerType() {
         return VirtualThreadServerFramework.ServerType.LOGIN_SERVER;
     }
-    
-    @Override
-    protected void initializeHandlers() {
-        // 注册Login Server的消息处理器 - 从Spring容器获取以确保依赖注入
-        framework.registerHandler(applicationContext.getBean(LoginMessageHandler.class));
-        framework.registerHandler(applicationContext.getBean(LogoutMessageHandler.class));
-        framework.registerHandler(applicationContext.getBean(RegisterMessageHandler.class));
-        framework.registerHandler(applicationContext.getBean(TokenValidationHandler.class));
-        framework.registerHandler(applicationContext.getBean(PasswordResetHandler.class));
-        
-        logger.info("Initialized {} handlers for Login Server", framework.getHandlerManager().getHandlerCount());
-    }
-    
+
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
