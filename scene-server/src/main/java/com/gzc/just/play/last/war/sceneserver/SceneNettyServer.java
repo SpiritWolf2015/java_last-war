@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
-import org.springframework.context.annotation.DependsOn;
 
 /**
  * Scene Server的Netty服务器实现（重构版）
@@ -47,49 +46,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     protected VirtualThreadServerFramework.ServerType getServerType() {
         return VirtualThreadServerFramework.ServerType.SCENE_SERVER;
     }
-    
-    @Override
-    protected void initializeHandlers() {
-        try {
-            // 从Spring容器中获取Bean，而不是直接new
-            // 这样可以避免循环依赖问题
-            if (applicationContext != null) {
-                CreateBattleHandler createBattleHandler = applicationContext.getBean(CreateBattleHandler.class);
-                framework.registerHandler(createBattleHandler);
-                
-                JoinBattleHandler joinBattleHandler = applicationContext.getBean(JoinBattleHandler.class);
-                framework.registerHandler(joinBattleHandler);
-                
-                LeaveBattleHandler leaveBattleHandler = applicationContext.getBean(LeaveBattleHandler.class);
-                framework.registerHandler(leaveBattleHandler);
-                
-                StartBattleHandler startBattleHandler = applicationContext.getBean(StartBattleHandler.class);
-                framework.registerHandler(startBattleHandler);
-                
-                BattleActionHandler battleActionHandler = applicationContext.getBean(BattleActionHandler.class);
-                framework.registerHandler(battleActionHandler);
-                
-                BattleListHandler battleListHandler = applicationContext.getBean(BattleListHandler.class);
-                framework.registerHandler(battleListHandler);
-                
-                PlayerStatusHandler playerStatusHandler = applicationContext.getBean(PlayerStatusHandler.class);
-                framework.registerHandler(playerStatusHandler);
-                
-                // 注册 Gate 转发消息处理器
-                ReportGCMsgHandler reportGCMsgHandler = applicationContext.getBean(ReportGCMsgHandler.class);
-                framework.registerHandler(reportGCMsgHandler);
-                
-                logger.info("Initialized {} handlers for Scene Server from Spring context", framework.getHandlerManager().getHandlerCount());
-            } else {
-                logger.warn("ApplicationContext not available, handlers cannot be initialized without Spring context");
-                logger.error("Scene Server handlers require Spring context for dependency injection");
-            }
-        } catch (Exception e) {
-            logger.error("Error initializing Scene Server handlers", e);
-            throw new RuntimeException("Failed to initialize Scene Server handlers", e);
-        }
-    }
-    
+
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
