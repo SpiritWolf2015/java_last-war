@@ -124,17 +124,19 @@ public class ServerConnectionManager {
         }
         
         public Channel getConnection() {
-            Channel channel;
-            while ((channel = connections.poll()) != null) {
+            while (true) {
+                Channel channel = connections.peek();
+                if (channel == null) {
+                    return null;
+                }
                 if (channel.isActive()) {
-                    connections.offer(channel);
                     return channel;
                 }
+                connections.poll();
                 decrementActiveConnectionsSafely();
             }
-
-            return null;
         }
+
         
         public boolean addConnection(Channel channel) {
             if (activeConnections.get() >= maxConnections) {
