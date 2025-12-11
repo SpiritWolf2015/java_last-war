@@ -1,12 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.repository;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+
 
 import jakarta.annotation.PostConstruct;
 import java.sql.PreparedStatement;
@@ -22,11 +25,14 @@ import java.util.List;
 @Profile({"all-in-one", "dev-all-in-one"})
 public class JdbcStatusRepository implements StatusRepository {
 
+    private static final Logger logger = LoggerFactory.getLogger(JdbcStatusRepository.class);
+
     private final JdbcTemplate jdbcTemplate;
 
     public JdbcStatusRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
+
 
     @PostConstruct
     public void init() {
@@ -63,7 +69,9 @@ public class JdbcStatusRepository implements StatusRepository {
             )
         """;
         jdbcTemplate.execute(sql);
+        ensureColumnExists("password_hash", "TEXT DEFAULT 'default_hash'", "default_hash");
     }
+
 
     @Override
     public User save(User user) {
@@ -152,8 +160,31 @@ public class JdbcStatusRepository implements StatusRepository {
         }
     }
 
+    private void ensureColumnExists(String columnName, String definition, String defaultValueForNulls) {
+        try {
+            Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = ?",
+                Integer.class,
+                columnName
+            );
+            boolean exists = count != null && count > 0;
+            if (!exists) {
+                String alterSql = "ALTER TABLE users ADD COLUMN " + columnName + " " + definition;
+                jdbcTemplate.execute(alterSql);
+                logger.info("Added missing column '{}' to users table", columnName);
+            }
+            if (defaultValueForNulls != null) {
+                String updateSql = "UPDATE users SET " + columnName + " = ? WHERE " + columnName + " IS NULL";
+                jdbcTemplate.update(updateSql, defaultValueForNulls);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to ensure column '{}' exists in users table", columnName, e);
+        }
+    }
+
     @Override
     public Optional<User> findById(Long id) {
+
         String sql = "SELECT * FROM users WHERE user_id = ?";
         List<User> users = jdbcTemplate.query(sql, new UserRowMapper(), id);
         return users.isEmpty() ? Optional.empty() : Optional.of(users.get(0));
