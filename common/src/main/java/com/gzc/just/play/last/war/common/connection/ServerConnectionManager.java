@@ -279,6 +279,10 @@ public class ServerConnectionManager {
      */
     public void sendMsg(ServerType serverType, int msgId, Object msg) {
         Channel channel = getConnection(serverType);
+        if (channel == null || !channel.isActive()) {
+            log.warn("Cannot send message {} to server {}, no active connection,tryImmediateConnect", msgId, serverType.getName());
+            channel = tryImmediateConnect(serverType);
+        }
         if (channel != null && channel.isActive()) {
             try {
                 com.gzc.just.play.last.war.common.net.NetUtils.sendMsg(channel, msgId, msg);
@@ -289,6 +293,22 @@ public class ServerConnectionManager {
             log.warn("Cannot send message {} to server {}, no active connection", msgId, serverType.getName());
         }
     }
+
+    private Channel tryImmediateConnect(ServerType serverType) {
+        ServerConfig config = serverConfigs.get(serverType);
+        if (config == null) {
+            log.error("No server config found for {}, cannot establish connection", serverType.getName());
+            return null;
+        }
+        try {
+            return connectToServer(serverType, config)
+                .get(Math.max(3000, config.getRetryInterval()), TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            log.error("Immediate connect to {} server failed", serverType.getName(), e);
+            return null;
+        }
+    }
+
 
     /**
      * Start heartbeat detection
