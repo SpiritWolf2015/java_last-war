@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.gateserver.handler.*;
  * Gate Server应用启动类（重构版）
  * 使用虚拟线程处理框架
  */
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = "com.gzc.just.play.last.war")
 @Import({
     GateNettyServer.class,
     ClientConnectionHandler.class,
