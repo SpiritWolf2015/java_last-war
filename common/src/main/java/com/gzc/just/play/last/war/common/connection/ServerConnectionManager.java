@@ -217,8 +217,8 @@ public class ServerConnectionManager {
                     @Override
                     protected void initChannel(SocketChannel ch) {
                         ch.pipeline()
-                                .addLast("frameDecoder", new MessageDecoder())
-                                .addLast("frameEncoder", new MessageEncoder())
+                                .addLast("frameDecoder", new ServerToServerMessageDecoder())
+                                .addLast("frameEncoder", new ServerToServerMessageEncoder())
                                 .addLast("handler", new ServerConnectionHandler(serverType));
                     }
                 });
@@ -360,7 +360,7 @@ public class ServerConnectionManager {
         if (channel == null || !channel.isActive()) {
             return;
         }
-        MessageDecoder.ServerMessage heartbeat = new MessageDecoder.ServerMessage(
+        ServerToServerMessageDecoder.ServerMessage heartbeat = new ServerToServerMessageDecoder.ServerMessage(
                 HEARTBEAT_REQUEST_MSG_ID,
                 buildHeartbeatPayload()
         );
@@ -377,7 +377,7 @@ public class ServerConnectionManager {
     }
 
     
-    private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType, MessageDecoder.ServerMessage serverMessage) {
+    private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType, ServerToServerMessageDecoder.ServerMessage serverMessage) {
         int messageId = serverMessage.getMessageId();
         if (messageId == HEARTBEAT_RESPONSE_MSG_ID) {
             handleHeartbeatResponse(serverType, serverMessage.getData());
@@ -409,7 +409,7 @@ public class ServerConnectionManager {
                 .setMgsid(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet)
                 .setTime(System.currentTimeMillis())
                 .build();
-            ctx.writeAndFlush(new MessageDecoder.ServerMessage(
+            ctx.writeAndFlush(new ServerToServerMessageDecoder.ServerMessage(
                 HEARTBEAT_RESPONSE_MSG_ID,
                 pong.toByteArray()
             ));
@@ -536,7 +536,7 @@ public class ServerConnectionManager {
         
         @Override
         protected void channelRead0(ChannelHandlerContext ctx, Object msg) {
-            if (msg instanceof MessageDecoder.ServerMessage serverMessage) {
+            if (msg instanceof ServerToServerMessageDecoder.ServerMessage serverMessage) {
                 handleServerMessage(ctx, serverType, serverMessage);
                 return;
             }

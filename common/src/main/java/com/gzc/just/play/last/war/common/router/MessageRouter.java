@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.common.router;
 
-import com.gzc.just.play.last.war.common.connection.MessageDecoder;
+import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.ServerSession;
 import io.netty.channel.Channel;
@@ -118,7 +118,7 @@ public class MessageRouter {
         }
         
         // Construct message and send
-        MessageDecoder.ServerMessage message = new MessageDecoder.ServerMessage(messageId, data);
+        ServerToServerMessageDecoder.ServerMessage message = new ServerToServerMessageDecoder.ServerMessage(messageId, data);
         channel.writeAndFlush(message);
         
         log.debug("Routed message {} from {} to {}", messageId, sourceServer.getName(), targetServer.getName());
@@ -180,7 +180,7 @@ public class MessageRouter {
         }
         
         // Construct message and send
-        MessageDecoder.ServerMessage message = new MessageDecoder.ServerMessage(messageId, data);
+        ServerToServerMessageDecoder.ServerMessage message = new ServerToServerMessageDecoder.ServerMessage(messageId, data);
         channel.writeAndFlush(message);
         
         log.debug("Forwarded message {} to scene server {} for user {}", 
