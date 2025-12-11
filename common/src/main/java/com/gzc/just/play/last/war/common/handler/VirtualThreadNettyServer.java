@@ -110,7 +110,16 @@ public abstract class VirtualThreadNettyServer {
     protected String getNettyHost() {
         return serverHost;
     }
-    
+
+    // 让每个 Netty 服务器在真正建链前显式调用 AutoMessageDeserializerFactory.registerScanner(...) ，即使 Spring 的组件扫描顺序不同也能保证扫描结果被注册
+    private void ensureMessageDeserializersRegistered() {
+        if (messageDeserializerScanner != null) {
+            com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory.registerScanner(messageDeserializerScanner);
+        } else {
+            logger.error("MessageDeserializerScanner not available, server {} may fail to decode incoming messages", getServerType().getName());
+        }
+    }
+
     /**
      * 初始化消息处理器，使用自动扫描和注册机制
      */
@@ -124,6 +133,7 @@ public abstract class VirtualThreadNettyServer {
         }
     }
     
+
     /**
      * 处理连接建立事件，由子类可重写
      */
@@ -203,6 +213,8 @@ public abstract class VirtualThreadNettyServer {
         logger.info("Starting {} on port: {}", getServerType().getName(), port);
         
         try {
+            ensureMessageDeserializersRegistered();
+
             // 创建虚拟线程处理框架
             logger.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
             framework = new VirtualThreadServerFramework(getServerType());
@@ -211,6 +223,7 @@ public abstract class VirtualThreadNettyServer {
             logger.debug("Initializing handlers for {}", getServerType().getName());
             initializeHandlers();
             
+
             logger.debug("Creating EventLoopGroups for {}", getServerType().getName());
             bossGroup = new NioEventLoopGroup(bossThreads);
             workerGroup = new NioEventLoopGroup(workerThreads);
