@@ -29,36 +29,9 @@ spring:
         group: DEFAULT_GROUP
         enabled: true
       
-  # 所有服务器共享的数据库配置
-  datasource:
-    url: jdbc:mysql://localhost:3306/last_war_java?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: ${DB_USERNAME:lastwar}
-    password: ${DB_PASSWORD:lastwar123}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    hikari:
-      connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
-      maximum-pool-size: 50
-      minimum-idle: 20
-      pool-name: AllInOneHikariCP
-      auto-commit: true
-      connection-test-query: SELECT 1
-      
-  # JPA配置
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQL8Dialect
-        format_sql: true
-        use_sql_comments: true
-        jdbc:
-          batch_size: 20
-        order_inserts: true
-        order_updates: true
+  # 数据源与JPA配置改由 profile-specific 文件（application-dev-all-in-one.yml 等）提供，
+  # 此处保持空即可避免覆盖 SQLite 等特定环境设置。
+
 
 # ===========================================
 # 各个服务器模块的独立配置
