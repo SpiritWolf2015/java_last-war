@@ -53,7 +53,6 @@ public abstract class NacosAwareConnector {
      */
     protected void initializeWithNacos() {
         logger.info("Initializing connections with Nacos service discovery");
-        
         // 获取需要连接的服务列表
         Map<String, ServerConnectionManager.ServerType> dependencies = getDependencies();
         
@@ -66,16 +65,25 @@ public abstract class NacosAwareConnector {
                 serviceDiscovery.subscribe(serviceName, instances -> {
                     handleServiceInstancesChange(serviceName, serverType, instances);
                 });
-                
                 logger.info("Subscribed to service: {}", serviceName);
+                
+                // 立即获取一次健康实例，确保首次就能建立连接
+                List<com.gzc.just.play.last.war.common.distributed.ServiceInstance> healthyInstances =
+                        serviceDiscovery.getHealthyInstances(serviceName);
+                if (healthyInstances != null && !healthyInstances.isEmpty()) {
+                    handleServiceInstancesChange(serviceName, serverType, healthyInstances);
+                } else {
+                    logger.error("No healthy instances found for service: {} during initialization", serviceName);
+                }
             } catch (Exception e) {
-                logger.error("Failed to subscribe to service: {}", serviceName, e);
+                logger.error("Failed to subscribe or fetch instances for service: {}", serviceName, e);
             }
         }
         
         // 启动心跳检测
         connectionManager.startHeartbeat();
     }
+
     
     /**
      * 使用静态配置初始化连接（兼容模式）
