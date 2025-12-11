@@ -129,7 +129,7 @@ public abstract class VirtualThreadNettyServer {
             messageHandlerScanner.registerHandlersForServerType(getServerType(), framework);
             logger.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
         } else {
-            logger.warn("MessageHandlerScanner not available, handlers must be registered manually by subclass");
+            logger.error("MessageHandlerScanner not available, handlers must be registered manually by subclass");
         }
     }
     
