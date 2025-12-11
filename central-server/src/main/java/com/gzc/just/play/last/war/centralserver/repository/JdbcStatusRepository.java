@@ -69,9 +69,11 @@ public class JdbcStatusRepository implements StatusRepository {
             )
         """;
         jdbcTemplate.execute(sql);
+        migrateLegacySchema();
         ensureColumnExists("password_hash", "TEXT DEFAULT 'default_hash'", "default_hash");
         ensureColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", "100");
     }
+
 
 
 
@@ -162,14 +164,35 @@ public class JdbcStatusRepository implements StatusRepository {
         }
     }
 
+    private void migrateLegacySchema() {
+        try {
+            boolean hasLegacyMaxPower = columnExists("maxPower");
+            boolean hasSnakeCaseMaxPower = columnExists("max_power");
+            if (hasLegacyMaxPower && !hasSnakeCaseMaxPower) {
+                jdbcTemplate.execute("ALTER TABLE users RENAME COLUMN maxPower TO max_power");
+                logger.info("Renamed legacy column 'maxPower' to 'max_power'");
+            } else if (hasLegacyMaxPower) {
+                jdbcTemplate.execute("UPDATE users SET max_power = COALESCE(max_power, maxPower) WHERE maxPower IS NOT NULL");
+                jdbcTemplate.execute("ALTER TABLE users DROP COLUMN maxPower");
+                logger.info("Dropped legacy column 'maxPower' after migrating data into 'max_power'");
+            }
+        } catch (Exception e) {
+            logger.error("Failed to migrate legacy schema for users table", e);
+        }
+    }
+
+    private boolean columnExists(String columnName) {
+        Integer count = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = ?",
+            Integer.class,
+            columnName
+        );
+        return count != null && count > 0;
+    }
+
     private void ensureColumnExists(String columnName, String definition, String defaultValueForNulls) {
         try {
-            Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = ?",
-                Integer.class,
-                columnName
-            );
-            boolean exists = count != null && count > 0;
+            boolean exists = columnExists(columnName);
             if (!exists) {
                 String alterSql = "ALTER TABLE users ADD COLUMN " + columnName + " " + definition;
                 jdbcTemplate.execute(alterSql);
@@ -183,6 +206,7 @@ public class JdbcStatusRepository implements StatusRepository {
             logger.error("Failed to ensure column '{}' exists in users table", columnName, e);
         }
     }
+
 
     @Override
     public Optional<User> findById(Long id) {
