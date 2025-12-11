@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.common.net;
 
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
+import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPipeline;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import io.netty.handler.codec.LengthFieldPrepender;
@@ -58,6 +60,15 @@ public class NetUtils {
                 ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, 0, 4, true));
         pipeline.addLast("encoder", new LengthFieldPrepender(
                 ByteOrder.LITTLE_ENDIAN, 4, 0, false));
+    }
+
+    // 发送转发消息给客户端
+    public static void sendForwardMsg(ChannelHandlerContext clientCtx, int msgId, byte[] payload) {
+        // 直接把 需要转发Msg 的二进制体按 [MsgId][Body] 小端格式写入客户端连接，这样中央服/场景服的实际数据消息会原样送达客户端，不再经过二次序列化
+        ByteBuf buffer = clientCtx.alloc().buffer(4 + payload.length);
+        buffer.writeIntLE(msgId);
+        buffer.writeBytes(payload);
+        clientCtx.writeAndFlush(buffer);
     }
 
 }
