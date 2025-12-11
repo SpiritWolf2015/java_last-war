@@ -5,7 +5,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
-import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 
@@ -39,23 +38,23 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
 
         // 转发消息给客户端
         for (CSToGS.OrderPostToGC.UserNetInfo userInfo : order.getUsernetinfoList()) {
-            int nsid = userInfo.getGcnid();
-            ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(nsid);
+            final int clientNetId = userInfo.getGcnid();
+            ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
             if (clientCtx != null && clientCtx.channel().isActive()) {
                 byte[] payload = order.getOthermsg().toByteArray();
                 int msgId = order.getOthermsgid();
                 // 直接把 otherMsg 的二进制体按 [MsgId][Body] 小端格式写入客户端连接，这样中央服的 OrderPostToGC 消息会原样送达客户端，不再经过二次序列化
                 NetUtils.sendForwardMsg(clientCtx, msgId, payload);
-                logger.debug("Forwarded message {} to client {}", msgId, nsid);
+                logger.info("Forwarded message {} to client {}", msgId, clientNetId);
             } else {
-                logger.error("Client {} not found or disconnected, cannot forward message {}", nsid, order.getOthermsgid());
+                logger.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, order.getOthermsgid());
             }
         }
     }
 
     @Override
     public int getMessageId() {
-        return 24581; // CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC
+        return CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE; // CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC
     }
 
     @Override
