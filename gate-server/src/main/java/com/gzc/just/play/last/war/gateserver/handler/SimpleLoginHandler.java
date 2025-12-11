@@ -83,11 +83,11 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
 
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                8195, // eMsgToCSFromGS_ReportGCMsg
+                    GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE, // eMsgToCSFromGS_ReportGCMsg
                 reportMsg
             );
 
-            logger.info("Forwarded Login request to Central Server for NSID: {}", sessionId);
+            logger.info("Forwarded Login request to Central Server for sessionId: {}", sessionId);
 
         } catch (Exception e) {
             logger.error("Error handling login", e);
