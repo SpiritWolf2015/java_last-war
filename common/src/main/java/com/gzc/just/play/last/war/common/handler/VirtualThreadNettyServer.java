@@ -4,6 +4,8 @@ import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
+
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.*;
@@ -57,8 +59,12 @@ public abstract class VirtualThreadNettyServer {
     protected MessageHandlerScanner messageHandlerScanner;
     
     @Autowired(required = false)
+    protected MessageDeserializerScanner messageDeserializerScanner;
+    
+    @Autowired(required = false)
     protected ServiceRegistry serviceRegistry;
     
+
     protected EventLoopGroup bossGroup;
     protected EventLoopGroup workerGroup;
     protected Channel serverChannel;
