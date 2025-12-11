@@ -101,9 +101,10 @@ public class RobotStateMachine {
 
     private void fireIfAllowed(RobotEvent event) {
         if (stateMachine.canFire(event)) {
+            log.info("State machine fire event {} while in state {}", event, stateMachine.getState());
             stateMachine.fire(event);
         } else {
-            log.debug("State machine ignored event {} while in state {}", event, stateMachine.getState());
+            log.error("State machine ignored event {} while in state {}", event, stateMachine.getState());
         }
     }
 }
