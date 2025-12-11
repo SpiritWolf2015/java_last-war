@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.net;
 
+import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 import io.netty.buffer.ByteBuf;
@@ -69,6 +70,16 @@ public class NetUtils {
         buffer.writeIntLE(msgId);
         buffer.writeBytes(payload);
         clientCtx.writeAndFlush(buffer);
+    }
+
+    public static void sendServerMessage(Channel channel, int msgId, Object msg) throws java.io.IOException {
+        com.gzc.just.play.last.war.common.serializer.MessageSerializer serializer = com.gzc.just.play.last.war.common.serializer.SerializerFactory.getSerializer();
+        byte[] payload = serializer.serializeToBytes(msg);
+        if (payload == null) {
+            throw new java.io.IOException("serializeToBytes returned null,msgId=" + msgId);
+        }
+        ServerToServerMessageDecoder.ServerMessage serverMessage = new ServerToServerMessageDecoder.ServerMessage(msgId, payload);
+        channel.writeAndFlush(serverMessage);
     }
 
 }

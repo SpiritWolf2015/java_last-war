@@ -10,7 +10,6 @@ import java.nio.ByteOrder;
  * 服务器与服务器之间通信用的消息解码器
  * 使用小端序解码，与Unity客户端协议兼容
  */
-@Deprecated
 public class ServerToServerMessageDecoder extends LengthFieldBasedFrameDecoder {
     
     public ServerToServerMessageDecoder() {

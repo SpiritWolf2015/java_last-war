@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.connection;
 
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.google.protobuf.InvalidProtocolBufferException;
@@ -285,7 +286,7 @@ public class ServerConnectionManager {
         }
         if (channel != null && channel.isActive()) {
             try {
-                com.gzc.just.play.last.war.common.net.NetUtils.sendMsg(channel, msgId, msg);
+                NetUtils.sendServerMessage(channel, msgId, msg);
             } catch (Exception e) {
                 log.error("Failed to send message {} to server {}", msgId, serverType.getName(), e);
             }
@@ -293,6 +294,7 @@ public class ServerConnectionManager {
             log.warn("Cannot send message {} to server {}, no active connection", msgId, serverType.getName());
         }
     }
+
 
     private Channel tryImmediateConnect(ServerType serverType) {
         ServerConfig config = serverConfigs.get(serverType);
@@ -309,10 +311,10 @@ public class ServerConnectionManager {
         }
     }
 
-
     /**
      * Start heartbeat detection
      */
+
     public void startHeartbeat() {
         if (!heartbeatStarted.compareAndSet(false, true)) {
             return;
