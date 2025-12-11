@@ -36,6 +36,14 @@ spring:
         connection.foreign_keys: true
         connection.journal_mode: WAL
         connection.synchronous: NORMAL
+
+  # Nacos配置 - 开发环境
+  cloud:
+    nacos:
+      discovery:
+        namespace: lastwar
+        group: DEFAULT_GROUP
+        enabled: true
         
   # 缓存配置
   cache:
@@ -72,18 +80,22 @@ server:
   port: 8080
   host: 127.0.0.1
   
-# 日志配置
+# 日志配置 - 在log4j2.xml中设置
 logging:
-  level:
-    com.gzc.just.play.last.war: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
-  file:
-    name: ./logs/lastwar-dev.log
-    max-size: 10MB
-    max-history: 7
+  config: classpath:log4j2.xml
+
+# 服务注册IP配置 - 开发环境使用127.0.0.1
+nacos:
+  service:
+    register:
+      ip: 127.0.0.1
+
+# Robot Client 配置 - 开发环境启用
+robot:
+  client:
+    enabled: true
+    initial-count: 3
+    startup-delay: 15000  # 等待其他服务器完全启动
 
 # All-in-One模式特有配置
 all-in-one:
