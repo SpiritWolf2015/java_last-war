@@ -70,7 +70,9 @@ public class JdbcStatusRepository implements StatusRepository {
         """;
         jdbcTemplate.execute(sql);
         ensureColumnExists("password_hash", "TEXT DEFAULT 'default_hash'", "default_hash");
+        ensureColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", "100");
     }
+
 
 
     @Override
