@@ -78,9 +78,27 @@ public class GateServerConnector extends NacosAwareConnector {
                 new ServerConnectionManager.ServerConfig(loginServerHost, loginServerPort)
         );
         
+        establishConnections();
         connectionManager.startHeartbeat();
         log.info("GateServer connections configured");
     }
+
+    private void establishConnections() {
+        establishConnection(ServerConnectionManager.ServerType.CENTRAL_SERVER);
+        establishConnection(ServerConnectionManager.ServerType.SCENE_SERVER);
+        establishConnection(ServerConnectionManager.ServerType.LOGIN_SERVER);
+    }
+
+    private void establishConnection(ServerConnectionManager.ServerType serverType) {
+        connectionManager.establishConnection(serverType)
+            .thenAccept(channel -> log.info("Static config connected to {} server at {}",
+                    serverType.getName(), channel.remoteAddress()))
+            .exceptionally(ex -> {
+                log.error("Failed to establish static connection to {} server", serverType.getName(), ex);
+                return null;
+            });
+    }
+
 
     
     @PreDestroy
