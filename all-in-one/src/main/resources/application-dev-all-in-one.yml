@@ -127,7 +127,7 @@ all-in-one:
     # 数据库重置选项
     database:
       # 启动时是否重置数据库
-      reset-on-startup: false
+      reset-on-startup: true
       
       # 是否启用测试数据
       test-data: true
