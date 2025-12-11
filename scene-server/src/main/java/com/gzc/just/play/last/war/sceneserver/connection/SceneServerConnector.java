@@ -25,8 +25,9 @@ public class SceneServerConnector extends NacosAwareConnector {
     @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
     
-    @Value("${central.server.port:6001}")
+    @Value("${central.server.port:60001}")
     private int centralServerPort;
+
     
     @PostConstruct
     public void init() {

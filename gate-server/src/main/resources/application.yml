@@ -39,6 +39,11 @@ gate:
     ttl-seconds: 120
 
 # 服务器连接配置
+central:
+  server:
+    host: 127.0.0.1
+    port: 60001
+
 scene:
   server:
     host: 127.0.0.1
@@ -48,6 +53,7 @@ login:
   server:
     host: 127.0.0.1
     port: 30001
+
 
 # 日志配置
 logging:

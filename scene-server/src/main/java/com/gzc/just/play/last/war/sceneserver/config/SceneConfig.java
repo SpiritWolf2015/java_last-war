@@ -30,8 +30,9 @@ public class SceneConfig {
     @Value("${central.server.ip:127.0.0.1}")
     private String centralServerIp;
     
-    @Value("${central.server.port:30003}")
+    @Value("${central.server.port:60001}")
     private int centralServerPort;
+
     
     @Value("${central.server.max.msg.size:1024000}")
     private int centralServerMaxMsgSize;
