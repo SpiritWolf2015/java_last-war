@@ -5,16 +5,18 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToByteEncoder;
 
 /**
- * 消息编码器
+ * 服务器与服务器之间通信用的消息编码器
  */
 public class MessageEncoder extends MessageToByteEncoder<MessageDecoder.ServerMessage> {
     
     @Override
     protected void encode(ChannelHandlerContext ctx, MessageDecoder.ServerMessage msg, ByteBuf out) throws Exception {
-        // 写入消息ID (4字节, 小端序)
+        byte[] payload = msg.getData();
+        int messageLength = Integer.BYTES + (payload != null ? payload.length : 0);
+        out.writeIntLE(messageLength);
         out.writeIntLE(msg.getMessageId());
-        
-        // 写入消息体
-        out.writeBytes(msg.getData());
+        if (payload != null && payload.length > 0) {
+            out.writeBytes(payload);
+        }
     }
 }
