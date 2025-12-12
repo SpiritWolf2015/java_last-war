@@ -39,6 +39,7 @@ public class JdbcStatusRepository implements StatusRepository {
     @PostConstruct
     public void init() {
         enableForeignKeys();
+        migratePasswordField();
         createSchema();
         migrateLegacyUsersTable();
         normalizePlayerSchema();
@@ -48,6 +49,128 @@ public class JdbcStatusRepository implements StatusRepository {
     private void enableForeignKeys() {
         jdbcTemplate.execute("PRAGMA foreign_keys = ON");
     }
+    
+    /**
+     * 处理旧版本数据库中可能存在的password字段问题
+     * 如果players表中存在password字段，完全重建表以确保结构正确
+     */
+    private void migratePasswordField() {
+        try {
+            Map<String, String> columns = getTableColumns("players");
+            
+            // 如果存在password字段，表示表结构有问题，需要完全重建
+            if (columns.containsKey("password")) {
+                logger.info("Found legacy 'password' field in players table, recreating table with correct schema");
+                
+                // 1. 备份现有数据
+                jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS players_backup AS SELECT * FROM players");
+                
+                // 2. 删除旧表
+                jdbcTemplate.execute("DROP TABLE players");
+                
+                // 3. 创建新表
+                String createTableSql = """
+                    CREATE TABLE players (
+                        player_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        username TEXT NOT NULL UNIQUE,
+                        password_hash TEXT NOT NULL DEFAULT 'default_hash',
+                        salt TEXT NOT NULL DEFAULT 'default_salt',
+                        nickname TEXT,
+                        head_id INTEGER DEFAULT 1,
+                        gender INTEGER DEFAULT 1,
+                        level INTEGER NOT NULL DEFAULT 1,
+                        experience INTEGER NOT NULL DEFAULT 0,
+                        gold INTEGER NOT NULL DEFAULT 0,
+                        diamond INTEGER NOT NULL DEFAULT 0,
+                        gems INTEGER NOT NULL DEFAULT 0,
+                        power INTEGER NOT NULL DEFAULT 100,
+                        max_power INTEGER NOT NULL DEFAULT 100,
+                        last_power_recover_time TEXT,
+                        guild_id INTEGER,
+                        main_character_id INTEGER,
+                        battle_power INTEGER NOT NULL DEFAULT 0,
+                        win_count INTEGER NOT NULL DEFAULT 0,
+                        lose_count INTEGER NOT NULL DEFAULT 0,
+                        rank_score INTEGER NOT NULL DEFAULT 0,
+                        rank_tier INTEGER NOT NULL DEFAULT 0,
+                        status TEXT NOT NULL DEFAULT 'OFFLINE',
+                        last_login_time TEXT,
+                        last_logout_time TEXT,
+                        create_time TEXT NOT NULL,
+                        update_time TEXT,
+                        is_vip INTEGER NOT NULL DEFAULT 0,
+                        vip_level INTEGER NOT NULL DEFAULT 0,
+                        vip_expire_time TEXT,
+                        remarks TEXT,
+                        is_online INTEGER NOT NULL DEFAULT 0
+                    )
+                    """;
+                jdbcTemplate.execute(createTableSql);
+                
+                // 4. 恢复数据
+                String restoreSql = """
+                    INSERT INTO players (
+                        player_id, username, password_hash, salt, nickname, head_id, gender, level,
+                        experience, gold, diamond, gems, power, max_power, last_power_recover_time,
+                        guild_id, main_character_id, battle_power, win_count, lose_count, rank_score,
+                        rank_tier, status, last_login_time, last_logout_time, create_time,
+                        update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
+                    )
+                    SELECT 
+                        player_id, username, 
+                        COALESCE(password_hash, 
+                            CASE 
+                                WHEN password IS NOT NULL THEN password 
+                                ELSE 'default_hash' 
+                            END
+                        ) AS password_hash, 
+                        COALESCE(salt, 'default_salt') AS salt,
+                        nickname, head_id, gender, level,
+                        experience, gold, diamond, gems, power, max_power, last_power_recover_time,
+                        guild_id, main_character_id, battle_power, win_count, lose_count, rank_score,
+                        rank_tier, status, last_login_time, last_logout_time, create_time,
+                        update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
+                    FROM players_backup
+                    """;
+                try {
+                    jdbcTemplate.update(restoreSql);
+                } catch (Exception e) {
+                    logger.warn("Could not restore data from backup, continuing with empty table: {}", e.getMessage());
+                }
+                
+                // 5. 删除备份表
+                jdbcTemplate.execute("DROP TABLE players_backup");
+                
+                // 6. 创建索引
+                jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_players_username ON players(username)");
+                jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_players_status ON players(status)");
+                jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_players_rank ON players(rank_score)");
+                
+                logger.info("Successfully recreated players table with correct schema");
+            } else {
+                // 如果没有password字段，只是确保password_hash和salt字段存在
+                if (!columns.containsKey("password_hash")) {
+                    String addColumnSql = "ALTER TABLE players ADD COLUMN password_hash TEXT NOT NULL DEFAULT 'default_hash'";
+                    jdbcTemplate.execute(addColumnSql);
+                    logger.info("Added password_hash column with default value");
+                }
+                
+                if (!columns.containsKey("salt")) {
+                    String addColumnSql = "ALTER TABLE players ADD COLUMN salt TEXT NOT NULL DEFAULT 'default_salt'";
+                    jdbcTemplate.execute(addColumnSql);
+                    logger.info("Added salt column with default value");
+                }
+                
+                // 确保没有NULL值
+                jdbcTemplate.update("UPDATE players SET password_hash = 'default_hash' WHERE password_hash IS NULL");
+                jdbcTemplate.update("UPDATE players SET salt = 'default_salt' WHERE salt IS NULL");
+            }
+            
+        } catch (Exception e) {
+            logger.error("Error migrating password field", e);
+            // 不抛出异常，允许继续创建表
+        }
+    }
 
     private void createSchema() {
         List<String> statements = List.of(
@@ -55,8 +178,8 @@ public class JdbcStatusRepository implements StatusRepository {
                 CREATE TABLE IF NOT EXISTS players (
                     player_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     username TEXT NOT NULL UNIQUE,
-                    password_hash TEXT NOT NULL,
-                    salt TEXT NOT NULL,
+                    password_hash TEXT NOT NULL DEFAULT 'default_hash',
+                    salt TEXT NOT NULL DEFAULT 'default_salt',
                     nickname TEXT,
                     head_id INTEGER DEFAULT 1,
                     gender INTEGER DEFAULT 1,

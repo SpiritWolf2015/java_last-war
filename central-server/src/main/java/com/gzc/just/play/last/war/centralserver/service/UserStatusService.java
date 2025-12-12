@@ -88,6 +88,15 @@ public class UserStatusService {
             user.setGems(0L);
             user.setPower(100);
             user.setMaxPower(100L);
+            user.setBattlePower(0);
+            user.setWinCount(0);
+            user.setLoseCount(0);
+            user.setRankScore(0);
+            user.setRankTier(0);
+            user.setHeadId(1);
+            user.setGender(1);
+            user.setIsVip(false);
+            user.setVipLevel(0);
             user.setCreateTime(LocalDateTime.now());
             user.setUpdateTime(LocalDateTime.now());
             user.setStatus(User.UserStatus.ONLINE);
