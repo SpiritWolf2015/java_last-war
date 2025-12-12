@@ -16,8 +16,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+
 
 @Repository
 @Profile({"all-in-one", "dev-all-in-one"})
@@ -277,8 +282,13 @@ public class JdbcStatusRepository implements StatusRepository {
             return;
         }
 
+        if (columnExists("players", "id") && !columnExists("players", "player_id")) {
+            rebuildPlayersTableFromLegacySchema();
+        }
+
         renameColumnIfExists("players", "maxPower", "max_power");
         renameColumnIfExists("players", "exp", "experience");
+
 
         ensurePlayerColumnExists("salt", "TEXT NOT NULL DEFAULT 'default_salt'", "default_salt");
         ensurePlayerColumnExists("head_id", "INTEGER NOT NULL DEFAULT 1", 1);
@@ -345,6 +355,34 @@ public class JdbcStatusRepository implements StatusRepository {
         }
     }
 
+    private void rebuildPlayersTableFromLegacySchema() {
+        logger.warn("Detected legacy players table without 'player_id'. Rebuilding schema...");
+        boolean migrated = false;
+        try {
+            jdbcTemplate.execute("PRAGMA foreign_keys = OFF");
+            jdbcTemplate.execute("ALTER TABLE players RENAME TO players_legacy");
+            createSchema();
+            Map<String, String> legacyColumns = getTableColumns("players_legacy");
+            String migrationSql = buildPlayersMigrationInsert(legacyColumns);
+            jdbcTemplate.execute(migrationSql);
+            jdbcTemplate.execute("DROP TABLE players_legacy");
+            migrated = true;
+            logger.info("Successfully rebuilt players table to new schema.");
+        } catch (Exception e) {
+            logger.error("Failed to rebuild legacy players table", e);
+            if (tableExists("players_legacy") && !tableExists("players")) {
+                jdbcTemplate.execute("ALTER TABLE players_legacy RENAME TO players");
+            }
+        } finally {
+            jdbcTemplate.execute("PRAGMA foreign_keys = ON");
+            if (!migrated && !tableExists("players") && tableExists("players_legacy")) {
+                jdbcTemplate.execute("ALTER TABLE players_legacy RENAME TO players");
+            }
+        }
+    }
+
+
+
     private void ensurePlayerColumnExists(String columnName, String definition, Object defaultValueForNulls) {
         ensureColumnExists("players", columnName, definition, defaultValueForNulls);
     }
@@ -367,8 +405,102 @@ public class JdbcStatusRepository implements StatusRepository {
         }
     }
 
+    private Map<String, String> getTableColumns(String tableName) {
+        String sql = "PRAGMA table_info('" + tableName + "')";
+        List<String> columnNames = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("name"));
+        Map<String, String> columns = new HashMap<>();
+        for (String name : columnNames) {
+            if (name != null) {
+                columns.put(name.toLowerCase(Locale.ROOT), name);
+            }
+        }
+        return columns;
+    }
+
+    private String buildPlayersMigrationInsert(Map<String, String> legacyColumns) {
+        String playerIdExpr = columnOrDefault(legacyColumns, "NULL", "player_id", "user_id", "id");
+        String usernameExpr = columnOrDefault(legacyColumns, "'unknown'", "username");
+        String passwordExpr = columnOrDefault(legacyColumns, "'default_hash'", "password_hash");
+        String saltExpr = columnOrDefault(legacyColumns, "'default_salt'", "salt");
+        String nicknameExpr = columnOrDefault(legacyColumns, usernameExpr, "nickname");
+        String headIdExpr = columnOrDefault(legacyColumns, "1", "head_id");
+        String genderExpr = columnOrDefault(legacyColumns, "1", "gender");
+        String levelExpr = columnOrDefault(legacyColumns, "1", "level");
+        String experienceExpr = columnOrDefault(legacyColumns, "0", "experience", "exp");
+        String goldExpr = columnOrDefault(legacyColumns, "0", "gold");
+        String gemsExpr = columnOrDefault(legacyColumns, "0", "gems");
+        String powerExpr = columnOrDefault(legacyColumns, "100", "power");
+        String maxPowerExpr = columnOrDefault(legacyColumns, "100", "max_power", "maxPower");
+        String lastPowerExpr = columnOrDefault(legacyColumns, "NULL", "last_power_recover_time");
+        String guildExpr = columnOrDefault(legacyColumns, "NULL", "guild_id");
+        String mainCharacterExpr = columnOrDefault(legacyColumns, "NULL", "main_character_id");
+        String battlePowerExpr = columnOrDefault(legacyColumns, "0", "battle_power");
+        String winExpr = columnOrDefault(legacyColumns, "0", "win_count");
+        String loseExpr = columnOrDefault(legacyColumns, "0", "lose_count");
+        String rankScoreExpr = columnOrDefault(legacyColumns, "0", "rank_score");
+        String rankTierExpr = columnOrDefault(legacyColumns, "0", "rank_tier");
+        String statusColumn = findColumn(legacyColumns, "status");
+        String statusExpr = statusColumn != null ? statusColumn : "'OFFLINE'";
+        String lastLoginExpr = columnOrDefault(legacyColumns, "NULL", "last_login_time");
+        String lastLogoutExpr = columnOrDefault(legacyColumns, "NULL", "last_logout_time");
+        String createTimeExpr = columnOrDefault(legacyColumns, "datetime('now')", "create_time");
+        String updateTimeExpr = columnOrDefault(legacyColumns, "datetime('now')", "update_time");
+        String isVipExpr = columnOrDefault(legacyColumns, "0", "is_vip");
+        String vipLevelExpr = columnOrDefault(legacyColumns, "0", "vip_level");
+        String vipExpireExpr = columnOrDefault(legacyColumns, "NULL", "vip_expire_time");
+        String remarksExpr = columnOrDefault(legacyColumns, "NULL", "remarks");
+        String isOnlineColumn = findColumn(legacyColumns, "is_online");
+        String isOnlineExpr = isOnlineColumn != null
+            ? isOnlineColumn
+            : (statusColumn != null ? "CASE WHEN " + statusColumn + " = 'ONLINE' THEN 1 ELSE 0 END" : "0");
+
+        String columnList = String.join(", ", Arrays.asList(
+            "player_id", "username", "password_hash", "salt", "nickname", "head_id", "gender",
+            "level", "experience", "gold", "gems", "power", "max_power", "last_power_recover_time",
+            "guild_id", "main_character_id", "battle_power", "win_count", "lose_count", "rank_score",
+            "rank_tier", "status", "last_login_time", "last_logout_time", "create_time", "update_time",
+            "is_vip", "vip_level", "vip_expire_time", "remarks", "is_online"
+        ));
+
+        List<String> selectExprs = Arrays.asList(
+            playerIdExpr, usernameExpr, passwordExpr, saltExpr, nicknameExpr, headIdExpr, genderExpr,
+            levelExpr, experienceExpr, goldExpr, gemsExpr, powerExpr, maxPowerExpr, lastPowerExpr,
+            guildExpr, mainCharacterExpr, battlePowerExpr, winExpr, loseExpr, rankScoreExpr,
+            rankTierExpr, statusExpr, lastLoginExpr, lastLogoutExpr, createTimeExpr, updateTimeExpr,
+            isVipExpr, vipLevelExpr, vipExpireExpr, remarksExpr, isOnlineExpr
+        );
+
+        String selectClause = String.join(",\n                ", selectExprs);
+
+        return String.format("""
+            INSERT INTO players (%s)
+            SELECT
+                %s
+            FROM players_legacy
+        """, columnList, selectClause);
+    }
+
+    private String columnOrDefault(Map<String, String> columns, String defaultExpr, String... candidates) {
+        String column = findColumn(columns, candidates);
+        return column != null ? column : defaultExpr;
+    }
+
+    private String findColumn(Map<String, String> columns, String... candidates) {
+        for (String candidate : candidates) {
+            if (candidate == null) {
+                continue;
+            }
+            String actual = columns.get(candidate.toLowerCase(Locale.ROOT));
+            if (actual != null) {
+                return actual;
+            }
+        }
+        return null;
+    }
+
     @Override
     public User save(User user) {
+
         if (user.getUserId() == null) {
             return insert(user);
         } else {
