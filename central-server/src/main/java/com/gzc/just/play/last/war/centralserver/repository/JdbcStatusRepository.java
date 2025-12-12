@@ -36,12 +36,9 @@ public class JdbcStatusRepository implements StatusRepository {
         enableForeignKeys();
         createSchema();
         migrateLegacyUsersTable();
-        ensurePlayerColumnExists("salt", "TEXT NOT NULL DEFAULT 'default_salt'", "default_salt");
-        ensurePlayerColumnExists("head_id", "INTEGER NOT NULL DEFAULT 1", 1);
-        ensurePlayerColumnExists("gender", "INTEGER NOT NULL DEFAULT 1", 1);
-        ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
-
+        normalizePlayerSchema();
     }
+
 
     private void enableForeignKeys() {
         jdbcTemplate.execute("PRAGMA foreign_keys = ON");
@@ -275,7 +272,25 @@ public class JdbcStatusRepository implements StatusRepository {
         statements.forEach(statement -> jdbcTemplate.execute(statement));
     }
 
+    private void normalizePlayerSchema() {
+        if (!tableExists("players")) {
+            return;
+        }
+
+        renameColumnIfExists("players", "maxPower", "max_power");
+        renameColumnIfExists("players", "exp", "experience");
+
+        ensurePlayerColumnExists("salt", "TEXT NOT NULL DEFAULT 'default_salt'", "default_salt");
+        ensurePlayerColumnExists("head_id", "INTEGER NOT NULL DEFAULT 1", 1);
+        ensurePlayerColumnExists("gender", "INTEGER NOT NULL DEFAULT 1", 1);
+        ensurePlayerColumnExists("experience", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", 100);
+        ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
+    }
+
+
     private void migrateLegacyUsersTable() {
+
         if (!tableExists("users")) {
             return;
         }
@@ -318,6 +333,18 @@ public class JdbcStatusRepository implements StatusRepository {
     }
 
 
+    private void renameColumnIfExists(String tableName, String oldColumn, String newColumn) {
+        try {
+            if (columnExists(tableName, oldColumn) && !columnExists(tableName, newColumn)) {
+                String alterSql = "ALTER TABLE " + tableName + " RENAME COLUMN " + oldColumn + " TO " + newColumn;
+                jdbcTemplate.execute(alterSql);
+                logger.info("Renamed column '{}' to '{}' in table '{}'", oldColumn, newColumn, tableName);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to rename column '{}' to '{}' in table '{}'", oldColumn, newColumn, tableName, e);
+        }
+    }
+
     private void ensurePlayerColumnExists(String columnName, String definition, Object defaultValueForNulls) {
         ensureColumnExists("players", columnName, definition, defaultValueForNulls);
     }
@@ -325,6 +352,7 @@ public class JdbcStatusRepository implements StatusRepository {
     private void ensureColumnExists(String tableName, String columnName, String definition, Object defaultValueForNulls) {
 
         try {
+
             if (!columnExists(tableName, columnName)) {
                 String alterSql = "ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition;
                 jdbcTemplate.execute(alterSql);
