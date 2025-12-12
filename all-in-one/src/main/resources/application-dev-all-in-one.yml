@@ -58,7 +58,7 @@ sqlite:
     path: ./data/lastwar_dev.db
   
   # 日志配置
-  show-sql: false
+  show-sql: true
   format-sql: true
   
 # Caffeine缓存配置

@@ -282,12 +282,13 @@ public class JdbcStatusRepository implements StatusRepository {
             return;
         }
 
-        if (columnExists("players", "id") && !columnExists("players", "player_id")) {
-            rebuildPlayersTableFromLegacySchema();
+        if (columnExists("players", "id")) {
+            handleLegacyIdColumn();
         }
 
         renameColumnIfExists("players", "maxPower", "max_power");
         renameColumnIfExists("players", "exp", "experience");
+
 
 
         ensurePlayerColumnExists("salt", "TEXT NOT NULL DEFAULT 'default_salt'", "default_salt");
@@ -298,8 +299,24 @@ public class JdbcStatusRepository implements StatusRepository {
         ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
     }
 
+    private void handleLegacyIdColumn() {
+        try {
+            Long existingRows = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM players", Long.class);
+            long rowCount = existingRows != null ? existingRows : 0L;
+            if (rowCount == 0L) {
+                logger.info("Detected legacy 'players.id' column with empty data set. Dropping and recreating table.");
+                jdbcTemplate.execute("DROP TABLE players");
+                createSchema();
+            } else {
+                logger.warn("Detected legacy 'players.id' column with {} existing rows. Please back up the SQLite file and remove it so the schema can be rebuilt.", rowCount);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle legacy 'players.id' column.", e);
+        }
+    }
 
     private void migrateLegacyUsersTable() {
+
 
         if (!tableExists("users")) {
             return;
