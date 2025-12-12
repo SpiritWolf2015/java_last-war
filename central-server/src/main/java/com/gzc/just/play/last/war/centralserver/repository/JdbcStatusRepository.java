@@ -63,7 +63,9 @@ public class JdbcStatusRepository implements StatusRepository {
                     level INTEGER NOT NULL DEFAULT 1,
                     experience INTEGER NOT NULL DEFAULT 0,
                     gold INTEGER NOT NULL DEFAULT 0,
+                    diamond INTEGER NOT NULL DEFAULT 0,
                     gems INTEGER NOT NULL DEFAULT 0,
+
                     power INTEGER NOT NULL DEFAULT 100,
                     max_power INTEGER NOT NULL DEFAULT 100,
                     last_power_recover_time TEXT,
@@ -295,7 +297,9 @@ public class JdbcStatusRepository implements StatusRepository {
         ensurePlayerColumnExists("head_id", "INTEGER NOT NULL DEFAULT 1", 1);
         ensurePlayerColumnExists("gender", "INTEGER NOT NULL DEFAULT 1", 1);
         ensurePlayerColumnExists("experience", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("diamond", "INTEGER NOT NULL DEFAULT 0", 0);
         ensurePlayerColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", 100);
+
         ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
     }
 
@@ -441,8 +445,10 @@ public class JdbcStatusRepository implements StatusRepository {
         String levelExpr = columnOrDefault(legacyColumns, "1", "level");
         String experienceExpr = columnOrDefault(legacyColumns, "0", "experience", "exp");
         String goldExpr = columnOrDefault(legacyColumns, "0", "gold");
+        String diamondExpr = columnOrDefault(legacyColumns, "0", "diamond", "gems");
         String gemsExpr = columnOrDefault(legacyColumns, "0", "gems");
         String powerExpr = columnOrDefault(legacyColumns, "100", "power");
+
         String maxPowerExpr = columnOrDefault(legacyColumns, "100", "max_power", "maxPower");
         String lastPowerExpr = columnOrDefault(legacyColumns, "NULL", "last_power_recover_time");
         String guildExpr = columnOrDefault(legacyColumns, "NULL", "guild_id");
@@ -469,7 +475,8 @@ public class JdbcStatusRepository implements StatusRepository {
 
         String columnList = String.join(", ", Arrays.asList(
             "player_id", "username", "password_hash", "salt", "nickname", "head_id", "gender",
-            "level", "experience", "gold", "gems", "power", "max_power", "last_power_recover_time",
+            "level", "experience", "gold", "diamond", "gems", "power", "max_power", "last_power_recover_time",
+
             "guild_id", "main_character_id", "battle_power", "win_count", "lose_count", "rank_score",
             "rank_tier", "status", "last_login_time", "last_logout_time", "create_time", "update_time",
             "is_vip", "vip_level", "vip_expire_time", "remarks", "is_online"
@@ -477,7 +484,8 @@ public class JdbcStatusRepository implements StatusRepository {
 
         List<String> selectExprs = Arrays.asList(
             playerIdExpr, usernameExpr, passwordExpr, saltExpr, nicknameExpr, headIdExpr, genderExpr,
-            levelExpr, experienceExpr, goldExpr, gemsExpr, powerExpr, maxPowerExpr, lastPowerExpr,
+            levelExpr, experienceExpr, goldExpr, diamondExpr, gemsExpr, powerExpr, maxPowerExpr, lastPowerExpr,
+
             guildExpr, mainCharacterExpr, battlePowerExpr, winExpr, loseExpr, rankScoreExpr,
             rankTierExpr, statusExpr, lastLoginExpr, lastLogoutExpr, createTimeExpr, updateTimeExpr,
             isVipExpr, vipLevelExpr, vipExpireExpr, remarksExpr, isOnlineExpr
@@ -525,11 +533,13 @@ public class JdbcStatusRepository implements StatusRepository {
     private User insert(User user) {
         String sql = """
             INSERT INTO players (
-                username, password_hash, salt, nickname, head_id, gender, level, experience, gold, gems,
+                username, password_hash, salt, nickname, head_id, gender, level, experience, gold, diamond, gems,
                 power, max_power, last_power_recover_time, guild_id, main_character_id, battle_power,
+
                 win_count, lose_count, rank_score, rank_tier, status, last_login_time, last_logout_time,
                 create_time, update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+
         """;
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -549,8 +559,9 @@ public class JdbcStatusRepository implements StatusRepository {
     private void update(User user) {
         String sql = """
             UPDATE players SET 
-                username=?, password_hash=?, salt=?, nickname=?, head_id=?, gender=?, level=?, experience=?, gold=?, gems=?,
+                username=?, password_hash=?, salt=?, nickname=?, head_id=?, gender=?, level=?, experience=?, gold=?, diamond=?, gems=?,
                 power=?, max_power=?, last_power_recover_time=?, guild_id=?, main_character_id=?, battle_power=?,
+
                 win_count=?, lose_count=?, rank_score=?, rank_tier=?, status=?, last_login_time=?, last_logout_time=?,
                 create_time=?, update_time=?, is_vip=?, vip_level=?, vip_expire_time=?, remarks=?, is_online=?
             WHERE player_id=?
@@ -559,9 +570,10 @@ public class JdbcStatusRepository implements StatusRepository {
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql);
             setStatementParams(ps, user);
-            ps.setLong(31, user.getUserId());
+            ps.setLong(32, user.getUserId());
             return ps;
         });
+
     }
 
     private void setStatementParams(PreparedStatement ps, User user) throws SQLException {
@@ -574,28 +586,31 @@ public class JdbcStatusRepository implements StatusRepository {
         ps.setInt(7, user.getLevel());
         ps.setLong(8, user.getExp());
         ps.setLong(9, user.getGold());
-        ps.setLong(10, user.getGems());
-        ps.setInt(11, user.getPower());
-        ps.setLong(12, user.getMaxPower());
-        ps.setString(13, user.getLastPowerRecoverTime() != null ? user.getLastPowerRecoverTime().toString() : null);
-        setLongOrNull(ps, 14, user.getGuildId());
-        setLongOrNull(ps, 15, user.getMainCharacterId());
-        ps.setInt(16, user.getBattlePower());
-        ps.setInt(17, user.getWinCount());
-        ps.setInt(18, user.getLoseCount());
-        ps.setInt(19, user.getRankScore());
-        ps.setInt(20, user.getRankTier());
-        ps.setString(21, user.getStatus().name());
-        ps.setString(22, user.getLastLoginTime() != null ? user.getLastLoginTime().toString() : null);
-        ps.setString(23, user.getLastLogoutTime() != null ? user.getLastLogoutTime().toString() : null);
-        ps.setString(24, user.getCreateTime() != null ? user.getCreateTime().toString() : LocalDateTime.now().toString());
-        ps.setString(25, user.getUpdateTime() != null ? user.getUpdateTime().toString() : LocalDateTime.now().toString());
-        ps.setBoolean(26, Boolean.TRUE.equals(user.getIsVip()));
-        ps.setInt(27, user.getVipLevel());
-        ps.setString(28, user.getVipExpireTime() != null ? user.getVipExpireTime().toString() : null);
-        ps.setString(29, user.getRemarks());
-        ps.setBoolean(30, Boolean.TRUE.equals(user.getIsOnline()));
+        long gems = user.getGems();
+        ps.setLong(10, gems);
+        ps.setLong(11, gems);
+        ps.setInt(12, user.getPower());
+        ps.setLong(13, user.getMaxPower());
+        ps.setString(14, user.getLastPowerRecoverTime() != null ? user.getLastPowerRecoverTime().toString() : null);
+        setLongOrNull(ps, 15, user.getGuildId());
+        setLongOrNull(ps, 16, user.getMainCharacterId());
+        ps.setInt(17, user.getBattlePower());
+        ps.setInt(18, user.getWinCount());
+        ps.setInt(19, user.getLoseCount());
+        ps.setInt(20, user.getRankScore());
+        ps.setInt(21, user.getRankTier());
+        ps.setString(22, user.getStatus().name());
+        ps.setString(23, user.getLastLoginTime() != null ? user.getLastLoginTime().toString() : null);
+        ps.setString(24, user.getLastLogoutTime() != null ? user.getLastLogoutTime().toString() : null);
+        ps.setString(25, user.getCreateTime() != null ? user.getCreateTime().toString() : LocalDateTime.now().toString());
+        ps.setString(26, user.getUpdateTime() != null ? user.getUpdateTime().toString() : LocalDateTime.now().toString());
+        ps.setBoolean(27, Boolean.TRUE.equals(user.getIsVip()));
+        ps.setInt(28, user.getVipLevel());
+        ps.setString(29, user.getVipExpireTime() != null ? user.getVipExpireTime().toString() : null);
+        ps.setString(30, user.getRemarks());
+        ps.setBoolean(31, Boolean.TRUE.equals(user.getIsOnline()));
     }
+
 
     private void setLongOrNull(PreparedStatement ps, int index, Long value) throws SQLException {
         if (value != null) {

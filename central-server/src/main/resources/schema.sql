@@ -10,8 +10,10 @@ CREATE TABLE IF NOT EXISTS players (
   level INT DEFAULT 1,
   experience BIGINT DEFAULT 0,
   gold BIGINT DEFAULT 0,
+  diamond BIGINT DEFAULT 0,
   gems BIGINT DEFAULT 0,
   power INT DEFAULT 100,
+
   max_power BIGINT DEFAULT 100,
   last_power_recover_time DATETIME,
   battle_power INT DEFAULT 0,
