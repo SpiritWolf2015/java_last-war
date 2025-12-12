@@ -81,6 +81,7 @@ public class UserStatusService {
             user.setUsername(name);
             user.setNickname("Nick_" + name);
             user.setPasswordHash("default_hash"); // Should be proper hash
+            user.setSalt("default_salt");
             user.setLevel(1);
             user.setExp(0L);
             user.setGold(0L);
@@ -90,9 +91,11 @@ public class UserStatusService {
             user.setCreateTime(LocalDateTime.now());
             user.setUpdateTime(LocalDateTime.now());
             user.setStatus(User.UserStatus.ONLINE);
+            user.setIsOnline(true);
             
             // Save to DB (Sync for first creation to get ID)
             user = statusRepository.save(user);
+
             
             // Update Cache
             statusCache.put(user);
@@ -322,11 +325,14 @@ public class UserStatusService {
                 // ignore
             }
             
-            if ("online".equals(statusStr)) {
+            if ("online".equalsIgnoreCase(statusStr)) {
                 onlineUsers.put(userId, System.currentTimeMillis());
-            } else if ("offline".equals(statusStr)) {
+                user.setIsOnline(true);
+            } else if ("offline".equalsIgnoreCase(statusStr)) {
                 onlineUsers.remove(userId);
+                user.setIsOnline(false);
             }
+
         }
         
         // Handle other fields if User entity supports them
@@ -428,8 +434,10 @@ public class UserStatusService {
         User user = getUser(userId);
         if (user != null) {
             user.setStatus(User.UserStatus.ONLINE);
+            user.setIsOnline(true);
             saveUser(user);
         }
+
         logger.debug("User {} is now online", userId);
     }
     
@@ -441,8 +449,10 @@ public class UserStatusService {
         User user = getUser(userId);
         if (user != null) {
             user.setStatus(User.UserStatus.OFFLINE);
+            user.setIsOnline(false);
             saveUser(user);
         }
+
         logger.debug("User {} is now offline", userId);
     }
     

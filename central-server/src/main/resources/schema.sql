@@ -1,18 +1,19 @@
--- 用户表
-CREATE TABLE IF NOT EXISTS users (
-  user_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+-- 玩家主表
+CREATE TABLE IF NOT EXISTS players (
+  player_id BIGINT PRIMARY KEY AUTO_INCREMENT,
   username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  salt VARCHAR(64) NOT NULL,
   nickname VARCHAR(50),
+  head_id INT DEFAULT 1,
+  gender TINYINT DEFAULT 1,
   level INT DEFAULT 1,
-  exp BIGINT DEFAULT 0,
+  experience BIGINT DEFAULT 0,
   gold BIGINT DEFAULT 0,
   gems BIGINT DEFAULT 0,
   power INT DEFAULT 100,
   max_power BIGINT DEFAULT 100,
   last_power_recover_time DATETIME,
-  guild_id BIGINT,
-  main_character_id BIGINT,
   battle_power INT DEFAULT 0,
   win_count INT DEFAULT 0,
   lose_count INT DEFAULT 0,
@@ -27,129 +28,193 @@ CREATE TABLE IF NOT EXISTS users (
   vip_level INT DEFAULT 0,
   vip_expire_time DATETIME,
   remarks VARCHAR(500),
-  INDEX idx_username (username),
-  INDEX idx_status (status),
-  INDEX idx_rank_score (rank_score),
-  INDEX idx_create_time (create_time)
+  is_online BOOLEAN DEFAULT FALSE,
+  guild_id BIGINT,
+  main_character_id BIGINT,
+  INDEX idx_players_username (username),
+  INDEX idx_players_status (status),
+  INDEX idx_players_rank (rank_score)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 角色表
-CREATE TABLE IF NOT EXISTS characters (
-  character_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  user_id BIGINT NOT NULL,
-  character_name VARCHAR(50) NOT NULL,
-  character_class INT NOT NULL,
-  level INT DEFAULT 1,
-  exp BIGINT DEFAULT 0,
-  attack INT DEFAULT 10,
-  defense INT DEFAULT 10,
-  health INT DEFAULT 100,
-  max_health INT DEFAULT 100,
-  speed INT DEFAULT 10,
-  intelligence INT DEFAULT 10,
-  stamina INT DEFAULT 100,
-  battle_power INT DEFAULT 100,
-  equip_ids VARCHAR(500),
-  skill_ids VARCHAR(500),
-  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  is_main BOOLEAN DEFAULT FALSE,
-  UNIQUE KEY unique_character_name (user_id, character_name),
-  INDEX idx_user_id (user_id),
-  INDEX idx_level (level),
-  INDEX idx_battle_power (battle_power),
-  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+-- 玩家属性表
+CREATE TABLE IF NOT EXISTS player_attributes (
+  attribute_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  player_id BIGINT NOT NULL,
+  attribute_type INT NOT NULL,
+  base_value INT DEFAULT 0,
+  current_value INT DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  INDEX idx_player_attributes_player (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 公会表
-CREATE TABLE IF NOT EXISTS guilds (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(50) NOT NULL UNIQUE,
-  description VARCHAR(200),
-  leader_id BIGINT NOT NULL,
-  level INT DEFAULT 1,
-  exp INT DEFAULT 0,
-  member_count INT DEFAULT 0,
-  max_members INT DEFAULT 50,
-  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  announcement VARCHAR(200),
-  icon_id INT DEFAULT 1,
-  INDEX idx_leader_id (leader_id),
-  INDEX idx_create_time (create_time),
-  FOREIGN KEY (leader_id) REFERENCES users(user_id) ON DELETE CASCADE
+-- 玩家背包表
+CREATE TABLE IF NOT EXISTS player_inventory (
+  inventory_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  player_id BIGINT NOT NULL,
+  item_id BIGINT NOT NULL,
+  item_name VARCHAR(128),
+  item_type INT,
+  quantity INT DEFAULT 0,
+  is_equipped BOOLEAN DEFAULT FALSE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_player_item (player_id, item_id),
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  INDEX idx_player_inventory_player (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 公会成员表
-CREATE TABLE IF NOT EXISTS guild_members (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  guild_id BIGINT NOT NULL,
-  user_id BIGINT NOT NULL,
-  position VARCHAR(20),
-  join_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY unique_guild_member (guild_id, user_id),
-  INDEX idx_guild_id (guild_id),
-  INDEX idx_user_id (user_id),
-  FOREIGN KEY (guild_id) REFERENCES guilds(id) ON DELETE CASCADE,
-  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 战斗记录表
-CREATE TABLE IF NOT EXISTS battle_records (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  battle_id BIGINT,
-  player1_id BIGINT,
-  player2_id BIGINT,
-  winner_id BIGINT,
-  player1_score INT,
-  player2_score INT,
-  battle_duration BIGINT,
-  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_player1_id (player1_id),
-  INDEX idx_player2_id (player2_id),
-  INDEX idx_winner_id (winner_id),
-  INDEX idx_create_time (create_time),
-  FOREIGN KEY (player1_id) REFERENCES users(user_id) ON DELETE SET NULL,
-  FOREIGN KEY (player2_id) REFERENCES users(user_id) ON DELETE SET NULL,
-  FOREIGN KEY (winner_id) REFERENCES users(user_id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 背包表
-CREATE TABLE IF NOT EXISTS inventories (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  user_id BIGINT NOT NULL UNIQUE,
-  capacity INT DEFAULT 100,
-  used_capacity INT DEFAULT 0,
-  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 背包物品表
-CREATE TABLE IF NOT EXISTS inventory_items (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  inventory_id BIGINT NOT NULL,
-  item_id INT NOT NULL,
-  quantity INT DEFAULT 1,
-  position INT,
-  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_inventory_id (inventory_id),
-  INDEX idx_item_id (item_id),
-  FOREIGN KEY (inventory_id) REFERENCES inventories(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 任务表
-CREATE TABLE IF NOT EXISTS quests (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  user_id BIGINT NOT NULL,
-  quest_template_id INT NOT NULL,
-  status VARCHAR(20) DEFAULT 'NOT_STARTED',
+-- 玩家成就表
+CREATE TABLE IF NOT EXISTS player_achievements (
+  record_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  player_id BIGINT NOT NULL,
+  achievement_id INT NOT NULL,
+  achievement_name VARCHAR(128),
   progress INT DEFAULT 0,
-  start_time DATETIME,
-  finish_time DATETIME,
+  is_completed BOOLEAN DEFAULT FALSE,
+  completed_at DATETIME,
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  UNIQUE KEY uniq_player_achievement (player_id, achievement_id),
+  INDEX idx_player_achievements_player (player_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 玩家好友表
+CREATE TABLE IF NOT EXISTS player_friends (
+  player_id BIGINT NOT NULL,
+  friend_id BIGINT NOT NULL,
+  status TINYINT DEFAULT 0,
+  request_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (player_id, friend_id),
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  FOREIGN KEY (friend_id) REFERENCES players(player_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 队伍表
+CREATE TABLE IF NOT EXISTS teams (
+  team_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  team_name VARCHAR(64) NOT NULL,
+  leader_player_id BIGINT NOT NULL,
+  max_members INT DEFAULT 5,
+  current_members INT DEFAULT 0,
+  team_level INT DEFAULT 1,
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_user_id (user_id),
-  INDEX idx_status (status),
-  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+  FOREIGN KEY (leader_player_id) REFERENCES players(player_id) ON DELETE SET NULL,
+  INDEX idx_team_leader (leader_player_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 队伍成员表
+CREATE TABLE IF NOT EXISTS team_members (
+  member_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  team_id BIGINT NOT NULL,
+  player_id BIGINT NOT NULL,
+  role TINYINT DEFAULT 0,
+  join_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  contribution INT DEFAULT 0,
+  UNIQUE KEY uniq_team_member (team_id, player_id),
+  FOREIGN KEY (team_id) REFERENCES teams(team_id) ON DELETE CASCADE,
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  INDEX idx_team_members_player (player_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 队伍邀请表
+CREATE TABLE IF NOT EXISTS team_invitations (
+  invitation_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  team_id BIGINT NOT NULL,
+  inviter_id BIGINT NOT NULL,
+  invitee_id BIGINT NOT NULL,
+  status TINYINT DEFAULT 0,
+  invite_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (team_id) REFERENCES teams(team_id) ON DELETE CASCADE,
+  FOREIGN KEY (inviter_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  FOREIGN KEY (invitee_id) REFERENCES players(player_id) ON DELETE CASCADE,
+  INDEX idx_team_invitations_invitee (invitee_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 战斗表
+CREATE TABLE IF NOT EXISTS battles (
+  battle_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  battle_type TINYINT NOT NULL,
+  map_id INT NOT NULL,
+  status TINYINT DEFAULT 0,
+  start_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  end_time DATETIME,
+  winner_side TINYINT,
+  winner_id BIGINT,
+  FOREIGN KEY (winner_id) REFERENCES players(player_id) ON DELETE SET NULL,
+  INDEX idx_battles_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 战斗参与者表
+CREATE TABLE IF NOT EXISTS battle_participants (
+  participant_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  battle_id BIGINT NOT NULL,
+  player_id BIGINT,
+  side TINYINT NOT NULL,
+  is_survived BOOLEAN DEFAULT FALSE,
+  kills INT DEFAULT 0,
+  deaths INT DEFAULT 0,
+  FOREIGN KEY (battle_id) REFERENCES battles(battle_id) ON DELETE CASCADE,
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE SET NULL,
+  INDEX idx_battle_participants_battle (battle_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 战斗事件表
+CREATE TABLE IF NOT EXISTS battle_events (
+  event_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  battle_id BIGINT NOT NULL,
+  event_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  source_id BIGINT,
+  target_id BIGINT,
+  event_type TINYINT NOT NULL,
+  sequence_number INT NOT NULL,
+  FOREIGN KEY (battle_id) REFERENCES battles(battle_id) ON DELETE CASCADE,
+  INDEX idx_battle_events_battle (battle_id, sequence_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- NPC配置表
+CREATE TABLE IF NOT EXISTS npc_configs (
+  npc_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  npc_name VARCHAR(64) NOT NULL,
+  npc_type TINYINT NOT NULL,
+  level INT DEFAULT 1,
+  health INT DEFAULT 0,
+  attack INT DEFAULT 0,
+  defense INT DEFAULT 0,
+  behavior_type TINYINT DEFAULT 0,
+  ai_config TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- NPC实例表
+CREATE TABLE IF NOT EXISTS npc_instances (
+  instance_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  npc_id BIGINT NOT NULL,
+  map_id INT NOT NULL,
+  position_x INT DEFAULT 0,
+  position_y INT DEFAULT 0,
+  position_z INT DEFAULT 0,
+  is_alive BOOLEAN DEFAULT TRUE,
+  spawn_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (npc_id) REFERENCES npc_configs(npc_id) ON DELETE CASCADE,
+  INDEX idx_npc_instances_map (map_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 系统配置表
+CREATE TABLE IF NOT EXISTS game_configs (
+  config_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  config_key VARCHAR(64) NOT NULL UNIQUE,
+  config_value TEXT NOT NULL,
+  config_type VARCHAR(32),
+  config_group VARCHAR(32)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 游戏日志表
+CREATE TABLE IF NOT EXISTS game_logs (
+  log_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  log_type TINYINT NOT NULL,
+  player_id BIGINT,
+  session_id VARCHAR(64),
+  action VARCHAR(64),
+  description TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE SET NULL,
+  INDEX idx_game_logs_player (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

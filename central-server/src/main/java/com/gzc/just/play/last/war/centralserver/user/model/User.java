@@ -15,11 +15,12 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "users")
+@Table(name = "players")
 public class User {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "player_id")
     private Long userId;
     
     @Column(nullable = false, unique = true, length = 50)
@@ -27,6 +28,9 @@ public class User {
     
     @Column(nullable = false, length = 255)
     private String passwordHash;
+    
+    @Column(nullable = false, length = 64)
+    private String salt = "default_salt";
     
     @Column(length = 50)
     private String nickname;
@@ -40,8 +44,9 @@ public class User {
     @Column(nullable = false)
     private Integer level = 1;
     
-    @Column(nullable = false)
+    @Column(name = "experience", nullable = false)
     private Long exp = 0L;
+
     
     @Column(nullable = false)
     private Long gold = 0L;
@@ -107,11 +112,12 @@ public class User {
     @Column(length = 500)
     private String remarks;
     
-    @Transient
-    private Boolean isOnline = false;  // 是否在线（非持久化字段）
+    @Column(name = "is_online")
+    private Boolean isOnline = false;  // 是否在线
     
     @Transient
     private Long serverId;  // 所在服务器ID（非持久化字段）
+
     
     /**
      * 用户状态枚举

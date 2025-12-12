@@ -10,16 +10,14 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-
 import jakarta.annotation.PostConstruct;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 @Profile({"all-in-one", "dev-all-in-one"})
@@ -33,49 +31,313 @@ public class JdbcStatusRepository implements StatusRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-
     @PostConstruct
     public void init() {
-        // Create table if not exists (SQLite)
-        String sql = """
-            CREATE TABLE IF NOT EXISTS users (
-                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                nickname TEXT,
-                level INTEGER NOT NULL DEFAULT 1,
-                exp INTEGER NOT NULL DEFAULT 0,
-                gold INTEGER NOT NULL DEFAULT 0,
-                gems INTEGER NOT NULL DEFAULT 0,
-                power INTEGER NOT NULL DEFAULT 100,
-                max_power INTEGER NOT NULL DEFAULT 100,
-                last_power_recover_time TEXT,
-                guild_id INTEGER,
-                main_character_id INTEGER,
-                battle_power INTEGER DEFAULT 0,
-                win_count INTEGER DEFAULT 0,
-                lose_count INTEGER DEFAULT 0,
-                rank_score INTEGER DEFAULT 0,
-                rank_tier INTEGER DEFAULT 0,
-                status TEXT NOT NULL,
-                last_login_time TEXT,
-                last_logout_time TEXT,
-                create_time TEXT NOT NULL,
-                update_time TEXT,
-                is_vip BOOLEAN DEFAULT 0,
-                vip_level INTEGER DEFAULT 0,
-                vip_expire_time TEXT,
-                remarks TEXT
-            )
-        """;
-        jdbcTemplate.execute(sql);
-        migrateLegacySchema();
-        ensureColumnExists("password_hash", "TEXT DEFAULT 'default_hash'", "default_hash");
-        ensureColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", "100");
+        enableForeignKeys();
+        createSchema();
+        migrateLegacyUsersTable();
+        ensurePlayerColumnExists("salt", "TEXT NOT NULL DEFAULT 'default_salt'", "default_salt");
+        ensurePlayerColumnExists("head_id", "INTEGER NOT NULL DEFAULT 1", 1);
+        ensurePlayerColumnExists("gender", "INTEGER NOT NULL DEFAULT 1", 1);
+        ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
+
+    }
+
+    private void enableForeignKeys() {
+        jdbcTemplate.execute("PRAGMA foreign_keys = ON");
+    }
+
+    private void createSchema() {
+        List<String> statements = List.of(
+            """
+                CREATE TABLE IF NOT EXISTS players (
+                    player_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    salt TEXT NOT NULL,
+                    nickname TEXT,
+                    head_id INTEGER DEFAULT 1,
+                    gender INTEGER DEFAULT 1,
+                    level INTEGER NOT NULL DEFAULT 1,
+                    experience INTEGER NOT NULL DEFAULT 0,
+                    gold INTEGER NOT NULL DEFAULT 0,
+                    gems INTEGER NOT NULL DEFAULT 0,
+                    power INTEGER NOT NULL DEFAULT 100,
+                    max_power INTEGER NOT NULL DEFAULT 100,
+                    last_power_recover_time TEXT,
+                    guild_id INTEGER,
+                    main_character_id INTEGER,
+                    battle_power INTEGER NOT NULL DEFAULT 0,
+                    win_count INTEGER NOT NULL DEFAULT 0,
+                    lose_count INTEGER NOT NULL DEFAULT 0,
+                    rank_score INTEGER NOT NULL DEFAULT 0,
+                    rank_tier INTEGER NOT NULL DEFAULT 0,
+                    status TEXT NOT NULL DEFAULT 'OFFLINE',
+                    last_login_time TEXT,
+                    last_logout_time TEXT,
+                    create_time TEXT NOT NULL,
+                    update_time TEXT,
+                    is_vip INTEGER NOT NULL DEFAULT 0,
+                    vip_level INTEGER NOT NULL DEFAULT 0,
+                    vip_expire_time TEXT,
+                    remarks TEXT,
+                    is_online INTEGER NOT NULL DEFAULT 0
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_players_username ON players(username)",
+            "CREATE INDEX IF NOT EXISTS idx_players_status ON players(status)",
+            "CREATE INDEX IF NOT EXISTS idx_players_rank ON players(rank_score)",
+            """
+                CREATE TABLE IF NOT EXISTS player_attributes (
+                    attribute_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    player_id INTEGER NOT NULL,
+                    attribute_type INTEGER NOT NULL,
+                    base_value INTEGER NOT NULL DEFAULT 0,
+                    current_value INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_player_attributes_player ON player_attributes(player_id)",
+            """
+                CREATE TABLE IF NOT EXISTS player_inventory (
+                    inventory_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    player_id INTEGER NOT NULL,
+                    item_id INTEGER NOT NULL,
+                    item_name TEXT,
+                    item_type INTEGER,
+                    quantity INTEGER NOT NULL DEFAULT 0,
+                    is_equipped INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+                    UNIQUE(player_id, item_id)
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_player_inventory_player ON player_inventory(player_id)",
+            """
+                CREATE TABLE IF NOT EXISTS player_achievements (
+                    record_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    player_id INTEGER NOT NULL,
+                    achievement_id INTEGER NOT NULL,
+                    achievement_name TEXT,
+                    progress INTEGER NOT NULL DEFAULT 0,
+                    is_completed INTEGER NOT NULL DEFAULT 0,
+                    completed_at TEXT,
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+                    UNIQUE(player_id, achievement_id)
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_player_achievements_player ON player_achievements(player_id)",
+            """
+                CREATE TABLE IF NOT EXISTS player_friends (
+                    player_id INTEGER NOT NULL,
+                    friend_id INTEGER NOT NULL,
+                    status INTEGER NOT NULL DEFAULT 0,
+                    request_time TEXT NOT NULL,
+                    PRIMARY KEY (player_id, friend_id),
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
+                    FOREIGN KEY (friend_id) REFERENCES players(player_id) ON DELETE CASCADE
+                )
+            """,
+            """
+                CREATE TABLE IF NOT EXISTS teams (
+                    team_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    team_name TEXT NOT NULL,
+                    leader_player_id INTEGER,
+                    max_members INTEGER NOT NULL DEFAULT 5,
+                    current_members INTEGER NOT NULL DEFAULT 0,
+                    team_level INTEGER NOT NULL DEFAULT 1,
+                    create_time TEXT NOT NULL,
+                    FOREIGN KEY (leader_player_id) REFERENCES players(player_id) ON DELETE SET NULL
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_teams_leader ON teams(leader_player_id)",
+            """
+                CREATE TABLE IF NOT EXISTS team_members (
+                    member_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    team_id INTEGER NOT NULL,
+                    player_id INTEGER NOT NULL,
+                    role INTEGER NOT NULL DEFAULT 0,
+                    join_time TEXT NOT NULL,
+                    contribution INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE(team_id, player_id),
+                    FOREIGN KEY (team_id) REFERENCES teams(team_id) ON DELETE CASCADE,
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_team_members_player ON team_members(player_id)",
+            """
+                CREATE TABLE IF NOT EXISTS team_invitations (
+                    invitation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    team_id INTEGER NOT NULL,
+                    inviter_id INTEGER NOT NULL,
+                    invitee_id INTEGER NOT NULL,
+                    status INTEGER NOT NULL DEFAULT 0,
+                    invite_time TEXT NOT NULL,
+                    FOREIGN KEY (team_id) REFERENCES teams(team_id) ON DELETE CASCADE,
+                    FOREIGN KEY (inviter_id) REFERENCES players(player_id) ON DELETE CASCADE,
+                    FOREIGN KEY (invitee_id) REFERENCES players(player_id) ON DELETE CASCADE
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_team_invitations_invitee ON team_invitations(invitee_id)",
+            """
+                CREATE TABLE IF NOT EXISTS battles (
+                    battle_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    battle_type INTEGER NOT NULL,
+                    map_id INTEGER NOT NULL,
+                    status INTEGER NOT NULL,
+                    start_time TEXT NOT NULL,
+                    end_time TEXT,
+                    winner_side INTEGER,
+                    winner_id INTEGER,
+                    FOREIGN KEY (winner_id) REFERENCES players(player_id) ON DELETE SET NULL
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_battles_status ON battles(status)",
+            """
+                CREATE TABLE IF NOT EXISTS battle_participants (
+                    participant_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    battle_id INTEGER NOT NULL,
+                    player_id INTEGER,
+                    side INTEGER NOT NULL,
+                    is_survived INTEGER NOT NULL DEFAULT 0,
+                    kills INTEGER NOT NULL DEFAULT 0,
+                    deaths INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY (battle_id) REFERENCES battles(battle_id) ON DELETE CASCADE,
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE SET NULL
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_battle_participants_battle ON battle_participants(battle_id)",
+            """
+                CREATE TABLE IF NOT EXISTS battle_events (
+                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    battle_id INTEGER NOT NULL,
+                    event_time TEXT NOT NULL,
+                    source_id INTEGER,
+                    target_id INTEGER,
+                    event_type INTEGER NOT NULL,
+                    sequence_number INTEGER NOT NULL,
+                    FOREIGN KEY (battle_id) REFERENCES battles(battle_id) ON DELETE CASCADE
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_battle_events_battle ON battle_events(battle_id, sequence_number)",
+            """
+                CREATE TABLE IF NOT EXISTS npc_configs (
+                    npc_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    npc_name TEXT NOT NULL,
+                    npc_type INTEGER NOT NULL,
+                    level INTEGER NOT NULL DEFAULT 1,
+                    health INTEGER NOT NULL DEFAULT 0,
+                    attack INTEGER NOT NULL DEFAULT 0,
+                    defense INTEGER NOT NULL DEFAULT 0,
+                    behavior_type INTEGER NOT NULL DEFAULT 0,
+                    ai_config TEXT
+                )
+            """,
+            """
+                CREATE TABLE IF NOT EXISTS npc_instances (
+                    instance_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    npc_id INTEGER NOT NULL,
+                    map_id INTEGER NOT NULL,
+                    position_x INTEGER NOT NULL DEFAULT 0,
+                    position_y INTEGER NOT NULL DEFAULT 0,
+                    position_z INTEGER NOT NULL DEFAULT 0,
+                    is_alive INTEGER NOT NULL DEFAULT 1,
+                    spawn_time TEXT NOT NULL,
+                    FOREIGN KEY (npc_id) REFERENCES npc_configs(npc_id) ON DELETE CASCADE
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_npc_instances_map ON npc_instances(map_id)",
+            """
+                CREATE TABLE IF NOT EXISTS game_configs (
+                    config_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    config_key TEXT NOT NULL UNIQUE,
+                    config_value TEXT NOT NULL,
+                    config_type TEXT,
+                    config_group TEXT
+                )
+            """,
+            """
+                CREATE TABLE IF NOT EXISTS game_logs (
+                    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    log_type INTEGER NOT NULL,
+                    player_id INTEGER,
+                    session_id TEXT,
+                    action TEXT,
+                    description TEXT,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE SET NULL
+                )
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_game_logs_player ON game_logs(player_id)"
+        );
+
+        statements.forEach(statement -> jdbcTemplate.execute(statement));
+    }
+
+    private void migrateLegacyUsersTable() {
+        if (!tableExists("users")) {
+            return;
+        }
+        logger.info("Migrating legacy 'users' table into 'players'");
+        jdbcTemplate.execute(
+            """
+                INSERT INTO players (player_id, username, password_hash, salt, nickname, head_id, gender, level,
+                                     experience, gold, gems, power, max_power, last_power_recover_time, guild_id,
+                                     main_character_id, battle_power, win_count, lose_count, rank_score, rank_tier,
+                                     status, last_login_time, last_logout_time, create_time, update_time, is_vip,
+                                     vip_level, vip_expire_time, remarks, is_online)
+                SELECT user_id, username, password_hash, 'default_salt', nickname, 1, 1, level,
+                       exp, gold, gems, power, max_power, last_power_recover_time, guild_id,
+                       main_character_id, battle_power, win_count, lose_count, rank_score, rank_tier,
+                       status, last_login_time, last_logout_time, create_time, update_time, is_vip,
+                       vip_level, vip_expire_time, remarks, CASE WHEN status = 'ONLINE' THEN 1 ELSE 0 END
+                FROM users
+            """
+        );
+        jdbcTemplate.execute("DROP TABLE users");
+    }
+
+    private boolean tableExists(String tableName) {
+        Integer count = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name = ?",
+            Integer.class,
+            tableName
+        );
+        return count != null && count > 0;
+    }
+
+    private boolean columnExists(String tableName, String columnName) {
+        String sql = "SELECT COUNT(*) FROM pragma_table_info('" + tableName + "') WHERE name = ?";
+        Integer count = jdbcTemplate.queryForObject(
+            sql,
+            Integer.class,
+            columnName
+        );
+        return count != null && count > 0;
     }
 
 
+    private void ensurePlayerColumnExists(String columnName, String definition, Object defaultValueForNulls) {
+        ensureColumnExists("players", columnName, definition, defaultValueForNulls);
+    }
 
+    private void ensureColumnExists(String tableName, String columnName, String definition, Object defaultValueForNulls) {
+
+        try {
+            if (!columnExists(tableName, columnName)) {
+                String alterSql = "ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition;
+                jdbcTemplate.execute(alterSql);
+                logger.info("Added missing column '{}' to {} table", columnName, tableName);
+            }
+            if (defaultValueForNulls != null) {
+                String updateSql = "UPDATE " + tableName + " SET " + columnName + " = ? WHERE " + columnName + " IS NULL";
+                jdbcTemplate.update(updateSql, defaultValueForNulls);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to ensure column '{}' exists in {} table", columnName, tableName, e);
+        }
+    }
 
     @Override
     public User save(User user) {
@@ -89,11 +351,12 @@ public class JdbcStatusRepository implements StatusRepository {
 
     private User insert(User user) {
         String sql = """
-            INSERT INTO users (username, password_hash, nickname, level, exp, gold, gems, power, max_power, 
-            last_power_recover_time, guild_id, main_character_id, battle_power, win_count, lose_count, 
-            rank_score, rank_tier, status, last_login_time, last_logout_time, create_time, update_time, 
-            is_vip, vip_level, vip_expire_time, remarks) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO players (
+                username, password_hash, salt, nickname, head_id, gender, level, experience, gold, gems,
+                power, max_power, last_power_recover_time, guild_id, main_character_id, battle_power,
+                win_count, lose_count, rank_score, rank_tier, status, last_login_time, last_logout_time,
+                create_time, update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """;
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -112,17 +375,18 @@ public class JdbcStatusRepository implements StatusRepository {
 
     private void update(User user) {
         String sql = """
-            UPDATE users SET username=?, password_hash=?, nickname=?, level=?, exp=?, gold=?, gems=?, power=?, max_power=?, 
-            last_power_recover_time=?, guild_id=?, main_character_id=?, battle_power=?, win_count=?, lose_count=?, 
-            rank_score=?, rank_tier=?, status=?, last_login_time=?, last_logout_time=?, create_time=?, update_time=?, 
-            is_vip=?, vip_level=?, vip_expire_time=?, remarks=? 
-            WHERE user_id=?
+            UPDATE players SET 
+                username=?, password_hash=?, salt=?, nickname=?, head_id=?, gender=?, level=?, experience=?, gold=?, gems=?,
+                power=?, max_power=?, last_power_recover_time=?, guild_id=?, main_character_id=?, battle_power=?,
+                win_count=?, lose_count=?, rank_score=?, rank_tier=?, status=?, last_login_time=?, last_logout_time=?,
+                create_time=?, update_time=?, is_vip=?, vip_level=?, vip_expire_time=?, remarks=?, is_online=?
+            WHERE player_id=?
         """;
-        
+
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql);
             setStatementParams(ps, user);
-            ps.setLong(27, user.getUserId());
+            ps.setLong(31, user.getUserId());
             return ps;
         });
     }
@@ -130,30 +394,34 @@ public class JdbcStatusRepository implements StatusRepository {
     private void setStatementParams(PreparedStatement ps, User user) throws SQLException {
         ps.setString(1, user.getUsername());
         ps.setString(2, user.getPasswordHash());
-        ps.setString(3, user.getNickname());
-        ps.setInt(4, user.getLevel());
-        ps.setLong(5, user.getExp());
-        ps.setLong(6, user.getGold());
-        ps.setLong(7, user.getGems());
-        ps.setInt(8, user.getPower());
-        ps.setLong(9, user.getMaxPower());
-        ps.setString(10, user.getLastPowerRecoverTime() != null ? user.getLastPowerRecoverTime().toString() : null);
-        setLongOrNull(ps, 11, user.getGuildId());
-        setLongOrNull(ps, 12, user.getMainCharacterId());
-        ps.setInt(13, user.getBattlePower());
-        ps.setInt(14, user.getWinCount());
-        ps.setInt(15, user.getLoseCount());
-        ps.setInt(16, user.getRankScore());
-        ps.setInt(17, user.getRankTier());
-        ps.setString(18, user.getStatus().name());
-        ps.setString(19, user.getLastLoginTime() != null ? user.getLastLoginTime().toString() : null);
-        ps.setString(20, user.getLastLogoutTime() != null ? user.getLastLogoutTime().toString() : null);
-        ps.setString(21, user.getCreateTime() != null ? user.getCreateTime().toString() : LocalDateTime.now().toString());
-        ps.setString(22, user.getUpdateTime() != null ? user.getUpdateTime().toString() : LocalDateTime.now().toString());
-        ps.setBoolean(23, user.getIsVip());
-        ps.setInt(24, user.getVipLevel());
-        ps.setString(25, user.getVipExpireTime() != null ? user.getVipExpireTime().toString() : null);
-        ps.setString(26, user.getRemarks());
+        ps.setString(3, user.getSalt());
+        ps.setString(4, user.getNickname());
+        ps.setInt(5, user.getHeadId() != null ? user.getHeadId() : 1);
+        ps.setInt(6, user.getGender() != null ? user.getGender() : 1);
+        ps.setInt(7, user.getLevel());
+        ps.setLong(8, user.getExp());
+        ps.setLong(9, user.getGold());
+        ps.setLong(10, user.getGems());
+        ps.setInt(11, user.getPower());
+        ps.setLong(12, user.getMaxPower());
+        ps.setString(13, user.getLastPowerRecoverTime() != null ? user.getLastPowerRecoverTime().toString() : null);
+        setLongOrNull(ps, 14, user.getGuildId());
+        setLongOrNull(ps, 15, user.getMainCharacterId());
+        ps.setInt(16, user.getBattlePower());
+        ps.setInt(17, user.getWinCount());
+        ps.setInt(18, user.getLoseCount());
+        ps.setInt(19, user.getRankScore());
+        ps.setInt(20, user.getRankTier());
+        ps.setString(21, user.getStatus().name());
+        ps.setString(22, user.getLastLoginTime() != null ? user.getLastLoginTime().toString() : null);
+        ps.setString(23, user.getLastLogoutTime() != null ? user.getLastLogoutTime().toString() : null);
+        ps.setString(24, user.getCreateTime() != null ? user.getCreateTime().toString() : LocalDateTime.now().toString());
+        ps.setString(25, user.getUpdateTime() != null ? user.getUpdateTime().toString() : LocalDateTime.now().toString());
+        ps.setBoolean(26, Boolean.TRUE.equals(user.getIsVip()));
+        ps.setInt(27, user.getVipLevel());
+        ps.setString(28, user.getVipExpireTime() != null ? user.getVipExpireTime().toString() : null);
+        ps.setString(29, user.getRemarks());
+        ps.setBoolean(30, Boolean.TRUE.equals(user.getIsOnline()));
     }
 
     private void setLongOrNull(PreparedStatement ps, int index, Long value) throws SQLException {
@@ -164,74 +432,29 @@ public class JdbcStatusRepository implements StatusRepository {
         }
     }
 
-    private void migrateLegacySchema() {
-        try {
-            boolean hasLegacyMaxPower = columnExists("maxPower");
-            boolean hasSnakeCaseMaxPower = columnExists("max_power");
-            if (hasLegacyMaxPower && !hasSnakeCaseMaxPower) {
-                jdbcTemplate.execute("ALTER TABLE users RENAME COLUMN maxPower TO max_power");
-                logger.info("Renamed legacy column 'maxPower' to 'max_power'");
-            } else if (hasLegacyMaxPower) {
-                jdbcTemplate.execute("UPDATE users SET max_power = COALESCE(max_power, maxPower) WHERE maxPower IS NOT NULL");
-                jdbcTemplate.execute("ALTER TABLE users DROP COLUMN maxPower");
-                logger.info("Dropped legacy column 'maxPower' after migrating data into 'max_power'");
-            }
-        } catch (Exception e) {
-            logger.error("Failed to migrate legacy schema for users table", e);
-        }
-    }
-
-    private boolean columnExists(String columnName) {
-        Integer count = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = ?",
-            Integer.class,
-            columnName
-        );
-        return count != null && count > 0;
-    }
-
-    private void ensureColumnExists(String columnName, String definition, String defaultValueForNulls) {
-        try {
-            boolean exists = columnExists(columnName);
-            if (!exists) {
-                String alterSql = "ALTER TABLE users ADD COLUMN " + columnName + " " + definition;
-                jdbcTemplate.execute(alterSql);
-                logger.info("Added missing column '{}' to users table", columnName);
-            }
-            if (defaultValueForNulls != null) {
-                String updateSql = "UPDATE users SET " + columnName + " = ? WHERE " + columnName + " IS NULL";
-                jdbcTemplate.update(updateSql, defaultValueForNulls);
-            }
-        } catch (Exception e) {
-            logger.error("Failed to ensure column '{}' exists in users table", columnName, e);
-        }
-    }
-
-
     @Override
     public Optional<User> findById(Long id) {
-
-        String sql = "SELECT * FROM users WHERE user_id = ?";
+        String sql = "SELECT * FROM players WHERE player_id = ?";
         List<User> users = jdbcTemplate.query(sql, new UserRowMapper(), id);
         return users.isEmpty() ? Optional.empty() : Optional.of(users.get(0));
     }
 
     @Override
     public Optional<User> findByUsername(String username) {
-        String sql = "SELECT * FROM users WHERE username = ?";
+        String sql = "SELECT * FROM players WHERE username = ?";
         List<User> users = jdbcTemplate.query(sql, new UserRowMapper(), username);
         return users.isEmpty() ? Optional.empty() : Optional.of(users.get(0));
     }
 
     @Override
     public void deleteById(Long id) {
-        String sql = "DELETE FROM users WHERE user_id = ?";
+        String sql = "DELETE FROM players WHERE player_id = ?";
         jdbcTemplate.update(sql, id);
     }
 
     @Override
     public boolean existsById(Long id) {
-        String sql = "SELECT count(*) FROM users WHERE user_id = ?";
+        String sql = "SELECT count(*) FROM players WHERE player_id = ?";
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
         return count != null && count > 0;
     }
@@ -240,53 +463,73 @@ public class JdbcStatusRepository implements StatusRepository {
         @Override
         public User mapRow(ResultSet rs, int rowNum) throws SQLException {
             User user = new User();
-            user.setUserId(rs.getLong("user_id"));
+            user.setUserId(rs.getLong("player_id"));
             user.setUsername(rs.getString("username"));
             user.setPasswordHash(rs.getString("password_hash"));
+            user.setSalt(rs.getString("salt"));
             user.setNickname(rs.getString("nickname"));
+            user.setHeadId(rs.getInt("head_id"));
+            user.setGender(rs.getInt("gender"));
             user.setLevel(rs.getInt("level"));
-            user.setExp(rs.getLong("exp"));
+            user.setExp(rs.getLong("experience"));
             user.setGold(rs.getLong("gold"));
             user.setGems(rs.getLong("gems"));
             user.setPower(rs.getInt("power"));
             user.setMaxPower(rs.getLong("max_power"));
-            
+
             String lastPowerTime = rs.getString("last_power_recover_time");
-            if (lastPowerTime != null) user.setLastPowerRecoverTime(LocalDateTime.parse(lastPowerTime));
-            
+            if (lastPowerTime != null) {
+                user.setLastPowerRecoverTime(LocalDateTime.parse(lastPowerTime));
+            }
+
             long guildId = rs.getLong("guild_id");
-            if (!rs.wasNull()) user.setGuildId(guildId);
-            
+            if (!rs.wasNull()) {
+                user.setGuildId(guildId);
+            }
+
             long mainCharId = rs.getLong("main_character_id");
-            if (!rs.wasNull()) user.setMainCharacterId(mainCharId);
-            
+            if (!rs.wasNull()) {
+                user.setMainCharacterId(mainCharId);
+            }
+
             user.setBattlePower(rs.getInt("battle_power"));
             user.setWinCount(rs.getInt("win_count"));
             user.setLoseCount(rs.getInt("lose_count"));
             user.setRankScore(rs.getInt("rank_score"));
             user.setRankTier(rs.getInt("rank_tier"));
             user.setStatus(User.UserStatus.valueOf(rs.getString("status")));
-            
+
             String lastLogin = rs.getString("last_login_time");
-            if (lastLogin != null) user.setLastLoginTime(LocalDateTime.parse(lastLogin));
-            
+            if (lastLogin != null) {
+                user.setLastLoginTime(LocalDateTime.parse(lastLogin));
+            }
+
             String lastLogout = rs.getString("last_logout_time");
-            if (lastLogout != null) user.setLastLogoutTime(LocalDateTime.parse(lastLogout));
-            
+            if (lastLogout != null) {
+                user.setLastLogoutTime(LocalDateTime.parse(lastLogout));
+            }
+
             String createTime = rs.getString("create_time");
-            if (createTime != null) user.setCreateTime(LocalDateTime.parse(createTime));
-            
+            if (createTime != null) {
+                user.setCreateTime(LocalDateTime.parse(createTime));
+            }
+
             String updateTime = rs.getString("update_time");
-            if (updateTime != null) user.setUpdateTime(LocalDateTime.parse(updateTime));
-            
+            if (updateTime != null) {
+                user.setUpdateTime(LocalDateTime.parse(updateTime));
+            }
+
             user.setIsVip(rs.getBoolean("is_vip"));
             user.setVipLevel(rs.getInt("vip_level"));
-            
+
             String vipExpire = rs.getString("vip_expire_time");
-            if (vipExpire != null) user.setVipExpireTime(LocalDateTime.parse(vipExpire));
-            
+            if (vipExpire != null) {
+                user.setVipExpireTime(LocalDateTime.parse(vipExpire));
+            }
+
             user.setRemarks(rs.getString("remarks"));
-            
+            user.setIsOnline(rs.getBoolean("is_online"));
+
             return user;
         }
     }

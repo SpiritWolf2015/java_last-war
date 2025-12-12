@@ -40,9 +40,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * 根据排名分数查找排名前N的用户
      */
-    @Query(value = "SELECT * FROM users WHERE rank_score > 0 ORDER BY rank_score DESC LIMIT :limit", 
+    @Query(value = "SELECT * FROM players WHERE rank_score > 0 ORDER BY rank_score DESC LIMIT :limit", 
            nativeQuery = true)
     List<User> findTopRankedUsers(@Param("limit") int limit);
+
     
     /**
      * 查找VIP用户
@@ -74,12 +75,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * 查找战斗力最高的用户
      */
-    @Query(value = "SELECT * FROM users ORDER BY battle_power DESC LIMIT 1", nativeQuery = true)
+    @Query(value = "SELECT * FROM players ORDER BY battle_power DESC LIMIT 1", nativeQuery = true)
     Optional<User> findStrongestUser();
     
     /**
      * 查找排名前N
      */
-    @Query(value = "SELECT * FROM users ORDER BY rank_score DESC LIMIT :limit", nativeQuery = true)
+    @Query(value = "SELECT * FROM players ORDER BY rank_score DESC LIMIT :limit", nativeQuery = true)
     List<User> findTopPlayers(@Param("limit") int limit);
+
 }
