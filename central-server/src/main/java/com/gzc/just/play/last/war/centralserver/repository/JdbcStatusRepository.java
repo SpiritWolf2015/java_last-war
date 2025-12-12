@@ -303,17 +303,13 @@ public class JdbcStatusRepository implements StatusRepository {
         try {
             Long existingRows = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM players", Long.class);
             long rowCount = existingRows != null ? existingRows : 0L;
-            if (rowCount == 0L) {
-                logger.info("Detected legacy 'players.id' column with empty data set. Dropping and recreating table.");
-                jdbcTemplate.execute("DROP TABLE players");
-                createSchema();
-            } else {
-                logger.warn("Detected legacy 'players.id' column with {} existing rows. Please back up the SQLite file and remove it so the schema can be rebuilt.", rowCount);
-            }
+            logger.warn("Detected legacy 'players.id' column with {} existing rows. Rebuilding players table to canonical schema.", rowCount);
+            rebuildPlayersTableFromLegacySchema();
         } catch (Exception e) {
-            logger.error("Failed to handle legacy 'players.id' column.", e);
+            logger.error("Failed to rebuild legacy 'players' table automatically. Please back up and remove the SQLite file manually.", e);
         }
     }
+
 
     private void migrateLegacyUsersTable() {
 
