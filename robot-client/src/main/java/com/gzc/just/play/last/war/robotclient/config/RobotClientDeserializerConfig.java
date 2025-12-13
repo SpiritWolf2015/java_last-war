@@ -49,6 +49,12 @@ import org.springframework.stereotype.Component;
     name = "NotifyHeroListDeserializer"
 )
 @MessageDeserializer(
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE,
+    messageType = GSToGC.AskRet.class,
+    module = "robot-client",
+    name = "AskRetDeserializer"
+)
+@MessageDeserializer(
     messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE,
     messageType = GSToGC.PingRet.class,
     module = "robot-client",
