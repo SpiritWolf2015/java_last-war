@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.robotclient.config;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
-import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
 import org.springframework.stereotype.Component;
@@ -14,34 +13,40 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @MessageDeserializer(
-    messageId = 512, // eMsgToGCFromLS_AskLoginRet
+    messageId = LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult_VALUE,
     messageType = LSToGC.LoginResult.class,
     module = "robot-client",
     name = "LoginResultDeserializer"
 )
 @MessageDeserializer(
-    messageId = 513, // eMsgToGCFromLS_NotifyServerBSAddr
+    messageId = LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr_VALUE,
     messageType = LSToGC.ServerBSAddr.class,
     module = "robot-client",
     name = "ServerBSAddrDeserializer"
 )
 @MessageDeserializer(
-    messageId = 204, // eMsgToGCFromBS_ClinetLoginCheckRet
+    messageId = BSToGC.MsgID.eMsgToGCFromBS_OneClinetLoginCheckRet_VALUE,
     messageType = BSToGC.ClinetLoginCheckRet.class,
     module = "robot-client",
     name = "ClinetLoginCheckRetDeserializer"
 )
 @MessageDeserializer(
-    messageId = 203, // eMsgToGCFromBS_AskGateAddressRet
+    messageId = BSToGC.MsgID.eMsgToGCFromBS_AskGateAddressRet_VALUE,
     messageType = BSToGC.AskGateAddressRet.class,
     module = "robot-client",
     name = "AskGateAddressRetDeserializer"
 )
 @MessageDeserializer(
-    messageId = 2, // eMsgToGCFromGS_NotifyUserBaseInfo
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo_VALUE,
     messageType = GSToGC.UserBaseInfo.class,
     module = "robot-client",
     name = "UserBaseInfoDeserializer"
+)
+@MessageDeserializer(
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE,
+    messageType = GSToGC.HeroList.class,
+    module = "robot-client",
+    name = "NotifyHeroListDeserializer"
 )
 @MessageDeserializer(
     messageId = GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE,
