@@ -93,8 +93,19 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 framework.getHandlerManager().registerHandler(8283, matchMessageForwarder); // AskInviteJoinMatchTeam
                 framework.getHandlerManager().registerHandler(8284, matchMessageForwarder); // AskStartMatch
                 framework.getHandlerManager().registerHandler(8285, matchMessageForwarder); // AskStopMatch
+
+                // 注册场景直连转发（GC->SS: 16385/16386/16387）
+                SceneMessageForwarder sceneMessageForwarder = applicationContext.getBean(SceneMessageForwarder.class);
+                framework.registerHandler(sceneMessageForwarder); // 默认 16385
+                framework.getHandlerManager().registerHandler(
+                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgId.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+                    sceneMessageForwarder);
+                framework.getHandlerManager().registerHandler(
+                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgId.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+                    sceneMessageForwarder);
                 
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
+
             } else {
                 logger.warn("ApplicationContext not available, handlers cannot be initialized without Spring context");
                 // 降级方案：无法直接实例化需要依赖注入的 handlers

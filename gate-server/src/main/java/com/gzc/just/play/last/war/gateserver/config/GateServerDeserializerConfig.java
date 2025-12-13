@@ -55,5 +55,24 @@ import org.springframework.stereotype.Component;
     name = "AskStopMatchDeserializer"
 )
 //-------------注册匹配相关消息：创建/加入/移除/开始/停止匹配队伍（MsgID 8280/8281/8282/8284/8285）end-------------------
+// SceneServer 直连消息（GC->SS）
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskPingSS.class,
+    module = "gate-server",
+    name = "AskPingSSDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskEnterBattle.class,
+    module = "gate-server",
+    name = "AskEnterBattleDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MoveDir.class,
+    module = "gate-server",
+    name = "MoveDirDeserializer"
+)
 public class GateServerDeserializerConfig {
 }
