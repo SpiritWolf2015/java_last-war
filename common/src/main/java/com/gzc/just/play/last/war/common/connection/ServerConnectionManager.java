@@ -26,6 +26,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class ServerConnectionManager {
     
+    /**
+     * Message handler interface for server-to-server messages
+     */
+    public interface ServerMessageHandler {
+        void handleMessage(ServerType sourceType, int messageId, byte[] messageData, ChannelHandlerContext ctx);
+    }
+    
+    // Server message handler
+    private ServerMessageHandler serverMessageHandler;
+    
     private static final Logger log = LoggerFactory.getLogger(ServerConnectionManager.class);
     private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
     private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
@@ -386,7 +396,14 @@ public class ServerConnectionManager {
         } else if (messageId == HEARTBEAT_REQUEST_MSG_ID) {
             handleHeartbeatRequest(ctx, serverMessage.getData());
         } else {
-            log.debug("Received unsupported server message {} from {}", messageId, serverType.getName());
+            // 对于非心跳消息，记录并传递给消息处理器
+            log.info("Received server message {} from {} server", messageId, serverType.getName());
+            
+            if (serverMessageHandler != null) {
+                serverMessageHandler.handleMessage(serverType, messageId, serverMessage.getData(), ctx);
+            } else {
+                log.debug("No server message handler configured, ignoring message {}", messageId);
+            }
         }
     }
     
@@ -479,6 +496,14 @@ public class ServerConnectionManager {
     public boolean isConnected(ServerType serverType) {
         AtomicBoolean status = connectionStatus.get(serverType);
         return status != null && status.get();
+    }
+    
+    /**
+     * Set server message handler
+     */
+    public void setServerMessageHandler(ServerMessageHandler handler) {
+        this.serverMessageHandler = handler;
+        log.info("Server message handler set: {}", handler != null ? handler.getClass().getSimpleName() : "null");
     }
     
     /**

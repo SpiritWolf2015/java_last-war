@@ -99,7 +99,6 @@ public class GateServerConnector extends NacosAwareConnector {
             });
     }
 
-
     
     @PreDestroy
     public void shutdown() {
@@ -109,7 +108,7 @@ public class GateServerConnector extends NacosAwareConnector {
     }
     
     /**
-     * Get the connection manager instance
+     * Get connection manager instance
      * @return ServerConnectionManager instance
      */
     public ServerConnectionManager getConnectionManager() {

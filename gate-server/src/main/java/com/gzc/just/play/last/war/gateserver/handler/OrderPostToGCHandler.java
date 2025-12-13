@@ -45,9 +45,21 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
                 int msgId = order.getOthermsgid();
                 // 直接把 otherMsg 的二进制体按 [MsgId][Body] 小端格式写入客户端连接，这样中央服的 OrderPostToGC 消息会原样送达客户端，不再经过二次序列化
                 NetUtils.sendForwardMsg(clientCtx, msgId, payload);
-                logger.info("Forwarded message {} to client {}", msgId, clientNetId);
+                logger.info("Forwarded message {} to client {} (channel: {})", 
+                          msgId, clientNetId, clientCtx.channel().id().asShortText());
             } else {
+                // 记录所有可用的连接以便调试
                 logger.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, order.getOthermsgid());
+                
+                if (gateNettyServer.getActiveConnections().size() > 0) {
+                    logger.info("Active connections:");
+                    gateNettyServer.getActiveConnections().forEach((id, connection) -> {
+                        logger.info("  Session ID: {}, Channel: {}, Remote: {}", 
+                                     id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
+                    });
+                } else {
+                    logger.warn("No active connections in Gate server");
+                }
             }
         }
     }

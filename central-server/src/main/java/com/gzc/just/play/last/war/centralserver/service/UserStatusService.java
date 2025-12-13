@@ -267,7 +267,7 @@ public class UserStatusService {
                 .setOthermsg(askRet.toByteString())
                 .build();
             
-            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+            NetUtils.sendServerMessage(gateCtx.channel(), 24581, order);
         } catch (Exception e) {
             logger.error("Failed to send AskRet", e);
         }

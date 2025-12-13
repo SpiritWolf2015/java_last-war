@@ -4,7 +4,12 @@ import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.handler.*;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import io.netty.channel.ChannelHandlerContext;
+import java.util.concurrent.ConcurrentHashMap;
+
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,8 +38,19 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     @Autowired(required = false)
     private GateTokenService gateTokenService;
     
+    @Autowired
+    private ServerConnectionManager serverConnectionManager;
+    
     public GateNettyServer() {
         logger.info("GateNettyServer bean is being constructed");
+    }
+    
+    @PostConstruct
+    public void init() {
+        logger.info("GateNettyServer post-construct initialization");
+        
+        // 设置服务器间消息处理
+        setupServerMessageHandling();
     }
     
     @Override
@@ -63,6 +79,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 ClientConnectionHandler clientConnectionHandler = applicationContext.getBean(ClientConnectionHandler.class);
                 framework.registerHandler(clientConnectionHandler);
 
+                // 使用OrderPostToGC处理器
                 OrderPostToGCHandler orderPostToGCHandler = applicationContext.getBean(OrderPostToGCHandler.class);
                 framework.registerHandler(orderPostToGCHandler);
                 
@@ -87,6 +104,33 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             logger.error("Error initializing Gate Server handlers", e);
             throw new RuntimeException("Failed to initialize Gate Server handlers", e);
         }
+        
+        // 设置服务器间消息处理
+        setupServerMessageHandling();
+    }
+    
+    /**
+     * 设置服务器间消息处理
+     */
+    private void setupServerMessageHandling() {
+        if (serverConnectionManager != null) {
+            logger.info("Setting up server message handling for Gate Server");
+            
+            serverConnectionManager.setServerMessageHandler((sourceType, messageId, messageData, ctx) -> {
+                logger.debug("Handling server message {} from {} server", messageId, sourceType.getName());
+                if (messageId == CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE) {
+                    if (framework != null && framework.getHandlerManager() != null) {
+                        framework.getHandlerManager().processMessage(messageId, messageData, null);
+                    } else {
+                        logger.warn("Framework or HandlerManager is null, cannot process message");
+                    }
+                } else {
+                    logger.debug("Ignoring server message {} (source: {})", messageId, sourceType.getName());
+                }
+            });
+        } else {
+            logger.warn("ServerConnectionManager is null, cannot set up server message handling");
+        }
     }
     
     @Override
@@ -95,8 +139,11 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId != null) {
             ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
+            logger.info("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
+            
+            // 记录所有活动连接以便调试
+            logger.info("Total active connections: {}", activeConnections.size());
         }
-        logger.debug("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
     }
     
     @Override
@@ -114,5 +161,27 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      */
     public ChannelHandlerContext getClientConnection(long sessionId) {
         return activeConnections.get(sessionId);
+    }
+    
+    /**
+     * 获取所有活动连接（用于调试）
+     */
+    public ConcurrentHashMap<Long, ChannelHandlerContext> getActiveConnections() {
+        return activeConnections;
+    }
+    
+    /**
+     * 记录连接活动（用于调试）
+     */
+    public void logConnectionActivity() {
+        logger.info("=== Connection Activity Report ===");
+        logger.info("Total active connections: {}", activeConnections.size());
+        activeConnections.forEach((id, ctx) -> {
+            Long sessionId = ctx.channel().attr(ClientAttributes.SESSION_ID).get();
+            String username = ctx.channel().attr(ClientAttributes.USERNAME).get();
+            logger.info("Session {}: User: {}, Channel: {}, Active: {}", 
+                       id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
+        });
+        logger.info("=== End Connection Activity Report ===");
     }
 }

@@ -85,38 +85,38 @@
     </Appenders>
 
     <Loggers>
-        <Root level="info">
+        <Root level="debug">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="AllInOneFile"/>
         </Root>
 
         <!-- 模块级日志输出 -->
-        <Logger name="com.gzc.just.play.last.war.loginserver" level="info" additivity="false">
+        <Logger name="com.gzc.just.play.last.war.loginserver" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="LoginServerFile"/>
         </Logger>
 
-        <Logger name="com.gzc.just.play.last.war.gateserver" level="info" additivity="false">
+        <Logger name="com.gzc.just.play.last.war.gateserver" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="GateServerFile"/>
         </Logger>
 
-        <Logger name="com.gzc.just.play.last.war.balanceserver" level="info" additivity="false">
+        <Logger name="com.gzc.just.play.last.war.balanceserver" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="BalanceServerFile"/>
         </Logger>
 
-        <Logger name="com.gzc.just.play.last.war.centralserver" level="info" additivity="false">
+        <Logger name="com.gzc.just.play.last.war.centralserver" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="CentralServerFile"/>
         </Logger>
 
-        <Logger name="com.gzc.just.play.last.war.sceneserver" level="info" additivity="false">
+        <Logger name="com.gzc.just.play.last.war.sceneserver" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="SceneServerFile"/>
         </Logger>
 
-        <Logger name="com.gzc.just.play.last.war.robotclient" level="info" additivity="false">
+        <Logger name="com.gzc.just.play.last.war.robotclient" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="RobotClientFile"/>
         </Logger>
