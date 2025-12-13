@@ -10,16 +10,50 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @MessageDeserializer(
-    messageId = 8193, // eMsgToGSToCSFromGC_AskLogin
+    //登录消息
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE,
     messageType = GCToCS.Login.class,
     module = "gate-server",
     name = "GateLoginDeserializer"
 )
 @MessageDeserializer(
-    messageId = 24581, // eMsgToGSFromCS_OrderPostToGC
+    //CS->GS->client
+    messageId = CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE,
     messageType = CSToGS.OrderPostToGC.class,
     module = "gate-server",
     name = "OrderPostToGCDeserializer"
 )
+//-------------注册匹配相关消息：创建/加入/移除/开始/停止匹配队伍（MsgID 8280/8281/8282/8284/8285）start-------------------
+@MessageDeserializer(
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskCreateMatchTeam_VALUE,
+    messageType = GCToCS.AskCreateMatchTeam.class,
+    module = "gate-server",
+    name = "AskCreateMatchTeamDeserializer"
+)
+@MessageDeserializer(
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskAddMatchTeam_VALUE,
+    messageType = GCToCS.AskAddMatchTeam.class,
+    module = "gate-server",
+    name = "AskAddMatchTeamDeserializer"
+)
+@MessageDeserializer(
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskRemoveMatchTeam_VALUE,
+    messageType = GCToCS.AskRemoveMatchTeam.class,
+    module = "gate-server",
+    name = "AskRemoveMatchTeamDeserializer"
+)
+@MessageDeserializer(
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskStartMatch_VALUE,
+    messageType = GCToCS.AskStartMatch.class,
+    module = "gate-server",
+    name = "AskStartMatchDeserializer"
+)
+@MessageDeserializer(
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskStopMatch_VALUE,
+    messageType = GCToCS.AskStopMatch.class,
+    module = "gate-server",
+    name = "AskStopMatchDeserializer"
+)
+//-------------注册匹配相关消息：创建/加入/移除/开始/停止匹配队伍（MsgID 8280/8281/8282/8284/8285）end-------------------
 public class GateServerDeserializerConfig {
 }
