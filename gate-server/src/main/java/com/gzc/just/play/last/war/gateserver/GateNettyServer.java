@@ -98,10 +98,10 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 SceneMessageForwarder sceneMessageForwarder = applicationContext.getBean(SceneMessageForwarder.class);
                 framework.registerHandler(sceneMessageForwarder); // 默认 16385
                 framework.getHandlerManager().registerHandler(
-                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgId.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
                     sceneMessageForwarder);
                 framework.getHandlerManager().registerHandler(
-                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgId.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
                     sceneMessageForwarder);
                 
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
