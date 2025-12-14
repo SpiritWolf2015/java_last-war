@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.handler.*;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import io.netty.channel.ChannelHandlerContext;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -96,12 +97,12 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
                 // 注册场景直连转发（GC->SS: 16385/16386/16387）
                 SceneMessageForwarder sceneMessageForwarder = applicationContext.getBean(SceneMessageForwarder.class);
-                framework.registerHandler(sceneMessageForwarder); // 默认 16385
-                framework.getHandlerManager().registerHandler(
-                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+                framework.registerHandler(sceneMessageForwarder);
+                framework.getHandlerManager().registerHandler(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE,
                     sceneMessageForwarder);
-                framework.getHandlerManager().registerHandler(
-                    com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+                framework.getHandlerManager().registerHandler(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+                    sceneMessageForwarder);
+                framework.getHandlerManager().registerHandler(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
                     sceneMessageForwarder);
                 
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());

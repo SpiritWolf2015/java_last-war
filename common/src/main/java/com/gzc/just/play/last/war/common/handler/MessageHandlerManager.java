@@ -109,7 +109,7 @@ public class MessageHandlerManager {
         handlers.put(messageId, handler);
         
         String messageName = messageNames.getOrDefault(messageId, "Unknown");
-        logger.info("Registered message handler: {} for message: {} (ID: {}) in server: {}", 
+        logger.info("Registered message handler: {} for target message: {} (ID: {}) in server: {}",
                    handler.getName(), messageName, messageId, serverType.getName());
     }
     
