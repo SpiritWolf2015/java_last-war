@@ -137,7 +137,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                         logger.warn("Framework or HandlerManager is null, cannot process message");
                     }
                 } else {
-                    logger.debug("Ignoring server message {} (source: {})", messageId, sourceType.getName());
+                    logger.error("Unknown server msg to gate,msgId={} (source: {})", messageId, sourceType.getName());
                 }
             });
         } else {
