@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
+import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import io.netty.channel.ChannelHandlerContext;
@@ -14,22 +15,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.Set;
-
 /**
  * 匹配相关消息转发器
  * 将客户端发送的匹配/房间相关消息转发到 Central Server
  */
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
-public class MatchMessageForwarder implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(MatchMessageForwarder.class);
-    
-    // 用于存储当前处理的消息 ID
-    public static final AttributeKey<Integer> CURRENT_MSG_ID = AttributeKey.valueOf("currentMsgId");
-    
-    // 需要转发到 Central Server 的消息 ID 集合
-    private static final Set<Integer> FORWARD_TO_CS_MSG_IDS = Set.of(
+@GcForward(target = ServerConnectionManager.ServerType.CENTRAL_SERVER, msgIds = {
         8195,  // eMsgToGSToCSFromGC_AskComleteUserInfo
         8280,  // eMsgToGSToCSFromGC_AskCreateMatchTeam
         8281,  // eMsgToGSToCSFromGC_AskAddMatchTeam
@@ -37,19 +29,17 @@ public class MatchMessageForwarder implements SimpleMessageHandler {
         8283,  // eMsgToGSToCSFromGC_AskInviteJoinMatchTeam
         8284,  // eMsgToGSToCSFromGC_AskStartMatch
         8285   // eMsgToGSToCSFromGC_AskStopMatch
-    );
+})
+public class CentralMessageForwarder implements SimpleMessageHandler {
+    private static final Logger logger = LoggerFactory.getLogger(CentralMessageForwarder.class);
+    
+    // 用于存储当前处理的消息 ID
+    public static final AttributeKey<Integer> CURRENT_MSG_ID = AttributeKey.valueOf("currentMsgId");
     
     private final GateServerConnector gateServerConnector;
-    
-    public MatchMessageForwarder(GateServerConnector gateServerConnector) {
+
+    public CentralMessageForwarder(GateServerConnector gateServerConnector) {
         this.gateServerConnector = gateServerConnector;
-    }
-    
-    /**
-     * 检查是否应该转发此消息
-     */
-    public boolean shouldForward(int messageId) {
-        return FORWARD_TO_CS_MSG_IDS.contains(messageId);
     }
     
     @Override
@@ -67,12 +57,10 @@ public class MatchMessageForwarder implements SimpleMessageHandler {
         }
         
         byte[] messageBody;
-        if (message instanceof byte[]) {
-            messageBody = (byte[]) message;
-        } else if (message instanceof MessageLite) {
+        if (message instanceof MessageLite) {
             messageBody = ((MessageLite) message).toByteArray();
         } else {
-            logger.warn("Unsupported message type: {}", message != null ? message.getClass() : "null");
+            logger.error("Unsupported message type for Central Server forward: {}", message != null ? message.getClass() : "null");
             return;
         }
         
@@ -86,7 +74,7 @@ public class MatchMessageForwarder implements SimpleMessageHandler {
             
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                8195, // eMsgToCSFromGS_ReportGCMsg
+                GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE,
                 reportMsg
             );
             
