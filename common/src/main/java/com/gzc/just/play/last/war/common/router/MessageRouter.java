@@ -13,7 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Message router
- * Implements server-to-server message routing and forwarding, supporting normal routing and dynamic routing during battles
+ * Implements server-to-server message routing and forwarding, supporting normal routing and dynamic routing during battles.
+ * 面向服务器间转发，维护路由表（消息ID→目标服务器），可支持战斗期间的用户直连场景路由（ userSceneRouting ）。需要初始化路由表并在收到服务器消息时调用 routeMessage(...) 才会生效。
  */
 @Component
 public class MessageRouter {
