@@ -28,28 +28,26 @@ public class AskMoveDirHandler implements SimpleMessageHandler {
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        if (!(message instanceof GCToSS.MoveDir)) {
-            logger.warn("Unexpected message type for AskMoveDir: {}", message != null ? message.getClass() : "null");
+        if (!(message instanceof GCToSS.MoveDir moveDir)) {
+            logger.error("Unexpected message type for AskMoveDir: {}", message != null ? message.getClass() : "null");
             return;
         }
 
-        Integer gcnid = resolveGcNetId(ctx);
-        if (gcnid == null) {
-            logger.warn("Cannot handle AskMoveDir: gcnid/nsid is missing on channel");
+        Integer gcNetId = resolveGcNetId(ctx);
+        if (gcNetId == null) {
+            logger.error("Cannot handle AskMoveDir: gcNetId/nsid is missing on channel");
             return;
         }
 
-        GCToSS.MoveDir moveDir = (GCToSS.MoveDir) message;
         if (!moveDir.hasDir()) {
-            logger.warn("MoveDir missing dir payload for gcnid {}", gcnid);
+            logger.warn("MoveDir missing dir payload for gcNetId {}", gcNetId);
             return;
         }
 
         double x = moveDir.getDir().getX();
         double z = moveDir.getDir().getZ();
-
         // C++ 逻辑仅传 x/z 方向，这里 posY 置 0（可按需要扩展）
-        battleMessageHandler.handlePlayerMove((long) gcnid, 0, x, z);
+        battleMessageHandler.handlePlayerMove((long) gcNetId, 0, x, z);
     }
 
     private Integer resolveGcNetId(ChannelHandlerContext ctx) {

@@ -32,28 +32,25 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        if (!(message instanceof GCToSS.AskEnterBattle)) {
-            logger.warn("Unexpected message type for AskEnterBattle: {}", message != null ? message.getClass() : "null");
+        if (!(message instanceof GCToSS.AskEnterBattle msg)) {
+            logger.error("Unexpected message type for AskEnterBattle: {}", message != null ? message.getClass() : "null");
             return;
         }
 
-        Integer gcnid = resolveGcNetId(ctx);
-        if (gcnid == null) {
-            logger.warn("Cannot handle AskEnterBattle: gcnid/nsid is missing on channel");
+        Integer gcNetId = resolveGcNetId(ctx);
+        if (gcNetId == null) {
+            logger.error("Cannot handle AskEnterBattle: gcNetId/nsid is missing on channel");
             return;
         }
 
-        GCToSS.AskEnterBattle msg = (GCToSS.AskEnterBattle) message;
-        long battleId = msg.getBattleid();
-
+        final long battleId = msg.getBattleid();
         // 调用战斗服务
-        battleMessageHandler.handleAskEnterBattle((long) gcnid, battleId, "Player_" + gcnid, (long) gcnid);
-
+        battleMessageHandler.handleAskEnterBattle((long) gcNetId, battleId, "Player_" + gcNetId, (long) gcNetId);
         // 进入战斗成功后通知 GC 战斗状态变更（与 ReportGCMsgHandler 保持一致）
-        sendBattleStateChange(ctx, gcnid, 1);
+        sendBattleStateChange(ctx, gcNetId, 1);
     }
 
-    private void sendBattleStateChange(ChannelHandlerContext ctx, int gcnid, int state) {
+    private void sendBattleStateChange(ChannelHandlerContext ctx, int gcNetId, int state) {
         try {
             GSToGC.BattleStateChange stateChange = GSToGC.BattleStateChange.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
@@ -61,7 +58,7 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
                 .build();
 
             SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(gcnid)
+                .setGcnid(gcNetId)
                 .build();
 
             String msgStr = new String(stateChange.toByteArray(), StandardCharsets.ISO_8859_1);
@@ -74,7 +71,7 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent BattleStateChange {} to gcnid {}", state, gcnid);
+            logger.debug("Sent BattleStateChange {} to gcNetId {}", state, gcNetId);
         } catch (Exception e) {
             logger.error("Failed to send BattleStateChange", e);
         }
