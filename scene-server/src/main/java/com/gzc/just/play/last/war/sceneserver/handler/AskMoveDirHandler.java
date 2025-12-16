@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
@@ -22,12 +22,12 @@ import org.springframework.stereotype.Component;
 public class AskMoveDirHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(AskMoveDirHandler.class);
 
-    private final BattleMessageHandler battleMessageHandler;
+    private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    public AskMoveDirHandler(BattleMessageHandler battleMessageHandler,
+    public AskMoveDirHandler(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
                              EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        this.battleMessageHandler = battleMessageHandler;
+        this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
     }
 

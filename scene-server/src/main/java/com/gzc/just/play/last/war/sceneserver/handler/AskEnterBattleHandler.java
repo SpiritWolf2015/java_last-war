@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
@@ -26,12 +26,12 @@ import java.nio.charset.StandardCharsets;
 public class AskEnterBattleHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 
-    private final BattleMessageHandler battleMessageHandler;
+    private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    public AskEnterBattleHandler(BattleMessageHandler battleMessageHandler,
+    public AskEnterBattleHandler(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
                                  EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        this.battleMessageHandler = battleMessageHandler;
+        this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
     }
 

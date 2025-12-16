@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -18,10 +17,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * 处理来自客户端和其他服务器的战斗相关消息
  * 对应 C++ SSBattleMgr 中的核心逻辑（进入战斗、移动方向等）。
  */
-@Component("battleServiceMessageHandler")
-public class BattleMessageHandler {
+@Component("virtualThreadBattleMessageHandler")
+public class VirtualThreadBattleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(BattleMessageHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
 
     private static final int ERR_OK = 0;
     private static final int ERR_PARSE = 1;

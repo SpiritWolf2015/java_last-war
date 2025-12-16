@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,10 +22,10 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
     private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
 
-    private final BattleMessageHandler battleMessageHandler;
+    private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
 
-    public VirtualThreadBattleMessageProcessor(BattleMessageHandler battleMessageHandler) {
-        this.battleMessageHandler = battleMessageHandler;
+    public VirtualThreadBattleMessageProcessor(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler) {
+        this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
     }
 
     @Override
@@ -33,13 +33,13 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         switch (messageId) {
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE -> handleAskEnterBattle(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE -> handleAskMoveDir(playerId, messageBytes);
-            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE -> battleMessageHandler.handleStopMove(playerId);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE -> virtualThreadBattleMessageHandler.handleStopMove(playerId);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE -> handleTrySelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE -> handleSelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE -> handleLoadComplete(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE -> handleMovePos(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
-            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> battleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
             default -> log.debug("Battle thread got unhandled msgId {} from player {}", messageId, playerId);
         }
     }
@@ -47,7 +47,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void handleAskEnterBattle(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.AskEnterBattle msg = GCToSS.AskEnterBattle.parseFrom(bytes);
-            var result = battleMessageHandler.handleAskEnterBattle(
+            var result = virtualThreadBattleMessageHandler.handleAskEnterBattle(
                 playerId,
                 msg.getBattleid(),
                 "Player_" + playerId,
@@ -75,7 +75,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             }
             double x = msg.getDir().getX();
             double z = msg.getDir().getZ();
-            var result = battleMessageHandler.handlePlayerMove(playerId, x, z);
+            var result = virtualThreadBattleMessageHandler.handlePlayerMove(playerId, x, z);
             if (!result.isSuccess()) {
                 log.warn("AskMoveDir failed userId {} err {}", playerId, result.getErrorCode());
             }
@@ -97,7 +97,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         try {
             GCToSS.SelectHero msg = GCToSS.SelectHero.parseFrom(bytes);
             int heroId = msg.getHeroid();
-            battleMessageHandler.handleSelectCharacter(playerId, playerId, heroId);
+            virtualThreadBattleMessageHandler.handleSelectCharacter(playerId, playerId, heroId);
             sendHeroInfo(ctx, (int) playerId, heroId);
         } catch (Exception e) {
             log.error("handleSelectHero failed", e);
@@ -107,7 +107,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void handleLoadComplete(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.LoadComplete.parseFrom(bytes); // 仅校验
-            battleMessageHandler.handleLoadBattleComplete(playerId);
+            virtualThreadBattleMessageHandler.handleLoadBattleComplete(playerId);
             sendBattleStateChange(ctx, (int) playerId, 5);
         } catch (Exception e) {
             log.error("handleLoadComplete failed", e);
@@ -120,7 +120,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             if (msg.hasPos()) {
                 double x = msg.getPos().getX();
                 double z = msg.getPos().getZ();
-                battleMessageHandler.handlePlayerMove(playerId, x, z);
+                virtualThreadBattleMessageHandler.handlePlayerMove(playerId, x, z);
             }
         } catch (Exception e) {
             log.error("handleMovePos failed", e);
@@ -130,7 +130,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void handleUseSkill(long playerId, byte[] bytes) {
         try {
             GCToSS.UseSkill msg = GCToSS.UseSkill.parseFrom(bytes);
-            battleMessageHandler.handlePlayerAttack(playerId, 0L, msg.getSkillid());
+            virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, msg.getSkillid());
         } catch (Exception e) {
             log.error("handleUseSkill failed", e);
         }
