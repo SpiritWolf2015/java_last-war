@@ -91,16 +91,28 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             GCToSS.AskEnterBattle msg = GCToSS.AskEnterBattle.parseFrom(msgBytes);
             long battleId = msg.getBattleid();
-            
+
             logger.info("Player nsid {} requesting enter battle {}", nsid, battleId);
-            battleMessageHandler.handleAskEnterBattle((long) nsid, battleId, "Player_" + nsid, (long) nsid);
-            
-            // 发送战斗状态变更通知
-            sendBattleStateChange(ctx, nsid, 1); // 状态 1: 进入战斗
+            var result = battleMessageHandler.handleAskEnterBattle(
+                (long) nsid,
+                battleId,
+                "Player_" + nsid,
+                (long) nsid,
+                msg.hasClientTime() ? msg.getClientTime() : null
+            );
+
+            if (!result.isSuccess()) {
+                sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
+                return;
+            }
+
+            sendHeroList(ctx, nsid, result.getHeroList());
+            sendBattleStateChange(ctx, nsid, result.getBattleStateChange());
         } catch (Exception e) {
             logger.error("Failed to handle AskEnterBattle", e);
         }
     }
+
 
     private void handleTrySelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
@@ -149,9 +161,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             if (msg.hasPos()) {
                 float x = msg.getPos().getX();
                 float z = msg.getPos().getZ();
-                battleMessageHandler.handlePlayerMove((long) nsid, 0, (double) x, (double) z);
+                battleMessageHandler.handlePlayerMove((long) nsid, (double) x, (double) z);
             }
         } catch (Exception e) {
+
             logger.error("Failed to handle MovePos", e);
         }
     }
@@ -186,18 +199,48 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     /**
      * 发送战斗状态变更通知 (通过 GSToGC)
      */
-    private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, int state) {
+    private void sendHeroList(ChannelHandlerContext ctx, int nsid, GSToGC.HeroList heroList) {
+        if (heroList == null) {
+            return;
+        }
         try {
-            GSToGC.BattleStateChange stateChange = GSToGC.BattleStateChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-                .setState(state)
+            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
                 .build();
-            
+
+            String msgStr = new String(heroList.toByteArray(), StandardCharsets.ISO_8859_1);
+
+            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE)
+                .setOthermsg(msgStr)
+                .build();
+
+            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+            logger.debug("Sent HeroList to nsid {}", nsid);
+        } catch (Exception e) {
+            logger.error("Failed to send HeroList", e);
+        }
+    }
+
+    private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, int state) {
+        GSToGC.BattleStateChange stateChange = GSToGC.BattleStateChange.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
+            .setState(state)
+            .build();
+        sendBattleStateChange(ctx, nsid, stateChange);
+    }
+
+    private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, GSToGC.BattleStateChange stateChange) {
+        if (stateChange == null) {
+            return;
+        }
+        try {
             SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
             
-            // SSToGS.OrderPostToGC 的 othermsg 是 string，需要转换
             String msgStr = new String(stateChange.toByteArray(), StandardCharsets.ISO_8859_1);
             
             SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
@@ -208,11 +251,41 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .build();
             
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent BattleStateChange {} to nsid {}", state, nsid);
+            logger.debug("Sent BattleStateChange {} to nsid {}", stateChange.getState(), nsid);
         } catch (Exception e) {
             logger.error("Failed to send BattleStateChange", e);
         }
     }
+
+
+    private void sendAskRet(ChannelHandlerContext ctx, int nsid, int askId, int errorCode) {
+        try {
+            GSToGC.AskRet askRet = GSToGC.AskRet.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
+                .setAskid(askId)
+                .setErrorcode(errorCode)
+                .build();
+
+            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+
+            String msgStr = new String(askRet.toByteArray(), StandardCharsets.ISO_8859_1);
+
+            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE)
+                .setOthermsg(msgStr)
+                .build();
+
+            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+            logger.debug("Sent AskRet askId={} errorCode={} to nsid {}", askId, errorCode, nsid);
+        } catch (Exception e) {
+            logger.error("Failed to send AskRet", e);
+        }
+    }
+
 
     /**
      * 发送尝试选择英雄响应

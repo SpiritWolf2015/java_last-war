@@ -1,220 +1,368 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * 战斗消息处理器
  * 处理来自客户端和其他服务器的战斗相关消息
- * 对应C++的SSBattleMgr中的消息处理逻辑
+ * 对应 C++ SSBattleMgr 中的核心逻辑（进入战斗、移动方向等）。
  */
 @Component("battleServiceMessageHandler")
 public class BattleMessageHandler {
-    
+
     private static final Logger log = LoggerFactory.getLogger(BattleMessageHandler.class);
-    
+
+    private static final int ERR_OK = 0;
+    private static final int ERR_PARSE = 1;
+    private static final int ERR_INVALID_BATTLE = 2;
+    private static final int ERR_JOIN_FAILED = 3;
+    private static final int ERR_NOT_IN_BATTLE = 4;
+    private static final int ERR_INVALID_DIR = 5;
+
+    private static final double EPS = 1e-6;
+    private static final double DEFAULT_MOVE_SPEED = 6.0; // m/s，粗略值
+
+    /** 记录玩家最近一次移动方向与时间，用于模拟 C++ AskMoveDir 的持续移动意图 */
+    private final Map<Long, MoveState> moveStates = new ConcurrentHashMap<>();
+
     @Autowired
     private BattleService battleService;
-    
+
     /**
-     * 处理玩家进入战斗请求
-     * 对应: OnMsgFromGC_AskEnterBattle
+     * 处理玩家进入战斗请求（GCToSS.AskEnterBattle）
+     * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskEnterBattle -> CSSBattle::PostMsgToGC_EnterBattleState
      */
-    public void handleAskEnterBattle(Long userId, Long battleId, String nickname, Long characterId) {
-        log.info("处理玩家进入战斗请求: userId={}, battleId={}", userId, battleId);
-        
-        try {
-            boolean result = battleService.joinBattle(battleId, userId, nickname, characterId);
-            if (result) {
-                log.info("玩家成功加入战斗: userId={}, battleId={}", userId, battleId);
-            } else {
-                log.warn("玩家加入战斗失败: userId={}, battleId={}", userId, battleId);
-            }
-        } catch (Exception e) {
-            log.error("处理进入战斗请求异常", e);
+    public EnterBattleResult handleAskEnterBattle(Long userId,
+                                                  Long battleId,
+                                                  String nickname,
+                                                  Long characterId,
+                                                  Long clientTimeMillis) {
+        EnterBattleResult result = new EnterBattleResult();
+        result.setErrorCode(ERR_OK);
+
+        if (battleId == null || battleId <= 0) {
+            result.setErrorCode(ERR_INVALID_BATTLE);
+            return result;
         }
+
+        BattleInfo battle = battleService.getBattleInfo(battleId);
+        if (battle == null) {
+            result.setErrorCode(ERR_INVALID_BATTLE);
+            return result;
+        }
+
+        // 尝试获取/创建玩家战斗信息
+        BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
+        if (userInfo == null) {
+            boolean joined = battleService.joinBattle(battleId, userId, nickname, characterId);
+            if (!joined) {
+                result.setErrorCode(ERR_JOIN_FAILED);
+                return result;
+            }
+            userInfo = battleService.getPlayerBattleStats(userId);
+        }
+
+        if (userInfo == null) {
+            result.setErrorCode(ERR_JOIN_FAILED);
+            return result;
+        }
+
+        // 更新用户基础信息（昵称/角色）
+        if (nickname != null) {
+            userInfo.setNickname(nickname);
+        }
+        if (characterId != null) {
+            userInfo.setCharacterId(characterId);
+        }
+
+        // 处理重连标记，参考 C++ m_asBattleUserInfo[pos-1].bIfReconnect
+        boolean isReconnect = Boolean.TRUE.equals(userInfo.getOffline());
+        userInfo.setOffline(false);
+        userInfo.setReconnected(isReconnect);
+        userInfo.setOfflineTime(null);
+        result.setReconnect(isReconnect);
+
+        // 计算时差（服务器 UTC 毫秒 - 客户端），保持与 C++ HeroList.timeDiff 语义一致
+        long serverTime = System.currentTimeMillis();
+        long timeDiff = clientTimeMillis != null ? serverTime - clientTimeMillis : 0L;
+        if (timeDiff < 0) {
+            timeDiff = 0;
+        }
+
+        // 组装 HeroList：使用战斗中的所有玩家 HeroTypeId 占位
+        GSToGC.HeroList.Builder heroListBuilder = GSToGC.HeroList.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
+            .setTimeDiff(timeDiff);
+
+        int pos = 0;
+        for (BattleUserInfo u : battle.getBattleUsers()) {
+            int heroId = u.getCharacterTypeId() == null ? 0 : u.getCharacterTypeId();
+            heroListBuilder.addHeroid(heroId);
+            pos++;
+        }
+        result.setHeroList(heroListBuilder.build());
+
+        // 组装 BattleStateChange：用 BattleInfo.Status 映射 C++ 状态值
+        GSToGC.BattleStateChange.Builder stateBuilder = GSToGC.BattleStateChange.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
+            .setState(mapBattleState(battle.getStatus()))
+            .setStatetimeleft(estimateStateTimeLeft(battle));
+        result.setBattleStateChange(stateBuilder.build());
+
+        result.setErrorCode(ERR_OK);
+        return result;
     }
-    
+
     /**
-     * 处理玩家选择角色
-     * 对应: OnMsgFromGC_AskSeleteHero
+     * 处理玩家移动方向（GCToSS.AskMoveDir）
+     * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskMoveDir -> CSSAI_Hero::AskMoveDir
      */
+    public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
+        MoveDirResult result = new MoveDirResult();
+        result.setErrorCode(ERR_OK);
+
+        if (dirX == null || dirZ == null || (Math.abs(dirX) < EPS && Math.abs(dirZ) < EPS)) {
+            result.setErrorCode(ERR_INVALID_DIR);
+            return result;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null) {
+            result.setErrorCode(ERR_NOT_IN_BATTLE);
+            return result;
+        }
+
+        BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
+        if (userInfo == null) {
+            result.setErrorCode(ERR_NOT_IN_BATTLE);
+            return result;
+        }
+
+        double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
+        double nx = dirX / len;
+        double nz = dirZ / len;
+
+        MoveState state = moveStates.computeIfAbsent(userId, k -> new MoveState());
+        state.setDirX(nx);
+        state.setDirZ(nz);
+        state.setSpeed(DEFAULT_MOVE_SPEED);
+        state.setLastUpdateMillis(System.currentTimeMillis());
+
+        // 记录玩家为在线、可控状态
+        userInfo.setOffline(false);
+        userInfo.setReconnected(false);
+
+        result.setErrorCode(ERR_OK);
+        result.setNormalizedDirX(nx);
+        result.setNormalizedDirZ(nz);
+        result.setSpeed(DEFAULT_MOVE_SPEED);
+        return result;
+    }
+
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
-        log.debug("处理玩家选择角色: userId={}, characterId={}", userId, characterId);
-        
         try {
-            var userInfo = battleService.getPlayerBattleStats(userId);
+            BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
             if (userInfo != null) {
                 userInfo.setCharacterId(characterId);
                 userInfo.setCharacterTypeId(heroTypeId);
                 userInfo.setHeroChoosed(true);
-                
-                battleService.getPlayerBattleStats(userId).setHeroChoosed(true);
-                log.debug("玩家选择角色成功: userId={}, characterId={}", userId, characterId);
             }
         } catch (Exception e) {
             log.error("处理选择角色异常", e);
         }
     }
-    
-    /**
-     * 处理玩家加载完成
-     * 对应: OnMsgFromGC_LoadBattleComplete
-     */
+
     public void handleLoadBattleComplete(Long userId) {
-        log.debug("处理玩家加载完成: userId={}", userId);
-        
         try {
-            var userInfo = battleService.getPlayerBattleStats(userId);
+            BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
             if (userInfo != null) {
                 userInfo.setLoadComplete(true);
-                log.debug("玩家加载完成: userId={}", userId);
             }
         } catch (Exception e) {
             log.error("处理加载完成异常", e);
         }
     }
-    
-    /**
-     * 处理玩家攻击
-     * 对应: OnMsgFromGC_AskUseSkill
-     */
+
     public void handlePlayerAttack(Long userId, Long targetId, Integer skillId) {
+        // 这里仅保留日志，技能系统未在本次移植范围内
         log.debug("处理玩家攻击: userId={}, targetId={}, skillId={}", userId, targetId, skillId);
-        
-        try {
-            // 记录攻击逻辑
-            log.debug("玩家攻击已处理: userId={}, targetId={}", userId, targetId);
-        } catch (Exception e) {
-            log.error("处理玩家攻击异常", e);
-        }
     }
-    
-    /**
-     * 处理玩家移动
-     * 对应: OnMsgFromGC_AskMoveDir
-     */
-    public void handlePlayerMove(Long userId, Integer direction, Double posX, Double posY) {
-        log.debug("处理玩家移动: userId={}, direction={}, x={}, y={}", 
-                userId, direction, posX, posY);
-        
-        try {
-            // 记录移动逻辑
-            log.debug("玩家移动已处理: userId={}", userId);
-        } catch (Exception e) {
-            log.error("处理玩家移动异常", e);
-        }
-    }
-    
-    /**
-     * 处理玩家停止移动
-     * 对应: OnMsgFromGC_AskStopMove
-     */
+
     public void handleStopMove(Long userId) {
-        log.debug("处理玩家停止移动: userId={}", userId);
-        
-        try {
-            // 处理停止移动逻辑
-            log.debug("玩家停止移动已处理: userId={}", userId);
-        } catch (Exception e) {
-            log.error("处理停止移动异常", e);
-        }
+        moveStates.remove(userId);
     }
-    
-    /**
-     * 处理玩家购买物品
-     * 对应: OnMsgFromGC_AskBuyGoods
-     */
-    public void handleBuyGoods(Long userId, Integer goodsId, Integer quantity) {
-        log.debug("处理玩家购买物品: userId={}, goodsId={}, quantity={}", 
-                userId, goodsId, quantity);
-        
-        try {
-            // 处理购买逻辑
-            log.debug("玩家购买物品已处理: userId={}, goodsId={}", userId, goodsId);
-        } catch (Exception e) {
-            log.error("处理购买物品异常", e);
-        }
-    }
-    
-    /**
-     * 处理玩家售卖物品
-     * 对应: OnMsgFromGC_AskSellGoods
-     */
-    public void handleSellGoods(Long userId, Integer goodsId, Integer quantity) {
-        log.debug("处理玩家售卖物品: userId={}, goodsId={}, quantity={}", 
-                userId, goodsId, quantity);
-        
-        try {
-            // 处理售卖逻辑
-            log.debug("玩家售卖物品已处理: userId={}, goodsId={}", userId, goodsId);
-        } catch (Exception e) {
-            log.error("处理售卖物品异常", e);
-        }
-    }
-    
-    /**
-     * 处理玩家使用物品
-     * 对应: OnMsgFromGC_AskUseGoods
-     */
-    public void handleUseGoods(Long userId, Integer goodsId, Long targetId) {
-        log.debug("处理玩家使用物品: userId={}, goodsId={}, targetId={}", 
-                userId, goodsId, targetId);
-        
-        try {
-            // 处理使用物品逻辑
-            log.debug("玩家使用物品已处理: userId={}, goodsId={}", userId, goodsId);
-        } catch (Exception e) {
-            log.error("处理使用物品异常", e);
-        }
-    }
-    
-    /**
-     * 处理玩家锁定目标
-     * 对应: OnMsgFromGC_AskLockTarget
-     */
-    public void handleLockTarget(Long userId, Long targetId) {
-        log.debug("处理玩家锁定目标: userId={}, targetId={}", userId, targetId);
-        
-        try {
-            // 处理锁定目标逻辑
-            log.debug("玩家锁定目标已处理: userId={}, targetId={}", userId, targetId);
-        } catch (Exception e) {
-            log.error("处理锁定目标异常", e);
-        }
-    }
-    
-    /**
-     * 处理玩家掉线
-     */
+
     public void handlePlayerDisconnect(Long userId) {
-        log.info("处理玩家掉线: userId={}", userId);
-        
-        try {
-            battleService.leaveBattle(userId);
-            log.info("玩家已从战斗移除: userId={}", userId);
-        } catch (Exception e) {
-            log.error("处理玩家掉线异常", e);
+        moveStates.remove(userId);
+        battleService.handlePlayerDisconnection(userId);
+    }
+
+    public void handleQuickBattleEnd(Long userId) {
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle != null) {
+            log.info("玩家请求快速结束战斗: userId={}, battleId={}", userId, battle.getBattleId());
         }
     }
-    
-    /**
-     * 处理玩家快速结束战斗
-     * 对应: OnMsgFromGC_AskQuickBattleEnd
-     */
-    public void handleQuickBattleEnd(Long userId) {
-        log.info("处理玩家快速结束战斗: userId={}", userId);
-        
-        try {
-            var battle = battleService.getUserBattle(userId);
-            if (battle != null) {
-                log.info("玩家已请求快速结束战斗: userId={}, battleId={}", userId, battle.getBattleId());
-            }
-        } catch (Exception e) {
-            log.error("处理快速结束战斗异常", e);
+
+    // ===== 辅助方法 =====
+    private int mapBattleState(BattleInfo.BattleStatus status) {
+        if (status == null) {
+            return 0;
+        }
+        return switch (status) {
+            case WAITING -> 1;      // 对应选人阶段
+            case LOADING -> 3;      // 加载中
+            case IN_PROGRESS -> 5;  // 战斗中
+            case FINISHED, CANCELLED -> 7; // 已结束
+        };
+    }
+
+    private int estimateStateTimeLeft(BattleInfo battle) {
+        if (battle == null || battle.getStartTime() == null) {
+            return 0;
+        }
+        // 粗略估计：假定一场战斗 20 分钟
+        long battleDurationMs = 20 * 60 * 1000L;
+        long elapsed = System.currentTimeMillis() - battle.getStartTime();
+        long leftMs = Math.max(0, battleDurationMs - elapsed);
+        return (int) (leftMs / 1000);
+    }
+
+    // ===== 结果封装 =====
+    public static class EnterBattleResult {
+        private int errorCode;
+        private boolean reconnect;
+        private GSToGC.HeroList heroList;
+        private GSToGC.BattleStateChange battleStateChange;
+
+        public int getErrorCode() {
+            return errorCode;
+        }
+
+        public void setErrorCode(int errorCode) {
+            this.errorCode = errorCode;
+        }
+
+        public boolean isReconnect() {
+            return reconnect;
+        }
+
+        public void setReconnect(boolean reconnect) {
+            this.reconnect = reconnect;
+        }
+
+        public GSToGC.HeroList getHeroList() {
+            return heroList;
+        }
+
+        public void setHeroList(GSToGC.HeroList heroList) {
+            this.heroList = heroList;
+        }
+
+        public GSToGC.BattleStateChange getBattleStateChange() {
+            return battleStateChange;
+        }
+
+        public void setBattleStateChange(GSToGC.BattleStateChange battleStateChange) {
+            this.battleStateChange = battleStateChange;
+        }
+
+        public boolean isSuccess() {
+            return errorCode == ERR_OK;
+        }
+    }
+
+    public static class MoveDirResult {
+        private int errorCode;
+        private double normalizedDirX;
+        private double normalizedDirZ;
+        private double speed;
+
+        public int getErrorCode() {
+            return errorCode;
+        }
+
+        public void setErrorCode(int errorCode) {
+            this.errorCode = errorCode;
+        }
+
+        public double getNormalizedDirX() {
+            return normalizedDirX;
+        }
+
+        public void setNormalizedDirX(double normalizedDirX) {
+            this.normalizedDirX = normalizedDirX;
+        }
+
+        public double getNormalizedDirZ() {
+            return normalizedDirZ;
+        }
+
+        public void setNormalizedDirZ(double normalizedDirZ) {
+            this.normalizedDirZ = normalizedDirZ;
+        }
+
+        public double getSpeed() {
+            return speed;
+        }
+
+        public void setSpeed(double speed) {
+            this.speed = speed;
+        }
+
+        public boolean isSuccess() {
+            return errorCode == ERR_OK;
+        }
+    }
+
+    private static class MoveState {
+        private double dirX;
+        private double dirZ;
+        private double speed;
+        private long lastUpdateMillis;
+
+        public double getDirX() {
+            return dirX;
+        }
+
+        public void setDirX(double dirX) {
+            this.dirX = dirX;
+        }
+
+        public double getDirZ() {
+            return dirZ;
+        }
+
+        public void setDirZ(double dirZ) {
+            this.dirZ = dirZ;
+        }
+
+        public double getSpeed() {
+            return speed;
+        }
+
+        public void setSpeed(double speed) {
+            this.speed = speed;
+        }
+
+        public long getLastUpdateMillis() {
+            return lastUpdateMillis;
+        }
+
+        public void setLastUpdateMillis(long lastUpdateMillis) {
+            this.lastUpdateMillis = lastUpdateMillis;
         }
     }
 }
+

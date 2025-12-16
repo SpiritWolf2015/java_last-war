@@ -46,9 +46,12 @@ public class AskMoveDirHandler implements SimpleMessageHandler {
 
         double x = moveDir.getDir().getX();
         double z = moveDir.getDir().getZ();
-        // C++ 逻辑仅传 x/z 方向，这里 posY 置 0（可按需要扩展）
-        battleMessageHandler.handlePlayerMove((long) gcNetId, 0, x, z);
+        var result = battleMessageHandler.handlePlayerMove((long) gcNetId, x, z);
+        if (!result.isSuccess()) {
+            logger.warn("AskMoveDir failed for gcNetId {} errorCode {}", gcNetId, result.getErrorCode());
+        }
     }
+
 
     private Integer resolveGcNetId(ChannelHandlerContext ctx) {
         AttributeKey<Integer> gcnidKey = AttributeKey.valueOf("gcnid");

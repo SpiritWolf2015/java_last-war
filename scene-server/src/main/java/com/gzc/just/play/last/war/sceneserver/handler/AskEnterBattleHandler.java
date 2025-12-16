@@ -44,19 +44,55 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
         }
 
         final long battleId = msg.getBattleid();
-        // 调用战斗服务
-        battleMessageHandler.handleAskEnterBattle((long) gcNetId, battleId, "Player_" + gcNetId, (long) gcNetId);
-        // 进入战斗成功后通知 GC 战斗状态变更（与 ReportGCMsgHandler 保持一致）
-        sendBattleStateChange(ctx, gcNetId, 1);
+        BattleMessageHandler.EnterBattleResult result = battleMessageHandler.handleAskEnterBattle(
+            (long) gcNetId,
+            battleId,
+            "Player_" + gcNetId,
+            (long) gcNetId,
+            msg.hasClientTime() ? msg.getClientTime() : null
+        );
+
+        if (!result.isSuccess()) {
+            sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
+            return;
+        }
+
+        // 下发 HeroList（含时差）
+        sendHeroList(ctx, gcNetId, result.getHeroList());
+        // 下发 BattleStateChange（含剩余时间估算）
+        sendBattleStateChange(ctx, gcNetId, result.getBattleStateChange());
     }
 
-    private void sendBattleStateChange(ChannelHandlerContext ctx, int gcNetId, int state) {
+    private void sendHeroList(ChannelHandlerContext ctx, int gcNetId, GSToGC.HeroList heroList) {
+        if (heroList == null) {
+            return;
+        }
         try {
-            GSToGC.BattleStateChange stateChange = GSToGC.BattleStateChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-                .setState(state)
+            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(gcNetId)
                 .build();
 
+            String msgStr = new String(heroList.toByteArray(), StandardCharsets.ISO_8859_1);
+
+            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE)
+                .setOthermsg(msgStr)
+                .build();
+
+            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+            logger.debug("Sent HeroList to gcNetId {}", gcNetId);
+        } catch (Exception e) {
+            logger.error("Failed to send HeroList", e);
+        }
+    }
+
+    private void sendBattleStateChange(ChannelHandlerContext ctx, int gcNetId, GSToGC.BattleStateChange stateChange) {
+        if (stateChange == null) {
+            return;
+        }
+        try {
             SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(gcNetId)
                 .build();
@@ -71,11 +107,40 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent BattleStateChange {} to gcNetId {}", state, gcNetId);
+            logger.debug("Sent BattleStateChange {} to gcNetId {}", stateChange.getState(), gcNetId);
         } catch (Exception e) {
             logger.error("Failed to send BattleStateChange", e);
         }
     }
+
+    private void sendAskRet(ChannelHandlerContext ctx, int gcNetId, int askId, int errorCode) {
+        try {
+            GSToGC.AskRet askRet = GSToGC.AskRet.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
+                .setAskid(askId)
+                .setErrorcode(errorCode)
+                .build();
+
+            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(gcNetId)
+                .build();
+
+            String msgStr = new String(askRet.toByteArray(), StandardCharsets.ISO_8859_1);
+
+            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE)
+                .setOthermsg(msgStr)
+                .build();
+
+            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+            logger.debug("Sent AskRet askId={} errorCode={} to gcNetId {}", askId, errorCode, gcNetId);
+        } catch (Exception e) {
+            logger.error("Failed to send AskRet", e);
+        }
+    }
+
 
     private Integer resolveGcNetId(ChannelHandlerContext ctx) {
         AttributeKey<Integer> gcnidKey = AttributeKey.valueOf("gcnid");
