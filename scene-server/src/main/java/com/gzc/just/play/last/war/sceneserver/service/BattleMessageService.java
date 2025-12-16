@@ -34,155 +34,61 @@ public class BattleMessageService {
      */
     public boolean handleCreateBattle(ChannelHandlerContext ctx, Long userId, int messageId, byte[] messageData) {
         try {
-            // 从消息中解析战斗参数（这里是示例实现）
-            String battleName = extractStringFromMessage(messageData, 8);
-            BattleInfo.BattleType battleType = BattleInfo.BattleType.PVP; // 默认类型
-            Integer mapId = extractIntFromMessage(messageData, 40); // 假设在40位置
-            Integer maxPlayers = extractIntFromMessage(messageData, 44); // 假设在44位置
-            
-            if (maxPlayers == null || maxPlayers <= 0) {
-                maxPlayers = 10; // 默认最大玩家数
-            }
-            
-            // 创建战斗
-            BattleInfo battle = enhancedBattleSessionManager.createBattle(battleType, mapId, maxPlayers);
-            
-            // 创建用户信息
-            String playerName = "Player" + userId;
-            BattleUserInfo userInfo = new BattleUserInfo();
-            userInfo.setUserId(userId);
-            userInfo.setNickname(playerName);
-            
-            // 将创建者加入战斗
-            boolean joinSuccess = enhancedBattleSessionManager.addPlayerToBattle(battle.getBattleId(), userInfo);
-            
-            if (joinSuccess) {
-                // 发送创建成功响应
-                sendCreateBattleResponse(ctx, battle.getBattleId(), true, "Battle created successfully");
-                logger.info("Player {} created and joined battle: {}", userId, battle.getBattleId());
-                return true;
-            } else {
-                // 发送创建失败响应
-                sendCreateBattleResponse(ctx, -1, false, "Failed to join battle after creation");
-                logger.error("Player {} failed to join battle after creation: {}", userId, battle.getBattleId());
+            CSToSS.CreateBattle createBattle = CSToSS.CreateBattle.parseFrom(messageData);
+
+            long battleId = createBattle.hasBattleid() ? createBattle.getBattleid() : -1;
+            if (battleId <= 0) {
+                logger.error("CreateBattle missing battleId");
+                sendCreateBattleResponse(ctx, -1, false, "Invalid battleId");
                 return false;
             }
+
+            int mapId = createBattle.hasMapid() ? createBattle.getMapid() : 0;
+            BattleInfo.BattleType battleType = mapBattleType(createBattle.getBattletype());
+            int declaredPlayers = createBattle.getUserinfoCount() + createBattle.getAiRobotListCount();
+            int maxPlayers = Math.max(declaredPlayers, 10);
+
+            // 按下发的 battleId 创建战斗
+            BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
+
+            // 填充玩家/AI
+            for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
+                BattleUserInfo bu = new BattleUserInfo();
+                bu.setBattleId(battle.getBattleId());
+                bu.setUserId(u.hasGuid() ? u.getGuid() : -1L);
+                bu.setNickname(u.hasNickName() ? u.getNickName() : "");
+                bu.setTeamId(u.hasGrpID() ? u.getGrpID() : null);
+                bu.setPosition(u.hasSeat() ? u.getSeat() : null);
+                bu.setIsObserver(u.hasIfOB() && u.getIfOB());
+                bu.setIsGM(u.hasIfGM() && u.getIfGM());
+                bu.setIsAI(u.hasIfAiRobot() && u.getIfAiRobot());
+
+                boolean added = enhancedBattleSessionManager.addPlayerToBattle(battle.getBattleId(), bu);
+                if (!added) {
+                    logger.warn("Failed to add user {} to battle {}", bu.getUserId(), battle.getBattleId());
+                }
+
+                // 非 AI 发送 BattleBaseInfo 给对应 GC
+                if (!(u.hasIfAiRobot() && u.getIfAiRobot())) {
+                    sendBattleBaseInfo(u, battle.getBattleId(), mapId);
+                }
+            }
+
+            sendCreateBattleResponse(ctx, battle.getBattleId(), true, "Battle created successfully");
+            logger.info("Created battle {} (mapId={}, type={}, players={})", battle.getBattleId(), mapId, battleType, declaredPlayers);
+            return true;
         } catch (Exception e) {
             logger.error("Error handling create battle message for user: " + userId, e);
             sendCreateBattleResponse(ctx, -1, false, "Error creating battle");
             return false;
         }
     }
-    
-    /**
-     * 处理加入战斗消息
-     */
-    public boolean handleJoinBattle(ChannelHandlerContext ctx, Long userId, Long battleId, int messageId, byte[] messageData) {
-        try {
-            if (battleId == null) {
-                sendJoinBattleResponse(ctx, false, "Invalid battle ID");
-                return false;
-            }
-            
-            // 获取玩家名称
-            String playerName = extractStringFromMessage(messageData, 8);
-            if (playerName == null || playerName.isEmpty()) {
-                playerName = "Player" + userId;
-            }
-            
-            // 创建用户信息
-            BattleUserInfo userInfo = new BattleUserInfo();
-            userInfo.setUserId(userId);
-            userInfo.setNickname(playerName);
-            
-            // 将玩家加入战斗
-            boolean success = enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
-            
-            if (success) {
-                // 发送加入成功响应
-                sendJoinBattleResponse(ctx, true, "Joined battle successfully");
-                logger.info("Player {} joined battle: {}", userId, battleId);
-                return true;
-            } else {
-                // 发送加入失败响应
-                sendJoinBattleResponse(ctx, false, "Failed to join battle");
-                logger.warn("Player {} failed to join battle: {}", userId, battleId);
-                return false;
-            }
-        } catch (Exception e) {
-            logger.error("Error handling join battle message for user: " + userId + ", battle: " + battleId, e);
-            sendJoinBattleResponse(ctx, false, "Error joining battle");
-            return false;
-        }
-    }
 
-    // 辅助方法：从消息中提取字符串（示例实现）
-    private String extractStringFromMessage(byte[] messageData, int offset) {
-        try {
-            if (messageData.length <= offset) {
-                return null;
-            }
-            
-            // 读取字符串长度（假设前4字节是长度）
-            int length = 0;
-            for (int i = 0; i < 4 && offset + i < messageData.length; i++) {
-                length |= (messageData[offset + i] & 0xff) << (8 * i);
-            }
-            
-            // 检查长度是否有效
-            if (length <= 0 || offset + 4 + length > messageData.length) {
-                return null;
-            }
-            
-            // 读取字符串内容
-            byte[] stringBytes = new byte[length];
-            System.arraycopy(messageData, offset + 4, stringBytes, 0, length);
-            return new String(stringBytes, "UTF-8");
-        } catch (Exception e) {
-            logger.error("Error extracting string from message", e);
-            return null;
-        }
-    }
-    
-    // 辅助方法：从消息中提取整数（示例实现）
-    private Integer extractIntFromMessage(byte[] messageData, int offset) {
-        try {
-            if (messageData.length < offset + 4) {
-                return null;
-            }
-            
-            int value = 0;
-            for (int i = 0; i < 4; i++) {
-                value |= (messageData[offset + i] & 0xff) << (8 * i);
-            }
-            return value;
-        } catch (Exception e) {
-            logger.error("Error extracting int from message", e);
-            return null;
-        }
-    }
-    
     // 以下为发送响应消息的方法，实际实现中应该根据具体的消息协议进行调整
-    
     private void sendCreateBattleResponse(ChannelHandlerContext ctx, long battleId, boolean success, String message) {
         // 实际实现中应该构造并发送创建战斗响应消息
         logger.info("Sending create battle response: battleId={}, success={}, message={}", 
                    battleId, success, message);
-    }
-    
-    private void sendJoinBattleResponse(ChannelHandlerContext ctx, boolean success, String message) {
-        // 实际实现中应该构造并发送加入战斗响应消息
-        logger.info("Sending join battle response: success={}, message={}", success, message);
-    }
-    
-    private void sendLeaveBattleResponse(ChannelHandlerContext ctx, boolean success, String message) {
-        // 实际实现中应该构造并发送离开战斗响应消息
-        logger.info("Sending leave battle response: success={}, message={}", success, message);
-    }
-    
-    private void sendStartBattleResponse(ChannelHandlerContext ctx, boolean success, String message) {
-        // 实际实现中应该构造并发送开始战斗响应消息
-        logger.info("Sending start battle response: success={}, message={}", success, message);
     }
 
     private BattleInfo.BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
