@@ -15,8 +15,9 @@ import org.springframework.stereotype.Component;
  * Login Server的Netty服务器实现
  * 使用虚拟线程处理登录请求
  */
-@Component
+@Component("loginNettyServer")
 public class LoginNettyServer extends VirtualThreadNettyServer {
+
     private static final Logger logger = LoggerFactory.getLogger(LoginNettyServer.class);
     
     @Value("${login.server.port:30001}")

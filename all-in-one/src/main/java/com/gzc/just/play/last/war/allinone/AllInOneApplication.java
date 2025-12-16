@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
@@ -38,8 +39,16 @@ import org.springframework.scheduling.annotation.EnableScheduling;
     "com.gzc.just.play.last.war.common",          // common模块
     "com.gzc.just.play.last.war.robotclient",     // robot-client模块
 })
+@Import({
+    com.gzc.just.play.last.war.loginserver.LoginNettyServer.class,
+    com.gzc.just.play.last.war.gateserver.GateNettyServer.class,
+    com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
+    com.gzc.just.play.last.war.centralserver.CentralNettyServer.class,
+    com.gzc.just.play.last.war.balanceserver.BalanceNettyServer.class
+})
 @EnableScheduling
 public class AllInOneApplication {
+
     private static final Logger log = LoggerFactory.getLogger(AllInOneApplication.class);
 
     public static void main(String[] args) {
