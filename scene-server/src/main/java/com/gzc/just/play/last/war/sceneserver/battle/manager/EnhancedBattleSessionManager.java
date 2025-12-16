@@ -50,11 +50,23 @@ public class EnhancedBattleSessionManager {
      * 创建新的战斗会话
      */
     public BattleInfo createBattle(BattleInfo.BattleType battleType, 
-                                    Integer mapId, 
-                                    Integer maxPlayers) {
+                                   Integer mapId, 
+                                   Integer maxPlayers) {
         // 生成战斗ID
         long battleId = battleIdGenerator.incrementAndGet();
-        
+        return createBattleWithId(battleId, battleType, mapId, maxPlayers);
+    }
+
+    /**
+     * 使用指定战斗ID创建战斗会话（用于CS下发的CreateBattle）
+     */
+    public BattleInfo createBattleWithId(long battleId,
+                                         BattleInfo.BattleType battleType,
+                                         Integer mapId,
+                                         Integer maxPlayers) {
+        // 确保生成器不回退
+        battleIdGenerator.updateAndGet(cur -> Math.max(cur, battleId));
+
         // 创建BattleInfo
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
@@ -67,7 +79,7 @@ public class EnhancedBattleSessionManager {
         
         // 创建BattleSession，为每个战斗分配独立的虚拟线程
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
-        BattleSession battleSession = BattleSession.createBattle(battleName);
+        BattleSession battleSession = new BattleSession(battleId, battleName);
         if (battleMessageProcessor != null) {
             battleSession.setBattleMessageProcessor(battleMessageProcessor);
         }
@@ -87,6 +99,7 @@ public class EnhancedBattleSessionManager {
     /**
      * 获取战斗会话
      */
+
     public BattleSession getBattleSession(Long battleId) {
         return battleSessions.get(battleId);
     }

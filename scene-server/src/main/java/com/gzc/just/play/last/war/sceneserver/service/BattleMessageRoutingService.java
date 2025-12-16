@@ -4,7 +4,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import io.netty.channel.ChannelHandlerContext;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +66,15 @@ public class BattleMessageRoutingService {
      * 路由来自CentralServer的消息
      */
     public boolean routeCSMessage(int messageId, byte[] messageData) {
+        // 先处理创建战斗消息（CS下发）
+        if (messageId == CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE) {
+            boolean success = battleMessageService.handleCSCreateBattle(messageId, messageData);
+            if (!success) {
+                logger.error("Failed to handle CS create battle message");
+            }
+            return success;
+        }
+
         // 解析消息获取用户ID和战斗ID
         Long userId = battleMessageParser.extractUserIdFromMessage(messageId, messageData, null);
         Long battleId = battleMessageParser.extractBattleIdFromMessage(messageId, messageData, userId);
@@ -89,6 +100,7 @@ public class BattleMessageRoutingService {
         // 非战斗相关消息或无法路由到BattleSession，通过其他方式处理
         return routeNonBattleMessage(null, messageId, messageData, userId);
     }
+
     
     /**
      * 处理创建战斗的特殊消息

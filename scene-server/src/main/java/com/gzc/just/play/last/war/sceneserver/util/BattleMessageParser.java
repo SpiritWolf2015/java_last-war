@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.util;
 
 
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
+
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -24,15 +26,17 @@ public class BattleMessageParser {
     // 战斗相关的消息ID映射
     private static final Map<Integer, String> BATTLE_MESSAGE_TYPES = new HashMap<>();
     static {
-        BATTLE_MESSAGE_TYPES.put(1001, "CREATE_BATTLE");
-        BATTLE_MESSAGE_TYPES.put(1002, "JOIN_BATTLE");
-        BATTLE_MESSAGE_TYPES.put(1003, "LEAVE_BATTLE");
-        BATTLE_MESSAGE_TYPES.put(1004, "START_BATTLE");
-        BATTLE_MESSAGE_TYPES.put(1005, "BATTLE_ACTION");
-        BATTLE_MESSAGE_TYPES.put(1006, "BATTLE_SKILL");
-        BATTLE_MESSAGE_TYPES.put(1007, "BATTLE_MOVE");
-        BATTLE_MESSAGE_TYPES.put(1008, "BATTLE_CHAT");
+        // CS -> SS 创建/上下线
+        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE, "CS_CREATE_BATTLE");
+        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_OneUserOnline_VALUE, "CS_USER_ONLINE");
+        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_OneUserOffline_VALUE, "CS_USER_OFFLINE");
+
+        // GC -> SS 战斗内消息（进入/移动等）
+        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, "GC_ENTER_BATTLE");
+        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE, "GC_MOVE_DIR");
+        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, "GC_STOP_MOVE");
     }
+
     
     /**
      * 从消息中提取用户ID
@@ -53,23 +57,17 @@ public class BattleMessageParser {
         
         // 从消息数据中解析用户ID
         switch (messageId) {
-            case 1001: // CREATE_BATTLE
+            case com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE:
                 return extractUserIdFromCreateBattle(messageData);
-            case 1002: // JOIN_BATTLE
-                return extractUserIdFromJoinBattle(messageData);
-            case 1003: // LEAVE_BATTLE
-                return extractUserIdFromLeaveBattle(messageData);
-            case 1004: // START_BATTLE
-                return extractUserIdFromStartBattle(messageData);
-            case 1005: // BATTLE_ACTION
-            case 1006: // BATTLE_SKILL
-            case 1007: // BATTLE_MOVE
-            case 1008: // BATTLE_CHAT
+            case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE:
+            case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE:
+            case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE:
                 return extractUserIdFromBattleMessage(messageData);
             default:
                 logger.debug("Unknown message type for user ID extraction: {}", messageId);
                 return null;
         }
+
     }
     
     /**
@@ -81,24 +79,17 @@ public class BattleMessageParser {
      */
     public Long extractBattleIdFromMessage(int messageId, byte[] messageData, Long userId) {
         switch (messageId) {
-            case 1001: // CREATE_BATTLE
-                // 创建战斗时没有战斗ID，返回null
-                return null;
-            case 1002: // JOIN_BATTLE
-                return extractBattleIdFromJoinBattle(messageData);
-            case 1003: // LEAVE_BATTLE
-                return extractBattleIdFromLeaveBattle(messageData, userId);
-            case 1004: // START_BATTLE
-                return extractBattleIdFromStartBattle(messageData, userId);
-            case 1005: // BATTLE_ACTION
-            case 1006: // BATTLE_SKILL
-            case 1007: // BATTLE_MOVE
-            case 1008: // BATTLE_CHAT
+            case com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE:
+                return extractBattleIdFromCreateBattle(messageData);
+            case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE:
+            case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE:
+            case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE:
                 return extractBattleIdFromBattleMessage(messageData, userId);
             default:
                 logger.debug("Unknown message type for battle ID extraction: {}", messageId);
                 return null;
         }
+
     }
     
     /**
@@ -113,20 +104,25 @@ public class BattleMessageParser {
      */
     private Long extractUserIdFromCreateBattle(byte[] messageData) {
         try {
-            // 实际实现中应该根据具体的消息结构解析用户ID
-            // 以下是示例实现
-            if (messageData.length >= 8) {
-                long userId = 0;
-                for (int i = 0; i < 8; i++) {
-                    userId |= ((long) (messageData[i] & 0xff)) << (8 * i);
+            CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
+            for (CSToSS.CreateBattle.CreateBattleUserInfo userInfo : msg.getUserinfoList()) {
+                if (userInfo.hasIfAiRobot() && userInfo.getIfAiRobot()) {
+                    continue;
                 }
-                return userId;
+                if (userInfo.hasGuid()) {
+                    return userInfo.getGuid();
+                }
+            }
+            // fallback: 取第一条
+            if (!msg.getUserinfoList().isEmpty() && msg.getUserinfoList().get(0).hasGuid()) {
+                return msg.getUserinfoList().get(0).getGuid();
             }
         } catch (Exception e) {
             logger.error("Failed to extract user ID from CREATE_BATTLE message", e);
         }
         return null;
     }
+
     
     /**
      * 从加入战斗消息中提取用户ID
@@ -211,6 +207,18 @@ public class BattleMessageParser {
     /**
      * 从加入战斗消息中提取战斗ID
      */
+    private Long extractBattleIdFromCreateBattle(byte[] messageData) {
+        try {
+            CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
+            if (msg.hasBattleid()) {
+                return msg.getBattleid();
+            }
+        } catch (Exception e) {
+            logger.error("Failed to extract battle ID from CREATE_BATTLE message", e);
+        }
+        return null;
+    }
+
     private Long extractBattleIdFromJoinBattle(byte[] messageData) {
         try {
             // 实际实现中应该根据具体的消息结构解析战斗ID
@@ -232,6 +240,7 @@ public class BattleMessageParser {
     /**
      * 从离开战斗消息中提取战斗ID
      */
+
     private Long extractBattleIdFromLeaveBattle(byte[] messageData, Long userId) {
         // 如果有用户ID，可以直接从EnhancedBattleSessionManager获取战斗ID
         if (userId != null && enhancedBattleSessionManager != null) {

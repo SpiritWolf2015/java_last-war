@@ -11,8 +11,6 @@ import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import io.netty.handler.codec.LengthFieldPrepender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.io.IOException;
 import java.nio.ByteOrder;
 
 /**
@@ -26,7 +24,7 @@ public class NetUtils {
     /**
      * 使用当前配置的序列化方式发送消息
      */
-    public static void sendMsg(Channel channel, int msgId, Object netMsg) throws IOException {
+    public static void sendMsg(Channel channel, int msgId, Object netMsg) {
         MessageSerializer serializer = SerializerFactory.getSerializer();
         sendMessage(channel, msgId, netMsg, serializer);
     }
@@ -34,11 +32,11 @@ public class NetUtils {
     /**
      * 使用指定的序列化器发送消息
      */
-    private static void sendMessage(Channel channel, int msgId, Object netMsg, MessageSerializer serializer) throws IOException {
+    private static void sendMessage(Channel channel, int msgId, Object netMsg, MessageSerializer serializer) {
         byte[] msgData = serializer.serializeToBytes(netMsg);
         if (null == msgData) {
             logger.error("serializeToBytes return null,msgId={}", msgId);
-            throw new IOException("serializeToBytes return null,msgId=" + msgId);
+            throw new RuntimeException("serializeToBytes return null,msgId=" + msgId);
         }
 
         // 创建Unity客户端兼容的消息格式：[4字节消息ID][消息体]

@@ -3,7 +3,17 @@ package com.gzc.just.play.last.war.sceneserver.service;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import io.netty.channel.ChannelHandlerContext;
+
+import java.nio.charset.StandardCharsets;
+
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,17 +29,85 @@ public class BattleMessageService {
     
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Autowired
+    private GateServerManager gateServerManager;
     
     // 消息ID常量
+
     private static final int CREATE_BATTLE = 1001;
     private static final int JOIN_BATTLE = 1002;
     private static final int LEAVE_BATTLE = 1003;
     private static final int START_BATTLE = 1004;
+
+    /**
+     * 处理CS->SS创建战斗（16500）
+     */
+    public boolean handleCSCreateBattle(int messageId, byte[] messageData) {
+        try {
+            CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
+            long battleId = msg.hasBattleid() ? msg.getBattleid() : enhancedBattleSessionManager.getTotalBattleCount() + 1000;
+            BattleInfo.BattleType battleType = mapBattleType(msg.getBattletype());
+            Integer mapId = msg.hasMapid() ? msg.getMapid() : null;
+            int userCount = msg.getUserinfoCount();
+            int aiCount = msg.getAiRobotListCount();
+            int maxPlayers = Math.max(userCount + aiCount, 10);
+
+            BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
+
+            // 添加玩家
+            msg.getUserinfoList().forEach(u -> {
+                BattleUserInfo userInfo = new BattleUserInfo();
+                userInfo.setBattleId(battleId);
+                if (u.hasGuid()) {
+                    userInfo.setUserId(u.getGuid());
+                }
+                if (u.hasNickName()) {
+                    userInfo.setNickname(u.getNickName());
+                }
+                if (u.hasGrpID()) {
+                    userInfo.setTeamId(u.getGrpID());
+                }
+                if (u.hasSeat()) {
+                    userInfo.setPosition(u.getSeat());
+                }
+                if (u.hasIfAiRobot()) {
+                    userInfo.setIsAI(u.getIfAiRobot());
+                }
+                if (u.hasIfGM()) {
+                    userInfo.setIsGM(u.getIfGM());
+                }
+                if (u.hasIfOB()) {
+                    userInfo.setIsObserver(u.getIfOB());
+                }
+                enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
+
+                // 推送 BattleBaseInfo 给对应玩家所在的GS/GC
+                sendBattleBaseInfo(u, battleId, mapId);
+            });
+
+            logger.info("CS CreateBattle handled: battleId={}, type={}, mapId={}, players={}", battleId, battleType, mapId, userCount);
+
+            // 发送回包（当前无CS直连通道，这里仅构造日志）
+            SSToCS.CreateBattleResponse response = SSToCS.CreateBattleResponse.newBuilder()
+                    .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
+                    .setBattleid(battleId)
+                    .setRst(true)
+                    .build();
+            logger.info("CreateBattleResponse ready, battleId={}, rst={}", response.getBattleid(), response.getRst());
+            return true;
+
+        } catch (Exception e) {
+            logger.error("Error handling CS CreateBattle", e);
+            return false;
+        }
+    }
     
     /**
      * 处理创建战斗消息
      */
     public boolean handleCreateBattle(ChannelHandlerContext ctx, Long userId, int messageId, byte[] messageData) {
+
         try {
             // 从消息中解析战斗参数（这里是示例实现）
             String battleName = extractStringFromMessage(messageData, 8);
@@ -279,4 +357,56 @@ public class BattleMessageService {
         // 实际实现中应该构造并发送开始战斗响应消息
         logger.info("Sending start battle response: success={}, message={}", success, message);
     }
+
+    private BattleInfo.BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
+        if (type == null) {
+            return BattleInfo.BattleType.PVP;
+        }
+        return switch (type) {
+            case eBattleType_Guide1, eBattleType_Guide2 -> BattleInfo.BattleType.PVE;
+            case eBattleType_Room, eBattleType_Match, eBattleType_Free -> BattleInfo.BattleType.PVP;
+            default -> BattleInfo.BattleType.PVP;
+        };
+    }
+
+    private void sendBattleBaseInfo(CSToSS.CreateBattle.CreateBattleUserInfo userInfo, long battleId, Integer mapId) {
+        if (userInfo == null || !userInfo.hasUsernetinfo()) {
+            return;
+        }
+        var netInfo = userInfo.getUsernetinfo();
+        int gsId = netInfo.hasN32GSID() ? netInfo.getN32GSID() : -1;
+        int gcNsId = netInfo.hasN32GCNSID() ? netInfo.getN32GCNSID() : -1;
+        if (gsId < 0 || gcNsId < 0) {
+            logger.warn("Missing net info for user guid={} while sending BattleBaseInfo", userInfo.getGuid());
+            return;
+        }
+        var gsInfo = gateServerManager.getGateServer(gsId);
+        if (gsInfo == null || gsInfo.getChannel() == null) {
+            logger.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo", gsId);
+            return;
+        }
+
+        GSToGC.BattleBaseInfo baseInfo = GSToGC.BattleBaseInfo.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo)
+            .setBattleid(battleId)
+            .setIfReconnect(false)
+            .setMapid(mapId == null ? 0 : mapId)
+            .build();
+
+        String msgStr = new String(baseInfo.toByteArray(), StandardCharsets.ISO_8859_1);
+
+        SSToGS.OrderPostToGC.UserNetInfo toGc = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+            .setGcnid(gcNsId)
+            .build();
+
+        SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
+            .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+            .addUsernetinfo(toGc)
+            .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE)
+            .setOthermsg(msgStr)
+            .build();
+
+        NetUtils.sendMsg(gsInfo.getChannel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+    }
 }
+

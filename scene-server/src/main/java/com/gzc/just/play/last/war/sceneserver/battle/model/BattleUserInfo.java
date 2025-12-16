@@ -191,6 +191,14 @@ public class BattleUserInfo implements Serializable {
     
     // ==================== Getter和Setter方法 ====================
     
+    public Long getBattleId() {
+        return battleId;
+    }
+
+    public void setBattleId(Long battleId) {
+        this.battleId = battleId;
+    }
+
     public Long getUserId() {
         return userId;
     }
@@ -200,6 +208,7 @@ public class BattleUserInfo implements Serializable {
     }
     
     public String getNickname() {
+
         return nickname;
     }
     

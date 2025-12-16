@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
-import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import org.slf4j.Logger;
@@ -109,11 +108,7 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     }
 
     private void sendLoginError(ChannelHandlerContext ctx, int errorCode) {
-        try {
-            NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, createLoginResponse(LOGIN_MESSAGE_ID, errorCode));
-        } catch (IOException ioException) {
-            logger.error("Failed to send login error response", ioException);
-        }
+        NetUtils.sendMsg(ctx.channel(), LOGIN_RESPONSE_ID, createLoginResponse(LOGIN_MESSAGE_ID, errorCode));
     }
 
     private GCToCS.Login enrichLoginRequest(GCToCS.Login loginRequest, SocketAddress remoteAddress) {
