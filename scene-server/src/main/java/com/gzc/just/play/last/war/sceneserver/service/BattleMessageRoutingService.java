@@ -70,33 +70,7 @@ public class BattleMessageRoutingService {
         
         return success;
     }
-    
-    /**
-     * 路由非战斗消息
-     */
-    private boolean routeNonBattleMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData, Long userId) {
-        // 尝试通过BattleMessageService处理
-        boolean handledByBattleService = battleMessageService.handleNonBattleMessage(ctx, messageId, messageData, userId);
-        if (handledByBattleService) {
-            return true;
-        }
-        
-        // 尝试通过VirtualThreadServerFramework处理
-        if (virtualThreadServerFramework != null) {
-            try {
-                virtualThreadServerFramework.processMessage(messageId, messageData, ctx);
-                logger.debug("Routed message to VirtualThreadServerFramework: messageId={}", messageId);
-                return true;
-            } catch (Exception e) {
-                logger.error("Failed to route message to VirtualThreadServerFramework: messageId={}", messageId, e);
-            }
-        }
-        
-        // 无法路由该消息
-        logger.warn("Unable to route message: messageId={}, userId={}", messageId, userId);
-        return false;
-    }
-    
+
     /**
      * 处理用户断开连接
      */

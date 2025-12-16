@@ -6,14 +6,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import io.netty.channel.ChannelHandlerContext;
-
 import java.nio.charset.StandardCharsets;
-
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,82 +28,11 @@ public class BattleMessageService {
 
     @Autowired
     private GateServerManager gateServerManager;
-    
-    // 消息ID常量
 
-    private static final int CREATE_BATTLE = 1001;
-    private static final int JOIN_BATTLE = 1002;
-    private static final int LEAVE_BATTLE = 1003;
-    private static final int START_BATTLE = 1004;
-
-    /**
-     * 处理CS->SS创建战斗（16500）
-     */
-    public boolean handleCSCreateBattle(int messageId, byte[] messageData) {
-        try {
-            CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
-            long battleId = msg.hasBattleid() ? msg.getBattleid() : enhancedBattleSessionManager.getTotalBattleCount() + 1000;
-            BattleInfo.BattleType battleType = mapBattleType(msg.getBattletype());
-            Integer mapId = msg.hasMapid() ? msg.getMapid() : null;
-            int userCount = msg.getUserinfoCount();
-            int aiCount = msg.getAiRobotListCount();
-            int maxPlayers = Math.max(userCount + aiCount, 10);
-
-            BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
-
-            // 添加玩家
-            msg.getUserinfoList().forEach(u -> {
-                BattleUserInfo userInfo = new BattleUserInfo();
-                userInfo.setBattleId(battleId);
-                if (u.hasGuid()) {
-                    userInfo.setUserId(u.getGuid());
-                }
-                if (u.hasNickName()) {
-                    userInfo.setNickname(u.getNickName());
-                }
-                if (u.hasGrpID()) {
-                    userInfo.setTeamId(u.getGrpID());
-                }
-                if (u.hasSeat()) {
-                    userInfo.setPosition(u.getSeat());
-                }
-                if (u.hasIfAiRobot()) {
-                    userInfo.setIsAI(u.getIfAiRobot());
-                }
-                if (u.hasIfGM()) {
-                    userInfo.setIsGM(u.getIfGM());
-                }
-                if (u.hasIfOB()) {
-                    userInfo.setIsObserver(u.getIfOB());
-                }
-                enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
-
-                // 推送 BattleBaseInfo 给对应玩家所在的GS/GC
-                sendBattleBaseInfo(u, battleId, mapId);
-            });
-
-            logger.info("CS CreateBattle handled: battleId={}, type={}, mapId={}, players={}", battleId, battleType, mapId, userCount);
-
-            // 发送回包（当前无CS直连通道，这里仅构造日志）
-            SSToCS.CreateBattleResponse response = SSToCS.CreateBattleResponse.newBuilder()
-                    .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
-                    .setBattleid(battleId)
-                    .setRst(true)
-                    .build();
-            logger.info("CreateBattleResponse ready, battleId={}, rst={}", response.getBattleid(), response.getRst());
-            return true;
-
-        } catch (Exception e) {
-            logger.error("Error handling CS CreateBattle", e);
-            return false;
-        }
-    }
-    
     /**
      * 处理创建战斗消息
      */
     public boolean handleCreateBattle(ChannelHandlerContext ctx, Long userId, int messageId, byte[] messageData) {
-
         try {
             // 从消息中解析战斗参数（这里是示例实现）
             String battleName = extractStringFromMessage(messageData, 8);
@@ -190,105 +115,7 @@ public class BattleMessageService {
             return false;
         }
     }
-    
-    /**
-     * 处理离开战斗消息
-     */
-    public boolean handleLeaveBattle(ChannelHandlerContext ctx, Long userId, int messageId, byte[] messageData) {
-        try {
-            // 获取用户所在的战斗
-            BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
-            
-            if (battle == null) {
-                // 发送离开失败响应
-                sendLeaveBattleResponse(ctx, false, "Not in any battle");
-                return false;
-            }
-            
-            // 将玩家从战斗中移除
-            enhancedBattleSessionManager.removePlayerFromBattle(userId);
-            
-            // 发送离开成功响应
-            sendLeaveBattleResponse(ctx, true, "Left battle successfully");
-            logger.info("Player {} left battle: {}", userId, battle.getBattleId());
-            return true;
-        } catch (Exception e) {
-            logger.error("Error handling leave battle message for user: " + userId, e);
-            sendLeaveBattleResponse(ctx, false, "Error leaving battle");
-            return false;
-        }
-    }
-    
-    /**
-     * 处理开始战斗消息
-     */
-    public boolean handleStartBattle(ChannelHandlerContext ctx, Long userId, int messageId, byte[] messageData) {
-        try {
-            // 获取用户所在的战斗
-            BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
-            
-            if (battle == null) {
-                // 发送开始失败响应
-                sendStartBattleResponse(ctx, false, "Not in any battle");
-                return false;
-            }
-            
-            // 检查战斗状态
-            if (battle.getStatus() != BattleInfo.BattleStatus.WAITING) {
-                // 发送开始失败响应
-                sendStartBattleResponse(ctx, false, "Battle is not in waiting state");
-                return false;
-            }
-            
-            // 开始战斗
-            boolean success = enhancedBattleSessionManager.startBattle(battle.getBattleId());
-            
-            if (success) {
-                // 发送开始成功响应
-                sendStartBattleResponse(ctx, true, "Battle started successfully");
-                logger.info("Player {} started battle: {}", userId, battle.getBattleId());
-                return true;
-            } else {
-                // 发送开始失败响应
-                sendStartBattleResponse(ctx, false, "Failed to start battle");
-                logger.warn("Player {} failed to start battle: {}", userId, battle.getBattleId());
-                return false;
-            }
-        } catch (Exception e) {
-            logger.error("Error handling start battle message for user: " + userId, e);
-            sendStartBattleResponse(ctx, false, "Error starting battle");
-            return false;
-        }
-    }
-    
-    /**
-     * 处理非战斗相关消息
-     */
-    public boolean handleNonBattleMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData, Long userId) {
-        // 检查是否是战斗创建消息，创建战斗时还没有battleId
-        if (messageId == CREATE_BATTLE && userId != null) {
-            return handleCreateBattle(ctx, userId, messageId, messageData);
-        }
-        
-        // 检查是否是加入战斗消息，可能还没有获取到battleId
-        if (messageId == JOIN_BATTLE && userId != null) {
-            return handleJoinBattle(ctx, userId, null, messageId, messageData);
-        }
-        
-        // 检查是否是离开战斗消息，可能还没有获取到battleId
-        if (messageId == LEAVE_BATTLE && userId != null) {
-            return handleLeaveBattle(ctx, userId, messageId, messageData);
-        }
-        
-        // 检查是否是开始战斗消息，可能还没有获取到battleId
-        if (messageId == START_BATTLE && userId != null) {
-            return handleStartBattle(ctx, userId, messageId, messageData);
-        }
-        
-        // 不是非战斗消息或无法处理
-        return false;
-    }
-    
+
     // 辅助方法：从消息中提取字符串（示例实现）
     private String extractStringFromMessage(byte[] messageData, int offset) {
         try {
