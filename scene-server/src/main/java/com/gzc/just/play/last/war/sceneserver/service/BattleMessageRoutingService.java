@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.service;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import io.netty.channel.ChannelHandlerContext;
 
 import org.slf4j.Logger;
@@ -31,46 +30,6 @@ public class BattleMessageRoutingService {
     @Autowired
     private BattleMessageService battleMessageService;
 
-    /**
-     * 路由来自CentralServer的消息
-     */
-    public boolean routeCSMessage(int messageId, byte[] messageData) {
-        // 先处理创建战斗消息（CS下发）
-        if (messageId == CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE) {
-            boolean success = battleMessageService.handleCSCreateBattle(messageId, messageData);
-            if (!success) {
-                logger.error("Failed to handle CS create battle message");
-            }
-            return success;
-        }
-
-        // 解析消息获取用户ID和战斗ID
-        Long userId = battleMessageParser.extractUserIdFromMessage(messageId, messageData, null);
-        Long battleId = battleMessageParser.extractBattleIdFromMessage(messageId, messageData, userId);
-        
-        logger.debug("Routing CS message: messageId={}, userId={}, battleId={}", 
-                    messageId, userId, battleId);
-        
-        // 如果是战斗相关消息且有战斗ID，尝试路由到BattleSession
-        if (battleMessageParser.isBattleRelatedMessage(messageId) && battleId != null) {
-            // 直接将消息提交到对应的BattleSession
-            boolean success = enhancedBattleSessionManager.submitBattleMessage(battleId, userId, messageId, messageData);
-            if (success) {
-                logger.debug("Successfully routed message to battle session: battleId={}, messageId={}", 
-                            battleId, messageId);
-                return true;
-            }
-            
-            // 提交失败，可能是因为战斗不存在或用户不在战斗中
-            logger.warn("Failed to route message to battle session: battleId={}, userId={}, messageId={}", 
-                       battleId, userId, messageId);
-        }
-        
-        // 非战斗相关消息或无法路由到BattleSession，通过其他方式处理
-        return routeNonBattleMessage(null, messageId, messageData, userId);
-    }
-
-    
     /**
      * 处理创建战斗的特殊消息
      */

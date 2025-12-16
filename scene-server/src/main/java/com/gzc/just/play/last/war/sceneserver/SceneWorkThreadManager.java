@@ -98,38 +98,6 @@ public class SceneWorkThreadManager {
     }
 
     /**
-     * 处理来自CentralServer的消息
-     * 重构版本：使用BattleMessageRoutingService将消息路由到对应的处理组件
-     */
-    public void handleCSMessage(int messageId, byte[] messageData) {
-        // 使用消息路由服务处理消息
-        boolean success = battleMessageRoutingService.routeCSMessage(messageId, messageData);
-        if (!success) {
-            logger.error("Failed to route CS message: messageId={}", messageId);
-        }
-    }
-
-    /**
-     * 检查与CentralServer的连接
-     */
-    @Scheduled(fixedDelay = 5000) // 每5秒检查一次
-    public void checkCSConnect() {
-        // 实现与CentralServer的心跳检查
-        // 这里简化处理，实际应该发送心跳消息并等待响应
-        runCounts.incrementAndGet();
-        
-        // 触发战斗会话管理器心跳
-        if (enhancedBattleSessionManager != null) {
-            enhancedBattleSessionManager.onHeartbeat();
-        }
-        
-        // 可以在这里添加连接状态检查和重连逻辑
-        if (runCounts.get() % 12 == 0) { // 每分钟记录一次
-            logger.debug("CS connection check, run count: {}", runCounts.get());
-        }
-    }
-    
-    /**
      * 性能统计报告
      * 重构版本：使用EnhancedBattleSessionManager获取性能统计
      */
