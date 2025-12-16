@@ -323,7 +323,7 @@ public class BattleSession {
                         processBattleMessage(messageContext);
                     } else {
                         // 没有消息时短暂休眠，避免空转
-                        Thread.sleep(1);
+                        Thread.sleep(1000 / 25);
                     }
                     
                     // 处理战斗状态更新
