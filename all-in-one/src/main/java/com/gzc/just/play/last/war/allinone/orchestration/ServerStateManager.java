@@ -58,14 +58,23 @@ public class ServerStateManager {
      * 加载服务器Bean
      */
     private void loadServerBeans() {
-        // 根据服务器类型加载对应的Bean
-        serverBeans.put(ServerType.LOGIN_SERVER, getServerBean("loginNettyServer"));
-        serverBeans.put(ServerType.BALANCE_SERVER, getServerBean("balanceNettyServer"));
-        serverBeans.put(ServerType.CENTRAL_SERVER, getServerBean("centralNettyServer"));
-        serverBeans.put(ServerType.GATE_SERVER, getServerBean("gateNettyServer"));
-        serverBeans.put(ServerType.SCENE_SERVER, getServerBean("sceneNettyServer"));
+        // 根据服务器类型加载对应的Bean，缺失时跳过避免put(null)导致NPE
+        putIfPresent(ServerType.LOGIN_SERVER, "loginNettyServer");
+        putIfPresent(ServerType.BALANCE_SERVER, "balanceNettyServer");
+        putIfPresent(ServerType.CENTRAL_SERVER, "centralNettyServer");
+        putIfPresent(ServerType.GATE_SERVER, "gateNettyServer");
+        putIfPresent(ServerType.SCENE_SERVER, "sceneNettyServer");
     }
-    
+
+    private void putIfPresent(ServerType type, String beanName) {
+        Object bean = getServerBean(beanName);
+        if (bean != null) {
+            serverBeans.put(type, bean);
+        } else {
+            logger.error("Server bean [{}] not found, skip registering {}", beanName, type);
+        }
+    }
+
     /**
      * 获取服务器Bean
      * @param beanName Bean名称
@@ -75,8 +84,8 @@ public class ServerStateManager {
         try {
             return applicationContext.getBean(beanName);
         } catch (Exception e) {
-            logger.warn("Server bean not found: {}", beanName, e);
-            return null;
+            logger.error("Server bean not found: {}", beanName, e);
+            throw new RuntimeException("Server bean not found: " + beanName);
         }
     }
     
