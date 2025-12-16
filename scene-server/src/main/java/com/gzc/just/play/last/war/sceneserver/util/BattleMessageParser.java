@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.util;
 
-
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -8,9 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 战斗消息解析工具类
@@ -22,22 +18,7 @@ public class BattleMessageParser {
     
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
-    
-    // 战斗相关的消息ID映射
-    private static final Map<Integer, String> BATTLE_MESSAGE_TYPES = new HashMap<>();
-    static {
-        // CS -> SS 创建/上下线
-        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE, "CS_CREATE_BATTLE");
-        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_OneUserOnline_VALUE, "CS_USER_ONLINE");
-        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_OneUserOffline_VALUE, "CS_USER_OFFLINE");
 
-        // GC -> SS 战斗内消息（进入/移动等）
-        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, "GC_ENTER_BATTLE");
-        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE, "GC_MOVE_DIR");
-        BATTLE_MESSAGE_TYPES.put(com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, "GC_STOP_MOVE");
-    }
-
-    
     /**
      * 从消息中提取用户ID
      * @param messageId 消息ID
@@ -64,7 +45,7 @@ public class BattleMessageParser {
             case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE:
                 return extractUserIdFromBattleMessage(messageData);
             default:
-                logger.debug("Unknown message type for user ID extraction: {}", messageId);
+                logger.error("Unknown message type for user ID extraction: {}", messageId);
                 return null;
         }
 
@@ -86,19 +67,12 @@ public class BattleMessageParser {
             case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE:
                 return extractBattleIdFromBattleMessage(messageData, userId);
             default:
-                logger.debug("Unknown message type for battle ID extraction: {}", messageId);
+                logger.error("Unknown message type for battle ID extraction: {}", messageId);
                 return null;
         }
 
     }
-    
-    /**
-     * 判断消息是否是战斗相关消息
-     */
-    public boolean isBattleRelatedMessage(int messageId) {
-        return BATTLE_MESSAGE_TYPES.containsKey(messageId);
-    }
-    
+
     /**
      * 从创建战斗消息中提取用户ID
      */
