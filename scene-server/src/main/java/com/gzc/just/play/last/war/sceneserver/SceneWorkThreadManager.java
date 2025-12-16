@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -97,37 +96,6 @@ public class SceneWorkThreadManager {
         logger.info("SceneWorkThreadManager destroyed");
     }
 
-    /**
-     * 性能统计报告
-     * 重构版本：使用EnhancedBattleSessionManager获取性能统计
-     */
-    @Scheduled(fixedDelay = 10000) // 每10秒报告一次
-    public void profileReport() {
-        if (!enableStatics) {
-            return;
-        }
-        
-        long currentTime = System.currentTimeMillis();
-        long lastReportTime = lastReport.get();
-        
-        if (currentTime - lastReportTime >= msgStaticsInterval) {
-            if (lastReport.compareAndSet(lastReportTime, currentTime)) {
-                logger.info("Scene Server Performance Report:");
-                logger.info("- Thread count: {} (virtual threads per battle)", "N/A");
-                logger.info("- Scene server ID: {}", sceneServerId);
-                
-                // 从EnhancedBattleSessionManager获取性能统计
-                if (enhancedBattleSessionManager != null) {
-                    var stats = enhancedBattleSessionManager.getPerformanceStats();
-                    logger.info("- Total battles: {}", stats.get("totalBattles"));
-                    logger.info("- Active battles: {}", stats.get("activeBattles"));
-                    logger.info("- Total players: {}", stats.get("totalPlayers"));
-                    logger.info("- Total queue size: {}", stats.get("totalQueueSize"));
-                }
-            }
-        }
-    }
-    
     /**
      * 发送消息到CentralServer
      */
