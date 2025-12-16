@@ -49,27 +49,6 @@ public class BattleMessageRoutingService {
         
         return success;
     }
-    
-    /**
-     * 处理加入战斗的特殊消息
-     */
-    public boolean routeJoinBattleMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData) {
-        Long userId = battleMessageParser.extractUserIdFromMessage(messageId, messageData, ctx);
-        Long battleId = battleMessageParser.extractBattleIdFromMessage(messageId, messageData, userId);
-        
-        if (userId == null) {
-            logger.error("Cannot extract user ID from join battle message");
-            return false;
-        }
-        
-        // 通过BattleMessageService处理加入战斗请求
-        boolean success = battleMessageService.handleJoinBattle(ctx, userId, battleId, messageId, messageData);
-        if (!success) {
-            logger.error("Failed to handle join battle request for user: {}, battle: {}", userId, battleId);
-        }
-        
-        return success;
-    }
 
     /**
      * 处理用户断开连接
