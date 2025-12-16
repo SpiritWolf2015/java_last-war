@@ -84,12 +84,22 @@ public class BattleMessageService {
         }
     }
 
-    // 以下为发送响应消息的方法，实际实现中应该根据具体的消息协议进行调整
+    // 发送响应消息
     private void sendCreateBattleResponse(ChannelHandlerContext ctx, long battleId, boolean success, String message) {
-        // 实际实现中应该构造并发送创建战斗响应消息
-        logger.info("Sending create battle response: battleId={}, success={}, message={}", 
-                   battleId, success, message);
+        try {
+            var rsp = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.CreateBattleResponse.newBuilder()
+                .setMgsid(com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
+                .setBattleid(battleId)
+                .setRst(success)
+                .build();
+            logger.info("CreateBattleResponse,battleId={},success={},message={}", battleId, success, message);
+            // 通过 Gate -> CS 路径转发（当前 Scene 与 CS 的发送通道）
+            gateServerManager.broadcastToAllGS(rsp.toByteArray(), com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE);
+        } catch (Exception e) {
+            logger.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success, message, e);
+        }
     }
+
 
     private BattleInfo.BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
         if (type == null) {
