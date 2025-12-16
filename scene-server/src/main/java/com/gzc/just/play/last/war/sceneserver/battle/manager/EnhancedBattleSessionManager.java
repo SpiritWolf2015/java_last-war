@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.common.handler.BattleSession;
-import com.gzc.just.play.last.war.common.handler.BattleSession.BattleMessageProcessor;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import io.netty.channel.ChannelHandlerContext;

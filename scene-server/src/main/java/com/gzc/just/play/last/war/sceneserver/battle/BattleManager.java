@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle;
 
-import com.gzc.just.play.last.war.common.handler.BattleSession;
-import com.gzc.just.play.last.war.common.handler.BattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

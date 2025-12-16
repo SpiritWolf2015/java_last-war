@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.processor;
 
-import com.gzc.just.play.last.war.common.handler.BattleSession.BattleMessageProcessor;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;

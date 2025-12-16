@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.common.handler;
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
