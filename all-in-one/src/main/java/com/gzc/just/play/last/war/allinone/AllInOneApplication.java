@@ -5,11 +5,22 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.annotation.EnableScheduling;
+
+
+import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
+import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
+import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
+import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
+
 
 /**
  * Last War All-in-One Server Application
@@ -44,17 +55,39 @@ import org.springframework.scheduling.annotation.EnableScheduling;
     com.gzc.just.play.last.war.gateserver.GateNettyServer.class,
     com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
     com.gzc.just.play.last.war.centralserver.CentralNettyServer.class,
-    com.gzc.just.play.last.war.balanceserver.BalanceNettyServer.class
+    com.gzc.just.play.last.war.balanceserver.BalanceNettyServer.class,
+    AllInOneApplication.NettyServerBeans.class
 })
 @EnableScheduling
 public class AllInOneApplication {
 
+    @Configuration
+    static class NettyServerBeans {
+        @Bean(name = "loginNettyServer")
+        @ConditionalOnMissingBean(LoginNettyServer.class)
+        public LoginNettyServer loginNettyServer() { return new LoginNettyServer(); }
+        @Bean(name = "gateNettyServer")
+        @ConditionalOnMissingBean(GateNettyServer.class)
+        public GateNettyServer gateNettyServer() { return new GateNettyServer(); }
+        @Bean(name = "sceneNettyServer")
+        @ConditionalOnMissingBean(SceneNettyServer.class)
+        public SceneNettyServer sceneNettyServer() { return new SceneNettyServer(); }
+        @Bean(name = "centralNettyServer")
+        @ConditionalOnMissingBean(CentralNettyServer.class)
+        public CentralNettyServer centralNettyServer() { return new CentralNettyServer(); }
+        @Bean(name = "balanceNettyServer")
+        @ConditionalOnMissingBean(BalanceNettyServer.class)
+        public BalanceNettyServer balanceNettyServer() { return new BalanceNettyServer(); }
+    }
+
+
     private static final Logger log = LoggerFactory.getLogger(AllInOneApplication.class);
+
 
     public static void main(String[] args) {
         log.info("============================================================");
         log.info("Starting Last War All-in-One Server Application");
-        log.info("All-in-One Mode: SceneServer and BalanceServer are REQUIRED");
+        log.info("All-in-One Mode: robot-client is not REQUIRED");
         log.info("Application will bind to 127.0.0.1:8088 (HTTP)");
         log.info("============================================================");
         
