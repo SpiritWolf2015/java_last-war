@@ -2,12 +2,8 @@ package com.gzc.just.play.last.war.sceneserver;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfig;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -20,8 +16,6 @@ import org.springframework.stereotype.Component;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -102,26 +96,7 @@ public class SceneWorkThreadManager {
         
         logger.info("SceneWorkThreadManager destroyed");
     }
-    
-    /**
-     * 处理来自GateServer的消息
-     * 重构版本：使用BattleMessageRoutingService将消息路由到对应的处理组件
-     */
-    public void handleGSMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData) {
-        // 获取GateServer信息
-        GateServerInfo gsInfo = gateServerManager.getGSInfoByChannelId(ctx.channel().id().asLongText());
-        if (gsInfo == null) {
-            logger.error("Cannot find GateServer info for channel: {}", ctx.channel().id());
-            return;
-        }
-        
-        // 使用消息路由服务处理消息
-        boolean success = battleMessageRoutingService.routeGSMessage(ctx, messageId, messageData);
-        if (!success) {
-            logger.error("Failed to route GS message: messageId={}", messageId);
-        }
-    }
-    
+
     /**
      * 处理来自CentralServer的消息
      * 重构版本：使用BattleMessageRoutingService将消息路由到对应的处理组件
@@ -133,7 +108,7 @@ public class SceneWorkThreadManager {
             logger.error("Failed to route CS message: messageId={}", messageId);
         }
     }
-    
+
     /**
      * 检查与CentralServer的连接
      */

@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -31,37 +30,7 @@ public class BattleMessageRoutingService {
     
     @Autowired
     private BattleMessageService battleMessageService;
-    
-    /**
-     * 路由来自GateServer的消息
-     */
-    public boolean routeGSMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData) {
-        // 解析消息获取用户ID和战斗ID
-        Long userId = battleMessageParser.extractUserIdFromMessage(messageId, messageData, ctx);
-        Long battleId = battleMessageParser.extractBattleIdFromMessage(messageId, messageData, userId);
-        
-        logger.debug("Routing GS message: messageId={}, userId={}, battleId={}", 
-                    messageId, userId, battleId);
-        
-        // 如果是战斗相关消息且有战斗ID，尝试路由到BattleSession
-        if (battleMessageParser.isBattleRelatedMessage(messageId) && battleId != null) {
-            // 直接将消息提交到对应的BattleSession
-            boolean success = enhancedBattleSessionManager.submitBattleMessage(battleId, userId, messageId, messageData);
-            if (success) {
-                logger.debug("Successfully routed message to battle session: battleId={}, messageId={}", 
-                            battleId, messageId);
-                return true;
-            }
-            
-            // 提交失败，可能是因为战斗不存在或用户不在战斗中
-            logger.warn("Failed to route message to battle session: battleId={}, userId={}, messageId={}", 
-                       battleId, userId, messageId);
-        }
-        
-        // 非战斗相关消息或无法路由到BattleSession，通过其他方式处理
-        return routeNonBattleMessage(ctx, messageId, messageData, userId);
-    }
-    
+
     /**
      * 路由来自CentralServer的消息
      */
