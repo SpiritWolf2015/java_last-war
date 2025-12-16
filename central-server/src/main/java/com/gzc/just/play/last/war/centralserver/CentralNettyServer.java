@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * Central Server的Netty服务器实现
  * 使用虚拟线程处理中心服务器请求
  */
-@Component("central-centralNettyServer")
+@Component("centralNettyServer")
 public class CentralNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger logger = LoggerFactory.getLogger(CentralNettyServer.class);

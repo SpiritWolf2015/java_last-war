@@ -61,7 +61,7 @@ public class ServerStateManager {
         // 根据服务器类型加载对应的Bean
         serverBeans.put(ServerType.LOGIN_SERVER, getServerBean("loginNettyServer"));
         serverBeans.put(ServerType.BALANCE_SERVER, getServerBean("balanceNettyServer"));
-        serverBeans.put(ServerType.CENTRAL_SERVER, getServerBean("central-centralNettyServer"));
+        serverBeans.put(ServerType.CENTRAL_SERVER, getServerBean("centralNettyServer"));
         serverBeans.put(ServerType.GATE_SERVER, getServerBean("gateNettyServer"));
         serverBeans.put(ServerType.SCENE_SERVER, getServerBean("sceneNettyServer"));
     }
