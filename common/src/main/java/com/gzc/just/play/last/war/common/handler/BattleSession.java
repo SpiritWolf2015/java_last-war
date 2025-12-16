@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,11 +11,19 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 import java.util.ArrayList;
 
+
 /**
  * 战斗会话类，封装一个战斗的游戏逻辑处理
  * 每个战斗会话对应一个虚拟线程
  */
 public class BattleSession {
+
+    /** 战斗消息处理器，运行在战斗虚拟线程内 */
+    @FunctionalInterface
+    public interface BattleMessageProcessor {
+        void process(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) throws Exception;
+    }
+
     private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
     
     private final long battleId;
@@ -30,8 +39,12 @@ public class BattleSession {
     
     // 战斗状态
     private volatile BattleState battleState = BattleState.PREPARING;
+
+    // 消息处理器
+    private volatile BattleMessageProcessor battleMessageProcessor;
     
     // 战斗创建时间
+
     private final long creationTime = System.currentTimeMillis();
     
     // 战斗最大玩家数
@@ -48,12 +61,14 @@ public class BattleSession {
         private final int messageId;
         private final byte[] messageBytes;
         private final long timestamp;
+        private final ChannelHandlerContext ctx;
         
-        public BattleMessageContext(long playerId, int messageId, byte[] messageBytes) {
+        public BattleMessageContext(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
             this.playerId = playerId;
             this.messageId = messageId;
             this.messageBytes = messageBytes;
             this.timestamp = System.currentTimeMillis();
+            this.ctx = ctx;
         }
         
         public long getPlayerId() {
@@ -71,7 +86,12 @@ public class BattleSession {
         public long getTimestamp() {
             return timestamp;
         }
+
+        public ChannelHandlerContext getCtx() {
+            return ctx;
+        }
     }
+
     
     /**
      * 战斗参与者信息
@@ -226,6 +246,10 @@ public class BattleSession {
      * @return 是否成功提交
      */
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
+        return submitMessage(playerId, messageId, messageBytes, null);
+    }
+
+    public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         if (!running.get()) {
             logger.warn("Battle {} is not running, ignoring message: {} from player {}", 
                        battleId, messageId, playerId);
@@ -239,7 +263,7 @@ public class BattleSession {
         }
         
         // 将消息加入队列
-        BattleMessageContext messageContext = new BattleMessageContext(playerId, messageId, messageBytes);
+        BattleMessageContext messageContext = new BattleMessageContext(playerId, messageId, messageBytes, ctx);
         messageQueue.offer(messageContext);
         
         logger.debug("Submitted message {} from player {} to battle {} queue size: {}", 
@@ -247,6 +271,7 @@ public class BattleSession {
         
         return true;
     }
+
     
     /**
      * 开始战斗
@@ -338,23 +363,21 @@ public class BattleSession {
         long playerId = messageContext.getPlayerId();
         int messageId = messageContext.getMessageId();
         byte[] messageBytes = messageContext.getMessageBytes();
+        ChannelHandlerContext ctx = messageContext.getCtx();
         
         try {
-            // 在实际实现中，这里应该根据消息ID查找并执行相应的处理器
-            logger.debug("Processing message {} from player {} in battle {}", 
+            if (battleMessageProcessor != null) {
+                battleMessageProcessor.process(playerId, messageId, messageBytes, ctx);
+            } else {
+                logger.debug("No battleMessageProcessor set, dropping message {} from player {} in battle {}", 
                         messageId, playerId, battleId);
-            
-            // 示例：处理玩家移动消息
-            // if (messageId == BattleMessageID.PLAYER_MOVE) {
-            //     PlayerMoveMessage moveMessage = deserialize(messageBytes, PlayerMoveMessage.class);
-            //     handlePlayerMove(playerId, moveMessage);
-            // }
-            
+            }
         } catch (Exception e) {
             logger.error("Error processing message {} from player {} in battle {}", 
                         messageId, playerId, battleId, e);
         }
     }
+
     
     /**
      * 更新战斗状态
@@ -380,10 +403,15 @@ public class BattleSession {
     public BattleState getBattleState() {
         return battleState;
     }
+
+    public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
+        this.battleMessageProcessor = battleMessageProcessor;
+    }
     
     public long getCreationTime() {
         return creationTime;
     }
+
     
     public long getCreateTime() {
         return creationTime;

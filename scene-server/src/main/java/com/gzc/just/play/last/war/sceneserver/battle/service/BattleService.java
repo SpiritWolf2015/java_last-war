@@ -4,6 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.processor.VirtualThreadBattleMessageProcessor;
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+
 
 /**
  * 战斗业务服务层
@@ -24,10 +27,19 @@ public class BattleService {
     
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Autowired
+    private VirtualThreadBattleMessageProcessor battleMessageProcessor;
+
+    @PostConstruct
+    public void initProcessor() {
+        enhancedBattleSessionManager.setBattleMessageProcessor(battleMessageProcessor);
+    }
     
     /**
      * 创建新的战斗
      */
+
     public BattleInfo createBattle(BattleInfo.BattleType battleType,
                                    Integer mapId,
                                    Integer maxPlayers,

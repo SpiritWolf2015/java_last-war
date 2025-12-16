@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.common.handler.BattleSession;
+import com.gzc.just.play.last.war.common.handler.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+
 
 /**
  * 增强的战斗会话管理器
@@ -35,8 +38,12 @@ public class EnhancedBattleSessionManager {
     
     /** 等待中的战斗队列 */
     private final Queue<BattleInfo> waitingBattles = new LinkedList<>();
+
+    /** 战斗消息处理器（运行在战斗虚拟线程） */
+    private BattleMessageProcessor battleMessageProcessor;
     
     // ==================== 心跳相关 ====================
+
     /** 最后心跳时间 */
     private long lastHeartbeatTime = System.currentTimeMillis();
     
@@ -62,11 +69,15 @@ public class EnhancedBattleSessionManager {
         // 创建BattleSession，为每个战斗分配独立的虚拟线程
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = BattleSession.createBattle(battleName);
+        if (battleMessageProcessor != null) {
+            battleSession.setBattleMessageProcessor(battleMessageProcessor);
+        }
         battleSession.start();
         
         // 存储到映射表
         battleSessions.put(battleId, battleSession);
         battleInfos.put(battleId, battle);
+
         
         log.info("Created new battle session: battleId={}, type={}, mapId={}, thread={}", 
                 battleId, battleType, mapId, battleSession.getProcessingThread().getName());
@@ -232,9 +243,9 @@ public class EnhancedBattleSessionManager {
     }
     
     /**
-     * 提交战斗消息到对应的战斗会话
+     * 提交战斗消息到对应的战斗会话（可携带 Netty ctx）
      */
-    public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes) {
+    public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         BattleSession session = getBattleSession(battleId);
         if (session == null) {
             log.warn("Battle session does not exist: battleId={}", battleId);
@@ -247,8 +258,25 @@ public class EnhancedBattleSessionManager {
             return false;
         }
         
-        return session.submitMessage(userId, messageId, messageBytes);
+        return session.submitMessage(userId, messageId, messageBytes, ctx);
     }
+
+    public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes) {
+        return submitBattleMessage(battleId, userId, messageId, messageBytes, null);
+    }
+
+    /**
+     * 根据用户ID自动路由到其所在战斗
+     */
+    public boolean submitPlayerMessageByUser(Long userId, Integer messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
+        Long battleId = userToBattle.get(userId);
+        if (battleId == null) {
+            log.warn("User {} is not in any battle", userId);
+            return false;
+        }
+        return submitBattleMessage(battleId, userId, messageId, messageBytes, ctx);
+    }
+
     
     /**
      * 获取活跃战斗数量
@@ -258,6 +286,13 @@ public class EnhancedBattleSessionManager {
                 .filter(b -> b.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS)
                 .count();
     }
+
+    public void setBattleMessageProcessor(BattleMessageProcessor processor) {
+        this.battleMessageProcessor = processor;
+        // 同步到现有战斗会话
+        battleSessions.values().forEach(session -> session.setBattleMessageProcessor(processor));
+    }
+
     
     /**
      * 获取总战斗数量

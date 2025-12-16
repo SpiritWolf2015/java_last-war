@@ -7,12 +7,14 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
 
 import java.nio.charset.StandardCharsets;
 
@@ -34,7 +36,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_ASK_STOP_MOVE = 16388;
 
     @Autowired
-    private BattleMessageHandler battleMessageHandler;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -93,75 +97,89 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             long battleId = msg.getBattleid();
 
             logger.info("Player nsid {} requesting enter battle {}", nsid, battleId);
-            var result = battleMessageHandler.handleAskEnterBattle(
-                (long) nsid,
+            boolean accepted = enhancedBattleSessionManager.submitBattleMessage(
                 battleId,
-                "Player_" + nsid,
                 (long) nsid,
-                msg.hasClientTime() ? msg.getClientTime() : null
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+                msg.toByteArray(),
+                ctx
             );
 
-            if (!result.isSuccess()) {
-                sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
-                return;
+            if (!accepted) {
+                sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             }
-
-            sendHeroList(ctx, nsid, result.getHeroList());
-            sendBattleStateChange(ctx, nsid, result.getBattleStateChange());
         } catch (Exception e) {
             logger.error("Failed to handle AskEnterBattle", e);
         }
     }
 
 
+
     private void handleTrySelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
-            GCToSS.TrySeleceHero msg = GCToSS.TrySeleceHero.parseFrom(msgBytes);
-            int heroId = msg.getHeroid();
-            
-            logger.info("Player nsid {} trying to select hero {}", nsid, heroId);
-            
-            // 发送尝试选择英雄响应
-            sendTryChooseHeroResponse(ctx, nsid, heroId);
+            GCToSS.TrySeleceHero.parseFrom(msgBytes); // 验证
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("TrySelectHero submit failed for nsid {}", nsid);
+            }
         } catch (Exception e) {
             logger.error("Failed to handle TrySelectHero", e);
         }
     }
 
+
     private void handleSelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
-            GCToSS.SelectHero msg = GCToSS.SelectHero.parseFrom(msgBytes);
-            int heroId = msg.getHeroid();
-            
-            logger.info("Player nsid {} confirmed hero selection: {}", nsid, heroId);
-            battleMessageHandler.handleSelectCharacter((long) nsid, (long) nsid, heroId);
-            
-            // 发送英雄信息
-            sendHeroInfo(ctx, nsid, heroId);
+            GCToSS.SelectHero.parseFrom(msgBytes); // 验证
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("SelectHero submit failed for nsid {}", nsid);
+            }
         } catch (Exception e) {
             logger.error("Failed to handle SelectHero", e);
         }
     }
 
+
     private void handleLoadComplete(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             logger.info("Player nsid {} reported load complete", nsid);
-            battleMessageHandler.handleLoadBattleComplete((long) nsid);
-            
-            // 发送战斗状态变更为战斗开始
-            sendBattleStateChange(ctx, nsid, 5); // 状态 5: 战斗进行中
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("LoadComplete submit failed for nsid {}", nsid);
+            }
         } catch (Exception e) {
             logger.error("Failed to handle LoadComplete", e);
         }
     }
 
+
     private void handleMovePos(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
-            GCToSS.MoveTar msg = GCToSS.MoveTar.parseFrom(msgBytes);
-            if (msg.hasPos()) {
-                float x = msg.getPos().getX();
-                float z = msg.getPos().getZ();
-                battleMessageHandler.handlePlayerMove((long) nsid, (double) x, (double) z);
+            GCToSS.MoveTar.parseFrom(msgBytes); // 验证
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("MovePos submit failed for nsid {}", nsid);
             }
         } catch (Exception e) {
 
@@ -169,32 +187,58 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+
     private void handleUseSkill(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
-            GCToSS.UseSkill msg = GCToSS.UseSkill.parseFrom(msgBytes);
-            int skillId = msg.getSkillid();
-            
-            battleMessageHandler.handlePlayerAttack((long) nsid, 0L, skillId);
+            GCToSS.UseSkill.parseFrom(msgBytes); // 验证
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("UseSkill submit failed for nsid {}", nsid);
+            }
         } catch (Exception e) {
             logger.error("Failed to handle UseSkill", e);
         }
     }
 
+
     private void handleAttack(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
-            battleMessageHandler.handlePlayerAttack((long) nsid, 0L, 1001);
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("Attack submit failed for nsid {}", nsid);
+            }
         } catch (Exception e) {
             logger.error("Failed to handle Attack", e);
         }
     }
 
+
     private void handleStopMove(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
-            battleMessageHandler.handleStopMove((long) nsid);
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                (long) nsid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("StopMove submit failed for nsid {}", nsid);
+            }
         } catch (Exception e) {
             logger.error("Failed to handle StopMove", e);
         }
     }
+
 
     /**
      * 发送战斗状态变更通知 (通过 GSToGC)

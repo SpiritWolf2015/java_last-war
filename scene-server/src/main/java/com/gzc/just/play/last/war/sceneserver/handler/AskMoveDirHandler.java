@@ -5,11 +5,13 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
 
 /**
  * 处理 GC->SS MoveDir (16387) 直连消息。
@@ -21,10 +23,14 @@ public class AskMoveDirHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(AskMoveDirHandler.class);
 
     private final BattleMessageHandler battleMessageHandler;
+    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    public AskMoveDirHandler(BattleMessageHandler battleMessageHandler) {
+    public AskMoveDirHandler(BattleMessageHandler battleMessageHandler,
+                             EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.battleMessageHandler = battleMessageHandler;
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
     }
+
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -46,11 +52,17 @@ public class AskMoveDirHandler implements SimpleMessageHandler {
 
         double x = moveDir.getDir().getX();
         double z = moveDir.getDir().getZ();
-        var result = battleMessageHandler.handlePlayerMove((long) gcNetId, x, z);
-        if (!result.isSuccess()) {
-            logger.warn("AskMoveDir failed for gcNetId {} errorCode {}", gcNetId, result.getErrorCode());
+        boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+            (long) gcNetId,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+            moveDir.toByteArray(),
+            ctx
+        );
+        if (!accepted) {
+            logger.warn("AskMoveDir submit failed for gcNetId {}", gcNetId);
         }
     }
+
 
 
     private Integer resolveGcNetId(ChannelHandlerContext ctx) {

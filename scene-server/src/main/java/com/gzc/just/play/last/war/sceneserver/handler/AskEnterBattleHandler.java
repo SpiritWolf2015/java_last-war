@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+
 
 /**
  * 处理 GC->SS 进入战斗请求 (16386)。
@@ -25,10 +27,14 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 
     private final BattleMessageHandler battleMessageHandler;
+    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    public AskEnterBattleHandler(BattleMessageHandler battleMessageHandler) {
+    public AskEnterBattleHandler(BattleMessageHandler battleMessageHandler,
+                                 EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.battleMessageHandler = battleMessageHandler;
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
     }
+
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -44,24 +50,20 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
         }
 
         final long battleId = msg.getBattleid();
-        BattleMessageHandler.EnterBattleResult result = battleMessageHandler.handleAskEnterBattle(
-            (long) gcNetId,
+        boolean accepted = enhancedBattleSessionManager.submitBattleMessage(
             battleId,
-            "Player_" + gcNetId,
             (long) gcNetId,
-            msg.hasClientTime() ? msg.getClientTime() : null
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+            msg.toByteArray(),
+            ctx
         );
 
-        if (!result.isSuccess()) {
-            sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
-            return;
+        if (!accepted) {
+            // battle 不存在或用户不在 battle 中，直接回 AskRet
+            sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
         }
-
-        // 下发 HeroList（含时差）
-        sendHeroList(ctx, gcNetId, result.getHeroList());
-        // 下发 BattleStateChange（含剩余时间估算）
-        sendBattleStateChange(ctx, gcNetId, result.getBattleStateChange());
     }
+
 
     private void sendHeroList(ChannelHandlerContext ctx, int gcNetId, GSToGC.HeroList heroList) {
         if (heroList == null) {
