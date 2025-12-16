@@ -369,7 +369,7 @@ public class BattleSession {
             if (battleMessageProcessor != null) {
                 battleMessageProcessor.process(playerId, messageId, messageBytes, ctx);
             } else {
-                logger.debug("No battleMessageProcessor set, dropping message {} from player {} in battle {}", 
+                logger.error("No battleMessageProcessor set, dropping message {} from player {} in battle {}",
                         messageId, playerId, battleId);
             }
         } catch (Exception e) {
@@ -383,7 +383,8 @@ public class BattleSession {
      * 更新战斗状态
      */
     private void updateBattleState() {
-        // 在实际实现中，这里应该更新战斗状态，如计算伤害、移动等
+        logger.error("updateBattleState not implemented");
+        // todo 在实际实现中，这里应该更新战斗状态，如计算伤害、移动等
         // 示例：检查战斗是否应该结束
         // if (checkBattleEnd()) {
         //     battleState = BattleState.FINISHED;
