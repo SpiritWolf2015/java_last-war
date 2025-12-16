@@ -34,8 +34,16 @@ public class CreateBattleHandler implements SimpleMessageHandler {
                 return;
             }
             
-            // 将消息序列化为字节数组
-            byte[] messageBytes = serializeMessage(message);
+            // 规范化消息为原始字节
+            byte[] messageBytes;
+            if (message instanceof byte[] bytes) {
+                messageBytes = bytes;
+            } else if (message instanceof com.google.protobuf.MessageLite msgLite) {
+                messageBytes = msgLite.toByteArray();
+            } else {
+                logger.error("Unsupported message type for create battle: {}", message.getClass().getName());
+                return;
+            }
             
             // 使用消息路由服务处理创建战斗消息
             boolean success = battleMessageRoutingService.routeCreateBattleMessage(ctx, CREATE_BATTLE, messageBytes);
@@ -48,23 +56,9 @@ public class CreateBattleHandler implements SimpleMessageHandler {
             logger.error("Error handling create battle message", e);
         }
     }
-    
-    /**
-     * 将消息对象序列化为字节数组
-     * 实际实现中应该根据具体的消息类型进行序列化
-     */
-    private byte[] serializeMessage(Object message) {
-        try {
-            // 实际实现中应该根据具体的消息类型进行序列化
-            // 这里返回示例值
-            return new byte[0];
-        } catch (Exception e) {
-            logger.error("Failed to serialize create battle message", e);
-            return new byte[0];
-        }
-    }
 
     @Override
+
     public int getMessageId() {
         return CREATE_BATTLE;
     }
