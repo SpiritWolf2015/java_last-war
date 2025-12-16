@@ -6,9 +6,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
+import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
+import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
+import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
+
 import jakarta.annotation.PostConstruct;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 /**
  * 服务器状态管理器
@@ -59,19 +66,19 @@ public class ServerStateManager {
      */
     private void loadServerBeans() {
         // 根据服务器类型加载对应的Bean，缺失时跳过避免put(null)导致NPE
-        putIfPresent(ServerType.LOGIN_SERVER, "loginNettyServer");
-        putIfPresent(ServerType.BALANCE_SERVER, "balanceNettyServer");
-        putIfPresent(ServerType.CENTRAL_SERVER, "centralNettyServer");
-        putIfPresent(ServerType.GATE_SERVER, "gateNettyServer");
-        putIfPresent(ServerType.SCENE_SERVER, "sceneNettyServer");
+        putIfPresent(ServerType.LOGIN_SERVER, "loginNettyServer", LoginNettyServer.class);
+        putIfPresent(ServerType.BALANCE_SERVER, "balanceNettyServer", BalanceNettyServer.class);
+        putIfPresent(ServerType.CENTRAL_SERVER, "centralNettyServer", CentralNettyServer.class);
+        putIfPresent(ServerType.GATE_SERVER, "gateNettyServer", GateNettyServer.class);
+        putIfPresent(ServerType.SCENE_SERVER, "sceneNettyServer", SceneNettyServer.class);
     }
 
-    private void putIfPresent(ServerType type, String beanName) {
-        Object bean = getServerBean(beanName);
+    private void putIfPresent(ServerType type, String beanName, Class<?> beanClass) {
+        Object bean = getServerBean(beanName, beanClass);
         if (bean != null) {
             serverBeans.put(type, bean);
         } else {
-            logger.error("Server bean [{}] not found, skip registering {}", beanName, type);
+            logger.warn("Server bean [{}] not found (name or type), skip registering {}", beanName, type);
         }
     }
 
@@ -80,14 +87,20 @@ public class ServerStateManager {
      * @param beanName Bean名称
      * @return 服务器Bean实例
      */
-    private Object getServerBean(String beanName) {
+    private Object getServerBean(String beanName, Class<?> beanClass) {
         try {
             return applicationContext.getBean(beanName);
-        } catch (Exception e) {
-            logger.error("Server bean not found: {}", beanName, e);
-            throw new RuntimeException("Server bean not found: " + beanName);
+        } catch (Exception eByName) {
+            logger.warn("Server bean not found by name: {} -> try by type", beanName);
+            try {
+                return applicationContext.getBean(beanClass);
+            } catch (Exception eByType) {
+                logger.error("Server bean not found by name [{}] or type [{}]", beanName, beanClass.getSimpleName());
+                throw new RuntimeException(String.format("Server bean not found by name [%s] or type [%s]", beanName, beanClass.getSimpleName()));
+            }
         }
     }
+
     
     /**
      * 设置状态变更监听器
