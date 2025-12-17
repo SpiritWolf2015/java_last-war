@@ -6,7 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.Map;
@@ -33,10 +35,16 @@ public class ServerHealthChecker {
     private final ExecutorService executorService = Executors.newCachedThreadPool();
     private final Map<ServerType, Long> lastHealthCheckTime = new ConcurrentHashMap<>();
     private boolean isRunning = false;
+
+    @PostConstruct
+    public void init() {
+        start();
+    }
     
     /**
      * 健康检查结果
      */
+
     public static class HealthCheckResult {
         private final boolean healthy;
         private final String message;
