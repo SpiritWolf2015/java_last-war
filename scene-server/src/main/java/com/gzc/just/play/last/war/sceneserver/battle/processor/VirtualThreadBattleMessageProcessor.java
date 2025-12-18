@@ -9,9 +9,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattle
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+
 
 /**
  * 将战斗消息路由到战斗虚拟线程内处理。
@@ -24,9 +26,10 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
 
-    public VirtualThreadBattleMessageProcessor(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler) {
+    public VirtualThreadBattleMessageProcessor(@Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
     }
+
 
     @Override
     public void process(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) throws Exception {
