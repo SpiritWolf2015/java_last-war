@@ -5,9 +5,9 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
-import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
+
 
 
 import org.slf4j.LoggerFactory;
@@ -31,57 +31,28 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         CSToGS.OrderPostToGC orderFromCS = null;
-        SSToGS.OrderPostToGC orderFromSS = null;
 
         if (message instanceof byte[] bytes) {
-            // 尝试按 CS 协议解析；失败再按 SS 协议解析
             try {
                 orderFromCS = CSToGS.OrderPostToGC.parseFrom(bytes);
             } catch (Exception ignore) {
                 orderFromCS = null;
             }
-            if (orderFromCS == null) {
-                try {
-                    orderFromSS = SSToGS.OrderPostToGC.parseFrom(bytes);
-                } catch (Exception ignore) {
-                    orderFromSS = null;
-                }
-            }
         } else if (message instanceof CSToGS.OrderPostToGC csOrder) {
             orderFromCS = csOrder;
-        } else if (message instanceof SSToGS.OrderPostToGC ssOrder) {
-            orderFromSS = ssOrder;
         }
 
-        if (orderFromCS == null && orderFromSS == null) {
-            logger.error("Failed to parse OrderPostToGC message (unsupported payload type)");
+        if (orderFromCS == null) {
+            logger.error("Failed to parse OrderPostToGC (CS) message");
             return;
         }
 
-        // 抽取统一字段，保持直通转发语义（不重新封包给客户端）
-        Iterable<?> userInfos;
-        int otherMsgId;
-        byte[] payload;
-        if (orderFromCS != null) {
-            userInfos = orderFromCS.getUsernetinfoList();
-            otherMsgId = orderFromCS.getOthermsgid();
-            payload = orderFromCS.getOthermsg().toByteArray();
-        } else {
-            userInfos = orderFromSS.getUsernetinfoList();
-            otherMsgId = orderFromSS.getOthermsgid();
-            // SS 协议的 othermsg 是 string，按 ISO_8859_1 恢复原始二进制
-            payload = orderFromSS.getOthermsg().getBytes(StandardCharsets.ISO_8859_1);
-        }
+        int otherMsgId = orderFromCS.getOthermsgid();
+        byte[] payload = orderFromCS.getOthermsg().toByteArray();
 
         // 转发消息给客户端：仅使用 msgId + 原始二进制 payload
-        for (Object obj : userInfos) {
-            int clientNetId;
-            if (obj instanceof CSToGS.OrderPostToGC.UserNetInfo csInfo) {
-                clientNetId = csInfo.getGcnid();
-            } else {
-                SSToGS.OrderPostToGC.UserNetInfo ssInfo = (SSToGS.OrderPostToGC.UserNetInfo) obj;
-                clientNetId = ssInfo.getGcnid();
-            }
+        for (CSToGS.OrderPostToGC.UserNetInfo csInfo : orderFromCS.getUsernetinfoList()) {
+            int clientNetId = csInfo.getGcnid();
 
             ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
             if (clientCtx != null && clientCtx.channel().isActive()) {
@@ -104,6 +75,7 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
                 }
             }
         }
+
 
     }
 

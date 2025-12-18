@@ -1,0 +1,85 @@
+package com.gzc.just.play.last.war.gateserver.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+
+/**
+ * 场景服 -> Gate -> 客户端 的 OrderPostToGC 透传
+ */
+@Component
+@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER)
+public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
+    private static final Logger logger = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
+
+    @Autowired
+    @Lazy
+    private GateNettyServer gateNettyServer;
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        SSToGS.OrderPostToGC order = null;
+        if (message instanceof byte[] bytes) {
+            try {
+                order = SSToGS.OrderPostToGC.parseFrom(bytes);
+            } catch (Exception ignore) {
+                order = null;
+            }
+        } else if (message instanceof SSToGS.OrderPostToGC ssOrder) {
+            order = ssOrder;
+        }
+
+        if (order == null) {
+            logger.error("Failed to parse OrderPostToGC (SS) message");
+            return;
+        }
+
+        int otherMsgId = order.getOthermsgid();
+        byte[] payload = order.getOthermsg().getBytes(StandardCharsets.ISO_8859_1);
+
+        for (SSToGS.OrderPostToGC.UserNetInfo info : order.getUsernetinfoList()) {
+            int clientNetId = info.getGcnid();
+            ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
+            if (clientCtx != null && clientCtx.channel().isActive()) {
+                NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
+                logger.info("Forwarded message {} to client {} (channel: {})", 
+                        otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
+            } else {
+                logger.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
+                if (gateNettyServer.getActiveConnections().size() > 0) {
+                    gateNettyServer.getActiveConnections().forEach((id, connection) -> {
+                        logger.info("  Session ID: {}, Channel: {}, Remote: {}", 
+                                id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
+                    });
+                } else {
+                    logger.warn("No active connections in Gate server");
+                }
+            }
+        }
+    }
+
+    @Override
+    public int getMessageId() {
+        return SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "OrderPostToGCFromSSHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return logger;
+    }
+}
