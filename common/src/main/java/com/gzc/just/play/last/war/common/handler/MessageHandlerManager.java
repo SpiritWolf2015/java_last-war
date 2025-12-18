@@ -163,7 +163,7 @@ public class MessageHandlerManager {
                           messageId, serverType.getName(), e);
             }
         } else {
-            logger.warn("No handler found for message: {} for Server: {}", 
+            logger.error("No handler found for message: {} for Server: {}",
                        messageId, serverType.getName());
         }
     }
