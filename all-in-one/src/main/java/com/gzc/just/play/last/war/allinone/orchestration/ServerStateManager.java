@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeansException;
+import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -15,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 import jakarta.annotation.PostConstruct;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 
 /**
@@ -88,18 +91,31 @@ public class ServerStateManager {
      * @return 服务器Bean实例
      */
     private Object getServerBean(String beanName, Class<?> beanClass) {
-        try {
-            return applicationContext.getBean(beanName);
-        } catch (Exception eByName) {
-            logger.warn("Server bean not found by name: {} -> try by type", beanName);
+        // 先按Bean名称获取，如果定义存在则直接返回，失败时保留根因
+        if (applicationContext.containsBean(beanName)) {
             try {
-                return applicationContext.getBean(beanClass);
-            } catch (Exception eByType) {
-                logger.error("Server bean not found by name [{}] or type [{}]", beanName, beanClass.getSimpleName());
-                throw new RuntimeException(String.format("Server bean not found by name [%s] or type [%s]", beanName, beanClass.getSimpleName()));
+                return applicationContext.getBean(beanName);
+            } catch (BeansException ex) {
+                logger.error("Failed to initialize server bean '{}' ({})", beanName, beanClass.getSimpleName(), ex);
+                throw new RuntimeException("Failed to initialize server bean '" + beanName + "'", ex);
             }
         }
+
+        // 按类型兜底尝试，同时保留失败原因
+        try {
+            Object beanByType = applicationContext.getBean(beanClass);
+            if (beanByType != null) {
+                return beanByType;
+            }
+        } catch (BeansException ex) {
+            logger.error("Failed to initialize server bean of type {} (name={})", beanClass.getSimpleName(), beanName, ex);
+            throw new RuntimeException("Failed to initialize server bean of type " + beanClass.getSimpleName(), ex);
+        }
+
+        logger.error("Server bean missing: name={} type={}", beanName, beanClass.getSimpleName());
+        throw new NoSuchBeanDefinitionException(beanClass, "Server bean missing: " + beanName);
     }
+
 
     
     /**
