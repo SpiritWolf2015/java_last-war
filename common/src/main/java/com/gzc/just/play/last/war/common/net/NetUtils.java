@@ -67,6 +67,7 @@ public class NetUtils {
         ByteBuf buffer = clientCtx.alloc().buffer(4 + payload.length);
         buffer.writeIntLE(msgId);
         buffer.writeBytes(payload);
+        logger.debug("sendForwardMsg msg id={},dataLen={}", msgId, payload.length);
         clientCtx.writeAndFlush(buffer);
     }
 
