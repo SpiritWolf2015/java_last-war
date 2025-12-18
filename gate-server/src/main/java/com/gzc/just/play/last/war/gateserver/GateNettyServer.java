@@ -7,7 +7,9 @@ import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.handler.*;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import io.netty.channel.ChannelHandlerContext;
+
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -116,18 +118,24 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             
             serverConnectionManager.setServerMessageHandler((sourceType, messageId, messageData, ctx) -> {
                 logger.debug("Handling server message {} from {} server", messageId, sourceType.getName());
-                if (messageId == CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE) {
+                boolean handled = false;
+                if (messageId == CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE
+                    || messageId == SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE) {
+                    handled = true;
                     if (framework != null && framework.getHandlerManager() != null) {
                         framework.getHandlerManager().processMessage(messageId, messageData, null);
                     } else {
-                        logger.warn("Framework or HandlerManager is null, cannot process message");
+                        logger.error("Framework or HandlerManager is null, cannot process message");
                     }
-                } else {
+                }
+
+                if (!handled) {
                     logger.error("Unknown server msg to gate,msgId={} (source: {})", messageId, sourceType.getName());
                 }
+
             });
         } else {
-            logger.warn("ServerConnectionManager is null, cannot set up server message handling");
+            logger.error("ServerConnectionManager is null, cannot set up server message handling");
         }
     }
 
