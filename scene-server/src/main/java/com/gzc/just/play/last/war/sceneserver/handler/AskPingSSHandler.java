@@ -7,7 +7,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -32,7 +31,7 @@ public class AskPingSSHandler implements SimpleMessageHandler {
         GCToSS.AskPingSS ping = (GCToSS.AskPingSS) message;
         logger.debug("SceneServer received AskPingSS time={} msgnum={}", ping.getTime(), ping.getMsgnum());
 
-        Integer gcnid = resolveGcNetId(ctx);
+        Integer gcnid = NetUtils.resolveGcNetId(ctx);
         if (gcnid == null) {
             logger.warn("Cannot reply AskPingSS because gcnid/nsid is missing in channel attributes");
             return;
@@ -65,28 +64,6 @@ public class AskPingSSHandler implements SimpleMessageHandler {
         } catch (Exception e) {
             logger.error("Failed to handle AskPingSS", e);
         }
-    }
-
-    private Integer resolveGcNetId(ChannelHandlerContext ctx) {
-        AttributeKey<Integer> gcnidKey = AttributeKey.valueOf("gcnid");
-        Integer gcnid = ctx.channel().attr(gcnidKey).get();
-        if (gcnid != null) {
-            return gcnid;
-        }
-
-        AttributeKey<Integer> nsidKey = AttributeKey.valueOf("nsid");
-        gcnid = ctx.channel().attr(nsidKey).get();
-        if (gcnid != null) {
-            return gcnid;
-        }
-
-        AttributeKey<Long> sessionKey = AttributeKey.valueOf("sessionId");
-        Long sessionId = ctx.channel().attr(sessionKey).get();
-        if (sessionId != null) {
-            return sessionId.intValue();
-        }
-
-        return null;
     }
 
     @Override

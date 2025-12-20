@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import io.netty.channel.ChannelHandlerContext;
@@ -22,20 +22,27 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToSS.TrySeleceHero)) {
+            log.warn("AskTrySelectHeroHandler received unexpected message type: {}", 
+                    message != null ? message.getClass() : "null");
             return;
         }
         
         GCToSS.TrySeleceHero req = (GCToSS.TrySeleceHero) message;
         
-        Long userId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.USER_ID).get();
-        if (userId == null) {
-            log.warn("UserId not found in channel context, maybe remote server call?");
-            // 如果是跨服调用，可能需要其他方式获取 userId
+        Integer gcNetId = NetUtils.resolveGcNetId(ctx);
+        if (gcNetId == null) {
+            log.warn("gcNetId not found in channel context");
             return;
         }
+        Long userId = gcNetId.longValue();
 
-        log.debug("UserId: {} try select hero: {}", userId, req.getHeroid());
-        battleService.trySelectHero(userId, req.getHeroid());
+        log.info("Robot {} trying to select hero: {}", userId, req.getHeroid());
+        boolean success = battleService.selectHero(userId, req.getHeroid());
+        if (success) {
+            log.info("Robot {} successfully selected hero: {}", userId, req.getHeroid());
+        } else {
+            log.warn("Robot {} failed to select hero: {}", userId, req.getHeroid());
+        }
     }
 
     @Override

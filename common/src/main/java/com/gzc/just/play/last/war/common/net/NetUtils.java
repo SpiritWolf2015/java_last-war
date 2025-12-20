@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPipeline;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import io.netty.handler.codec.LengthFieldPrepender;
+import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.nio.ByteOrder;
@@ -79,6 +80,30 @@ public class NetUtils {
         }
         ServerToServerMessageDecoder.ServerMessage serverMessage = new ServerToServerMessageDecoder.ServerMessage(msgId, payload);
         channel.writeAndFlush(serverMessage);
+    }
+
+    /**
+     * 从 Channel 属性中解析 game client Net ID
+     */
+    public static Integer resolveGcNetId(ChannelHandlerContext ctx) {
+        AttributeKey<Integer> gcnidKey = AttributeKey.valueOf("gcnid");
+        Integer gcnid = ctx.channel().attr(gcnidKey).get();
+        if (gcnid != null) {
+            return gcnid;
+        }
+
+        AttributeKey<Integer> nsidKey = AttributeKey.valueOf("nsid");
+        gcnid = ctx.channel().attr(nsidKey).get();
+        if (gcnid != null) {
+            return gcnid;
+        }
+
+        AttributeKey<Long> sessionKey = AttributeKey.valueOf("sessionId");
+        Long sessionId = ctx.channel().attr(sessionKey).get();
+        if (sessionId != null) {
+            return sessionId.intValue();
+        }
+        return null;
     }
 
 }

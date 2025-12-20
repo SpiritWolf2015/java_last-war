@@ -62,7 +62,14 @@ public class ThreadedMessageRouter {
             // 查找对应的处理器
             SimpleMessageHandler handler = handlers.get(messageId);
             if (handler == null) {
-                logger.warn("No handler found for message ID: {}", messageId);
+                logger.error("CRITICAL: No handler found for message ID: {} (0x{}). Available handlers: {}. Client remote: {}", 
+                        messageId, Integer.toHexString(messageId), handlers.size(), 
+                        ctx.channel().remoteAddress());
+                
+                // 打印所有已注册的消息ID用于调试
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Registered message IDs: {}", handlers.keySet());
+                }
                 return;
             }
             
