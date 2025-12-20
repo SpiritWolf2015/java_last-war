@@ -34,15 +34,13 @@ public class BattleService {
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
 
-    @Autowired
-    private VirtualThreadBattleMessageProcessor battleMessageProcessor;
+
 
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.network.broadcast.MessageBroadcaster messageBroadcaster;
 
     @PostConstruct
-    public void initProcessor() {
-        enhancedBattleSessionManager.setBattleMessageProcessor(battleMessageProcessor);
+    public void startBroadcaster() {
         if (messageBroadcaster != null) {
             messageBroadcaster.start();
         }
@@ -51,6 +49,7 @@ public class BattleService {
     /**
      * 创建新的战斗
      */
+
 
     public BattleInfo createBattle(BattleInfo.BattleType battleType,
                                    Integer mapId,

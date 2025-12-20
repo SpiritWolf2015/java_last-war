@@ -182,6 +182,22 @@ public class VirtualThreadBattleMessageHandler {
         }
     }
 
+    public void handleTrySelectHero(Long userId, Integer heroId) {
+        try {
+            battleService.trySelectHero(userId, heroId);
+        } catch (Exception e) {
+            log.error("处理尝试选择英雄异常", e);
+        }
+    }
+
+    public void handleSelectHero(Long userId, Integer heroId) {
+        try {
+            battleService.selectHero(userId, heroId);
+        } catch (Exception e) {
+            log.error("处理锁定英雄异常", e);
+        }
+    }
+
     public void handleLoadBattleComplete(Long userId) {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
@@ -194,6 +210,7 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     public void handlePlayerAttack(Long userId, Long targetId, Integer skillId) {
+
         // 这里仅保留日志，技能系统未在本次移植范围内
         log.debug("处理玩家攻击: userId={}, targetId={}, skillId={}", userId, targetId, skillId);
     }

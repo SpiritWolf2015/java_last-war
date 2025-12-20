@@ -25,13 +25,11 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
-    private final com.gzc.just.play.last.war.sceneserver.battle.service.BattleService battleService;
 
-    public VirtualThreadBattleMessageProcessor(@Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
-                                               com.gzc.just.play.last.war.sceneserver.battle.service.BattleService battleService) {
+    public VirtualThreadBattleMessageProcessor(@Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
-        this.battleService = battleService;
     }
+
 
 
 
@@ -94,7 +92,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void handleTrySelectHero(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.TrySeleceHero msg = GCToSS.TrySeleceHero.parseFrom(bytes);
-            battleService.trySelectHero(playerId, msg.getHeroid());
+            virtualThreadBattleMessageHandler.handleTrySelectHero(playerId, msg.getHeroid());
         } catch (Exception e) {
             log.error("handleTrySelectHero failed", e);
         }
@@ -104,11 +102,12 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         try {
             GCToSS.SelectHero msg = GCToSS.SelectHero.parseFrom(bytes);
             int heroId = msg.getHeroid();
-            battleService.selectHero(playerId, heroId);
+            virtualThreadBattleMessageHandler.handleSelectHero(playerId, heroId);
         } catch (Exception e) {
             log.error("handleSelectHero failed", e);
         }
     }
+
 
     private void handleLoadComplete(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
