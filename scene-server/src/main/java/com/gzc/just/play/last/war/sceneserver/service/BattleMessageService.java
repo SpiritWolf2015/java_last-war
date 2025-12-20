@@ -81,7 +81,14 @@ public class BattleMessageService {
                 bu.setIsGM(u.hasIfGM() && u.getIfGM());
                 bu.setIsAI(u.hasIfAiRobot() && u.getIfAiRobot());
 
+                // AI 直接视为已选英雄且已加载，避免阻塞状态推进
+                if (Boolean.TRUE.equals(bu.getIsAI())) {
+                    bu.setHeroChoosed(true);
+                    bu.setLoadComplete(true);
+                }
+
                 boolean added = enhancedBattleSessionManager.addPlayerToBattle(battle.getBattleId(), bu);
+
                 if (!added) {
                     logger.warn("Failed to add user {} to battle {}", bu.getUserId(), battle.getBattleId());
                 }

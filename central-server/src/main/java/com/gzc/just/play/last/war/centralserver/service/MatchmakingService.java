@@ -319,7 +319,7 @@ public class MatchmakingService {
         
         long battleId = battleIdGenerator.incrementAndGet();
         
-        logger.info("匹配成功: battleId={}, mapId={}, players={}", 
+        logger.info("createBattle: battleId={}, mapId={}, players={}",
                 battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
         
         // 1. 发送 CreateBattle 到 SceneServer

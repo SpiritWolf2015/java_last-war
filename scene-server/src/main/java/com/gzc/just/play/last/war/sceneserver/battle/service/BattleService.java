@@ -406,9 +406,20 @@ public class BattleService {
         builder.setHeroposinfo(posBuilder);
         
         messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
-        
+
+        // 如果所有玩家均已锁定英雄，立即进入加载阶段并广播状态 3
+        boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        if (allChosen && battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
+            long now = System.currentTimeMillis();
+            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStateStartTime(now);
+            battle.setLoadingDeadline(now + LOADING_DURATION_MS);
+            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+        }
+
         return true;
     }
+
 
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
         // 仅在选人阶段允许
@@ -479,7 +490,34 @@ public class BattleService {
         }
     }
 
+    /**
+     * 处理玩家加载完成（事件驱动，避免仅依赖心跳）
+     */
+    public void markPlayerLoadComplete(Long userId) {
+        BattleUserInfo userInfo = getPlayerBattleStats(userId);
+        if (userInfo == null) {
+            log.warn("处理加载完成失败：玩家信息不存在 userId={}", userId);
+            return;
+        }
+        userInfo.setLoadComplete(true);
+
+        BattleInfo battle = getUserBattle(userId);
+        if (battle == null) {
+            log.warn("处理加载完成失败：战斗不存在 userId={}", userId);
+            return;
+        }
+
+        boolean allLoaded = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+        if (allLoaded && battle.getStatus() == BattleInfo.BattleStatus.LOADING) {
+            long now = System.currentTimeMillis();
+            battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+            battle.setStartTime(now);
+            broadcastBattleStateChange(battle, 5, 0);
+        }
+    }
+
     private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {
+
         if (battle == null) return;
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
                 .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)

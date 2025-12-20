@@ -205,14 +205,12 @@ public class VirtualThreadBattleMessageHandler {
 
     public void handleLoadBattleComplete(Long userId) {
         try {
-            BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
-            if (userInfo != null) {
-                userInfo.setLoadComplete(true);
-            }
+            battleService.markPlayerLoadComplete(userId);
         } catch (Exception e) {
             log.error("处理加载完成异常", e);
         }
     }
+
 
     public void handlePlayerAttack(Long userId, Long targetId, Integer skillId) {
 
