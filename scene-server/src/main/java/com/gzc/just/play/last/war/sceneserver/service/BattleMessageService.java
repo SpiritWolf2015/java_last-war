@@ -50,6 +50,13 @@ public class BattleMessageService {
 
             // 按下发的 battleId 创建战斗
             BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
+            long now = System.currentTimeMillis();
+            battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
+            battle.setStateStartTime(now);
+            battle.setSelectHeroDeadline(now + com.gzc.just.play.last.war.sceneserver.battle.service.BattleService.SELECT_HERO_DURATION_MS);
+            battle.setSelectRuneDeadline(now + com.gzc.just.play.last.war.sceneserver.battle.service.BattleService.SELECT_HERO_DURATION_MS + com.gzc.just.play.last.war.sceneserver.battle.service.BattleService.SELECT_RUNE_DURATION_MS);
+            battle.setLoadingDeadline(null);
+            battle.setStartTime(now);
 
             // 填充玩家/AI
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {

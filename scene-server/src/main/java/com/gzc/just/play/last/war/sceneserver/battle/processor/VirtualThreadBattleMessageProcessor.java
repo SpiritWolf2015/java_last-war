@@ -25,10 +25,14 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
+    private final com.gzc.just.play.last.war.sceneserver.battle.service.BattleService battleService;
 
-    public VirtualThreadBattleMessageProcessor(@Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler) {
+    public VirtualThreadBattleMessageProcessor(@Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
+                                               com.gzc.just.play.last.war.sceneserver.battle.service.BattleService battleService) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
+        this.battleService = battleService;
     }
+
 
 
     @Override
@@ -90,7 +94,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void handleTrySelectHero(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.TrySeleceHero msg = GCToSS.TrySeleceHero.parseFrom(bytes);
-            sendTryChooseHeroResponse(ctx, (int) playerId, msg.getHeroid());
+            battleService.trySelectHero(playerId, msg.getHeroid());
         } catch (Exception e) {
             log.error("handleTrySelectHero failed", e);
         }
@@ -100,8 +104,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         try {
             GCToSS.SelectHero msg = GCToSS.SelectHero.parseFrom(bytes);
             int heroId = msg.getHeroid();
-            virtualThreadBattleMessageHandler.handleSelectCharacter(playerId, playerId, heroId);
-            sendHeroInfo(ctx, (int) playerId, heroId);
+            battleService.selectHero(playerId, heroId);
         } catch (Exception e) {
             log.error("handleSelectHero failed", e);
         }
@@ -111,11 +114,11 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         try {
             GCToSS.LoadComplete.parseFrom(bytes); // 仅校验
             virtualThreadBattleMessageHandler.handleLoadBattleComplete(playerId);
-            sendBattleStateChange(ctx, (int) playerId, 5);
         } catch (Exception e) {
             log.error("handleLoadComplete failed", e);
         }
     }
+
 
     private void handleMovePos(long playerId, byte[] bytes) {
         try {

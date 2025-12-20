@@ -220,7 +220,7 @@ public class VirtualThreadBattleMessageHandler {
             return 0;
         }
         return switch (status) {
-            case WAITING -> 1;      // 对应选人阶段
+            case WAITING -> 1;      // 预留，未使用
             case SELECTING_HERO -> 2; // 选英雄
             case LOADING -> 3;      // 加载中
             case IN_PROGRESS -> 5;  // 战斗中
@@ -229,15 +229,23 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     private int estimateStateTimeLeft(BattleInfo battle) {
-        if (battle == null || battle.getStartTime() == null) {
+        if (battle == null) {
             return 0;
         }
-        // 粗略估计：假定一场战斗 20 分钟
-        long battleDurationMs = 20 * 60 * 1000L;
-        long elapsed = System.currentTimeMillis() - battle.getStartTime();
-        long leftMs = Math.max(0, battleDurationMs - elapsed);
-        return (int) (leftMs / 1000);
+        long now = System.currentTimeMillis();
+        return switch (battle.getStatus()) {
+            case SELECTING_HERO -> calcTimeLeft(battle.getSelectHeroDeadline(), now);
+            case LOADING -> calcTimeLeft(battle.getLoadingDeadline(), now);
+            default -> 0;
+        };
     }
+
+    private int calcTimeLeft(Long deadline, long now) {
+        if (deadline == null) return 0;
+        long left = deadline - now;
+        return (int) Math.max(0, left / 1000);
+    }
+
 
     // ===== 结果封装 =====
     public static class EnterBattleResult {

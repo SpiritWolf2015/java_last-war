@@ -24,9 +24,15 @@ import java.util.List;
 public class BattleService {
     
     private static final Logger log = LoggerFactory.getLogger(BattleService.class);
+
+    public static final long SELECT_HERO_DURATION_MS = 60_000L;
+    public static final long SELECT_RUNE_DURATION_MS = 10_000L;
+    public static final long LOADING_DURATION_MS = 15_000L;
+
     
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
 
     @Autowired
     private VirtualThreadBattleMessageProcessor battleMessageProcessor;
@@ -365,11 +371,11 @@ public class BattleService {
     }
 
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
-        // 允许 WAITING 状态下选择，或者专门的 SELECTING_HERO 状态
-        if (battle.getStatus() != BattleInfo.BattleStatus.WAITING && 
-            battle.getStatus() != BattleInfo.BattleStatus.SELECTING_HERO) {
+        // 仅在选人阶段允许
+        if (battle.getStatus() != BattleInfo.BattleStatus.SELECTING_HERO) {
             return false;
         }
+
         
         if (Boolean.TRUE.equals(userInfo.getHeroChoosed())) {
             return false;
@@ -399,6 +405,56 @@ public class BattleService {
      */
     public void processBattleHeartbeat() {
         enhancedBattleSessionManager.onHeartbeat();
+        long now = System.currentTimeMillis();
+        for (BattleInfo battle : enhancedBattleSessionManager.getAllBattleInfos()) {
+            if (battle == null) continue;
+            switch (battle.getStatus()) {
+                case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
+                case LOADING -> handleLoadingPhase(battle, now);
+                default -> {
+                }
+            }
+        }
+    }
+    
+    private void handleSelectHeroPhase(BattleInfo battle, long now) {
+        Long deadline = battle.getSelectHeroDeadline();
+        boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        if ((deadline != null && now >= deadline) || allChosen) {
+            // 进入加载阶段
+            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStateStartTime(now);
+            battle.setLoadingDeadline(now + LOADING_DURATION_MS);
+            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+        }
+    }
+
+    private void handleLoadingPhase(BattleInfo battle, long now) {
+        boolean allLoaded = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+        boolean timeout = battle.getLoadingDeadline() != null && now >= battle.getLoadingDeadline();
+        if (allLoaded || timeout) {
+            battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+            battle.setStartTime(now);
+            broadcastBattleStateChange(battle, 5, 0);
+        }
+    }
+
+    private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {
+        if (battle == null) return;
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange msg =
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
+                .setState(state)
+                .setStatetimeleft(Math.max(0, timeLeftSec))
+                .build();
+        messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), msg,
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
+    }
+
+    private int calcTimeLeftSeconds(Long deadline, long now) {
+        if (deadline == null) return 0;
+        long left = deadline - now;
+        return (int) Math.max(0, left / 1000);
     }
     
     /**

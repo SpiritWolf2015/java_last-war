@@ -73,6 +73,18 @@ public class BattleInfo implements Serializable {
     
     /** 心跳时间 */
     private Long heartBeatTime;
+
+    /** 阶段开始时间 */
+    private Long stateStartTime;
+
+    /** 选人阶段截止时间 */
+    private Long selectHeroDeadline;
+
+    /** 符文阶段截止时间（如启用） */
+    private Long selectRuneDeadline;
+
+    /** 加载阶段截止时间 */
+    private Long loadingDeadline;
     
     /**
      * 添加玩家到战斗
@@ -233,6 +245,38 @@ public class BattleInfo implements Serializable {
     
     public void setHeartBeatTime(Long heartBeatTime) {
         this.heartBeatTime = heartBeatTime;
+    }
+
+    public Long getStateStartTime() {
+        return stateStartTime;
+    }
+
+    public void setStateStartTime(Long stateStartTime) {
+        this.stateStartTime = stateStartTime;
+    }
+
+    public Long getSelectHeroDeadline() {
+        return selectHeroDeadline;
+    }
+
+    public void setSelectHeroDeadline(Long selectHeroDeadline) {
+        this.selectHeroDeadline = selectHeroDeadline;
+    }
+
+    public Long getSelectRuneDeadline() {
+        return selectRuneDeadline;
+    }
+
+    public void setSelectRuneDeadline(Long selectRuneDeadline) {
+        this.selectRuneDeadline = selectRuneDeadline;
+    }
+
+    public Long getLoadingDeadline() {
+        return loadingDeadline;
+    }
+
+    public void setLoadingDeadline(Long loadingDeadline) {
+        this.loadingDeadline = loadingDeadline;
     }
     
     /**

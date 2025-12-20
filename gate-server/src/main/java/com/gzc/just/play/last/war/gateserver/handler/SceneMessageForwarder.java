@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
+import com.google.protobuf.ByteString;
 import com.google.protobuf.MessageLite;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
@@ -12,6 +14,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
 
 /**
  * 将客户端的战斗/场景相关消息转发到 Scene Server。

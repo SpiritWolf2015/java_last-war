@@ -108,12 +108,20 @@ public class CentralServerConnector extends NacosAwareConnector {
                     return null;
                 });
     }
+
+    /**
+     * 获取连接管理器
+     */
+    public ServerConnectionManager getConnectionManager() {
+        return connectionManager;
+    }
     
     /**
      * 检查是否为all-in-one模式
      * @return 是否为all-in-one模式
      */
     private boolean isAllInOneMode() {
+
         String activeProfile = System.getProperty("spring.profiles.active", "");
         return activeProfile.contains("allinone") || activeProfile.contains("dev-all-in-one");
     }

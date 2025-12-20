@@ -299,6 +299,10 @@ public class EnhancedBattleSessionManager {
                 .count();
     }
 
+    public List<BattleInfo> getAllBattleInfos() {
+        return new ArrayList<>(battleInfos.values());
+    }
+
     public void setBattleMessageProcessor(BattleMessageProcessor processor) {
         this.battleMessageProcessor = processor;
         // 同步到现有战斗会话
