@@ -427,29 +427,22 @@ public class BattleService {
             return false;
         }
 
-        
         if (Boolean.TRUE.equals(userInfo.getHeroChoosed())) {
             return false;
         }
-        
+
+        if (heroId <= 0) {
+            return false;
+        }
+
+        // 允许同队重复英雄，避免因随机重复导致状态阻塞
         if (checkChange && userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() == heroId) {
             return false;
         }
-        
-        // 检查同队是否有重复英雄
-        for (BattleUserInfo other : battle.getBattleUsers()) {
-            if (other.getUserId().equals(userInfo.getUserId())) continue;
-            
-            if (userInfo.getTeamId() != null && other.getTeamId() != null && 
-                userInfo.getTeamId().equals(other.getTeamId())) {
-                if (other.getCharacterTypeId() != null && other.getCharacterTypeId() == heroId) {
-                    return false;
-                }
-            }
-        }
-        
+
         return true;
     }
+
 
     /**
      * 处理战斗心跳
