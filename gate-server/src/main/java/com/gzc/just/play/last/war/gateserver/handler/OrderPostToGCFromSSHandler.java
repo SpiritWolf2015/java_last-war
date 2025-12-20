@@ -47,6 +47,12 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
         int otherMsgId = order.getOthermsgid();
         byte[] payload = order.getOthermsg().getBytes(StandardCharsets.ISO_8859_1);
 
+        // 调试：如果是 BattleStateChange，打印消息信息（不解析具体协议）
+        if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
+            logger.info("[GateServer] Received BattleStateChange message: msgId={}, payloadLength={}", 
+                    otherMsgId, payload.length);
+        }
+
         for (SSToGS.OrderPostToGC.UserNetInfo info : order.getUsernetinfoList()) {
             int clientNetId = info.getGcnid();
             ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);

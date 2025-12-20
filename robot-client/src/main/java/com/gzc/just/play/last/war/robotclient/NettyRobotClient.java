@@ -479,6 +479,10 @@ public class NettyRobotClient {
         transitionToState(RobotState.MATCHMAKING, true);
     }
 
+    public Long getBattleId() {
+        return currentBattleId;
+    }
+
     public void onHpChanged(GSToGC.HPChange change) {
         if (change.getGuid() == userGuid) {
             log.debug("Robot {} HP -> {}", robotId, change.getHp());

@@ -409,12 +409,22 @@ public class BattleService {
 
         // 如果所有玩家均已锁定英雄，立即进入加载阶段并广播状态 3
         boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        log.info("Check battle state transition: battleId={}, status={}, allChosen={}, users={}", 
+                battle.getBattleId(), battle.getStatus(), allChosen, battle.getBattleUsers().size());
+        for (BattleUserInfo u : battle.getBattleUsers()) {
+            log.info("  Player {}: heroChoosed={}", u.getUserId(), u.getHeroChoosed());
+        }
         if (allChosen && battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleInfo.BattleStatus.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + LOADING_DURATION_MS);
             broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+            
+            // 调试：强制再发一次状态 3，确保客户端收到
+            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+        } else {
+            log.warn("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
         }
 
         return true;
@@ -510,7 +520,8 @@ public class BattleService {
     }
 
     private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {
-
+        log.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state, timeLeftSec);
+        
         if (battle == null) return;
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
                 .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)

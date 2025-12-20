@@ -26,9 +26,15 @@ public class BattleStateChangeHandler implements SimpleMessageHandler {
             return;
         }
 
+        // 调试日志：打印收到的状态变化
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
+        Long battleId = (client != null) ? client.getBattleId() : null;
+        Long robotId = (client != null) ? client.getRobotId(): null;
+        log.debug("Robot {} received BattleStateChange: state={}, timeLeftSec={}, clientBattleId={}", 
+                robotId != null ? robotId : "unknown", stateChange.getState(), stateChange.getStatetimeleft(), battleId);
+
         if (client == null) {
-            log.warn("BattleStateChangeHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            log.error("BattleStateChangeHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
             return;
         }
         client.onBattleStateChanged(stateChange);
