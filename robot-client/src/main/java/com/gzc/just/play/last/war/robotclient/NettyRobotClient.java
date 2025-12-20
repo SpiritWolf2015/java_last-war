@@ -73,6 +73,10 @@ public class NettyRobotClient {
     // 状态机
     private final RobotStateMachine stateMachine;
     private final EnumMap<RobotState, Runnable> stateActions;
+    
+    // 战斗状态（对应C++版本）
+    private com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskNone;
+    
     private final List<Integer> heroCandidates = new CopyOnWriteArrayList<>();
     private final AtomicBoolean matchFlowStarted = new AtomicBoolean(false);
     private final AtomicBoolean battlePrepStarted = new AtomicBoolean(false);
@@ -84,6 +88,7 @@ public class NettyRobotClient {
     private volatile long userGuid = -1L;
     private volatile boolean userInfoCompleted;
     private volatile int selectedHeroId = -1;
+    private volatile int tryHeroId = -1;
 
     // 统计信息
     private final AtomicLong messageCount = new AtomicLong(0);
@@ -463,12 +468,41 @@ public class NettyRobotClient {
 
     public void onTryChooseHero(GSToGC.TryToChooseHero chooseHero) {
         log.info("Robot {} seat {} should try hero {}", robotId, chooseHero.getPos(), chooseHero.getHeroid());
+        
+        // C++ 逻辑：处理尝试选择英雄的响应
+        if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHero) {
+            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed;
+        }
+        
+        // 更新尝试选择的英雄ID
+        tryHeroId = chooseHero.getHeroid();
+        
+        // 模拟C++的状态转换逻辑
+        if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed) {
+            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroOk;
+        }
+        
+        log.info("Robot {} try select hero response handled, state: {}, tryHeroId: {}", 
+                robotId, battleState, tryHeroId);
     }
 
     public void onHeroInfo(GSToGC.HeroInfo info) {
         if (info.hasHeroposinfo()) {
             selectedHeroId = info.getHeroposinfo().getHeroid();
             log.info("Robot {} hero confirmed: {}", robotId, selectedHeroId);
+            
+            // C++ 逻辑：处理确认选择英雄的响应
+            if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHero) {
+                battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed;
+            }
+            
+            // 模拟C++的状态转换逻辑
+            if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed) {
+                battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroOk;
+            }
+            
+            log.info("Robot {} select hero response handled, state: {}, selectedHeroId: {}", 
+                    robotId, battleState, selectedHeroId);
         }
     }
 
@@ -534,8 +568,18 @@ public class NettyRobotClient {
                 sendEnterBattleRequest();
                 sleepSilently(200);
                 sendTrySelectHero();
-                sleepSilently(200);
-                sendSelectHero();
+                
+                // C++ 逻辑：等待 trySelectHero 响应后再发送 selectHero
+                // 这里简化实现，实际应该监听服务器响应
+                // 暂时使用较短的延迟模拟等待
+                sleepSilently(500);
+                
+                // 检查 trySelectHero 是否成功
+                if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroOk) {
+                    sendSelectHero();
+                } else {
+                    log.warn("Robot {} skip select hero due to try select failed, state: {}", robotId, battleState);
+                }
             } catch (Exception e) {
                 log.error("Robot {} battle preparation failed", robotId, e);
             }
@@ -599,29 +643,65 @@ public class NettyRobotClient {
     }
 
     private void sendTrySelectHero() {
-        int heroId = selectHeroFromPool();
-        if (heroId == -1) {
+        if (battleState != com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskNone &&
+            battleState != com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed) {
+            log.warn("Robot {} invalid state for try select hero: {}", robotId, battleState);
             return;
         }
+        
+        int heroId = selectHeroFromPool();
+        if (heroId == -1) {
+            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed;
+            return;
+        }
+        
+        // C++ 逻辑：英雄ID需要加上10000
+        int finalHeroId = 10000 + heroId;
+        
         GCToSS.TrySeleceHero msg = GCToSS.TrySeleceHero.newBuilder()
             .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero)
-            .setHeroid(heroId)
+            .setHeroid(finalHeroId)
             .build();
         sendMessage(MSG_ID_SS_TRY_SELECT_HERO, msg);
-        log.info("Robot {} try select hero {}", robotId, heroId);
+        
+        // 设置状态为尝试选择英雄
+        battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHero;
+        tryHeroId = finalHeroId;
+        
+        log.info("Robot {} try select hero {}", robotId, finalHeroId);
     }
 
     private void sendSelectHero() {
-        int heroId = selectedHeroId > 0 ? selectedHeroId : selectHeroFromPool();
-        if (heroId == -1) {
+        if (battleState != com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroOk) {
+            log.warn("Robot {} invalid state for select hero: {}", robotId, battleState);
+            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed;
             return;
         }
+        
+        int heroId = tryHeroId > 0 ? tryHeroId : selectedHeroId;
+        if (heroId <= 0) {
+            heroId = selectHeroFromPool();
+        }
+        
+        if (heroId == -1) {
+            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed;
+            return;
+        }
+        
+        // C++ 逻辑：英雄ID需要加上10000
+        int finalHeroId = 10000 + (heroId > 10000 ? heroId - 10000 : heroId);
+        
         GCToSS.SelectHero msg = GCToSS.SelectHero.newBuilder()
             .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero)
-            .setHeroid(heroId)
+            .setHeroid(finalHeroId)
             .build();
         sendMessage(MSG_ID_SS_SELECT_HERO, msg);
-        log.info("Robot {} confirmed hero {}", robotId, heroId);
+        
+        // 设置状态为确认选择英雄
+        battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHero;
+        selectedHeroId = finalHeroId;
+        
+        log.info("Robot {} confirmed hero {}", robotId, finalHeroId);
     }
 
     private void sendLoadBattleComplete() {

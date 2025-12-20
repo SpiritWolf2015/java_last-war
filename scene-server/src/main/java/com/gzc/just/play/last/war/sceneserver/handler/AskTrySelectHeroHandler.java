@@ -37,11 +37,11 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
         Long userId = gcNetId.longValue();
 
         log.info("Robot {} trying to select hero: {}", userId, req.getHeroid());
-        boolean success = battleService.selectHero(userId, req.getHeroid());
+        boolean success = battleService.trySelectHero(userId, req.getHeroid());
         if (success) {
-            log.info("Robot {} successfully selected hero: {}", userId, req.getHeroid());
+            log.info("Robot {} successfully tried to select hero: {}", userId, req.getHeroid());
         } else {
-            log.warn("Robot {} failed to select hero: {}", userId, req.getHeroid());
+            log.warn("Robot {} failed to try select hero: {}", userId, req.getHeroid());
         }
     }
 
