@@ -32,5 +32,17 @@ import org.springframework.stereotype.Component;
     module = "scene-server",
     name = "AskSelectHeroDeserializer"
 )
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE, // 16387
+    messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg.class,
+    module = "scene-server",
+    name = "ReportGCMsgDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE, // 16500
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.CreateBattle.class,
+    module = "scene-server",
+    name = "CreateBattleDeserializer"
+)
 public class SceneServerDeserializerConfig {
 }

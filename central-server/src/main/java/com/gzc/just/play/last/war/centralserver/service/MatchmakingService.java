@@ -303,6 +303,9 @@ public class MatchmakingService {
         }
     }
     
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector centralServerConnector;
+
     /**
      * 创建战斗
      */
@@ -317,12 +320,64 @@ public class MatchmakingService {
         logger.info("匹配成功: battleId={}, mapId={}, players={}", 
                 battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
         
-        // 向所有匹配的玩家发送 BattleBaseInfo
+        // 1. 发送 CreateBattle 到 SceneServer
+        sendCreateBattleToScene(battleId, mapId, players);
+
+        // 2. 向所有匹配的玩家发送 BattleBaseInfo
         for (PlayerQueueInfo player : players) {
             ChannelHandlerContext gateCtx = player.getGateCtx();
             if (gateCtx != null && gateCtx.channel().isActive()) {
                 sendBattleBaseInfo(gateCtx, player.getNsid(), battleId, mapId);
             }
+        }
+    }
+
+    private void sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players) {
+        try {
+            CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
+                .setBattleid(battleId)
+                .setMapid(mapId)
+                .setBattletype(CSToSS.CreateBattle.BattleType.eBattleType_Match);
+
+            int seat = 0;
+            for (PlayerQueueInfo player : players) {
+                seat++;
+                CSToSS.CreateBattle.CreateBattleUserInfo.Builder userBuilder = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder();
+                
+                CSToSS.SUserNetInfo netInfo = CSToSS.SUserNetInfo.newBuilder()
+                    .setN32GCNSID(player.getNsid())
+                    // 这里假设 GSID 不需要或者无法获取，SceneServer 可能主要使用 GCNSID
+                    .build();
+
+                userBuilder.setUsernetinfo(netInfo)
+                    .setGuid(player.getPlayerId())
+                    .setSeat(seat)
+                    .setGrpID(seat) // 简单分配，每个人一组? 或者根据匹配逻辑分配队伍
+                    .setNickName(player.getPlayerName())
+                    .setVipLv(0) // 默认
+                    .setIfAiRobot(false);
+                
+                // 设置队伍ID (GrpID)
+                // 假设前一半是队1，后一半是队2
+                if (seat <= players.size() / 2) {
+                    userBuilder.setGrpID(1);
+                } else {
+                    userBuilder.setGrpID(2);
+                }
+
+                builder.addUserinfo(userBuilder);
+            }
+
+            centralServerConnector.getConnectionManager().sendMsg(
+                com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER,
+                CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
+                builder.build()
+            );
+            logger.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
+
+        } catch (Exception e) {
+            logger.error("Failed to send CreateBattle to SceneServer", e);
         }
     }
     

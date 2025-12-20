@@ -66,6 +66,12 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        Long sessionId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
+        if (sessionId == null) {
+            logger.warn("Cannot forward message: session ID not found");
+            return;
+        }
+
         Integer messageId = ctx.channel().attr(CURRENT_MSG_ID).get();
         if (messageId == null) {
             messageId = getMessageId();
@@ -77,12 +83,21 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
         }
 
         try {
+            // 使用 ReportGCMsg 包装原始消息，以便 SceneServer 能获取 session ID (nsid)
+            com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg reportMsg = 
+                com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg.newBuilder()
+                    .setMgsid(com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg)
+                    .setNsid(sessionId.intValue())
+                    .setOthermsgid(messageId)
+                    .setOthermsg(ByteString.copyFrom(((MessageLite) message).toByteArray()).toString(java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .build();
+
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.SCENE_SERVER,
-                messageId,
-                message
+                com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE,
+                reportMsg
             );
-            logger.debug("Forwarded message {} to Scene Server", messageId);
+            logger.debug("Forwarded message {} to Scene Server for nsid {}", messageId, sessionId);
         } catch (Exception e) {
             logger.error("Failed to forward message {} to Scene Server", messageId, e);
         }

@@ -26,14 +26,6 @@ public class CreateBattleHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         try {
-            // 从上下文中获取玩家ID
-            io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
-            Long playerId = ctx.channel().attr(playerIdKey).get();
-            if (playerId == null) {
-                logger.error("Player ID not found in context, cannot process create battle message");
-                return;
-            }
-            
             // 规范化消息为原始字节
             byte[] messageBytes;
             if (message instanceof byte[] bytes) {
@@ -41,15 +33,15 @@ public class CreateBattleHandler implements SimpleMessageHandler {
             } else if (message instanceof com.google.protobuf.MessageLite msgLite) {
                 messageBytes = msgLite.toByteArray();
             } else {
-                logger.error("Unsupported message type for create battle: {}", message.getClass().getName());
+                logger.error("Unsupported message type for create battle: {}", message.getClass() != null ? message.getClass().getName() : "null");
                 return;
             }
             
-            // 使用消息路由服务处理创建战斗消息
+            // 使用消息路由服务处理创建战斗消息（无需依赖 ctx 中的 playerId）
             boolean success = battleMessageRoutingService.routeCreateBattleMessage(ctx, CREATE_BATTLE, messageBytes);
             
             if (!success) {
-                logger.error("Failed to handle create battle message for player: {}", playerId);
+                logger.error("Failed to handle create battle message");
             }
             
         } catch (Exception e) {

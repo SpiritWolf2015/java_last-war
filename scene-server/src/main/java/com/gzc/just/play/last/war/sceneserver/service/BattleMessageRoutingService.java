@@ -36,15 +36,10 @@ public class BattleMessageRoutingService {
     public boolean routeCreateBattleMessage(ChannelHandlerContext ctx, int messageId, byte[] messageData) {
         Long userId = battleMessageParser.extractUserIdFromMessage(messageId, messageData, ctx);
         
-        if (userId == null) {
-            logger.error("Cannot extract user ID from create battle message");
-            return false;
-        }
-        
-        // 通过BattleMessageService处理创建战斗请求
+        // userId 主要用于日志，可为空；不应阻塞战斗创建
         boolean success = battleMessageService.handleCreateBattle(ctx, userId, messageId, messageData);
         if (!success) {
-            logger.error("Failed to handle create battle request for user: {}", userId);
+            logger.error("Failed to handle create battle request{}", userId != null ? (" for user: " + userId) : "");
         }
         
         return success;

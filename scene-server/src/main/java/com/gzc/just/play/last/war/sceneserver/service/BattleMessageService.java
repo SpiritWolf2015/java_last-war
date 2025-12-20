@@ -55,7 +55,18 @@ public class BattleMessageService {
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
                 BattleUserInfo bu = new BattleUserInfo();
                 bu.setBattleId(battle.getBattleId());
-                bu.setUserId(u.hasGuid() ? u.getGuid() : -1L);
+                // 运行时按 GC 会话ID 路由，保持与 Gate -> Scene 的 nsid 对齐
+                if (u.hasUsernetinfo() && u.getUsernetinfo().hasN32GCNSID()) {
+                    bu.setUserId((long) u.getUsernetinfo().getN32GCNSID());
+                } else if (u.hasGuid()) {
+                    bu.setUserId(u.getGuid());
+                } else {
+                    bu.setUserId(-1L);
+                }
+                // 备用记录玩家 guid
+                if (u.hasGuid()) {
+                    bu.setCharacterId(u.getGuid());
+                }
                 bu.setNickname(u.hasNickName() ? u.getNickName() : "");
                 bu.setTeamId(u.hasGrpID() ? u.getGrpID() : null);
                 bu.setPosition(u.hasSeat() ? u.getSeat() : null);
