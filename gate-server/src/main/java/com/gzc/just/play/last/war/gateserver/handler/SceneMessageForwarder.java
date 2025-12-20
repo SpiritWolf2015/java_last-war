@@ -21,7 +21,37 @@ import org.springframework.stereotype.Component;
 @GcForward(target = ServerConnectionManager.ServerType.SCENE_SERVER, msgIds = {
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE,
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportBattleLoadingState_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskCancelAbsorbSkill_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_GMCmd_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskOBBattle_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_StepId_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBornNPC_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideEndJumpToHall_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskReconnect_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAlwaysAutoAtk_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHeroAttributesInfo_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHerosBattleInfo_VALUE,
+        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE
 })
 public class SceneMessageForwarder implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(SceneMessageForwarder.class);
