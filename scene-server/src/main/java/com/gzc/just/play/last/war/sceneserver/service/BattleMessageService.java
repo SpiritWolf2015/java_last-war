@@ -137,17 +137,19 @@ public class BattleMessageService {
         var netInfo = userInfo.getUsernetinfo();
         int gsId = netInfo.hasN32GSID() ? netInfo.getN32GSID() : -1;
         int gcNsId = netInfo.hasN32GCNSID() ? netInfo.getN32GCNSID() : -1;
-        if (gsId < 0 || gcNsId < 0) {
-            logger.warn("Missing net info for user guid={} while sending BattleBaseInfo", userInfo.getGuid());
-            return;
-        }
-        var gsInfo = gateServerManager.getGateServer(gsId);
-        if (gsInfo == null || gsInfo.getChannel() == null) {
-            logger.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo", gsId);
+        if (gcNsId < 0) {
+            logger.warn("Missing GCNSID for user guid={} while sending BattleBaseInfo", userInfo.getGuid());
             return;
         }
 
+        var gsInfo = gsId >= 0 ? gateServerManager.getGateServer(gsId) : null;
+        boolean useBroadcast = (gsInfo == null || gsInfo.getChannel() == null);
+        if (useBroadcast) {
+            logger.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo, fallback to broadcast", gsId);
+        }
+
         GSToGC.BattleBaseInfo baseInfo = GSToGC.BattleBaseInfo.newBuilder()
+
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo)
             .setBattleid(battleId)
             .setIfReconnect(false)
@@ -167,7 +169,13 @@ public class BattleMessageService {
             .setOthermsg(msgStr)
             .build();
 
-        NetUtils.sendMsg(gsInfo.getChannel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+        if (useBroadcast) {
+            // 无明确GS，广播给所有 Gate，依赖 GC nsid 路由
+            gateServerManager.broadcastToAllGS(order.toByteArray(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE);
+        } else {
+            NetUtils.sendMsg(gsInfo.getChannel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+        }
     }
 }
+
 
