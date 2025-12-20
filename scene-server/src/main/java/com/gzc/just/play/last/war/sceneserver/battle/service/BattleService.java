@@ -39,12 +39,16 @@ public class BattleService {
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.network.broadcast.MessageBroadcaster messageBroadcaster;
 
+    @Autowired
+    private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
+
     @PostConstruct
     public void startBroadcaster() {
         if (messageBroadcaster != null) {
             messageBroadcaster.start();
         }
     }
+
     
     /**
      * 创建新的战斗
@@ -477,15 +481,32 @@ public class BattleService {
 
     private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {
         if (battle == null) return;
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange msg =
-            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
+        var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
                 .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
                 .setState(state)
                 .setStatetimeleft(Math.max(0, timeLeftSec))
                 .build();
-        messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), msg,
-            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
+
+        // 直接构造 OrderPostToGC，按 battle 内所有玩家 GC nsid 广播给 Gate（兼容缺 GSID 场景）
+        String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.Builder orderBuilder =
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
+                    .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                    .setOthermsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE)
+                    .setOthermsg(msgStr);
+
+        for (BattleUserInfo u : battle.getBattleUsers()) {
+            if (u.getUserId() == null) continue;
+            orderBuilder.addUsernetinfo(
+                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                        .setGcnid(u.getUserId().intValue())
+                        .build()
+            );
+        }
+        gateServerManager.broadcastToAllGS(orderBuilder.build().toByteArray(),
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE);
     }
+
 
     private int calcTimeLeftSeconds(Long deadline, long now) {
         if (deadline == null) return 0;
