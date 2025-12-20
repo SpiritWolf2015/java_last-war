@@ -397,5 +397,7 @@ public abstract class VirtualThreadNettyServer {
             AttributeKey.valueOf("username");
         public static final AttributeKey<String> SERVER_TYPE = 
             AttributeKey.valueOf("serverType");
+        public static final AttributeKey<Integer> CURRENT_MSG_ID = 
+            AttributeKey.valueOf("currentMsgId");
     }
 }
