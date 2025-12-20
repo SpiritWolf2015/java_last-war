@@ -7,6 +7,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.List;
 
+import org.springframework.stereotype.Component;
+
 /**
  * TCP消息广播器 - 用于TCP网络消息广播
  * 
@@ -16,6 +18,7 @@ import java.util.List;
  * @author AI编程助手
  * @version 1.0
  */
+@Component
 public class MessageBroadcaster {
     
     private final String broadcasterId;
@@ -30,6 +33,10 @@ public class MessageBroadcaster {
     // 监听器
     private final List<BroadcasterListener> listeners = new CopyOnWriteArrayList<>();
     
+    public MessageBroadcaster() {
+        this("scene-server-broadcaster", 10000);
+    }
+
     /**
      * 构造函数
      * 
@@ -177,7 +184,7 @@ public class MessageBroadcaster {
      * 
      * @param message 广播消息
      */
-    private void broadcastToBattle(BroadcastMessage message) {
+    public void broadcastToBattle(BroadcastMessage message) {
         long battleId = message.getBattleId();
         
         // 向所有连接的玩家发送消息

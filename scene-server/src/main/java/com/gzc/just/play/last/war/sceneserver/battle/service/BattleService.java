@@ -31,9 +31,15 @@ public class BattleService {
     @Autowired
     private VirtualThreadBattleMessageProcessor battleMessageProcessor;
 
+    @Autowired
+    private com.gzc.just.play.last.war.sceneserver.network.broadcast.MessageBroadcaster messageBroadcaster;
+
     @PostConstruct
     public void initProcessor() {
         enhancedBattleSessionManager.setBattleMessageProcessor(battleMessageProcessor);
+        if (messageBroadcaster != null) {
+            messageBroadcaster.start();
+        }
     }
     
     /**
@@ -297,6 +303,97 @@ public class BattleService {
         }
     }
     
+    /**
+     * 玩家尝试选择英雄 (广播给其他人但不锁定)
+     */
+    public boolean trySelectHero(Long userId, int heroId) {
+        BattleUserInfo userInfo = getPlayerBattleStats(userId);
+        if (userInfo == null) return false;
+        
+        BattleInfo battle = getUserBattle(userId);
+        if (battle == null) return false;
+        
+        if (!canSelectHero(battle, userInfo, heroId, true)) {
+            return false;
+        }
+        
+        userInfo.setCharacterTypeId(heroId);
+        
+        // 广播 TryToChooseHero 消息
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.Builder builder = 
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.newBuilder();
+        builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
+        builder.setPos(userInfo.getPosition() != null ? userInfo.getPosition() : 0);
+        builder.setHeroid(heroId);
+        
+        messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+        return true;
+    }
+
+    /**
+     * 玩家确认选择英雄 (锁定)
+     */
+    public boolean selectHero(Long userId, int heroId) {
+        BattleUserInfo userInfo = getPlayerBattleStats(userId);
+        if (userInfo == null) return false;
+        
+        BattleInfo battle = getUserBattle(userId);
+        if (battle == null) return false;
+        
+        if (!canSelectHero(battle, userInfo, heroId, false)) {
+            return false;
+        }
+        
+        userInfo.setCharacterTypeId(heroId);
+        userInfo.setHeroChoosed(true);
+        
+        // 广播 HeroInfo (NotifyBattleHeroInfo) 消息
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.Builder builder = 
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.newBuilder();
+        builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo);
+        
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.Builder posBuilder = 
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.newBuilder();
+        posBuilder.setPos(userInfo.getPosition() != null ? userInfo.getPosition() : 0);
+        posBuilder.setHeroid(heroId);
+        
+        builder.setHeroposinfo(posBuilder);
+        
+        messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
+        
+        return true;
+    }
+
+    private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
+        // 允许 WAITING 状态下选择，或者专门的 SELECTING_HERO 状态
+        if (battle.getStatus() != BattleInfo.BattleStatus.WAITING && 
+            battle.getStatus() != BattleInfo.BattleStatus.SELECTING_HERO) {
+            return false;
+        }
+        
+        if (Boolean.TRUE.equals(userInfo.getHeroChoosed())) {
+            return false;
+        }
+        
+        if (checkChange && userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() == heroId) {
+            return false;
+        }
+        
+        // 检查同队是否有重复英雄
+        for (BattleUserInfo other : battle.getBattleUsers()) {
+            if (other.getUserId().equals(userInfo.getUserId())) continue;
+            
+            if (userInfo.getTeamId() != null && other.getTeamId() != null && 
+                userInfo.getTeamId().equals(other.getTeamId())) {
+                if (other.getCharacterTypeId() != null && other.getCharacterTypeId() == heroId) {
+                    return false;
+                }
+            }
+        }
+        
+        return true;
+    }
+
     /**
      * 处理战斗心跳
      */

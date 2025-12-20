@@ -240,6 +240,7 @@ public class BattleInfo implements Serializable {
      */
     public enum BattleStatus {
         WAITING("等待中"),
+        SELECTING_HERO("选择英雄中"),
         LOADING("加载中"),
         IN_PROGRESS("进行中"),
         FINISHED("已结束"),

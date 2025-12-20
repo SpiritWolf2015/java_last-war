@@ -221,6 +221,7 @@ public class VirtualThreadBattleMessageHandler {
         }
         return switch (status) {
             case WAITING -> 1;      // 对应选人阶段
+            case SELECTING_HERO -> 2; // 选英雄
             case LOADING -> 3;      // 加载中
             case IN_PROGRESS -> 5;  // 战斗中
             case FINISHED, CANCELLED -> 7; // 已结束
