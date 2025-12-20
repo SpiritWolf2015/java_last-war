@@ -154,9 +154,7 @@ public class BattleSession {
         this.processingThread = Thread.ofVirtual()
                 .name("BattleSession-" + battleId)
                 .start(this::processBattleLogicLoop);
-        
-        // 设置为守护线程
-        this.processingThread.setDaemon(true);
+
     }
     
     /**
