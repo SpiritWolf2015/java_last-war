@@ -85,19 +85,18 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 ClientConnectionHandler clientConnectionHandler = applicationContext.getBean(ClientConnectionHandler.class);
                 framework.registerHandler(clientConnectionHandler);
 
-                // 使用OrderPostToGC处理器
+                // 使用OrderPostToGC处理器 (CS)
                 OrderPostToGCHandler orderPostToGCHandler = applicationContext.getBean(OrderPostToGCHandler.class);
                 framework.registerHandler(orderPostToGCHandler);
 
+                // 使用OrderPostToGCFromSSHandler (SS)
+                OrderPostToGCFromSSHandler orderPostToGCFromSSHandler = applicationContext.getBean(OrderPostToGCFromSSHandler.class);
+                framework.registerHandler(orderPostToGCFromSSHandler);
+
                 // 扫描并注册带 @GcForward 的转发器
                 registerGcForwarders();
-                
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
-
-
             } else {
-                logger.warn("ApplicationContext not available, handlers cannot be initialized without Spring context");
-                // 降级方案：无法直接实例化需要依赖注入的 handlers
                 logger.error("Gate Server handlers require Spring context for dependency injection");
             }
         } catch (Exception e) {
