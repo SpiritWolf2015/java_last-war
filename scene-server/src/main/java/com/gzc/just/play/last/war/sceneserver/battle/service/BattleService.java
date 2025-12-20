@@ -156,10 +156,47 @@ public class BattleService {
         
         return success;
     }
+
+    /**
+     * 确保战斗存在（用于处理遗漏的 CreateBattle 场景）。
+     */
+    public BattleInfo ensureBattleForEnter(Long battleId, Long userId) {
+        BattleInfo existing = enhancedBattleSessionManager.getBattleInfo(battleId);
+        if (existing != null) {
+            return existing;
+        }
+        // 兜底创建占位战斗，防止进入战斗流程缺 session
+        int defaultMapId = 1002;
+        BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(
+                battleId,
+                BattleInfo.BattleType.PVP,
+                defaultMapId,
+                10
+        );
+        long now = System.currentTimeMillis();
+        battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
+        battle.setStateStartTime(now);
+        battle.setSelectHeroDeadline(now + SELECT_HERO_DURATION_MS);
+        battle.setSelectRuneDeadline(now + SELECT_HERO_DURATION_MS + SELECT_RUNE_DURATION_MS);
+        battle.setLoadingDeadline(null);
+        battle.setStartTime(now);
+
+        // 将当前用户加入战斗，保证后续路由可用
+        if (userId != null) {
+            BattleUserInfo bu = new BattleUserInfo();
+            bu.setBattleId(battleId);
+            bu.setUserId(userId);
+            bu.setNickname("Player_" + userId);
+            enhancedBattleSessionManager.addPlayerToBattle(battleId, bu);
+        }
+        log.warn("CreateBattle miss detected, created placeholder battleId={} for user {}", battleId, userId);
+        return battle;
+    }
     
     /**
      * 结束战斗
      */
+
     public boolean endBattle(Long battleId) {
         BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
         if (battle == null) {

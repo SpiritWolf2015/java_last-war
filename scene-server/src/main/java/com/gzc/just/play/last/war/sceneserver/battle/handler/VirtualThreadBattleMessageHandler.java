@@ -57,9 +57,14 @@ public class VirtualThreadBattleMessageHandler {
 
         BattleInfo battle = battleService.getBattleInfo(battleId);
         if (battle == null) {
+            // 兜底：如果未收到 CreateBattle，尝试创建占位战斗，避免状态机卡死
+            battle = battleService.ensureBattleForEnter(battleId, userId);
+        }
+        if (battle == null) {
             result.setErrorCode(ERR_INVALID_BATTLE);
             return result;
         }
+
 
         // 尝试获取/创建玩家战斗信息
         BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
