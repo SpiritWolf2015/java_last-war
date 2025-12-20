@@ -13,8 +13,10 @@ import org.springframework.beans.factory.annotation.Autowired;
  * 重构版本：使用BattleMessageRoutingService处理消息
  * 处理创建战斗的消息
  */
+@org.springframework.stereotype.Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
 public class CreateBattleHandler implements SimpleMessageHandler {
+
     private static final Logger logger = LoggerFactory.getLogger(CreateBattleHandler.class);
     
     @Autowired
