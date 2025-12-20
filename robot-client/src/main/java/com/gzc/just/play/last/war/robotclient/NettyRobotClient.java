@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.robotclient.statemachine.RobotState;
 import com.gzc.just.play.last.war.robotclient.statemachine.RobotStateMachine;
+import com.gzc.just.play.last.war.robotclient.statemachine.BattleSubState;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -74,9 +75,7 @@ public class NettyRobotClient {
     private final RobotStateMachine stateMachine;
     private final EnumMap<RobotState, Runnable> stateActions;
     
-    // 战斗状态（对应C++版本）
-    private com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskNone;
-    
+    // 使用状态机管理的战斗子状态，不再需要单独的battleState字段
     private final List<Integer> heroCandidates = new CopyOnWriteArrayList<>();
     private final AtomicBoolean matchFlowStarted = new AtomicBoolean(false);
     private final AtomicBoolean battlePrepStarted = new AtomicBoolean(false);
@@ -469,21 +468,23 @@ public class NettyRobotClient {
     public void onTryChooseHero(GSToGC.TryToChooseHero chooseHero) {
         log.info("Robot {} seat {} should try hero {}", robotId, chooseHero.getPos(), chooseHero.getHeroid());
         
-        // C++ 逻辑：处理尝试选择英雄的响应
-        if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHero) {
-            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed;
-        }
-        
         // 更新尝试选择的英雄ID
         tryHeroId = chooseHero.getHeroid();
-        
-        // 模拟C++的状态转换逻辑
-        if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed) {
-            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroOk;
+
+        // C++ 逻辑：处理尝试选择英雄的响应
+        BattleSubState currentSubState = stateMachine.getBattleSubState();
+        if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO) {
+            // Server responded, transition to failed first (as in C++ logic)
+            stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED);
         }
         
-        log.info("Robot {} try select hero response handled, state: {}, tryHeroId: {}", 
-                robotId, battleState, tryHeroId);
+        // 模拟C++的状态转换逻辑 - transition to OK state
+        if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED) {
+            stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO_OK);
+        }
+        
+        log.info("Robot {} try select hero response handled, subState: {}", 
+                robotId, stateMachine.getBattleSubState());
     }
 
     public void onHeroInfo(GSToGC.HeroInfo info) {
@@ -492,17 +493,19 @@ public class NettyRobotClient {
             log.info("Robot {} hero confirmed: {}", robotId, selectedHeroId);
             
             // C++ 逻辑：处理确认选择英雄的响应
-            if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHero) {
-                battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed;
+            BattleSubState currentSubState = stateMachine.getBattleSubState();
+            if (currentSubState == BattleSubState.ASK_SELECT_HERO) {
+                // Server responded, transition to failed first (as in C++ logic)
+                stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_FAILED);
             }
             
-            // 模拟C++的状态转换逻辑
-            if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed) {
-                battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroOk;
+            // 模拟C++的状态转换逻辑 - transition to OK state
+            if (stateMachine.getBattleSubState() == BattleSubState.ASK_SELECT_HERO_FAILED) {
+                stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_OK);
             }
             
-            log.info("Robot {} select hero response handled, state: {}, selectedHeroId: {}", 
-                    robotId, battleState, selectedHeroId);
+            log.info("Robot {} select hero response handled, subState: {}, selectedHeroId: {}", 
+                    robotId, stateMachine.getBattleSubState(), selectedHeroId);
         }
     }
 
@@ -574,11 +577,12 @@ public class NettyRobotClient {
                 // 暂时使用较短的延迟模拟等待
                 sleepSilently(500);
                 
-                // 检查 trySelectHero 是否成功
-                if (battleState == com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroOk) {
+                // 检查 trySelectHero 是否成功 (using state machine)
+                BattleSubState currentSubState = stateMachine.getBattleSubState();
+                if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
                     sendSelectHero();
                 } else {
-                    log.warn("Robot {} skip select hero due to try select failed, state: {}", robotId, battleState);
+                    log.warn("Robot {} skip select hero due to try select failed, subState: {}", robotId, currentSubState);
                 }
             } catch (Exception e) {
                 log.error("Robot {} battle preparation failed", robotId, e);
@@ -643,15 +647,23 @@ public class NettyRobotClient {
     }
 
     private void sendTrySelectHero() {
-        if (battleState != com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskNone &&
-            battleState != com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed) {
-            log.warn("Robot {} invalid state for try select hero: {}", robotId, battleState);
+        // Check if we're in BATTLE_SCENE state
+        if (stateMachine.getCurrentState() != RobotState.BATTLE_SCENE) {
+            log.warn("Robot {} cannot try select hero while in state {}", robotId, stateMachine.getCurrentState());
+            return;
+        }
+        
+        // Check current battle sub-state
+        BattleSubState currentSubState = stateMachine.getBattleSubState();
+        if (currentSubState != BattleSubState.NONE && 
+            currentSubState != BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED) {
+            log.warn("Robot {} invalid battle sub-state for try select hero: {}", robotId, currentSubState);
             return;
         }
         
         int heroId = selectHeroFromPool();
         if (heroId == -1) {
-            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroFailed;
+            stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED);
             return;
         }
         
@@ -664,17 +676,25 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_SS_TRY_SELECT_HERO, msg);
         
-        // 设置状态为尝试选择英雄
-        battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHero;
+        // Transition to try select hero state using state machine
+        stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO);
         tryHeroId = finalHeroId;
         
         log.info("Robot {} try select hero {}", robotId, finalHeroId);
     }
 
     private void sendSelectHero() {
-        if (battleState != com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskTryToSelectHeroOk) {
-            log.warn("Robot {} invalid state for select hero: {}", robotId, battleState);
-            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed;
+        // Check if we're in BATTLE_SCENE state
+        if (stateMachine.getCurrentState() != RobotState.BATTLE_SCENE) {
+            log.warn("Robot {} cannot select hero while in state {}", robotId, stateMachine.getCurrentState());
+            return;
+        }
+        
+        // Check current battle sub-state - must have successfully tried first
+        BattleSubState currentSubState = stateMachine.getBattleSubState();
+        if (currentSubState != BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
+            log.warn("Robot {} invalid battle sub-state for select hero: {}", robotId, currentSubState);
+            stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_FAILED);
             return;
         }
         
@@ -684,7 +704,7 @@ public class NettyRobotClient {
         }
         
         if (heroId == -1) {
-            battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHeroFailed;
+            stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_FAILED);
             return;
         }
         
@@ -697,8 +717,8 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_SS_SELECT_HERO, msg);
         
-        // 设置状态为确认选择英雄
-        battleState = com.gzc.just.play.last.war.robotclient.statemachine.RobotBattleState.RS_AskSelectHero;
+        // Transition to select hero state using state machine
+        stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO);
         selectedHeroId = finalHeroId;
         
         log.info("Robot {} confirmed hero {}", robotId, finalHeroId);
