@@ -573,16 +573,21 @@ public class NettyRobotClient {
                 sendTrySelectHero();
                 
                 // C++ 逻辑：等待 trySelectHero 响应后再发送 selectHero
-                // 这里简化实现，实际应该监听服务器响应
-                // 暂时使用较短的延迟模拟等待
-                sleepSilently(500);
+                // 使用轮询等待代替固定延迟，最多等待 3000ms
+                long deadline = System.currentTimeMillis() + 3000;
+                while (System.currentTimeMillis() < deadline) {
+                    if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
+                        break;
+                    }
+                    sleepSilently(100);
+                }
                 
                 // 检查 trySelectHero 是否成功 (using state machine)
                 BattleSubState currentSubState = stateMachine.getBattleSubState();
                 if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
                     sendSelectHero();
                 } else {
-                    log.warn("Robot {} skip select hero due to try select failed, subState: {}", robotId, currentSubState);
+                    log.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId, currentSubState);
                 }
             } catch (Exception e) {
                 log.error("Robot {} battle preparation failed", robotId, e);
@@ -647,9 +652,10 @@ public class NettyRobotClient {
     }
 
     private void sendTrySelectHero() {
-        // Check if we're in BATTLE_SCENE state
-        if (stateMachine.getCurrentState() != RobotState.BATTLE_SCENE) {
-            log.warn("Robot {} cannot try select hero while in state {}", robotId, stateMachine.getCurrentState());
+        // Check if we're in valid state for hero selection
+        RobotState currentState = stateMachine.getCurrentState();
+        if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION) {
+            log.warn("Robot {} cannot try select hero while in state {}", robotId, currentState);
             return;
         }
         
@@ -684,9 +690,10 @@ public class NettyRobotClient {
     }
 
     private void sendSelectHero() {
-        // Check if we're in BATTLE_SCENE state
-        if (stateMachine.getCurrentState() != RobotState.BATTLE_SCENE) {
-            log.warn("Robot {} cannot select hero while in state {}", robotId, stateMachine.getCurrentState());
+        // Check if we're in valid state for hero selection
+        RobotState currentState = stateMachine.getCurrentState();
+        if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION) {
+            log.warn("Robot {} cannot select hero while in state {}", robotId, currentState);
             return;
         }
         

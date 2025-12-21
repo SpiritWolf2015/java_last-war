@@ -18,7 +18,7 @@ public class RobotStateMachine {
     private final StateMachine<RobotState, RobotEvent> stateMachine;
     
     // Battle sub-state management (within BATTLE_SCENE)
-    private BattleSubState battleSubState = BattleSubState.NONE;
+    private volatile BattleSubState battleSubState = BattleSubState.NONE;
 
     public RobotStateMachine() {
         StateMachineConfig<RobotState, RobotEvent> config = new StateMachineConfig<>();
@@ -55,8 +55,8 @@ public class RobotStateMachine {
     public void transitionBattleState(BattleSubState newSubState) {
         RobotState currentState = stateMachine.getState();
         
-        // Battle state transitions only allowed in BATTLE_SCENE
-        if (currentState != RobotState.BATTLE_SCENE && newSubState != BattleSubState.NONE) {
+        // Battle state transitions allowed in BATTLE_PREPARATION and BATTLE_SCENE
+        if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION && newSubState != BattleSubState.NONE) {
             log.warn("Cannot transition battle sub-state to {} while in connection state {}", newSubState, currentState);
             return;
         }

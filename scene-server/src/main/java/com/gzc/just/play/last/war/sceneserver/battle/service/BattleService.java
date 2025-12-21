@@ -354,12 +354,19 @@ public class BattleService {
      */
     public boolean trySelectHero(Long userId, int heroId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
-        if (userInfo == null) return false;
+        if (userInfo == null) {
+            log.warn("trySelectHero failed: userInfo is null for userId={}", userId);
+            return false;
+        }
         
         BattleInfo battle = getUserBattle(userId);
-        if (battle == null) return false;
+        if (battle == null) {
+            log.warn("trySelectHero failed: battle is null for userId={}", userId);
+            return false;
+        }
         
         if (!canSelectHero(battle, userInfo, heroId, true)) {
+            log.warn("trySelectHero failed: canSelectHero returned false for userId={} heroId={}", userId, heroId);
             return false;
         }
         
@@ -372,7 +379,7 @@ public class BattleService {
         builder.setPos(userInfo.getPosition() != null ? userInfo.getPosition() : 0);
         builder.setHeroid(heroId);
         
-        messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+        broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
         return true;
     }
 
@@ -381,12 +388,19 @@ public class BattleService {
      */
     public boolean selectHero(Long userId, int heroId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
-        if (userInfo == null) return false;
+        if (userInfo == null) {
+            log.warn("selectHero failed: userInfo is null for userId={}", userId);
+            return false;
+        }
         
         BattleInfo battle = getUserBattle(userId);
-        if (battle == null) return false;
+        if (battle == null) {
+            log.warn("selectHero failed: battle is null for userId={}", userId);
+            return false;
+        }
         
         if (!canSelectHero(battle, userInfo, heroId, false)) {
+            log.warn("selectHero failed: canSelectHero returned false for userId={} heroId={}", userId, heroId);
             return false;
         }
         
@@ -405,7 +419,7 @@ public class BattleService {
         
         builder.setHeroposinfo(posBuilder);
         
-        messageBroadcaster.broadcastToAllPlayers(battle.getBattleId(), builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
+        broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
 
         // 如果所有玩家均已锁定英雄，立即进入加载阶段并广播状态 3
         boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
@@ -432,22 +446,28 @@ public class BattleService {
 
 
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
+
         // 仅在选人阶段允许
         if (battle.getStatus() != BattleInfo.BattleStatus.SELECTING_HERO) {
+            log.warn("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
             return false;
         }
 
         if (Boolean.TRUE.equals(userInfo.getHeroChoosed())) {
+            log.warn("Cannot select hero: player {} already confirmed selection", userInfo.getUserId());
             return false;
         }
 
         if (heroId <= 0) {
+            log.warn("Cannot select hero: invalid heroId {}", heroId);
             return false;
         }
 
         // 允许同队重复英雄，避免因随机重复导致状态阻塞
+        // 即使请求相同的英雄，也应允许通过（幂等性），以便触发广播回包
         if (checkChange && userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() == heroId) {
-            return false;
+            log.info("Player {} try select same hero {}, proceed to broadcast", userInfo.getUserId(), heroId);
+            return true; 
         }
 
         return true;
@@ -580,5 +600,27 @@ public class BattleService {
         }
         
         return null;
+    }
+
+    private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int msgId) {
+        if (battle == null) return;
+        
+        String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.Builder orderBuilder =
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
+                    .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                    .setOthermsgid(msgId)
+                    .setOthermsg(msgStr);
+
+        for (BattleUserInfo u : battle.getBattleUsers()) {
+            if (u.getUserId() == null) continue;
+            orderBuilder.addUsernetinfo(
+                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                        .setGcnid(u.getUserId().intValue())
+                        .build()
+            );
+        }
+        gateServerManager.broadcastToAllGS(orderBuilder.build().toByteArray(),
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE);
     }
 }

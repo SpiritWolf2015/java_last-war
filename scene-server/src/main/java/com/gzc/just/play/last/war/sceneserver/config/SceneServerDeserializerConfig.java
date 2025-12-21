@@ -8,31 +8,38 @@ import org.springframework.stereotype.Component;
  * Scene Server 统一反序列化配置（仿 RobotClientDeserializerConfig 风格）
  */
 @Component
-@MessageDeserializer(
-    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE, // 16385 GC->SS Ping
-    messageType = GCToSS.AskPingSS.class,
-    module = "scene-server",
-    name = "AskPingSSDeserializer"
-)
-@MessageDeserializer(
-    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, // 16386
-    messageType = GCToSS.AskEnterBattle.class,
-    module = "scene-server",
-    name = "AskEnterBattleDeserializer"
-)
-@MessageDeserializer(
-    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE, // 16505
-    messageType = GCToSS.TrySeleceHero.class,
-    module = "scene-server",
-    name = "AskTrySelectHeroDeserializer"
-)
-@MessageDeserializer(
-    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE, // 16506
-    messageType = GCToSS.SelectHero.class,
-    module = "scene-server",
-    name = "AskSelectHeroDeserializer"
-)
-@MessageDeserializer(
+    // AskPingSS, AskEnterBattle, TrySelectHero, SelectHero are forwarded by GateServer via ReportGCMsg.
+    // They are deserialized manually in ReportGCMsgHandler or handled by GateServer forwarder.
+    // To avoid "Overriding deserializer" warnings when running AllInOne, we comment them out here
+    // as they are registered in GateServerDeserializerConfig.
+
+    /*
+    @MessageDeserializer(
+        messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE, // 16385 GC->SS Ping
+        messageType = GCToSS.AskPingSS.class,
+        module = "scene-server",
+        name = "AskPingSSDeserializer"
+    )
+    @MessageDeserializer(
+        messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, // 16386
+        messageType = GCToSS.AskEnterBattle.class,
+        module = "scene-server",
+        name = "AskEnterBattleDeserializer"
+    )
+    @MessageDeserializer(
+        messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE, // 16505
+        messageType = GCToSS.TrySeleceHero.class,
+        module = "scene-server",
+        name = "AskTrySelectHeroDeserializer"
+    )
+    @MessageDeserializer(
+        messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE, // 16506
+        messageType = GCToSS.SelectHero.class,
+        module = "scene-server",
+        name = "AskSelectHeroDeserializer"
+    )
+    */
+    @MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE, // 16387
     messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg.class,
     module = "scene-server",

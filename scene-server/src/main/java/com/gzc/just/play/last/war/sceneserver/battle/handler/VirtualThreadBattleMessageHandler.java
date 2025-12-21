@@ -65,6 +65,17 @@ public class VirtualThreadBattleMessageHandler {
             return result;
         }
 
+        // 修正：如果战斗处于 WAITING 状态，自动切换到 SELECTING_HERO 阶段，
+        // 否则后续的 TrySelectHero 请求会被拒绝导致机器人超时。
+        if (battle.getStatus() == BattleInfo.BattleStatus.WAITING) {
+            long now = System.currentTimeMillis();
+            battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
+            battle.setStateStartTime(now);
+            battle.setSelectHeroDeadline(now + BattleService.SELECT_HERO_DURATION_MS);
+            battle.setSelectRuneDeadline(now + BattleService.SELECT_HERO_DURATION_MS + BattleService.SELECT_RUNE_DURATION_MS);
+            log.info("Auto-switch battle {} status from WAITING to SELECTING_HERO on player enter", battleId);
+        }
+
 
         // 尝试获取/创建玩家战斗信息
         BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
@@ -189,7 +200,10 @@ public class VirtualThreadBattleMessageHandler {
 
     public void handleTrySelectHero(Long userId, Integer heroId) {
         try {
-            battleService.trySelectHero(userId, heroId);
+            boolean success = battleService.trySelectHero(userId, heroId);
+            if (!success) {
+                log.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", userId, heroId);
+            }
         } catch (Exception e) {
             log.error("处理尝试选择英雄异常", e);
         }
@@ -197,7 +211,10 @@ public class VirtualThreadBattleMessageHandler {
 
     public void handleSelectHero(Long userId, Integer heroId) {
         try {
-            battleService.selectHero(userId, heroId);
+            boolean success = battleService.selectHero(userId, heroId);
+            if (!success) {
+                log.warn("handleSelectHero: battleService.selectHero returned false for userId={} heroId={}", userId, heroId);
+            }
         } catch (Exception e) {
             log.error("处理锁定英雄异常", e);
         }

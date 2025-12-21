@@ -74,5 +74,167 @@ import org.springframework.stereotype.Component;
     module = "gate-server",
     name = "MoveDirDeserializer"
 )
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.StopMove.class,
+    module = "gate-server",
+    name = "StopMoveDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.BuyGoods.class,
+    module = "gate-server",
+    name = "BuyGoodsDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.UseGoods.class,
+    module = "gate-server",
+    name = "UseGoodsDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.SellGoods.class,
+    module = "gate-server",
+    name = "SellGoodsDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MoveGoods.class,
+    module = "gate-server",
+    name = "MoveGoodsDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportBattleLoadingState_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.ReportBattleLoadingState.class,
+    module = "gate-server",
+    name = "ReportBattleLoadingStateDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.UseSkill.class,
+    module = "gate-server",
+    name = "UseSkillDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.LockTar.class,
+    module = "gate-server",
+    name = "LockTargetDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.ReportAltarStrawSolder.class,
+    module = "gate-server",
+    name = "ReportAltarStrawSolderDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.Absorb.class,
+    module = "gate-server",
+    name = "AbsorbMonsterDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.GasExplosion.class,
+    module = "gate-server",
+    name = "GasExplosionDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.BuReborn.class,
+    module = "gate-server",
+    name = "BuyRebornHeroDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_GMCmd_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.GMCmd.class,
+    module = "gate-server",
+    name = "GMCmdDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_StepId_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.StepID.class,
+    module = "gate-server",
+    name = "StepIdDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBornNPC_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskBornNPC.class,
+    module = "gate-server",
+    name = "AskBornNPCDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AutoAtk.class,
+    module = "gate-server",
+    name = "AskAutoAttackDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideEndJumpToHall_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.GuideJumpToHall.class,
+    module = "gate-server",
+    name = "AskGuideEndJumpToHallDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskReconnect_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskReconnect.class,
+    module = "gate-server",
+    name = "AskReconnectDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MoveTar.class,
+    module = "gate-server",
+    name = "AskMovePosDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAlwaysAutoAtk_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AlwaysAutoAtk.class,
+    module = "gate-server",
+    name = "AskAlwaysAutoAtkDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.TrySeleceHero.class,
+    module = "gate-server",
+    name = "AskTrySelectHeroDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.SelectHero.class,
+    module = "gate-server",
+    name = "AskSelectHeroDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.SelectRunePage.class,
+    module = "gate-server",
+    name = "AskSelectRunePageDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.LoadComplete.class,
+    module = "gate-server",
+    name = "ReportLoadBattleCompleteDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHeroAttributesInfo_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskHeroAttributesInfo.class,
+    module = "gate-server",
+    name = "AskHeroAttributesInfoDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHerosBattleInfo_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.HerosBattleInfo.class,
+    module = "gate-server",
+    name = "AskHerosBattleInfoDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskSSGuideStepComp.class,
+    module = "gate-server",
+    name = "AskGuideStepCompDeserializer"
+)
 public class GateServerDeserializerConfig {
 }

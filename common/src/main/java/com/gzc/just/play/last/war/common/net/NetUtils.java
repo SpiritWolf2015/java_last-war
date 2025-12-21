@@ -66,14 +66,31 @@ public class NetUtils {
     public static void sendForwardMsg(ChannelHandlerContext clientCtx, int msgId, byte[] payload) {
         // 直接把 需要转发Msg 的二进制体按 [MsgId][Body] 小端格式写入客户端连接，这样中央服/场景服的实际数据消息会原样送达客户端，不再经过二次序列化
         ByteBuf buffer = clientCtx.alloc().buffer(4 + payload.length);
+        buffer.order(ByteOrder.LITTLE_ENDIAN);
         buffer.writeIntLE(msgId);
         buffer.writeBytes(payload);
         logger.debug("sendForwardMsg msg id={},dataLen={}", msgId, payload.length);
         clientCtx.writeAndFlush(buffer);
     }
 
+    /**
+     * 直接发送二进制消息（已序列化的payload），自动添加消息ID头
+     * 适用于转发消息或已手动序列化的场景，支持Channel参数
+     */
+    public static void sendByteMsg(Channel channel, int msgId, byte[] payload) {
+        if (channel == null || !channel.isActive()) {
+            return;
+        }
+        ByteBuf buffer = channel.alloc().buffer(4 + payload.length);
+        buffer.order(ByteOrder.LITTLE_ENDIAN);
+        buffer.writeIntLE(msgId);
+        buffer.writeBytes(payload);
+        logger.debug("sendByteMsg msg id={},dataLen={}", msgId, payload.length);
+        channel.writeAndFlush(buffer);
+    }
+
     public static void sendServerMessage(Channel channel, int msgId, Object msg) throws java.io.IOException {
-        com.gzc.just.play.last.war.common.serializer.MessageSerializer serializer = com.gzc.just.play.last.war.common.serializer.SerializerFactory.getSerializer();
+        MessageSerializer serializer = SerializerFactory.getSerializer();
         byte[] payload = serializer.serializeToBytes(msg);
         if (payload == null) {
             throw new java.io.IOException("serializeToBytes returned null,msgId=" + msgId);

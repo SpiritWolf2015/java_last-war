@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gs;
 
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
 import org.slf4j.Logger;
@@ -107,13 +108,8 @@ public class GateServerManager {
             return;
         }
 
-        channel.writeAndFlush(payload).addListener((ChannelFutureListener) future -> {
-            if (future.isSuccess()) {
-                log.debug("Message sent to GateServer: {}", messageId);
-            } else {
-                log.error("Failed to send message to GateServer: {}", messageId, future.cause());
-            }
-        });
+        // Use NetUtils to send byte message with MessageID header
+        NetUtils.sendByteMsg(channel, messageId, payload);
     }
 
     public void broadcastToAllGS(byte[] payload, int messageId) {
