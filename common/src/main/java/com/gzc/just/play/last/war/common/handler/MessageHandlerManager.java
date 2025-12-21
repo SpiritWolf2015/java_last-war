@@ -174,4 +174,27 @@ public class MessageHandlerManager {
     public VirtualThreadServerFramework.ServerType getServerType() {
         return serverType;
     }
+
+    /**
+     * 检查是否有Handler缺少对应的反序列化器
+     * @param scanner 反序列化器扫描器
+     */
+    public void checkMissingDeserializers(com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner scanner) {
+        if (scanner == null) return;
+        
+        handlers.forEach((msgId, handler) -> {
+            if (scanner.getDeserializer(msgId) == null) {
+                // 尝试用模块名查找
+                String moduleName = serverType.getCode().equals("gate") ? "gate-server" : 
+                                  serverType.getCode().equals("scene") ? "scene-server" :
+                                  serverType.getCode();
+                                  
+                if (scanner.getDeserializer(msgId, moduleName) == null) {
+                    logger.error("[CONFIG ERROR] Handler '{}' (ID: {}) is registered but NO Deserializer found! " +
+                               "Please add @MessageDeserializer to your DeserializerConfig.", 
+                               handler.getName(), msgId);
+                }
+            }
+        });
+    }
 }

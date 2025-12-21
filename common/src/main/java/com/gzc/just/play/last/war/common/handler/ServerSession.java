@@ -225,9 +225,9 @@ public class ServerSession {
                 ? AutoMessageDeserializerFactory.getDeserializerStatic(messageId, moduleName)
                 : AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
             if (deserializer == null) {
-                logger.error("No deserializer registered for message: {} (ID: {}) in session: {} for server: {}. " +
-                           "Please create a @MessageDeserializer annotated class for this message.", 
-                           handlerManager.getMessageName(messageId), messageId, sessionId, serverType.getName());
+                logger.error("[MISSING_DESERIALIZER] No deserializer registered for message ID: {} (Name: {}). " +
+                           "Message will be DISCARDED! Please ensure @MessageDeserializer is configured in the corresponding DeserializerConfig class.", 
+                           messageId, handlerManager.getMessageName(messageId));
                 return;
             }
             

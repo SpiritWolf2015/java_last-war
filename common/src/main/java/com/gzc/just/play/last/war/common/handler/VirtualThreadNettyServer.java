@@ -223,6 +223,10 @@ public abstract class VirtualThreadNettyServer {
             logger.debug("Initializing handlers for {}", getServerType().getName());
             initializeHandlers();
             
+            // 检查是否有Handler缺少反序列化器配置，提前发现问题
+            if (framework != null && messageDeserializerScanner != null) {
+                framework.getHandlerManager().checkMissingDeserializers(messageDeserializerScanner);
+            }
 
             logger.debug("Creating EventLoopGroups for {}", getServerType().getName());
             bossGroup = new NioEventLoopGroup(bossThreads);

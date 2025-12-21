@@ -23,6 +23,13 @@ import org.springframework.stereotype.Component;
     module = "gate-server",
     name = "OrderPostToGCDeserializer"
 )
+@MessageDeserializer(
+    //SS->GS->client
+    messageId = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+    messageType = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.class,
+    module = "gate-server",
+    name = "OrderPostToGCFromSSDeserializer"
+)
 //-------------注册匹配相关消息：创建/加入/移除/开始/停止匹配队伍（MsgID 8280/8281/8282/8284/8285）start-------------------
 @MessageDeserializer(
     messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskCreateMatchTeam_VALUE,
