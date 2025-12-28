@@ -3,9 +3,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -22,6 +27,9 @@ import java.util.concurrent.atomic.AtomicLong;
 public class EnhancedBattleSessionManager {
     
     private static final Logger log = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
+
+    @Autowired(required = false)
+    private GateServerManager gateServerManager;
     
     /** 战斗ID生成器 */
     private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
@@ -34,6 +42,17 @@ public class EnhancedBattleSessionManager {
     
     /** 用户ID到战斗ID的映射 */
     private final ConcurrentHashMap<Long, Long> userToBattle = new ConcurrentHashMap<>();
+
+    /**
+     * 用户ID到 Gate->Scene 连接 Channel 的映射。
+     *
+     * 在 AllInOne 模式下，Scene->Gate 的回推可能无法依赖 GateServerManager（未注册/无GS列表）。
+     * 因此需要记住玩家最近一次消息来自哪个 Gate 通道，用于回推 `SSToGS.OrderPostToGC`。
+     */
+    private final ConcurrentHashMap<Long, Channel> userToGateChannel = new ConcurrentHashMap<>();
+
+    /** 用户ID到 GateServerId（gsid）的映射：用于按GS定向回推 */
+    private final ConcurrentHashMap<Long, Integer> userToGateServerId = new ConcurrentHashMap<>();
     
     /** 等待中的战斗队列 */
     private final Queue<BattleInfo> waitingBattles = new LinkedList<>();
@@ -146,6 +165,8 @@ public class EnhancedBattleSessionManager {
      */
     public void removePlayerFromBattle(Long userId) {
         Long battleId = userToBattle.remove(userId);
+        userToGateChannel.remove(userId);
+        userToGateServerId.remove(userId);
         if (battleId == null) {
             return;
         }
@@ -184,6 +205,19 @@ public class EnhancedBattleSessionManager {
     public BattleInfo getUserBattleInfo(Long userId) {
         Long battleId = userToBattle.get(userId);
         return battleId != null ? getBattleInfo(battleId) : null;
+    }
+
+    /**
+     * 获取玩家最近一次来自的 Gate->Scene 通道。
+     * 用于在 GateServerManager 未注册的情况下，仍然可以回推 `SSToGS.OrderPostToGC`。
+     */
+    public Channel getUserGateChannel(Long userId) {
+        return userToGateChannel.get(userId);
+    }
+
+    /** 获取玩家所在 GateServerId（gsid），用于按GS定向回推 */
+    public Integer getUserGateServerId(Long userId) {
+        return userToGateServerId.get(userId);
     }
     
     /**
@@ -258,18 +292,58 @@ public class EnhancedBattleSessionManager {
      * 提交战斗消息到对应的战斗会话（可携带 Netty ctx）
      */
     public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
+        if (battleId == null || battleId <= 0) {
+            log.warn("submitBattleMessage invalid battleId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
+            return false;
+        }
+
+        // EnterBattle 是建立 user<->battle 映射的关键入口：不能依赖 userToBattle 预先存在。
+        // 否则会出现：CreateBattle 未及时到达/映射未建立 -> EnterBattle 被拦截 -> 永远无法 joinBattle -> TrySelectHero 永远超时。
+        boolean isEnterBattle = (messageId != null && messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE);
+
         BattleSession session = getBattleSession(battleId);
         if (session == null) {
-            log.warn("Battle session does not exist: battleId={}", battleId);
-            return false;
+            if (isEnterBattle) {
+                // 兜底创建占位 battle session，让 EnterBattle 能进 battle 线程完成 join/映射建立
+                log.warn("EnterBattle received before CreateBattle, creating placeholder battle: battleId={}, userId={}", battleId, userId);
+                try {
+                    createBattleWithId(battleId, BattleInfo.BattleType.PVP, 1002, 10);
+                } catch (Exception e) {
+                    log.error("Failed to create placeholder battle for EnterBattle: battleId={}, userId={}", battleId, userId, e);
+                    return false;
+                }
+                session = getBattleSession(battleId);
+                if (session == null) {
+                    log.error("Placeholder battle session still missing after creation: battleId={}, userId={}", battleId, userId);
+                    return false;
+                }
+            } else {
+                log.warn("Battle session does not exist: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
+                return false;
+            }
         }
-        
-        // 验证用户是否在此战斗中
-        if (!userToBattle.getOrDefault(userId, -1L).equals(battleId)) {
-            log.warn("User {} is not in battle {}", userId, battleId);
-            return false;
+
+        // 除 EnterBattle 外的消息必须验证用户已在 battle 中
+        if (!isEnterBattle) {
+            if (!userToBattle.getOrDefault(userId, -1L).equals(battleId)) {
+                log.warn("User {} is not in battle {} (msgId={})", userId, battleId, messageId);
+                return false;
+            }
         }
-        
+
+        // 记录玩家消息来自的 Gate 通道，用于后续广播回推（尤其是 AllInOne 场景下 GateServerManager 可能为空）
+        if (ctx != null && ctx.channel() != null && ctx.channel().isActive()) {
+            userToGateChannel.put(userId, ctx.channel());
+
+            // 若 GateServer 已完成注册，则可拿到 gsid，用于按GS定向回推
+            if (gateServerManager != null) {
+                GateServerInfo info = gateServerManager.getGateServerByChannel(ctx.channel());
+                if (info != null) {
+                    userToGateServerId.put(userId, info.getServerId());
+                }
+            }
+        }
+
         return session.submitMessage(userId, messageId, messageBytes, ctx);
     }
 
@@ -413,6 +487,8 @@ public class EnhancedBattleSessionManager {
         battleSessions.clear();
         battleInfos.clear();
         userToBattle.clear();
+        userToGateChannel.clear();
+        userToGateServerId.clear();
         
         log.info("Cleared all battle data and sessions");
     }

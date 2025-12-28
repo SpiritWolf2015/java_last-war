@@ -60,6 +60,12 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         // proto 中 othermsg 是 string，使用 ISO_8859_1 保持字节不变
         byte[] otherMsgBytes = otherMsgStr != null ? otherMsgStr.getBytes(StandardCharsets.ISO_8859_1) : new byte[0];
 
+        if (otherMsgId == MSG_ID_ASK_ENTER_BATTLE || otherMsgId == MSG_ID_ASK_TRY_SELECT_HERO || otherMsgId == MSG_ID_ASK_SELECT_HERO) {
+            logger.info("[BATTLE_FLOW] ReportGCMsg received: nsid={}, otherMsgId={}, payloadLen={}", nsid, otherMsgId, otherMsgBytes.length);
+        } else if (logger.isDebugEnabled()) {
+            logger.debug("Received forwarded battle message {} from Gate for nsid {} (payloadLen={})", otherMsgId, nsid, otherMsgBytes.length);
+        }
+
         switch (otherMsgId) {
             case MSG_ID_ASK_ENTER_BATTLE:
                 handleAskEnterBattle(nsid, otherMsgBytes, ctx);
@@ -106,6 +112,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             );
 
             if (!accepted) {
+                // 这里失败通常意味着 battle session 尚未建立或路由条件不满足
+                logger.warn("[BATTLE_FLOW] EnterBattle submit failed: nsid={}, battleId={}, battlesTotal={}",
+                        nsid, battleId, enhancedBattleSessionManager.getTotalBattleCount());
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             }
         } catch (Exception e) {
@@ -125,7 +134,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("TrySelectHero submit failed for nsid {}", nsid);
+                var battle = enhancedBattleSessionManager.getUserBattleInfo((long) nsid);
+                logger.warn("[BATTLE_FLOW] TrySelectHero submit failed: nsid={}, battleKnown={}, battlesTotal={}",
+                        nsid,
+                        battle != null ? battle.getBattleId() : null,
+                        enhancedBattleSessionManager.getTotalBattleCount());
+            } else {
+                logger.info("[BATTLE_FLOW] TrySelectHero submitted: nsid={}, payloadLen={}", nsid, msgBytes != null ? msgBytes.length : -1);
             }
         } catch (Exception e) {
             logger.error("Failed to handle TrySelectHero", e);
@@ -143,7 +158,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("SelectHero submit failed for nsid {}", nsid);
+                var battle = enhancedBattleSessionManager.getUserBattleInfo((long) nsid);
+                logger.warn("[BATTLE_FLOW] SelectHero submit failed: nsid={}, battleKnown={}, battlesTotal={}",
+                        nsid,
+                        battle != null ? battle.getBattleId() : null,
+                        enhancedBattleSessionManager.getTotalBattleCount());
+            } else if (logger.isDebugEnabled()) {
+                logger.debug("[BATTLE_FLOW] SelectHero submitted: nsid={}", nsid);
             }
         } catch (Exception e) {
             logger.error("Failed to handle SelectHero", e);

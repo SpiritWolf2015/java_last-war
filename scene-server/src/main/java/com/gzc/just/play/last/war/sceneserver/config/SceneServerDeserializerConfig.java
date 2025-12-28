@@ -40,6 +40,12 @@ import org.springframework.stereotype.Component;
     )
     */
     @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE, // 16386
+    messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.AskRegiste.class,
+    module = "scene-server",
+    name = "AskRegisteDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE, // 16387
     messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg.class,
     module = "scene-server",

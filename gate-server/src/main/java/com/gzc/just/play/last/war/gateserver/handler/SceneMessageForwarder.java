@@ -100,7 +100,16 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
                 com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE,
                 reportMsg
             );
-            logger.debug("Forwarded message {} to Scene Server for nsid {}", messageId, sessionId);
+
+            // 关键战斗链路强制打 info：否则排查时很容易“消息没到哪一层”看不出来
+            if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE
+                || messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE
+                || messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE) {
+                logger.info("[BATTLE_FLOW] Gate->Scene forwarded: nsid={}, otherMsgId={}, payloadClass={}",
+                        sessionId, messageId, message.getClass().getSimpleName());
+            } else if (logger.isDebugEnabled()) {
+                logger.debug("Forwarded message {} to Scene Server for nsid {}", messageId, sessionId);
+            }
         } catch (Exception e) {
             logger.error("Failed to forward message {} to Scene Server", messageId, e);
         }

@@ -168,4 +168,43 @@ public class GateServerManager {
     public GateServerInfo getGateServerByChannel(Channel channel) {
         return channelToServerMap.get(channel);
     }
+
+    /**
+     * 处理 GateServer 注册：建立 gsid -> channel 的路由表。
+     *
+     * 注意：这里的 password 校验是“最低成本”防护；AllInOne/本地环境可使用默认值。
+     */
+    public boolean registerGateServer(Channel channel, int gsid, String pwd) {
+        if (channel == null) {
+            return false;
+        }
+        if (gsid <= 0) {
+            log.warn("GateServer register rejected: invalid gsid={}, remote={}", gsid, channel.remoteAddress());
+            return false;
+        }
+
+        String expected = sceneServerPassword != null ? sceneServerPassword : "";
+        String actual = pwd != null ? pwd : "";
+        if (!expected.equals(actual)) {
+            log.warn("GateServer register rejected: bad password, gsid={}, remote={}", gsid, channel.remoteAddress());
+            return false;
+        }
+
+        GateServerInfo existing = gateServers.get(gsid);
+        if (existing != null && existing.getChannel() != null && existing.getChannel() != channel) {
+            try {
+                existing.getChannel().close();
+            } catch (Exception ignore) {
+                // ignore
+            }
+        }
+
+        GateServerInfo info = new GateServerInfo();
+        info.setServerId(gsid);
+        info.setPassword(actual);
+        info.setAuthenticated(true);
+
+        addGateServer(channel, info);
+        return true;
+    }
 }

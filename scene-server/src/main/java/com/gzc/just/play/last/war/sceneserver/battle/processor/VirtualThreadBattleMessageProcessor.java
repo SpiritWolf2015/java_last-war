@@ -92,6 +92,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void handleTrySelectHero(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.TrySeleceHero msg = GCToSS.TrySeleceHero.parseFrom(bytes);
+            log.info("[BATTLE_FLOW] BattleThread got TrySelectHero: userId={}, heroId={}", playerId, msg.getHeroid());
             virtualThreadBattleMessageHandler.handleTrySelectHero(playerId, msg.getHeroid());
         } catch (Exception e) {
             log.error("handleTrySelectHero failed", e);

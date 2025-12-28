@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.VirtualThreadBattleMessageProcessor;
+import io.netty.channel.Channel;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 
@@ -355,30 +358,36 @@ public class BattleService {
     public boolean trySelectHero(Long userId, int heroId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
-            log.warn("trySelectHero failed: userInfo is null for userId={}", userId);
+            log.warn("[BATTLE_FLOW] trySelectHero failed: userInfo is null for userId={} heroId={}", userId, heroId);
             return false;
         }
-        
+
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
-            log.warn("trySelectHero failed: battle is null for userId={}", userId);
+            log.warn("[BATTLE_FLOW] trySelectHero failed: battle is null for userId={} heroId={}", userId, heroId);
             return false;
         }
-        
+
         if (!canSelectHero(battle, userInfo, heroId, true)) {
-            log.warn("trySelectHero failed: canSelectHero returned false for userId={} heroId={}", userId, heroId);
+            log.warn("[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
+                    battle.getBattleId(), battle.getStatus(), userId, heroId, userInfo.getHeroChoosed(), userInfo.getCharacterTypeId());
             return false;
         }
-        
+
         userInfo.setCharacterTypeId(heroId);
-        
+
+        if (log.isDebugEnabled()) {
+            log.debug("[BATTLE_FLOW] trySelectHero ok: battleId={}, userId={}, pos={}, heroId={}",
+                    battle.getBattleId(), userId, userInfo.getPosition(), heroId);
+        }
+
         // 广播 TryToChooseHero 消息
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.Builder builder = 
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.Builder builder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.newBuilder();
         builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
         builder.setPos(userInfo.getPosition() != null ? userInfo.getPosition() : 0);
         builder.setHeroid(heroId);
-        
+
         broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
         return true;
     }
@@ -541,7 +550,7 @@ public class BattleService {
 
     private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {
         log.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state, timeLeftSec);
-        
+
         if (battle == null) return;
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
                 .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
@@ -549,24 +558,8 @@ public class BattleService {
                 .setStatetimeleft(Math.max(0, timeLeftSec))
                 .build();
 
-        // 直接构造 OrderPostToGC，按 battle 内所有玩家 GC nsid 广播给 Gate（兼容缺 GSID 场景）
-        String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
-        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.Builder orderBuilder =
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
-                    .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                    .setOthermsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE)
-                    .setOthermsg(msgStr);
-
-        for (BattleUserInfo u : battle.getBattleUsers()) {
-            if (u.getUserId() == null) continue;
-            orderBuilder.addUsernetinfo(
-                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                        .setGcnid(u.getUserId().intValue())
-                        .build()
-            );
-        }
-        gateServerManager.broadcastToAllGS(orderBuilder.build().toByteArray(),
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE);
+        broadcastToBattle(battle, msg,
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
     }
 
 
@@ -602,25 +595,113 @@ public class BattleService {
         return null;
     }
 
-    private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int msgId) {
+    private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int otherMsgId) {
         if (battle == null) return;
-        
+
         String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
-        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.Builder orderBuilder =
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
-                    .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                    .setOthermsgid(msgId)
-                    .setOthermsg(msgStr);
+
+        // 方案A：按 userId -> gsid 分组定向发送（只给战斗里相关 GateServer 推送）
+        java.util.Map<Integer, java.util.List<BattleUserInfo>> usersByGsid = new java.util.HashMap<>();
+        java.util.List<BattleUserInfo> fallbackUsers = new java.util.ArrayList<>();
 
         for (BattleUserInfo u : battle.getBattleUsers()) {
-            if (u.getUserId() == null) continue;
-            orderBuilder.addUsernetinfo(
-                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                        .setGcnid(u.getUserId().intValue())
-                        .build()
-            );
+            if (u.getUserId() == null) {
+                continue;
+            }
+            Integer gsid = enhancedBattleSessionManager.getUserGateServerId(u.getUserId());
+            if (gsid == null) {
+                fallbackUsers.add(u);
+                continue;
+            }
+            com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo gsInfo = gateServerManager.getGateServer(gsid);
+            if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
+                fallbackUsers.add(u);
+                continue;
+            }
+            usersByGsid.computeIfAbsent(gsid, k -> new java.util.ArrayList<>()).add(u);
         }
-        gateServerManager.broadcastToAllGS(orderBuilder.build().toByteArray(),
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE);
+
+        int sentGsCount = 0;
+        int sentGsUsers = 0;
+
+        for (java.util.Map.Entry<Integer, java.util.List<BattleUserInfo>> entry : usersByGsid.entrySet()) {
+            int gsid = entry.getKey();
+            java.util.List<BattleUserInfo> users = entry.getValue();
+
+            com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.Builder orderBuilder =
+                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
+                            .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                            .setOthermsgid(otherMsgId)
+                            .setOthermsg(msgStr);
+
+            for (BattleUserInfo uu : users) {
+                orderBuilder.addUsernetinfo(
+                        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                                .setGcnid(uu.getUserId().intValue())
+                                .build()
+                );
+            }
+
+            var order = orderBuilder.build();
+            com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo gsInfo = gateServerManager.getGateServer(gsid);
+            if (gsInfo != null && gsInfo.getChannel() != null && gsInfo.getChannel().isActive()) {
+                gateServerManager.sendToGateServer(gsInfo.getChannel(),
+                        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+                        order.toByteArray());
+                sentGsCount++;
+                sentGsUsers += users.size();
+            } else {
+                // 理论上不会到这里；兜底
+                fallbackUsers.addAll(users);
+            }
+        }
+
+        // 方案B：按 userId -> GateChannel 分组回推（AllInOne/未注册GS/路由缺失时兜底）
+        java.util.Map<Channel, java.util.List<BattleUserInfo>> usersByChannel = new java.util.HashMap<>();
+        for (BattleUserInfo u : fallbackUsers) {
+            if (u.getUserId() == null) continue;
+            Channel ch = enhancedBattleSessionManager.getUserGateChannel(u.getUserId());
+            if (ch == null || !ch.isActive()) {
+                continue;
+            }
+            usersByChannel.computeIfAbsent(ch, k -> new java.util.ArrayList<>()).add(u);
+        }
+
+        int sentChannelCount = 0;
+        int sentChannelUsers = 0;
+        for (java.util.Map.Entry<Channel, java.util.List<BattleUserInfo>> entry : usersByChannel.entrySet()) {
+            Channel ch = entry.getKey();
+            java.util.List<BattleUserInfo> users = entry.getValue();
+
+            com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.Builder orderBuilder =
+                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
+                            .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                            .setOthermsgid(otherMsgId)
+                            .setOthermsg(msgStr);
+
+            for (BattleUserInfo uu : users) {
+                orderBuilder.addUsernetinfo(
+                        com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                                .setGcnid(uu.getUserId().intValue())
+                                .build()
+                );
+            }
+
+            var order = orderBuilder.build();
+            NetUtils.sendMsg(ch,
+                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+                    order);
+            sentChannelCount++;
+            sentChannelUsers += users.size();
+        }
+
+        // 关键通知打 info，便于定位“OK了但没回推”的问题
+        if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE
+                || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
+                || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
+            log.info("[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, chTargets={}, chUsers={}",
+                    battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, sentChannelCount, sentChannelUsers);
+        }
     }
+
 }

@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.gateserver.connection;
 
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +35,14 @@ public class GateServerConnector extends NacosAwareConnector {
     
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;
+
+    /** GateServerId（gsid），用于向 Scene 注册并支持 Scene 按GS定向回推 */
+    @Value("${gate.server.id:1}")
+    private int gateServerId;
+
+    /** Scene<->Gate 注册密码（需与 scene.server.password 一致） */
+    @Value("${scene.server.password:test_password}")
+    private String sceneServerPassword;
     
     @Value("${login.server.host:127.0.0.1}")
     private String loginServerHost;
@@ -91,8 +100,26 @@ public class GateServerConnector extends NacosAwareConnector {
 
     private void establishConnection(ServerConnectionManager.ServerType serverType) {
         connectionManager.establishConnection(serverType)
-            .thenAccept(channel -> log.info("Static config connected to {} server at {}",
-                    serverType.getName(), channel.remoteAddress()))
+            .thenAccept(channel -> {
+                log.info("Static config connected to {} server at {}", serverType.getName(), channel.remoteAddress());
+
+                // 连接到 Scene 后发送注册（AskRegiste）：让 Scene 建立 gsid->Channel 路由表
+                if (serverType == ServerConnectionManager.ServerType.SCENE_SERVER) {
+                    try {
+                        GSToSS.AskRegiste reg = GSToSS.AskRegiste.newBuilder()
+                                .setMsgid(GSToSS.MsgID.eMsgToSSFromGS_AskRegiste)
+                                .setGsid(gateServerId)
+                                .setPwd(sceneServerPassword)
+                                .build();
+                        connectionManager.sendMsg(ServerConnectionManager.ServerType.SCENE_SERVER,
+                                GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE,
+                                reg);
+                        log.info("Sent AskRegiste to SceneServer: gsid={}", gateServerId);
+                    } catch (Exception e) {
+                        log.error("Failed to send AskRegiste to SceneServer", e);
+                    }
+                }
+            })
             .exceptionally(ex -> {
                 log.error("Failed to establish static connection to {} server", serverType.getName(), ex);
                 return null;

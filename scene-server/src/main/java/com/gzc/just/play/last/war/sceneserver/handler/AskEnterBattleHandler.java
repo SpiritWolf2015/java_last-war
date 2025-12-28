@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
@@ -21,7 +20,6 @@ import java.nio.charset.StandardCharsets;
  * 对应 C++ CSSBattleMgr::OnMsgFromGC_AskEnterBattle。
  */
 @Component
-@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER})
 public class AskEnterBattleHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 

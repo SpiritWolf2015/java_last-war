@@ -81,6 +81,9 @@ public class NettyRobotClient {
     private final AtomicBoolean battlePrepStarted = new AtomicBoolean(false);
     private final AtomicBoolean loadReported = new AtomicBoolean(false);
     private final AtomicBoolean battleSceneStarted = new AtomicBoolean(false);
+    /** 是否已收到 EnterBattle 的服务端回包（HeroList / BattleStateChange 任一即可认为 EnterBattle 已被 Scene 线程处理） */
+    private final AtomicBoolean enterBattleAcked = new AtomicBoolean(false);
+    private volatile long lastEnterBattleSendTime = 0;
     private volatile String gateToken = "token_placeholder";
     private volatile long currentBattleId = -1L;
     private volatile int currentMapId = DEFAULT_MATCH_MAP;
@@ -88,6 +91,7 @@ public class NettyRobotClient {
     private volatile boolean userInfoCompleted;
     private volatile int selectedHeroId = -1;
     private volatile int tryHeroId = -1;
+
 
     // 统计信息
     private final AtomicLong messageCount = new AtomicLong(0);
@@ -436,8 +440,15 @@ public class NettyRobotClient {
     public void updateHeroList(List<Integer> heroIds) {
         heroCandidates.clear();
         heroCandidates.addAll(heroIds);
-        log.info("Robot {} received {} hero candidates", robotId, heroIds.size());
+        // 收到 HeroList 视为 EnterBattle 已被 Scene 线程处理并返回
+        enterBattleAcked.set(true);
+        log.info("Robot {} received {} hero candidates (enterBattleAcked=true)", robotId, heroIds.size());
+        if (log.isDebugEnabled()) {
+            log.debug("Robot {} hero candidates sample: {}", robotId,
+                    heroIds.size() > 10 ? heroIds.subList(0, 10) : heroIds);
+        }
     }
+
 
     public void onBattleBaseInfo(GSToGC.BattleBaseInfo info) {
         this.currentBattleId = info.getBattleid();
@@ -445,10 +456,12 @@ public class NettyRobotClient {
         this.battlePrepStarted.set(false);
         this.loadReported.set(false);
         this.battleSceneStarted.set(false);
+        this.enterBattleAcked.set(false);
         log.info("Robot {} assigned battle id {} map {} reconnect={} ",
             robotId, currentBattleId, currentMapId, info.getIfReconnect());
         transitionToState(RobotState.BATTLE_PREPARATION, true);
     }
+
 
     public void onBattleSeatInfo(GSToGC.BattleSeatPosInfo seatInfo) {
         log.debug("Robot {} seat info update: {} entries", robotId, seatInfo.getPosinfoCount());
@@ -456,7 +469,14 @@ public class NettyRobotClient {
 
     public void onBattleStateChanged(GSToGC.BattleStateChange stateChange) {
         int state = stateChange.getState();
-        log.debug("Robot {} battle state -> {}", robotId, state);
+        // 收到 BattleStateChange 同样视为 EnterBattle 已完成
+        if (enterBattleAcked.compareAndSet(false, true)) {
+            log.info("Robot {} enter battle acked by BattleStateChange: state={}, timeLeft={}s", robotId, state,
+                    stateChange.hasStatetimeleft() ? stateChange.getStatetimeleft() : -1);
+        } else {
+            log.debug("Robot {} battle state -> {}", robotId, state);
+        }
+
         if (state >= 4 && loadReported.compareAndSet(false, true)) {
             sendLoadBattleComplete();
         }
@@ -464,6 +484,7 @@ public class NettyRobotClient {
             transitionToState(RobotState.BATTLE_SCENE, true);
         }
     }
+
 
     public void onTryChooseHero(GSToGC.TryToChooseHero chooseHero) {
         log.info("Robot {} seat {} should try hero {}", robotId, chooseHero.getPos(), chooseHero.getHeroid());
@@ -568,21 +589,46 @@ public class NettyRobotClient {
         }
         runAsync("battle-prep", () -> {
             try {
+                // 1) EnterBattle
                 sendEnterBattleRequest();
-                sleepSilently(200);
+
+                // 2) 等待 EnterBattle 回包（HeroList/BattleStateChange），避免 Scene 端尚未 joinBattle 导致 TrySelectHero 路由失败
+                long enterAckDeadline = System.currentTimeMillis() + 5000;
+                while (System.currentTimeMillis() < enterAckDeadline) {
+                    if (enterBattleAcked.get()) {
+                        break;
+                    }
+                    sleepSilently(50);
+                }
+                if (!enterBattleAcked.get()) {
+                    log.warn("Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.", robotId, 5000);
+                    sendEnterBattleRequest();
+                    long retryDeadline = System.currentTimeMillis() + 3000;
+                    while (System.currentTimeMillis() < retryDeadline) {
+                        if (enterBattleAcked.get()) {
+                            break;
+                        }
+                        sleepSilently(50);
+                    }
+                }
+                if (!enterBattleAcked.get()) {
+                    log.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.", robotId);
+                    return;
+                }
+
+                // 3) TrySelectHero
                 sendTrySelectHero();
-                
-                // C++ 逻辑：等待 trySelectHero 响应后再发送 selectHero
-                // 使用轮询等待代替固定延迟，最多等待 3000ms
-                long deadline = System.currentTimeMillis() + 3000;
-                while (System.currentTimeMillis() < deadline) {
+
+                // 4) 等待 TrySelectHero 的 NotifyTryToChooseHero（msgId=28）
+                long trySelectDeadline = System.currentTimeMillis() + 3000;
+                while (System.currentTimeMillis() < trySelectDeadline) {
                     if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
                         break;
                     }
                     sleepSilently(100);
                 }
-                
-                // 检查 trySelectHero 是否成功 (using state machine)
+
+                // 5) SelectHero
                 BattleSubState currentSubState = stateMachine.getBattleSubState();
                 if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
                     sendSelectHero();
@@ -594,6 +640,7 @@ public class NettyRobotClient {
             }
         });
     }
+
 
     private void startBattleSceneFlow() {
         runAsync("battle-scene", () -> {
@@ -642,14 +689,17 @@ public class NettyRobotClient {
             log.warn("Robot {} cannot enter battle, invalid battle id", robotId);
             return;
         }
+        long now = System.currentTimeMillis();
         GCToSS.AskEnterBattle msg = GCToSS.AskEnterBattle.newBuilder()
             .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle)
-            .setClientTime(System.currentTimeMillis())
+            .setClientTime(now)
             .setBattleid(currentBattleId)
             .build();
         sendMessage(MSG_ID_SS_ENTER_BATTLE, msg);
-        log.info("Robot {} requested enter battle {}", robotId, currentBattleId);
+        lastEnterBattleSendTime = now;
+        log.info("Robot {} requested enter battle {} (sessionId={}, clientTime={})", robotId, currentBattleId, sessionId, now);
     }
+
 
     private void sendTrySelectHero() {
         // Check if we're in valid state for hero selection
