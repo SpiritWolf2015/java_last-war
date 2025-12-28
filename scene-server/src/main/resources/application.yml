@@ -7,10 +7,7 @@ server:
   servlet:
     context-path: /scene-server
 
-central:
-  server:
-    host: 127.0.0.1
-    port: 60001
+
 
 spring:
 
@@ -21,7 +18,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        enabled: ${NACOS_DISCOVERY_ENABLED:true}
+        enabled: true
         server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
         namespace: ${NACOS_NAMESPACE:lastwar}
         group: ${NACOS_GROUP:DEFAULT_GROUP}

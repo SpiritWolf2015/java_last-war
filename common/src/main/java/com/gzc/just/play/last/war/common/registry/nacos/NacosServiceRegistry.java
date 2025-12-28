@@ -41,10 +41,9 @@ public class NacosServiceRegistry implements ServiceRegistry {
      */
     private void initNamingService() throws NacosException {
         if (!enabled) {
-            logger.info("Nacos service discovery is disabled");
-            return;
+            throw new IllegalStateException("Nacos service discovery is disabled, but this project requires Nacos in all environments.");
         }
-        
+
         if (namingService == null) {
             Properties properties = new Properties();
             properties.put("serverAddr", serverAddr);
@@ -58,11 +57,6 @@ public class NacosServiceRegistry implements ServiceRegistry {
     
     @Override
     public void register(ServiceInstance instance) throws Exception {
-        if (!enabled) {
-            logger.debug("Nacos discovery disabled, skip registration");
-            return;
-        }
-        
         initNamingService();
         
         Instance nacosInstance = convertToNacosInstance(instance);
@@ -75,10 +69,8 @@ public class NacosServiceRegistry implements ServiceRegistry {
     
     @Override
     public void deregister(ServiceInstance instance) throws Exception {
-        if (!enabled || namingService == null) {
-            return;
-        }
-        
+        initNamingService();
+
         String serviceName = instance.getServiceName();
         namingService.deregisterInstance(serviceName, group, instance.getHost(), instance.getPort());
         logger.info("Deregistered service instance: serviceName={}, host={}, port={}", 
@@ -87,20 +79,14 @@ public class NacosServiceRegistry implements ServiceRegistry {
     
     @Override
     public void update(ServiceInstance instance) throws Exception {
-        if (!enabled) {
-            return;
-        }
-        
         // Nacos通过重新注册来更新实例信息
         register(instance);
     }
     
     @Override
     public void setStatus(ServiceInstance instance, boolean healthy) throws Exception {
-        if (!enabled || namingService == null) {
-            return;
-        }
-        
+        initNamingService();
+
         // Nacos通过更新实例健康状态
         Instance nacosInstance = convertToNacosInstance(instance);
         nacosInstance.setHealthy(healthy);

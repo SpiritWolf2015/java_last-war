@@ -86,7 +86,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        enabled: true  # 启用Nacos发现（可通过环境变量关闭）
+        enabled: true  # 必须启用（本项目不支持关闭 Nacos）
         server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
         namespace: ${NACOS_NAMESPACE:lastwar}
         group: ${NACOS_GROUP:DEFAULT_GROUP}
@@ -173,12 +173,7 @@ java -jar gate-server.jar
 java -jar balance-server.jar
 ```
 
-#### 禁用Nacos（兼容模式）
 
-```bash
-# 禁用Nacos，使用静态配置
-java -jar -Dspring.cloud.nacos.discovery.enabled=false scene-server.jar
-```
 
 ### 4. 验证服务注册
 
@@ -201,27 +196,10 @@ java -jar -Dspring.cloud.nacos.discovery.enabled=false scene-server.jar
 - `serverType: SCENE_SERVER`
 - `startTime: 1234567890`
 
-## 兼容性说明
+## 强制使用 Nacos
 
-### 向后兼容
+项目已统一为 **所有环境必须启用 Nacos**，不再支持静态配置模式/关闭 Nacos 的启动方式。
 
-项目完全兼容不使用Nacos的场景：
-
-1. **静态配置模式**：设置`spring.cloud.nacos.discovery.enabled=false`
-2. **原有逻辑保留**：所有Connector类保留了`initializeWithStaticConfig()`方法
-3. **可选依赖**：ServiceRegistry和ServiceDiscovery都是`@Autowired(required=false)`
-
-### 迁移建议
-
-#### 开发环境
-- 优先使用Nacos模式，体验服务发现的便利性
-
-#### 测试环境
-- 可混合使用，部分服务用Nacos，部分用静态配置
-
-#### 生产环境
-- 强烈建议使用Nacos模式
-- 部署Nacos集群（3节点以上）确保高可用
 
 ## 监控与运维
 
@@ -303,17 +281,10 @@ ServerConnectionManager已实现连接池，无需额外配置。
 3. **环境变量**：设置`NACOS_SERVER_ADDR`和`NACOS_NAMESPACE`
 4. **逐步迁移**：可以先在测试环境验证，再推广到生产环境
 
-### 关闭Nacos
+### 关闭 Nacos（不支持）
 
-如需临时关闭Nacos，有两种方式：
+本项目已统一为 **所有环境必须启用 Nacos**，不再支持关闭 Nacos 的启动方式。
 
-```bash
-# 方式一：环境变量
-export SPRING_CLOUD_NACOS_DISCOVERY_ENABLED=false
-
-# 方式二：JVM参数
--Dspring.cloud.nacos.discovery.enabled=false
-```
 
 ## 总结
 
@@ -321,7 +292,7 @@ export SPRING_CLOUD_NACOS_DISCOVERY_ENABLED=false
 
 1. ✅ **时序问题解决**：TCP监听成功后才注册，连接方等待TCP就绪
 2. ✅ **高可用性**：自动处理服务上下线，无需人工干预
-3. ✅ **向后兼容**：可平滑迁移，支持Nacos和静态配置两种模式
+3. ✅ **统一治理**：所有环境必须启用 Nacos，避免静态配置带来的时序风险
 4. ✅ **生产就绪**：使用稳定的LTS版本，经过充分验证
 
 ## 参考文档

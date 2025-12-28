@@ -52,10 +52,9 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
      */
     private void initNamingService() throws NacosException {
         if (!enabled) {
-            logger.info("Nacos service discovery is disabled");
-            return;
+            throw new IllegalStateException("Nacos service discovery is disabled, but this project requires Nacos in all environments.");
         }
-        
+
         if (namingService == null) {
             Properties properties = new Properties();
             properties.put("serverAddr", serverAddr);
@@ -69,11 +68,6 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     
     @Override
     public List<ServiceInstance> getInstances(String serviceName) throws Exception {
-        if (!enabled) {
-            logger.debug("Nacos discovery disabled, returning empty list");
-            return List.of();
-        }
-        
         initNamingService();
         
         List<Instance> instances = namingService.getAllInstances(serviceName, group);
@@ -84,11 +78,6 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     
     @Override
     public List<ServiceInstance> getHealthyInstances(String serviceName) throws Exception {
-        if (!enabled) {
-            logger.debug("Nacos discovery disabled, returning empty list");
-            return List.of();
-        }
-        
         initNamingService();
         
         List<Instance> instances = namingService.selectInstances(serviceName, group, true);
@@ -99,11 +88,6 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     
     @Override
     public void subscribe(String serviceName, Consumer<List<ServiceInstance>> listener) throws Exception {
-        if (!enabled) {
-            logger.debug("Nacos discovery disabled, skip subscription");
-            return;
-        }
-        
         initNamingService();
         
         listeners.put(serviceName, listener);
@@ -129,10 +113,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     
     @Override
     public void unsubscribe(String serviceName) throws Exception {
-        if (!enabled || namingService == null) {
-            return;
-        }
-        
+        initNamingService();
+
         namingService.unsubscribe(serviceName, group, event -> {});
         listeners.remove(serviceName);
         logger.info("Unsubscribed from service: {}", serviceName);

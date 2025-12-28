@@ -61,7 +61,7 @@ public abstract class VirtualThreadNettyServer {
     @Autowired(required = false)
     protected MessageDeserializerScanner messageDeserializerScanner;
     
-    @Autowired(required = false)
+    @Autowired
     protected ServiceRegistry serviceRegistry;
     
 
@@ -279,38 +279,36 @@ public abstract class VirtualThreadNettyServer {
      */
     protected void registerToNacos(int port) {
         if (!nacosEnabled) {
-            logger.info("Nacos discovery is disabled, skip service registration");
-            return;
+            throw new IllegalStateException("Nacos discovery is disabled, but this project requires Nacos in all environments. " +
+                    "Please enable: spring.cloud.nacos.discovery.enabled=true");
         }
-        
         if (serviceRegistry == null) {
-            logger.warn("ServiceRegistry not available, cannot register to Nacos");
-            return;
+            throw new IllegalStateException("ServiceRegistry bean is missing. Nacos is required in all environments.");
         }
-        
+
         try {
             // 使用配置的IP地址进行服务注册，默认为127.0.0.1
             String hostAddress = nacosRegisterIp;
             String serviceName = getServerType().name().toLowerCase().replace("_", "-");
             String instanceId = serviceName + "-" + hostAddress + "-" + port;
-            
+
             serviceInstance = new ServiceInstance();
             serviceInstance.setInstanceId(instanceId);
             serviceInstance.setServiceName(serviceName);
             serviceInstance.setHost(hostAddress);
             serviceInstance.setPort(port);
             serviceInstance.setScheme("tcp");
-            
+
             // 添加TCP就绪标记
             serviceInstance.addMetadata("tcpReady", "true");
             serviceInstance.addMetadata("serverType", getServerType().name());
             serviceInstance.addMetadata("startTime", String.valueOf(System.currentTimeMillis()));
-            
+
             serviceRegistry.register(serviceInstance);
-            logger.info("Registered {} to Nacos: instanceId={}, host={}, port={}", 
-                       getServerType().getName(), instanceId, hostAddress, port);
+            logger.info("Registered {} to Nacos: instanceId={}, host={}, port={}",
+                    getServerType().getName(), instanceId, hostAddress, port);
         } catch (Exception e) {
-            logger.error("Failed to register {} to Nacos", getServerType().getName(), e);
+            throw new RuntimeException("Failed to register " + getServerType().getName() + " to Nacos", e);
         }
     }
     

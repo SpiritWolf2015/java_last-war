@@ -97,9 +97,9 @@ gate.server.idle-time=300
 gate.server.id=1
 gate.server.password=test_password
 
-# SceneServer连接配置
-scene.server.host=127.0.0.1
-scene.server.port=50001
+# 服务发现（强制 Nacos）
+# GateServer 连接 SceneServer / CentralServer / LoginServer 均通过 Nacos 服务发现完成，无需配置对端 host/port
+# 如需调整 Nacos 地址/命名空间，请参考 docs/nacos/NACOS_INTEGRATION.md
 ```
 
 ### LoginServer配置

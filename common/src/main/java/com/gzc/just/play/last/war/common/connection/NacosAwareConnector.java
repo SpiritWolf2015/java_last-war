@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.netty.channel.Channel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -20,7 +21,7 @@ public abstract class NacosAwareConnector {
     
     protected static final Logger logger = LoggerFactory.getLogger(NacosAwareConnector.class);
     
-    @Autowired(required = false)
+    @Autowired
     protected ServiceDiscovery serviceDiscovery;
     
     @Autowired
@@ -33,19 +34,22 @@ public abstract class NacosAwareConnector {
     protected final Map<String, ServiceInstance> connectedInstances = new ConcurrentHashMap<>();
     
     /**
-     * 初始化连接
-     * 根据Nacos开关，选择使用Nacos模式或静态配置模式
+     * 初始化连接（强制 Nacos）
+     * 所有环境必须使用 Nacos；不再支持静态配置模式。
      */
     protected void initializeConnections() {
         logger.info("Initializing connections, nacosEnabled={}", nacosEnabled);
-        
-        if (nacosEnabled && serviceDiscovery != null) {
-            // 使用Nacos模式
-            initializeWithNacos();
-        } else {
-            // 使用静态配置模式（兼容旧逻辑）
-            initializeWithStaticConfig();
+
+        if (!nacosEnabled) {
+            throw new IllegalStateException("Nacos discovery is disabled, but this project requires Nacos in all environments. " +
+                    "Please enable: spring.cloud.nacos.discovery.enabled=true");
         }
+        if (serviceDiscovery == null) {
+            throw new IllegalStateException("Nacos is enabled but ServiceDiscovery bean is missing. " +
+                    "Please check Nacos dependencies / component scan / Spring context.");
+        }
+
+        initializeWithNacos();
     }
     
     /**
@@ -84,11 +88,6 @@ public abstract class NacosAwareConnector {
         connectionManager.startHeartbeat();
     }
 
-    
-    /**
-     * 使用静态配置初始化连接（兼容模式）
-     */
-    protected abstract void initializeWithStaticConfig();
     
     /**
      * 获取依赖的服务映射
@@ -170,6 +169,11 @@ public abstract class NacosAwareConnector {
                 .thenAccept(channel -> {
                     connectedInstances.put(serviceName, instance);
                     logger.info("Successfully connected to service: {}", serviceName);
+                    try {
+                        onConnected(serviceName, serverType, instance, channel);
+                    } catch (Exception e) {
+                        logger.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
+                    }
                 })
                 .exceptionally(throwable -> {
                     logger.error("Failed to connect to service: {}, retry count: {}", 
@@ -193,20 +197,30 @@ public abstract class NacosAwareConnector {
     }
     
     /**
+     * 连接建立成功后的回调钩子，子类可重写（例如：连接到某服务后发送注册包）
+     */
+    protected void onConnected(String serviceName,
+                               ServerConnectionManager.ServerType serverType,
+                               ServiceInstance instance,
+                               Channel channel) {
+        // default no-op
+    }
+
+    /**
      * 关闭连接
      */
     protected void shutdownConnections() {
         logger.info("Shutting down connections...");
-        
-        if (nacosEnabled && serviceDiscovery != null) {
+
+        if (serviceDiscovery != null) {
             // 取消订阅所有服务
             Map<String, ServerConnectionManager.ServerType> dependencies = getDependencies();
-            for (String serviceName : dependencies.keySet()) {
+            for (String svcName : dependencies.keySet()) {
                 try {
-                    serviceDiscovery.unsubscribe(serviceName);
-                    logger.info("Unsubscribed from service: {}", serviceName);
+                    serviceDiscovery.unsubscribe(svcName);
+                    logger.info("Unsubscribed from service: {}", svcName);
                 } catch (Exception e) {
-                    logger.error("Failed to unsubscribe from service: {}", serviceName, e);
+                    logger.error("Failed to unsubscribe from service: {}", svcName, e);
                 }
             }
         }
