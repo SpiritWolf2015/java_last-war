@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.gs;
 
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import io.netty.channel.Channel;
-import io.netty.channel.ChannelFutureListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,8 +9,6 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -65,14 +62,6 @@ public class GateServerManager {
         log.info("Added GateServer: id={}, remote={} ", serverInfo.getServerId(), serverInfo.getRemoteAddress());
     }
 
-    public void onGateServerAuthenticated(GateServerInfo serverInfo) {
-        if (serverInfo == null) {
-            return;
-        }
-        serverInfo.setAuthenticated(true);
-        log.info("GateServer authenticated: id={}", serverInfo.getServerId());
-    }
-
     public void onGateServerDisconnected(GateServerInfo serverInfo) {
         if (serverInfo == null) {
             return;
@@ -86,16 +75,6 @@ public class GateServerManager {
         if (serverInfo.getChannel() != null) {
             channelToServerMap.remove(serverInfo.getChannel());
         }
-    }
-
-    public void onClientMessage(int sessionId, int messageId, String message) {
-        log.info("Processing client message: sessionId={}, messageId={} message={} ", sessionId, messageId, message);
-        GateServerInfo availableServer = gateServers.values().stream().findFirst().orElse(null);
-        if (availableServer == null) {
-            log.warn("No available GateServer to forward client message");
-            return;
-        }
-        // TODO: build actual payload
     }
 
     public void sendToGateServer(Channel channel, int messageId, byte[] payload) {
@@ -167,15 +146,6 @@ public class GateServerManager {
             log.info("Removed GateServer: id={}", serverInfo.getServerId());
         }
     }
-    
-    public void broadcastToGateServers(int messageId, Object message) {
-        for (GateServerInfo serverInfo : gateServers.values()) {
-            if (serverInfo.getChannel() != null && serverInfo.getChannel().isActive()) {
-                // TODO: 需要实现消息序列化逻辑
-                // sendToGateServer(serverInfo.getChannel(), messageId, message);
-            }
-        }
-    }
 
     private void checkConnections() {
         log.debug("Checking connections for {} GateServers", gateServers.size());
@@ -195,15 +165,7 @@ public class GateServerManager {
         }
     }
 
-    public GateServerInfo getGSInfoByChannelId(String channelId) {
-        return channelId == null ? null : channelIdToServerMap.get(channelId);
-    }
-    
     public GateServerInfo getGateServerByChannel(Channel channel) {
         return channelToServerMap.get(channel);
-    }
-
-    public Collection<GateServerInfo> getGateServers() {
-        return Collections.unmodifiableCollection(gateServers.values());
     }
 }
