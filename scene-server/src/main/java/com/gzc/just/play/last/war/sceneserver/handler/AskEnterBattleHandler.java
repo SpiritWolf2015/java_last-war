@@ -26,6 +26,10 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
+
+
     public AskEnterBattleHandler(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
                                  EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
@@ -47,13 +51,26 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
         }
 
         final long battleId = msg.getBattleid();
+        Integer gsid = null;
+        if (gateServerManager != null) {
+            var gsInfo = gateServerManager.getGateServerByChannel(ctx.channel());
+            gsid = gsInfo != null ? gsInfo.getServerId() : null;
+        }
+        Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, gcNetId) : null;
+        if (guid == null) {
+            logger.warn("Cannot handle AskEnterBattle: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, gcNetId);
+            sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
+            return;
+        }
+
         boolean accepted = enhancedBattleSessionManager.submitBattleMessage(
             battleId,
-            (long) gcNetId,
+            guid,
             GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
             msg.toByteArray(),
             ctx
         );
+
 
         if (!accepted) {
             // battle 不存在或用户不在 battle 中，直接回 AskRet

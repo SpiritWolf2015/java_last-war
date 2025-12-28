@@ -1,0 +1,81 @@
+package com.gzc.just.play.last.war.sceneserver.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * CS -> SS: OneUserOffline（对齐 C++：通知 SS 清理 guid 的 netinfo，并标记战斗内离线状态）。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+public class NotifyUserOfflineHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(NotifyUserOfflineHandler.class);
+
+    @Autowired
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        CSToSS.NotifyUserOffline msg;
+        if (message instanceof byte[] bytes) {
+            msg = CSToSS.NotifyUserOffline.parseFrom(bytes);
+        } else if (message instanceof CSToSS.NotifyUserOffline m) {
+            msg = m;
+        } else {
+            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            return;
+        }
+
+        long guid = msg.getUserguid();
+        if (guid <= 0) {
+            log.warn("OneUserOffline missing guid: {}", guid);
+            return;
+        }
+
+        enhancedBattleSessionManager.clearUserNetInfo(guid);
+        markBattleUserOffline(guid);
+
+        log.info("[NETINFO] OneUserOffline: guid={} battleId={}",
+                guid,
+                msg.hasBattleid() ? msg.getBattleid() : -1);
+    }
+
+    private void markBattleUserOffline(long guid) {
+        var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
+        if (battle == null || battle.getBattleUsers() == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        for (BattleUserInfo u : battle.getBattleUsers()) {
+            if (u != null && u.getUserId() != null && u.getUserId() == guid) {
+                u.setOffline(true);
+                u.setReconnected(false);
+                u.setOfflineTime(now);
+                break;
+            }
+        }
+    }
+
+    @Override
+    public int getMessageId() {
+        return CSToSS.MsgId.eMsgToSSFromCS_OneUserOffline_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifyUserOfflineHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

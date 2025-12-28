@@ -1,0 +1,70 @@
+package com.gzc.just.play.last.war.sceneserver.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * CS -> SS: OneUserOnline（对齐 C++：通知 SS 更新 guid -> (gsid,gcnid)）。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+public class NotifyUserOnlineHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(NotifyUserOnlineHandler.class);
+
+    @Autowired
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        CSToSS.NotifyUserOnline msg;
+        if (message instanceof byte[] bytes) {
+            msg = CSToSS.NotifyUserOnline.parseFrom(bytes);
+        } else if (message instanceof CSToSS.NotifyUserOnline m) {
+            msg = m;
+        } else {
+            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            return;
+        }
+
+        long guid = msg.getUserguid();
+        if (guid <= 0 || !msg.hasUsernetinfo()) {
+            log.warn("OneUserOnline missing guid/netinfo: guid={} hasNetInfo={}", guid, msg.hasUsernetinfo());
+            return;
+        }
+
+        var net = msg.getUsernetinfo();
+        if (!net.hasN32GSID() || !net.hasN32GCNSID()) {
+            log.warn("OneUserOnline missing gsid/gcnid: guid={} netInfo={}", guid, net);
+            return;
+        }
+
+        enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
+        log.info("[NETINFO] OneUserOnline: guid={} battleId={} netInfo=({}, {})",
+                guid,
+                msg.hasBattleid() ? msg.getBattleid() : -1,
+                net.getN32GSID(),
+                net.getN32GCNSID());
+    }
+
+    @Override
+    public int getMessageId() {
+        return CSToSS.MsgId.eMsgToSSFromCS_OneUserOnline_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifyUserOnlineHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

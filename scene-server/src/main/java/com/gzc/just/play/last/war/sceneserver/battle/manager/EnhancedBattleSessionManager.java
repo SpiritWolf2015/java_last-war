@@ -40,22 +40,50 @@ public class EnhancedBattleSessionManager {
     /** 战斗ID到BattleInfo的映射 */
     private final ConcurrentHashMap<Long, BattleInfo> battleInfos = new ConcurrentHashMap<>();
     
-    /** 用户ID到战斗ID的映射 */
+    /** 用户ID(=guid，稳定ID)到战斗ID的映射 */
     private final ConcurrentHashMap<Long, Long> userToBattle = new ConcurrentHashMap<>();
 
     /**
-     * 用户ID到 Gate->Scene 连接 Channel 的映射。
+     * Scene 侧的用户网络信息表：对齐 C++ 的 guid -> (gsid,gcnid)
+     * - guid：稳定用户标识
+     * - gsid：GateServerId
+     * - gcnid：Gate 上的 GC session id（nsid）
      *
-     * 在 AllInOne 模式下，Scene->Gate 的回推可能无法依赖 GateServerManager（未注册/无GS列表）。
-     * 因此需要记住玩家最近一次消息来自哪个 Gate 通道，用于回推 `SSToGS.OrderPostToGC`。
+     * 需要在 OneUserOnline/Offline、NotifyUsetNetInfoChange 等事件中更新。
      */
-    private final ConcurrentHashMap<Long, Channel> userToGateChannel = new ConcurrentHashMap<>();
+    public static final class UserNetInfo {
+        private final int gsid;
+        private final int gcnid;
 
-    /** 用户ID到 GateServerId（gsid）的映射：用于按GS定向回推 */
-    private final ConcurrentHashMap<Long, Integer> userToGateServerId = new ConcurrentHashMap<>();
-    
+        public UserNetInfo(int gsid, int gcnid) {
+            this.gsid = gsid;
+            this.gcnid = gcnid;
+        }
+
+        public int getGsid() {
+            return gsid;
+        }
+
+        public int getGcnid() {
+            return gcnid;
+        }
+
+        public boolean isValid() {
+            return gsid > 0 && gcnid > 0;
+        }
+
+        @Override
+        public String toString() {
+            return "UserNetInfo{" + "gsid=" + gsid + ", gcnid=" + gcnid + '}';
+        }
+    }
+
+    private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Long> netInfoToGuid = new ConcurrentHashMap<>();
+
     /** 等待中的战斗队列 */
     private final Queue<BattleInfo> waitingBattles = new LinkedList<>();
+
 
     /** 战斗消息处理器（运行在战斗虚拟线程） */
     private BattleMessageProcessor battleMessageProcessor;
@@ -165,11 +193,10 @@ public class EnhancedBattleSessionManager {
      */
     public void removePlayerFromBattle(Long userId) {
         Long battleId = userToBattle.remove(userId);
-        userToGateChannel.remove(userId);
-        userToGateServerId.remove(userId);
         if (battleId == null) {
             return;
         }
+
         
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
@@ -207,18 +234,60 @@ public class EnhancedBattleSessionManager {
         return battleId != null ? getBattleInfo(battleId) : null;
     }
 
-    /**
-     * 获取玩家最近一次来自的 Gate->Scene 通道。
-     * 用于在 GateServerManager 未注册的情况下，仍然可以回推 `SSToGS.OrderPostToGC`。
-     */
-    public Channel getUserGateChannel(Long userId) {
-        return userToGateChannel.get(userId);
+    private static long packNetInfoKey(int gsid, int gcnid) {
+        return (((long) gsid) << 32) | (gcnid & 0xffffffffL);
     }
 
-    /** 获取玩家所在 GateServerId（gsid），用于按GS定向回推 */
-    public Integer getUserGateServerId(Long userId) {
-        return userToGateServerId.get(userId);
+    /** 更新 guid -> (gsid,gcnid) 映射，并维护反向 netinfo -> guid 索引。 */
+    public void updateUserNetInfo(long guid, int gsid, int gcnid) {
+        if (guid <= 0 || gsid <= 0 || gcnid <= 0) {
+            log.warn("updateUserNetInfo ignored invalid args: guid={}, gsid={}, gcnid={}", guid, gsid, gcnid);
+            return;
+        }
+
+        UserNetInfo newInfo = new UserNetInfo(gsid, gcnid);
+        UserNetInfo oldInfo = guidToNetInfo.put(guid, newInfo);
+
+        // 清理旧反向索引（防止 netinfo 漂移时留下脏数据）
+        if (oldInfo != null) {
+            netInfoToGuid.remove(packNetInfoKey(oldInfo.getGsid(), oldInfo.getGcnid()), guid);
+        }
+        netInfoToGuid.put(packNetInfoKey(gsid, gcnid), guid);
     }
+
+    /** 清理 guid 的网络信息（对齐 C++ OnOffline/ClearNetInfo 语义）。 */
+    public void clearUserNetInfo(long guid) {
+        if (guid <= 0) {
+            return;
+        }
+        UserNetInfo old = guidToNetInfo.remove(guid);
+        if (old != null) {
+            netInfoToGuid.remove(packNetInfoKey(old.getGsid(), old.getGcnid()), guid);
+        }
+    }
+
+    public UserNetInfo getUserNetInfo(long guid) {
+        return guidToNetInfo.get(guid);
+    }
+
+    public Integer getUserGateServerId(long guid) {
+        UserNetInfo info = guidToNetInfo.get(guid);
+        return info != null ? info.getGsid() : null;
+    }
+
+    public Integer getUserGcNetId(long guid) {
+        UserNetInfo info = guidToNetInfo.get(guid);
+        return info != null ? info.getGcnid() : null;
+    }
+
+    /** 通过 (gsid,gcnid) 反查 guid：用于把 Gate 转发的 nsid 路由回稳定 guid。 */
+    public Long resolveGuidByNetInfo(int gsid, int gcnid) {
+        if (gsid <= 0 || gcnid <= 0) {
+            return null;
+        }
+        return netInfoToGuid.get(packNetInfoKey(gsid, gcnid));
+    }
+
     
     /**
      * 开始战斗
@@ -331,20 +400,9 @@ public class EnhancedBattleSessionManager {
             }
         }
 
-        // 记录玩家消息来自的 Gate 通道，用于后续广播回推（尤其是 AllInOne 场景下 GateServerManager 可能为空）
-        if (ctx != null && ctx.channel() != null && ctx.channel().isActive()) {
-            userToGateChannel.put(userId, ctx.channel());
-
-            // 若 GateServer 已完成注册，则可拿到 gsid，用于按GS定向回推
-            if (gateServerManager != null) {
-                GateServerInfo info = gateServerManager.getGateServerByChannel(ctx.channel());
-                if (info != null) {
-                    userToGateServerId.put(userId, info.getServerId());
-                }
-            }
-        }
-
+        // 不再在“收包点”缓存 user->channel；路由必须依赖 guid->(gsid,gcnid) 映射（对齐 C++）。
         return session.submitMessage(userId, messageId, messageBytes, ctx);
+
     }
 
     public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes) {
@@ -487,10 +545,11 @@ public class EnhancedBattleSessionManager {
         battleSessions.clear();
         battleInfos.clear();
         userToBattle.clear();
-        userToGateChannel.clear();
-        userToGateServerId.clear();
-        
+        guidToNetInfo.clear();
+        netInfoToGuid.clear();
+
         log.info("Cleared all battle data and sessions");
+
     }
     
     /**

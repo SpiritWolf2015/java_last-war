@@ -57,5 +57,30 @@ import org.springframework.stereotype.Component;
     module = "scene-server",
     name = "CreateBattleDeserializer"
 )
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_OneUserOnline_VALUE, // 16501
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyUserOnline.class,
+    module = "scene-server",
+    name = "OneUserOnlineDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_OneUserOffline_VALUE, // 16502
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyUserOffline.class,
+    module = "scene-server",
+    name = "OneUserOfflineDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyUsetNetInfoChange_VALUE, // 16390
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyUsetNetInfoChange.class,
+    module = "scene-server",
+    name = "UserNetInfoChangeDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, // 16388
+    messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.UserOffLine.class,
+    module = "scene-server",
+    name = "GSUserOfflineDeserializer"
+)
 public class SceneServerDeserializerConfig {
 }
+

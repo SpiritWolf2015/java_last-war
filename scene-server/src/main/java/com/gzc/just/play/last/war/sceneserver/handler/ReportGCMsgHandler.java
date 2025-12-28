@@ -38,6 +38,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
+    @Autowired
+    private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
+
+
 
 
     @Override
@@ -102,14 +106,23 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.AskEnterBattle msg = GCToSS.AskEnterBattle.parseFrom(msgBytes);
             long battleId = msg.getBattleid();
 
-            logger.info("Player nsid {} requesting enter battle {}", nsid, battleId);
+            Integer gsid = resolveGsidFromGateChannel(ctx);
+            Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid) : null;
+            if (guid == null) {
+                logger.warn("[BATTLE_FLOW] EnterBattle ignored: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
+                sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
+                return;
+            }
+
+            logger.info("Player guid {} (gsid={}, nsid={}) requesting enter battle {}", guid, gsid, nsid, battleId);
             boolean accepted = enhancedBattleSessionManager.submitBattleMessage(
                 battleId,
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
                 msg.toByteArray(),
                 ctx
             );
+
 
             if (!accepted) {
                 // 这里失败通常意味着 battle session 尚未建立或路由条件不满足
@@ -127,21 +140,29 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleTrySelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.TrySeleceHero.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("[BATTLE_FLOW] TrySelectHero ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                var battle = enhancedBattleSessionManager.getUserBattleInfo((long) nsid);
-                logger.warn("[BATTLE_FLOW] TrySelectHero submit failed: nsid={}, battleKnown={}, battlesTotal={}",
+                var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
+                logger.warn("[BATTLE_FLOW] TrySelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
+                        guid,
                         nsid,
                         battle != null ? battle.getBattleId() : null,
                         enhancedBattleSessionManager.getTotalBattleCount());
             } else {
-                logger.info("[BATTLE_FLOW] TrySelectHero submitted: nsid={}, payloadLen={}", nsid, msgBytes != null ? msgBytes.length : -1);
+                logger.info("[BATTLE_FLOW] TrySelectHero submitted: guid={}, nsid={}, payloadLen={}", guid, nsid, msgBytes != null ? msgBytes.length : -1);
             }
+
         } catch (Exception e) {
             logger.error("Failed to handle TrySelectHero", e);
         }
@@ -151,21 +172,29 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleSelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.SelectHero.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("[BATTLE_FLOW] SelectHero ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                var battle = enhancedBattleSessionManager.getUserBattleInfo((long) nsid);
-                logger.warn("[BATTLE_FLOW] SelectHero submit failed: nsid={}, battleKnown={}, battlesTotal={}",
+                var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
+                logger.warn("[BATTLE_FLOW] SelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
+                        guid,
                         nsid,
                         battle != null ? battle.getBattleId() : null,
                         enhancedBattleSessionManager.getTotalBattleCount());
             } else if (logger.isDebugEnabled()) {
-                logger.debug("[BATTLE_FLOW] SelectHero submitted: nsid={}", nsid);
+                logger.debug("[BATTLE_FLOW] SelectHero submitted: guid={}, nsid={}", guid, nsid);
             }
+
         } catch (Exception e) {
             logger.error("Failed to handle SelectHero", e);
         }
@@ -175,15 +204,22 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleLoadComplete(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             logger.info("Player nsid {} reported load complete", nsid);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("LoadComplete ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                logger.warn("LoadComplete submit failed for nsid {}", nsid);
+                logger.warn("LoadComplete submit failed for guid={} (nsid={})", guid, nsid);
             }
+
         } catch (Exception e) {
             logger.error("Failed to handle LoadComplete", e);
         }
@@ -193,15 +229,22 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleMovePos(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.MoveTar.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("MovePos ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                logger.warn("MovePos submit failed for nsid {}", nsid);
+                logger.warn("MovePos submit failed for guid={} (nsid={})", guid, nsid);
             }
+
         } catch (Exception e) {
 
             logger.error("Failed to handle MovePos", e);
@@ -212,15 +255,22 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleUseSkill(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.UseSkill.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("UseSkill ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                logger.warn("UseSkill submit failed for nsid {}", nsid);
+                logger.warn("UseSkill submit failed for guid={} (nsid={})", guid, nsid);
             }
+
         } catch (Exception e) {
             logger.error("Failed to handle UseSkill", e);
         }
@@ -229,15 +279,22 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private void handleAttack(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("Attack ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                logger.warn("Attack submit failed for nsid {}", nsid);
+                logger.warn("Attack submit failed for guid={} (nsid={})", guid, nsid);
             }
+
         } catch (Exception e) {
             logger.error("Failed to handle Attack", e);
         }
@@ -246,24 +303,53 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private void handleStopMove(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("StopMove ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                (long) nsid,
+                guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
                 msgBytes,
                 ctx
             );
             if (!accepted) {
-                logger.warn("StopMove submit failed for nsid {}", nsid);
+                logger.warn("StopMove submit failed for guid={} (nsid={})", guid, nsid);
             }
+
         } catch (Exception e) {
             logger.error("Failed to handle StopMove", e);
         }
     }
 
 
+
+
+    private Integer resolveGsidFromGateChannel(ChannelHandlerContext ctx) {
+        if (ctx == null || ctx.channel() == null || gateServerManager == null) {
+            return null;
+        }
+        try {
+            var info = gateServerManager.getGateServerByChannel(ctx.channel());
+            return info != null ? info.getServerId() : null;
+        } catch (Exception e) {
+            logger.warn("resolveGsidFromGateChannel failed", e);
+            return null;
+        }
+    }
+
+    private Long resolveGuidFromGateForward(int nsid, ChannelHandlerContext ctx) {
+        Integer gsid = resolveGsidFromGateChannel(ctx);
+        return gsid != null ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid) : null;
+    }
+
+
     /**
      * 发送战斗状态变更通知 (通过 GSToGC)
      */
+
     private void sendHeroList(ChannelHandlerContext ctx, int nsid, GSToGC.HeroList heroList) {
         if (heroList == null) {
             return;

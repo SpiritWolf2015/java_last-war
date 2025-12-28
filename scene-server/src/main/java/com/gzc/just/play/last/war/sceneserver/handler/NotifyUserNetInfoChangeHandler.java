@@ -1,0 +1,66 @@
+package com.gzc.just.play.last.war.sceneserver.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * CS -> SS: NotifyUsetNetInfoChange（对齐 C++：netinfo 变更/重连后迁移）。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+public class NotifyUserNetInfoChangeHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(NotifyUserNetInfoChangeHandler.class);
+
+    @Autowired
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        CSToSS.NotifyUsetNetInfoChange msg;
+        if (message instanceof byte[] bytes) {
+            msg = CSToSS.NotifyUsetNetInfoChange.parseFrom(bytes);
+        } else if (message instanceof CSToSS.NotifyUsetNetInfoChange m) {
+            msg = m;
+        } else {
+            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            return;
+        }
+
+        long guid = msg.getGuid();
+        if (guid <= 0 || !msg.hasNetinfo()) {
+            log.warn("NotifyUsetNetInfoChange missing guid/netinfo: guid={} hasNetInfo={}", guid, msg.hasNetinfo());
+            return;
+        }
+
+        var net = msg.getNetinfo();
+        if (!net.hasN32GSID() || !net.hasN32GCNSID()) {
+            log.warn("NotifyUsetNetInfoChange missing gsid/gcnid: guid={} netInfo={}", guid, net);
+            return;
+        }
+
+        enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
+        log.info("[NETINFO] NetInfoChange: guid={} netInfo=({}, {})", guid, net.getN32GSID(), net.getN32GCNSID());
+    }
+
+    @Override
+    public int getMessageId() {
+        return CSToSS.MsgId.eMsgToSSFromCS_NotifyUsetNetInfoChange_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifyUserNetInfoChangeHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

@@ -25,10 +25,18 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
+    private final com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private final com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
-    public VirtualThreadBattleMessageProcessor(@Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler) {
+    public VirtualThreadBattleMessageProcessor(
+            @Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
+            com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager,
+            com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        this.gateServerManager = gateServerManager;
     }
+
 
 
 
@@ -61,16 +69,17 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             );
 
             if (!result.isSuccess()) {
-                sendAskRet(ctx, (int) playerId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
+                sendAskRet(playerId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
                 return;
             }
 
-            sendHeroList(ctx, (int) playerId, result.getHeroList());
-            sendBattleStateChange(ctx, (int) playerId, result.getBattleStateChange());
+            sendHeroList(playerId, result.getHeroList());
+            sendBattleStateChange(playerId, result.getBattleStateChange());
         } catch (Exception e) {
             log.error("handleAskEnterBattle failed", e);
         }
     }
+
 
     private void handleAskMoveDir(long playerId, byte[] bytes) {
         try {
@@ -142,154 +151,61 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
-    // ===== 回包工具 =====
-    private void sendHeroList(ChannelHandlerContext ctx, int nsid, GSToGC.HeroList heroList) {
-        if (ctx == null || heroList == null) {
-            return;
+    // ===== 回包工具（严格按 guid -> (gsid,gcnid) + gsid->channel 路由，不依赖入站 ctx） =====
+
+    private boolean sendToUser(long guid, int otherMsgId, byte[] payload) {
+        if (payload == null) {
+            payload = new byte[0];
         }
-        try {
-            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(nsid)
-                .build();
 
-            String msgStr = new String(heroList.toByteArray(), StandardCharsets.ISO_8859_1);
+        var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
+        if (netInfo == null || !netInfo.isValid()) {
+            log.warn("sendToUser failed: missing netInfo for guid={} otherMsgId={}", guid, otherMsgId);
+            return false;
+        }
 
-            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
+        var gsInfo = gateServerManager.getGateServer(netInfo.getGsid());
+        if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
+            log.warn("sendToUser failed: gate channel not active for guid={} gsid={} otherMsgId={}", guid, netInfo.getGsid(), otherMsgId);
+            return false;
+        }
+
+        String msgStr = new String(payload, StandardCharsets.ISO_8859_1);
+        var order = SSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE)
+                .addUsernetinfo(SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                        .setGsid(netInfo.getGsid())
+                        .setGcnid(netInfo.getGcnid())
+                        .build())
+                .setOthermsgid(otherMsgId)
                 .setOthermsg(msgStr)
                 .build();
 
-            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-        } catch (Exception e) {
-            log.error("Failed to send HeroList", e);
-        }
+        NetUtils.sendMsg(gsInfo.getChannel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+        return true;
     }
 
-    private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, int state) {
-        GSToGC.BattleStateChange stateChange = GSToGC.BattleStateChange.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(state)
-            .build();
-        sendBattleStateChange(ctx, nsid, stateChange);
+    private void sendHeroList(long guid, GSToGC.HeroList heroList) {
+        if (heroList == null) return;
+        sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE, heroList.toByteArray());
     }
 
-    private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, GSToGC.BattleStateChange stateChange) {
-        if (ctx == null || stateChange == null) {
-            return;
-        }
-        try {
-            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(nsid)
-                .build();
-
-            String msgStr = new String(stateChange.toByteArray(), StandardCharsets.ISO_8859_1);
-
-            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE)
-                .setOthermsg(msgStr)
-                .build();
-
-            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-        } catch (Exception e) {
-            log.error("Failed to send BattleStateChange", e);
-        }
+    private void sendBattleStateChange(long guid, GSToGC.BattleStateChange stateChange) {
+        if (stateChange == null) return;
+        sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE, stateChange.toByteArray());
     }
 
-    private void sendAskRet(ChannelHandlerContext ctx, int nsid, int askId, int errorCode) {
-        if (ctx == null) {
-            return;
-        }
+    private void sendAskRet(long guid, int askId, int errorCode) {
         try {
             GSToGC.AskRet askRet = GSToGC.AskRet.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
-                .setAskid(askId)
-                .setErrorcode(errorCode)
-                .build();
-
-            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(nsid)
-                .build();
-
-            String msgStr = new String(askRet.toByteArray(), StandardCharsets.ISO_8859_1);
-
-            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE)
-                .setOthermsg(msgStr)
-                .build();
-
-            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
+                    .setAskid(askId)
+                    .setErrorcode(errorCode)
+                    .build();
+            sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE, askRet.toByteArray());
         } catch (Exception e) {
-            log.error("Failed to send AskRet", e);
-        }
-    }
-
-    private void sendTryChooseHeroResponse(ChannelHandlerContext ctx, int nsid, int heroId) {
-        if (ctx == null) {
-            return;
-        }
-        try {
-            GSToGC.TryToChooseHero response = GSToGC.TryToChooseHero.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero)
-                .setPos(0)
-                .setHeroid(heroId)
-                .build();
-
-            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(nsid)
-                .build();
-
-            String msgStr = new String(response.toByteArray(), StandardCharsets.ISO_8859_1);
-
-            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE)
-                .setOthermsg(msgStr)
-                .build();
-
-            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-        } catch (Exception e) {
-            log.error("Failed to send TryChooseHero response", e);
-        }
-    }
-
-    private void sendHeroInfo(ChannelHandlerContext ctx, int nsid, int heroId) {
-        if (ctx == null) {
-            return;
-        }
-        try {
-            GSToGC.HeroPosInfo heroPosInfo = GSToGC.HeroPosInfo.newBuilder()
-                .setPos(0)
-                .setHeroid(heroId)
-                .build();
-
-            GSToGC.HeroInfo heroInfo = GSToGC.HeroInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo)
-                .setHeroposinfo(heroPosInfo)
-                .build();
-
-            SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(nsid)
-                .build();
-
-            String msgStr = new String(heroInfo.toByteArray(), StandardCharsets.ISO_8859_1);
-
-            SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE)
-                .setOthermsg(msgStr)
-                .build();
-
-            NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-        } catch (Exception e) {
-            log.error("Failed to send HeroInfo", e);
+            log.error("Failed to build/send AskRet", e);
         }
     }
 }
+

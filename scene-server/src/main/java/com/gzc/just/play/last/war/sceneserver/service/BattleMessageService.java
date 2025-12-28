@@ -62,19 +62,27 @@ public class BattleMessageService {
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
                 BattleUserInfo bu = new BattleUserInfo();
                 bu.setBattleId(battle.getBattleId());
-                // 运行时按 GC 会话ID 路由，保持与 Gate -> Scene 的 nsid 对齐
-                if (u.hasUsernetinfo() && u.getUsernetinfo().hasN32GCNSID()) {
-                    bu.setUserId((long) u.getUsernetinfo().getN32GCNSID());
-                } else if (u.hasGuid()) {
-                    bu.setUserId(u.getGuid());
-                } else {
-                    bu.setUserId(-1L);
+
+                // 对齐 C++：battle 内的 userId 语义必须是稳定 guid
+                long guid = u.hasGuid() ? u.getGuid() : -1L;
+                if (guid <= 0) {
+                    // 机器人/占位：尽量给一个可重复的负ID，避免和真实 guid 冲突
+                    int seat = u.hasSeat() ? u.getSeat() : 0;
+                    guid = -((battleId * 100) + seat + 1);
                 }
-                // 备用记录玩家 guid
-                if (u.hasGuid()) {
-                    bu.setCharacterId(u.getGuid());
+                bu.setUserId(guid);
+
+                // 建立/刷新 guid -> (gsid,gcnid) 映射（后续所有回推必须依赖它）
+                if (u.hasGuid() && u.hasUsernetinfo() && u.getUsernetinfo().hasN32GSID() && u.getUsernetinfo().hasN32GCNSID()) {
+                    enhancedBattleSessionManager.updateUserNetInfo(
+                            u.getGuid(),
+                            u.getUsernetinfo().getN32GSID(),
+                            u.getUsernetinfo().getN32GCNSID()
+                    );
                 }
+
                 bu.setNickname(u.hasNickName() ? u.getNickName() : "");
+
                 bu.setTeamId(u.hasGrpID() ? u.getGrpID() : null);
                 bu.setPosition(u.hasSeat() ? u.getSeat() : null);
                 bu.setIsObserver(u.hasIfOB() && u.getIfOB());
@@ -166,8 +174,10 @@ public class BattleMessageService {
         String msgStr = new String(baseInfo.toByteArray(), StandardCharsets.ISO_8859_1);
 
         SSToGS.OrderPostToGC.UserNetInfo toGc = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+            .setGsid(gsId)
             .setGcnid(gcNsId)
             .build();
+
 
         SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
             .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
