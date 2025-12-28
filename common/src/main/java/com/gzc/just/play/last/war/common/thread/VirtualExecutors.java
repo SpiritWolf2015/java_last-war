@@ -17,7 +17,8 @@ public final class VirtualExecutors {
     }
 
     public static ExecutorService newVirtualPerTaskExecutor(String namePrefix) {
-        String prefix = (namePrefix == null || namePrefix.isBlank()) ? "vt" : namePrefix;
+        final String tmp = "vt";
+        String prefix = (namePrefix == null || namePrefix.isBlank()) ? tmp : (tmp + "-" + namePrefix);
         ThreadFactory factory = Thread.ofVirtual().name(prefix + "-", 0).factory();
         return Executors.newThreadPerTaskExecutor(factory);
     }
@@ -30,7 +31,8 @@ public final class VirtualExecutors {
         if (parallelism <= 0) {
             throw new IllegalArgumentException("parallelism must be > 0");
         }
-        String prefix = (namePrefix == null || namePrefix.isBlank()) ? "vt-fixed" : namePrefix;
+        final String tmp = "vt-fixed";
+        String prefix = (namePrefix == null || namePrefix.isBlank()) ? tmp : (tmp + "-" + namePrefix);
         return new VirtualFixedExecutor(parallelism, prefix);
     }
 

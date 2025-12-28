@@ -38,7 +38,8 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
     private final Thread schedulerThread;
 
     public VirtualScheduledExecutor(String name) {
-        this.name = (name == null || name.isBlank()) ? "virtual-scheduler" : name;
+        final String tmp = "vt-scheduler";
+        this.name = (name == null || name.isBlank()) ? tmp : (tmp + "-" + name);
         this.schedulerThread = Thread.ofVirtual().name(this.name).start(this::runLoop);
     }
 
