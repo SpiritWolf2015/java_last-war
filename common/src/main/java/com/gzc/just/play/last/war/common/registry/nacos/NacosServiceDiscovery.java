@@ -3,13 +3,17 @@ package com.gzc.just.play.last.war.common.registry.nacos;
 import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingFactory;
 import com.alibaba.nacos.api.naming.NamingService;
+import com.alibaba.nacos.api.naming.listener.EventListener;
 import com.alibaba.nacos.api.naming.listener.NamingEvent;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
@@ -25,28 +29,44 @@ import java.util.stream.Collectors;
  */
 @Component("lastWarNacosServiceDiscovery")
 public class NacosServiceDiscovery implements ServiceDiscovery {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(NacosServiceDiscovery.class);
-    
+
     private NamingService namingService;
-    
-    private final Map<String, Consumer<List<ServiceInstance>>> listeners = new ConcurrentHashMap<>();
-    
+
+    /**
+     * 业务回调：serviceName -> consumer
+     */
+    private final Map<String, Consumer<List<ServiceInstance>>> consumers = new ConcurrentHashMap<>();
+
+    /**
+     * Nacos 事件监听器：serviceName -> EventListener
+     * 注意：unsubscribe 必须传入 subscribe 时同一个 listener 实例。
+     */
+    private final Map<String, EventListener> nacosListeners = new ConcurrentHashMap<>();
+
+    @Autowired(required = false)
+    private Environment environment;
+
     @Value("${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}")
     private String serverAddr;
-    
+
     @Value("${spring.cloud.nacos.discovery.namespace:}")
     private String namespace;
-    
+
     @Value("${spring.cloud.nacos.discovery.group:DEFAULT_GROUP}")
     private String group;
-    
+
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     private boolean enabled;
-    
+
+    /**
+     * all-in-one / 单机开发时可使用该 IP 覆盖 Nacos 中实例 IP（用于本机 127.0.0.1 互联）。
+     * 生产环境默认不启用覆盖；会直接使用 Nacos 返回的 instance.ip。
+     */
     @Value("${nacos.service.register.ip:127.0.0.1}")
     private String nacosRegisterIp;
-    
+
     /**
      * 初始化Nacos命名服务
      */
@@ -65,75 +85,98 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
             logger.info("Nacos naming service initialized for discovery: serverAddr={}, namespace={}", serverAddr, namespace);
         }
     }
-    
+
     @Override
     public List<ServiceInstance> getInstances(String serviceName) throws Exception {
         initNamingService();
-        
+
         List<Instance> instances = namingService.getAllInstances(serviceName, group);
         return instances.stream()
                 .map(this::convertToServiceInstance)
                 .collect(Collectors.toList());
     }
-    
+
     @Override
     public List<ServiceInstance> getHealthyInstances(String serviceName) throws Exception {
         initNamingService();
-        
+
         List<Instance> instances = namingService.selectInstances(serviceName, group, true);
         return instances.stream()
                 .map(this::convertToServiceInstance)
                 .collect(Collectors.toList());
     }
-    
+
     @Override
     public void subscribe(String serviceName, Consumer<List<ServiceInstance>> listener) throws Exception {
         initNamingService();
-        
-        listeners.put(serviceName, listener);
-        
-        namingService.subscribe(serviceName, group, event -> {
-            if (event instanceof NamingEvent) {
-                NamingEvent namingEvent = (NamingEvent) event;
-                List<ServiceInstance> instances = namingEvent.getInstances().stream()
-                        .map(this::convertToServiceInstance)
-                        .collect(Collectors.toList());
-                
-                Consumer<List<ServiceInstance>> callback = listeners.get(serviceName);
-                if (callback != null) {
-                    callback.accept(instances);
-                }
-                
-                logger.debug("Service {} instances updated: count={}", serviceName, instances.size());
+
+        // 覆盖订阅前先清理旧 listener，避免重复订阅
+        unsubscribe(serviceName);
+
+        consumers.put(serviceName, listener);
+
+        EventListener nacosListener = event -> {
+            if (!(event instanceof NamingEvent)) {
+                return;
             }
-        });
-        
+
+            NamingEvent namingEvent = (NamingEvent) event;
+            List<ServiceInstance> instances = namingEvent.getInstances().stream()
+                    .map(this::convertToServiceInstance)
+                    .collect(Collectors.toList());
+
+            Consumer<List<ServiceInstance>> callback = consumers.get(serviceName);
+            if (callback != null) {
+                callback.accept(instances);
+            }
+
+            logger.debug("Service {} instances updated: count={}", serviceName, instances.size());
+        };
+
+        namingService.subscribe(serviceName, group, nacosListener);
+        nacosListeners.put(serviceName, nacosListener);
         logger.info("Subscribed to service: {}", serviceName);
     }
-    
+
     @Override
     public void unsubscribe(String serviceName) throws Exception {
         initNamingService();
 
-        namingService.unsubscribe(serviceName, group, event -> {});
-        listeners.remove(serviceName);
-        logger.info("Unsubscribed from service: {}", serviceName);
+        EventListener nacosListener = nacosListeners.remove(serviceName);
+        if (nacosListener != null) {
+            namingService.unsubscribe(serviceName, group, nacosListener);
+        }
+        consumers.remove(serviceName);
     }
-    
+
     @PreDestroy
     @Override
     public void close() {
         if (namingService != null) {
             try {
+                // 尝试取消所有订阅
+                for (Map.Entry<String, EventListener> e : nacosListeners.entrySet()) {
+                    try {
+                        namingService.unsubscribe(e.getKey(), group, e.getValue());
+                    } catch (Exception ignore) {
+                        // ignore
+                    }
+                }
+                nacosListeners.clear();
+                consumers.clear();
+
                 namingService.shutDown();
-                listeners.clear();
                 logger.info("Nacos discovery service closed");
             } catch (Exception e) {
                 logger.error("Error closing Nacos discovery service", e);
             }
         }
     }
-    
+
+    private boolean shouldOverrideInstanceHost() {
+        return environment != null && EnvironmentUtils.supportsAllInOneMode(environment);
+    }
+
     /**
      * 将Nacos Instance转换为ServiceInstance
      */
@@ -141,9 +184,15 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         ServiceInstance serviceInstance = new ServiceInstance();
         serviceInstance.setInstanceId(instance.getInstanceId());
         serviceInstance.setServiceName(instance.getServiceName());
-        // 在all-in-one模式下，使用配置的IP地址而不是Nacos中注册的IP
-        // 这样可以确保在同一台机器上运行多个服务实例时，使用127.0.0.1进行内部通信
-        serviceInstance.setHost(nacosRegisterIp);
+
+        // dev-all-in-one/all-in-one：允许用配置覆盖，便于单机多进程用 127.0.0.1 互联。
+        // 其它环境：必须使用 Nacos 返回的实际 instance.ip。
+        if (shouldOverrideInstanceHost() && nacosRegisterIp != null && !nacosRegisterIp.isBlank()) {
+            serviceInstance.setHost(nacosRegisterIp);
+        } else {
+            serviceInstance.setHost(instance.getIp());
+        }
+
         serviceInstance.setPort(instance.getPort());
         serviceInstance.setScheme("tcp");
         serviceInstance.setMetadata(instance.getMetadata());

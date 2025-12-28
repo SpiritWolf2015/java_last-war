@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.loginserver.handler;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
@@ -12,8 +14,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import java.util.Map;
 
+import java.util.List;
+import java.util.Map;
 
 /**
  * 登录消息处理器
@@ -24,14 +27,7 @@ import java.util.Map;
 public class LoginMessageHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(LoginMessageHandler.class);
 
-    @Autowired
-    private AuthService authService;
-
-    @Value("${balance.server.host:127.0.0.1}")
-    private String balanceServerHost;
-
-    @Value("${balance.server.port:70001}")
-    private int balanceServerPort;
+    private static final String BALANCE_SERVICE_NAME = "balance-server";
 
     // 使用正确的登录消息ID，与C++服务器保持一致
     private static final int LOGIN = 40961; // eMsgToLSFromGC_AskLogin
@@ -39,13 +35,24 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     private static final int LOGINRESULT = 512; // eMsgToGCFromLS_NotifyLoginResult
     private static final int BSADDR = 513; // eMsgToGCFromLS_NotifyServerBSAddr
 
+    @Autowired
+    private AuthService authService;
+
+    @Autowired
+    private ServiceDiscovery serviceDiscovery;
+
+    /**
+     * 等待依赖服务在 Nacos 中出现 tcpReady=true 实例的超时时间（毫秒）
+     */
+    @Value("${lastwar.nacos.wait-timeout-ms:60000}")
+    private long nacosWaitTimeoutMs;
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        GCToLS.AskLogin askLogin = null;
+        GCToLS.AskLogin askLogin;
 
         // 解析登录请求消息
         if (message instanceof byte[]) {
-            // 从字节数组解析AskLogin消息
             askLogin = GCToLS.AskLogin.parseFrom((byte[]) message);
         } else if (message instanceof GCToLS.AskLogin) {
             askLogin = (GCToLS.AskLogin) message;
@@ -54,85 +61,116 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             sendLoginResult(ctx, -2);
             return;
         }
-        
-        if (askLogin == null) {
-            logger.error("Failed to parse login message");
-            sendLoginResult(ctx, -1);
-            return;
-        }
 
         // 验证登录信息
         String username = askLogin.getUin();
         String token = askLogin.getSessionid();
         int platform = askLogin.getPlatform();
-        
+
         if (username == null || username.trim().isEmpty()) {
             logger.warn("Login request with empty uin");
             sendLoginResult(ctx, -1);
             return;
         }
 
-        // 记录登录请求
         logger.info("Login request from platform={}, uin={}", platform, username);
 
         // 进行登录验证
         Map<String, Object> loginResult = authService.authenticate(username, token);
-
-        // 检查登录结果
         boolean success = (Boolean) loginResult.getOrDefault("success", false);
-        
-        if (success) {
-            // 登录成功，保存用户ID到通道上下文
-            Long userId = (Long) loginResult.get("userId");
-            io.netty.util.AttributeKey<Long> userIdKey = io.netty.util.AttributeKey.valueOf("userId");
-            ctx.channel().attr(userIdKey).set(userId);
 
-            // 1. 发送登录结果
-            sendLoginResult(ctx, userId.intValue());
-            logger.info("User {} (ID: {}) logged in successfully", username, userId);
-            
-            // 2. 发送BS服务器列表
-            sendServerBSAddr(ctx);
-        } else {
-            // 发送失败响应
+        if (!success) {
             sendLoginResult(ctx, -1);
             logger.warn("Login failed for user: {}", username);
+            return;
         }
+
+        // 登录成功，保存用户ID到通道上下文
+        Long userId = (Long) loginResult.get("userId");
+        io.netty.util.AttributeKey<Long> userIdKey = io.netty.util.AttributeKey.valueOf("userId");
+        ctx.channel().attr(userIdKey).set(userId);
+
+        // 1) 发送登录结果
+        sendLoginResult(ctx, userId.intValue());
+        logger.info("User {} (ID: {}) logged in successfully", username, userId);
+
+        // 2) 通过 Nacos 获取/等待 tcpReady 的 balance-server 实例，再下发 BS 地址
+        Thread.startVirtualThread(() -> sendServerBSAddr(ctx));
     }
 
     private void sendLoginResult(ChannelHandlerContext ctx, int result) {
         try {
             LSToGC.LoginResult response = LSToGC.LoginResult.newBuilder()
-                .setResult(result)
-                .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult)
-                .build();
+                    .setResult(result)
+                    .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult)
+                    .build();
             NetUtils.sendMsg(ctx.channel(), LOGINRESULT, response);
         } catch (Exception e) {
             logger.error("Failed to send login result", e);
         }
     }
-    
+
     private void sendServerBSAddr(ChannelHandlerContext ctx) {
         try {
-            // 这里硬编码一个BS地址，实际应该从配置或服务发现获取
+            List<ServiceInstance> instances = awaitTcpReadyInstances(BALANCE_SERVICE_NAME, nacosWaitTimeoutMs);
+
             LSToGC.ServerBSAddr.Builder builder = LSToGC.ServerBSAddr.newBuilder();
             builder.setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr);
-            
-            LSToGC.ServerInfo.Builder serverInfo = LSToGC.ServerInfo.newBuilder();
-            serverInfo.setServerName("BalanceServer");
-            serverInfo.setServerState(1); // 正常状态
-            serverInfo.setServerAddr(balanceServerHost);
-            serverInfo.setServerPort(balanceServerPort);
-            
-            builder.addServerinfo(serverInfo);
-            
+
+            for (ServiceInstance instance : instances) {
+                LSToGC.ServerInfo.Builder serverInfo = LSToGC.ServerInfo.newBuilder();
+                serverInfo.setServerName("BalanceServer@" + instance.getHost() + ":" + instance.getPort());
+                serverInfo.setServerState(1); // 正常状态
+                serverInfo.setServerAddr(instance.getHost());
+                serverInfo.setServerPort(instance.getPort());
+                builder.addServerinfo(serverInfo);
+            }
 
             LSToGC.ServerBSAddr response = builder.build();
             NetUtils.sendMsg(ctx.channel(), BSADDR, response);
-            logger.info("Sent BS address list to client");
+            logger.info("Sent BS address list to client, count={}", instances.size());
         } catch (Exception e) {
-            logger.error("Failed to send BS address", e);
+            logger.error("Failed to send BS address via Nacos", e);
+            // 协议允许 serverinfo 为空；发送空列表让客户端显式失败，而不是继续使用静态配置
+            try {
+                LSToGC.ServerBSAddr response = LSToGC.ServerBSAddr.newBuilder()
+                        .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr)
+                        .build();
+                NetUtils.sendMsg(ctx.channel(), BSADDR, response);
+            } catch (Exception ignore) {
+                // ignore
+            }
         }
+    }
+
+    private List<ServiceInstance> awaitTcpReadyInstances(String serviceName, long timeoutMs) throws Exception {
+        if (timeoutMs <= 0) {
+            timeoutMs = 60000;
+        }
+
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        Exception lastError = null;
+
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                List<ServiceInstance> healthy = serviceDiscovery.getHealthyInstances(serviceName);
+                List<ServiceInstance> ready = healthy.stream().filter(this::isTcpReady).toList();
+                if (!ready.isEmpty()) {
+                    return ready;
+                }
+            } catch (Exception e) {
+                lastError = e;
+            }
+
+            Thread.sleep(200);
+        }
+
+        throw new IllegalStateException("No tcpReady instances found for service=" + serviceName + " within " + timeoutMs + "ms", lastError);
+    }
+
+    private boolean isTcpReady(ServiceInstance instance) {
+        String tcpReady = instance.getMetadata("tcpReady");
+        return "true".equalsIgnoreCase(tcpReady);
     }
 
     @Override

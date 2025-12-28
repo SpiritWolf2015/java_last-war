@@ -49,12 +49,7 @@ balance:
       interval: 30
       timeout: 5
 
-# 服务器连接配置
-central:
-  server:
-    host: 127.0.0.1
-    port: 60001
-    id: 1
+
 
 # 日志配置
 logging:

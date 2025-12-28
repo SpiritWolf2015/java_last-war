@@ -43,18 +43,7 @@ sdk:
     host: 127.0.0.1
     port: 9001
 
-# GateServer连接配置
-gate:
-  server:
-    host: 127.0.0.1
-    port: 40001
-    id: 1
-    password: test_password
 
-balance:
-  server:
-    host: ${BALANCE_SERVER_HOST:127.0.0.1}
-    port: ${BALANCE_SERVER_PORT:70001}
 
 # 会话配置
 session:
