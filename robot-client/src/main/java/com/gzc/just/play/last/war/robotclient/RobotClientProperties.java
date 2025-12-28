@@ -32,10 +32,10 @@ public class RobotClientProperties {
     private long initialRobotId = 10000;
     
     /**
-     * 启动延迟（毫秒），等待其他服务器完全启动
+     * 等待依赖服务在 Nacos 中变为 tcpReady 的超时时间（毫秒）
      */
-    private int startupDelay = 5000;
-    
+    private long serviceWaitTimeoutMs = 60000;
+
     /**
      * 心跳间隔（毫秒）
      */
@@ -94,14 +94,14 @@ public class RobotClientProperties {
         this.initialRobotId = initialRobotId;
     }
     
-    public int getStartupDelay() {
-        return startupDelay;
+    public long getServiceWaitTimeoutMs() {
+        return serviceWaitTimeoutMs;
     }
-    
-    public void setStartupDelay(int startupDelay) {
-        this.startupDelay = startupDelay;
+
+    public void setServiceWaitTimeoutMs(long serviceWaitTimeoutMs) {
+        this.serviceWaitTimeoutMs = serviceWaitTimeoutMs;
     }
-    
+
     public long getHeartbeatInterval() {
         return heartbeatInterval;
     }

@@ -95,7 +95,7 @@ robot:
   client:
     enabled: true
     initial-count: 3
-    startup-delay: 15000  # 等待其他服务器完全启动
+
 
 # All-in-One模式特有配置
 all-in-one:

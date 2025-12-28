@@ -39,25 +39,12 @@ robot:
     # 初始机器人ID起始值
     initial-robot-id: 10000
     
-    # 启动延迟（毫秒），等待其他服务器完全启动
-    startup-delay: 5000
-    
+
     # 心跳和重连配置
     heartbeat-interval: 1000
     reconnect-interval: 5000
     
-    # 默认登录服务器配置（会被Nacos覆盖）
-    login:
-      server:
-        host: 127.0.0.1
-        port: 30001
-    
-    # 默认网关服务器配置（会被Nacos覆盖）
-    gate:
-      server:
-        host: 127.0.0.1
-        port: 40001
-    
+
     # 机器人默认配置
     robot-default:
       username-prefix: test_robot

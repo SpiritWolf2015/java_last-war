@@ -23,9 +23,7 @@ robot:
     initial-count: 2
     initial-robot-id: 10000
     
-    # 启动延迟（毫秒），等待其他服务器完全启动
-    startup-delay: 10000
-    
+
     # 心跳和重连配置
     heartbeat-interval: 5000
     reconnect-interval: 10000

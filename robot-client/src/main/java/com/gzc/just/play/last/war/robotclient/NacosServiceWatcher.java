@@ -1,235 +1,207 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import org.springframework.cloud.client.ServiceInstance;
-import org.springframework.cloud.client.discovery.DiscoveryClient;
-import com.alibaba.nacos.api.naming.pojo.Instance;
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cloud.client.serviceregistry.Registration;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /**
- * Nacos服务注册发现类
- * 用于监控服务器状态并更新配置
+ * Nacos 服务发现监听器
+ *
+ * 目标：机器人客户端不再通过配置 sleep / 静态 host:port 盲连。
+ * 统一依赖 Nacos，且只在实例 metadata 中 tcpReady=true 后才允许发起 TCP 连接。
  */
 @Component
 public class NacosServiceWatcher {
     private static final Logger log = LoggerFactory.getLogger(NacosServiceWatcher.class);
-    
-    // 服务发现客户端
-    @Autowired(required = false)
-    private DiscoveryClient discoveryClient;
-    
-    // 服务实例缓存
-    private final Map<String, List<Instance>> serviceInstances = new ConcurrentHashMap<>();
-    
-    // 服务注册信息
-    private Registration loginServerRegistration;
-    private Registration gateServerRegistration;
-    
-    // 定时任务执行器
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-    
-    // 是否已启动
-    private volatile boolean started = false;
-    
+
+    public static final String SERVICE_LOGIN = "login-server";
+    public static final String SERVICE_GATE = "gate-server";
+    public static final String SERVICE_BALANCE = "balance-server";
+
+    @Autowired
+    private ServiceDiscovery serviceDiscovery;
+
     /**
-     * 启动服务监听
+     * key: serviceName
+     * value: tcpReady 的实例列表（已做排序，保证选择稳定）
      */
+    private final Map<String, List<ServiceInstance>> readyInstances = new ConcurrentHashMap<>();
+
+    /**
+     * 每个 service 一个锁，用于 awaitTcpReady 的 wait/notify
+     */
+    private final Map<String, Object> serviceLocks = new ConcurrentHashMap<>();
+
+    private volatile boolean started = false;
+
     public void start() {
         if (started) {
             log.warn("NacosServiceWatcher is already started");
             return;
         }
-        
         started = true;
-        log.info("Starting Nacos service watcher");
-        
-        // 启动定时检查任务
-        scheduler.scheduleAtFixedRate(this::checkServices, 10, 10, TimeUnit.SECONDS);
-        
-        log.info("Nacos service watcher started");
+
+        try {
+            subscribeAndRefresh(SERVICE_LOGIN);
+            subscribeAndRefresh(SERVICE_GATE);
+            subscribeAndRefresh(SERVICE_BALANCE);
+            log.info("NacosServiceWatcher started, subscribed to: {}, {}, {}", SERVICE_LOGIN, SERVICE_GATE, SERVICE_BALANCE);
+        } catch (Exception e) {
+            started = false;
+            throw new IllegalStateException("Failed to start NacosServiceWatcher", e);
+        }
     }
-    
-    /**
-     * 停止服务监听
-     */
+
     public void stop() {
         if (!started) {
             return;
         }
-        
         started = false;
-        log.info("Stopping Nacos service watcher");
-        
-        // 停止定时任务
-        scheduler.shutdown();
-        
-        // 注销服务注册
-        unregisterServices();
-        
-        log.info("Nacos service watcher stopped");
+
+        try {
+            unsubscribeQuietly(SERVICE_LOGIN);
+            unsubscribeQuietly(SERVICE_GATE);
+            unsubscribeQuietly(SERVICE_BALANCE);
+        } finally {
+            readyInstances.clear();
+        }
+
+        log.info("NacosServiceWatcher stopped");
     }
-    
-    /**
-     * 获取登录服务器地址
-     */
+
+    public ServiceInstance awaitTcpReady(String serviceName, long timeoutMs) {
+        if (!started) {
+            throw new IllegalStateException("NacosServiceWatcher is not started");
+        }
+        if (timeoutMs <= 0) {
+            throw new IllegalArgumentException("timeoutMs must be > 0");
+        }
+
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        Object lock = lockOf(serviceName);
+
+        while (true) {
+            ServiceInstance current = pickFirstReady(serviceName);
+            if (current != null) {
+                return current;
+            }
+
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0) {
+                throw new IllegalStateException("No tcpReady instances found for service: " + serviceName + " within " + timeoutMs + "ms");
+            }
+
+            synchronized (lock) {
+                // double-check after acquiring the lock
+                current = pickFirstReady(serviceName);
+                if (current != null) {
+                    return current;
+                }
+                try {
+                    lock.wait(Math.min(remaining, 1000));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrupted while waiting for tcpReady instances: " + serviceName, e);
+                }
+            }
+        }
+    }
+
     public String getLoginServerHost() {
-        List<Instance> instances = serviceInstances.get("login-server");
-        
-        if (instances != null && !instances.isEmpty()) {
-            return instances.get(0).getIp();
-        }
-        
-        // 返回默认地址
-        return "127.0.0.1";
+        ServiceInstance instance = requireFirstReady(SERVICE_LOGIN);
+        return instance.getHost();
     }
-    
-    /**
-     * 获取登录服务器端口
-     */
+
     public int getLoginServerPort() {
-        List<Instance> instances = serviceInstances.get("login-server");
-        
-        if (instances != null && !instances.isEmpty()) {
-            return instances.get(0).getPort();
-        }
-        
-        // 返回默认端口
-        return 30001;
+        ServiceInstance instance = requireFirstReady(SERVICE_LOGIN);
+        return instance.getPort();
     }
-    
-    /**
-     * 获取网关服务器地址
-     */
+
     public String getGateServerHost() {
-        List<Instance> instances = serviceInstances.get("gate-server");
-        
-        if (instances != null && !instances.isEmpty()) {
-            return instances.get(0).getIp();
-        }
-        
-        // 返回默认地址
-        return "127.0.0.1";
+        ServiceInstance instance = requireFirstReady(SERVICE_GATE);
+        return instance.getHost();
     }
-    
-    /**
-     * 获取网关服务器端口
-     */
+
     public int getGateServerPort() {
-        List<Instance> instances = serviceInstances.get("gate-server");
-        
-        if (instances != null && !instances.isEmpty()) {
-            return instances.get(0).getPort();
-        }
-        
-        // 返回默认端口
-        return 40001;
+        ServiceInstance instance = requireFirstReady(SERVICE_GATE);
+        return instance.getPort();
     }
-    
-    /**
-     * 检查服务状态
-     */
-    private void checkServices() {
-        if (discoveryClient == null) {
-            log.debug("DiscoveryClient not available, skipping service check");
+
+    private void subscribeAndRefresh(String serviceName) throws Exception {
+        Objects.requireNonNull(serviceName, "serviceName");
+
+        serviceDiscovery.subscribe(serviceName, instances -> onInstancesUpdate(serviceName, instances));
+
+        // 立即拉一次健康实例，避免首次订阅但无回调时无法启动
+        List<ServiceInstance> healthy = serviceDiscovery.getHealthyInstances(serviceName);
+        onInstancesUpdate(serviceName, healthy);
+    }
+
+    private void unsubscribeQuietly(String serviceName) {
+        try {
+            serviceDiscovery.unsubscribe(serviceName);
+        } catch (Exception e) {
+            log.debug("Failed to unsubscribe service {}: {}", serviceName, e.getMessage());
+        }
+    }
+
+    private void onInstancesUpdate(String serviceName, List<ServiceInstance> instances) {
+        if (!started) {
             return;
         }
-        
-        try {
-            // 获取登录服务器实例
-            List<ServiceInstance> loginServices = discoveryClient.getInstances("login-server");
-            if (loginServices != null && !loginServices.isEmpty()) {
-                serviceInstances.put("login-server", convertToNacosInstances(loginServices));
-                log.debug("Found {} login server instances", loginServices.size());
-            }
-            
-            // 获取网关服务器实例
-            List<ServiceInstance> gateServices = discoveryClient.getInstances("gate-server");
-            if (gateServices != null && !gateServices.isEmpty()) {
-                serviceInstances.put("gate-server", convertToNacosInstances(gateServices));
-                log.debug("Found {} gate server instances", gateServices.size());
-            }
-            
-        } catch (Exception e) {
-            log.error("Error checking services", e);
+
+        List<ServiceInstance> ready = (instances == null ? List.<ServiceInstance>of() : instances)
+                .stream()
+                .filter(this::isTcpReady)
+                .sorted(Comparator.comparing(ServiceInstance::getInstanceId, Comparator.nullsLast(String::compareTo)))
+                .toList();
+
+        readyInstances.put(serviceName, ready);
+
+        if (log.isDebugEnabled()) {
+            log.debug("Service {} tcpReady instances updated: count={}", serviceName, ready.size());
+        }
+
+        Object lock = lockOf(serviceName);
+        synchronized (lock) {
+            lock.notifyAll();
         }
     }
-    
-    /**
-     * 将Spring Cloud ServiceInstance转换为Nacos Instance
-     */
-    private List<Instance> convertToNacosInstances(List<ServiceInstance> serviceInstances) {
-        Map<String, Instance> instances = new HashMap<>();
-        
-        for (ServiceInstance serviceInstance : serviceInstances) {
-            Instance instance = new Instance();
-            instance.setInstanceId(serviceInstance.getInstanceId());
-            instance.setIp(serviceInstance.getHost());
-            instance.setPort(serviceInstance.getPort());
-            Object weightObj = serviceInstance.getMetadata().get("weight");
-            double weight = weightObj != null ? Double.parseDouble(weightObj.toString()) : 1.0;
-            instance.setWeight(weight);
-            instance.setEnabled(true);
-            instance.setHealthy(true);
-            instance.setEphemeral(true);
-            
-            // 添加元数据
-            Map<String, String> metadata = new HashMap<>();
-            metadata.putAll(serviceInstance.getMetadata());
-            metadata.put("region", "default");
-            metadata.put("zone", "default");
-            instance.setMetadata(metadata);
-            
-            instances.put(serviceInstance.getInstanceId(), instance);
+
+    private boolean isTcpReady(ServiceInstance instance) {
+        if (instance == null) {
+            return false;
         }
-        
-        return List.copyOf(instances.values());
+        String tcpReady = instance.getMetadata("tcpReady");
+        return "true".equalsIgnoreCase(tcpReady);
     }
-    
-    /**
-     * 注册服务
-     */
-    public void registerService(String serviceName, String host, int port) {
-        try {
-            Map<String, String> metadata = new HashMap<>();
-            metadata.put("version", "1.0.0");
-            metadata.put("type", "robot-client");
-            
-            // Service registration is handled by Spring Cloud Nacos automatically
-            log.info("Service registration handled by Spring Cloud: {} -> {}:{}", serviceName, host, port);
-            
-        } catch (Exception e) {
-            log.error("Failed to register service: {}", serviceName, e);
+
+    private ServiceInstance pickFirstReady(String serviceName) {
+        List<ServiceInstance> list = readyInstances.get(serviceName);
+        if (list == null || list.isEmpty()) {
+            return null;
         }
+        return list.get(0);
     }
-    
-    /**
-     * 注销服务
-     */
-    private void unregisterServices() {
-        try {
-            // Service deregistration is handled by Spring Cloud Nacos automatically
-            if (loginServerRegistration != null) {
-                loginServerRegistration = null;
-                log.info("Deregistered login-server service");
-            }
-            
-            if (gateServerRegistration != null) {
-                gateServerRegistration = null;
-                log.info("Deregistered gate-server service");
-            }
-        } catch (Exception e) {
-            log.error("Failed to unregister services", e);
+
+    private ServiceInstance requireFirstReady(String serviceName) {
+        ServiceInstance instance = pickFirstReady(serviceName);
+        if (instance == null) {
+            throw new IllegalStateException("No tcpReady instances currently available for service: " + serviceName);
         }
+        return instance;
+    }
+
+    private Object lockOf(String serviceName) {
+        return serviceLocks.computeIfAbsent(serviceName, k -> new Object());
     }
 }
