@@ -164,9 +164,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             return false;
         }
 
-        var gsInfo = gateServerManager.getGateServer(netInfo.getGsid());
+        var gsInfo = gateServerManager.getGateServer(netInfo.getGateServerId());
         if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
-            log.warn("sendToUser failed: gate channel not active for guid={} gsid={} otherMsgId={}", guid, netInfo.getGsid(), otherMsgId);
+            log.warn("sendToUser failed: gate channel not active for guid={} gateServerId={} otherMsgId={}", guid, netInfo.getGateServerId(), otherMsgId);
             return false;
         }
 
@@ -174,8 +174,8 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         var order = SSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
                 .addUsernetinfo(SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                        .setGsid(netInfo.getGsid())
-                        .setGcnid(netInfo.getGcnid())
+                        .setGsid(netInfo.getGateServerId())
+                        .setGcnid(netInfo.getGameClientNetId())
                         .build())
                 .setOthermsgid(otherMsgId)
                 .setOthermsg(msgStr)

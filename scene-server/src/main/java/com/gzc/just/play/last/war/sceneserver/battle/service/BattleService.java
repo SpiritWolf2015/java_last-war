@@ -614,13 +614,13 @@ public class BattleService {
                 continue;
             }
 
-            int gsid = netInfo.getGsid();
-            int gcnid = netInfo.getGcnid();
+            int gateServerId = netInfo.getGateServerId();
+            int gameClientNetId = netInfo.getGameClientNetId();
 
-            byGsid.computeIfAbsent(gsid, k -> new java.util.ArrayList<>()).add(
+            byGsid.computeIfAbsent(gateServerId, k -> new java.util.ArrayList<>()).add(
                     com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                            .setGsid(gsid)
-                            .setGcnid(gcnid)
+                            .setGsid(gateServerId)
+                            .setGcnid(gameClientNetId)
                             .build()
             );
         }

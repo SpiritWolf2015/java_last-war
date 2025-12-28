@@ -4,9 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
-import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,41 +40,6 @@ public class EnhancedBattleSessionManager {
     
     /** 用户ID(=guid，稳定ID)到战斗ID的映射 */
     private final ConcurrentHashMap<Long, Long> userToBattle = new ConcurrentHashMap<>();
-
-    /**
-     * Scene 侧的用户网络信息表：对齐 C++ 的 guid -> (gsid,gcnid)
-     * - guid：稳定用户标识
-     * - gsid：GateServerId
-     * - gcnid：Gate 上的 GC session id（nsid）
-     *
-     * 需要在 OneUserOnline/Offline、NotifyUsetNetInfoChange 等事件中更新。
-     */
-    public static final class UserNetInfo {
-        private final int gsid;
-        private final int gcnid;
-
-        public UserNetInfo(int gsid, int gcnid) {
-            this.gsid = gsid;
-            this.gcnid = gcnid;
-        }
-
-        public int getGsid() {
-            return gsid;
-        }
-
-        public int getGcnid() {
-            return gcnid;
-        }
-
-        public boolean isValid() {
-            return gsid > 0 && gcnid > 0;
-        }
-
-        @Override
-        public String toString() {
-            return "UserNetInfo{" + "gsid=" + gsid + ", gcnid=" + gcnid + '}';
-        }
-    }
 
     private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Long> netInfoToGuid = new ConcurrentHashMap<>();
@@ -234,25 +197,25 @@ public class EnhancedBattleSessionManager {
         return battleId != null ? getBattleInfo(battleId) : null;
     }
 
-    private static long packNetInfoKey(int gsid, int gcnid) {
-        return (((long) gsid) << 32) | (gcnid & 0xffffffffL);
+    private static long packNetInfoKey(int gateServerId, int gameClientNetId) {
+        return (((long) gateServerId) << 32) | (gameClientNetId & 0xffffffffL);
     }
 
     /** 更新 guid -> (gsid,gcnid) 映射，并维护反向 netinfo -> guid 索引。 */
-    public void updateUserNetInfo(long guid, int gsid, int gcnid) {
-        if (guid <= 0 || gsid <= 0 || gcnid <= 0) {
-            log.warn("updateUserNetInfo ignored invalid args: guid={}, gsid={}, gcnid={}", guid, gsid, gcnid);
+    public void updateUserNetInfo(long guid, int gateServerId, int gameClientNetId) {
+        if (guid <= 0 || gateServerId <= 0 || gameClientNetId <= 0) {
+            log.warn("updateUserNetInfo ignored invalid args: guid={}, gateServerId={}, gameClientNetId={}", guid, gateServerId, gameClientNetId);
             return;
         }
 
-        UserNetInfo newInfo = new UserNetInfo(gsid, gcnid);
+        UserNetInfo newInfo = new UserNetInfo(gateServerId, gameClientNetId);
         UserNetInfo oldInfo = guidToNetInfo.put(guid, newInfo);
 
         // 清理旧反向索引（防止 netinfo 漂移时留下脏数据）
         if (oldInfo != null) {
-            netInfoToGuid.remove(packNetInfoKey(oldInfo.getGsid(), oldInfo.getGcnid()), guid);
+            netInfoToGuid.remove(packNetInfoKey(oldInfo.getGateServerId(), oldInfo.getGameClientNetId()), guid);
         }
-        netInfoToGuid.put(packNetInfoKey(gsid, gcnid), guid);
+        netInfoToGuid.put(packNetInfoKey(gateServerId, gameClientNetId), guid);
     }
 
     /** 清理 guid 的网络信息（对齐 C++ OnOffline/ClearNetInfo 语义）。 */
@@ -262,7 +225,7 @@ public class EnhancedBattleSessionManager {
         }
         UserNetInfo old = guidToNetInfo.remove(guid);
         if (old != null) {
-            netInfoToGuid.remove(packNetInfoKey(old.getGsid(), old.getGcnid()), guid);
+            netInfoToGuid.remove(packNetInfoKey(old.getGateServerId(), old.getGameClientNetId()), guid);
         }
     }
 
@@ -272,20 +235,20 @@ public class EnhancedBattleSessionManager {
 
     public Integer getUserGateServerId(long guid) {
         UserNetInfo info = guidToNetInfo.get(guid);
-        return info != null ? info.getGsid() : null;
+        return info != null ? info.getGateServerId() : null;
     }
 
     public Integer getUserGcNetId(long guid) {
         UserNetInfo info = guidToNetInfo.get(guid);
-        return info != null ? info.getGcnid() : null;
+        return info != null ? info.getGameClientNetId() : null;
     }
 
     /** 通过 (gsid,gcnid) 反查 guid：用于把 Gate 转发的 nsid 路由回稳定 guid。 */
-    public Long resolveGuidByNetInfo(int gsid, int gcnid) {
-        if (gsid <= 0 || gcnid <= 0) {
+    public Long resolveGuidByNetInfo(int gateServerId, int gameClientNetId) {
+        if (gateServerId <= 0 || gameClientNetId <= 0) {
             return null;
         }
-        return netInfoToGuid.get(packNetInfoKey(gsid, gcnid));
+        return netInfoToGuid.get(packNetInfoKey(gateServerId, gameClientNetId));
     }
 
     
