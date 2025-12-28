@@ -18,8 +18,13 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
 
 /**
  * AI管理器
@@ -46,9 +51,11 @@ public class AIManager {
     
     // 虚拟线程执行器，用于AI逻辑处理
     private ExecutorService aiThreadExecutor;
-    
-    // AI更新定时器
-    private Timer aiUpdateTimer;
+
+    // AI更新调度器（虚拟线程版，禁止创建传统平台线程池）
+    private ScheduledExecutorService aiUpdateScheduler;
+    private ScheduledFuture<?> aiUpdateFuture;
+
     
     // 最大AI实体数量
     private int maxAiEntities;
@@ -63,16 +70,17 @@ public class AIManager {
         this.maxAiEntities = sceneConfig.getMiniBattleObjNum();
         
         // 初始化虚拟线程执行器
-        aiThreadExecutor = Executors.newVirtualThreadPerTaskExecutor();
-        
-        // 初始化AI更新定时器
-        aiUpdateTimer = new Timer("AI Update Timer", true);
-        aiUpdateTimer.scheduleAtFixedRate(new TimerTask() {
-            @Override
-            public void run() {
-                updateAI();
-            }
-        }, 1000, sceneConfig.getAiUpdateInterval());
+        aiThreadExecutor = VirtualExecutors.newVirtualPerTaskExecutor("scene-ai");
+
+        // 初始化AI更新调度器（用虚拟线程调度器替换 Timer）
+        aiUpdateScheduler = VirtualExecutors.newVirtualScheduledExecutor("scene-ai-update");
+        aiUpdateFuture = aiUpdateScheduler.scheduleAtFixedRate(
+                this::updateAI,
+                1000,
+                sceneConfig.getAiUpdateInterval(),
+                TimeUnit.MILLISECONDS
+        );
+
         
         logger.info("AIManager initialized with max entities: {}, update interval: {}ms", 
                    maxAiEntities, sceneConfig.getAiUpdateInterval());
@@ -80,9 +88,15 @@ public class AIManager {
     
     @PreDestroy
     public void destroy() {
-        if (aiUpdateTimer != null) {
-            aiUpdateTimer.cancel();
+        if (aiUpdateFuture != null) {
+            aiUpdateFuture.cancel(false);
+            aiUpdateFuture = null;
         }
+        if (aiUpdateScheduler != null) {
+            aiUpdateScheduler.shutdownNow();
+            aiUpdateScheduler = null;
+        }
+
         
         // 停止所有AI控制器
         aiControllers.values().forEach(AIEntityController::stop);

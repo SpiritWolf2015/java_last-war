@@ -15,7 +15,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
 
 /**
  * 服务器健康检查器
@@ -32,7 +34,8 @@ public class ServerHealthChecker {
     @Autowired
     private ServerDependencyGraph dependencyGraph;
     
-    private final ExecutorService executorService = Executors.newCachedThreadPool();
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("server-health-check");
+
     private final Map<ServerType, Long> lastHealthCheckTime = new ConcurrentHashMap<>();
     private boolean isRunning = false;
 

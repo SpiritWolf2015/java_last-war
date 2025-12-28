@@ -74,11 +74,12 @@ public class RobotClientApplication implements CommandLineRunner {
         }
         
         // 添加关闭钩子
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+        Runtime.getRuntime().addShutdownHook(Thread.ofVirtual().name("robot-client-shutdown").unstarted(() -> {
             logger.info("Shutting down robot client application...");
             robotManager.cleanup();
             logger.info("Robot client application shutdown completed");
         }));
+
         
         logger.info("Robot client application initialization completed");
     }

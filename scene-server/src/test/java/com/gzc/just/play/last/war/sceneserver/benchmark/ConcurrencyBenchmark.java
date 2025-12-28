@@ -56,8 +56,9 @@ public class ConcurrencyBenchmark {
             playerMap.put(player.name, player);
         }
         
-        // 初始化线程池
-        executorService = Executors.newFixedThreadPool(10);
+        // 初始化线程池（虚拟线程固定并发度版本）
+        executorService = com.gzc.just.play.last.war.common.thread.VirtualExecutors.newVirtualFixedExecutor(10, "scene-bench");
+
     }
     
     @TearDown

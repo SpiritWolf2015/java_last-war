@@ -10,9 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -44,10 +46,11 @@ public class RobotClientManager {
     private final Map<Long, RobotClientConfig> robotConfigs = new ConcurrentHashMap<>();
     private final Map<Long, AtomicBoolean> reconnectingRobots = new ConcurrentHashMap<>();
     
-    // 线程池
-    private final ExecutorService executorService = Executors.newCachedThreadPool();
+    // 线程池（虚拟线程版，禁止创建传统平台线程池）
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("robot-client");
 
-    private final ScheduledExecutorService scheduledExecutor = Executors.newScheduledThreadPool(2);
+    private final ScheduledExecutorService scheduledExecutor = VirtualExecutors.newVirtualScheduledExecutor("robot-client-scheduler");
+
     
     /**
      * 初始化

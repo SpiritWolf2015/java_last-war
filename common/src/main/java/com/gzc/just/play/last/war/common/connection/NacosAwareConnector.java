@@ -11,7 +11,9 @@ import org.springframework.beans.factory.annotation.Value;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+
 
 /**
  * Nacos感知的连接器基类
@@ -34,6 +36,12 @@ public abstract class NacosAwareConnector {
 
     // 已连接的服务实例缓存
     protected final Map<String, ServiceInstance> connectedInstances = new ConcurrentHashMap<>();
+
+    // 期望连接的实例（由订阅回调更新）；用于 onConnected 时拿到“最新目标实例”
+    protected final Map<String, ServiceInstance> desiredInstances = new ConcurrentHashMap<>();
+
+    // 避免重复注册 onConnected 回调导致多次触发
+    private final Map<String, AtomicBoolean> onConnectedHookInstalled = new ConcurrentHashMap<>();
     
     /**
      * 初始化连接（强制 Nacos）
@@ -153,57 +161,31 @@ public abstract class NacosAwareConnector {
         logger.info("Connecting to service instance: serviceName={}, host={}, port={}", 
                    serviceName, instance.getHost(), instance.getPort());
         
-        // 注册服务器配置
+        // 记录最新目标实例（可能随 Nacos 变更而变化）
+        desiredInstances.put(serviceName, instance);
+
+        boolean firstHook = onConnectedHookInstalled
+                .computeIfAbsent(serviceName, k -> new AtomicBoolean(false))
+                .compareAndSet(false, true);
+
+        // 注册服务器配置（连接建立由 ServerConnectionManager 的状态机驱动）
         connectionManager.registerServerConfig(
                 serverType,
-                new ServerConnectionManager.ServerConfig(instance.getHost(), instance.getPort())
-        );
-        
-        // 建立连接（带重试）
-        connectWithRetry(serviceName, serverType, instance, 0);
-    }
-    
-    /**
-     * 带重试的连接建立
-     */
-    protected void connectWithRetry(String serviceName,
-                                   ServerConnectionManager.ServerType serverType,
-                                   ServiceInstance instance,
-                                   int retryCount) {
-        final int maxRetries = 3;
-        final long retryDelay = 5;
-        
-        connectionManager.connectToServer(serverType)
-                .thenAccept(channel -> {
-                    connectedInstances.put(serviceName, instance);
+                new ServerConnectionManager.ServerConfig(instance.getHost(), instance.getPort()),
+                firstHook ? (channel -> {
+                    ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
+                    connectedInstances.put(serviceName, latest);
                     logger.info("Successfully connected to service: {}", serviceName);
                     try {
-                        onConnected(serviceName, serverType, instance, channel);
+                        onConnected(serviceName, serverType, latest, channel);
                     } catch (Exception e) {
                         logger.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
                     }
-                })
-                .exceptionally(throwable -> {
-                    logger.error("Failed to connect to service: {}, retry count: {}", 
-                               serviceName, retryCount, throwable);
-                    
-                    if (retryCount < maxRetries) {
-                        // 延迟重试
-                        try {
-                            TimeUnit.SECONDS.sleep(retryDelay);
-                            connectWithRetry(serviceName, serverType, instance, retryCount + 1);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            logger.error("Retry interrupted", e);
-                        }
-                    } else {
-                        logger.error("Max retries reached for service: {}", serviceName);
-                    }
-                    
-                    return null;
-                });
+                }) : null
+        );
     }
-    
+
+
     /**
      * 连接建立成功后的回调钩子，子类可重写（例如：连接到某服务后发送注册包）
      */
@@ -240,7 +222,9 @@ public abstract class NacosAwareConnector {
         connectionManager.shutdownAll();
         
         connectedInstances.clear();
-        
+        desiredInstances.clear();
+        onConnectedHookInstalled.clear();
+
         logger.info("Connections shutdown completed");
     }
 }

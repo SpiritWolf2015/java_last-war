@@ -25,6 +25,8 @@ public class MessageBroadcaster {
     private final BroadcastQueue broadcastQueue;
     private final Map<Long, BattlePlayerConnection> playerConnections = new ConcurrentHashMap<>();
     private final AtomicBoolean running = new AtomicBoolean(false);
+    private volatile Thread broadcastThread;
+
     
     // 广播统计
     private volatile long totalBroadcasted = 0;
@@ -62,35 +64,40 @@ public class MessageBroadcaster {
      */
     public void stop() {
         running.set(false);
+        Thread t = broadcastThread;
+        if (t != null) {
+            t.interrupt();
+        }
     }
+
     
     /**
      * 启动广播线程
      */
     private void startBroadcastThread() {
-        Thread broadcastThread = new Thread(() -> {
-            while (running.get()) {
-                try {
-                    // 从队列获取消息并广播
-                    BroadcastMessage message = broadcastQueue.dequeue();
-                    if (message != null) {
-                        broadcastToTargets(message);
-                    } else {
-                        // 队列为空，等待
-                        Thread.sleep(10);
+        this.broadcastThread = Thread.ofVirtual()
+                .name("BroadcastThread-" + broadcasterId)
+                .start(() -> {
+                    while (running.get()) {
+                        try {
+                            // 从队列获取消息并广播
+                            BroadcastMessage message = broadcastQueue.dequeue();
+                            if (message != null) {
+                                broadcastToTargets(message);
+                            } else {
+                                // 队列为空，等待
+                                Thread.sleep(10);
+                            }
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        } catch (Exception e) {
+                            notifyError(e);
+                        }
                     }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                } catch (Exception e) {
-                    notifyError(e);
-                }
-            }
-        });
-        broadcastThread.setName("BroadcastThread-" + broadcasterId);
-        broadcastThread.setDaemon(true);
-        broadcastThread.start();
+                });
     }
+
     
     /**
      * 广播消息到战斗中的所有玩家

@@ -13,11 +13,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.*;
+
 import java.util.concurrent.atomic.AtomicBoolean;
+
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
 
 
 
@@ -41,21 +49,54 @@ public class ServerConnectionManager {
     private static final Logger log = LoggerFactory.getLogger(ServerConnectionManager.class);
     private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
     private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
-    
+
+    /**
+     * 连接状态机（状态驱动，而不是在业务发包路径里同步重连/刷屏）。
+     */
+    public enum ConnectionState {
+        UNCONFIGURED,
+        DISCOVERED,
+        CONNECTING,
+        CONNECTED,
+        BACKOFF
+    }
+
+    private static final class ConnectionFsm {
+        private final AtomicReference<ConnectionState> state = new AtomicReference<>(ConnectionState.UNCONFIGURED);
+        private final AtomicInteger failures = new AtomicInteger(0);
+        private volatile ServerConfig config;
+        private volatile ScheduledFuture<?> scheduled;
+
+        ConnectionState getState() {
+            return state.get();
+        }
+    }
+
     // Connection pool management
     private final ConcurrentHashMap<ServerType, ConnectionPool> connectionPools = new ConcurrentHashMap<>();
 
-    
-    // Heartbeat detection
-    private final ScheduledExecutorService heartbeatExecutor = Executors.newScheduledThreadPool(2);
-    private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
-    
-    // Connection status monitoring
 
-    private final ConcurrentHashMap<ServerType, AtomicBoolean> connectionStatus = new ConcurrentHashMap<>();
     
+    // Heartbeat/backoff scheduling (virtual-thread scheduler; no dedicated platform threads)
+    private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-conn-scheduler");
+
+
+
+    private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
+    private volatile ScheduledFuture<?> heartbeatTask;
+
+
+    // Connection status monitoring
+    private final ConcurrentHashMap<ServerType, AtomicBoolean> connectionStatus = new ConcurrentHashMap<>();
+
     // Server configurations
     private final Map<ServerType, ServerConfig> serverConfigs = new ConcurrentHashMap<>();
+
+    // Per-server state machine
+    private final ConcurrentHashMap<ServerType, ConnectionFsm> fsms = new ConcurrentHashMap<>();
+
+    // Per-server onConnected callbacks (e.g. Gate->Scene AskRegiste)
+    private final ConcurrentHashMap<ServerType, CopyOnWriteArrayList<Consumer<Channel>>> onConnectedCallbacks = new ConcurrentHashMap<>();
     
     // Netty event loop group
     private final EventLoopGroup workerGroup = new NioEventLoopGroup();
@@ -193,9 +234,53 @@ public class ServerConnectionManager {
      * @param config Server configuration
      */
     public void registerServerConfig(ServerType serverType, ServerConfig config) {
-        serverConfigs.put(serverType, config);
-        connectionStatus.put(serverType, new AtomicBoolean(false));
-        connectionPools.put(serverType, new ConnectionPool(10)); // Default max 10 connections
+        registerServerConfig(serverType, config, null);
+    }
+
+    /**
+     * Register server configuration and optionally attach an onConnected callback.
+     *
+     * <p>This is state-machine driven: once config is registered, the connection manager will
+     * transition to DISCOVERED and drive CONNECTING/CONNECTED/BACKOFF internally.</p>
+     */
+    public void registerServerConfig(ServerType serverType, ServerConfig config, Consumer<Channel> onConnected) {
+        if (serverType == null || config == null) {
+            return;
+        }
+
+        // Init pool/status only once
+        connectionStatus.computeIfAbsent(serverType, k -> new AtomicBoolean(false));
+        connectionPools.computeIfAbsent(serverType, k -> new ConnectionPool(10));
+
+        if (onConnected != null) {
+            onConnectedCallbacks.computeIfAbsent(serverType, k -> new CopyOnWriteArrayList<>()).add(onConnected);
+        }
+
+        ServerConfig oldConfig = serverConfigs.put(serverType, config);
+
+        ConnectionFsm fsm = fsms.computeIfAbsent(serverType, k -> new ConnectionFsm());
+        boolean configChanged = oldConfig == null
+                || !Objects.equals(oldConfig.getHost(), config.getHost())
+                || oldConfig.getPort() != config.getPort();
+
+        fsm.config = config;
+
+        if (configChanged) {
+            // Config changed: drop old connections and restart from DISCOVERED
+            ConnectionPool pool = connectionPools.get(serverType);
+            if (pool != null) {
+                pool.closeAll();
+            }
+            connectionStatus.get(serverType).set(false);
+            transition(serverType, fsm, ConnectionState.DISCOVERED, "configChanged");
+        } else {
+            // Keep state, but ensure we are at least DISCOVERED
+            if (fsm.getState() == ConnectionState.UNCONFIGURED) {
+                transition(serverType, fsm, ConnectionState.DISCOVERED, "configured");
+            }
+        }
+
+        driveState(serverType, fsm);
     }
     
     /**
@@ -261,7 +346,97 @@ public class ServerConnectionManager {
         
         return future;
     }
-    
+
+    private void transition(ServerType serverType, ConnectionFsm fsm, ConnectionState newState, String reason) {
+        ConnectionState old = fsm.state.getAndSet(newState);
+        if (old != newState) {
+            log.info("[CONN_FSM] {} {} -> {} ({})", serverType.getName(), old, newState, reason);
+        }
+    }
+
+    private void cancelScheduled(ConnectionFsm fsm) {
+        ScheduledFuture<?> scheduled = fsm.scheduled;
+        if (scheduled != null) {
+            scheduled.cancel(false);
+            fsm.scheduled = null;
+        }
+    }
+
+    private long computeBackoffMs(ServerConfig config, int failures) {
+        long base = Math.max(1000L, config.getRetryInterval());
+        int exp = Math.min(6, Math.max(0, failures - 1));
+        long delay = base * (1L << exp);
+        return Math.min(30_000L, delay);
+    }
+
+    private void scheduleDrive(ServerType serverType, ConnectionFsm fsm, long delayMs, String reason) {
+        cancelScheduled(fsm);
+        fsm.scheduled = scheduler.schedule(() -> {
+            try {
+                driveState(serverType, fsm);
+            } catch (Exception e) {
+                log.error("[CONN_FSM] driveState failed: serverType={}, reason={}", serverType, reason, e);
+            }
+        }, delayMs, TimeUnit.MILLISECONDS);
+
+    }
+
+
+    private void fireOnConnected(ServerType serverType, Channel channel) {
+        var callbacks = onConnectedCallbacks.get(serverType);
+        if (callbacks == null || callbacks.isEmpty()) {
+            return;
+        }
+        for (Consumer<Channel> cb : callbacks) {
+            try {
+                cb.accept(channel);
+            } catch (Exception e) {
+                log.error("[CONN_FSM] onConnected callback failed: serverType={} channel={}", serverType, channel.remoteAddress(), e);
+            }
+        }
+    }
+
+    private void driveState(ServerType serverType, ConnectionFsm fsm) {
+        if (fsm == null) {
+            return;
+        }
+        ServerConfig config = fsm.config;
+        if (config == null) {
+            transition(serverType, fsm, ConnectionState.UNCONFIGURED, "noConfig");
+            return;
+        }
+
+        ConnectionState state = fsm.getState();
+        if (state == ConnectionState.UNCONFIGURED) {
+            transition(serverType, fsm, ConnectionState.DISCOVERED, "configured");
+            state = ConnectionState.DISCOVERED;
+        }
+
+        if (state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING) {
+            return;
+        }
+
+        // DISCOVERED / BACKOFF -> CONNECTING
+        if (!fsm.state.compareAndSet(state, ConnectionState.CONNECTING)) {
+            return;
+        }
+        cancelScheduled(fsm);
+
+        connectToServer(serverType, config)
+                .thenAccept(channel -> {
+                    fsm.failures.set(0);
+                    transition(serverType, fsm, ConnectionState.CONNECTED, "connectSuccess");
+                    fireOnConnected(serverType, channel);
+                })
+                .exceptionally(throwable -> {
+                    int failures = fsm.failures.incrementAndGet();
+                    transition(serverType, fsm, ConnectionState.BACKOFF, "connectFail");
+                    long delayMs = computeBackoffMs(config, failures);
+                    scheduleDrive(serverType, fsm, delayMs, "backoff");
+                    return null;
+                });
+    }
+
     /**
      * Get server connection
      * @param serverType Server type
@@ -275,14 +450,9 @@ public class ServerConnectionManager {
         
         Channel channel = pool.getConnection();
         if (channel == null || !channel.isActive()) {
-            // Attempt to reconnect（限频，避免高频 send 路径刷屏）
-            if (shouldWarn("getConn:" + serverType.name(), 5000)) {
-                log.warn("No active connection to {} server, attempting to reconnect", serverType.getName());
-            }
-            reconnect(serverType);
             return null;
         }
-        
+
         return channel;
     }
     
@@ -325,10 +495,12 @@ public class ServerConnectionManager {
                 return false;
             }
 
-            // 2) 已有配置但暂未建立连接：由 getConnection() 触发后台 reconnect
+            // 2) 已有配置但暂未建立连接：由连接状态机驱动重连/退避
             if (shouldWarn("noConn:" + serverType.name(), 2000)) {
-                log.warn("Cannot send message {} to server {}: no active connection yet (reconnect in progress)",
-                        msgId, serverType.getName());
+                ConnectionFsm fsm = fsms.get(serverType);
+                ConnectionState state = fsm != null ? fsm.getState() : ConnectionState.UNCONFIGURED;
+                log.warn("Cannot send message {} to server {}: no active connection (state={})",
+                        msgId, serverType.getName(), state);
             }
             return false;
         }
@@ -366,36 +538,46 @@ public class ServerConnectionManager {
         if (!heartbeatStarted.compareAndSet(false, true)) {
             return;
         }
-        heartbeatExecutor.scheduleAtFixedRate(() -> {
-            for (Map.Entry<ServerType, AtomicBoolean> entry : connectionStatus.entrySet()) {
-                ServerType serverType = entry.getKey();
-                AtomicBoolean isConnected = entry.getValue();
-                
-                if (isConnected.get()) {
-                    sendHeartbeat(serverType);
-                } else {
-                    log.info("Server {} is disconnected, attempting to reconnect", serverType.getName());
-                    reconnect(serverType);
-                }
-            }
-        }, 5, 30, TimeUnit.SECONDS);
+
+        // Ensure single scheduled task
+        if (heartbeatTask != null) {
+            heartbeatTask.cancel(false);
+        }
+
+        heartbeatTask = scheduler.scheduleAtFixedRate(this::heartbeatTick, 5, 30, TimeUnit.SECONDS);
+
     }
 
-    
+    private void heartbeatTick() {
+        for (Map.Entry<ServerType, AtomicBoolean> entry : connectionStatus.entrySet()) {
+            ServerType serverType = entry.getKey();
+            AtomicBoolean isConnected = entry.getValue();
+
+            if (isConnected.get()) {
+                sendHeartbeat(serverType);
+            } else {
+                ConnectionFsm fsm = fsms.get(serverType);
+                if (fsm != null) {
+                    driveState(serverType, fsm);
+                }
+            }
+        }
+    }
+
+
+
+
     /**
      * Stop heartbeat detection
      */
+
     public void stopHeartbeat() {
         if (!heartbeatStarted.getAndSet(false)) {
             return;
         }
-        heartbeatExecutor.shutdown();
-        try {
-            if (!heartbeatExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
-                heartbeatExecutor.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        if (heartbeatTask != null) {
+            heartbeatTask.cancel(false);
+            heartbeatTask = null;
         }
     }
 
@@ -477,29 +659,8 @@ public class ServerConnectionManager {
 
 
 
-    
-    /**
-     * Reconnect to server
-     * @param serverType Server type
-     */
-    private void reconnect(ServerType serverType) {
-        ServerConfig config = serverConfigs.get(serverType);
-        if (config == null) {
-            return;
-        }
-        
-        connectToServer(serverType, config)
-                .whenComplete((channel, throwable) -> {
-                    if (throwable != null) {
-                        log.error("Failed to reconnect to {} server, will retry in {} seconds", 
-                                  serverType.getName(), config.getRetryInterval() / 1000);
-                        // Schedule retry
-                        heartbeatExecutor.schedule(() -> reconnect(serverType), 
-                                               config.getRetryInterval(), TimeUnit.MILLISECONDS);
-                    }
-                });
-    }
-    
+
+
     /**
      * Handle disconnection
      * @param serverType Server type
@@ -513,14 +674,19 @@ public class ServerConnectionManager {
         
         // If no active connections, update status
         if (pool != null && pool.getActiveConnections() == 0) {
-            connectionStatus.get(serverType).set(false);
-            log.warn("All connections to {} server are lost", serverType.getName());
-            
-            // Schedule reconnection
+            AtomicBoolean status = connectionStatus.get(serverType);
+            if (status != null) {
+                status.set(false);
+            }
+
+            ConnectionFsm fsm = fsms.get(serverType);
             ServerConfig config = serverConfigs.get(serverType);
-            if (config != null) {
-                heartbeatExecutor.schedule(() -> reconnect(serverType), 
-                                       config.getRetryInterval(), TimeUnit.MILLISECONDS);
+            if (fsm != null && config != null) {
+                fsm.config = config;
+                int failures = Math.max(1, fsm.failures.incrementAndGet());
+                transition(serverType, fsm, ConnectionState.BACKOFF, "disconnected");
+                long delayMs = computeBackoffMs(config, failures);
+                scheduleDrive(serverType, fsm, delayMs, "disconnectedBackoff");
             }
         }
     }
@@ -559,18 +725,22 @@ public class ServerConnectionManager {
      */
     public void shutdown() {
         log.info("Shutting down server connection manager...");
-        
-        // Close heartbeat thread pool
-        heartbeatExecutor.shutdown();
-        
+
+        // Stop scheduled tasks
+        stopHeartbeat();
+        scheduler.shutdownNow();
+
+
+
+        // Cancel per-server scheduled retries
+        fsms.forEach((serverType, fsm) -> cancelScheduled(fsm));
+
         // Close all connections
-        connectionPools.values().forEach(pool -> {
-            pool.connections.forEach(Channel::close);
-        });
-        
+        connectionPools.values().forEach(ConnectionPool::closeAll);
+
         // Close Netty event loop group
         workerGroup.shutdownGracefully();
-        
+
         log.info("Server connection manager shutdown completed");
     }
     
@@ -629,25 +799,7 @@ public class ServerConnectionManager {
      * Shutdown all connections
      */
     public void shutdownAll() {
-        log.info("Shutting down all server connections...");
-        
-        // Close all connection pools
-        for (ConnectionPool pool : connectionPools.values()) {
-            pool.closeAll();
-        }
-        
-        // Stop heartbeat detection
-        stopHeartbeat();
-        
-        // Shutdown event loop
-        try {
-            workerGroup.shutdownGracefully(5, 10, TimeUnit.SECONDS).sync();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.warn("Interrupted while shutting down worker group", e);
-        }
-        
-        log.info("All server connections shut down");
+        shutdown();
     }
     
     /**

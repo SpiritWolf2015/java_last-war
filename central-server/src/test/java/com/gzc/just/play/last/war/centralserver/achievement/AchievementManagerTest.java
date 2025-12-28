@@ -240,15 +240,9 @@ class AchievementManagerTest {
     void testConcurrentProgressUpdate() throws InterruptedException {
         achievementManager.initializePlayerAchievements(playerId);
         
-        Thread t1 = new Thread(() -> 
-            achievementManager.updateAchievementProgress(playerId, 102, 5)
-        );
-        Thread t2 = new Thread(() -> 
-            achievementManager.updateAchievementProgress(playerId, 102, 5)
-        );
-        
-        t1.start();
-        t2.start();
+        Thread t1 = Thread.startVirtualThread(() -> achievementManager.updateAchievementProgress(playerId, 102, 5));
+        Thread t2 = Thread.startVirtualThread(() -> achievementManager.updateAchievementProgress(playerId, 102, 5));
+
         t1.join();
         t2.join();
         

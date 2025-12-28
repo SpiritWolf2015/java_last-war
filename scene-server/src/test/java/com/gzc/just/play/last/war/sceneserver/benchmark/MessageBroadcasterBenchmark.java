@@ -48,7 +48,8 @@ public class MessageBroadcasterBenchmark {
             broadcaster.addClient(client);
         }
         
-        executorService = Executors.newFixedThreadPool(4);
+        executorService = com.gzc.just.play.last.war.common.thread.VirtualExecutors.newVirtualFixedExecutor(4, "scene-bench");
+
         messageQueue = new LinkedBlockingQueue<>();
     }
     
