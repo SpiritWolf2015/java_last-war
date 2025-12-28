@@ -183,6 +183,11 @@ public class MessageHandlerManager {
         if (scanner == null) return;
         
         handlers.forEach((msgId, handler) -> {
+            // msgId < 0 代表连接事件/内部事件等“非业务消息”，不需要反序列化器
+            if (msgId != null && msgId < 0) {
+                return;
+            }
+
             if (scanner.getDeserializer(msgId) == null) {
                 // 尝试用模块名查找
                 String moduleName = serverType.getCode().equals("gate") ? "gate-server" : 

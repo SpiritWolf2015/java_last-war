@@ -272,58 +272,79 @@ public class MatchmakingService {
                 matchingPlayers.add(player);
             }
         }
-        
+
         if (matchingPlayers.size() < 2) {
             return; // 至少需要2个玩家才能匹配
         }
-        
+
         // 按地图分组匹配
         Map<Integer, List<PlayerQueueInfo>> mapGroups = new HashMap<>();
         for (PlayerQueueInfo player : matchingPlayers) {
             int mapId = player.getMapId();
             mapGroups.computeIfAbsent(mapId, k -> new ArrayList<>()).add(player);
         }
-        
+
         // 尝试匹配
         for (Map.Entry<Integer, List<PlayerQueueInfo>> entry : mapGroups.entrySet()) {
             List<PlayerQueueInfo> group = entry.getValue();
             int mapId = entry.getKey();
-            
+
             if (group.size() >= 2) {
                 // 创建匹配结果
-                List<PlayerQueueInfo> matchedPlayers = group.subList(0, 2);
-                createBattle(matchedPlayers, mapId);
-                
-                // 从队列中移除已匹配的玩家
-                for (PlayerQueueInfo player : matchedPlayers) {
-                    waitingPlayers.remove(player.getPlayerId());
-                    nsidToPlayerMap.remove(player.getNsid());
+                List<PlayerQueueInfo> matchedPlayers = new ArrayList<>(group.subList(0, 2));
+                boolean created = createBattle(matchedPlayers, mapId);
+
+                // 仅当 SceneServer 成功接收 CreateBattle 后，才从队列中移除玩家
+                if (created) {
+                    for (PlayerQueueInfo player : matchedPlayers) {
+                        waitingPlayers.remove(player.getPlayerId());
+                        nsidToPlayerMap.remove(player.getNsid());
+                    }
+                    break; // 本轮只处理一组匹配
                 }
-                
-                break; // 本轮只处理一组匹配
+
+                // SceneServer 还没就绪：保留在队列，下一轮再尝试
+                break;
             }
         }
     }
-    
+
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector centralServerConnector;
+
+    // 避免 all-in-one 启动初期重复刷屏
+    private volatile long lastSceneNotReadyLogMs = 0L;
 
     /**
      * 创建战斗
      */
-    private void createBattle(List<PlayerQueueInfo> players, int mapId) {
+    private boolean createBattle(List<PlayerQueueInfo> players, int mapId) {
         if (players.size() < 2) {
             logger.warn("创建战斗时玩家数量不足: {}", players.size());
-            return;
+            return false;
         }
-        
+
+        var cm = centralServerConnector.getConnectionManager();
+        if (!cm.hasServerConfig(com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER)) {
+            long now = System.currentTimeMillis();
+            if (now - lastSceneNotReadyLogMs > 5000) {
+                lastSceneNotReadyLogMs = now;
+                logger.warn("SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
+                        mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
+            }
+            return false;
+        }
+
         long battleId = battleIdGenerator.incrementAndGet();
-        
+
         logger.info("createBattle: battleId={}, mapId={}, players={}",
                 battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
-        
+
         // 1. 发送 CreateBattle 到 SceneServer
-        sendCreateBattleToScene(battleId, mapId, players);
+        boolean sent = sendCreateBattleToScene(battleId, mapId, players);
+        if (!sent) {
+            return false;
+        }
 
         // 2. 向所有匹配的玩家发送 BattleBaseInfo
         for (PlayerQueueInfo player : players) {
@@ -332,9 +353,10 @@ public class MatchmakingService {
                 sendBattleBaseInfo(gateCtx, player.getNsid(), battleId, mapId);
             }
         }
+        return true;
     }
 
-    private void sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players) {
+    private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -346,7 +368,7 @@ public class MatchmakingService {
             for (PlayerQueueInfo player : players) {
                 seat++;
                 CSToSS.CreateBattle.CreateBattleUserInfo.Builder userBuilder = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder();
-                
+
                 CSToSS.SUserNetInfo netInfo = CSToSS.SUserNetInfo.newBuilder()
                     .setN32GCNSID(player.getNsid())
                     // 这里假设 GSID 不需要或者无法获取，SceneServer 可能主要使用 GCNSID
@@ -359,7 +381,7 @@ public class MatchmakingService {
                     .setNickName(player.getPlayerName())
                     .setVipLv(0) // 默认
                     .setIfAiRobot(false);
-                
+
                 // 设置队伍ID (GrpID)
                 // 假设前一半是队1，后一半是队2
                 if (seat <= players.size() / 2) {
@@ -371,15 +393,23 @@ public class MatchmakingService {
                 builder.addUserinfo(userBuilder);
             }
 
-            centralServerConnector.getConnectionManager().sendMsg(
+            boolean ok = centralServerConnector.getConnectionManager().trySendMsg(
                 com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER,
                 CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
                 builder.build()
             );
-            logger.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
+
+            if (ok) {
+                logger.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
+            } else {
+                logger.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}", battleId);
+            }
+
+            return ok;
 
         } catch (Exception e) {
             logger.error("Failed to send CreateBattle to SceneServer", e);
+            return false;
         }
     }
     

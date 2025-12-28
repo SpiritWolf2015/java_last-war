@@ -77,7 +77,8 @@ public abstract class NacosAwareConnector {
                 if (healthyInstances != null && !healthyInstances.isEmpty()) {
                     handleServiceInstancesChange(serviceName, serverType, healthyInstances);
                 } else {
-                    logger.error("No healthy instances found for service: {} during initialization", serviceName);
+                    // 启动早期依赖服务可能尚未注册到 Nacos：这里不应打 ERROR，后续订阅回调会继续处理
+                    logger.info("No healthy instances found for service: {} during initialization (will wait for subscribe updates)", serviceName);
                 }
             } catch (Exception e) {
                 logger.error("Failed to subscribe or fetch instances for service: {}", serviceName, e);

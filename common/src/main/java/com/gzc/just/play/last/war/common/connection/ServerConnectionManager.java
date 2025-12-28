@@ -289,6 +289,16 @@ public class ServerConnectionManager {
      * @param msg Message body
      */
     public void sendMsg(ServerType serverType, int msgId, Object msg) {
+        trySendMsg(serverType, msgId, msg);
+    }
+
+    /**
+     * Try sending a message and return whether it was actually sent.
+     *
+     * <p>Note: In all-in-one startup phase, some dependencies may not have registered to Nacos yet,
+     * so config/connection might be temporarily unavailable.</p>
+     */
+    public boolean trySendMsg(ServerType serverType, int msgId, Object msg) {
         Channel channel = getConnection(serverType);
         if (channel == null || !channel.isActive()) {
             log.warn("Cannot send message {} to server {}, no active connection,tryImmediateConnect", msgId, serverType.getName());
@@ -297,19 +307,35 @@ public class ServerConnectionManager {
         if (channel != null && channel.isActive()) {
             try {
                 NetUtils.sendServerMessage(channel, msgId, msg);
+                return true;
             } catch (Exception e) {
                 log.error("Failed to send message {} to server {}", msgId, serverType.getName(), e);
+                return false;
             }
-        } else {
-            log.warn("Cannot send message {} to server {}, no active connection", msgId, serverType.getName());
         }
+
+        log.warn("Cannot send message {} to server {}, no active connection", msgId, serverType.getName());
+        return false;
     }
 
+    public boolean hasServerConfig(ServerType serverType) {
+        return serverConfigs.containsKey(serverType);
+    }
+
+    public boolean hasActiveConnection(ServerType serverType) {
+        ConnectionPool pool = connectionPools.get(serverType);
+        if (pool == null) {
+            return false;
+        }
+        Channel channel = pool.getConnection();
+        return channel != null && channel.isActive();
+    }
 
     private Channel tryImmediateConnect(ServerType serverType) {
         ServerConfig config = serverConfigs.get(serverType);
         if (config == null) {
-            log.error("No server config found for {}, cannot establish connection", serverType.getName());
+            // 启动期（尤其 all-in-one）经常出现“依赖服务尚未在 Nacos 注册完成”的短暂空窗
+            log.warn("No server config found for {}, cannot establish connection now (maybe waiting for Nacos tcpReady instance)", serverType.getName());
             return null;
         }
         try {

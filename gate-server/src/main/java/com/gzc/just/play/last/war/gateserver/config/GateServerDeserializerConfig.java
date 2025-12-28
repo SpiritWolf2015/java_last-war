@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.config;
 
+import com.google.protobuf.Empty;
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -48,6 +49,12 @@ import org.springframework.stereotype.Component;
     messageType = GCToCS.AskRemoveMatchTeam.class,
     module = "gate-server",
     name = "AskRemoveMatchTeamDeserializer"
+)
+@MessageDeserializer(
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskInviteJoinMatchTeam_VALUE,
+    messageType = GCToCS.AskInviteJoinMatchTeam.class,
+    module = "gate-server",
+    name = "AskInviteJoinMatchTeamDeserializer"
 )
 @MessageDeserializer(
     messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskStartMatch_VALUE,
@@ -116,6 +123,27 @@ import org.springframework.stereotype.Component;
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.ReportBattleLoadingState.class,
     module = "gate-server",
     name = "ReportBattleLoadingStateDeserializer"
+)
+@MessageDeserializer(
+    // 协议里仅定义了 MsgId，但未给出具体 message 结构：用 Empty 透传原始 payload（unknown fields 会被保留）
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
+    messageType = Empty.class,
+    module = "gate-server",
+    name = "AskAttackEmptyDeserializer"
+)
+@MessageDeserializer(
+    // 同上：AskCancelAbsorbSkill 未定义 message 结构
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskCancelAbsorbSkill_VALUE,
+    messageType = Empty.class,
+    module = "gate-server",
+    name = "AskCancelAbsorbSkillEmptyDeserializer"
+)
+@MessageDeserializer(
+    // 同上：AskOBBattle 未定义 message 结构
+    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskOBBattle_VALUE,
+    messageType = Empty.class,
+    module = "gate-server",
+    name = "AskOBBattleEmptyDeserializer"
 )
 @MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
