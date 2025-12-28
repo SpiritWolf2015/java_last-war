@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+
 
 
 /**
@@ -273,8 +275,10 @@ public class ServerConnectionManager {
         
         Channel channel = pool.getConnection();
         if (channel == null || !channel.isActive()) {
-            // Attempt to reconnect
-            log.warn("No active connection to {} server, attempting to reconnect", serverType.getName());
+            // Attempt to reconnect（限频，避免高频 send 路径刷屏）
+            if (shouldWarn("getConn:" + serverType.name(), 5000)) {
+                log.warn("No active connection to {} server, attempting to reconnect", serverType.getName());
+            }
             reconnect(serverType);
             return null;
         }
@@ -288,6 +292,16 @@ public class ServerConnectionManager {
      * @param msgId Message ID
      * @param msg Message body
      */
+    // 限频：避免在高频业务链路里刷屏（例如 Gate->Scene 的 ReportGCMsg）
+    private final ConcurrentHashMap<String, AtomicLong> lastWarnAtMs = new ConcurrentHashMap<>();
+
+    private boolean shouldWarn(String key, long intervalMs) {
+        long now = System.currentTimeMillis();
+        AtomicLong last = lastWarnAtMs.computeIfAbsent(key, k -> new AtomicLong(0L));
+        long prev = last.get();
+        return (now - prev) >= intervalMs && last.compareAndSet(prev, now);
+    }
+
     public void sendMsg(ServerType serverType, int msgId, Object msg) {
         trySendMsg(serverType, msgId, msg);
     }
@@ -295,27 +309,40 @@ public class ServerConnectionManager {
     /**
      * Try sending a message and return whether it was actually sent.
      *
-     * <p>Note: In all-in-one startup phase, some dependencies may not have registered to Nacos yet,
-     * so config/connection might be temporarily unavailable.</p>
+     * <p>IMPORTANT: This method is designed to be non-blocking.
+     * Connection establishment is handled by Nacos subscription callbacks + background reconnect/heartbeat.
+     * Do NOT block a hot path (e.g. per-player session thread) waiting for connections.</p>
      */
     public boolean trySendMsg(ServerType serverType, int msgId, Object msg) {
         Channel channel = getConnection(serverType);
         if (channel == null || !channel.isActive()) {
-            log.warn("Cannot send message {} to server {}, no active connection,tryImmediateConnect", msgId, serverType.getName());
-            channel = tryImmediateConnect(serverType);
-        }
-        if (channel != null && channel.isActive()) {
-            try {
-                NetUtils.sendServerMessage(channel, msgId, msg);
-                return true;
-            } catch (Exception e) {
-                log.error("Failed to send message {} to server {}", msgId, serverType.getName(), e);
+            // 1) 配置未就绪：通常是 Nacos 还没回调到 tcpReady 实例（all-in-one 启动期很常见）
+            if (!hasServerConfig(serverType)) {
+                if (shouldWarn("noConfig:" + serverType.name(), 5000)) {
+                    log.warn("Cannot send message {} to server {}: no server config yet (waiting for Nacos tcpReady instance)",
+                            msgId, serverType.getName());
+                }
                 return false;
             }
+
+            // 2) 已有配置但暂未建立连接：由 getConnection() 触发后台 reconnect
+            if (shouldWarn("noConn:" + serverType.name(), 2000)) {
+                log.warn("Cannot send message {} to server {}: no active connection yet (reconnect in progress)",
+                        msgId, serverType.getName());
+            }
+            return false;
         }
 
-        log.warn("Cannot send message {} to server {}, no active connection", msgId, serverType.getName());
-        return false;
+        try {
+            NetUtils.sendServerMessage(channel, msgId, msg);
+            return true;
+        } catch (Exception e) {
+            // 发送异常通常更值得关注，但也避免刷屏
+            if (shouldWarn("sendFail:" + serverType.name(), 1000)) {
+                log.error("Failed to send message {} to server {}", msgId, serverType.getName(), e);
+            }
+            return false;
+        }
     }
 
     public boolean hasServerConfig(ServerType serverType) {
@@ -329,22 +356,6 @@ public class ServerConnectionManager {
         }
         Channel channel = pool.getConnection();
         return channel != null && channel.isActive();
-    }
-
-    private Channel tryImmediateConnect(ServerType serverType) {
-        ServerConfig config = serverConfigs.get(serverType);
-        if (config == null) {
-            // 启动期（尤其 all-in-one）经常出现“依赖服务尚未在 Nacos 注册完成”的短暂空窗
-            log.warn("No server config found for {}, cannot establish connection now (maybe waiting for Nacos tcpReady instance)", serverType.getName());
-            return null;
-        }
-        try {
-            return connectToServer(serverType, config)
-                .get(Math.max(3000, config.getRetryInterval()), TimeUnit.MILLISECONDS);
-        } catch (Exception e) {
-            log.error("Immediate connect to {} server failed", serverType.getName(), e);
-            return null;
-        }
     }
 
     /**

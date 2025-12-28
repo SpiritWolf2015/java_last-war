@@ -29,7 +29,9 @@ public abstract class NacosAwareConnector {
     
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
-    
+
+
+
     // 已连接的服务实例缓存
     protected final Map<String, ServiceInstance> connectedInstances = new ConcurrentHashMap<>();
     
@@ -130,11 +132,16 @@ public abstract class NacosAwareConnector {
     }
     
     /**
-     * 检查服务实例是否TCP就绪
+     * 检查服务实例是否 TCP 就绪。
+     *
+     * <p>严格规则：metadata 中必须存在 key 为 "tcpReady" 且 value 为 "true"，否则视为未就绪。</p>
      */
     protected boolean isTcpReady(ServiceInstance instance) {
-        String tcpReady = instance.getMetadata("tcpReady");
-        return "true".equalsIgnoreCase(tcpReady);
+        Map<String, String> metadata = instance.getMetadata();
+        if (metadata == null || metadata.isEmpty()) {
+            return false;
+        }
+        return "true".equals(metadata.get("tcpReady"));
     }
     
     /**
