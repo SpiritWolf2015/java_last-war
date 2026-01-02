@@ -81,9 +81,6 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             if (applicationContext != null) {
                 SimpleLoginHandler simpleLoginHandler = applicationContext.getBean(SimpleLoginHandler.class);
                 framework.registerHandler(simpleLoginHandler);
-                
-                ClientConnectionHandler clientConnectionHandler = applicationContext.getBean(ClientConnectionHandler.class);
-                framework.registerHandler(clientConnectionHandler);
 
                 // 使用OrderPostToGC处理器 (CS)
                 OrderPostToGCHandler orderPostToGCHandler = applicationContext.getBean(OrderPostToGCHandler.class);

@@ -14,7 +14,6 @@ import com.gzc.just.play.last.war.gateserver.handler.*;
 @SpringBootApplication(scanBasePackages = "com.gzc.just.play.last.war")
 @Import({
     GateNettyServer.class,
-    ClientConnectionHandler.class,
     SimpleLoginHandler.class
 })
 public class GateServerApplication {
