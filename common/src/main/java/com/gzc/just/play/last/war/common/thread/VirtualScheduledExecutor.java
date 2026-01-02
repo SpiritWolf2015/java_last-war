@@ -28,8 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * - 不创建自定义平台线程池（允许 JVM carrier）。
  * - 使用 DelayQueue 做时间轮询。
  * - 支持两种执行语义（通过布尔开关控制）：
- *   1) 每次触发新虚拟线程执行（可能并发，吞吐高）
- *   2) 单个 worker 虚拟线程串行执行（语义更接近单线程 ScheduledExecutorService，适合有状态任务）
+ *   1) 每次触发新虚拟线程执行（每次执行都运行在不同虚拟线程上；常用于不共享状态/高吞吐任务）
+ *   2) 单个 worker 虚拟线程串行执行（语义更接近单线程 ScheduledExecutorService，适合有状态定时任务）
  *
  * <p>注意：这是一个“基础设施”实现，主要覆盖工程内使用到的 schedule/scheduleAtFixedRate/scheduleWithFixedDelay。
  */
@@ -38,8 +38,8 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
     private final String name;
 
     /**
-     * true: 每次触发启动一个新的虚拟线程执行任务（可能并发）
-     * false: 所有任务在单个 worker 虚拟线程中串行执行（更接近单线程 ScheduledExecutorService 语义）
+     * true: 每次触发启动一个新的虚拟线程执行任务（每次执行在不同虚拟线程上）
+     * false: 所有任务在单个 worker 虚拟线程中串行执行
      */
     private final boolean spawnVirtualThreadPerExecution;
 
@@ -51,7 +51,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
      * - 并发模式：直接 startVirtualThread，不需要队列
      * - 串行模式：由 workerThread 从 workQueue 串行消费
      */
-    private final BlockingQueue<Runnable> workQueue;
+    private final BlockingQueue<WorkItem> workQueue;
     private final Thread workerThread;
 
     /**
@@ -126,19 +126,19 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
                     return;
                 }
 
-                Runnable task;
+                WorkItem item;
                 try {
-                    task = shutdown.get() ? workQueue.poll(200, TimeUnit.MILLISECONDS) : workQueue.take();
+                    item = shutdown.get() ? workQueue.poll(200, TimeUnit.MILLISECONDS) : workQueue.take();
                 } catch (InterruptedException e) {
                     continue;
                 }
 
-                if (task == null) {
+                if (item == null) {
                     continue;
                 }
 
                 try {
-                    task.run();
+                    item.run();
                 } catch (Throwable ignore) {
                     // ExecutorService contract: swallow exceptions here (Future will capture for submit())
                 }
@@ -165,19 +165,22 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         List<Runnable> pending = new ArrayList<>();
 
         List<ScheduledTask<?>> drained = new ArrayList<>();
-        queue.drainTo(drained);
+        // DelayQueue 的 drainTo/poll 只会返回“到期”的任务，这里需要把未到期的也清出来
+        for (ScheduledTask<?> st : queue) {
+            drained.add(st);
+        }
+        queue.clear();
         for (ScheduledTask<?> st : drained) {
             st.cancel(false);
         }
         pending.addAll(drained);
 
         if (workQueue != null) {
-            List<Runnable> drainedWork = new ArrayList<>();
+            List<WorkItem> drainedWork = new ArrayList<>();
             workQueue.drainTo(drainedWork);
-            // drainedWork 里的 runnable 是我们 dispatch 时包裹后的任务，activeExecutions 已经 +1 过了，
-            // 现在不再执行它们，需要回退计数，避免 executor 永不 terminated。
-            for (int i = 0; i < drainedWork.size(); i++) {
-                activeExecutions.decrementAndGet();
+            // 这些任务不会再被 worker 执行，需要显式 cancel 以释放 activeExecutions，并取消对应的 Future
+            for (WorkItem wi : drainedWork) {
+                wi.cancel();
             }
             pending.addAll(drainedWork);
         }
@@ -274,19 +277,23 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         Objects.requireNonNull(runnable, "runnable");
 
         activeExecutions.incrementAndGet();
-        Runnable wrapped = () -> {
-            try {
-                runnable.run();
-            } finally {
-                activeExecutions.decrementAndGet();
-            }
-        };
 
         if (spawnVirtualThreadPerExecution) {
-            Thread.startVirtualThread(wrapped);
-        } else {
-            workQueue.offer(wrapped);
+            Thread.startVirtualThread(() -> {
+                try {
+                    runnable.run();
+                } finally {
+                    activeExecutions.decrementAndGet();
+                }
+            });
+            return;
         }
+
+        Runnable cancelHook = null;
+        if (runnable instanceof ScheduledTask<?> st) {
+            cancelHook = () -> st.cancel(false);
+        }
+        workQueue.offer(new WorkItem(runnable, cancelHook, activeExecutions));
     }
 
     private void reschedule(ScheduledTask<?> task) {
@@ -299,6 +306,44 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
             return;
         }
         queue.offer(task);
+    }
+
+    private static final class WorkItem implements Runnable {
+        private final Runnable task;
+        private final Runnable cancelHook;
+        private final AtomicInteger activeExecutions;
+        private final AtomicBoolean finished = new AtomicBoolean(false);
+
+        private WorkItem(Runnable task, Runnable cancelHook, AtomicInteger activeExecutions) {
+            this.task = task;
+            this.cancelHook = cancelHook;
+            this.activeExecutions = activeExecutions;
+        }
+
+        @Override
+        public void run() {
+            try {
+                task.run();
+            } finally {
+                finishOnce();
+            }
+        }
+
+        void cancel() {
+            try {
+                if (cancelHook != null) {
+                    cancelHook.run();
+                }
+            } finally {
+                finishOnce();
+            }
+        }
+
+        private void finishOnce() {
+            if (finished.compareAndSet(false, true)) {
+                activeExecutions.decrementAndGet();
+            }
+        }
     }
 
     private static final class ScheduledTask<V> implements Runnable, ScheduledFuture<V>, Delayed {
@@ -391,7 +436,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
                 return;
             }
 
-            // 执行完再重调度：避免串行模式下“提前多次入队”造成的语义偏差/积压
+            // 执行完再重调度：避免积压/提前多次入队
             if (periodNanos > 0) {
                 // fixed-rate: based on previous scheduled time
                 deadlineNanos = deadlineNanos + periodNanos;
