@@ -24,8 +24,17 @@ public final class VirtualExecutors {
     }
 
     public static ScheduledExecutorService newVirtualScheduledExecutor(String name) {
+        // 默认使用“串行执行”语义：更接近 JDK 单线程 ScheduledExecutorService，适合有状态定时任务
         return new VirtualScheduledExecutor(name);
     }
+
+    /**
+     * @param spawnVirtualThreadPerExecution true: 每次触发新虚拟线程执行（可能并发）；false: 单 worker 虚拟线程串行执行
+     */
+    public static ScheduledExecutorService newVirtualScheduledExecutor(String name, boolean spawnVirtualThreadPerExecution) {
+        return new VirtualScheduledExecutor(name, spawnVirtualThreadPerExecution);
+    }
+
 
     public static ExecutorService newVirtualFixedExecutor(int parallelism, String namePrefix) {
         if (parallelism <= 0) {
