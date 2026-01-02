@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.scheduling.annotation.EnableScheduling;
+
 
 
 import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
@@ -58,8 +58,8 @@ import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
     com.gzc.just.play.last.war.balanceserver.BalanceNettyServer.class,
     AllInOneApplication.NettyServerBeans.class
 })
-@EnableScheduling
 public class AllInOneApplication {
+
 
     @Configuration
     static class NettyServerBeans {

@@ -3,11 +3,13 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
+
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -15,6 +17,10 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
@@ -36,8 +42,12 @@ public class ServerHealthChecker {
     
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("server-health-check");
 
+    private ScheduledExecutorService scheduler;
+    private ScheduledFuture<?> healthCheckTask;
+
     private final Map<ServerType, Long> lastHealthCheckTime = new ConcurrentHashMap<>();
     private boolean isRunning = false;
+
 
     @PostConstruct
     public void init() {
@@ -84,8 +94,16 @@ public class ServerHealthChecker {
             lastHealthCheckTime.put(serverType, 0L);
         }
         
+        if (scheduler == null) {
+            scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-health-checker");
+        }
+        if (healthCheckTask == null || healthCheckTask.isCancelled()) {
+            healthCheckTask = scheduler.scheduleAtFixedRate(this::performHealthCheck, 0, 5000, TimeUnit.MILLISECONDS);
+        }
+
         logger.info("Server health checker started");
     }
+
     
     /**
      * 停止健康检查器
@@ -93,16 +111,32 @@ public class ServerHealthChecker {
     public void stop() {
         logger.info("Stopping server health checker...");
         isRunning = false;
+
+        if (healthCheckTask != null) {
+            healthCheckTask.cancel(false);
+            healthCheckTask = null;
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+
         executorService.shutdown();
         logger.info("Server health checker stopped");
     }
+
+    @PreDestroy
+    public void destroy() {
+        stop();
+    }
+
     
     /**
      * 定期健康检查
      * 每5秒执行一次
      */
-    @Scheduled(fixedRate = 5000)
     public void performHealthCheck() {
+
         if (!isRunning) {
             return;
         }

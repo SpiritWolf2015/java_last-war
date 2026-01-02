@@ -8,7 +8,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-import org.springframework.scheduling.annotation.EnableScheduling;
+
 
 /**
  * 机器人客户端应用程序
@@ -20,8 +20,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 })
 @EnableDiscoveryClient
 @EnableConfigurationProperties
-@EnableScheduling
 public class RobotClientApplication implements CommandLineRunner {
+
     private static final Logger logger = LoggerFactory.getLogger(RobotClientApplication.class);
     
     @Autowired

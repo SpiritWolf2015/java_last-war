@@ -4,10 +4,17 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.util.Date;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 
 /**
  * 战斗心跳管理器
@@ -30,13 +37,35 @@ public class BattleHeartbeatManager {
     
     /** 心跳计数 */
     private long heartbeatCount = 0;
+
+    private ScheduledExecutorService scheduler;
+    private ScheduledFuture<?> heartbeatTask;
+
     
+    @PostConstruct
+    public void init() {
+        scheduler = VirtualExecutors.newVirtualScheduledExecutor("scene-battle-heartbeat");
+        heartbeatTask = scheduler.scheduleAtFixedRate(this::processHeartbeat, 0, HEARTBEAT_INTERVAL, TimeUnit.MILLISECONDS);
+    }
+
+    @PreDestroy
+    public void destroy() {
+        if (heartbeatTask != null) {
+            heartbeatTask.cancel(false);
+            heartbeatTask = null;
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+    }
+
     /**
      * 处理战斗心跳
      * 每1秒执行一次
      */
-    @Scheduled(fixedRate = HEARTBEAT_INTERVAL)
     public void processHeartbeat() {
+
         long currentTime = System.currentTimeMillis();
         long tickSpan = currentTime - lastHeartbeatTime;
         lastHeartbeatTime = currentTime;

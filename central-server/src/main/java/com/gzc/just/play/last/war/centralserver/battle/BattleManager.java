@@ -9,15 +9,22 @@ import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
+
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+
 
 @Component("central-battleManager")
 public class BattleManager {
@@ -44,24 +51,41 @@ public class BattleManager {
     private final AtomicLong battleIdGenerator = new AtomicLong(1000);
     
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
-    
+
+    private ScheduledExecutorService scheduler;
+    private ScheduledFuture<?> cleanupTask;
+
     @PostConstruct
     public void init() {
+        scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-battle-manager");
+        cleanupTask = scheduler.scheduleWithFixedDelay(this::cleanupExpiredBattles, 0, 60_000, TimeUnit.MILLISECONDS);
+
         logger.info("BattleManager initialized");
     }
+
     
     @PreDestroy
     public void destroy() {
+        if (cleanupTask != null) {
+            cleanupTask.cancel(false);
+            cleanupTask = null;
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+
         for (Battle battle : battleMap.values()) {
             destroyBattle(battle.getBattleId());
         }
-        
+
         for (BattleRoom room : battleRoomMap.values()) {
             destroyRoom(room.getRoomId());
         }
-        
+
         logger.info("BattleManager destroyed");
     }
+
     
     public CompletableFuture<Battle> createBattle(long creatorId, String battleName, int mapId, int maxPlayers) {
         long battleId = battleIdGenerator.incrementAndGet();
@@ -245,8 +269,8 @@ public class BattleManager {
         return count;
     }
     
-    @Scheduled(fixedDelay = 60000)
     public void cleanupExpiredBattles() {
+
         long currentTime = System.currentTimeMillis();
         long timeout = 600000;
         List<Long> expiredBattles = new ArrayList<>();

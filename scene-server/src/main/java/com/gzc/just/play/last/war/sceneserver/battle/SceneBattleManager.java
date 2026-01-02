@@ -12,7 +12,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.scheduling.annotation.Scheduled;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -50,23 +55,50 @@ public class SceneBattleManager {
     
     // 最大战斗数量
     private int maxBattleCount;
+
+    // 定时任务调度器（虚拟线程版，禁止使用 Spring 的定时注解）
+
+    private ScheduledExecutorService scheduler;
+    private ScheduledFuture<?> cleanupTask;
+
     
     @PostConstruct
     public void init() {
         this.maxBattleCount = sceneConfig.getMaxBattleCount();
+
+        this.scheduler = VirtualExecutors.newVirtualScheduledExecutor("scene-battle-manager");
+        this.cleanupTask = scheduler.scheduleWithFixedDelay(
+                this::cleanupFinishedBattles,
+                0,
+                10_000,
+                TimeUnit.MILLISECONDS
+        );
+
         logger.info("SceneBattleManager initialized with max battle count: {}", maxBattleCount);
     }
+
     
     @PreDestroy
     public void destroy() {
+        // 先停掉定时任务，避免与销毁并发
+        if (cleanupTask != null) {
+            cleanupTask.cancel(false);
+            cleanupTask = null;
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+
         // 清理所有战斗
         for (SceneBattle battle : battleMap.values()) {
             battle.destroy();
         }
         battleMap.clear();
-        
+
         logger.info("SceneBattleManager destroyed");
     }
+
     
     /**
      * 创建新战斗
@@ -160,8 +192,8 @@ public class SceneBattleManager {
     /**
      * 定时清理已结束的战斗
      */
-    @Scheduled(fixedDelay = 10000) // 每10秒执行一次
     public void cleanupFinishedBattles() {
+
         Iterator<Long> iterator = battlesToRemove.iterator();
         while (iterator.hasNext()) {
             Long battleId = iterator.next();

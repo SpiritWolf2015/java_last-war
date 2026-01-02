@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
+
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -179,8 +179,8 @@ public class AIManager {
     /**
      * 定时更新所有AI实体
      */
-    @Scheduled(fixedDelay = 1000) // 每秒更新一次
     public void updateAI() {
+
         if (!sceneConfig.isAiEnabled()) {
             return;
         }

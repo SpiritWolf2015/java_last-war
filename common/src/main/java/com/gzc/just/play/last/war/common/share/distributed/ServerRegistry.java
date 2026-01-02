@@ -8,13 +8,20 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.net.InetAddress;
+
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 
 /**
  * Server registry
@@ -45,6 +52,13 @@ public class ServerRegistry {
     
     // Current server instance
     private ServerInstance currentInstance;
+
+    // 定时任务调度器（虚拟线程版，禁止使用 Spring 的定时注解）
+
+    private ScheduledExecutorService scheduler;
+    private ScheduledFuture<?> refreshTask;
+    private ScheduledFuture<?> heartbeatTask;
+
     
     // Redis key prefix
     private static final String SERVER_REGISTRY_KEY = "server_registry:";
@@ -78,13 +92,36 @@ public class ServerRegistry {
             
             // Initialize load service information
             refreshServiceCache();
-            
+
+            // Start background schedules
+            scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-registry");
+            refreshTask = scheduler.scheduleAtFixedRate(this::refreshServiceCache, 30_000, 30_000, TimeUnit.MILLISECONDS);
+            heartbeatTask = scheduler.scheduleAtFixedRate(this::sendHealthCheck, 10_000, 10_000, TimeUnit.MILLISECONDS);
+
             log.info("Registered current service: {} - {}:{}", 
                     currentServiceName, host, currentPort);
+
         } catch (Exception e) {
             log.error("Error initializing server registry", e);
         }
     }
+
+    @PreDestroy
+    public void destroy() {
+        if (refreshTask != null) {
+            refreshTask.cancel(false);
+            refreshTask = null;
+        }
+        if (heartbeatTask != null) {
+            heartbeatTask.cancel(false);
+            heartbeatTask = null;
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+    }
+
     
     /**
      * Register service
@@ -136,8 +173,8 @@ public class ServerRegistry {
     /**
      * Periodically refresh service cache
      */
-    @Scheduled(fixedRate = 30000) // Execute every 30 seconds
     public void refreshServiceCache() {
+
         if (redisTemplate == null) {
             return;
         }
@@ -223,8 +260,8 @@ public class ServerRegistry {
     /**
      * Send health heartbeat
      */
-    @Scheduled(fixedRate = 10000) // Execute every 10 seconds
     public void sendHealthCheck() {
+
         if (redisTemplate == null) {
             return;
         }

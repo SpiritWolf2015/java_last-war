@@ -8,16 +8,26 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
+
 import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+
 import java.util.ArrayList;
+
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+
 
 /**
  * 匹配服务
@@ -39,6 +49,26 @@ public class MatchmakingService {
     
     // 战斗 ID 生成器
     private final AtomicLong battleIdGenerator = new AtomicLong(System.currentTimeMillis());
+
+    // 定时匹配任务（虚拟线程版，禁止使用 Spring 的定时注解）
+
+    private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-matchmaking");
+    private ScheduledFuture<?> matchingTask;
+
+    @PostConstruct
+    public void init() {
+        matchingTask = scheduler.scheduleAtFixedRate(this::processMatching, 0, 2000, TimeUnit.MILLISECONDS);
+    }
+
+    @PreDestroy
+    public void destroy() {
+        if (matchingTask != null) {
+            matchingTask.cancel(false);
+            matchingTask = null;
+        }
+        scheduler.shutdownNow();
+    }
+
 
     /**
      * 处理创建匹配队伍请求
@@ -263,8 +293,8 @@ public class MatchmakingService {
     /**
      * 执行匹配逻辑
      */
-    @Scheduled(fixedRate = 2000) // 每2秒执行一次匹配
     public void processMatching() {
+
         // 收集正在匹配的玩家
         List<PlayerQueueInfo> matchingPlayers = new ArrayList<>();
         for (PlayerQueueInfo player : waitingPlayers.values()) {
