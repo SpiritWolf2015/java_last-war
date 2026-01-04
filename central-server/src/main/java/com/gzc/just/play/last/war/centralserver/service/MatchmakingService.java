@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
@@ -37,6 +38,13 @@ import java.util.concurrent.atomic.AtomicLong;
 public class MatchmakingService {
     private static final Logger logger = LoggerFactory.getLogger(MatchmakingService.class);
     private static final int DEFAULT_MAP_ID = 1002;
+
+    /**
+     * all-in-one/单 Gate 环境下，CS 需要在 CreateBattle 下发中带上 GSID，
+     * Scene 才能用 (gsid, nsid) 解析 guid 并接受 EnterBattle。
+     */
+    @Value("${gate.server.id:1}")
+    private int defaultGateServerId;
     
     // 等待匹配的玩家队列
     private final Map<Long, PlayerQueueInfo> waitingPlayers = new ConcurrentHashMap<>();
@@ -400,8 +408,8 @@ public class MatchmakingService {
                 CSToSS.CreateBattle.CreateBattleUserInfo.Builder userBuilder = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder();
 
                 CSToSS.SUserNetInfo netInfo = CSToSS.SUserNetInfo.newBuilder()
+                    .setN32GSID(defaultGateServerId)
                     .setN32GCNSID(player.getNsid())
-                    // 这里假设 GSID 不需要或者无法获取，SceneServer 可能主要使用 GCNSID
                     .build();
 
                 userBuilder.setUsernetinfo(netInfo)

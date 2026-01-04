@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -35,9 +36,13 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     private NamingService namingService;
 
     /**
-     * 业务回调：serviceName -> consumer
+     * 业务回调：serviceName -> consumers
+     *
+     * <p>all-in-one 场景里同一进程会同时启动多个模块（gate/central/robot...），
+     * 它们会对同一个 Nacos serviceName 发起订阅。如果这里只保存单个 consumer，后来的订阅会覆盖前者，
+     * 造成某些模块（例如 NacosAwareConnector）收不到实例变更回调，最终表现为一直等待 tcpReady。</p>
      */
-    private final Map<String, Consumer<List<ServiceInstance>>> consumers = new ConcurrentHashMap<>();
+    private final Map<String, CopyOnWriteArrayList<Consumer<List<ServiceInstance>>>> consumers = new ConcurrentHashMap<>();
 
     /**
      * Nacos 事件监听器：serviceName -> EventListener
@@ -110,32 +115,43 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     public void subscribe(String serviceName, Consumer<List<ServiceInstance>> listener) throws Exception {
         initNamingService();
 
-        // 覆盖订阅前先清理旧 listener，避免重复订阅
-        unsubscribe(serviceName);
+        // 支持同一个 serviceName 多个订阅者：避免 all-in-one 里互相覆盖导致部分模块收不到回调
+        CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> list =
+                consumers.computeIfAbsent(serviceName, k -> new CopyOnWriteArrayList<>());
+        if (!list.contains(listener)) {
+            list.add(listener);
+        }
 
-        consumers.put(serviceName, listener);
+        // 只在第一次订阅该 serviceName 时，向 Nacos 注册一个底层 listener，事件到来后扇出给所有业务 consumer
+        if (!nacosListeners.containsKey(serviceName)) {
+            EventListener nacosListener = event -> {
+                if (!(event instanceof NamingEvent)) {
+                    return;
+                }
 
-        EventListener nacosListener = event -> {
-            if (!(event instanceof NamingEvent)) {
-                return;
-            }
+                NamingEvent namingEvent = (NamingEvent) event;
+                List<ServiceInstance> instances = namingEvent.getInstances().stream()
+                        .map(this::convertToServiceInstance)
+                        .collect(Collectors.toList());
 
-            NamingEvent namingEvent = (NamingEvent) event;
-            List<ServiceInstance> instances = namingEvent.getInstances().stream()
-                    .map(this::convertToServiceInstance)
-                    .collect(Collectors.toList());
+                CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> callbacks = consumers.get(serviceName);
+                if (callbacks != null) {
+                    for (Consumer<List<ServiceInstance>> cb : callbacks) {
+                        try {
+                            cb.accept(instances);
+                        } catch (Exception e) {
+                            logger.warn("Consumer callback failed for service: {}", serviceName, e);
+                        }
+                    }
+                }
 
-            Consumer<List<ServiceInstance>> callback = consumers.get(serviceName);
-            if (callback != null) {
-                callback.accept(instances);
-            }
+                logger.debug("Service {} instances updated: count={}", serviceName, instances.size());
+            };
 
-            logger.debug("Service {} instances updated: count={}", serviceName, instances.size());
-        };
-
-        namingService.subscribe(serviceName, group, nacosListener);
-        nacosListeners.put(serviceName, nacosListener);
-        logger.info("Subscribed to service: {}", serviceName);
+            namingService.subscribe(serviceName, group, nacosListener);
+            nacosListeners.put(serviceName, nacosListener);
+            logger.info("Subscribed to service: {}", serviceName);
+        }
     }
 
     @Override

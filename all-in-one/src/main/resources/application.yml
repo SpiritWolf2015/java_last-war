@@ -28,6 +28,9 @@ spring:
         namespace: lastwar
         group: DEFAULT_GROUP
         enabled: true
+        # all-in-one 里禁止 Spring Cloud 的自动注册：避免把实例元数据覆盖掉（tcpReady 由 Netty TCP 监听成功后再注册）
+        register-enabled: false
+
       
   # 数据源与JPA配置改由 profile-specific 文件（application-dev-all-in-one.yml 等）提供，
   # 此处保持空即可避免覆盖 SQLite 等特定环境设置。

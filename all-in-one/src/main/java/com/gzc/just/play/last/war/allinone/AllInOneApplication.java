@@ -94,6 +94,12 @@ public class AllInOneApplication {
         try {
             // 设置默认profile
             System.setProperty("spring.profiles.active", "dev-all-in-one");
+            // all-in-one 里关闭 Spring Cloud Nacos 的自动注册：
+            // 统一改用 VirtualThreadNettyServer 在 TCP bind 成功后注册，并携带 tcpReady=true 元数据
+            System.setProperty("spring.cloud.nacos.discovery.register-enabled", "false");
+            // 避免 classpath 多模块 application.yml 互相覆盖导致 name 不确定
+            System.setProperty("spring.application.name", "all-in-one-server");
+
             
             // 创建data目录（如果不存在）
             createDataDirectory();

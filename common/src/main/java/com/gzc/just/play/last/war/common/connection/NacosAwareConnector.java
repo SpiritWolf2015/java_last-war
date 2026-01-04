@@ -42,7 +42,11 @@ public abstract class NacosAwareConnector {
 
     // 避免重复注册 onConnected 回调导致多次触发
     private final Map<String, AtomicBoolean> onConnectedHookInstalled = new ConcurrentHashMap<>();
-    
+
+    // 限频：避免依赖服务未 tcpReady 时刷屏
+    private final Map<String, Long> lastNoReadyLogMs = new ConcurrentHashMap<>();
+
+
     /**
      * 初始化连接（强制 Nacos）
      * 所有环境必须使用 Nacos；不再支持静态配置模式。
@@ -121,9 +125,12 @@ public abstract class NacosAwareConnector {
                 .toList();
         
         if (readyInstances.isEmpty()) {
-            logger.info("No TCP-ready instances found for service: {}", serviceName);
+            // 实例存在但都未标记 tcpReady=true：通常是被依赖服务尚未完成 TCP bind + 手工注册，
+            // 或者被 Spring Cloud 自动注册覆盖了元数据（all-in-one 场景最常见）。
+            logNoTcpReady(serviceName, instances);
             return;
         }
+
         
         // 选择第一个就绪实例（可以扩展为负载均衡策略）
         ServiceInstance instance = readyInstances.get(0);
@@ -139,12 +146,49 @@ public abstract class NacosAwareConnector {
         connectToInstance(serviceName, serverType, instance);
     }
     
+
+    private void logNoTcpReady(String serviceName, List<ServiceInstance> instances) {
+        long now = System.currentTimeMillis();
+        Long last = lastNoReadyLogMs.get(serviceName);
+        if (last != null && now - last < 5000) {
+            return;
+        }
+        lastNoReadyLogMs.put(serviceName, now);
+
+        int count = instances == null ? 0 : instances.size();
+        String sample = "";
+        if (instances != null && !instances.isEmpty()) {
+            int limit = Math.min(3, instances.size());
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < limit; i++) {
+                ServiceInstance si = instances.get(i);
+                Map<String, String> md = si.getMetadata();
+                sb.append("{host=")
+                        .append(si.getHost())
+                        .append(",port=")
+                        .append(si.getPort())
+                        .append(",tcpReady=")
+                        .append(md == null ? null : md.get("tcpReady"))
+                        .append(",metadata=")
+                        .append(md)
+                        .append("}");
+                if (i < limit - 1) {
+                    sb.append(", ");
+                }
+            }
+            sample = sb.toString();
+        }
+
+        logger.info("No TCP-ready instances found for service: {} (instances={}, sample={})", serviceName, count, sample);
+    }
+
     /**
      * 检查服务实例是否 TCP 就绪。
      *
      * <p>严格规则：metadata 中必须存在 key 为 "tcpReady" 且 value 为 "true"，否则视为未就绪。</p>
      */
     protected boolean isTcpReady(ServiceInstance instance) {
+
         Map<String, String> metadata = instance.getMetadata();
         if (metadata == null || metadata.isEmpty()) {
             return false;
