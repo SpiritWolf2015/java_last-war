@@ -730,9 +730,14 @@ public class NettyRobotClient {
         
         // Check current battle sub-state
         BattleSubState currentSubState = stateMachine.getBattleSubState();
+        if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO) {
+            // 已经发过 TrySelectHero（在途），避免重复发送造成噪声
+            log.debug("Robot {} try select hero already in-flight, skip", robotId);
+            return;
+        }
         if (currentSubState != BattleSubState.NONE && 
             currentSubState != BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED) {
-            log.warn("Robot {} invalid battle sub-state for try select hero: {}", robotId, currentSubState);
+            log.debug("Robot {} skip try select hero due to battle sub-state: {}", robotId, currentSubState);
             return;
         }
         

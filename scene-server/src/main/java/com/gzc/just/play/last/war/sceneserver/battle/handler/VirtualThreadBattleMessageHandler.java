@@ -213,7 +213,10 @@ public class VirtualThreadBattleMessageHandler {
         try {
             boolean success = battleService.selectHero(userId, heroId);
             if (!success) {
-                log.warn("handleSelectHero: battleService.selectHero returned false for userId={} heroId={}", userId, heroId);
+                // 常见原因：迟到包（状态已 LOADING）/重复选择/非法 heroId，避免刷 WARN
+                if (log.isDebugEnabled()) {
+                    log.debug("handleSelectHero rejected: userId={} heroId={}", userId, heroId);
+                }
             }
         } catch (Exception e) {
             log.error("处理锁定英雄异常", e);

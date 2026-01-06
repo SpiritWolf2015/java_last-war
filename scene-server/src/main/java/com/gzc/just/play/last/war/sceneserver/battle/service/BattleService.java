@@ -412,7 +412,9 @@ public class BattleService {
         }
         
         if (!canSelectHero(battle, userInfo, heroId, false)) {
-            log.warn("selectHero failed: canSelectHero returned false for userId={} heroId={}", userId, heroId);
+            if (log.isDebugEnabled()) {
+                log.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId, battle.getStatus());
+            }
             return false;
         }
         
@@ -435,22 +437,18 @@ public class BattleService {
 
         // 如果所有玩家均已锁定英雄，立即进入加载阶段并广播状态 3
         boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
-        log.info("Check battle state transition: battleId={}, status={}, allChosen={}, users={}", 
-                battle.getBattleId(), battle.getStatus(), allChosen, battle.getBattleUsers().size());
-        for (BattleUserInfo u : battle.getBattleUsers()) {
-            log.info("  Player {}: heroChoosed={}", u.getUserId(), u.getHeroChoosed());
-        }
+
         if (allChosen && battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleInfo.BattleStatus.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + LOADING_DURATION_MS);
             broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
-            
-            // 调试：强制再发一次状态 3，确保客户端收到
-            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         } else {
-            log.warn("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
+            // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
+            if (log.isDebugEnabled()) {
+                log.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
+            }
         }
 
         return true;
@@ -461,7 +459,10 @@ public class BattleService {
 
         // 仅在选人阶段允许
         if (battle.getStatus() != BattleInfo.BattleStatus.SELECTING_HERO) {
-            log.warn("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
+            // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
+            if (log.isDebugEnabled()) {
+                log.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
+            }
             return false;
         }
 

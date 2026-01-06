@@ -109,6 +109,24 @@ import org.springframework.stereotype.Component;
     name = "MpChangeDeserializer"
 )
 @MessageDeserializer(
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE,
+    messageType = GSToGC.NotifyHPInfo.class,
+    module = "robot-client",
+    name = "NotifyHPInfoDeserializer"
+)
+@MessageDeserializer(
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE,
+    messageType = GSToGC.NotifyMPInfo.class,
+    module = "robot-client",
+    name = "NotifyMPInfoDeserializer"
+)
+@MessageDeserializer(
+    messageId = GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+    messageType = GSToGC.NotifyHeroInfo.class,
+    module = "robot-client",
+    name = "NotifyHeroInfoDeserializer"
+)
+@MessageDeserializer(
     messageId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE,
     messageType = GSToGC.GOAppear.class,
     module = "robot-client",

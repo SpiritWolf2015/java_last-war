@@ -1,0 +1,52 @@
+package com.gzc.just.play.last.war.robotclient.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * 处理 NotifyHPInfo（msgId=34）。
+ *
+ * 当前阶段：robot 仅需能消费该消息避免“No handler found”，逻辑先做轻量记录。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+public class NotifyHPInfoHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(NotifyHPInfoHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        GSToGC.NotifyHPInfo hpInfo;
+        if (message instanceof GSToGC.NotifyHPInfo) {
+            hpInfo = (GSToGC.NotifyHPInfo) message;
+        } else if (message instanceof byte[]) {
+            hpInfo = GSToGC.NotifyHPInfo.parseFrom((byte[]) message);
+        } else {
+            log.warn("NotifyHPInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            return;
+        }
+
+        if (log.isDebugEnabled()) {
+            log.debug("NotifyHPInfo received: count={}", hpInfo.getHpinfoCount());
+        }
+    }
+
+    @Override
+    public int getMessageId() {
+        return GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifyHPInfoHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

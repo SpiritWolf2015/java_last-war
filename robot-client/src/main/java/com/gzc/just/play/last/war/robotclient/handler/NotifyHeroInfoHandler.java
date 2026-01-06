@@ -1,0 +1,50 @@
+package com.gzc.just.play.last.war.robotclient.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * 处理 NotifyHeroInfo（msgId=36）。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+public class NotifyHeroInfoHandler implements SimpleMessageHandler {
+    private static final Logger log = LoggerFactory.getLogger(NotifyHeroInfoHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        GSToGC.NotifyHeroInfo heroInfo;
+        if (message instanceof GSToGC.NotifyHeroInfo) {
+            heroInfo = (GSToGC.NotifyHeroInfo) message;
+        } else if (message instanceof byte[]) {
+            heroInfo = GSToGC.NotifyHeroInfo.parseFrom((byte[]) message);
+        } else {
+            log.warn("NotifyHeroInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            return;
+        }
+
+        if (log.isDebugEnabled()) {
+            log.debug("NotifyHeroInfo received: guid={} level={} exp={}", heroInfo.getGuid(), heroInfo.getLevel(), heroInfo.getExp());
+        }
+    }
+
+    @Override
+    public int getMessageId() {
+        return GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifyHeroInfoHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}
