@@ -1,13 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.BattleManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -19,7 +21,7 @@ public class PlayerStatusHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(PlayerStatusHandler.class);
     
     @Autowired
-    private BattleManager battleManager;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
     
     private static final int PLAYER_STATUS = 1007;
     
@@ -40,7 +42,7 @@ public class PlayerStatusHandler implements SimpleMessageHandler {
         }
         
         // 获取玩家状态
-        Map<String, Object> playerStatus = battleManager.getPlayerStatus(targetPlayerId);
+        Map<String, Object> playerStatus = getPlayerStatus(targetPlayerId);
         
         // 发送玩家状态响应
         if (playerStatus != null) {
@@ -60,6 +62,33 @@ public class PlayerStatusHandler implements SimpleMessageHandler {
         }
     }
     
+    private Map<String, Object> getPlayerStatus(Long targetPlayerId) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("playerId", targetPlayerId);
+
+        if (targetPlayerId == null) {
+            m.put("inBattle", false);
+            m.put("battleId", -1L);
+            m.put("playerName", "Unknown");
+            return m;
+        }
+
+        BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(targetPlayerId);
+        if (battle == null) {
+            m.put("inBattle", false);
+            m.put("battleId", -1L);
+            m.put("playerName", "Unknown");
+            return m;
+        }
+
+        m.put("inBattle", true);
+        m.put("battleId", battle.getBattleId());
+        m.put("battleName", "Battle-" + battle.getBattleId());
+        m.put("battleStatus", battle.getStatus() != null ? battle.getStatus().name() : "UNKNOWN");
+        m.put("playerName", "Unknown");
+        return m;
+    }
+
     private Long extractTargetPlayerId(Object message) {
         // 实际实现中应该从消息对象中解析目标玩家ID
         // 这里返回null表示获取自己的状态

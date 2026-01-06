@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.BattleManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +17,7 @@ public class LeaveBattleHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(LeaveBattleHandler.class);
     
     @Autowired
-    private BattleManager battleManager;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
     
     private static final int LEAVE_BATTLE = 1003;
     
@@ -32,7 +32,9 @@ public class LeaveBattleHandler implements SimpleMessageHandler {
         }
         
         // 将玩家从战斗中移除
-        if (battleManager.removePlayerFromBattle(playerId)) {
+        boolean inBattle = enhancedBattleSessionManager.getUserBattleInfo(playerId) != null;
+        if (inBattle) {
+            enhancedBattleSessionManager.removePlayerFromBattle(playerId);
             // 发送离开成功响应
             sendLeaveBattleResponse(ctx, true, "Left battle successfully");
             

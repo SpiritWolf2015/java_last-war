@@ -221,6 +221,43 @@ public class BattleService {
         finishBattle(battle, System.currentTimeMillis(), "apiEndBattle");
         return true;
     }
+
+    /**
+     * 管理/调试用：强制把 battle 推进到 IN_PROGRESS。
+     *
+     * 说明：这是为了替换旧 `BattleManager.startBattle` 的示例 handler（msgId=1004）。
+     * 正常线上流程仍应按 SELECTING_HERO -> LOADING -> IN_PROGRESS 的规则推进。
+     */
+    public boolean forceStartBattle(Long battleId, String reason) {
+        BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
+        if (battle == null) {
+            return false;
+        }
+
+        long now = System.currentTimeMillis();
+
+        // 补齐状态，避免进入失败
+        if (battle.getBattleUsers() != null) {
+            for (BattleUserInfo u : battle.getBattleUsers()) {
+                if (u == null) {
+                    continue;
+                }
+                u.setHeroChoosed(true);
+                u.setLoadComplete(true);
+            }
+        }
+
+        // 如果还在选人阶段，先推进到 LOADING（语义更贴近原流程）
+        if (battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
+            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStateStartTime(now);
+            battle.setLoadingDeadline(now);
+            broadcastBattleStateChange(battle, 3, 0);
+        }
+
+        enterInProgress(battle, now, "forceStart:" + (reason == null ? "" : reason));
+        return true;
+    }
     
     /**
      * 提交战斗操作

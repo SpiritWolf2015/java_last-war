@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.BattleManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,10 @@ public class StartBattleHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(StartBattleHandler.class);
     
     @Autowired
-    private BattleManager battleManager;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Autowired
+    private BattleService battleService;
     
     private static final int START_BATTLE = 1004;
     
@@ -32,7 +36,11 @@ public class StartBattleHandler implements SimpleMessageHandler {
         }
         
         // 获取玩家所在的战斗
-        Long battleId = battleManager.getPlayerBattleId(playerId);
+        Long battleId = null;
+        var battle = enhancedBattleSessionManager.getUserBattleInfo(playerId);
+        if (battle != null) {
+            battleId = battle.getBattleId();
+        }
         if (battleId == null) {
             sendStartBattleResponse(ctx, false, "Not in any battle");
             return;
@@ -41,8 +49,8 @@ public class StartBattleHandler implements SimpleMessageHandler {
         // 检查玩家是否是战斗创建者（示例：只有创建者可以开始战斗）
         // 在实际实现中，应该有更复杂的权限检查
         if (isBattleCreator(playerId, battleId)) {
-            // 开始战斗
-            if (battleManager.startBattle(battleId)) {
+            // 强制开始战斗（迁移到 BattleService + EnhancedBattleSessionManager）
+            if (battleService != null && battleService.forceStartBattle(battleId, "StartBattleHandler")) {
                 // 发送开始成功响应
                 sendStartBattleResponse(ctx, true, "Battle started successfully");
                 
