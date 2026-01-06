@@ -125,6 +125,13 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                     }
                 }
 
+                // 8300 是 SS->CS 的 CreateBattleResponse，不应该到达 Gate。
+                // 为了避免 all-in-one 启动期间误投递导致刷 ERROR，这里做兼容：收到就降级成 warn 并忽略。
+                if (!handled && messageId == com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE) {
+                    handled = true;
+                    logger.warn("Ignored SS->CS message in Gate: msgId={} (source: {})", messageId, sourceType.getName());
+                }
+
                 if (!handled) {
                     logger.error("Unknown server msg to gate,msgId={} (source: {})", messageId, sourceType.getName());
                 }

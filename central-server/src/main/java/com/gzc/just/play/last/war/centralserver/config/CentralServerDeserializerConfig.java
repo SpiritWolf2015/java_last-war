@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.centralserver.config;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,6 +20,12 @@ import org.springframework.stereotype.Component;
     messageType = GSToCS.AskRegiste.class,
     module = "central-server",
     name = "AskRegisteDeserializer"
+)
+@MessageDeserializer(
+    messageId = SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE, // 8300
+    messageType = SSToCS.CreateBattleResponse.class,
+    module = "central-server",
+    name = "CreateBattleResponseDeserializer"
 )
 public class CentralServerDeserializerConfig {
 }

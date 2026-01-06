@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
@@ -28,6 +29,9 @@ public class BattleMessageService {
 
     @Autowired
     private GateServerManager gateServerManager;
+
+    @Autowired
+    private ServerConnectionManager serverConnectionManager;
 
     /**
      * 处理创建战斗消息
@@ -126,8 +130,17 @@ public class BattleMessageService {
                 .setRst(success)
                 .build();
             logger.info("CreateBattleResponse,battleId={},success={},message={}", battleId, success, message);
-            // 通过 Gate -> CS 路径转发（当前 Scene 与 CS 的发送通道）
-            gateServerManager.broadcastToAllGS(rsp.toByteArray(), com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE);
+
+            // 注意：8300 是 SS->CS 协议（SSToCS.CreateBattleResponse），不应该发到 Gate。
+            // all-in-one 下我们通过 Scene->Central 的 server-to-server 连接直接发送给 Central。
+            boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
+                    ServerConnectionManager.ServerType.CENTRAL_SERVER,
+                    com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE,
+                    rsp
+            );
+            if (!ok) {
+                logger.warn("CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}", battleId, success);
+            }
         } catch (Exception e) {
             logger.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success, message, e);
         }
