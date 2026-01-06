@@ -92,6 +92,8 @@ public class NettyRobotClient {
     private volatile int selectedHeroId = -1;
     private volatile int tryHeroId = -1;
 
+    /** Battle 场景内已知对象（用于后续 AI/目标选择）。 */
+    private final java.util.concurrent.ConcurrentHashMap<Long, GSToGC.GOAppear.AppearInfo> knownObjects = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 统计信息
     private final AtomicLong messageCount = new AtomicLong(0);
@@ -465,6 +467,23 @@ public class NettyRobotClient {
 
     public void onBattleSeatInfo(GSToGC.BattleSeatPosInfo seatInfo) {
         log.debug("Robot {} seat info update: {} entries", robotId, seatInfo.getPosinfoCount());
+    }
+
+    public void onGoAppear(GSToGC.GOAppear appear) {
+        if (appear == null) {
+            return;
+        }
+
+        int added = 0;
+        for (var info : appear.getInfoList()) {
+            if (info == null || !info.hasObjguid()) {
+                continue;
+            }
+            knownObjects.put(info.getObjguid(), info);
+            added++;
+        }
+
+        log.info("Robot {} received GOAppear: added={}, totalKnown={} ", robotId, added, knownObjects.size());
     }
 
     public void onBattleStateChanged(GSToGC.BattleStateChange stateChange) {

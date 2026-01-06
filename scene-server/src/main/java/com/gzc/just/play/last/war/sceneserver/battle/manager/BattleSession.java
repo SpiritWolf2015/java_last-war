@@ -36,6 +36,12 @@ public class BattleSession {
     
     // 战斗参与者列表
     private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
+
+    /** 玩家 guid -> 英雄 objguid 映射（用于把输入消息路由到战斗实体）。 */
+    private final ConcurrentHashMap<Long, Long> playerToHeroObjGuid = new ConcurrentHashMap<>();
+
+    /** 英雄 objguid -> 运行时状态（位置/朝向等）。 */
+    private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
     
     // 战斗状态
     private volatile BattleState battleState = BattleState.PREPARING;
@@ -126,6 +132,57 @@ public class BattleSession {
         
         public void setReady(boolean ready) {
             this.ready = ready;
+        }
+    }
+
+    /**
+     * Hero 运行时数据（最小版本：只维护位置与朝向，后续阶段再加血量/技能/BUFF等）。
+     */
+    public static class HeroRuntime {
+        private final long guid;
+        private final int camp;
+        private final int heroTypeId;
+        private volatile int x;
+        private volatile int z;
+        private volatile int angle;
+
+        public HeroRuntime(long guid, int camp, int heroTypeId, int x, int z, int angle) {
+            this.guid = guid;
+            this.camp = camp;
+            this.heroTypeId = heroTypeId;
+            this.x = x;
+            this.z = z;
+            this.angle = angle;
+        }
+
+        public long getGuid() {
+            return guid;
+        }
+
+        public int getCamp() {
+            return camp;
+        }
+
+        public int getHeroTypeId() {
+            return heroTypeId;
+        }
+
+        public int getX() {
+            return x;
+        }
+
+        public int getZ() {
+            return z;
+        }
+
+        public int getAngle() {
+            return angle;
+        }
+
+        public void setPos(int x, int z, int angle) {
+            this.x = x;
+            this.z = z;
+            this.angle = angle;
         }
     }
     
@@ -304,31 +361,52 @@ public class BattleSession {
         }
     }
     
+    private static final long TICK_INTERVAL_MS = 50;
+    private static final int MAX_MESSAGES_PER_TICK = 256;
+
+    private volatile long tickCount = 0;
+    private volatile long lastDebugLogMillis = 0;
+
     /**
      * 处理战斗逻辑的主循环
      * 在专用的虚拟线程中运行
      */
     private void processBattleLogicLoop() {
-        logger.info("Started battle logic processing loop for battle: {} ({}) in thread: {}", 
+        logger.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
                    battleId, battleName, Thread.currentThread().getName());
-        
+
+        long nextTickAt = System.currentTimeMillis();
+
         try {
             while (running.get() && !Thread.currentThread().isInterrupted()) {
                 try {
-                    // 处理队列中的消息
-                    BattleMessageContext messageContext = messageQueue.poll();
-                    if (messageContext != null) {
+                    // 1) 每 tick 先处理输入消息（限制上限，避免被消息饿死 tick）
+                    int drained = 0;
+                    while (drained < MAX_MESSAGES_PER_TICK) {
+                        BattleMessageContext messageContext = messageQueue.poll();
+                        if (messageContext == null) {
+                            break;
+                        }
                         processBattleMessage(messageContext);
-                    } else {
-                        // 没有消息时短暂休眠，避免空转
-                        Thread.sleep(1000 / 25);
+                        drained++;
                     }
-                    
-                    // 处理战斗状态更新
+
+                    // 2) 世界 tick
+                    long now = System.currentTimeMillis();
                     if (battleState == BattleState.IN_PROGRESS) {
-                        updateBattleState();
+                        updateBattleState(now);
                     }
-                    
+
+                    // 3) 固定步长 sleep
+                    nextTickAt += TICK_INTERVAL_MS;
+                    long sleepMs = nextTickAt - System.currentTimeMillis();
+                    if (sleepMs > 0) {
+                        Thread.sleep(sleepMs);
+                    } else {
+                        // 积压过多时纠偏，避免 nextTickAt 无限漂移
+                        nextTickAt = System.currentTimeMillis();
+                    }
+
                 } catch (InterruptedException e) {
                     logger.info("Battle {} processing thread interrupted", battleId);
                     break;
@@ -348,11 +426,11 @@ public class BattleSession {
                     }
                 }
             }
-            
+
             logger.info("Stopped battle logic processing loop for battle: {} ({})", battleId, battleName);
         }
     }
-    
+
     /**
      * 处理单个战斗消息
      * @param messageContext 消息上下文
@@ -362,7 +440,7 @@ public class BattleSession {
         int messageId = messageContext.getMessageId();
         byte[] messageBytes = messageContext.getMessageBytes();
         ChannelHandlerContext ctx = messageContext.getCtx();
-        
+
         try {
             if (battleMessageProcessor != null) {
                 battleMessageProcessor.process(playerId, messageId, messageBytes, ctx);
@@ -371,24 +449,24 @@ public class BattleSession {
                         messageId, playerId, battleId);
             }
         } catch (Exception e) {
-            logger.error("Error processing message {} from player {} in battle {}", 
+            logger.error("Error processing message {} from player {} in battle {}",
                         messageId, playerId, battleId, e);
         }
     }
 
-    
     /**
-     * 更新战斗状态
+     * 更新战斗状态（tick）
      */
-    private void updateBattleState() {
-        logger.error("updateBattleState not implemented");
-        // todo 在实际实现中，这里应该更新战斗状态，如计算伤害、移动等
-        // 示例：检查战斗是否应该结束
-        // if (checkBattleEnd()) {
-        //     battleState = BattleState.FINISHED;
-        //     handleBattleEnd();
-        // }
+    private void updateBattleState(long nowMillis) {
+        // 阶段C的最小落地：先把 tick 框架跑起来，后续逐步接入移动/技能/AI/同步。
+        tickCount++;
+
+        if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
+            lastDebugLogMillis = nowMillis;
+            logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={}", battleId, tickCount, messageQueue.size(), players.size());
+        }
     }
+
     
     // Getters
     public long getBattleId() {
@@ -416,6 +494,39 @@ public class BattleSession {
         return creationTime;
     }
     
+    public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
+        if (playerId == 0 || heroObjGuid == 0) {
+            return;
+        }
+        playerToHeroObjGuid.put(playerId, heroObjGuid);
+    }
+
+    public Long getPlayerHeroObjGuid(long playerId) {
+        return playerToHeroObjGuid.get(playerId);
+    }
+
+    public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
+        if (heroObjGuid == 0) {
+            return;
+        }
+        heroRuntimes.put(heroObjGuid, new HeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle));
+    }
+
+    public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
+        HeroRuntime rt = heroRuntimes.get(heroObjGuid);
+        if (rt != null) {
+            rt.setPos(x, z, angle);
+        }
+    }
+
+    public HeroRuntime getHeroRuntime(long heroObjGuid) {
+        return heroRuntimes.get(heroObjGuid);
+    }
+
+    public java.util.Collection<HeroRuntime> getAllHeroRuntimes() {
+        return heroRuntimes.values();
+    }
+
     public int getPlayerCount() {
         return players.size();
     }

@@ -85,6 +85,15 @@ public class BattleInfo implements Serializable {
 
     /** 加载阶段截止时间 */
     private Long loadingDeadline;
+
+    /**
+     * 是否已完成进入 IN_PROGRESS 的一次性初始化（生成与入场）。
+     *
+     * 说明：BattleInfo 在 Java 侧既被当作“阶段状态机”的数据承载，也会被多处路径推进。
+     * 该标志用于保证 LOADING -> IN_PROGRESS 时的 bootstrap 逻辑幂等。
+     */
+    @Transient
+    private volatile boolean inProgressInitialized = false;
     
     /**
      * 添加玩家到战斗
@@ -115,6 +124,14 @@ public class BattleInfo implements Serializable {
      */
     public boolean isInProgress() {
         return status == BattleStatus.IN_PROGRESS;
+    }
+
+    public boolean isInProgressInitialized() {
+        return inProgressInitialized;
+    }
+
+    public void setInProgressInitialized(boolean inProgressInitialized) {
+        this.inProgressInitialized = inProgressInitialized;
     }
     
     // ==================== Getter和Setter方法 ====================
