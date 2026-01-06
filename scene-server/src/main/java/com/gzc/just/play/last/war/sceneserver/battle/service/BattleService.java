@@ -519,6 +519,14 @@ public class BattleService {
             battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
             battle.setStartTime(now);
             broadcastBattleStateChange(battle, 5, 0);
+
+            // 关键：业务状态进入 IN_PROGRESS 后，同步启动 BattleSession 的战斗循环（否则不会 tick）。
+            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+            if (session != null) {
+                session.startBattle();
+            } else {
+                log.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}", battle.getBattleId());
+            }
         }
     }
 
@@ -545,6 +553,14 @@ public class BattleService {
             battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
             battle.setStartTime(now);
             broadcastBattleStateChange(battle, 5, 0);
+
+            // 关键：事件驱动进入 IN_PROGRESS 时，也要启动 BattleSession 的战斗循环。
+            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+            if (session != null) {
+                session.startBattle();
+            } else {
+                log.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}", battle.getBattleId());
+            }
         }
     }
 

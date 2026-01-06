@@ -44,7 +44,7 @@ spring:
 scene:
   server:
     host: 127.0.0.1
-    port: 50001
+    port: 51001
     boss-threads: 1
     worker-threads: 4
     idle-time: 300
@@ -104,7 +104,7 @@ gate:
   scene:
     server:
       host: 127.0.0.1
-      port: 50001
+      port: 51001
       
   login:
     server:
@@ -179,7 +179,7 @@ central:
   scene:
     server:
       host: 127.0.0.1
-      port: 50001
+      port: 51001
       id: 1
 
 # Balance Server 配置
