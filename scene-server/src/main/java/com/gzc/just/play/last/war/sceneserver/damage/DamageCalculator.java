@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -211,6 +213,205 @@ public class DamageCalculator {
         return result;
     }
     
+    /**
+     * 计算效果伤害（新增方法，支持EffectConfig）
+     * 
+     * @param attacker 攻击者
+     * @param defender 防守者
+     * @param effectConfig 效果配置
+     * @return 伤害结果
+     */
+    public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender, 
+                                                   EffectConfig effectConfig) {
+        if (effectConfig == null || !effectConfig.isDamageEffect()) {
+            return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+                                   0, 0, 0, 0, DamageType.PHYSICAL, false, 1.0f, 
+                                   false, false, false, System.currentTimeMillis(), "无效效果");
+        }
+        
+        // 1. 基础伤害值
+        float damage = effectConfig.getBaseValue();
+        
+        // 2. 属性加成计算（使用新的属性计算器）
+        damage = AttributeCalculator.calculateFinalAttribute(
+            damage, 
+            convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
+            convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
+            attacker
+        );
+        
+        // 3. 转换伤害类型
+        DamageType damageType = convertDamageType(effectConfig.getDamageType());
+        
+        // 4. 闪避计算（优先级最高）
+        boolean isDodged = false;
+        if (effectConfig.isCanDodge()) {
+            isDodged = AttributeCalculator.calculateDodge(defender.getDodgeRate());
+            if (isDodged) {
+                return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
+                                       Math.round(effectConfig.getBaseValue()), 0, 0, 0,
+                                       damageType, false, 1.0f,
+                                       false, true, false, System.currentTimeMillis(),
+                                       effectConfig.getEffectName());
+            }
+        }
+        
+        // 5. 暴击计算
+        boolean isCritical = false;
+        float critMultiplier = 1.0f;
+        if (effectConfig.isCanCrit()) {
+            AttributeCalculator.CriticalResult critResult = AttributeCalculator.calculateCritical(
+                damage, attacker.getCritRate(), attacker.getCritDamage());
+            isCritical = critResult.isCritical();
+            damage = critResult.getDamage();
+            if (isCritical) {
+                critMultiplier = attacker.getCritDamage() / 10000.0f;
+            }
+        }
+        
+        // 6. 防御减伤计算
+        float originalDamage = damage;
+        if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
+            damage = AttributeCalculator.calculateDamageReduction(
+                damage, defender.getPhysicalDefense(), 0);
+        } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
+            damage = AttributeCalculator.calculateDamageReduction(
+                damage, defender.getMagicDefense(), 0);
+        } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
+            // 混合伤害：物理和魔法各占50%
+            float physicalPart = AttributeCalculator.calculateDamageReduction(
+                damage * 0.5f, defender.getPhysicalDefense(), 0);
+            float magicalPart = AttributeCalculator.calculateDamageReduction(
+                damage * 0.5f, defender.getMagicDefense(), 0);
+            damage = physicalPart + magicalPart;
+        }
+        // TRUE伤害不受防御影响
+        
+        // 7. 确保伤害不为负数
+        int finalDamage = Math.max(0, Math.round(damage));
+        
+        return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
+                               Math.round(effectConfig.getBaseValue()), finalDamage, finalDamage, finalDamage,
+                               damageType, isCritical, critMultiplier,
+                               false, false, false, System.currentTimeMillis(),
+                               effectConfig.getEffectName());
+    }
+    
+    /**
+     * 转换属性修改器格式
+     */
+    private static java.util.List<AttributeCalculator.AttributeModifier> convertToAttributeModifiers(
+            java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
+        
+        java.util.List<AttributeCalculator.AttributeModifier> result = new java.util.ArrayList<>();
+        
+        if (sourceModifiers != null) {
+            for (EffectConfig.AttributeModifier source : sourceModifiers) {
+                AttributeCalculator.AttributeModifier target = new AttributeCalculator.AttributeModifier(
+                    source.getAttributeType(), source.getCoefficient());
+                result.add(target);
+            }
+        }
+        
+        return result;
+    }
+    
+    /**
+     * 计算完整的战斗伤害（包含生命偷取等）
+     * 
+     * @param attacker 攻击者
+     * @param defender 防守者
+     * @param effectConfig 效果配置
+     * @return 完整的战斗结果
+     */
+    public static CombatResult calculateCombatDamage(GameUnit attacker, GameUnit defender,
+                                                   EffectConfig effectConfig) {
+        
+        // 1. 计算基础伤害
+        DamageResult damageResult = calculateEffectDamage(attacker, defender, effectConfig);
+        
+        // 2. 应用伤害到目标
+        int actualDamage = damageResult.getFinalDamage();
+        if (actualDamage > 0 && !damageResult.isDodged()) {
+            defender.takeDamage(actualDamage, attacker);
+        }
+        
+        // 3. 计算生命偷取
+        int lifeSteal = 0;
+        if (actualDamage > 0 && !damageResult.isDodged()) {
+            if (damageResult.getDamageType() == DamageType.PHYSICAL || 
+                damageResult.getDamageType() == DamageType.MIXED) {
+                lifeSteal = AttributeCalculator.calculateLifeSteal(actualDamage, attacker.getLifeSteal());
+            } else if (damageResult.getDamageType() == DamageType.MAGICAL) {
+                lifeSteal = AttributeCalculator.calculateSpellVamp(actualDamage, attacker.getSpellVamp());
+            }
+            
+            if (lifeSteal > 0) {
+                attacker.heal(lifeSteal);
+            }
+        }
+        
+        return new CombatResult(damageResult, lifeSteal, defender.isDead());
+    }
+    
+    /**
+     * 获取单位属性值
+     */
+    private static float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
+        switch (attributeType) {
+            case MAX_HP:
+                return unit.getMaxHealth();
+            case CURRENT_HP:
+                return unit.getCurrentHealth();
+            case MAX_MP:
+                return unit.getMaxMana();
+            case CURRENT_MP:
+                return unit.getCurrentMana();
+            case PHYSICAL_ATTACK:
+                return unit.getPhysicalAttack();
+            case MAGIC_ATTACK:
+                return unit.getMagicAttack();
+            case PHYSICAL_DEFENSE:
+                return unit.getPhysicalDefense();
+            case MAGIC_DEFENSE:
+                return unit.getMagicDefense();
+            case MOVE_SPEED:
+                return (float) unit.getMoveSpeed();
+            case ATTACK_SPEED:
+                return unit.getAttackSpeed();
+            case CRIT_RATE:
+                return unit.getCritRate();
+            case CRIT_DAMAGE:
+                return unit.getCritDamage();
+            case DODGE_RATE:
+                return unit.getDodgeRate();
+            case LIFE_STEAL:
+                return unit.getLifeSteal();
+            case SPELL_VAMP:
+                return unit.getSpellVamp();
+            default:
+                return 0;
+        }
+    }
+    
+    /**
+     * 转换伤害类型
+     */
+    private static DamageType convertDamageType(EffectConfig.DamageType effectDamageType) {
+        switch (effectDamageType) {
+            case PHYSICAL:
+                return DamageType.PHYSICAL;
+            case MAGIC:
+                return DamageType.MAGICAL;
+            case TRUE:
+                return DamageType.TRUE_DAMAGE;
+            case MIXED:
+                return DamageType.MIXED;
+            default:
+                return DamageType.PHYSICAL;
+        }
+    }
+
     /**
      * 计算治疗效果
      */

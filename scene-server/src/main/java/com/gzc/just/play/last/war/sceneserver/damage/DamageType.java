@@ -16,6 +16,7 @@ public enum DamageType {
     POISON(6, "毒伤", 1.0f),            // 毒伤（持续伤害）
     BURN(7, "灼烧", 1.0f),              // 灼烧伤害（持续伤害）
     BLEED(8, "流血", 1.0f),             // 流血伤害（持续伤害）
+    MIXED(9, "混合伤害", 1.0f),         // 混合伤害（物理+魔法）
     UNKNOWN(0, "未知伤害", 1.0f);       // 未知伤害
 
     private final int code;             // 伤害类型编码
@@ -44,7 +45,7 @@ public enum DamageType {
      * 是否可以被防御
      */
     public boolean canBeDefended() {
-        return this == PHYSICAL || this == MAGICAL;
+        return this == PHYSICAL || this == MAGICAL || this == MIXED;
     }
 
     /**

@@ -1,165 +1,481 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.ArrayList;
 
 /**
  * 技能基础类
  * 
- * 对应C++ SSSkill
+ * 对应C++ SSSkill，实现完整的技能状态机
  * 
  * @author AI Assistant
- * @version 1.0.0
- * @since 2025-11-22
+ * @version 2.0.0
+ * @since 2025-01-07
  */
 public class Skill {
     
     private static final Logger log = LoggerFactory.getLogger(Skill.class);
-    // 技能信息
-    private int skillId;                // 技能ID
-    private String skillName;           // 技能名称
-    private SkillType skillType;        // 技能类型
-    private int skillLevel;             // 技能等级
+    // 核心配置
+    private SkillConfig config;         // 技能配置
+    private GameUnit caster;            // 施法者
+    private GameUnit target;            // 目标单位
+    private List<GameUnit> targets;     // 目标列表（AOE技能）
     
-    // 消耗
-    private int manaCost;               // 魔力消耗
-    private int goldCost;               // 金币消耗（技能使用时消耗）
+    // 状态机
+    private SkillState state;           // 当前状态
+    private long stateStartTime;        // 状态开始时间
+    private boolean running;            // 是否正在运行
     
-    // 冷却
-    private long cooldownTime;          // 冷却时间（毫秒）
+    // 运行时数据
     private long lastCastTime;          // 最后释放时间
+    private int currentLevel;           // 当前等级
+    private boolean interrupted;        // 是否被中断
     
-    // 伤害参数
-    private float damageMultiplier;     // 伤害倍率（相对攻击力）
-    private int baseDamage;             // 基础伤害
-    private float damageIncreaseRate;   // 伤害增长率（每级增长）
+    // 效果管理
+    private List<SkillEffect> activeEffects; // 活跃的技能效果
+    private long lastIntervalTrigger;   // 最后间隔触发时间
     
-    // 范围
-    private float castRange;            // 施法范围
-    private float effectRange;          // 效果范围（AOE时使用）
-    
-    // 目标
-    private int maxTargets;             // 最多目标数（-1表示无限制）
-    private boolean targetEnemy;        // 是否可以目标敌方
-    private boolean targetAlly;         // 是否可以目标友方
-    private boolean targetSelf;         // 是否可以目标自己
-    
-    // 效果
-    private String effectDescription;   // 效果描述
-    private int effectDuration;         // 效果持续时间（毫秒）
-    private boolean interruptible;      // 是否可被中断
-    
-    // 标志
-    private boolean available;          // 是否可用
-    private boolean enabled;            // 是否启用
+    // 位置信息（用于地面目标技能）
+    private float targetX, targetY, targetZ;
 
     /**
      * 构造函数
      */
-    public Skill(int skillId, String skillName, SkillType skillType, int skillLevel) {
-        this.skillId = skillId;
-        this.skillName = skillName;
-        this.skillType = skillType;
-        this.skillLevel = skillLevel;
+    public Skill(SkillConfig config, GameUnit caster) {
+        if (config == null) {
+            throw new IllegalArgumentException("SkillConfig cannot be null");
+        }
+        if (caster == null) {
+            throw new IllegalArgumentException("Caster cannot be null");
+        }
         
-        this.manaCost = 0;
-        this.goldCost = 0;
-        this.cooldownTime = 0;
+        this.config = config;
+        this.caster = caster;
+        this.state = SkillState.FREE;
+        this.running = false;
+        this.interrupted = false;
+        this.currentLevel = config.getSkillLevel();
         this.lastCastTime = 0;
+        this.stateStartTime = 0;
+        this.lastIntervalTrigger = 0;
         
-        this.damageMultiplier = 1.0f;
-        this.baseDamage = 0;
-        this.damageIncreaseRate = 0.1f;
+        this.targets = new ArrayList<>();
+        this.activeEffects = new ArrayList<>();
+    }
+    
+    /**
+     * 技能心跳处理 - 核心状态机逻辑
+     */
+    public void heartBeat(long currentTime, int tickSpan) {
+        if (!running) {
+            return;
+        }
         
-        this.castRange = 100;
-        this.effectRange = 50;
+        // 检查是否被中断
+        if (interrupted) {
+            forceEnd();
+            return;
+        }
         
-        this.maxTargets = 1;
-        this.targetEnemy = true;
-        this.targetAlly = false;
-        this.targetSelf = false;
+        // 状态机处理
+        switch (state) {
+            case PREPARING:
+                handlePreparingState(currentTime);
+                break;
+                
+            case RELEASING:
+                handleReleasingState(currentTime);
+                break;
+                
+            case USING:
+                handleUsingState(currentTime);
+                break;
+                
+            case LASTING:
+                handleLastingState(currentTime);
+                break;
+                
+            default:
+                // FREE 或 END 状态不需要处理
+                break;
+        }
         
-        this.effectDescription = "";
-        this.effectDuration = 0;
-        this.interruptible = true;
+        // 更新活跃效果
+        updateActiveEffects(currentTime, tickSpan);
+    }
+    
+    /**
+     * 开始释放技能
+     */
+    public boolean startCast(long currentTime, GameUnit target, float targetX, float targetY, float targetZ) {
+        // 检查是否可以释放
+        if (!canCast(currentTime)) {
+            return false;
+        }
         
-        this.available = true;
-        this.enabled = true;
+        // 设置目标
+        this.target = target;
+        this.targetX = targetX;
+        this.targetY = targetY;
+        this.targetZ = targetZ;
+        
+        // 清理之前的状态
+        this.targets.clear();
+        this.activeEffects.clear();
+        this.interrupted = false;
+        
+        // 开始状态机
+        this.running = true;
+        this.lastCastTime = currentTime;
+        
+        // 瞬发技能直接进入释放阶段
+        if (config.isInstant() || config.getPrepareDuration() <= 0) {
+            enterReleasing(currentTime);
+        } else {
+            enterPreparing(currentTime);
+        }
+        
+        log.debug("技能 {} 开始释放，目标: {}, 位置: ({}, {}, {})", 
+                config.getSkillName(), target != null ? target.getObjectId() : "无", 
+                targetX, targetY, targetZ);
+        
+        return true;
+    }
+    
+    /**
+     * 中断技能
+     */
+    public void interrupt() {
+        if (running && config.isInterruptible() && state.canBeInterrupted()) {
+            this.interrupted = true;
+            log.debug("技能 {} 被中断", config.getSkillName());
+        }
+    }
+    
+    /**
+     * 强制结束技能
+     */
+    public void forceEnd() {
+        if (running) {
+            // 清理活跃效果
+            for (SkillEffect effect : activeEffects) {
+                effect.end();
+            }
+            activeEffects.clear();
+            
+            // 重置状态
+            this.running = false;
+            this.state = SkillState.END;
+            this.interrupted = false;
+            
+            log.debug("技能 {} 强制结束", config.getSkillName());
+        }
     }
 
+    // ==================== 状态机处理方法 ====================
+    
+    /**
+     * 进入准备阶段
+     */
+    private void enterPreparing(long currentTime) {
+        this.state = SkillState.PREPARING;
+        this.stateStartTime = currentTime;
+        
+        // 触发准备阶段事件
+        onEnterPreparing();
+    }
+    
+    /**
+     * 处理准备阶段
+     */
+    private void handlePreparingState(long currentTime) {
+        long elapsed = currentTime - stateStartTime;
+        
+        if (elapsed >= config.getPrepareDuration()) {
+            enterReleasing(currentTime);
+        }
+    }
+    
+    /**
+     * 进入释放阶段
+     */
+    private void enterReleasing(long currentTime) {
+        this.state = SkillState.RELEASING;
+        this.stateStartTime = currentTime;
+        
+        // 创建技能效果
+        createSkillEffects(currentTime);
+        
+        // 触发释放阶段事件
+        onEnterReleasing();
+    }
+    
+    /**
+     * 处理释放阶段
+     */
+    private void handleReleasingState(long currentTime) {
+        long elapsed = currentTime - stateStartTime;
+        
+        if (elapsed >= config.getReleaseDuration()) {
+            if (config.getUsingDuration() > 0) {
+                enterUsing(currentTime);
+            } else if (config.getLastingDuration() > 0) {
+                enterLasting(currentTime);
+            } else {
+                end();
+            }
+        }
+    }
+    
+    /**
+     * 进入使用阶段
+     */
+    private void enterUsing(long currentTime) {
+        this.state = SkillState.USING;
+        this.stateStartTime = currentTime;
+        
+        // 触发使用阶段事件
+        onEnterUsing();
+    }
+    
+    /**
+     * 处理使用阶段
+     */
+    private void handleUsingState(long currentTime) {
+        long elapsed = currentTime - stateStartTime;
+        
+        if (elapsed >= config.getUsingDuration()) {
+            if (config.getLastingDuration() > 0) {
+                enterLasting(currentTime);
+            } else {
+                end();
+            }
+        }
+    }
+    
+    /**
+     * 进入持续阶段
+     */
+    private void enterLasting(long currentTime) {
+        this.state = SkillState.LASTING;
+        this.stateStartTime = currentTime;
+        this.lastIntervalTrigger = currentTime;
+        
+        // 触发持续阶段事件
+        onEnterLasting();
+    }
+    
+    /**
+     * 处理持续阶段
+     */
+    private void handleLastingState(long currentTime) {
+        long elapsed = currentTime - stateStartTime;
+        
+        // 检查间隔效果触发
+        if (config.getIntervalTime() > 0 && 
+            currentTime - lastIntervalTrigger >= config.getIntervalTime()) {
+            
+            triggerIntervalEffects(currentTime);
+            lastIntervalTrigger = currentTime;
+        }
+        
+        // 检查持续时间
+        if (elapsed >= config.getLastingDuration()) {
+            end();
+        }
+    }
+    
+    /**
+     * 结束技能
+     */
+    private void end() {
+        this.running = false;
+        this.state = SkillState.END;
+        
+        // 触发结束事件
+        onEnd();
+        
+        log.debug("技能 {} 正常结束", config.getSkillName());
+    }
+
+    // ==================== 效果处理方法 ====================
+    
+    /**
+     * 创建技能效果
+     */
+    private void createSkillEffects(long currentTime) {
+        // 确定目标列表
+        resolveTargets();
+        
+        // 为每个效果配置创建效果实例
+        for (EffectConfig effectConfig : config.getEffects()) {
+            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
+            if (effect != null) {
+                activeEffects.add(effect);
+                effect.begin();
+            }
+        }
+    }
+    
+    /**
+     * 触发间隔效果
+     */
+    private void triggerIntervalEffects(long currentTime) {
+        for (EffectConfig effectConfig : config.getIntervalEffects()) {
+            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
+            if (effect != null) {
+                effect.begin();
+                effect.end(); // 间隔效果通常是瞬间的
+            }
+        }
+    }
+    
+    /**
+     * 更新活跃效果
+     */
+    private void updateActiveEffects(long currentTime, int tickSpan) {
+        activeEffects.removeIf(effect -> {
+            boolean shouldRemove = effect.update(currentTime, tickSpan);
+            if (shouldRemove) {
+                effect.end();
+            }
+            return shouldRemove;
+        });
+    }
+    
+    /**
+     * 解析目标列表
+     */
+    private void resolveTargets() {
+        targets.clear();
+        
+        if (target != null) {
+            targets.add(target);
+        }
+        
+        // 如果是AOE技能，查找范围内的其他目标
+        if (config.isAOE() && config.getMaxTargets() > 1) {
+            // TODO: 实现AOE目标查找逻辑
+            // 这里需要根据技能配置查找范围内的敌方或友方单位
+        }
+    }
+    
+    // ==================== 事件回调方法 ====================
+    
+    /**
+     * 进入准备阶段时触发
+     */
+    protected void onEnterPreparing() {
+        // 子类可以重写此方法
+    }
+    
+    /**
+     * 进入释放阶段时触发
+     */
+    protected void onEnterReleasing() {
+        // 子类可以重写此方法
+    }
+    
+    /**
+     * 进入使用阶段时触发
+     */
+    protected void onEnterUsing() {
+        // 子类可以重写此方法
+    }
+    
+    /**
+     * 进入持续阶段时触发
+     */
+    protected void onEnterLasting() {
+        // 子类可以重写此方法
+    }
+    
+    /**
+     * 技能结束时触发
+     */
+    protected void onEnd() {
+        // 子类可以重写此方法
+    }
+    
+    // ==================== 公共方法 ====================
+    
     /**
      * 检查技能是否可以释放
      */
-    public boolean canCast(long currentTime, int currentMana) {
-        if (!available || !enabled) {
+    public boolean canCast(long currentTime) {
+        // 检查技能是否可用
+        if (config == null || caster == null) {
             return false;
         }
-
+        
+        // 检查施法者状态
+        if (caster.isDead()) {
+            return false;
+        }
+        
+        // 检查是否正在运行
+        if (running) {
+            return false;
+        }
+        
         // 检查冷却
-        if (currentTime - lastCastTime < cooldownTime) {
+        if (isInCooldown(currentTime)) {
             return false;
         }
-
-        // 检查魔力
-        if (currentMana < manaCost) {
+        
+        // 检查法力消耗
+        if (caster.getCurrentMana() < config.getManaCost()) {
             return false;
         }
-
+        
+        // 检查生命消耗
+        if (caster.getCurrentHealth() <= config.getHealthCost()) {
+            return false;
+        }
+        
         return true;
     }
-
     /**
      * 获取剩余冷却时间
      */
     public long getRemainingCooldown(long currentTime) {
         long elapsed = currentTime - lastCastTime;
-        if (elapsed >= cooldownTime) {
+        long cooldown = config.getCooldownTime();
+        if (elapsed >= cooldown) {
             return 0;
         }
-        return cooldownTime - elapsed;
+        return cooldown - elapsed;
     }
-
+    
     /**
      * 是否在冷却中
      */
     public boolean isInCooldown(long currentTime) {
         return getRemainingCooldown(currentTime) > 0;
     }
-
-    /**
-     * 释放技能
-     */
-    public void cast(long currentTime) {
-        this.lastCastTime = currentTime;
-        log.debug("技能 {} 已释放，冷却时间: {}ms", skillName, cooldownTime);
-    }
-
+    
     /**
      * 重置冷却
      */
     public void resetCooldown() {
         this.lastCastTime = 0;
-        log.debug("技能 {} 冷却已重置", skillName);
+        log.debug("技能 {} 冷却已重置", config.getSkillName());
     }
-
-    /**
-     * 获取计算后的伤害
-     */
-    public int calculateDamage(double attackPower) {
-        return (int)(baseDamage + attackPower * damageMultiplier);
-    }
-
+    
     /**
      * 升级技能
      */
     public void upgrade() {
-        skillLevel++;
-        baseDamage = (int)(baseDamage + baseDamage * damageIncreaseRate);
-        manaCost = (int)(manaCost * 1.05);
-        log.info("技能 {} 已升级到 {} 级，基础伤害: {}, 魔力消耗: {}", 
-                skillName, skillLevel, baseDamage, manaCost);
+        currentLevel++;
+        log.info("技能 {} 已升级到 {} 级", config.getSkillName(), currentLevel);
     }
-
+    
     /**
      * 升级技能（带升级数量）
      */
@@ -168,29 +484,23 @@ public class Skill {
             upgrade();
         }
     }
-
+    
     /**
      * 更新技能冷却
      */
     public void updateCooldown(long currentTime) {
         this.lastCastTime = currentTime;
     }
-
-    /**
-     * 获取技能名称（getter）
-     */
-    public String getName() {
-        return skillName;
-    }
-
+    
     /**
      * 获取技能信息字符串
      */
     public String getInfoString() {
-        return String.format("技能{id=%d, 名称=%s, 类型=%s, 等级=%d, 伤害倍率=%.2f, 冷却=%dms, 魔力消耗=%d}",
-                skillId, skillName, skillType.getName(), skillLevel, damageMultiplier, cooldownTime, manaCost);
+        return String.format("技能{id=%d, 名称=%s, 等级=%d, 状态=%s, 冷却=%dms, 法力消耗=%d}",
+                config.getSkillId(), config.getSkillName(), currentLevel, state.getName(), 
+                config.getCooldownTime(), config.getManaCost());
     }
-
+    
     @Override
     public String toString() {
         return getInfoString();
@@ -198,179 +508,96 @@ public class Skill {
     
     // ==================== Getter和Setter方法 ====================
     
-    public int getSkillId() {
-        return skillId;
+    public SkillConfig getConfig() {
+        return config;
     }
     
-    public void setSkillId(int skillId) {
-        this.skillId = skillId;
+    public GameUnit getCaster() {
+        return caster;
     }
     
-    public String getSkillName() {
-        return skillName;
+    public GameUnit getTarget() {
+        return target;
     }
     
-    public void setSkillName(String skillName) {
-        this.skillName = skillName;
+    public List<GameUnit> getTargets() {
+        return new ArrayList<>(targets);
     }
     
-    public SkillType getSkillType() {
-        return skillType;
+    public SkillState getState() {
+        return state;
     }
     
-    public void setSkillType(SkillType skillType) {
-        this.skillType = skillType;
+    public boolean isRunning() {
+        return running;
     }
     
-    public int getSkillLevel() {
-        return skillLevel;
+    public boolean isInterrupted() {
+        return interrupted;
     }
     
-    public void setSkillLevel(int skillLevel) {
-        this.skillLevel = skillLevel;
+    public int getCurrentLevel() {
+        return currentLevel;
     }
     
-    public int getManaCost() {
-        return manaCost;
-    }
-    
-    public void setManaCost(int manaCost) {
-        this.manaCost = manaCost;
-    }
-    
-    public int getGoldCost() {
-        return goldCost;
-    }
-    
-    public void setGoldCost(int goldCost) {
-        this.goldCost = goldCost;
-    }
-    
-    public long getCooldownTime() {
-        return cooldownTime;
-    }
-    
-    public void setCooldownTime(long cooldownTime) {
-        this.cooldownTime = cooldownTime;
+    public void setCurrentLevel(int currentLevel) {
+        this.currentLevel = currentLevel;
     }
     
     public long getLastCastTime() {
         return lastCastTime;
     }
     
-    public void setLastCastTime(long lastCastTime) {
-        this.lastCastTime = lastCastTime;
+    public long getStateStartTime() {
+        return stateStartTime;
     }
     
-    public float getDamageMultiplier() {
-        return damageMultiplier;
+    public List<SkillEffect> getActiveEffects() {
+        return new ArrayList<>(activeEffects);
     }
     
-    public void setDamageMultiplier(float damageMultiplier) {
-        this.damageMultiplier = damageMultiplier;
+    // 兼容性方法（保持与旧版本的兼容）
+    public int getSkillId() {
+        return config != null ? config.getSkillId() : 0;
     }
     
-    public int getBaseDamage() {
-        return baseDamage;
+    public String getSkillName() {
+        return config != null ? config.getSkillName() : "";
     }
     
-    public void setBaseDamage(int baseDamage) {
-        this.baseDamage = baseDamage;
+    public String getName() {
+        return getSkillName();
     }
     
-    public float getDamageIncreaseRate() {
-        return damageIncreaseRate;
+    public int getSkillLevel() {
+        return currentLevel;
     }
     
-    public void setDamageIncreaseRate(float damageIncreaseRate) {
-        this.damageIncreaseRate = damageIncreaseRate;
+    public SkillType getSkillType() {
+        return config != null ? config.getSkillType() : SkillType.UNKNOWN;
+    }
+    
+    public int getManaCost() {
+        return config != null ? config.getManaCost() : 0;
+    }
+    
+    public long getCooldownTime() {
+        return config != null ? config.getCooldownTime() : 0;
     }
     
     public float getCastRange() {
-        return castRange;
-    }
-    
-    public void setCastRange(float castRange) {
-        this.castRange = castRange;
-    }
-    
-    public float getEffectRange() {
-        return effectRange;
-    }
-    
-    public void setEffectRange(float effectRange) {
-        this.effectRange = effectRange;
-    }
-    
-    public int getMaxTargets() {
-        return maxTargets;
-    }
-    
-    public void setMaxTargets(int maxTargets) {
-        this.maxTargets = maxTargets;
-    }
-    
-    public boolean isTargetEnemy() {
-        return targetEnemy;
-    }
-    
-    public void setTargetEnemy(boolean targetEnemy) {
-        this.targetEnemy = targetEnemy;
-    }
-    
-    public boolean isTargetAlly() {
-        return targetAlly;
-    }
-    
-    public void setTargetAlly(boolean targetAlly) {
-        this.targetAlly = targetAlly;
-    }
-    
-    public boolean isTargetSelf() {
-        return targetSelf;
-    }
-    
-    public void setTargetSelf(boolean targetSelf) {
-        this.targetSelf = targetSelf;
-    }
-    
-    public String getEffectDescription() {
-        return effectDescription;
-    }
-    
-    public void setEffectDescription(String effectDescription) {
-        this.effectDescription = effectDescription;
-    }
-    
-    public int getEffectDuration() {
-        return effectDuration;
-    }
-    
-    public void setEffectDuration(int effectDuration) {
-        this.effectDuration = effectDuration;
-    }
-    
-    public boolean isInterruptible() {
-        return interruptible;
-    }
-    
-    public void setInterruptible(boolean interruptible) {
-        this.interruptible = interruptible;
+        return config != null ? config.getCastRange() : 0;
     }
     
     public boolean isAvailable() {
-        return available;
+        return config != null && !running;
     }
     
-    public void setAvailable(boolean available) {
-        this.available = available;
+    public boolean canCast(long currentTime, int currentMana) {
+        return canCast(currentTime) && currentMana >= getManaCost();
     }
     
-    public boolean isEnabled() {
-        return enabled;
-    }
-    
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+    public void cast(long currentTime) {
+        startCast(currentTime, null, 0, 0, 0);
     }
 }

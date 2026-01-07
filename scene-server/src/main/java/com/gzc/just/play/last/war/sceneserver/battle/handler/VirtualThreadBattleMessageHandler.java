@@ -124,7 +124,7 @@ public class VirtualThreadBattleMessageHandler {
             .setTimeDiff(timeDiff);
 
         int pos = 0;
-        for (BattleUserInfo u : battle.getBattleUsers()) {
+        for (BattleUserInfo u : battle.getBattleUsers().values()) {
             int heroId = u.getCharacterTypeId() == null ? 0 : u.getCharacterTypeId();
             heroListBuilder.addHeroid(heroId);
             pos++;
@@ -183,7 +183,7 @@ public class VirtualThreadBattleMessageHandler {
 
         // 若已进入 battle session 世界，驱动单位持续移动（由 BattleSession tick 推进）
         try {
-            if (battle.getBattleId() != null) {
+            if (battle.getBattleId() > 0) {
                 var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
                 if (session != null) {
                     Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
@@ -266,7 +266,7 @@ public class VirtualThreadBattleMessageHandler {
         }
 
         BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() == null) {
+        if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
         if (battle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
@@ -364,7 +364,7 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
         BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() == null) {
+        if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
         var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
@@ -385,7 +385,7 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
         BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() == null) {
+        if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
         var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());

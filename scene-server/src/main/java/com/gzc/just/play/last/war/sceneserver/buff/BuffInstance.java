@@ -1,0 +1,329 @@
+package com.gzc.just.play.last.war.sceneserver.buff;
+
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Buff实例
+ * 
+ * 表示应用在单位身上的具体Buff/Debuff效果
+ * 
+ * @author AI Assistant
+ * @version 1.0.0
+ * @since 2025-01-07
+ */
+public class BuffInstance {
+    
+    private static final Logger log = LoggerFactory.getLogger(BuffInstance.class);
+    
+    private final int buffId;                    // Buff唯一ID
+    private final EffectConfig effectConfig;     // 效果配置
+    private final GameUnit caster;               // 施法者
+    private final GameUnit target;               // 目标
+    private final long startTime;                // 开始时间
+    
+    private long lastTickTime;                   // 上次触发时间
+    private int currentStacks;                   // 当前叠加层数
+    private boolean applied;                     // 是否已应用
+    private boolean expired;                     // 是否已过期
+    
+    // 属性修改记录（用于恢复）
+    private AttributeModificationRecord modificationRecord;
+    
+    /**
+     * 构造函数
+     */
+    public BuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target) {
+        this.buffId = buffId;
+        this.effectConfig = effectConfig;
+        this.caster = caster;
+        this.target = target;
+        this.startTime = System.currentTimeMillis();
+        this.lastTickTime = startTime;
+        this.currentStacks = 1;
+        this.applied = false;
+        this.expired = false;
+        this.modificationRecord = new AttributeModificationRecord();
+    }
+    
+    /**
+     * 应用Buff效果
+     */
+    public void apply() {
+        if (applied || expired) {
+            return;
+        }
+        
+        if (effectConfig.isBuffEffect()) {
+            applyBuffEffect();
+        } else if (effectConfig.isDebuffEffect()) {
+            applyDebuffEffect();
+        }
+        
+        applied = true;
+        log.debug("应用Buff效果: {} 到单位 {}", effectConfig.getEffectName(), target.getObjectId());
+    }
+    
+    /**
+     * 移除Buff效果
+     */
+    public void remove() {
+        if (!applied || expired) {
+            return;
+        }
+        
+        // 恢复属性修改
+        modificationRecord.restore(target);
+        
+        if (effectConfig.isBuffEffect()) {
+            removeBuffEffect();
+        } else if (effectConfig.isDebuffEffect()) {
+            removeDebuffEffect();
+        }
+        
+        expired = true;
+        log.debug("移除Buff效果: {} 从单位 {}", effectConfig.getEffectName(), target.getObjectId());
+    }
+    
+    /**
+     * 心跳更新
+     */
+    public boolean update(long currentTime, int tickSpan) {
+        if (expired) {
+            return false;
+        }
+        
+        // 检查是否过期
+        if (effectConfig.getDuration() > 0) {
+            long elapsed = currentTime - startTime;
+            if (elapsed >= effectConfig.getDuration()) {
+                remove();
+                return false;
+            }
+        }
+        
+        // 触发间隔效果
+        if (effectConfig.getIntervalTime() > 0) {
+            long timeSinceLastTick = currentTime - lastTickTime;
+            if (timeSinceLastTick >= effectConfig.getIntervalTime()) {
+                triggerIntervalEffect(currentTime);
+                lastTickTime = currentTime;
+            }
+        }
+        
+        return true;
+    }
+    
+    /**
+     * 应用Buff效果
+     */
+    private void applyBuffEffect() {
+        EffectConfig.BuffType buffType = effectConfig.getBuffType();
+        
+        switch (buffType) {
+            case ATTACK_BOOST:
+                modificationRecord.recordPhysicalAttack(target.getPhysicalAttack());
+                target.setPhysicalAttack(target.getPhysicalAttack() + (int)effectConfig.getBaseValue());
+                break;
+            case DEFENSE_BOOST:
+                modificationRecord.recordPhysicalDefense(target.getPhysicalDefense());
+                target.setPhysicalDefense(target.getPhysicalDefense() + (int)effectConfig.getBaseValue());
+                break;
+            case SPEED_BOOST:
+                modificationRecord.recordMoveSpeed(target.getMoveSpeed());
+                target.setMoveSpeed(target.getMoveSpeed() + effectConfig.getBaseValue());
+                break;
+            case ATTACK_SPEED_BOOST:
+                modificationRecord.recordAttackSpeed(target.getAttackSpeed());
+                target.setAttackSpeed(target.getAttackSpeed() + (int)effectConfig.getBaseValue());
+                break;
+            case CRIT_BOOST:
+                modificationRecord.recordCritRate(target.getCritRate());
+                target.setCritRate(target.getCritRate() + (int)effectConfig.getBaseValue());
+                break;
+            default:
+                // 其他Buff类型的处理
+                break;
+        }
+    }
+    
+    /**
+     * 应用Debuff效果
+     */
+    private void applyDebuffEffect() {
+        EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
+        
+        switch (debuffType) {
+            case ATTACK_REDUCTION:
+                modificationRecord.recordPhysicalAttack(target.getPhysicalAttack());
+                target.setPhysicalAttack(Math.max(1, target.getPhysicalAttack() - (int)effectConfig.getBaseValue()));
+                break;
+            case DEFENSE_REDUCTION:
+                modificationRecord.recordPhysicalDefense(target.getPhysicalDefense());
+                target.setPhysicalDefense(Math.max(0, target.getPhysicalDefense() - (int)effectConfig.getBaseValue()));
+                break;
+            case SPEED_REDUCTION:
+                modificationRecord.recordMoveSpeed(target.getMoveSpeed());
+                target.setMoveSpeed(Math.max(0, target.getMoveSpeed() - effectConfig.getBaseValue()));
+                break;
+            case STUN:
+                target.setStunned(true, System.currentTimeMillis() + effectConfig.getDuration());
+                break;
+            case SILENCE:
+                target.setSilenced(true, System.currentTimeMillis() + effectConfig.getDuration());
+                break;
+            case ROOT:
+                target.setRooted(true, System.currentTimeMillis() + effectConfig.getDuration());
+                break;
+            default:
+                // 其他Debuff类型的处理
+                break;
+        }
+    }
+    
+    /**
+     * 移除Buff效果
+     */
+    private void removeBuffEffect() {
+        // 大部分Buff效果通过属性恢复来移除
+        // 特殊效果需要单独处理
+    }
+    
+    /**
+     * 移除Debuff效果
+     */
+    private void removeDebuffEffect() {
+        // 大部分Debuff效果通过属性恢复来移除
+        // 特殊效果需要单独处理
+        EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
+        
+        switch (debuffType) {
+            case STUN:
+                target.setStunned(false, 0);
+                break;
+            case SILENCE:
+                target.setSilenced(false, 0);
+                break;
+            case ROOT:
+                target.setRooted(false, 0);
+                break;
+            default:
+                break;
+        }
+    }
+    
+    /**
+     * 触发间隔效果
+     */
+    private void triggerIntervalEffect(long currentTime) {
+        if (effectConfig.isBuffEffect()) {
+            EffectConfig.BuffType buffType = effectConfig.getBuffType();
+            if (buffType == EffectConfig.BuffType.HEAL_OVER_TIME) {
+                // 持续治疗
+                int healAmount = (int) effectConfig.getBaseValue();
+                target.heal(healAmount);
+                log.debug("持续治疗: {} 治疗了 {} 点生命值", target.getObjectId(), healAmount);
+            }
+        } else if (effectConfig.isDebuffEffect()) {
+            EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
+            if (debuffType == EffectConfig.DebuffType.DAMAGE_OVER_TIME ||
+                debuffType == EffectConfig.DebuffType.POISON ||
+                debuffType == EffectConfig.DebuffType.BURN) {
+                
+                // 持续伤害
+                int damageAmount = (int) effectConfig.getBaseValue();
+                target.takeDamage(damageAmount, caster);
+                log.debug("持续伤害: {} 受到了 {} 点伤害", target.getObjectId(), damageAmount);
+            }
+        }
+    }
+    
+    /**
+     * 增加叠加层数
+     */
+    public void addStack() {
+        if (effectConfig.isStackable() && currentStacks < effectConfig.getMaxStacks()) {
+            currentStacks++;
+            // 重新应用效果（叠加）
+            if (applied) {
+                applyStackEffect();
+            }
+        }
+    }
+    
+    /**
+     * 应用叠加效果
+     */
+    private void applyStackEffect() {
+        // 根据叠加规则应用额外效果
+        // 这里简化为直接再次应用相同效果
+        if (effectConfig.isBuffEffect()) {
+            applyBuffEffect();
+        } else if (effectConfig.isDebuffEffect()) {
+            applyDebuffEffect();
+        }
+    }
+    
+    /**
+     * 刷新持续时间
+     */
+    public void refresh(long currentTime) {
+        // 重置开始时间，相当于刷新持续时间
+        log.debug("刷新Buff持续时间: {}", effectConfig.getEffectName());
+    }
+    
+    // ==================== Getter方法 ====================
+    
+    public int getBuffId() {
+        return buffId;
+    }
+    
+    public EffectConfig getEffectConfig() {
+        return effectConfig;
+    }
+    
+    public GameUnit getCaster() {
+        return caster;
+    }
+    
+    public GameUnit getTarget() {
+        return target;
+    }
+    
+    public long getStartTime() {
+        return startTime;
+    }
+    
+    public long getLastTickTime() {
+        return lastTickTime;
+    }
+    
+    public int getCurrentStacks() {
+        return currentStacks;
+    }
+    
+    public boolean isApplied() {
+        return applied;
+    }
+    
+    public boolean isExpired() {
+        return expired;
+    }
+    
+    public long getRemainingTime(long currentTime) {
+        if (effectConfig.getDuration() <= 0) {
+            return -1; // 永久效果
+        }
+        
+        long elapsed = currentTime - startTime;
+        return Math.max(0, effectConfig.getDuration() - elapsed);
+    }
+    
+    @Override
+    public String toString() {
+        return String.format("BuffInstance{id=%d, effect='%s', stacks=%d, applied=%b, expired=%b}",
+                buffId, effectConfig.getEffectName(), currentStacks, applied, expired);
+    }
+}

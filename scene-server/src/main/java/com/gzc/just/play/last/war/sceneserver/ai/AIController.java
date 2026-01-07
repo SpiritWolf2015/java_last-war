@@ -1,0 +1,606 @@
+package com.gzc.just.play.last.war.sceneserver.ai;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.*;
+
+/**
+ * AI控制器
+ * 
+ * 负责控制NPC的AI行为，包括：
+ * - 目标选择和威胁管理
+ * - 状态机管理
+ * - 行为执行（攻击、移动、技能释放等）
+ * - 巡逻逻辑
+ * 
+ * @author AI Assistant
+ * @version 1.0.0
+ * @since 2025-01-07
+ */
+public class AIController {
+    private static final Logger log = LoggerFactory.getLogger(AIController.class);
+    
+    // 基本属性
+    private final GameUnit owner;
+    private AIConfig config;
+    
+    // 状态管理
+    private AIState currentState;
+    private long stateStartTime;
+    
+    // 目标和威胁管理
+    private GameUnit currentTarget;
+    private final Set<GameUnit> enemiesInRange = new HashSet<>();
+    private final Map<GameUnit, Float> threatTable = new HashMap<>();
+    
+    // 行为控制
+    private long lastActionTime;
+    private long lastSkillTime;
+    private long lastMoveTime;
+    
+    // 巡逻相关
+    private float patrolCenterX, patrolCenterY;
+    private float patrolRadius;
+    private boolean isPatrolling;
+    
+    public AIController(GameUnit owner, AIConfig config) {
+        this.owner = owner;
+        this.config = config != null ? config : AIConfig.createDefault();
+        this.currentState = AIState.IDLE;
+        this.stateStartTime = System.currentTimeMillis();
+        this.lastActionTime = 0;
+        this.lastSkillTime = 0;
+        this.lastMoveTime = 0;
+        
+        // 设置巡逻中心点为当前位置
+        this.patrolCenterX = (float) owner.getX();
+        this.patrolCenterY = (float) owner.getY();
+        this.patrolRadius = config.getPatrolRadius();
+        this.isPatrolling = false;
+    }
+    
+    /**
+     * AI心跳更新
+     */
+    public void heartBeat(long currentTime, int tickSpan) {
+        if (owner.isDead()) {
+            return;
+        }
+        
+        // 更新敌人列表
+        updateEnemiesInRange();
+        
+        // 更新威胁表
+        updateThreatTable();
+        
+        // 选择目标
+        selectTarget();
+        
+        // 状态机处理
+        processStateMachine(currentTime);
+        
+        // 执行行为
+        executeAction(currentTime);
+    }
+    
+    /**
+     * 更新范围内的敌人
+     */
+    private void updateEnemiesInRange() {
+        enemiesInRange.clear();
+        
+        // TODO: 从场景中获取范围内的敌人
+        // 这里需要场景管理器的支持
+        
+        // 临时实现：假设有一个方法可以获取附近的单位
+        // List<GameUnit> nearbyUnits = sceneManager.getUnitsInRange(owner.getX(), owner.getY(), config.getDetectionRange());
+        // for (GameUnit unit : nearbyUnits) {
+        //     if (owner.isEnemy(unit) && !unit.isDead()) {
+        //         enemiesInRange.add(unit);
+        //     }
+        // }
+    }
+    
+    /**
+     * 更新威胁表
+     */
+    private void updateThreatTable() {
+        // 清理已死亡的敌人
+        threatTable.entrySet().removeIf(entry -> entry.getKey().isDead());
+        
+        // 为新发现的敌人添加威胁值
+        for (GameUnit enemy : enemiesInRange) {
+            if (!threatTable.containsKey(enemy)) {
+                float threat = calculateInitialThreat(enemy);
+                threatTable.put(enemy, threat);
+            }
+        }
+        
+        // 威胁值衰减
+        for (Map.Entry<GameUnit, Float> entry : threatTable.entrySet()) {
+            float currentThreat = entry.getValue();
+            float decayedThreat = currentThreat * config.getThreatDecayRate();
+            entry.setValue(Math.max(0, decayedThreat));
+        }
+    }
+    
+    /**
+     * 计算初始威胁值
+     */
+    private float calculateInitialThreat(GameUnit enemy) {
+        float threat = 1.0f;
+        
+        // 根据距离调整威胁值
+        float distance = getDistance(owner, enemy);
+        if (distance > 0) {
+            threat *= (config.getDetectionRange() / distance);
+        }
+        
+        // 根据敌人属性调整威胁值
+        threat *= (enemy.getCurrentHealth() / (float) enemy.getMaxHealth());
+        threat *= (enemy.getPhysicalAttack() / 100.0f);
+        
+        return threat;
+    }
+    
+    /**
+     * 选择目标
+     */
+    private void selectTarget() {
+        GameUnit bestTarget = null;
+        float highestThreat = 0;
+        
+        // 从威胁表中选择威胁值最高的目标
+        for (Map.Entry<GameUnit, Float> entry : threatTable.entrySet()) {
+            GameUnit enemy = entry.getKey();
+            float threat = entry.getValue();
+            
+            if (threat > highestThreat && !enemy.isDead() && 
+                getDistance(owner, enemy) <= config.getAttackRange()) {
+                highestThreat = threat;
+                bestTarget = enemy;
+            }
+        }
+        
+        // 如果当前目标已死亡或超出范围，清除目标
+        if (currentTarget != null && 
+            (currentTarget.isDead() || getDistance(owner, currentTarget) > config.getChaseRange())) {
+            currentTarget = null;
+        }
+        
+        // 设置新目标
+        if (bestTarget != null && bestTarget != currentTarget) {
+            currentTarget = bestTarget;
+            log.debug("AI {} 选择新目标: {}", owner.getObjectId(), currentTarget.getObjectId());
+        }
+    }
+    
+    /**
+     * 状态机处理
+     */
+    private void processStateMachine(long currentTime) {
+        AIState newState = currentState;
+        
+        switch (currentState) {
+            case IDLE:
+                if (currentTarget != null) {
+                    newState = AIState.COMBAT;
+                } else if (config.isCanPatrol() && !isPatrolling) {
+                    newState = AIState.PATROL;
+                }
+                break;
+                
+            case PATROL:
+                if (currentTarget != null) {
+                    newState = AIState.COMBAT;
+                } else if (isAtPatrolCenter()) {
+                    newState = AIState.IDLE;
+                }
+                break;
+                
+            case COMBAT:
+                if (currentTarget == null || currentTarget.isDead()) {
+                    newState = AIState.IDLE;
+                } else if (getDistance(owner, currentTarget) > config.getChaseRange()) {
+                    newState = AIState.RETURN;
+                }
+                break;
+                
+            case RETURN:
+                if (currentTarget != null && getDistance(owner, currentTarget) <= config.getAttackRange()) {
+                    newState = AIState.COMBAT;
+                } else if (isAtPatrolCenter()) {
+                    newState = AIState.IDLE;
+                }
+                break;
+                
+            case CASTING:
+                // 技能释放状态由技能系统控制
+                if (!owner.isCasting()) {
+                    newState = currentTarget != null ? AIState.COMBAT : AIState.IDLE;
+                }
+                break;
+                
+            case STUNNED:
+                // 眩晕状态由外部控制
+                if (!owner.isStunned()) {
+                    newState = currentTarget != null ? AIState.COMBAT : AIState.IDLE;
+                }
+                break;
+                
+            case CHASE:
+                if (currentTarget == null || currentTarget.isDead()) {
+                    newState = AIState.RETURN;
+                } else if (getDistance(owner, currentTarget) <= config.getAttackRange()) {
+                    newState = AIState.COMBAT;
+                }
+                break;
+                
+            case FLEEING:
+                // 逃跑状态的处理逻辑
+                if (currentTarget == null || getDistance(owner, currentTarget) > config.getChaseRange()) {
+                    newState = AIState.RETURN;
+                }
+                break;
+                
+            case DEAD:
+                // 死亡状态不变
+                break;
+        }
+        
+        if (newState != currentState) {
+            changeState(newState, currentTime);
+        }
+    }
+    
+    /**
+     * 改变AI状态
+     */
+    private void changeState(AIState newState, long currentTime) {
+        log.debug("AI {} 状态改变: {} -> {}", owner.getObjectId(), currentState, newState);
+        
+        // 退出当前状态
+        onExitState(currentState);
+        
+        // 进入新状态
+        currentState = newState;
+        stateStartTime = currentTime;
+        onEnterState(newState);
+    }
+    
+    /**
+     * 进入状态时的处理
+     */
+    private void onEnterState(AIState state) {
+        switch (state) {
+            case PATROL:
+                isPatrolling = true;
+                break;
+            case COMBAT:
+                // 进入战斗状态时的处理
+                break;
+            case RETURN:
+                // 开始返回巡逻点
+                break;
+            case DEAD:
+                // 死亡状态处理
+                currentTarget = null;
+                enemiesInRange.clear();
+                threatTable.clear();
+                break;
+            default:
+                break;
+        }
+    }
+    
+    /**
+     * 退出状态时的处理
+     */
+    private void onExitState(AIState state) {
+        switch (state) {
+            case PATROL:
+                isPatrolling = false;
+                break;
+            case COMBAT:
+                // 退出战斗状态时的处理
+                break;
+            default:
+                break;
+        }
+    }
+    
+    /**
+     * 执行行为
+     */
+    private void executeAction(long currentTime) {
+        switch (currentState) {
+            case IDLE:
+                // 空闲状态，可能执行一些随机行为
+                break;
+                
+            case PATROL:
+                executePatrol(currentTime);
+                break;
+                
+            case COMBAT:
+                executeCombat(currentTime);
+                break;
+                
+            case RETURN:
+                executeReturn(currentTime);
+                break;
+                
+            case CASTING:
+                // 技能释放中，不执行其他行为
+                break;
+                
+            case CHASE:
+                executeChase(currentTime);
+                break;
+                
+            case FLEEING:
+                executeFleeing(currentTime);
+                break;
+                
+            case DEAD:
+                // 死亡状态不执行任何行为
+                break;
+        }
+    }
+    
+    /**
+     * 执行巡逻行为
+     */
+    private void executePatrol(long currentTime) {
+        if (currentTime - lastMoveTime < config.getMoveInterval()) {
+            return;
+        }
+        
+        // 随机选择巡逻范围内的一个点
+        double angle = Math.random() * 2 * Math.PI;
+        double distance = Math.random() * patrolRadius;
+        
+        float targetX = patrolCenterX + (float) (Math.cos(angle) * distance);
+        float targetY = patrolCenterY + (float) (Math.sin(angle) * distance);
+        
+        // 移动到目标点
+        moveToPosition(targetX, targetY);
+        lastMoveTime = currentTime;
+    }
+    
+    /**
+     * 执行战斗行为
+     */
+    private void executeCombat(long currentTime) {
+        if (currentTarget == null || currentTarget.isDead()) {
+            return;
+        }
+        
+        float distance = getDistance(owner, currentTarget);
+        
+        // 如果距离太远，移动接近目标
+        if (distance > config.getAttackRange()) {
+            if (currentTime - lastMoveTime >= config.getMoveInterval()) {
+                moveToTarget(currentTarget);
+                lastMoveTime = currentTime;
+            }
+            return;
+        }
+        
+        // 尝试释放技能
+        if (currentTime - lastSkillTime >= config.getSkillInterval()) {
+            if (tryUseSkill(currentTime)) {
+                lastSkillTime = currentTime;
+                return;
+            }
+        }
+        
+        // 普通攻击
+        if (currentTime - lastActionTime >= config.getAttackInterval()) {
+            attack(currentTarget);
+            lastActionTime = currentTime;
+        }
+    }
+    
+    /**
+     * 执行返回行为
+     */
+    private void executeReturn(long currentTime) {
+        if (currentTime - lastMoveTime < config.getMoveInterval()) {
+            return;
+        }
+        
+        // 移动回巡逻中心点
+        moveToPosition(patrolCenterX, patrolCenterY);
+        lastMoveTime = currentTime;
+    }
+    
+    /**
+     * 执行追击行为
+     */
+    private void executeChase(long currentTime) {
+        if (currentTarget == null || currentTarget.isDead()) {
+            return;
+        }
+        
+        if (currentTime - lastMoveTime >= config.getMoveInterval()) {
+            moveToTarget(currentTarget);
+            lastMoveTime = currentTime;
+        }
+    }
+    
+    /**
+     * 执行逃跑行为
+     */
+    private void executeFleeing(long currentTime) {
+        if (currentTarget == null) {
+            return;
+        }
+        
+        if (currentTime - lastMoveTime >= config.getMoveInterval()) {
+            // 计算逃跑方向（远离目标）
+            float dx = (float) (owner.getX() - currentTarget.getX());
+            float dy = (float) (owner.getY() - currentTarget.getY());
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance > 0) {
+                float fleeDistance = 100.0f; // 逃跑距离
+                float targetX = (float) (owner.getX() + (dx / distance) * fleeDistance);
+                float targetY = (float) (owner.getY() + (dy / distance) * fleeDistance);
+                
+                moveToPosition(targetX, targetY);
+                lastMoveTime = currentTime;
+            }
+        }
+    }
+    
+    /**
+     * 尝试使用技能
+     */
+    private boolean tryUseSkill(long currentTime) {
+        // TODO: 从技能管理器获取可用技能
+        // List<Skill> availableSkills = owner.getSkillManager().getAvailableSkills();
+        
+        // 简化实现：随机选择是否使用技能
+        if (Math.random() < config.getSkillUseProbability()) {
+            // TODO: 实际的技能释放逻辑
+            log.debug("AI {} 尝试释放技能", owner.getObjectId());
+            return true;
+        }
+        
+        return false;
+    }
+    
+    /**
+     * 攻击目标
+     */
+    private void attack(GameUnit target) {
+        if (target == null || target.isDead()) {
+            return;
+        }
+        
+        // TODO: 实际的攻击逻辑
+        log.debug("AI {} 攻击目标 {}", owner.getObjectId(), target.getObjectId());
+        
+        // 增加威胁值（被攻击的目标威胁值增加）
+        float currentThreat = threatTable.getOrDefault(target, 0f);
+        threatTable.put(target, currentThreat + config.getAttackThreatIncrease());
+    }
+    
+    /**
+     * 移动到指定位置
+     */
+    private void moveToPosition(float x, float y) {
+        // TODO: 实际的移动逻辑
+        log.debug("AI {} 移动到位置 ({}, {})", owner.getObjectId(), x, y);
+    }
+    
+    /**
+     * 移动接近目标
+     */
+    private void moveToTarget(GameUnit target) {
+        if (target == null) {
+            return;
+        }
+        
+        // 计算接近目标的位置（保持一定距离）
+        float dx = (float) (target.getX() - owner.getX());
+        float dy = (float) (target.getY() - owner.getY());
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        
+        if (distance > 0) {
+            float targetDistance = config.getAttackRange() * 0.8f; // 保持80%攻击距离
+            float ratio = targetDistance / distance;
+            
+            float targetX = (float) (owner.getX() + dx * ratio);
+            float targetY = (float) (owner.getY() + dy * ratio);
+            
+            moveToPosition(targetX, targetY);
+        }
+    }
+    
+    /**
+     * 计算两个单位之间的距离
+     */
+    private float getDistance(GameUnit unit1, GameUnit unit2) {
+        if (unit1 == null || unit2 == null) {
+            return Float.MAX_VALUE;
+        }
+        
+        double dx = unit1.getX() - unit2.getX();
+        double dy = unit1.getY() - unit2.getY();
+        return (float) Math.sqrt(dx * dx + dy * dy);
+    }
+    
+    /**
+     * 检查是否在巡逻中心点
+     */
+    private boolean isAtPatrolCenter() {
+        float distance = (float) Math.sqrt(
+            Math.pow(owner.getX() - patrolCenterX, 2) + 
+            Math.pow(owner.getY() - patrolCenterY, 2)
+        );
+        return distance <= 10.0f; // 10像素内认为到达
+    }
+    
+    /**
+     * 添加威胁值
+     */
+    public void addThreat(GameUnit enemy, float threat) {
+        if (enemy != null && !enemy.isDead()) {
+            float currentThreat = threatTable.getOrDefault(enemy, 0f);
+            threatTable.put(enemy, currentThreat + threat);
+        }
+    }
+    
+    /**
+     * 强制设置目标
+     */
+    public void setTarget(GameUnit target) {
+        this.currentTarget = target;
+        if (target != null) {
+            addThreat(target, config.getForcedTargetThreat());
+        }
+    }
+    
+    /**
+     * 设置巡逻中心点
+     */
+    public void setPatrolCenter(float x, float y, float radius) {
+        this.patrolCenterX = x;
+        this.patrolCenterY = y;
+        this.patrolRadius = radius;
+    }
+    
+    // ==================== Getter方法 ====================
+    
+    public GameUnit getOwner() {
+        return owner;
+    }
+    
+    public AIConfig getConfig() {
+        return config;
+    }
+    
+    public void setConfig(AIConfig config) {
+        this.config = config;
+    }
+    
+    public AIState getCurrentState() {
+        return currentState;
+    }
+    
+    public GameUnit getCurrentTarget() {
+        return currentTarget;
+    }
+    
+    public Set<GameUnit> getEnemiesInRange() {
+        return new HashSet<>(enemiesInRange);
+    }
+    
+    public Map<GameUnit, Float> getThreatTable() {
+        return new HashMap<>(threatTable);
+    }
+}

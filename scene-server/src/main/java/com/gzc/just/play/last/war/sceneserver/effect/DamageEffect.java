@@ -1,0 +1,165 @@
+package com.gzc.just.play.last.war.sceneserver.effect;
+
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
+/**
+ * 伤害效果
+ * 
+ * 对应C++中的SSSkillEffect_Caculate（伤害部分）
+ * 
+ * @author AI Assistant
+ * @version 1.0.0
+ * @since 2025-01-07
+ */
+public class DamageEffect extends SkillEffect {
+    
+    private static final Logger log = LoggerFactory.getLogger(DamageEffect.class);
+    
+    private long lastTriggerTime;
+    private int triggerCount;
+    
+    public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+        super(config, caster, targets, startTime);
+        this.lastTriggerTime = startTime;
+        this.triggerCount = 0;
+    }
+    
+    @Override
+    protected void onBegin() {
+        // 如果是直接伤害效果，立即执行
+        if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
+            applyDamage();
+        }
+    }
+    
+    @Override
+    protected boolean onUpdate(long currentTime, int tickSpan) {
+        // 持续伤害效果（DOT）
+        if (config.getEffectCategory() == EffectConfig.EffectCategory.OVER_TIME) {
+            // 检查是否到达持续时间
+            if (currentTime - startTime >= config.getDuration()) {
+                return true; // 效果结束
+            }
+            
+            // 检查间隔触发
+            if (config.getIntervalTime() > 0 && 
+                currentTime - lastTriggerTime >= config.getIntervalTime()) {
+                
+                applyDamage();
+                lastTriggerTime = currentTime;
+            }
+        }
+        
+        return false; // 继续运行
+    }
+    
+    @Override
+    protected void onEnd() {
+        log.debug("伤害效果结束: {} (触发次数: {})", config.getEffectName(), triggerCount);
+    }
+    
+    /**
+     * 应用伤害
+     */
+    private void applyDamage() {
+        if (targets == null || targets.isEmpty()) {
+            return;
+        }
+        
+        for (GameUnit target : targets) {
+            if (target == null || target.isDead()) {
+                continue;
+            }
+            
+            // 检查是否可以对该目标造成伤害
+            if (!canDamageTarget(target)) {
+                continue;
+            }
+            
+            // 计算伤害
+            DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config);
+            
+            if (damageResult.getFinalDamage() > 0) {
+                // 应用伤害
+                int beforeHp = target.getCurrentHealth();
+                target.takeDamage(damageResult.getFinalDamage());
+                int afterHp = target.getCurrentHealth();
+                
+                triggerCount++;
+                
+                // 记录日志
+                if (log.isDebugEnabled()) {
+                    log.debug("伤害效果触发: {} -> {} 伤害={} HP {}->{}{}{}",
+                            caster.getObjectId(), target.getObjectId(),
+                            damageResult.getFinalDamage(), beforeHp, afterHp,
+                            damageResult.isCritical() ? " [暴击]" : "",
+                            damageResult.isDodged() ? " [闪避]" : "");
+                }
+                
+                // 触发伤害事件
+                onDamageDealt(target, damageResult);
+            }
+        }
+    }
+    
+    /**
+     * 检查是否可以对目标造成伤害
+     */
+    private boolean canDamageTarget(GameUnit target) {
+        // 检查目标类型
+        switch (config.getTargetType()) {
+            case ENEMY:
+                return caster.isEnemy(target);
+            case ALLY:
+                return caster.isAlly(target);
+            case SELF:
+                return caster == target;
+            case ALL:
+                return true;
+            default:
+                return false;
+        }
+    }
+    
+    /**
+     * 伤害造成后的回调
+     */
+    protected void onDamageDealt(GameUnit target, DamageResult damageResult) {
+        // 子类可以重写此方法来处理特殊逻辑
+        // 例如：生命偷取、法术吸血等
+        
+        // 生命偷取
+        if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
+            float lifeSteal = caster.getLifeSteal();
+            if (lifeSteal > 0) {
+                int healAmount = Math.round(damageResult.getFinalDamage() * lifeSteal / 100.0f);
+                if (healAmount > 0) {
+                    caster.heal(healAmount);
+                }
+            }
+        }
+        
+        // 法术吸血
+        if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
+            float spellVamp = caster.getSpellVamp();
+            if (spellVamp > 0) {
+                int healAmount = Math.round(damageResult.getFinalDamage() * spellVamp / 100.0f);
+                if (healAmount > 0) {
+                    caster.heal(healAmount);
+                }
+            }
+        }
+    }
+    
+    public int getTriggerCount() {
+        return triggerCount;
+    }
+}

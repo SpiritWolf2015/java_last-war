@@ -298,6 +298,9 @@ public abstract class GameUnit extends GameObject {
         
         this.listeners = new CopyOnWriteArrayList<>();
         
+        // 初始化Buff管理器
+        this.buffManager = new com.gzc.just.play.last.war.sceneserver.buff.BuffManager(this);
+        
         this.lastHealthRecoverTime = System.currentTimeMillis();
         this.lastManaRecoverTime = System.currentTimeMillis();
         this.healthRecoverRate = 1.0;  // 每秒1点
@@ -355,6 +358,13 @@ public abstract class GameUnit extends GameObject {
      * 受到伤害
      */
     public void takeDamage(int damage) {
+        takeDamage(damage, null);
+    }
+    
+    /**
+     * 受到伤害（带攻击者信息）
+     */
+    public void takeDamage(int damage, GameUnit attacker) {
         if (!alive || dead) {
             return;
         }
@@ -373,6 +383,11 @@ public abstract class GameUnit extends GameObject {
 
         if (currentHealth <= 0) {
             die();
+            
+            // 通知攻击者击杀事件
+            if (attacker != null) {
+                log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
+            }
         }
     }
 
@@ -466,7 +481,8 @@ public abstract class GameUnit extends GameObject {
 
         this.moving = true;
         this.moveSpeed = Math.min(speed, this.speed);
-        Vector3 normalized = direction.normalize();
+        direction.normalize();
+        Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
         this.setDirection(normalized);
 
         log.debug("单位 {} 开始移动，方向: {}, 速度: {}", getObjectId(), normalized, moveSpeed);
@@ -580,8 +596,8 @@ public abstract class GameUnit extends GameObject {
      * 更新移动
      */
     private void updateMove(long currentTime, long deltaTime) {
-        Vector3 direction = this.getDirection();
-        if (direction == null || direction.length() == 0) {
+        float directionFloat = this.getDirection();
+        if (directionFloat == 0) {
             return;
         }
 
@@ -717,9 +733,348 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
+    // ==================== 技能系统支持方法 ====================
+    
+    // Buff管理器
+    private com.gzc.just.play.last.war.sceneserver.buff.BuffManager buffManager;
+    
+    // 扩展属性（用于技能系统）
+    private int physicalAttack = 100;       // 物理攻击力
+    private int magicAttack = 100;          // 魔法攻击力
+    private int physicalDefense = 20;       // 物理防御力
+    private int magicDefense = 20;          // 魔法防御力
+    private int attackSpeed = 100;          // 攻击速度
+    private float lifeSteal = 0.0f;         // 生命偷取
+    private float spellVamp = 0.0f;         // 法术吸血
+    private int critRate = 500;             // 暴击率（万分比）
+    private int critDamage = 2000;          // 暴击伤害（万分比）
+    private int dodgeRate = 0;              // 闪避率（万分比）
+    
+    // 控制状态
+    private boolean stunned = false;        // 眩晕
+    private boolean silenced = false;       // 沉默
+    private boolean rooted = false;         // 定身
+    private boolean blinded = false;        // 致盲
+    private long stunEndTime = 0;
+    private long silenceEndTime = 0;
+    private long rootEndTime = 0;
+    private long blindEndTime = 0;
+    
+    /**
+     * 检查是否为敌人
+     */
+    public boolean isEnemy(GameUnit other) {
+        if (other == null) return false;
+        return GameObjectCamp.isEnemy(this.getCamp(), other.getCamp());
+    }
+    
+    /**
+     * 检查是否为友军
+     */
+    public boolean isAlly(GameUnit other) {
+        if (other == null) return false;
+        return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
+    }
+    
+    /**
+     * 治疗
+     */
+    public void heal(int amount) {
+        if (amount <= 0 || isDead()) return;
+        
+        int oldHealth = currentHealth;
+        currentHealth = Math.min(maxHealth, currentHealth + amount);
+        int actualHeal = currentHealth - oldHealth;
+        
+        if (actualHeal > 0) {
+            notifyHealthRestored(actualHeal);
+        }
+    }
+    
+    /**
+     * 获取物理攻击力
+     */
+    public int getPhysicalAttack() {
+        return physicalAttack;
+    }
+    
+    /**
+     * 获取魔法攻击力
+     */
+    public int getMagicAttack() {
+        return magicAttack;
+    }
+    
+    /**
+     * 获取生命偷取
+     */
+    public float getLifeSteal() {
+        return lifeSteal;
+    }
+    
+    /**
+     * 获取法术吸血
+     */
+    public float getSpellVamp() {
+        return spellVamp;
+    }
+    
+    // 属性修改方法（用于Buff/Debuff）
+    public void addPhysicalAttack(int value) {
+        this.physicalAttack += value;
+    }
+    
+    public void multiplyPhysicalAttack(float multiplier) {
+        this.physicalAttack = Math.round(this.physicalAttack * multiplier);
+    }
+    
+    public void addMagicAttack(int value) {
+        this.magicAttack += value;
+    }
+    
+    public void multiplyMagicAttack(float multiplier) {
+        this.magicAttack = Math.round(this.magicAttack * multiplier);
+    }
+    
+    public void addPhysicalDefense(int value) {
+        this.physicalDefense += value;
+    }
+    
+    public void multiplyPhysicalDefense(float multiplier) {
+        this.physicalDefense = Math.round(this.physicalDefense * multiplier);
+    }
+    
+    public void addMagicDefense(int value) {
+        this.magicDefense += value;
+    }
+    
+    public void multiplyMagicDefense(float multiplier) {
+        this.magicDefense = Math.round(this.magicDefense * multiplier);
+    }
+    
+    public void addMoveSpeed(int value) {
+        this.moveSpeed += value;
+    }
+    
+    public void multiplyMoveSpeed(float multiplier) {
+        this.moveSpeed *= multiplier;
+    }
+    
+    public void addAttackSpeed(int value) {
+        this.attackSpeed += value;
+    }
+    
+    public void multiplyAttackSpeed(float multiplier) {
+        this.attackSpeed = Math.round(this.attackSpeed * multiplier);
+    }
+    
+    // 控制效果应用方法
+    public void applyStun(int duration) {
+        this.stunned = true;
+        this.stunEndTime = System.currentTimeMillis() + duration;
+    }
+    
+    public void applySilence(int duration) {
+        this.silenced = true;
+        this.silenceEndTime = System.currentTimeMillis() + duration;
+    }
+    
+    public void applySlow(int duration, float slowPercent) {
+        // 减速效果通过修改移动速度实现
+        multiplyMoveSpeed(1.0f - slowPercent);
+        // 这里应该记录减速效果，以便在持续时间结束后恢复
+    }
+    
+    public void applyRoot(int duration) {
+        this.rooted = true;
+        this.rootEndTime = System.currentTimeMillis() + duration;
+    }
+    
+    public void applyBlind(int duration) {
+        this.blinded = true;
+        this.blindEndTime = System.currentTimeMillis() + duration;
+    }
+    
+    // 控制状态检查方法
+    public boolean isStunned() {
+        if (stunned && System.currentTimeMillis() >= stunEndTime) {
+            stunned = false;
+        }
+        return stunned;
+    }
+    
+    public boolean isSilenced() {
+        if (silenced && System.currentTimeMillis() >= silenceEndTime) {
+            silenced = false;
+        }
+        return silenced;
+    }
+    
+    public boolean isRooted() {
+        if (rooted && System.currentTimeMillis() >= rootEndTime) {
+            rooted = false;
+        }
+        return rooted;
+    }
+    
+    public boolean isBlinded() {
+        if (blinded && System.currentTimeMillis() >= blindEndTime) {
+            blinded = false;
+        }
+        return blinded;
+    }
+    
+    // 设置控制状态的方法
+    public void setStunned(boolean stunned, long endTime) {
+        this.stunned = stunned;
+        this.stunEndTime = endTime;
+    }
+    
+    public void setSilenced(boolean silenced, long endTime) {
+        this.silenced = silenced;
+        this.silenceEndTime = endTime;
+    }
+    
+    public void setRooted(boolean rooted, long endTime) {
+        this.rooted = rooted;
+        this.rootEndTime = endTime;
+    }
+    
+    public void setBlinded(boolean blinded, long endTime) {
+        this.blinded = blinded;
+        this.blindEndTime = endTime;
+    }
+    
+    // Getter方法
+    public int getPhysicalDefense() { return physicalDefense; }
+    public int getMagicDefense() { return magicDefense; }
+    public int getAttackSpeed() { return attackSpeed; }
+    public int getCritRate() { return critRate; }
+    public int getCritDamage() { return critDamage; }
+    public int getDodgeRate() { return dodgeRate; }
+    
+    // Setter方法
+    public void setPhysicalAttack(int physicalAttack) { this.physicalAttack = physicalAttack; }
+    public void setMagicAttack(int magicAttack) { this.magicAttack = magicAttack; }
+    public void setPhysicalDefense(int physicalDefense) { this.physicalDefense = physicalDefense; }
+    public void setMagicDefense(int magicDefense) { this.magicDefense = magicDefense; }
+    public void setAttackSpeed(int attackSpeed) { this.attackSpeed = attackSpeed; }
+    public void setLifeSteal(float lifeSteal) { this.lifeSteal = lifeSteal; }
+    public void setSpellVamp(float spellVamp) { this.spellVamp = spellVamp; }
+    public void setCritRate(int critRate) { this.critRate = critRate; }
+    public void setCritDamage(int critDamage) { this.critDamage = critDamage; }
+    public void setDodgeRate(int dodgeRate) { this.dodgeRate = dodgeRate; }
+    
+    /**
+     * 获取Buff管理器
+     */
+    public com.gzc.just.play.last.war.sceneserver.buff.BuffManager getBuffManager() {
+        return buffManager;
+    }
+    
+    /**
+     * 心跳更新（包含Buff更新）
+     */
+    public void heartBeat(long currentTime, int tickSpan) {
+        // 更新Buff管理器
+        if (buffManager != null) {
+            buffManager.heartBeat(currentTime, tickSpan);
+        }
+        
+        // 更新控制状态
+        updateControlStates();
+    }
+    
+    /**
+     * 更新控制状态
+     */
+    private void updateControlStates() {
+        long currentTime = System.currentTimeMillis();
+        
+        if (stunned && currentTime >= stunEndTime) {
+            stunned = false;
+        }
+        if (silenced && currentTime >= silenceEndTime) {
+            silenced = false;
+        }
+        if (rooted && currentTime >= rootEndTime) {
+            rooted = false;
+        }
+        if (blinded && currentTime >= blindEndTime) {
+            blinded = false;
+        }
+    }
+
     @Override
     public String toString() {
         return String.format("GameUnit{id=%d, type=%s, camp=%s, hp=%d/%d, alive=%b, dead=%b, kill=%d, death=%d}",
                 getObjectId(), getObjectType(), getCamp(), currentHealth, maxHealth, alive, dead, killCount, deathCount);
+    }
+    
+    // ===== 位置相关方法 =====
+    
+    /**
+     * 获取X坐标
+     */
+    public float getX() {
+        return this.position != null ? this.position.x : 0.0f;
+    }
+    
+    /**
+     * 获取Y坐标
+     */
+    public float getY() {
+        return this.position != null ? this.position.y : 0.0f;
+    }
+    
+    /**
+     * 获取Z坐标
+     */
+    public float getZ() {
+        return this.position != null ? this.position.z : 0.0f;
+    }
+    
+    /**
+     * 获取朝向角度（重写父类方法，返回Vector3）
+     */
+    @Override
+    public Vector3 getDirection() {
+        return new Vector3(Math.cos(direction), 0, Math.sin(direction));
+    }
+    
+    /**
+     * 获取朝向角度（弧度值）
+     */
+    public float getDirectionAngle() {
+        return direction;
+    }
+    
+    /**
+     * 获取当前血量百分比
+     */
+    public float getHpPercent() {
+        if (maxHealth <= 0) return 0.0f;
+        return (float) currentHealth / maxHealth;
+    }
+    
+    /**
+     * 检查是否在指定范围内
+     */
+    public boolean isInRange(GameUnit other, float range) {
+        if (other == null || position == null || other.position == null) {
+            return false;
+        }
+        float distance = calculateDistance(this.position, other.position);
+        return distance <= range;
+    }
+    
+    /**
+     * 计算两点间距离
+     */
+    private float calculateDistance(Position pos1, Position pos2) {
+        float dx = pos1.x - pos2.x;
+        float dy = pos1.y - pos2.y;
+        float dz = pos1.z - pos2.z;
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 }

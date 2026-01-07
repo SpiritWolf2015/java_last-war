@@ -1,0 +1,551 @@
+package com.gzc.just.play.last.war.sceneserver.config;
+
+import java.util.List;
+import java.util.ArrayList;
+
+/**
+ * 效果配置类
+ * 
+ * 对应C++中的SEffectInfo
+ * 
+ * @author AI Assistant
+ * @version 1.0.0
+ * @since 2025-01-07
+ */
+public class EffectConfig {
+    
+    // 基础信息
+    private int effectId;                   // 效果ID
+    private String effectName;              // 效果名称
+    private EffectType effectType;          // 效果类型
+    private EffectCategory effectCategory;  // 效果分类
+    
+    // 数值配置
+    private float baseValue;                // 基础数值
+    private float coefficient;              // 系数
+    private boolean isPercentage;           // 是否为百分比
+    
+    // 属性加成配置（加法）
+    private List<AttributeModifier> additiveModifiers;
+    
+    // 属性加成配置（乘法）
+    private List<AttributeModifier> multiplicativeModifiers;
+    
+    // 目标和范围
+    private TargetType targetType;          // 目标类型
+    private float range;                    // 作用范围
+    private int maxTargets;                 // 最大目标数
+    
+    // 时间配置
+    private int duration;                   // 持续时间
+    private int intervalTime;               // 间隔时间
+    private int triggerDelay;               // 触发延迟
+    
+    // 伤害配置
+    private DamageType damageType;          // 伤害类型
+    private boolean canCrit;                // 是否可暴击
+    private boolean canDodge;               // 是否可闪避
+    private boolean canBlock;               // 是否可格挡
+    
+    // Buff/Debuff配置
+    private BuffType buffType;              // Buff类型
+    private DebuffType debuffType;          // Debuff类型
+    
+    // 特殊属性
+    private boolean stackable;              // 是否可叠加
+    private int maxStacks;                  // 最大叠加层数
+    private boolean unique;                 // 是否唯一
+    private boolean dispellable;            // 是否可驱散
+    
+    // 触发条件
+    private TriggerCondition triggerCondition; // 触发条件
+    private float triggerChance;            // 触发概率
+    
+    public EffectConfig() {
+        this.additiveModifiers = new ArrayList<>();
+        this.multiplicativeModifiers = new ArrayList<>();
+        this.effectType = EffectType.DAMAGE;
+        this.effectCategory = EffectCategory.DIRECT;
+        this.targetType = TargetType.ENEMY;
+        this.damageType = DamageType.PHYSICAL;
+        this.buffType = BuffType.NONE;
+        this.debuffType = DebuffType.NONE;
+        this.maxTargets = 1;
+        this.canCrit = true;
+        this.canDodge = true;
+        this.canBlock = true;
+        this.stackable = false;
+        this.maxStacks = 1;
+        this.unique = false;
+        this.dispellable = true;
+        this.triggerCondition = TriggerCondition.NONE;
+        this.triggerChance = 1.0f;
+    }
+    
+    public EffectConfig(int effectId, String effectName, EffectType effectType) {
+        this();
+        this.effectId = effectId;
+        this.effectName = effectName;
+        this.effectType = effectType;
+    }
+    
+    /**
+     * 添加属性修改器（加法）
+     */
+    public void addAdditiveModifier(AttributeType attributeType, float coefficient) {
+        this.additiveModifiers.add(new AttributeModifier(attributeType, coefficient, false));
+    }
+    
+    /**
+     * 添加属性修改器对象（加法）
+     */
+    public void addAdditiveModifier(AttributeModifier modifier) {
+        if (modifier != null) {
+            this.additiveModifiers.add(modifier);
+        }
+    }
+    
+    /**
+     * 添加属性修改器（乘法）
+     */
+    public void addMultiplicativeModifier(AttributeType attributeType, float coefficient) {
+        this.multiplicativeModifiers.add(new AttributeModifier(attributeType, coefficient, true));
+    }
+    
+    /**
+     * 添加属性修改器对象（乘法）
+     */
+    public void addMultiplicativeModifier(AttributeModifier modifier) {
+        if (modifier != null) {
+            this.multiplicativeModifiers.add(modifier);
+        }
+    }
+    
+    /**
+     * 是否为伤害效果
+     */
+    public boolean isDamageEffect() {
+        return effectType == EffectType.DAMAGE;
+    }
+    
+    /**
+     * 是否为治疗效果
+     */
+    public boolean isHealEffect() {
+        return effectType == EffectType.HEAL;
+    }
+    
+    /**
+     * 是否为Buff效果
+     */
+    public boolean isBuffEffect() {
+        return effectType == EffectType.BUFF;
+    }
+    
+    /**
+     * 是否为Debuff效果
+     */
+    public boolean isDebuffEffect() {
+        return effectType == EffectType.DEBUFF;
+    }
+    
+    /**
+     * 是否为持续效果
+     */
+    public boolean isOverTimeEffect() {
+        return effectCategory == EffectCategory.OVER_TIME;
+    }
+    
+    /**
+     * 验证配置有效性
+     */
+    public boolean isValid() {
+        if (effectId <= 0 || effectName == null || effectName.trim().isEmpty()) {
+            return false;
+        }
+        
+        if (effectType == null || effectCategory == null || targetType == null) {
+            return false;
+        }
+        
+        if (duration < 0 || intervalTime < 0 || triggerDelay < 0) {
+            return false;
+        }
+        
+        if (range < 0 || maxTargets < 0) {
+            return false;
+        }
+        
+        if (triggerChance < 0 || triggerChance > 1) {
+            return false;
+        }
+        
+        return true;
+    }
+    
+    @Override
+    public String toString() {
+        return String.format("EffectConfig{id=%d, name='%s', type=%s, category=%s, " +
+                "baseValue=%.2f, duration=%d, range=%.1f}",
+                effectId, effectName, effectType, effectCategory,
+                baseValue, duration, range);
+    }
+    
+    // ==================== 内部枚举类 ====================
+    
+    /**
+     * 效果类型
+     */
+    public enum EffectType {
+        DAMAGE,         // 伤害
+        HEAL,           // 治疗
+        BUFF,           // 增益
+        DEBUFF,         // 减益
+        CONTROL,        // 控制
+        SUMMON,         // 召唤
+        TELEPORT,       // 传送
+        SHIELD          // 护盾
+    }
+    
+    /**
+     * 效果分类
+     */
+    public enum EffectCategory {
+        DIRECT,         // 直接效果
+        OVER_TIME,      // 持续效果
+        TRIGGERED,      // 触发效果
+        PASSIVE         // 被动效果
+    }
+    
+    /**
+     * 目标类型
+     */
+    public enum TargetType {
+        SELF,           // 自己
+        ALLY,           // 友方
+        ENEMY,          // 敌方
+        ALL,            // 所有
+        GROUND          // 地面
+    }
+    
+    /**
+     * 伤害类型
+     */
+    public enum DamageType {
+        PHYSICAL,       // 物理伤害
+        MAGIC,          // 魔法伤害
+        TRUE,           // 真实伤害
+        MIXED           // 混合伤害
+    }
+    
+    /**
+     * 触发条件
+     */
+    public enum TriggerCondition {
+        NONE,           // 无条件
+        ON_HIT,         // 命中时
+        ON_CRIT,        // 暴击时
+        ON_KILL,        // 击杀时
+        ON_LOW_HP,      // 低血量时
+        ON_FULL_HP,     // 满血量时
+        ON_CAST         // 施法时
+    }
+    
+    /**
+     * Buff类型
+     */
+    public enum BuffType {
+        NONE,               // 无Buff
+        ATTACK_BOOST,       // 攻击力提升
+        DEFENSE_BOOST,      // 防御力提升
+        SPEED_BOOST,        // 移动速度提升
+        ATTACK_SPEED_BOOST, // 攻击速度提升
+        CRIT_BOOST,         // 暴击率提升
+        HEAL_OVER_TIME,     // 持续治疗
+        MANA_REGEN,         // 法力回复
+        IMMUNITY,           // 免疫
+        INVINCIBLE,         // 无敌
+        STEALTH             // 隐身
+    }
+    
+    /**
+     * Debuff类型
+     */
+    public enum DebuffType {
+        NONE,               // 无Debuff
+        ATTACK_REDUCTION,   // 攻击力降低
+        DEFENSE_REDUCTION,  // 防御力降低
+        SPEED_REDUCTION,    // 移动速度降低
+        DAMAGE_OVER_TIME,   // 持续伤害
+        STUN,               // 眩晕
+        SILENCE,            // 沉默
+        ROOT,               // 定身
+        BLIND,              // 致盲
+        POISON,             // 中毒
+        BURN,               // 灼烧
+        FREEZE              // 冰冻
+    }
+    
+    /**
+     * 属性类型
+     */
+    public enum AttributeType {
+        // 基础属性
+        MAX_HP, CURRENT_HP, MAX_MP, CURRENT_MP,
+        
+        // 攻击属性
+        PHYSICAL_ATTACK, MAGIC_ATTACK, CRIT_RATE, CRIT_DAMAGE,
+        
+        // 防御属性
+        PHYSICAL_DEFENSE, MAGIC_DEFENSE, DODGE_RATE, BLOCK_RATE,
+        
+        // 移动属性
+        MOVE_SPEED, ATTACK_SPEED,
+        
+        // 特殊属性
+        LIFE_STEAL, SPELL_VAMP, PENETRATION_PHYSICAL, PENETRATION_MAGIC
+    }
+    
+    /**
+     * 属性修改器
+     */
+    public static class AttributeModifier {
+        private AttributeType attributeType;
+        private float coefficient;
+        private boolean isMultiplicative;
+        
+        public AttributeModifier(AttributeType attributeType, float coefficient, boolean isMultiplicative) {
+            this.attributeType = attributeType;
+            this.coefficient = coefficient;
+            this.isMultiplicative = isMultiplicative;
+        }
+        
+        // Getters
+        public AttributeType getAttributeType() { return attributeType; }
+        public float getCoefficient() { return coefficient; }
+        public boolean isMultiplicative() { return isMultiplicative; }
+        
+        // Setters
+        public void setAttributeType(AttributeType attributeType) { this.attributeType = attributeType; }
+        public void setCoefficient(float coefficient) { this.coefficient = coefficient; }
+        public void setMultiplicative(boolean multiplicative) { isMultiplicative = multiplicative; }
+    }
+    
+    // ==================== Getter和Setter方法 ====================
+    
+    public int getEffectId() {
+        return effectId;
+    }
+    
+    public void setEffectId(int effectId) {
+        this.effectId = effectId;
+    }
+    
+    public String getEffectName() {
+        return effectName;
+    }
+    
+    public void setEffectName(String effectName) {
+        this.effectName = effectName;
+    }
+    
+    public EffectType getEffectType() {
+        return effectType;
+    }
+    
+    public void setEffectType(EffectType effectType) {
+        this.effectType = effectType;
+    }
+    
+    public EffectCategory getEffectCategory() {
+        return effectCategory;
+    }
+    
+    public void setEffectCategory(EffectCategory effectCategory) {
+        this.effectCategory = effectCategory;
+    }
+    
+    public float getBaseValue() {
+        return baseValue;
+    }
+    
+    public void setBaseValue(float baseValue) {
+        this.baseValue = baseValue;
+    }
+    
+    public float getCoefficient() {
+        return coefficient;
+    }
+    
+    public void setCoefficient(float coefficient) {
+        this.coefficient = coefficient;
+    }
+    
+    public boolean isPercentage() {
+        return isPercentage;
+    }
+    
+    public void setPercentage(boolean percentage) {
+        isPercentage = percentage;
+    }
+    
+    public List<AttributeModifier> getAdditiveModifiers() {
+        return additiveModifiers;
+    }
+    
+    public void setAdditiveModifiers(List<AttributeModifier> additiveModifiers) {
+        this.additiveModifiers = additiveModifiers != null ? additiveModifiers : new ArrayList<>();
+    }
+    
+    public List<AttributeModifier> getMultiplicativeModifiers() {
+        return multiplicativeModifiers;
+    }
+    
+    public void setMultiplicativeModifiers(List<AttributeModifier> multiplicativeModifiers) {
+        this.multiplicativeModifiers = multiplicativeModifiers != null ? multiplicativeModifiers : new ArrayList<>();
+    }
+    
+    public TargetType getTargetType() {
+        return targetType;
+    }
+    
+    public void setTargetType(TargetType targetType) {
+        this.targetType = targetType;
+    }
+    
+    public float getRange() {
+        return range;
+    }
+    
+    public void setRange(float range) {
+        this.range = range;
+    }
+    
+    public int getMaxTargets() {
+        return maxTargets;
+    }
+    
+    public void setMaxTargets(int maxTargets) {
+        this.maxTargets = maxTargets;
+    }
+    
+    public int getDuration() {
+        return duration;
+    }
+    
+    public void setDuration(int duration) {
+        this.duration = duration;
+    }
+    
+    public int getIntervalTime() {
+        return intervalTime;
+    }
+    
+    public void setIntervalTime(int intervalTime) {
+        this.intervalTime = intervalTime;
+    }
+    
+    public int getTriggerDelay() {
+        return triggerDelay;
+    }
+    
+    public void setTriggerDelay(int triggerDelay) {
+        this.triggerDelay = triggerDelay;
+    }
+    
+    public DamageType getDamageType() {
+        return damageType;
+    }
+    
+    public void setDamageType(DamageType damageType) {
+        this.damageType = damageType;
+    }
+    
+    public boolean isCanCrit() {
+        return canCrit;
+    }
+    
+    public void setCanCrit(boolean canCrit) {
+        this.canCrit = canCrit;
+    }
+    
+    public boolean isCanDodge() {
+        return canDodge;
+    }
+    
+    public void setCanDodge(boolean canDodge) {
+        this.canDodge = canDodge;
+    }
+    
+    public boolean isCanBlock() {
+        return canBlock;
+    }
+    
+    public void setCanBlock(boolean canBlock) {
+        this.canBlock = canBlock;
+    }
+    
+    public boolean isStackable() {
+        return stackable;
+    }
+    
+    public void setStackable(boolean stackable) {
+        this.stackable = stackable;
+    }
+    
+    public int getMaxStacks() {
+        return maxStacks;
+    }
+    
+    public void setMaxStacks(int maxStacks) {
+        this.maxStacks = maxStacks;
+    }
+    
+    public boolean isUnique() {
+        return unique;
+    }
+    
+    public void setUnique(boolean unique) {
+        this.unique = unique;
+    }
+    
+    public boolean isDispellable() {
+        return dispellable;
+    }
+    
+    public void setDispellable(boolean dispellable) {
+        this.dispellable = dispellable;
+    }
+    
+    public TriggerCondition getTriggerCondition() {
+        return triggerCondition;
+    }
+    
+    public void setTriggerCondition(TriggerCondition triggerCondition) {
+        this.triggerCondition = triggerCondition;
+    }
+    
+    public float getTriggerChance() {
+        return triggerChance;
+    }
+    
+    public void setTriggerChance(float triggerChance) {
+        this.triggerChance = triggerChance;
+    }
+    
+    public BuffType getBuffType() {
+        return buffType;
+    }
+    
+    public void setBuffType(BuffType buffType) {
+        this.buffType = buffType;
+    }
+    
+    public DebuffType getDebuffType() {
+        return debuffType;
+    }
+    
+    public void setDebuffType(DebuffType debuffType) {
+        this.debuffType = debuffType;
+    }
+}

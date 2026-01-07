@@ -1,56 +1,66 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
 /**
- * AI状态枚举类 - 表示AI单位的各种状态
+ * AI状态枚举
  * 
- * 映射自C++ SSAIState
+ * 定义AI可能的行为状态
  * 
- * @author AI编程助手
- * @version 1.0
+ * @author AI Assistant
+ * @version 1.0.0
+ * @since 2025-01-07
  */
 public enum AIState {
-    /**
-     * 闲置状态 - AI单位不做任何操作
-     */
-    IDLE,
+    IDLE("空闲", "AI处于空闲状态，没有特定目标"),
+    PATROL("巡逻", "AI在指定区域内巡逻"),
+    COMBAT("战斗", "AI正在与敌人战斗"),
+    CHASE("追击", "AI正在追击逃跑的敌人"),
+    RETURN("返回", "AI正在返回巡逻点或出生点"),
+    CASTING("施法", "AI正在释放技能"),
+    STUNNED("眩晕", "AI被眩晕，无法行动"),
+    FLEEING("逃跑", "AI正在逃跑"),
+    DEAD("死亡", "AI已死亡，无法执行任何行动");
+    
+    private final String name;
+    private final String description;
+    
+    AIState(String name, String description) {
+        this.name = name;
+        this.description = description;
+    }
+    
+    public String getName() {
+        return name;
+    }
+    
+    public String getDescription() {
+        return description;
+    }
     
     /**
-     * 巡逻状态 - AI单位在指定范围内巡逻
+     * 是否可以移动
      */
-    PATROL,
+    public boolean canMove() {
+        return this != STUNNED && this != CASTING && this != DEAD;
+    }
     
     /**
-     * 追击状态 - AI单位追击敌方目标
+     * 是否可以攻击
      */
-    CHASE,
+    public boolean canAttack() {
+        return this != STUNNED && this != CASTING && this != FLEEING && this != DEAD;
+    }
     
     /**
-     * 战斗状态 - AI单位与敌方单位进行战斗
+     * 是否可以释放技能
      */
-    BATTLE,
+    public boolean canCastSkill() {
+        return this != STUNNED && this != CASTING && this != DEAD;
+    }
     
     /**
-     * 逃离状态 - AI单位逃离敌方单位
+     * 是否处于战斗状态
      */
-    ESCAPE,
-    
-    /**
-     * 返回状态 - AI单位返回初始位置
-     */
-    RETURN_HOME,
-    
-    /**
-     * 跟随状态 - AI单位跟随指定目标
-     */
-    FOLLOW,
-    
-    /**
-     * 守卫状态 - AI单位守卫指定区域或建筑
-     */
-    GUARD,
-    
-    /**
-     * 死亡状态 - AI单位已死亡
-     */
-    DEAD
+    public boolean isInCombat() {
+        return this == COMBAT || this == CHASE;
+    }
 }
