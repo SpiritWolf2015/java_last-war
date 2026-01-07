@@ -572,10 +572,58 @@ public class BattleService {
             return;
         }
 
+        // 正式开打后：胜负判定（最小版本：某一方全部英雄 HP<=0 则另一方胜）
+        Integer winnerTeamId = determineWinnerTeamIfAny(battle);
+        if (winnerTeamId != null) {
+            battle.setWinnerTeamId(winnerTeamId);
+            finishBattle(battle, now, "teamEliminated:winner=" + winnerTeamId);
+            return;
+        }
+
         // 阶段D最小闭环：超时自动结算
         if ((now - startTime) >= IN_PROGRESS_AUTO_FINISH_MS) {
             finishBattle(battle, now, "autoTimeout");
         }
+    }
+
+    private Integer determineWinnerTeamIfAny(BattleInfo battle) {
+        if (battle == null || battle.getBattleUsers() == null || battle.getBattleUsers().isEmpty()) {
+            return null;
+        }
+
+        int aliveTeam1 = 0;
+        int aliveTeam2 = 0;
+
+        for (BattleUserInfo u : battle.getBattleUsers()) {
+            if (u == null) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(u.getIsObserver())) {
+                continue;
+            }
+
+            int teamId = (u.getTeamId() != null) ? u.getTeamId() : 1;
+            int hp = (u.getCurrentHealth() != null) ? u.getCurrentHealth() : 0;
+            boolean alive = hp > 0;
+
+            if (!alive) {
+                continue;
+            }
+
+            if (teamId == 2) {
+                aliveTeam2++;
+            } else {
+                aliveTeam1++;
+            }
+        }
+
+        if (aliveTeam1 > 0 && aliveTeam2 == 0) {
+            return 1;
+        }
+        if (aliveTeam2 > 0 && aliveTeam1 == 0) {
+            return 2;
+        }
+        return null;
     }
 
     private void finishBattle(BattleInfo battle, long now, String reason) {
@@ -748,10 +796,49 @@ public class BattleService {
                         .setAbsorb2(0)
                         .build());
 
+                // 将 hero 的运行时数据同步回 battle 用户信息（供胜负判定/统计使用）
+                u.setMaxHealth(maxHp);
+                u.setCurrentHealth(curHp);
+                if (u.getAttack() == null) {
+                    u.setAttack(100);
+                }
+                if (u.getDefense() == null) {
+                    u.setDefense(20);
+                }
+                if (u.getSpeed() == null) {
+                    u.setSpeed(100);
+                }
+
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
                 if (session != null) {
                     session.bindPlayerHeroObjGuid(playerGuid, objGuid);
                     session.initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
+
+                    // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
+                    com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp campEnum =
+                            (teamId == 2)
+                                    ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.TEAM_2
+                                    : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.TEAM_1;
+
+                    com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
+                            new com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero(
+                                    objGuid,
+                                    playerGuid,
+                                    heroTypeId,
+                                    "Hero_" + heroTypeId,
+                                    u.getNickname() != null ? u.getNickname() : ("Player_" + playerGuid),
+                                    campEnum,
+                                    maxHp,
+                                    maxMp
+                            );
+                    heroUnit.setPosX(x);
+                    heroUnit.setPosY(0);
+                    heroUnit.setPosZ(z);
+                    heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
+                    heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
+                    heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : 100);
+
+                    session.registerUnit(heroUnit);
                 }
             }
 
@@ -830,6 +917,24 @@ public class BattleService {
 
         broadcastToBattle(battle, msg,
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
+    }
+
+    /**
+     * 正式开打后：广播 HPChange（对应 C++ SSGUParameterMgr::SynHP）。
+     */
+    public void broadcastHpChange(BattleInfo battle, long objGuid, int hp, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+        if (battle == null || objGuid <= 0) {
+            return;
+        }
+        var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPChange.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+                .setGuid(objGuid)
+                .setHp(hp)
+                .setReason(reason != null ? reason : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt)
+                .build();
+
+        broadcastToBattle(battle, msg,
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
     }
 
 

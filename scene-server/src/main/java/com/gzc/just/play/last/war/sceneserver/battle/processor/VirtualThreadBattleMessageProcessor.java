@@ -51,8 +51,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE -> handleSelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE -> handleLoadComplete(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE -> handleMovePos(playerId, messageBytes);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE -> handleLockTarget(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
-            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 0);
             default -> log.debug("Battle thread got unhandled msgId {} from player {}", messageId, playerId);
         }
     }
@@ -135,13 +136,23 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             if (msg.hasPos()) {
                 double x = msg.getPos().getX();
                 double z = msg.getPos().getZ();
-                virtualThreadBattleMessageHandler.handlePlayerMove(playerId, x, z);
+                virtualThreadBattleMessageHandler.handleMoveToPosition(playerId, x, z);
 
                 // 阶段C：最小同步 —— 用 GOAppear 作为位置快照下发（便于 robot-client 验证）。
                 broadcastHeroPosSnapshot(playerId, x, z);
             }
         } catch (Exception e) {
             log.error("handleMovePos failed", e);
+        }
+    }
+
+    private void handleLockTarget(long playerId, byte[] bytes) {
+        try {
+            GCToSS.LockTar msg = GCToSS.LockTar.parseFrom(bytes);
+            long guid = msg.hasGuid() ? msg.getGuid() : 0L;
+            virtualThreadBattleMessageHandler.handleLockTarget(playerId, guid);
+        } catch (Exception e) {
+            log.error("handleLockTarget failed", e);
         }
     }
 

@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +45,21 @@ public class BattleSession {
 
     /** 英雄 objguid -> 运行时状态（位置/朝向等）。 */
     private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
+
+    /** objguid -> 战斗单位（英雄/NPC/建筑等）。 */
+    private final ConcurrentHashMap<Long, GameUnit> units = new ConcurrentHashMap<>();
+
+    /** objguid -> 技能管理器（按战斗会话隔离）。 */
+    private final ConcurrentHashMap<Long, SkillManager> unitSkillManagers = new ConcurrentHashMap<>();
+
+    /** objguid -> 状态效果管理器（按战斗会话隔离）。 */
+    private final ConcurrentHashMap<Long, StatusEffectManager> unitStatusEffectManagers = new ConcurrentHashMap<>();
+
+    /** 英雄 objguid -> 玩家 guid（便于从单位反查玩家）。 */
+    private final ConcurrentHashMap<Long, Long> heroObjGuidToPlayerGuid = new ConcurrentHashMap<>();
+
+    /** 玩家 guid -> 锁定目标 objguid（对应 GCToSS.LockTar）。 */
+    private final ConcurrentHashMap<Long, Long> playerLockedTargetObjGuid = new ConcurrentHashMap<>();
     
     // 战斗状态
     private volatile BattleState battleState = BattleState.PREPARING;
@@ -366,6 +384,7 @@ public class BattleSession {
 
     private volatile long tickCount = 0;
     private volatile long lastDebugLogMillis = 0;
+    private volatile long lastTickMillis = 0;
 
     /**
      * 处理战斗逻辑的主循环
@@ -458,12 +477,33 @@ public class BattleSession {
      * 更新战斗状态（tick）
      */
     private void updateBattleState(long nowMillis) {
-        // 阶段C的最小落地：先把 tick 框架跑起来，后续逐步接入移动/技能/AI/同步。
         tickCount++;
 
+        long deltaMillis;
+        if (lastTickMillis <= 0) {
+            deltaMillis = 0;
+        } else {
+            deltaMillis = Math.max(0, nowMillis - lastTickMillis);
+        }
+        lastTickMillis = nowMillis;
+
+        // 1) 单位心跳（恢复/移动/死亡检查等）
+        for (GameUnit unit : units.values()) {
+            try {
+                unit.processHeartbeat(nowMillis, deltaMillis);
+                StatusEffectManager effects = unitStatusEffectManagers.get(unit.getObjectId());
+                if (effects != null) {
+                    effects.updateEffects(nowMillis, deltaMillis);
+                }
+            } catch (Exception e) {
+                logger.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
+            }
+        }
+
+        // 2) DEBUG 观测
         if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;
-            logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={}", battleId, tickCount, messageQueue.size(), players.size());
+            logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}", battleId, tickCount, messageQueue.size(), players.size(), units.size());
         }
     }
 
@@ -499,6 +539,7 @@ public class BattleSession {
             return;
         }
         playerToHeroObjGuid.put(playerId, heroObjGuid);
+        heroObjGuidToPlayerGuid.put(heroObjGuid, playerId);
     }
 
     public Long getPlayerHeroObjGuid(long playerId) {
@@ -529,6 +570,57 @@ public class BattleSession {
 
     public int getPlayerCount() {
         return players.size();
+    }
+
+    // ==================== 战斗世界对象管理（正式开打后） ====================
+
+    public void registerUnit(GameUnit unit) {
+        if (unit == null) {
+            return;
+        }
+        units.put(unit.getObjectId(), unit);
+        unitSkillManagers.computeIfAbsent(unit.getObjectId(), k -> new SkillManager(unit));
+        unitStatusEffectManagers.computeIfAbsent(unit.getObjectId(), k -> new StatusEffectManager(unit));
+        try {
+            unit.initialize();
+        } catch (Exception e) {
+            logger.error("registerUnit initialize failed: battleId={} unitId={}", battleId, unit.getObjectId(), e);
+        }
+    }
+
+    public GameUnit getUnit(long objGuid) {
+        return units.get(objGuid);
+    }
+
+    public java.util.Collection<GameUnit> getAllUnits() {
+        return units.values();
+    }
+
+    public SkillManager getSkillManager(long objGuid) {
+        return unitSkillManagers.get(objGuid);
+    }
+
+    public StatusEffectManager getStatusEffectManager(long objGuid) {
+        return unitStatusEffectManagers.get(objGuid);
+    }
+
+    public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
+        return heroObjGuidToPlayerGuid.get(heroObjGuid);
+    }
+
+    public void setLockedTarget(long playerGuid, long targetObjGuid) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (targetObjGuid <= 0) {
+            playerLockedTargetObjGuid.remove(playerGuid);
+        } else {
+            playerLockedTargetObjGuid.put(playerGuid, targetObjGuid);
+        }
+    }
+
+    public Long getLockedTarget(long playerGuid) {
+        return playerLockedTargetObjGuid.get(playerGuid);
     }
     
     public int getMaxPlayers() {

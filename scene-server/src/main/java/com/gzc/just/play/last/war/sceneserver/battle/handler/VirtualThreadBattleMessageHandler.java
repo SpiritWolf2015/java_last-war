@@ -38,6 +38,9 @@ public class VirtualThreadBattleMessageHandler {
     @Autowired
     private BattleService battleService;
 
+    @Autowired
+    private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     /**
      * 处理玩家进入战斗请求（GCToSS.AskEnterBattle）
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskEnterBattle -> CSSBattle::PostMsgToGC_EnterBattleState
@@ -178,6 +181,24 @@ public class VirtualThreadBattleMessageHandler {
         userInfo.setOffline(false);
         userInfo.setReconnected(false);
 
+        // 若已进入 battle session 世界，驱动单位持续移动（由 BattleSession tick 推进）
+        try {
+            if (battle.getBattleId() != null) {
+                var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+                if (session != null) {
+                    Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+                    if (heroObjGuid != null) {
+                        var unit = session.getUnit(heroObjGuid);
+                        if (unit != null) {
+                            unit.startMove(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3((float) nx, 0f, (float) nz), DEFAULT_MOVE_SPEED);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.debug("apply move to unit failed: userId={}", userId, e);
+        }
+
         result.setErrorCode(ERR_OK);
         result.setNormalizedDirX(nx);
         result.setNormalizedDirZ(nz);
@@ -232,10 +253,189 @@ public class VirtualThreadBattleMessageHandler {
     }
 
 
-    public void handlePlayerAttack(Long userId, Long targetId, Integer skillId) {
+    /**
+     * 正式开打后：处理玩家攻击/用技能。
+     *
+     * 现阶段实现目标：
+     * - 支持 LockTar 锁定目标 + UseSkill 触发一次伤害
+     * - 广播 HPChange（robot-client 已有 handler，可观测）
+     */
+    public void handlePlayerAttack(Long userId, Long targetIdIgnored, Integer skillId) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
 
-        // 这里仅保留日志，技能系统未在本次移植范围内
-        log.debug("处理玩家攻击: userId={}, targetId={}, skillId={}", userId, targetId, skillId);
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() == null) {
+            return;
+        }
+        if (battle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
+            return;
+        }
+
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        Long attackerObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (attackerObjGuid == null) {
+            return;
+        }
+
+        var attacker = session.getUnit(attackerObjGuid);
+        if (attacker == null || attacker.isDead()) {
+            return;
+        }
+
+        long targetObjGuid = resolveAttackTargetObjGuid(session, attacker, userId);
+        if (targetObjGuid <= 0) {
+            return;
+        }
+
+        var target = session.getUnit(targetObjGuid);
+        if (target == null || target.isDead()) {
+            return;
+        }
+
+        // 防止友伤（最小规则：不同阵营才可攻击）
+        if (!com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
+            return;
+        }
+
+        int sid = (skillId != null) ? skillId : 0;
+
+        int beforeHp = target.getCurrentHealth();
+
+        com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg;
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason;
+
+        if (sid > 0) {
+            // 技能伤害：先用一个通用倍率占位，后续再对齐技能配置表/效果链。
+            dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
+                    .calculateSkillDamage(attacker, target, sid, 1.2f);
+            reason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
+        } else {
+            dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
+                    .calculateNormalAttackDamage(attacker, target);
+            reason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
+        }
+
+        target.takeDamage(Math.max(0, dmg.getFinalDamage()));
+
+        int afterHp = target.getCurrentHealth();
+        battleService.broadcastHpChange(battle, targetObjGuid, afterHp, reason);
+
+        // 同步到 BattleUserInfo，供 BattleService 心跳做胜负判定
+        Long targetPlayerGuid = session.resolvePlayerGuidByHeroObjGuid(targetObjGuid);
+        if (targetPlayerGuid != null) {
+            BattleUserInfo victim = battleService.getPlayerBattleStats(targetPlayerGuid);
+            if (victim != null) {
+                victim.setCurrentHealth(afterHp);
+                if (target.isDead() && beforeHp > 0) {
+                    victim.addDeath();
+                }
+            }
+        }
+
+        if (target.isDead() && beforeHp > 0) {
+            attacker.addKill(target);
+            BattleUserInfo killer = battleService.getPlayerBattleStats(userId);
+            if (killer != null) {
+                killer.addKill();
+            }
+            if (log.isInfoEnabled()) {
+                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} damage={} hp {}->0",
+                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, dmg.getFinalDamage(), beforeHp);
+            }
+        } else {
+            if (log.isDebugEnabled()) {
+                log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} damage={} hp {}->{}",
+                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, dmg.getFinalDamage(), beforeHp, afterHp);
+            }
+        }
+    }
+
+    /**
+     * GCToSS.LockTar：锁定目标。
+     */
+    public void handleLockTarget(Long userId, Long targetObjGuid) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() == null) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+        session.setLockedTarget(userId, targetObjGuid != null ? targetObjGuid : 0L);
+        if (log.isDebugEnabled()) {
+            log.debug("[BATTLE_TARGET] userId={} lockTarget={}", userId, targetObjGuid);
+        }
+    }
+
+    /**
+     * MoveTar：直接把位置写入 battle session 的 hero runtime（用于当前阶段的最小同步验证）。
+     */
+    public void handleMoveToPosition(Long userId, double x, double z) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() == null) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null) {
+            return;
+        }
+
+        int ix = (int) Math.round(x);
+        int iz = (int) Math.round(z);
+
+        var rt = session.getHeroRuntime(heroObjGuid);
+        int angle = (rt != null) ? rt.getAngle() : 0;
+        session.updateHeroPos(heroObjGuid, ix, iz, angle);
+
+        var unit = session.getUnit(heroObjGuid);
+        if (unit != null) {
+            unit.setPosX(x);
+            unit.setPosZ(z);
+            unit.stopMove();
+        }
+    }
+
+    private long resolveAttackTargetObjGuid(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
+                                           com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit attacker,
+                                           long playerGuid) {
+        Long locked = session.getLockedTarget(playerGuid);
+        if (locked != null && locked > 0) {
+            var t = session.getUnit(locked);
+            if (t != null && !t.isDead() && com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), t.getCamp())) {
+                return locked;
+            }
+        }
+
+        // 兜底：挑一个任意敌方单位（后续可改为最近目标/仇恨系统）
+        for (var unit : session.getAllUnits()) {
+            if (unit == null || unit.isDead()) {
+                continue;
+            }
+            if (unit.getObjectId() == attacker.getObjectId()) {
+                continue;
+            }
+            if (com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), unit.getCamp())) {
+                return unit.getObjectId();
+            }
+        }
+        return 0;
     }
 
     public void handleStopMove(Long userId) {
