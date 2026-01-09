@@ -1,0 +1,191 @@
+## 1. 模块边界与核心文件
+
+- **AI 基类**：`SceneServer/SSBattleMgr/SSAI.h/.cpp`
+- **英雄 AI（玩家输入 + 自动战斗）**：`SceneServer/SSBattleMgr/SSAI_Hero.h/.cpp`
+- **不同 NPC AI**：`SSAI_Soldier.*`、`SSAI_Wild.*`、`SSAI_Building.*` 等
+- **机器人英雄 AI（行为树）**：`SSAI_HeroRobot.h/.cpp`
+- **行为树框架**：`SSBTreeNode.h`、`SSBTreeSelector.h`、`SSBTreeSequence.h`
+- **行为树条件节点**：`SSBTreeCon_*.h/.cpp`
+- **行为树动作节点**：`SSBTreeAct_*.h/.cpp`
+
+AI 系统的入口在单位心跳：
+
+- `CSSGameUnit::OnGameUnitHeartBeat(...)` → `m_pAI->HeartBeat(...)`
+
+---
+
+## 2. AI 在 C++ 场景服中的定位：谁驱动、谁发命令
+
+### 2.1 单位与 AI 的关系
+
+- 每个 `CSSGameUnit` 持有 `m_pAI`（多态指针）
+- Hero/NPC 会创建不同 AI 实例
+- AI 的职责是：**在合适的时机调用“Ask 系列接口”去发指令**（移动/普攻/技能/锁定/回城/购买/吸附等）
+
+### 2.2 Hero 的特殊性
+
+C++ 的 `CSSAI_Hero` 不只是“自动寻敌”，它还承载：
+
+- 玩家输入（`AskMoveDir/AskMoveTar/AskStopMove/AskUseSkill/AskLockTarget...`）的校验与执行
+- 自动攻击/追击逻辑（与普攻距离/技能距离/冷却相关）
+
+因此你会看到很多 `CSSHero` 的对外接口最终落到 `CSSAI_Hero`：
+
+- `CSSHero::AskMoveDir` → `((CSSAI_Hero*)m_pAI)->AskMoveDir(...)`
+- `CSSHero::AskUseSkill` → `((CSSAI_Hero*)m_pAI)->AskUseSkill(skillId)`
+
+---
+
+## 3. 机器人英雄：`CSSAI_HeroRobot` 的行为树架构
+
+- **文件**：`SSAI_HeroRobot.h/.cpp`
+
+`CSSAI_HeroRobot : CSSAI_Hero`，也就是说：机器人英雄仍复用 Hero AI 的“发命令/执行命令”能力，只是决策方式换成 **行为树**。
+
+### 3.1 行为树构建：从配置加载节点
+
+构造函数里做了两件关键事：
+
+1) **加载地图路径**：
+   - `GetRobotAIPath(mapId, campId)` → `m_path`（多条路线，每条是 `vector<CVector3D>`）
+
+2) **加载行为树节点**：
+   - `GetRobotAICfgVec()` 遍历配置
+   - 找 `parentId==0` 的作为 `m_pBTreeRoot`
+   - `CreateTreeNode(id,type,modelId,params)` 生成 Selector/Sequence/Condition/Action
+   - 建立父子关系：`parent->AddChild(child)`
+
+### 3.2 `CSSBTreeNode::AddChild` 的“执行顺序策略”
+
+- **文件**：`SSBTreeNode.h`
+
+`AddChild` 做了一个非常关键的约束：
+
+- `Action` 节点永远放在后面
+- `Condition` 节点倾向放在前面
+- 复合节点（Selector/Sequence）插在 Action 前面
+
+因此同一父节点下遍历时，会先执行条件，再执行动作，符合常见行为树写法。
+
+### 3.3 节点编号速查：`modelId` → 文件/语义
+
+- **文件**：`SSAI_HeroRobot.cpp` 的 `CreateCondition/CreateAction`
+
+C++ 机器人行为树是“配置驱动”的：配置里 `nodeType` 决定 Selector/Sequence/Condition/Action，而 `modelId` 决定具体条件/动作类。
+
+- **Condition（800xx）常见节点**：
+  - `80034`：`SSBTreeCon_PrepareSkill`（构造候选技能表）
+  - `80015`：`SSBTreeCon_SkillNotCD`（过滤掉 CD 中技能）
+  - `80018`：`SSBTreeCon_SkillInDist`（距离内技能/普攻检查）
+  - `80022`：`SSBTreeCon_SkillOutDist`（距离外判定，常用于“需要追击/走位”分支）
+  - `80023`：`SSBTreeCon_HasEnemyHero`（以 `parameters[0]*100` 为半径找敌方英雄并锁定目标）
+  - `80010`：`SSBTreeCon_TransHome`（当前 running 技能是否为回城 `c_transHomeSkillID`）
+  - `80037`：`SSBTreeCon_AutoAttacking`（是否处于自动普攻流程）
+  - `80038`：`SSBTreeCon_UsingSkill`（是否处于施法）
+
+- **Action（900xx）动作节点**：
+  - `90003`：`SSBTreeAct_UseSkill`（最终落到 `AskUseSkill/AskUseGoods`）
+  - `90006`：`SSBTreeAct_NormalAttack`（普攻）
+  - `90002`：`SSBTreeAct_BuyItem`（按英雄配置的购买序列购买装备）
+  - `90005`：`SSBTreeAct_MoveByPath`（按 `RobotAIPath` 路点移动）
+  - `90004`：`SSBTreeAct_TransHome`（回城）
+  - `90009`：`SSBTreeAct_Absorb`（吸附/捕获怪）
+
+你如果要新增/修改机器人逻辑，最关键的定位方式就是：先在配置里找到 `modelId`，再回到 `CreateCondition/CreateAction` 看它被映射到哪个 `SSBTreeCon_*` / `SSBTreeAct_*`。
+
+---
+
+## 4. 两个关键条件节点示例：技能准备与技能距离
+
+### 4.1 `CSSBTreeCon_PrepareSkill`：准备候选技能列表
+
+- **文件**：`SSBTreeCon_PrepareSkill.cpp`
+
+该条件节点不是“检查某个 bool”，而是：
+
+- 清空 `pAI->GetSkillVec()`
+- 把三类技能都塞进候选列表：
+  1) **物品技能**：从 `Hero.GoodsRuntimeData[]` 中收集（有数量且有 skill）
+  2) **英雄技能**：`Hero.GetSkillArr()`，跳过回城技能 `c_transHomeSkillID`，跳过普攻
+     - 并根据怒气状态过滤技能槽（
+
+       - 
+	非怒气：前 2 个；怒气：2~3）
+  3) **吸附技能**：`Hero.GetAbsorRunTimeArr()` 中已绑定 NPC 的技能
+
+最后返回：`skillVec` 是否非空。
+
+**算法意义**：这一步把“当前帧机器人能放的技能全集”放出来，后续条件再做 CD/距离/类型过滤。
+
+### 4.2 `CSSBTreeCon_SkillInDist`：按距离过滤技能
+
+- **文件**：`SSBTreeCon_SkillInDist.cpp`
+
+- 先取锁定目标：`battle->GetGameUnitByGUID(hero.lockedTargetGUID)`
+- 两种模式：
+  - `parameters[0] == 1`：检查普攻距离 `eEffectCAte_AttackDist` 是否可达
+  - `parameters[0] == 2`：遍历 `skillVec`，用 `skill->cpsCfg->fReleaseDist` 过滤掉“当前不在施法距离”的技能
+
+最后返回：过滤后的 `skillVec` 是否非空。
+
+**算法意义**：把“可用技能”缩到“可打到目标”的子集，为后续“选一个技能释放”做准备。
+
+---
+
+## 5. 一个关键动作节点示例：`CSSBTreeAct_UseSkill`
+
+- **文件**：`SSBTreeAct_UseSkill.cpp`
+
+该动作做的事情是：
+
+1) 设置 `LastActionTime`
+2) 取准备技能 `pAI->GetPrepareSkill()`（通常是 `skillVec[0]`）
+3) 根据 `parameters[0]` 决定“目标语义”
+   - 1：把锁定目标改成自己（相当于对自己施法/回城等）
+   - 2：要求锁定目标是敌方
+   - 3：要求锁定目标是友方
+   - 4：无条件可释放
+4) 判断是否是物品技能：若 `hero.goodsSkillMap` 中存在该技能，则 `AskUseGoods(gridId)`；否则 `AskUseSkill(skillId)`
+5) 如有必要恢复旧的 `lockedTargetGUID`
+
+**算法意义**：把“决策树动作”统一转译为 Hero AI 的 Ask 接口，让机器人与玩家走同一套技能系统。
+
+---
+
+## 6. 行为树与 Hero AI 的组合：为什么这样设计
+
+这种设计的好处是：
+
+- 决策层（行为树）只做“选什么动作”
+- 执行层（`CSSAI_Hero`）复用：
+  - 技能可用性校验（状态/距离/目标类型/消耗/CD）
+  - 追击、移动、普攻节奏
+  - 与战斗/消息/视野的联动
+
+因此你在 C++ 里看到的机器人 AI，并不是单独一套“技能释放系统”，而是“选择要调用哪个 `AskX`”。
+
+---
+
+## 7. Java 对照与差异（AI）
+
+Java 当前 AI 相关类大致分两类：
+
+- `ai/AIController`：更像“通用 NPC AI”（威胁表、状态机、巡逻/追击/返回）
+- `ai/BehaviorTree` + `SelectorNode/SequenceNode/...`：行为树框架原型
+- `ai/AIManager`：AI 实体生命周期与调度（虚拟线程/定时 tick）
+
+### 7.1 对照关系（粗粒度）
+
+- **C++ `CSSAI_HeroRobot` + `SSBTree*`** → Java `BehaviorTree`/`BehaviorNode` 体系（但 Java 没有“配置驱动 build tree + 条件/动作编号映射”这一整套）
+- **C++ `CSSAI_*` 的 HeartBeat 驱动** → Java `AIManager.updateAI()` 定时 tick
+
+### 7.2 关键差异
+
+- C++ 机器人 AI 的“技能候选/距离过滤/物品技能/吸附技能/回城”等逻辑非常具体（见第 4/5 节）
+- Java `AIController` 目前很多地方是 TODO（如敌人列表获取），而且它不走 C++ 那套 `AskUseSkill`/`Skill` 状态机语义
+
+如果你希望 Java 的 AI 行为对齐 C++，建议优先补齐：
+
+- “配置驱动”的行为树构建
+- `PrepareSkill`/`SkillInDist`/`SkillNotCD`/`UseSkill` 等关键节点的语义
+- 最终动作必须落到 Java `Skill` 状态机与移动系统，而不是直接改属性/位置
