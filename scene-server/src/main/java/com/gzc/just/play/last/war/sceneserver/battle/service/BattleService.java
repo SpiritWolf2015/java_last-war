@@ -238,7 +238,7 @@ public class BattleService {
 
         // 补齐状态，避免进入失败
         if (battle.getBattleUsers() != null) {
-            for (BattleUserInfo u : battle.getBattleUsers()) {
+            for (BattleUserInfo u : battle.getBattleUsers().values()) {
                 if (u == null) {
                     continue;
                 }
@@ -425,7 +425,7 @@ public class BattleService {
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.Builder builder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.newBuilder();
         builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
-        builder.setPos(userInfo.getPosition() != null ? userInfo.getPosition() : 0);
+        builder.setPos(userInfo.getPosition());
         builder.setHeroid(heroId);
 
         broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
@@ -465,7 +465,7 @@ public class BattleService {
         
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.Builder posBuilder = 
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.newBuilder();
-        posBuilder.setPos(userInfo.getPosition() != null ? userInfo.getPosition() : 0);
+        posBuilder.setPos(userInfo.getPosition());
         posBuilder.setHeroid(heroId);
         
         builder.setHeroposinfo(posBuilder);
@@ -473,7 +473,7 @@ public class BattleService {
         broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
 
         // 如果所有玩家均已锁定英雄，立即进入加载阶段并广播状态 3
-        boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
 
         if (allChosen && battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
             long now = System.currentTimeMillis();
@@ -544,7 +544,7 @@ public class BattleService {
     
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
         Long deadline = battle.getSelectHeroDeadline();
-        boolean allChosen = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
         if ((deadline != null && now >= deadline) || allChosen) {
             // 进入加载阶段
             battle.setStatus(BattleInfo.BattleStatus.LOADING);
@@ -555,20 +555,21 @@ public class BattleService {
     }
 
     private void handleLoadingPhase(BattleInfo battle, long now) {
-        boolean allLoaded = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
-        boolean timeout = battle.getLoadingDeadline() != null && now >= battle.getLoadingDeadline();
+        boolean allLoaded = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+        long loadingDeadline = battle.getLoadingDeadline();
+        boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
             enterInProgress(battle, now, allLoaded ? "allLoaded" : "timeout");
         }
     }
 
     private void handleInProgressPhase(BattleInfo battle, long now) {
-        if (battle == null || battle.getBattleId() == null) {
+        if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
 
-        Long startTime = battle.getStartTime();
-        if (startTime == null || startTime <= 0) {
+        long startTime = battle.getStartTime();
+        if (startTime <= 0) {
             return;
         }
 
@@ -594,7 +595,7 @@ public class BattleService {
         int aliveTeam1 = 0;
         int aliveTeam2 = 0;
 
-        for (BattleUserInfo u : battle.getBattleUsers()) {
+        for (BattleUserInfo u : battle.getBattleUsers().values()) {
             if (u == null) {
                 continue;
             }
@@ -603,7 +604,7 @@ public class BattleService {
             }
 
             int teamId = (u.getTeamId() != null) ? u.getTeamId() : 1;
-            int hp = (u.getCurrentHealth() != null) ? u.getCurrentHealth() : 0;
+            int hp = u.getCurrentHealth();
             boolean alive = hp > 0;
 
             if (!alive) {
@@ -627,7 +628,7 @@ public class BattleService {
     }
 
     private void finishBattle(BattleInfo battle, long now, String reason) {
-        if (battle == null || battle.getBattleId() == null) {
+        if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
 
@@ -717,7 +718,7 @@ public class BattleService {
         battle.setInProgressInitialized(true);
 
         try {
-            long battleId = battle.getBattleId() != null ? battle.getBattleId() : -1L;
+            long battleId = battle.getBattleId();
             if (battleId <= 0) {
                 log.warn("[BATTLE_BOOTSTRAP] skip: invalid battleId, reason={}", reason);
                 return;
@@ -738,8 +739,8 @@ public class BattleService {
             java.util.List<com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHeroInfo> heroInfos = new java.util.ArrayList<>();
 
             int idx = 0;
-            for (BattleUserInfo u : battle.getBattleUsers()) {
-                if (u == null || u.getUserId() == null) {
+            for (BattleUserInfo u : battle.getBattleUsers().values()) {
+                if (u == null) {
                     continue;
                 }
 
@@ -750,14 +751,14 @@ public class BattleService {
                 int camp = teamId; // 先用 teamId 作为 camp（后续可对齐 C++ camp 规则）
 
                 int heroTypeId = (u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) ? u.getCharacterTypeId() : 10001;
-                int slot = u.getPosition() != null ? u.getPosition() : 0;
+                int slot = u.getPosition();
 
                 int x = calcSpawnX(teamId, slot);
                 int z = calcSpawnZ(teamId, slot);
                 int angle = calcSpawnAngle(teamId);
 
-                int maxHp = (u.getMaxHealth() != null && u.getMaxHealth() > 0) ? u.getMaxHealth() : 1000;
-                int curHp = (u.getCurrentHealth() != null && u.getCurrentHealth() > 0) ? u.getCurrentHealth() : maxHp;
+                int maxHp = (u.getMaxHealth() > 0) ? u.getMaxHealth() : 1000;
+                int curHp = (u.getCurrentHealth() > 0) ? u.getCurrentHealth() : maxHp;
                 int maxMp = 100;
                 int curMp = 100;
 
@@ -817,8 +818,8 @@ public class BattleService {
                     // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
                     com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp campEnum =
                             (teamId == 2)
-                                    ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.TEAM_2
-                                    : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.TEAM_1;
+                                    ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.BLUE
+                                    : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.RED;
 
                     com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
                             new com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero(
@@ -898,7 +899,7 @@ public class BattleService {
             return;
         }
 
-        boolean allLoaded = battle.getBattleUsers().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+        boolean allLoaded = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
         if (allLoaded && battle.getStatus() == BattleInfo.BattleStatus.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete");
@@ -960,14 +961,8 @@ public class BattleService {
             return null;
         }
         
-        // 查找用户信息
-        for (BattleUserInfo user : battle.getBattleUsers()) {
-            if (user.getUserId().equals(userId)) {
-                return user;
-            }
-        }
-        
-        return null;
+        // 直接按 userId 取
+        return userId != null ? battle.getBattleUsers().get(userId) : null;
     }
 
     private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int otherMsgId) {
@@ -979,8 +974,8 @@ public class BattleService {
         java.util.Map<Integer, java.util.List<com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo>> byGsid = new java.util.HashMap<>();
         int missingNetInfo = 0;
 
-        for (BattleUserInfo u : battle.getBattleUsers()) {
-            if (u == null || u.getUserId() == null) continue;
+        for (BattleUserInfo u : battle.getBattleUsers().values()) {
+            if (u == null) continue;
             long guid = u.getUserId();
 
             var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);

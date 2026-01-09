@@ -416,10 +416,16 @@ public class DamageCalculator {
      * 计算治疗效果
      */
     public static DamageResult calculateHealing(GameUnit healer, GameUnit target, int healAmount) {
-        DamageResult result = new DamageResult(healer.getObjectId(), target.getObjectId(), 
-                                          -healAmount, -healAmount, -healAmount, -healAmount,
-                                          DamageType.HEAL, false, 1.0f, false, false, false, 
-                                          System.currentTimeMillis(), "治疗");
+        if (healer == null || target == null) {
+            return new DamageResult();
+        }
+
+        int amount = Math.max(0, healAmount);
+        DamageResult result = new DamageResult(healer, target, 0, -amount);
+        result.setFinalDamage(-amount);
+        result.setDamageType(DamageType.HEAL);
+        result.setCritical(false);
+        result.setDodged(false);
         return result;
     }
 }

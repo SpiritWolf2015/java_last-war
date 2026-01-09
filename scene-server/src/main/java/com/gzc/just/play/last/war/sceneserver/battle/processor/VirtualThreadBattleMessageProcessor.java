@@ -168,7 +168,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     private void broadcastHeroPosSnapshot(long playerGuid, double x, double z) {
         try {
             var battle = enhancedBattleSessionManager.getUserBattleInfo(playerGuid);
-            if (battle == null || battle.getBattleId() == null) {
+            if (battle == null || battle.getBattleId() <= 0) {
                 return;
             }
 
@@ -208,8 +208,8 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
             // 简化：逐个用户发送（当前 all-in-one/robot 数量小，足够验证链路）
             byte[] payload = goAppear.toByteArray();
-            for (var u : battle.getBattleUsers()) {
-                if (u == null || u.getUserId() == null) {
+            for (var u : battle.getBattleUsers().values()) {
+                if (u == null) {
                     continue;
                 }
                 sendToUser(u.getUserId(), GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, payload);

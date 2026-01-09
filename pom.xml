@@ -384,6 +384,21 @@
         </dependency>
     </dependencies>
 
+    <profiles>
+        <profile>
+            <id>skip-tests-fully</id>
+            <activation>
+                <property>
+                    <name>skipTests</name>
+                </property>
+            </activation>
+            <properties>
+                <!-- 当用户传 -DskipTests 时，同时跳过 testCompile（否则测试源码仍会编译导致失败） -->
+                <maven.test.skip>true</maven.test.skip>
+            </properties>
+        </profile>
+    </profiles>
+
     <build>
         <pluginManagement>
             <plugins>

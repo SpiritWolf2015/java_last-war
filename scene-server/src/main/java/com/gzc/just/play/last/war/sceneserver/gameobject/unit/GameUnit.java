@@ -149,11 +149,21 @@ public abstract class GameUnit extends GameObject {
     public boolean isUnderControl() {
         return underControl;
     }
-    
+
     public void setUnderControl(boolean underControl) {
         this.underControl = underControl;
     }
-    
+
+
+
+
+    /**
+     * 是否正在施法/读条（AI 使用，当前简化实现）
+     */
+    public boolean isCasting() {
+        return false;
+    }
+
     public boolean isSilent() {
         return silent;
     }
@@ -596,21 +606,24 @@ public abstract class GameUnit extends GameObject {
      * 更新移动
      */
     private void updateMove(long currentTime, long deltaTime) {
-        float directionFloat = this.getDirection();
-        if (directionFloat == 0) {
+        Vector3 dir = getDirection();
+        if (dir == null) {
+            return;
+        }
+        if (dir.x == 0.0 && dir.y == 0.0 && dir.z == 0.0) {
             return;
         }
 
         double moveDistance = moveSpeed * deltaTime / 1000.0;
-        Vector3 movement = direction.scale((float)moveDistance);
-        
-        double newX = this.getPosX() + movement.getX();
-        double newY = this.getPosY() + movement.getY();
-        double newZ = this.getPosZ() + movement.getZ();
-        
-        this.setPosX(newX);
-        this.setPosY(newY);
-        this.setPosZ(newZ);
+        Vector3 movement = dir.scale((float) moveDistance);
+
+        double newX = getPosX() + movement.getX();
+        double newY = getPosY() + movement.getY();
+        double newZ = getPosZ() + movement.getZ();
+
+        setPosX(newX);
+        setPosY(newY);
+        setPosZ(newZ);
 
         notifyMoved();
     }
@@ -1012,43 +1025,39 @@ public abstract class GameUnit extends GameObject {
     }
     
     // ===== 位置相关方法 =====
-    
+
     /**
      * 获取X坐标
      */
     public float getX() {
-        return this.position != null ? this.position.x : 0.0f;
+        return (float) getPosX();
     }
-    
+
     /**
      * 获取Y坐标
      */
     public float getY() {
-        return this.position != null ? this.position.y : 0.0f;
+        return (float) getPosY();
     }
-    
+
     /**
      * 获取Z坐标
      */
     public float getZ() {
-        return this.position != null ? this.position.z : 0.0f;
+        return (float) getPosZ();
     }
-    
-    /**
-     * 获取朝向角度（重写父类方法，返回Vector3）
-     */
-    @Override
-    public Vector3 getDirection() {
-        return new Vector3(Math.cos(direction), 0, Math.sin(direction));
-    }
-    
+
     /**
      * 获取朝向角度（弧度值）
      */
     public float getDirectionAngle() {
-        return direction;
+        Vector3 dir = super.getDirection();
+        if (dir == null) {
+            return 0.0f;
+        }
+        return (float) Math.atan2(dir.z, dir.x);
     }
-    
+
     /**
      * 获取当前血量百分比
      */
@@ -1056,25 +1065,14 @@ public abstract class GameUnit extends GameObject {
         if (maxHealth <= 0) return 0.0f;
         return (float) currentHealth / maxHealth;
     }
-    
+
     /**
      * 检查是否在指定范围内
      */
     public boolean isInRange(GameUnit other, float range) {
-        if (other == null || position == null || other.position == null) {
+        if (other == null) {
             return false;
         }
-        float distance = calculateDistance(this.position, other.position);
-        return distance <= range;
-    }
-    
-    /**
-     * 计算两点间距离
-     */
-    private float calculateDistance(Position pos1, Position pos2) {
-        float dx = pos1.x - pos2.x;
-        float dy = pos1.y - pos2.y;
-        float dz = pos1.z - pos2.z;
-        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return getDistance(other) <= range;
     }
 }

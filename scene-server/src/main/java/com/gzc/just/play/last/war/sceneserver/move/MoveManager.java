@@ -69,7 +69,7 @@ public class MoveManager {
         }
         
         // 规范化方向
-        Vector3 normalizedDir = direction.normalize();
+        Vector3 normalizedDir = direction.normalized();
         this.moveDirection = normalizedDir.multiply(speed);
         this.targetUnit = null;
         this.targetPosition = null;
@@ -255,7 +255,7 @@ public class MoveManager {
         if (moveDirection.length() <= 0) {
             return Vector3.ZERO;
         }
-        return moveDirection.normalize();
+        return moveDirection.normalized();
     }
     
     /**

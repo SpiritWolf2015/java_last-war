@@ -54,8 +54,8 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
             return;
         }
         long now = System.currentTimeMillis();
-        for (BattleUserInfo u : battle.getBattleUsers()) {
-            if (u != null && u.getUserId() != null && u.getUserId() == guid) {
+        for (BattleUserInfo u : battle.getBattleUsers().values()) {
+            if (u != null && u.getUserId() == guid) {
                 u.setOffline(true);
                 u.setReconnected(false);
                 u.setOfflineTime(now);

@@ -165,7 +165,7 @@ public class EnhancedBattleSessionManager {
         BattleSession session = getBattleSession(battleId);
         
         if (battle != null) {
-            battle.getBattleUsers().removeIf(u -> u.getUserId().equals(userId));
+            battle.getBattleUsers().remove(userId);
         }
         
         if (session != null) {
@@ -301,7 +301,7 @@ public class EnhancedBattleSessionManager {
             
             // 移除所有玩家
             List<Long> playerIds = new ArrayList<>();
-            for (BattleUserInfo user : battle.getBattleUsers()) {
+            for (BattleUserInfo user : battle.getBattleUsers().values()) {
                 playerIds.add(user.getUserId());
             }
             playerIds.forEach(this::removePlayerFromBattle);
@@ -467,13 +467,7 @@ public class EnhancedBattleSessionManager {
             return null;
         }
         
-        for (BattleUserInfo user : battle.getBattleUsers()) {
-            if (user.getUserId().equals(userId)) {
-                return user;
-            }
-        }
-        
-        return null;
+        return battle.getBattleUsers().get(userId);
     }
     
     /**
@@ -482,12 +476,7 @@ public class EnhancedBattleSessionManager {
     public void updatePlayerBattleInfo(Long userId, BattleUserInfo userInfo) {
         BattleInfo battle = getUserBattleInfo(userId);
         if (battle != null) {
-            for (int i = 0; i < battle.getBattleUsers().size(); i++) {
-                if (battle.getBattleUsers().get(i).getUserId().equals(userId)) {
-                    battle.getBattleUsers().set(i, userInfo);
-                    break;
-                }
-            }
+            battle.getBattleUsers().put(userId, userInfo);
         }
     }
     

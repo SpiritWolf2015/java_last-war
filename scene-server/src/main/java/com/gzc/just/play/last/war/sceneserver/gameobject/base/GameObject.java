@@ -242,9 +242,9 @@ public abstract class GameObject implements Serializable {
      * 设置对象方向
      */
     public void setDirection(Vector3 direction) {
-        this.directionX = direction.getX();
-        this.directionY = direction.getY();
-        this.directionZ = direction.getZ();
+        this.directionX = (float) direction.getX();
+        this.directionY = (float) direction.getY();
+        this.directionZ = (float) direction.getZ();
     }
 
     /**

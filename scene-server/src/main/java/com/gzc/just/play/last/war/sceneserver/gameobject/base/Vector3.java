@@ -4,6 +4,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
  * 三维向量类 - 增强版，包含所有被引用的方法
  */
 public class Vector3 {
+    public static final Vector3 ZERO = new Vector3(0.0, 0.0, 0.0);
+
     public double x;
     public double y;
     public double z;
@@ -34,6 +36,23 @@ public class Vector3 {
      */
     public Vector3 scale(float scalar) {
         return new Vector3(this.x * scalar, this.y * scalar, this.z * scalar);
+    }
+
+    public Vector3 multiply(float scalar) {
+        return scale(scalar);
+    }
+
+    public Vector3 multiply(double scalar) {
+        return new Vector3(this.x * scalar, this.y * scalar, this.z * scalar);
+    }
+
+    /**
+     * 返回标准化后的新向量（不修改当前对象）
+     */
+    public Vector3 normalized() {
+        Vector3 v = new Vector3(this.x, this.y, this.z);
+        v.normalize();
+        return v;
     }
     
     /**
