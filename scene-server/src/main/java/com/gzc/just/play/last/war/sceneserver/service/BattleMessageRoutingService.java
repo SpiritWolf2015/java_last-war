@@ -45,18 +45,4 @@ public class BattleMessageRoutingService {
         return success;
     }
 
-    /**
-     * 处理用户断开连接
-     */
-    public void handleUserDisconnection(ChannelHandlerContext ctx) {
-        // 从Netty上下文中获取用户ID
-        io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
-        Long userId = ctx.channel().attr(playerIdKey).get();
-        
-        if (userId != null) {
-            // 从所有战斗中移除用户
-            enhancedBattleSessionManager.removePlayerFromBattle(userId);
-            logger.info("User {} disconnected, removed from all battles", userId);
-        }
-    }
 }
