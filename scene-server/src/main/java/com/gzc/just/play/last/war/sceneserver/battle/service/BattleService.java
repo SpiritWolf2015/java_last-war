@@ -1,22 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
-import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.VirtualThreadBattleMessageProcessor;
-import io.netty.channel.Channel;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-
 
 /**
  * 战斗业务服务层
@@ -25,7 +16,6 @@ import java.util.List;
  */
 @Service
 public class BattleService {
-    
     private static final Logger log = LoggerFactory.getLogger(BattleService.class);
 
     public static final long SELECT_HERO_DURATION_MS = 60_000L;
@@ -59,27 +49,6 @@ public class BattleService {
         }
     }
 
-    
-    /**
-     * 创建新的战斗
-     */
-
-
-    public BattleInfo createBattle(BattleInfo.BattleType battleType,
-                                   Integer mapId,
-                                   Integer maxPlayers,
-                                   List<Long> team1Players,
-                                   List<Long> team2Players) {
-        BattleInfo battle = enhancedBattleSessionManager.createBattle(battleType, mapId, maxPlayers);
-        
-        battle.setTeam1Players(team1Players != null ? team1Players : new ArrayList<>());
-        battle.setTeam2Players(team2Players != null ? team2Players : new ArrayList<>());
-        
-        log.info("创建战斗会话: battleId={}, type={}", battle.getBattleId(), battleType);
-        
-        return battle;
-    }
-    
     /**
      * 玩家加入战斗
      */
@@ -114,58 +83,6 @@ public class BattleService {
             log.info("玩家加入战斗会话: userId={}, battleId={}", userId, battleId);
         } else {
             log.warn("玩家加入战斗失败: userId={}, battleId={}", userId, battleId);
-        }
-        
-        return success;
-    }
-    
-    /**
-     * 玩家离开战斗
-     */
-    public boolean leaveBattle(Long userId) {
-        BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
-        if (battle == null) {
-            log.warn("玩家不在任何战斗中: userId={}", userId);
-            return false;
-        }
-        
-        Long battleId = battle.getBattleId();
-        
-        // 从战斗会话中移除玩家
-        enhancedBattleSessionManager.removePlayerFromBattle(userId);
-        
-        log.info("玩家离开战斗会话: userId={}, battleId={}", userId, battleId);
-        
-        return true;
-    }
-    
-    /**
-     * 开始战斗
-     */
-    public boolean startBattle(Long battleId) {
-        BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
-        if (battle == null) {
-            log.warn("战斗不存在: battleId={}", battleId);
-            return false;
-        }
-        
-        if (battle.getStatus() != BattleInfo.BattleStatus.WAITING) {
-            log.warn("战斗状态不对，无法开始: battleId={}, status={}", battleId, battle.getStatus());
-            return false;
-        }
-        
-        if (battle.getPlayerCount() < 2) {
-            log.warn("战斗人数不足，无法开始: battleId={}, playerCount={}", battleId, battle.getPlayerCount());
-            return false;
-        }
-        
-        // 开始战斗会话
-        boolean success = enhancedBattleSessionManager.startBattle(battleId);
-        
-        if (success) {
-            log.info("战斗开始: battleId={}", battleId);
-        } else {
-            log.warn("战斗开始失败: battleId={}", battleId);
         }
         
         return success;
@@ -206,81 +123,7 @@ public class BattleService {
         log.warn("CreateBattle miss detected, created placeholder battleId={} for user {}", battleId, userId);
         return battle;
     }
-    
-    /**
-     * 结束战斗
-     */
 
-    public boolean endBattle(Long battleId) {
-        BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
-        if (battle == null) {
-            log.warn("战斗不存在: battleId={}", battleId);
-            return false;
-        }
-
-        finishBattle(battle, System.currentTimeMillis(), "apiEndBattle");
-        return true;
-    }
-
-    /**
-     * 管理/调试用：强制把 battle 推进到 IN_PROGRESS。
-     *
-     * 说明：这是为了替换旧 `BattleManager.startBattle` 的示例 handler（msgId=1004）。
-     * 正常线上流程仍应按 SELECTING_HERO -> LOADING -> IN_PROGRESS 的规则推进。
-     */
-    public boolean forceStartBattle(Long battleId, String reason) {
-        BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
-        if (battle == null) {
-            return false;
-        }
-
-        long now = System.currentTimeMillis();
-
-        // 补齐状态，避免进入失败
-        if (battle.getBattleUsers() != null) {
-            for (BattleUserInfo u : battle.getBattleUsers().values()) {
-                if (u == null) {
-                    continue;
-                }
-                u.setHeroChoosed(true);
-                u.setLoadComplete(true);
-            }
-        }
-
-        // 如果还在选人阶段，先推进到 LOADING（语义更贴近原流程）
-        if (battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
-            battle.setStatus(BattleInfo.BattleStatus.LOADING);
-            battle.setStateStartTime(now);
-            battle.setLoadingDeadline(now);
-            broadcastBattleStateChange(battle, 3, 0);
-        }
-
-        enterInProgress(battle, now, "forceStart:" + (reason == null ? "" : reason));
-        return true;
-    }
-    
-    /**
-     * 提交战斗操作
-     */
-    public boolean submitBattleAction(Long userId, int actionId, byte[] actionData) {
-        BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
-        if (battle == null) {
-            log.warn("玩家不在任何战斗中，无法提交操作: userId={}", userId);
-            return false;
-        }
-        
-        Long battleId = battle.getBattleId();
-        
-        // 提交操作到战斗会话
-        boolean success = enhancedBattleSessionManager.submitBattleMessage(battleId, userId, actionId, actionData);
-        
-        if (!success) {
-            log.warn("提交战斗操作失败: userId={}, battleId={}, actionId={}", userId, battleId, actionId);
-        }
-        
-        return success;
-    }
-    
     /**
      * 获取战斗信息
      */
@@ -294,46 +137,7 @@ public class BattleService {
     public BattleInfo getUserBattle(Long userId) {
         return enhancedBattleSessionManager.getUserBattleInfo(userId);
     }
-    
-    /**
-     * 获取所有活跃战斗列表
-     */
-    public List<BattleInfo> getActiveBattles() {
-        return enhancedBattleSessionManager.getActiveBattles();
-    }
-    
-    /**
-     * 获取战斗记录
-     */
-    public List<BattleRecord> getBattleRecords(Long battleId) {
-        // 这里可以从数据库或其他存储中获取战斗记录
-        // 暂时返回空列表
-        return new ArrayList<>();
-    }
-    
-    /**
-     * 获取战斗统计信息
-     */
-    public Object getBattleStats(Long battleId) {
-        BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
-        if (battle == null) {
-            return null;
-        }
-        
-        // 构造统计信息
-        java.util.Map<String, Object> stats = new java.util.HashMap<>();
-        stats.put("battleId", battle.getBattleId());
-        stats.put("battleType", battle.getBattleType());
-        stats.put("mapId", battle.getMapId());
-        stats.put("status", battle.getStatus());
-        stats.put("playerCount", battle.getPlayerCount());
-        stats.put("maxPlayers", battle.getMaxPlayers());
-        stats.put("startTime", battle.getStartTime());
-        stats.put("duration", battle.getDuration());
-        
-        return stats;
-    }
-    
+
     /**
      * 处理玩家断开连接
      */
@@ -345,53 +149,7 @@ public class BattleService {
             log.info("玩家断开连接，从战斗中移除: userId={}, battleId={}", userId, battleId);
         }
     }
-    
-    /**
-     * 记录玩家击杀
-     */
-    public boolean recordPlayerKill(Long attackerId, Long victimId) {
-        try {
-            // 获取攻击者和受害者信息
-            BattleUserInfo attacker = getPlayerBattleStats(attackerId);
-            BattleUserInfo victim = getPlayerBattleStats(victimId);
-            
-            if (attacker == null || victim == null) {
-                log.warn("记录击杀失败：攻击者或受害者信息不存在 attackerId={}, victimId={}", 
-                         attackerId, victimId);
-                return false;
-            }
-            
-            // 在实际实现中，这里应该更新战斗统计
-            // 例如：增加击杀数、更新战绩等
-            log.debug("记录玩家击杀：攻击者={}, 受害者={}", attackerId, victimId);
-            return true;
-        } catch (Exception e) {
-            log.error("记录玩家击杀异常", e);
-            return false;
-        }
-    }
-    
-    /**
-     * 处理玩家受到伤害
-     */
-    public boolean playerTakeDamage(Long userId, Integer damage) {
-        try {
-            BattleUserInfo playerInfo = getPlayerBattleStats(userId);
-            if (playerInfo == null) {
-                log.warn("处理玩家伤害失败：玩家信息不存在 userId={}", userId);
-                return false;
-            }
-            
-            // 在实际实现中，这里应该处理玩家受伤逻辑
-            // 例如：减少血量、检查死亡等
-            log.debug("玩家受到伤害：userId={}, damage={}", userId, damage);
-            return true;
-        } catch (Exception e) {
-            log.error("处理玩家伤害异常", e);
-            return false;
-        }
-    }
-    
+
     /**
      * 玩家尝试选择英雄 (广播给其他人但不锁定)
      */
@@ -491,7 +249,6 @@ public class BattleService {
         return true;
     }
 
-
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
 
         // 仅在选人阶段允许
@@ -522,7 +279,6 @@ public class BattleService {
 
         return true;
     }
-
 
     /**
      * 处理战斗心跳
@@ -1029,6 +785,5 @@ public class BattleService {
                     battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);
         }
     }
-
 
 }
