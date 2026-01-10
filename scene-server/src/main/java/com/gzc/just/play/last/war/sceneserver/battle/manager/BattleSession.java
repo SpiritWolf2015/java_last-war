@@ -231,17 +231,7 @@ public class BattleSession {
                 .start(this::processBattleLogicLoop);
 
     }
-    
-    /**
-     * 创建新的战斗会话
-     * @param battleName 战斗名称
-     * @return 新的战斗会话
-     */
-    public static BattleSession createBattle(String battleName) {
-        long battleId = battleIdGenerator.incrementAndGet();
-        return new BattleSession(battleId, battleName);
-    }
-    
+
     /**
      * 启动战斗会话
      */
