@@ -4,18 +4,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.google.protobuf.Message;
-import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.time.Instant;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 场景服务器工作线程管理器
@@ -40,36 +34,11 @@ public class SceneWorkThreadManager {
     
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService battleMessageRoutingService;
-    
-    @Value("${scene.server.id:1}")
-    private int sceneServerId;
-    
-    @Value("${scene.server.thread.num:4}")
-    private int threadNum;
-    
-    @Value("${scene.server.mini.battle.obj.num:100}")
-    private int miniBattleObjNum;
-    
-    // 系统初始化时间
-    private Instant initTime;
-    
-    // 统计信息
-    private AtomicLong runCounts = new AtomicLong(0);
-    private AtomicLong lastReport = new AtomicLong(0);
-    
-    // 配置参数
-    private long npcMaxLifeTime = 60000; // NPC最大生存时间
-    private long battleFinishProtectTimeSpan = 60000; // 战斗结束保护时间
-    private int maxStatisMsgToShow = 5; // 最大显示统计消息数
-    private long msgStaticsInterval = 60000; // 消息统计间隔
-    private boolean enableStatics = true; // 是否启用统计
-    
+
     @PostConstruct
     public void init() {
         logger.info("Initializing SceneWorkThreadManager with virtual thread battle sessions");
-        
-        initTime = Instant.now();
-        
+
         // 初始化虚拟线程服务器框架
         if (virtualThreadServerFramework != null) {
             virtualThreadServerFramework.init();
@@ -96,57 +65,4 @@ public class SceneWorkThreadManager {
         logger.info("SceneWorkThreadManager destroyed");
     }
 
-    /**
-     * 发送消息到CentralServer
-     */
-    public void sendMsgToCS(Message message, int msgId) {
-        try {
-            // 通过GateServer转发到CentralServer
-            gateServerManager.broadcastToAllGS(message.toByteArray(), msgId);
-        } catch (Exception e) {
-            logger.error("Failed to send message to CentralServer, msgId: {}", msgId, e);
-        }
-    }
-    
-
-    
-    // Getter和Setter方法
-    public int getSceneServerId() {
-        return sceneServerId;
-    }
-    
-    public int getThreadNum() {
-        return threadNum;
-    }
-    
-    public int getMiniBattleObjNum() {
-        return miniBattleObjNum;
-    }
-    
-    public long getNpcMaxLifeTime() {
-        return npcMaxLifeTime;
-    }
-    
-    public long getBattleFinishProtectTimeSpan() {
-        return battleFinishProtectTimeSpan;
-    }
-    
-    public Instant getInitTime() {
-        return initTime;
-    }
-    
-    public long getRunCounts() {
-        return runCounts.get();
-    }
-    
-    public EnhancedBattleSessionManager getEnhancedBattleSessionManager() {
-        return enhancedBattleSessionManager;
-    }
-    
-    /**
-     * 处理用户断开连接
-     */
-    public void handleUserDisconnection(ChannelHandlerContext ctx) {
-        battleMessageRoutingService.handleUserDisconnection(ctx);
-    }
 }

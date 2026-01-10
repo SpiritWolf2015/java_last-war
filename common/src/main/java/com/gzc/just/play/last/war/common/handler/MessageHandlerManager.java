@@ -15,68 +15,18 @@ public class MessageHandlerManager {
     
     // 服务器类型
     private final VirtualThreadServerFramework.ServerType serverType;
-    
     // 消息处理器映射表
     private final ConcurrentHashMap<Integer, SimpleMessageHandler> handlers = new ConcurrentHashMap<>();
-    
-    // 消息名称映射表（用于日志）
-    private final ConcurrentHashMap<Integer, String> messageNames = new ConcurrentHashMap<>();
-    
+
     /**
      * 构造函数
      * @param serverType 服务器类型
      */
     public MessageHandlerManager(VirtualThreadServerFramework.ServerType serverType) {
         this.serverType = serverType;
-        initializeMessageNames();
         logger.info("Initialized MessageHandlerManager for server: {}", serverType.getName());
     }
-    
-    /**
-     * 初始化消息名称映射表
-     */
-    private void initializeMessageNames() {
-        // 根据服务器类型初始化不同的消息名称
-        switch (serverType) {
-            case GATE_SERVER:
-                // Gate Server 消息
-                messageNames.put(8193, "AskLogin");
-                messageNames.put(8194, "AskReconnectGame");
-                messageNames.put(8195, "AskComleteUserInfo");
-                messageNames.put(8196, "AskUserGameInfo");
-                break;
-                
-            case LOGIN_SERVER:
-                // Login Server 消息
-                messageNames.put(1, "LoginRequest");
-                messageNames.put(2, "LogoutRequest");
-                messageNames.put(3, "RegisterRequest");
-                break;
-                
-            case BALANCE_SERVER:
-                // Balance Server 消息
-                messageNames.put(1001, "ServerStatus");
-                messageNames.put(1002, "LoadBalance");
-                messageNames.put(1003, "ServerList");
-                break;
-                
-            case CENTRAL_SERVER:
-                // Central Server 消息
-                messageNames.put(2001, "CentralCommand");
-                messageNames.put(2002, "ServerInfo");
-                messageNames.put(2003, "GlobalAnnouncement");
-                break;
-                
-            case SCENE_SERVER:
-                // Scene Server 消息
-                messageNames.put(3001, "CreateBattle");
-                messageNames.put(3002, "JoinBattle");
-                messageNames.put(3003, "LeaveBattle");
-                messageNames.put(3004, "BattleAction");
-                break;
-        }
-    }
-    
+
     /**
      * 注册消息处理器
      * @param handler 消息处理器
@@ -89,10 +39,8 @@ public class MessageHandlerManager {
         
         int messageId = handler.getMessageId();
         handlers.put(messageId, handler);
-        
-        String messageName = messageNames.getOrDefault(messageId, "Unknown");
-        logger.info("Registered message handler: {} for message: {} (ID: {}) in server: {}", 
-                   handler.getName(), messageName, messageId, serverType.getName());
+        logger.info("Registered message handler: {} for message: {} (ID: {}) in server: {}",
+                   handler.getName(), handler.getName(), messageId, serverType.getName());
     }
     
     /**
@@ -107,10 +55,8 @@ public class MessageHandlerManager {
         }
         
         handlers.put(messageId, handler);
-        
-        String messageName = messageNames.getOrDefault(messageId, "Unknown");
         logger.info("Registered message handler: {} for target message: {} (ID: {}) in server: {}",
-                   handler.getName(), messageName, messageId, serverType.getName());
+                   handler.getName(), handler.getName(), messageId, serverType.getName());
     }
     
     /**
@@ -128,18 +74,10 @@ public class MessageHandlerManager {
      * @return 消息名称，如果没有找到则返回"Unknown"
      */
     public String getMessageName(int messageId) {
-        return messageNames.getOrDefault(messageId, "Unknown");
+        var h = getHandler(messageId);
+        return h == null ? "Unknown" : h.getName();
     }
-    
-    /**
-     * 检查是否有指定消息的处理器
-     * @param messageId 消息ID
-     * @return 是否有处理器
-     */
-    public boolean hasHandler(int messageId) {
-        return handlers.containsKey(messageId);
-    }
-    
+
     /**
      * 获取已注册的处理器数量
      */

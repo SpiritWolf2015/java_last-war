@@ -55,17 +55,6 @@ public class EnhancedBattleSessionManager {
 
     /** 最后心跳时间 */
     private long lastHeartbeatTime = System.currentTimeMillis();
-    
-    /**
-     * 创建新的战斗会话
-     */
-    public BattleInfo createBattle(BattleInfo.BattleType battleType, 
-                                   Integer mapId, 
-                                   Integer maxPlayers) {
-        // 生成战斗ID
-        long battleId = battleIdGenerator.incrementAndGet();
-        return createBattleWithId(battleId, battleType, mapId, maxPlayers);
-    }
 
     /**
      * 使用指定战斗ID创建战斗会话（用于CS下发的CreateBattle）
