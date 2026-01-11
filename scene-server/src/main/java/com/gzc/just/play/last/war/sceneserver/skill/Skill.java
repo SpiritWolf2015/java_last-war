@@ -45,6 +45,34 @@ public class Skill {
     private float targetX, targetY, targetZ;
 
     /**
+     * 目标解析器：用于 AOE/范围技能在 battle 内做单位扫描。
+     * 
+     * 说明：由 SkillManager 注入（同 battle 隔离）。
+     */
+    @FunctionalInterface
+    public interface TargetResolver {
+        List<GameUnit> resolve(Skill skill);
+    }
+
+    private transient TargetResolver targetResolver;
+
+    public void setTargetResolver(TargetResolver targetResolver) {
+        this.targetResolver = targetResolver;
+    }
+
+    public float getTargetX() {
+        return targetX;
+    }
+
+    public float getTargetY() {
+        return targetY;
+    }
+
+    public float getTargetZ() {
+        return targetZ;
+    }
+
+    /**
      * 构造函数
      */
     public Skill(SkillConfig config, GameUnit caster) {
@@ -354,15 +382,50 @@ public class Skill {
      */
     private void resolveTargets() {
         targets.clear();
-        
-        if (target != null) {
+
+        if (target != null && !target.isDead()) {
             targets.add(target);
         }
-        
-        // 如果是AOE技能，查找范围内的其他目标
-        if (config.isAOE() && config.getMaxTargets() > 1) {
-            // TODO: 实现AOE目标查找逻辑
-            // 这里需要根据技能配置查找范围内的敌方或友方单位
+
+        if (config == null) {
+            return;
+        }
+
+        // AOE/范围：从 resolver 里拿候选集（battle 内扫描），再按 maxTargets 截断
+        if (config.isAOE() && config.getMaxTargets() > 1 && targetResolver != null) {
+            List<GameUnit> resolved;
+            try {
+                resolved = targetResolver.resolve(this);
+            } catch (Exception e) {
+                log.warn("resolveTargets failed for skillId={}", getSkillId(), e);
+                return;
+            }
+
+            if (resolved == null || resolved.isEmpty()) {
+                return;
+            }
+
+            int max = Math.max(1, config.getMaxTargets());
+            for (GameUnit u : resolved) {
+                if (targets.size() >= max) {
+                    break;
+                }
+                if (u == null || u.isDead()) {
+                    continue;
+                }
+
+                boolean exists = false;
+                long uid = u.getObjectId();
+                for (GameUnit existing : targets) {
+                    if (existing != null && existing.getObjectId() == uid) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    targets.add(u);
+                }
+            }
         }
     }
     

@@ -90,7 +90,7 @@ public class DamageEffect extends SkillEffect {
             if (damageResult.getFinalDamage() > 0) {
                 // 应用伤害
                 int beforeHp = target.getCurrentHealth();
-                target.takeDamage(damageResult.getFinalDamage());
+                target.takeFinalDamage(damageResult.getFinalDamage(), caster);
                 int afterHp = target.getCurrentHealth();
                 
                 triggerCount++;

@@ -307,24 +307,34 @@ public class VirtualThreadBattleMessageHandler {
 
         int beforeHp = target.getCurrentHealth();
 
-        com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg;
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason;
-
+        boolean handledBySkillSystem = false;
         if (sid > 0) {
-            // 技能伤害：先用一个通用倍率占位，后续再对齐技能配置表/效果链。
-            dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
-                    .calculateSkillDamage(attacker, target, sid, 1.2f);
-            reason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
-        } else {
-            dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
-                    .calculateNormalAttackDamage(attacker, target);
-            reason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
+            try {
+                var sm = session.getSkillManager(attackerObjGuid);
+                if (sm != null) {
+                    handledBySkillSystem = sm.startCastSkill(
+                            sid,
+                            target,
+                            (float) target.getPosX(),
+                            (float) target.getPosY(),
+                            (float) target.getPosZ(),
+                            System.currentTimeMillis()
+                    );
+                }
+            } catch (Exception e) {
+                log.debug("startCastSkill failed: battleId={} attacker={} target={} skillId={}",
+                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, e);
+            }
         }
 
-        target.takeDamage(Math.max(0, dmg.getFinalDamage()));
+        // 兜底：如果技能系统未接管（例如无配置/校验失败），保持当前阶段可观测性：直接造成一次普攻伤害。
+        if (!handledBySkillSystem) {
+            com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
+                    .calculateNormalAttackDamage(attacker, target);
+            target.takeFinalDamage(Math.max(0, dmg.getFinalDamage()), attacker);
+        }
 
         int afterHp = target.getCurrentHealth();
-        battleService.broadcastHpChange(battle, targetObjGuid, afterHp, reason);
 
         // 同步到 BattleUserInfo，供 BattleService 心跳做胜负判定
         Long targetPlayerGuid = session.resolvePlayerGuidByHeroObjGuid(targetObjGuid);
@@ -345,13 +355,13 @@ public class VirtualThreadBattleMessageHandler {
                 killer.addKill();
             }
             if (log.isInfoEnabled()) {
-                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} damage={} hp {}->0",
-                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, dmg.getFinalDamage(), beforeHp);
+                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
+                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, handledBySkillSystem);
             }
         } else {
             if (log.isDebugEnabled()) {
-                log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} damage={} hp {}->{}",
-                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, dmg.getFinalDamage(), beforeHp, afterHp);
+                log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",
+                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, afterHp, handledBySkillSystem);
             }
         }
     }

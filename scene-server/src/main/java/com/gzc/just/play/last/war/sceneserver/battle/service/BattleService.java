@@ -694,6 +694,21 @@ public class BattleService {
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
     }
 
+    public void broadcastMpChange(BattleInfo battle, long objGuid, int mp, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+        if (battle == null || objGuid <= 0) {
+            return;
+        }
+        var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MpChange.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+                .setGuid(objGuid)
+                .setMp(mp)
+                .setReason(reason != null ? reason : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)
+                .build();
+
+        broadcastToBattle(battle, msg,
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+    }
+
 
     private int calcTimeLeftSeconds(Long deadline, long now) {
         if (deadline == null) return 0;

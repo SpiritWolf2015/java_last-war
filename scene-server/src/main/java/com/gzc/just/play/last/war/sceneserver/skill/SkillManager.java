@@ -29,15 +29,29 @@ public class SkillManager {
     private final GameUnit owner;
     private final Map<Integer, Skill> skills = new HashMap<>(); // skillId -> Skill
     private final List<SkillListener> listeners = new CopyOnWriteArrayList<>();
+
+    /**
+     * 世界查询：用于 AOE/范围技能在 battle 内扫描单位。
+     *
+     * 说明：BattleSession.registerUnit 会注入（同 battle 隔离）。
+     */
+    private final java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier;
+
     private long lastSkillCastTime = 0;
-    
+
+    public SkillManager(GameUnit owner) {
+        this(owner, null);
+    }
+
     /**
      * 创建技能管理器
      *
      * @param owner 技能所有者
+     * @param worldUnitsSupplier 提供 battle 内单位集合（可为 null）
      */
-    public SkillManager(GameUnit owner) {
+    public SkillManager(GameUnit owner, java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier) {
         this.owner = owner;
+        this.worldUnitsSupplier = worldUnitsSupplier;
     }
     
     /**
@@ -245,18 +259,223 @@ public class SkillManager {
     public void removeListener(SkillListener listener) {
         listeners.remove(listener);
     }
-    
+
     /**
-     * 更新技能冷却
-     *
-     * @param currentTime 当前时间
+     * battle tick：驱动技能状态机与效果更新。
      */
-    public void updateCooldowns(long currentTime) {
+    public void heartBeat(long currentTime, int tickSpan) {
+        if (tickSpan < 0) {
+            tickSpan = 0;
+        }
         for (Skill skill : skills.values()) {
-            skill.updateCooldown(currentTime);
+            if (skill != null && skill.isRunning()) {
+                skill.heartBeat(currentTime, tickSpan);
+            }
         }
     }
-    
+
+    /**
+     * 确保技能已加载（如果未学习则按配置表创建）。
+     */
+    public Skill ensureSkill(int skillId) {
+        if (skillId <= 0) {
+            return null;
+        }
+        Skill existed = skills.get(skillId);
+        if (existed != null) {
+            return existed;
+        }
+
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg =
+                com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance().getSkillConfig(skillId);
+        if (cfg == null) {
+            return null;
+        }
+
+        Skill skill = new Skill(cfg, owner);
+        skill.setTargetResolver(this::resolveTargetsForSkill);
+        learnSkill(skill);
+        return skill;
+    }
+
+    /**
+     * 开始释放技能（使用 Skill 状态机与效果系统）。
+     */
+    public boolean startCastSkill(int skillId,
+                                 GameUnit target,
+                                 float targetX,
+                                 float targetY,
+                                 float targetZ,
+                                 long currentTime) {
+        Skill skill = ensureSkill(skillId);
+        if (skill == null || owner == null || owner.isDead()) {
+            return false;
+        }
+
+        // 控制类限制：眩晕禁止所有技能；沉默禁止非普攻；致盲禁止普攻
+        if (owner.isStunned()) {
+            return false;
+        }
+        if (owner.isSilenced() && skill.getSkillType() != SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+        if (owner.isBlinded() && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+
+        // 同时只允许一个技能处于 running（对齐 C++：读条/释放互斥）
+        if (isAnySkillRunning() && !skill.isRunning()) {
+            return false;
+        }
+
+        // 核心 canCast（冷却/蓝量/血量/死亡等）
+        if (!skill.canCast(currentTime, owner.getCurrentMana())) {
+            return false;
+        }
+
+        boolean started = skill.startCast(currentTime, target, targetX, targetY, targetZ);
+        if (!started) {
+            return false;
+        }
+
+        // 消耗（restoreMana 允许负数后，能触发 MPChange 同步）
+        int manaCost = skill.getManaCost();
+        if (manaCost > 0) {
+            owner.restoreMana(-manaCost);
+        }
+
+        this.lastSkillCastTime = currentTime;
+        notifySkillCasted(skill);
+        return true;
+    }
+
+    private boolean isAnySkillRunning() {
+        for (Skill s : skills.values()) {
+            if (s != null && s.isRunning()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private java.util.List<GameUnit> resolveTargetsForSkill(Skill skill) {
+        if (skill == null || owner == null) {
+            return java.util.Collections.emptyList();
+        }
+
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg = skill.getConfig();
+        if (cfg == null) {
+            return java.util.Collections.emptyList();
+        }
+
+        // 非 AOE：交给 Skill 默认逻辑即可（primary target 已由 Skill 自己处理）
+        if (!cfg.isAOE() || cfg.getMaxTargets() <= 1) {
+            return java.util.Collections.emptyList();
+        }
+
+        java.util.Collection<GameUnit> all = (worldUnitsSupplier != null) ? worldUnitsSupplier.get() : null;
+        if (all == null || all.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        GameUnit caster = skill.getCaster();
+        if (caster == null) {
+            return java.util.Collections.emptyList();
+        }
+
+        double centerX;
+        double centerZ;
+        GameUnit primary = skill.getTarget();
+        if (primary != null) {
+            centerX = primary.getPosX();
+            centerZ = primary.getPosZ();
+        } else {
+            centerX = skill.getTargetX();
+            centerZ = skill.getTargetZ();
+        }
+
+        double radius = cfg.getEffectRange();
+        if (radius <= 0) {
+            radius = cfg.getCastRange();
+        }
+        if (radius <= 0) {
+            return java.util.Collections.emptyList();
+        }
+        double r2 = radius * radius;
+
+        java.util.ArrayList<TargetWithDist> tmp = new java.util.ArrayList<>();
+        for (GameUnit u : all) {
+            if (u == null || u.isDead()) {
+                continue;
+            }
+
+            if (!isTargetAllowedByConfig(cfg, caster, u)) {
+                continue;
+            }
+
+            double dx = u.getPosX() - centerX;
+            double dz = u.getPosZ() - centerZ;
+            double d2 = dx * dx + dz * dz;
+            if (d2 <= r2) {
+                tmp.add(new TargetWithDist(u, d2));
+            }
+        }
+
+        // 按距离排序（近的优先）
+        tmp.sort(java.util.Comparator.comparingDouble(a -> a.dist2));
+
+        int max = Math.max(1, cfg.getMaxTargets());
+        java.util.ArrayList<GameUnit> result = new java.util.ArrayList<>(Math.min(max, tmp.size()));
+
+        // 保证 primary 优先
+        if (primary != null && !primary.isDead() && isTargetAllowedByConfig(cfg, caster, primary)) {
+            result.add(primary);
+        }
+
+        for (TargetWithDist twd : tmp) {
+            if (result.size() >= max) {
+                break;
+            }
+            if (twd.unit == null) {
+                continue;
+            }
+            if (primary != null && twd.unit.getObjectId() == primary.getObjectId()) {
+                continue;
+            }
+            result.add(twd.unit);
+        }
+
+        return result;
+    }
+
+    private static boolean isTargetAllowedByConfig(com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg,
+                                                   GameUnit caster,
+                                                   GameUnit target) {
+        if (cfg == null || caster == null || target == null) {
+            return false;
+        }
+        if (caster.getObjectId() == target.getObjectId()) {
+            return cfg.isCanTargetSelf();
+        }
+        if (caster.isEnemy(target)) {
+            return cfg.isCanTargetEnemy();
+        }
+        if (caster.isAlly(target)) {
+            return cfg.isCanTargetAlly();
+        }
+        return false;
+    }
+
+    private static final class TargetWithDist {
+        private final GameUnit unit;
+        private final double dist2;
+
+        private TargetWithDist(GameUnit unit, double dist2) {
+            this.unit = unit;
+            this.dist2 = dist2;
+        }
+    }
+
     /**
      * 获取所有冷却的技能
      */

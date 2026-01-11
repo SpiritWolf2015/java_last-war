@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
@@ -504,7 +505,13 @@ public class BattleSession {
                     effects.updateEffects(nowMillis, deltaMillis);
                 }
 
-                // 2) 移动同步（RunningState/FreeState）
+                // 2) 技能心跳（驱动技能状态机/技能效果）
+                SkillManager sm = unitSkillManagers.get(unit.getObjectId());
+                if (sm != null) {
+                    sm.heartBeat(nowMillis, (int) deltaMillis);
+                }
+
+                // 3) 移动同步（RunningState/FreeState）
                 syncUnitMovementIfNeeded(unit, nowMillis);
             } catch (Exception e) {
                 logger.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
@@ -684,13 +691,110 @@ public class BattleSession {
         if (unit == null) {
             return;
         }
-        units.put(unit.getObjectId(), unit);
-        unitSkillManagers.computeIfAbsent(unit.getObjectId(), k -> new SkillManager(unit));
-        unitStatusEffectManagers.computeIfAbsent(unit.getObjectId(), k -> new StatusEffectManager(unit));
+        long objGuid = unit.getObjectId();
+        if (objGuid <= 0) {
+            return;
+        }
+
+        units.put(objGuid, unit);
+        unitSkillManagers.computeIfAbsent(objGuid, k -> new SkillManager(unit, this::getAllUnits));
+        unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
+
+        // 监听血/蓝变化，直接在 battle 线程内广播（避免 handler 里散落 broadcast 逻辑）
+        unit.addListener(new UnitBroadcastListener(objGuid));
+
         try {
             unit.initialize();
         } catch (Exception e) {
-            logger.error("registerUnit initialize failed: battleId={} unitId={}", battleId, unit.getObjectId(), e);
+            logger.error("registerUnit initialize failed: battleId={} unitId={}", battleId, objGuid, e);
+        }
+    }
+
+    private void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
+        if (battleOutbound == null || objGuid <= 0) {
+            return;
+        }
+        GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+                .setGuid(objGuid)
+                .setHp(hp)
+                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
+                .build();
+        battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
+    }
+
+    private void broadcastMpChange(long objGuid, int mp, GSToGC.HPMPChangeReason reason) {
+        if (battleOutbound == null || objGuid <= 0) {
+            return;
+        }
+        GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+                .setGuid(objGuid)
+                .setMp(mp)
+                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
+                .build();
+        battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+    }
+
+    private final class UnitBroadcastListener implements GameUnitListener {
+        private final long objGuid;
+
+        private UnitBroadcastListener(long objGuid) {
+            this.objGuid = objGuid;
+        }
+
+        @Override
+        public void onDamageTaken(GameUnit unit, int damage) {
+            if (unit == null) {
+                return;
+            }
+            broadcastHpChange(objGuid, unit.getCurrentHealth(), GSToGC.HPMPChangeReason.NormalHurt);
+        }
+
+        @Override
+        public void onHealthRestored(GameUnit unit, int amount) {
+            if (unit == null) {
+                return;
+            }
+            broadcastHpChange(objGuid, unit.getCurrentHealth(), GSToGC.HPMPChangeReason.RecoverHurt);
+        }
+
+        @Override
+        public void onManaRestored(GameUnit unit, int amount) {
+            if (unit == null) {
+                return;
+            }
+            GSToGC.HPMPChangeReason reason = (amount < 0)
+                    ? GSToGC.HPMPChangeReason.SkillConsume
+                    : GSToGC.HPMPChangeReason.RecoverHurt;
+            broadcastMpChange(objGuid, unit.getCurrentMana(), reason);
+        }
+
+        @Override
+        public void onDead(GameUnit unit) {
+            if (unit == null) {
+                return;
+            }
+            broadcastHpChange(objGuid, 0, GSToGC.HPMPChangeReason.NormalHurt);
+        }
+
+        @Override
+        public void onRevived(GameUnit unit) {
+            if (unit == null) {
+                return;
+            }
+            broadcastHpChange(objGuid, unit.getCurrentHealth(), GSToGC.HPMPChangeReason.RecoverHurt);
+            broadcastMpChange(objGuid, unit.getCurrentMana(), GSToGC.HPMPChangeReason.RecoverHurt);
+        }
+
+        @Override
+        public void onMoved(GameUnit unit) {
+            // 移动同步由 tick 统一处理
+        }
+
+        @Override
+        public void onKillAchieved(GameUnit attacker, GameUnit victim) {
+            // 当前阶段不需要额外广播
         }
     }
 

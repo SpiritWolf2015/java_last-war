@@ -402,6 +402,39 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
+     * 受到最终伤害（不再二次扣除防御）。
+     *
+     * 说明：战斗/技能系统里通常已经计算过减伤，这里只做最终扣血与事件派发。
+     */
+    public void takeFinalDamage(int damage, GameUnit attacker) {
+        if (!alive || dead) {
+            return;
+        }
+        if (damage <= 0) {
+            return;
+        }
+
+        int actualDamage = Math.max(1, damage);
+        currentHealth -= actualDamage;
+        totalDamageReceived += actualDamage;
+
+        log.debug("单位 {} 受到最终伤害 {}, 当前血量 {}", getObjectId(), actualDamage, currentHealth);
+
+        notifyDamageTaken(actualDamage);
+
+        if (currentHealth <= 0) {
+            die();
+            if (attacker != null) {
+                log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
+            }
+        }
+    }
+
+    public void takeFinalDamage(int damage) {
+        takeFinalDamage(damage, null);
+    }
+
+    /**
      * 恢复生命值
      */
     public void restoreHealth(int amount) {
@@ -431,17 +464,23 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        if (amount <= 0) {
+        if (amount == 0) {
             return;
         }
 
         int oldMana = currentMana;
-        currentMana = Math.min(currentMana + amount, maxMana);
-        int actualRestore = currentMana - oldMana;
+        int next = currentMana + amount;
+        if (next < 0) {
+            next = 0;
+        } else if (next > maxMana) {
+            next = maxMana;
+        }
+        currentMana = next;
 
-        if (actualRestore > 0) {
-            log.debug("单位 {} 恢复魔力 {}, 当前魔力 {}", getObjectId(), actualRestore, currentMana);
-            notifyManaRestored(actualRestore);
+        int delta = currentMana - oldMana;
+        if (delta != 0) {
+            log.debug("单位 {} 魔力变化 {}, 当前魔力 {}", getObjectId(), delta, currentMana);
+            notifyManaRestored(delta);
         }
     }
 
