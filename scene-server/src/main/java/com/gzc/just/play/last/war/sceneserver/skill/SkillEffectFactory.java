@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
@@ -58,9 +60,85 @@ public class SkillEffectFactory {
                     return null;
                     
                 case TELEPORT:
-                    // TODO: 实现传送效果
-                    log.warn("传送效果暂未实现: {}", config.getEffectName());
-                    return null;
+                    // 对齐 C++ CSSSkillEffect_Move 的“瞬移/回城”等分支的最小闭环：
+                    // - SELF：按当前朝向前移 baseValue（或 range）距离
+                    // - 非 SELF：将目标瞬移到施法者当前位置（可用于拉拽/牵引的最小验证）
+                    return new SkillEffect(config, caster, targets, currentTime) {
+                        @Override
+                        protected void onBegin() {
+                            try {
+                                float distance = config.getBaseValue();
+                                if (distance <= 0) {
+                                    distance = config.getRange();
+                                }
+                                if (distance < 0) {
+                                    distance = 0;
+                                }
+
+                                if (config.getTargetType() == EffectConfig.TargetType.SELF) {
+                                    Position dst = computeForwardDestination(caster, distance);
+                                    teleportUnit(caster, dst);
+                                } else {
+                                    Position casterPos = caster.getPosition();
+                                    Position dst = new Position(casterPos.getX(), casterPos.getY(), casterPos.getZ());
+                                    for (GameUnit target : targets) {
+                                        if (target == null || target.isDead()) {
+                                            continue;
+                                        }
+                                        teleportUnit(target, dst);
+                                    }
+                                }
+
+                            } catch (Exception e) {
+                                log.error("TELEPORT effect failed: effectId={}, effectName={}, caster={}",
+                                        config.getEffectId(), config.getEffectName(), caster.getObjectId(), e);
+                            }
+                        }
+
+                        @Override
+                        protected boolean onUpdate(long currentTime, int tickSpan) {
+                            // 瞬时效果：begin 即完成
+                            return true;
+                        }
+
+                        @Override
+                        protected void onEnd() {
+                            // no-op
+                        }
+
+                        private void teleportUnit(GameUnit unit, Position dst) {
+                            if (unit == null || dst == null) {
+                                return;
+                            }
+                            unit.setPosition(dst);
+                            unit.stopMove();
+                        }
+
+                        private Position computeForwardDestination(GameUnit unit, float distance) {
+                            Position cur = unit.getPosition();
+                            if (distance <= 0) {
+                                return cur;
+                            }
+
+                            Vector3 dir = unit.getDirection();
+                            if (dir == null) {
+                                dir = new Vector3(1, 0, 0);
+                            }
+                            double dx = dir.getX();
+                            double dz = dir.getZ();
+                            double len = Math.sqrt(dx * dx + dz * dz);
+                            if (len < 1e-6) {
+                                dx = 1;
+                                dz = 0;
+                                len = 1;
+                            }
+
+                            double nx = dx / len;
+                            double nz = dz / len;
+
+                            return new Position(cur.getX() + nx * distance, cur.getY(), cur.getZ() + nz * distance);
+                        }
+                    };
                     
                 case SHIELD:
                     // TODO: 实现护盾效果

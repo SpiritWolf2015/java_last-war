@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.handler;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import io.netty.channel.ChannelHandlerContext;
@@ -29,12 +30,15 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
         
         GCToSS.TrySeleceHero req = (GCToSS.TrySeleceHero) message;
         
-        Integer gcNetId = NetUtils.resolveGcNetId(ctx);
-        if (gcNetId == null) {
-            log.warn("gcNetId not found in channel context");
-            return;
+        Long userId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.USER_ID).get();
+        if (userId == null) {
+            Integer gcNetId = NetUtils.resolveGcNetId(ctx);
+            if (gcNetId == null) {
+                log.warn("UserId/gcNetId not found in channel context");
+                return;
+            }
+            userId = gcNetId.longValue();
         }
-        Long userId = gcNetId.longValue();
 
         log.info("Robot {} trying to select hero: {}", userId, req.getHeroid());
         boolean success = battleService.trySelectHero(userId, req.getHeroid());

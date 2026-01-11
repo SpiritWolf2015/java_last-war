@@ -8,8 +8,10 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 
@@ -24,6 +26,9 @@ public class AskMoveDirHandler implements SimpleMessageHandler {
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Autowired
+    private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     public AskMoveDirHandler(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
                              EnhancedBattleSessionManager enhancedBattleSessionManager) {
@@ -50,16 +55,30 @@ public class AskMoveDirHandler implements SimpleMessageHandler {
             return;
         }
 
-        double x = moveDir.getDir().getX();
-        double z = moveDir.getDir().getZ();
+        // 直连/直通情况下：优先使用 channel 上绑定的稳定 guid；否则尝试通过 (gsid,gcnid) 做一次反查。
+        Long guid = null;
+        if (ctx != null && ctx.channel() != null) {
+            AttributeKey<Long> playerIdKey = AttributeKey.valueOf("playerId");
+            guid = ctx.channel().attr(playerIdKey).get();
+        }
+        if (guid == null && gateServerManager != null && ctx != null && ctx.channel() != null) {
+            var gsInfo = gateServerManager.getGateServerByChannel(ctx.channel());
+            Integer gsid = (gsInfo != null) ? gsInfo.getServerId() : null;
+            guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, gcNetId) : null;
+        }
+        if (guid == null) {
+            logger.warn("AskMoveDir ignored: cannot resolve guid (gcNetId={})", gcNetId);
+            return;
+        }
+
         boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-            (long) gcNetId,
-            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
-            moveDir.toByteArray(),
-            ctx
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+                moveDir.toByteArray(),
+                ctx
         );
         if (!accepted) {
-            logger.warn("AskMoveDir submit failed for gcNetId {}", gcNetId);
+            logger.warn("AskMoveDir submit failed for guid={} (gcNetId={})", guid, gcNetId);
         }
     }
 

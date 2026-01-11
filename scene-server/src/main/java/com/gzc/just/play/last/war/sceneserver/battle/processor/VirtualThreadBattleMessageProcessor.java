@@ -138,8 +138,8 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
                 double z = msg.getPos().getZ();
                 virtualThreadBattleMessageHandler.handleMoveToPosition(playerId, x, z);
 
-                // 阶段C：最小同步 —— 用 GOAppear 作为位置快照下发（便于 robot-client 验证）。
-                broadcastHeroPosSnapshot(playerId, x, z);
+                // MoveTar 语义：立即下发静止态位置（FreeState），便于客户端/robot 观测
+                broadcastHeroFreeStateSnapshot(playerId, x, z);
             }
         } catch (Exception e) {
             log.error("handleMovePos failed", e);
@@ -165,7 +165,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
-    private void broadcastHeroPosSnapshot(long playerGuid, double x, double z) {
+    private void broadcastHeroFreeStateSnapshot(long playerGuid, double x, double z) {
         try {
             var battle = enhancedBattleSessionManager.getUserBattleInfo(playerGuid);
             if (battle == null || battle.getBattleId() <= 0) {
@@ -186,37 +186,25 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             int iz = (int) Math.round(z);
 
             var rt = session.getHeroRuntime(heroObjGuid);
-            int camp = (rt != null) ? rt.getCamp() : 1;
-            int heroTypeId = (rt != null) ? rt.getHeroTypeId() : 10001;
             int angle = (rt != null) ? rt.getAngle() : 0;
 
             session.updateHeroPos(heroObjGuid, ix, iz, angle);
 
-            var goAppear = GSToGC.GOAppear.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear)
-                    .addInfo(GSToGC.GOAppear.AppearInfo.newBuilder()
-                            .setObjguid(heroObjGuid)
-                            .setCamp(camp)
-                            .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
-                            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                            .setHp(1000)
-                            .setMp(100)
-                            .setObjType(GSToGC.ObjType.ObjType_Hero)
-                            .setObjTypeId(heroTypeId)
-                            .build())
+            var free = GSToGC.FreeState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                    .setObjguid(heroObjGuid)
+                    .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .build();
 
-            // 简化：逐个用户发送（当前 all-in-one/robot 数量小，足够验证链路）
-            byte[] payload = goAppear.toByteArray();
-            for (var u : battle.getBattleUsers().values()) {
-                if (u == null) {
-                    continue;
-                }
-                sendToUser(u.getUserId(), GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, payload);
-            }
+            enhancedBattleSessionManager.broadcastToBattle(
+                    battle.getBattleId(),
+                    free,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE
+            );
 
         } catch (Exception e) {
-            log.error("broadcastHeroPosSnapshot failed", e);
+            log.error("broadcastHeroFreeStateSnapshot failed", e);
         }
     }
 

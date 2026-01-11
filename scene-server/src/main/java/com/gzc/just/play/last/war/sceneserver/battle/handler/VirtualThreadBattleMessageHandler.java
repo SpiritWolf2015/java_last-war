@@ -409,6 +409,24 @@ public class VirtualThreadBattleMessageHandler {
             unit.setPosX(x);
             unit.setPosZ(z);
             unit.stopMove();
+
+            // 立即广播静止态位置（FreeState），避免仅靠 tick 才可观测
+            angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+            session.updateHeroPos(heroObjGuid, ix, iz, angle);
+
+
+            var free = GSToGC.FreeState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                    .setObjguid(heroObjGuid)
+                    .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .build();
+
+            enhancedBattleSessionManager.broadcastToBattle(
+                    battle.getBattleId(),
+                    free,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE
+            );
         }
     }
 
@@ -440,6 +458,58 @@ public class VirtualThreadBattleMessageHandler {
 
     public void handleStopMove(Long userId) {
         moveStates.remove(userId);
+
+        if (userId == null || userId <= 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null) {
+            return;
+        }
+
+        var unit = session.getUnit(heroObjGuid);
+        if (unit == null) {
+            return;
+        }
+
+        unit.stopMove();
+
+        int ix = (int) Math.round(unit.getPosX());
+        int iz = (int) Math.round(unit.getPosZ());
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+        session.updateHeroPos(heroObjGuid, ix, iz, angle);
+
+        var free = GSToGC.FreeState.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                .setObjguid(heroObjGuid)
+                .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
+
+        enhancedBattleSessionManager.broadcastToBattle(
+                battle.getBattleId(),
+                free,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE
+        );
+    }
+
+    private static int normalizeAngleDeg(int angle) {
+        angle %= 360;
+        if (angle < 0) {
+            angle += 360;
+        }
+        return angle;
     }
 
     public void handlePlayerDisconnect(Long userId) {

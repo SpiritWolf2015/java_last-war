@@ -11,6 +11,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.google.protobuf.Message;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -82,6 +85,8 @@ public class EnhancedBattleSessionManager {
         if (battleMessageProcessor != null) {
             battleSession.setBattleMessageProcessor(battleMessageProcessor);
         }
+        // 给 BattleSession 注入“出站广播”能力：用于 tick 内移动同步、技能等事件广播
+        battleSession.setBattleOutbound(this::broadcastToBattle);
         battleSession.start();
         
         // 存储到映射表
@@ -238,6 +243,131 @@ public class EnhancedBattleSessionManager {
             return null;
         }
         return netInfoToGuid.get(packNetInfoKey(gateServerId, gameClientNetId));
+    }
+
+    // ==================== 出站消息（GS->GC）路由 ====================
+
+    /**
+     * 按 guid -> (gsid,gcnid) 路由回包给单个用户。
+     *
+     * @return true 表示已成功投递到目标 Gate channel；false 表示路由信息缺失或 Gate 不可用。
+     */
+    public boolean sendToUser(long guid, int otherMsgId, byte[] payload) {
+        if (guid <= 0 || otherMsgId <= 0) {
+            return false;
+        }
+        if (payload == null) {
+            payload = new byte[0];
+        }
+        if (gateServerManager == null) {
+            return false;
+        }
+
+        UserNetInfo netInfo = getUserNetInfo(guid);
+        if (netInfo == null || !netInfo.isValid()) {
+            return false;
+        }
+
+        var gsInfo = gateServerManager.getGateServer(netInfo.getGateServerId());
+        if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
+            return false;
+        }
+
+        String msgStr = new String(payload, StandardCharsets.ISO_8859_1);
+        var order = SSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addUsernetinfo(SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                        .setGsid(netInfo.getGateServerId())
+                        .setGcnid(netInfo.getGameClientNetId())
+                        .build())
+                .setOthermsgid(otherMsgId)
+                .setOthermsg(msgStr)
+                .build();
+
+        gateServerManager.sendToGateServer(gsInfo.getChannel(),
+                SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+                order.toByteArray());
+        return true;
+    }
+
+    /**
+     * 广播到 battle 内所有用户（按 gsid 聚合，减少重复发包）。
+     */
+    public void broadcastToBattle(long battleId, Message msg, int otherMsgId) {
+        if (battleId <= 0 || msg == null || otherMsgId <= 0) {
+            return;
+        }
+        if (gateServerManager == null) {
+            return;
+        }
+
+        BattleInfo battle = getBattleInfo(battleId);
+        if (battle == null || battle.getBattleUsers() == null || battle.getBattleUsers().isEmpty()) {
+            return;
+        }
+
+        String msgStr = new String(msg.toByteArray(), StandardCharsets.ISO_8859_1);
+
+        Map<Integer, List<SSToGS.OrderPostToGC.UserNetInfo>> byGsid = new HashMap<>();
+        int missingNetInfo = 0;
+
+        for (BattleUserInfo u : battle.getBattleUsers().values()) {
+            if (u == null) {
+                continue;
+            }
+            long guid = u.getUserId();
+            UserNetInfo netInfo = getUserNetInfo(guid);
+            if (netInfo == null || !netInfo.isValid()) {
+                missingNetInfo++;
+                continue;
+            }
+
+            int gsid = netInfo.getGateServerId();
+            int gcnid = netInfo.getGameClientNetId();
+
+            byGsid.computeIfAbsent(gsid, k -> new ArrayList<>()).add(
+                    SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                            .setGsid(gsid)
+                            .setGcnid(gcnid)
+                            .build()
+            );
+        }
+
+        int sentGsCount = 0;
+        int sentGsUsers = 0;
+
+        for (var entry : byGsid.entrySet()) {
+            int gsid = entry.getKey();
+            var users = entry.getValue();
+            if (users == null || users.isEmpty()) {
+                continue;
+            }
+
+            var gsInfo = gateServerManager.getGateServer(gsid);
+            if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
+                continue;
+            }
+
+            var order = SSToGS.OrderPostToGC.newBuilder()
+                    .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                    .addAllUsernetinfo(users)
+                    .setOthermsgid(otherMsgId)
+                    .setOthermsg(msgStr)
+                    .build();
+
+            gateServerManager.sendToGateServer(gsInfo.getChannel(),
+                    SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+                    order.toByteArray());
+
+            sentGsCount++;
+            sentGsUsers += users.size();
+        }
+
+        if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE
+                || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
+            log.debug("[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
+                    battleId, otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);
+        }
     }
 
     

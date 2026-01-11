@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +28,15 @@ public class BattleSession {
     @FunctionalInterface
     public interface BattleMessageProcessor {
         void process(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) throws Exception;
+    }
+
+    /**
+     * 战斗出站广播（GS->GC），由外部（EnhancedBattleSessionManager）注入。
+     * 用于 tick 内的移动同步/技能等事件广播。
+     */
+    @FunctionalInterface
+    public interface BattleOutbound {
+        void broadcast(long battleId, Message msg, int otherMsgId);
     }
 
     private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
@@ -66,7 +78,13 @@ public class BattleSession {
 
     // 消息处理器
     private volatile BattleMessageProcessor battleMessageProcessor;
-    
+
+    // 出站广播（GS->GC），用于 tick 内同步
+    private volatile BattleOutbound battleOutbound;
+
+    private static final long MOVE_SYNC_INTERVAL_MS = 100;
+    private final ConcurrentHashMap<Long, UnitMoveSyncState> unitMoveSyncStates = new ConcurrentHashMap<>();
+
     // 战斗创建时间
 
     private final long creationTime = System.currentTimeMillis();
@@ -485,6 +503,9 @@ public class BattleSession {
                 if (effects != null) {
                     effects.updateEffects(nowMillis, deltaMillis);
                 }
+
+                // 2) 移动同步（RunningState/FreeState）
+                syncUnitMovementIfNeeded(unit, nowMillis);
             } catch (Exception e) {
                 logger.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
             }
@@ -495,6 +516,97 @@ public class BattleSession {
             lastDebugLogMillis = nowMillis;
             logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}", battleId, tickCount, messageQueue.size(), players.size(), units.size());
         }
+    }
+
+    private void syncUnitMovementIfNeeded(GameUnit unit, long nowMillis) {
+        if (unit == null || battleOutbound == null) {
+            return;
+        }
+
+        long objGuid = unit.getObjectId();
+        if (objGuid <= 0) {
+            return;
+        }
+
+        // GS->GC 协议使用 int32 坐标
+        int x = (int) Math.round(unit.getPosX());
+        int z = (int) Math.round(unit.getPosZ());
+        int angle = calcAngleDeg(unit.getDirection());
+        boolean moving = unit.isMoving();
+
+        UnitMoveSyncState st = unitMoveSyncStates.computeIfAbsent(objGuid, k -> new UnitMoveSyncState());
+
+        boolean posChanged = (x != st.sentX) || (z != st.sentZ) || (angle != st.sentAngle);
+        boolean shouldSend;
+
+        if (moving) {
+            shouldSend = (!st.sentInitialized) || (!st.sentMoving) || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
+            if (shouldSend) {
+                int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
+                GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
+                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
+                        .setObjguid(objGuid)
+                        .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                        .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                        .setMovespeed(moveSpeed)
+                        .build();
+                battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE);
+
+                st.sentInitialized = true;
+                st.sentMoving = true;
+                st.sentX = x;
+                st.sentZ = z;
+                st.sentAngle = angle;
+                st.lastSentAt = nowMillis;
+            }
+        } else {
+            // 停止移动 or 静止时位置变化（例如 MoveTar/Teleport）都用 FreeState
+            shouldSend = (!st.sentInitialized) || (st.sentMoving) || posChanged;
+            if (shouldSend) {
+                GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
+                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                        .setObjguid(objGuid)
+                        .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                        .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                        .build();
+                battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
+
+                st.sentInitialized = true;
+                st.sentMoving = false;
+                st.sentX = x;
+                st.sentZ = z;
+                st.sentAngle = angle;
+                st.lastSentAt = nowMillis;
+            }
+        }
+    }
+
+    private static int calcAngleDeg(Vector3 dir) {
+        if (dir == null) {
+            return 0;
+        }
+        double dx = dir.getX();
+        double dz = dir.getZ();
+        if (Math.abs(dx) < 1e-6 && Math.abs(dz) < 1e-6) {
+            return 0;
+        }
+
+        double deg = Math.toDegrees(Math.atan2(dz, dx));
+        int angle = (int) Math.round(deg);
+        angle %= 360;
+        if (angle < 0) {
+            angle += 360;
+        }
+        return angle;
+    }
+
+    private static final class UnitMoveSyncState {
+        private boolean sentInitialized;
+        private boolean sentMoving;
+        private int sentX;
+        private int sentZ;
+        private int sentAngle;
+        private long lastSentAt;
     }
 
     
@@ -513,6 +625,10 @@ public class BattleSession {
 
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
         this.battleMessageProcessor = battleMessageProcessor;
+    }
+
+    public void setBattleOutbound(BattleOutbound battleOutbound) {
+        this.battleOutbound = battleOutbound;
     }
     
     public long getCreationTime() {
