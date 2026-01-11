@@ -267,17 +267,28 @@ public class Skill {
     private void enterUsing(long currentTime) {
         this.state = SkillState.USING;
         this.stateStartTime = currentTime;
-        
+
+        // 引导技能：USING 阶段也允许按 intervalTime 触发 intervalEffects。
+        this.lastIntervalTrigger = currentTime;
+
         // 触发使用阶段事件
         onEnterUsing();
     }
-    
+
     /**
      * 处理使用阶段
      */
     private void handleUsingState(long currentTime) {
         long elapsed = currentTime - stateStartTime;
-        
+
+        // Leading/引导：USING 阶段周期触发 intervalEffects
+        if (config.isChanneling() && config.getIntervalTime() > 0 &&
+            currentTime - lastIntervalTrigger >= config.getIntervalTime()) {
+
+            triggerIntervalEffects(currentTime);
+            lastIntervalTrigger = currentTime;
+        }
+
         if (elapsed >= config.getUsingDuration()) {
             if (config.getLastingDuration() > 0) {
                 enterLasting(currentTime);
@@ -391,8 +402,24 @@ public class Skill {
             return;
         }
 
+        // Range：允许 effectConfig 自带 maxTargets 触发 AOE，不强依赖 SkillConfig.isAOE()
+        int extraMaxTargets = 1;
+        for (EffectConfig ec : config.getEffects()) {
+            if (ec == null) {
+                continue;
+            }
+            extraMaxTargets = Math.max(extraMaxTargets, Math.max(1, ec.getMaxTargets()));
+        }
+        for (EffectConfig ec : config.getIntervalEffects()) {
+            if (ec == null) {
+                continue;
+            }
+            extraMaxTargets = Math.max(extraMaxTargets, Math.max(1, ec.getMaxTargets()));
+        }
+        int maxTargets = Math.max(1, Math.max(config.getMaxTargets(), extraMaxTargets));
+
         // AOE/范围：从 resolver 里拿候选集（battle 内扫描），再按 maxTargets 截断
-        if (config.isAOE() && config.getMaxTargets() > 1 && targetResolver != null) {
+        if (maxTargets > 1 && targetResolver != null) {
             List<GameUnit> resolved;
             try {
                 resolved = targetResolver.resolve(this);
@@ -405,9 +432,8 @@ public class Skill {
                 return;
             }
 
-            int max = Math.max(1, config.getMaxTargets());
             for (GameUnit u : resolved) {
-                if (targets.size() >= max) {
+                if (targets.size() >= maxTargets) {
                     break;
                 }
                 if (u == null || u.isDead()) {

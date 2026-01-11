@@ -368,8 +368,27 @@ public class SkillManager {
             return java.util.Collections.emptyList();
         }
 
-        // 非 AOE：交给 Skill 默认逻辑即可（primary target 已由 Skill 自己处理）
-        if (!cfg.isAOE() || cfg.getMaxTargets() <= 1) {
+        // Range：允许 effectConfig 自带 range/maxTargets 触发 AOE，不强依赖 SkillConfig.isAOE()
+        double extraRange = 0;
+        int extraMaxTargets = 1;
+        for (com.gzc.just.play.last.war.sceneserver.config.EffectConfig ec : cfg.getEffects()) {
+            if (ec == null) {
+                continue;
+            }
+            extraRange = Math.max(extraRange, ec.getRange());
+            extraMaxTargets = Math.max(extraMaxTargets, Math.max(1, ec.getMaxTargets()));
+        }
+        for (com.gzc.just.play.last.war.sceneserver.config.EffectConfig ec : cfg.getIntervalEffects()) {
+            if (ec == null) {
+                continue;
+            }
+            extraRange = Math.max(extraRange, ec.getRange());
+            extraMaxTargets = Math.max(extraMaxTargets, Math.max(1, ec.getMaxTargets()));
+        }
+
+        int max = Math.max(1, Math.max(cfg.getMaxTargets(), extraMaxTargets));
+        if (max <= 1) {
+            // 非 AOE：交给 Skill 默认逻辑即可（primary target 已由 Skill 自己处理）
             return java.util.Collections.emptyList();
         }
 
@@ -394,7 +413,7 @@ public class SkillManager {
             centerZ = skill.getTargetZ();
         }
 
-        double radius = cfg.getEffectRange();
+        double radius = Math.max(cfg.getEffectRange(), extraRange);
         if (radius <= 0) {
             radius = cfg.getCastRange();
         }
@@ -424,7 +443,6 @@ public class SkillManager {
         // 按距离排序（近的优先）
         tmp.sort(java.util.Comparator.comparingDouble(a -> a.dist2));
 
-        int max = Math.max(1, cfg.getMaxTargets());
         java.util.ArrayList<GameUnit> result = new java.util.ArrayList<>(Math.min(max, tmp.size()));
 
         // 保证 primary 优先

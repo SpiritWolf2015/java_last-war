@@ -203,6 +203,7 @@ public class EffectConfig {
         DEBUFF,         // 减益
         CONTROL,        // 控制
         SUMMON,         // 召唤
+        PURIFY,         // 净化/驱散
         TELEPORT,       // 传送
         SHIELD          // 护盾
     }

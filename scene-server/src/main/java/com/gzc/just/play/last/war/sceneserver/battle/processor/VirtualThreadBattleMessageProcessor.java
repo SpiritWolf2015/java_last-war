@@ -137,9 +137,6 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
                 double x = msg.getPos().getX();
                 double z = msg.getPos().getZ();
                 virtualThreadBattleMessageHandler.handleMoveToPosition(playerId, x, z);
-
-                // MoveTar 语义：立即下发静止态位置（FreeState），便于客户端/robot 观测
-                broadcastHeroFreeStateSnapshot(playerId, x, z);
             }
         } catch (Exception e) {
             log.error("handleMovePos failed", e);

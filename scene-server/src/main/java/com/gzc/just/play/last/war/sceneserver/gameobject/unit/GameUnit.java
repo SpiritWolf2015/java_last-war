@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -48,6 +49,29 @@ public abstract class GameUnit extends GameObject {
     // 移动
     private boolean moving;             // 是否正在移动
     private double moveSpeed;           // 移动速度
+
+    private static final double MAP_MIN_X = -2000.0;
+    private static final double MAP_MAX_X = 2000.0;
+    private static final double MAP_MIN_Z = -2000.0;
+    private static final double MAP_MAX_Z = 2000.0;
+
+    private enum MoveMode {
+        NONE,
+        DIR,
+        TARGET,
+        FORCE
+    }
+
+    private transient MoveMode moveMode = MoveMode.NONE;
+
+    private volatile boolean hasMoveTarget = false;
+    private volatile double moveTargetX;
+    private volatile double moveTargetZ;
+
+    private volatile long forceMoveEndTimeMillis = 0;
+    private transient Vector3 forceMoveDirection = Vector3.ZERO;
+    private volatile double forceMoveSpeed = 0;
+
     
     // 战斗相关
     private GameUnit currentTarget;     // 当前目标
@@ -64,6 +88,15 @@ public abstract class GameUnit extends GameObject {
     private long lastManaRecoverTime;   // 最后恢复魔力的时间
     private double healthRecoverRate;   // 生命恢复速率（每秒）
     private double manaRecoverRate;     // 魔力恢复速率（每秒）
+
+    private long healthRecoverDelay = 5000; // 生命恢复延迟（ms）：受伤后多久开始恢复
+    private long manaRecoverDelay = 3000;   // 魔力恢复延迟（ms）：消耗后多久开始恢复
+
+    private volatile long lastDamageTakenTimeMillis = 0;
+    private volatile long lastManaConsumeTimeMillis = 0;
+
+    private transient double healthRecoverAccumulator = 0;
+    private transient double manaRecoverAccumulator = 0;
 
     // Getter和Setter方法
     public int getMaxHealth() {
@@ -276,6 +309,22 @@ public abstract class GameUnit extends GameObject {
         this.manaRecoverRate = manaRecoverRate;
     }
 
+    public long getHealthRecoverDelay() {
+        return healthRecoverDelay;
+    }
+
+    public void setHealthRecoverDelay(long healthRecoverDelay) {
+        this.healthRecoverDelay = Math.max(0, healthRecoverDelay);
+    }
+
+    public long getManaRecoverDelay() {
+        return manaRecoverDelay;
+    }
+
+    public void setManaRecoverDelay(long manaRecoverDelay) {
+        this.manaRecoverDelay = Math.max(0, manaRecoverDelay);
+    }
+
     /**
      * 构造函数
      */
@@ -311,8 +360,11 @@ public abstract class GameUnit extends GameObject {
         // 初始化Buff管理器
         this.buffManager = new com.gzc.just.play.last.war.sceneserver.buff.BuffManager(this);
         
-        this.lastHealthRecoverTime = System.currentTimeMillis();
-        this.lastManaRecoverTime = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        this.lastHealthRecoverTime = now;
+        this.lastManaRecoverTime = now;
+        this.lastDamageTakenTimeMillis = now;
+        this.lastManaConsumeTimeMillis = now;
         this.healthRecoverRate = 1.0;  // 每秒1点
         this.manaRecoverRate = 1.0;    // 每秒1点
     }
@@ -379,26 +431,22 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        if (damage < 0) {
-            damage = 0;
+        int rawDamage = Math.max(0, damage);
+        if (rawDamage <= 0) {
+            return;
         }
 
-        int actualDamage = Math.max(1, damage - (int)defense);
-        currentHealth -= actualDamage;
-        totalDamageReceived += actualDamage;
+        // 统一“原始伤害 -> 护甲穿透 -> 防御减伤 -> 伤害减免率 -> 最终扣血”链路。
+        int penetration = (attacker != null) ? attacker.getArmorPenetration() : 0;
+        float reduced = AttributeCalculator.calculateDamageReduction(rawDamage, physicalDefense, penetration);
 
-        log.debug("单位 {} 受到伤害 {}, 当前血量 {}", getObjectId(), actualDamage, currentHealth);
-
-        notifyDamageTaken(actualDamage);
-
-        if (currentHealth <= 0) {
-            die();
-            
-            // 通知攻击者击杀事件
-            if (attacker != null) {
-                log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
-            }
+        if (damageReduceRate > 0) {
+            float r = Math.max(0f, 1.0f - (damageReduceRate / 10000.0f));
+            reduced *= r;
         }
+
+        int finalDamage = Math.max(1, Math.round(reduced));
+        takeFinalDamage(finalDamage, attacker);
     }
 
     /**
@@ -415,6 +463,11 @@ public abstract class GameUnit extends GameObject {
         }
 
         int actualDamage = Math.max(1, damage);
+        long now = System.currentTimeMillis();
+        lastDamageTakenTimeMillis = now;
+        healthRecoverAccumulator = 0;
+        lastHealthRecoverTime = now;
+
         currentHealth -= actualDamage;
         totalDamageReceived += actualDamage;
 
@@ -469,6 +522,13 @@ public abstract class GameUnit extends GameObject {
         }
 
         int oldMana = currentMana;
+        if (amount < 0) {
+            long now = System.currentTimeMillis();
+            lastManaConsumeTimeMillis = now;
+            manaRecoverAccumulator = 0;
+            lastManaRecoverTime = now;
+        }
+
         int next = currentMana + amount;
         if (next < 0) {
             next = 0;
@@ -527,14 +587,74 @@ public abstract class GameUnit extends GameObject {
         if (!alive || dead) {
             return;
         }
+        if (direction == null) {
+            return;
+        }
 
         this.moving = true;
+        this.moveMode = MoveMode.DIR;
+        this.hasMoveTarget = false;
+        this.forceMoveEndTimeMillis = 0;
+        this.forceMoveSpeed = 0;
+
         this.moveSpeed = Math.min(speed, this.speed);
         direction.normalize();
         Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
         this.setDirection(normalized);
 
-        log.debug("单位 {} 开始移动，方向: {}, 速度: {}", getObjectId(), normalized, moveSpeed);
+        log.debug("单位 {} 开始移动(DIR)，方向: {}, 速度: {}", getObjectId(), normalized, moveSpeed);
+    }
+
+    /**
+     * MoveTar：移动到目标点（服务端推进，不再直接 setPos 传送）。
+     */
+    public void moveToPosition(double targetX, double targetZ, double speed) {
+        if (!alive || dead) {
+            return;
+        }
+
+        this.moving = true;
+        this.moveMode = MoveMode.TARGET;
+        this.hasMoveTarget = true;
+        this.moveTargetX = targetX;
+        this.moveTargetZ = targetZ;
+        this.forceMoveEndTimeMillis = 0;
+        this.forceMoveSpeed = 0;
+
+        this.moveSpeed = Math.min(speed, this.speed);
+
+        log.debug("单位 {} 开始移动(TARGET)，target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
+    }
+
+    /**
+     * ForceMove：强制位移（技能击退/冲刺等）。
+     *
+     * 说明：当前阶段只做服务端位置推进；下行 ForceMove 表现协议在后续效果类型里补齐。
+     */
+    public void startForceMove(Vector3 direction, double speed, long durationMillis) {
+        if (!alive || dead) {
+            return;
+        }
+        if (direction == null) {
+            return;
+        }
+        if (durationMillis <= 0) {
+            return;
+        }
+
+        this.moving = true;
+        this.moveMode = MoveMode.FORCE;
+        this.hasMoveTarget = false;
+
+        Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
+        dir.normalize();
+        this.forceMoveDirection = dir;
+        this.forceMoveSpeed = Math.max(0, speed);
+        this.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
+
+        this.setDirection(dir);
+
+        log.debug("单位 {} 开始强制位移(FORCE)，dir={}, speed={}, durationMs={}", getObjectId(), dir, forceMoveSpeed, durationMillis);
     }
 
     /**
@@ -542,8 +662,13 @@ public abstract class GameUnit extends GameObject {
      */
     public void stopMove() {
         this.moving = false;
+        this.moveMode = MoveMode.NONE;
+        this.hasMoveTarget = false;
+        this.forceMoveEndTimeMillis = 0;
+        this.forceMoveSpeed = 0;
         log.debug("单位 {} 停止移动", getObjectId());
     }
+
 
     /**
      * 设置目标
@@ -612,14 +737,24 @@ public abstract class GameUnit extends GameObject {
         if (currentHealth >= maxHealth) {
             return;
         }
+        if (healthRecoverRate <= 0 || deltaTime <= 0) {
+            return;
+        }
 
-        long timeSinceLastRecover = currentTime - lastHealthRecoverTime;
-        if (timeSinceLastRecover >= 1000) { // 每秒恢复一次
-            int recoverAmount = (int)(healthRecoverRate * timeSinceLastRecover / 1000.0);
-            if (recoverAmount > 0) {
-                restoreHealth(recoverAmount);
-                lastHealthRecoverTime = currentTime;
+        // 受伤后延迟恢复：达到延迟前不累积、不恢复。
+        if (healthRecoverDelay > 0 && lastDamageTakenTimeMillis > 0) {
+            long sinceDamage = currentTime - lastDamageTakenTimeMillis;
+            if (sinceDamage < healthRecoverDelay) {
+                return;
             }
+        }
+
+        healthRecoverAccumulator += healthRecoverRate * (deltaTime / 1000.0);
+        int recoverAmount = (int) healthRecoverAccumulator;
+        if (recoverAmount > 0) {
+            restoreHealth(recoverAmount);
+            healthRecoverAccumulator -= recoverAmount;
+            lastHealthRecoverTime = currentTime;
         }
     }
 
@@ -630,14 +765,24 @@ public abstract class GameUnit extends GameObject {
         if (currentMana >= maxMana) {
             return;
         }
+        if (manaRecoverRate <= 0 || deltaTime <= 0) {
+            return;
+        }
 
-        long timeSinceLastRecover = currentTime - lastManaRecoverTime;
-        if (timeSinceLastRecover >= 1000) { // 每秒恢复一次
-            int recoverAmount = (int)(manaRecoverRate * timeSinceLastRecover / 1000.0);
-            if (recoverAmount > 0) {
-                restoreMana(recoverAmount);
-                lastManaRecoverTime = currentTime;
+        // 消耗后延迟恢复：达到延迟前不累积、不恢复。
+        if (manaRecoverDelay > 0 && lastManaConsumeTimeMillis > 0) {
+            long sinceConsume = currentTime - lastManaConsumeTimeMillis;
+            if (sinceConsume < manaRecoverDelay) {
+                return;
             }
+        }
+
+        manaRecoverAccumulator += manaRecoverRate * (deltaTime / 1000.0);
+        int recoverAmount = (int) manaRecoverAccumulator;
+        if (recoverAmount > 0) {
+            restoreMana(recoverAmount);
+            manaRecoverAccumulator -= recoverAmount;
+            lastManaRecoverTime = currentTime;
         }
     }
 
@@ -645,6 +790,32 @@ public abstract class GameUnit extends GameObject {
      * 更新移动
      */
     private void updateMove(long currentTime, long deltaTime) {
+        if (!moving) {
+            return;
+        }
+
+        if (moveMode == MoveMode.FORCE) {
+            if (forceMoveEndTimeMillis > 0 && currentTime >= forceMoveEndTimeMillis) {
+                stopMove();
+                return;
+            }
+            // FORCE：按强制方向推进
+            if (forceMoveDirection != null) {
+                this.setDirection(forceMoveDirection);
+            }
+        } else if (moveMode == MoveMode.TARGET && hasMoveTarget) {
+            double dx = moveTargetX - getPosX();
+            double dz = moveTargetZ - getPosZ();
+            double d2 = dx * dx + dz * dz;
+            if (d2 <= 0.04) { // 0.2m 以内视为到达
+                stopMove();
+                return;
+            }
+            double d = Math.sqrt(d2);
+            Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
+            this.setDirection(dir);
+        }
+
         Vector3 dir = getDirection();
         if (dir == null) {
             return;
@@ -653,19 +824,43 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        double moveDistance = moveSpeed * deltaTime / 1000.0;
+        double spd;
+        if (moveMode == MoveMode.FORCE) {
+            spd = forceMoveSpeed;
+        } else {
+            spd = moveSpeed;
+        }
+        if (spd <= 0) {
+            return;
+        }
+
+        double moveDistance = spd * deltaTime / 1000.0;
         Vector3 movement = dir.scale((float) moveDistance);
 
-        double newX = getPosX() + movement.getX();
-        double newY = getPosY() + movement.getY();
-        double newZ = getPosZ() + movement.getZ();
+        double rawX = getPosX() + movement.getX();
+        double rawY = getPosY() + movement.getY();
+        double rawZ = getPosZ() + movement.getZ();
+
+        double newX = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, rawX));
+        double newZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, rawZ));
+
+        // 如果被边界截断，直接停下（基础阻挡）
+        if (Math.abs(newX - rawX) > 1e-6 || Math.abs(newZ - rawZ) > 1e-6) {
+            setPosX(newX);
+            setPosY(rawY);
+            setPosZ(newZ);
+            stopMove();
+            notifyMoved();
+            return;
+        }
 
         setPosX(newX);
-        setPosY(newY);
+        setPosY(rawY);
         setPosZ(newZ);
 
         notifyMoved();
     }
+
 
     /**
      * 检查死亡状态
@@ -723,12 +918,28 @@ public abstract class GameUnit extends GameObject {
                 return maxHealth;
             case CURRENT_HEALTH:
                 return currentHealth;
+            case HEALTH_RECOVER_RATE:
+                return healthRecoverRate;
+            case HEALTH_RECOVER_DELAY:
+                return healthRecoverDelay;
             case MAX_MANA:
                 return maxMana;
             case CURRENT_MANA:
                 return currentMana;
+            case MANA_RECOVER_RATE:
+                return manaRecoverRate;
+            case MANA_RECOVER_DELAY:
+                return manaRecoverDelay;
             case CRITICAL_RATE:
                 return criticalRate;
+            case CRITICAL_DAMAGE:
+                return critDamage;
+            case DODGE_RATE:
+                return dodgeRate;
+            case DAMAGE_REDUCE_RATE:
+                return damageReduceRate;
+            case ARMOR_PENETRATION:
+                return armorPenetration;
             case GOLD:
                 // 这是一个占位符，实际的金币应该存储在其他地方
                 return 0;
@@ -766,6 +977,12 @@ public abstract class GameUnit extends GameObject {
             case CURRENT_HEALTH:
                 this.currentHealth = Math.max(0, Math.min(maxHealth, (int)(currentHealth + delta)));
                 break;
+            case HEALTH_RECOVER_RATE:
+                this.healthRecoverRate = Math.max(0, healthRecoverRate + delta);
+                break;
+            case HEALTH_RECOVER_DELAY:
+                this.healthRecoverDelay = Math.max(0, healthRecoverDelay + (long) delta);
+                break;
             case MAX_MANA:
                 this.maxMana = Math.max(0, (int)(maxMana + delta));
                 if (currentMana > maxMana) {
@@ -775,8 +992,26 @@ public abstract class GameUnit extends GameObject {
             case CURRENT_MANA:
                 this.currentMana = Math.max(0, Math.min(maxMana, (int)(currentMana + delta)));
                 break;
+            case MANA_RECOVER_RATE:
+                this.manaRecoverRate = Math.max(0, manaRecoverRate + delta);
+                break;
+            case MANA_RECOVER_DELAY:
+                this.manaRecoverDelay = Math.max(0, manaRecoverDelay + (long) delta);
+                break;
             case CRITICAL_RATE:
                 this.criticalRate = Math.max(0, Math.min(1, criticalRate + delta));
+                break;
+            case CRITICAL_DAMAGE:
+                this.critDamage = Math.max(0, Math.min(100000, critDamage + (int) delta));
+                break;
+            case DODGE_RATE:
+                this.dodgeRate = Math.max(0, Math.min(10000, dodgeRate + (int) delta));
+                break;
+            case DAMAGE_REDUCE_RATE:
+                this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate + (int) delta));
+                break;
+            case ARMOR_PENETRATION:
+                this.armorPenetration = Math.max(0, armorPenetration + (int) delta);
                 break;
             case GOLD:
                 // 这是一个占位符，实际的金币应该存储在其他地方
@@ -801,6 +1036,9 @@ public abstract class GameUnit extends GameObject {
     private int critRate = 500;             // 暴击率（万分比）
     private int critDamage = 2000;          // 暴击伤害（万分比）
     private int dodgeRate = 0;              // 闪避率（万分比）
+
+    private int armorPenetration = 0;        // 护甲穿透（平值）
+    private int damageReduceRate = 0;        // 伤害减免率（万分比）
     
     // 控制状态
     private boolean stunned = false;        // 眩晕
@@ -1004,7 +1242,9 @@ public abstract class GameUnit extends GameObject {
     public int getCritRate() { return critRate; }
     public int getCritDamage() { return critDamage; }
     public int getDodgeRate() { return dodgeRate; }
-    
+    public int getArmorPenetration() { return armorPenetration; }
+    public int getDamageReduceRate() { return damageReduceRate; }
+
     // Setter方法
     public void setPhysicalAttack(int physicalAttack) { this.physicalAttack = physicalAttack; }
     public void setMagicAttack(int magicAttack) { this.magicAttack = magicAttack; }
@@ -1016,6 +1256,8 @@ public abstract class GameUnit extends GameObject {
     public void setCritRate(int critRate) { this.critRate = critRate; }
     public void setCritDamage(int critDamage) { this.critDamage = critDamage; }
     public void setDodgeRate(int dodgeRate) { this.dodgeRate = dodgeRate; }
+    public void setArmorPenetration(int armorPenetration) { this.armorPenetration = Math.max(0, armorPenetration); }
+    public void setDamageReduceRate(int damageReduceRate) { this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate)); }
     
     /**
      * 获取Buff管理器

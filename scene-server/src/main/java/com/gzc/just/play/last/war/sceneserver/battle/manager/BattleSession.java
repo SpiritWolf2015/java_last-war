@@ -40,6 +40,15 @@ public class BattleSession {
         void broadcast(long battleId, Message msg, int otherMsgId);
     }
 
+    /**
+     * 单播回包（GS->GC），用于视野增量（Appear/Disappear）等“定向发送”。
+     */
+    @FunctionalInterface
+    public interface BattleUnicastOutbound {
+        boolean sendToUser(long guid, int otherMsgId, byte[] payload);
+    }
+
+
     private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
     
     private final long battleId;
@@ -62,6 +71,12 @@ public class BattleSession {
     /** objguid -> 战斗单位（英雄/NPC/建筑等）。 */
     private final ConcurrentHashMap<Long, GameUnit> units = new ConcurrentHashMap<>();
 
+    /** objguid -> BattleSession，用于从单位反查战斗（召唤/驱散等效果需要）。 */
+    private static final ConcurrentHashMap<Long, BattleSession> unitToSession = new ConcurrentHashMap<>();
+
+    /** 召唤物 objguid 生成器（低 32 位使用高位标记避免与英雄 idx 冲突）。 */
+    private final AtomicLong summonObjGuidSeq = new AtomicLong(0);
+
     /** objguid -> 技能管理器（按战斗会话隔离）。 */
     private final ConcurrentHashMap<Long, SkillManager> unitSkillManagers = new ConcurrentHashMap<>();
 
@@ -82,6 +97,17 @@ public class BattleSession {
 
     // 出站广播（GS->GC），用于 tick 内同步
     private volatile BattleOutbound battleOutbound;
+
+    // 单播回包（GS->GC），用于视野增量等定向同步
+    private volatile BattleUnicastOutbound battleUnicastOutbound;
+
+    private static final long SIGHT_SYNC_INTERVAL_MS = 200;
+    private static final double DEFAULT_SIGHT_RANGE = 35.0;
+    private volatile long lastSightSyncMillis = 0;
+
+    /** playerGuid -> 当前已“出现在客户端”的 objguid 集合（用于增量 diff）。 */
+    private final ConcurrentHashMap<Long, java.util.Set<Long>> playerVisibleObjGuids = new ConcurrentHashMap<>();
+
 
     private static final long MOVE_SYNC_INTERVAL_MS = 100;
     private final ConcurrentHashMap<Long, UnitMoveSyncState> unitMoveSyncStates = new ConcurrentHashMap<>();
@@ -267,6 +293,13 @@ public class BattleSession {
     public void stop() {
         running.set(false);
         battleState = BattleState.FINISHED;
+
+        // 清理 unit->session 映射，避免长时间占用。
+        for (Long objGuid : units.keySet()) {
+            if (objGuid != null) {
+                unitToSession.remove(objGuid);
+            }
+        }
         
         // 等待处理线程结束
         if (processingThread != null && processingThread.isAlive()) {
@@ -313,12 +346,18 @@ public class BattleSession {
      */
     public boolean removePlayer(long playerId) {
         BattlePlayer player = players.remove(playerId);
+
+        playerToHeroObjGuid.remove(playerId);
+        playerLockedTargetObjGuid.remove(playerId);
+        playerVisibleObjGuids.remove(playerId);
+
         if (player != null) {
             logger.info("Removed player {} from battle {}", player.getPlayerName(), battleId);
             return true;
         }
         return false;
     }
+
     
     /**
      * 提交战斗消息到处理队列
@@ -518,12 +557,172 @@ public class BattleSession {
             }
         }
 
-        // 2) DEBUG 观测
+        // 4) 视野增量（Appear/Disappear）同步
+        try {
+            updateSightIfNeeded(nowMillis);
+        } catch (Exception e) {
+            logger.debug("[BATTLE_SIGHT] update failed: battleId={}", battleId, e);
+        }
+
+        // 5) DEBUG 观测
         if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;
             logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}", battleId, tickCount, messageQueue.size(), players.size(), units.size());
         }
     }
+
+    private void updateSightIfNeeded(long nowMillis) {
+        if (battleUnicastOutbound == null) {
+            return;
+        }
+        if (nowMillis - lastSightSyncMillis < SIGHT_SYNC_INTERVAL_MS) {
+            return;
+        }
+        lastSightSyncMillis = nowMillis;
+
+        if (playerToHeroObjGuid.isEmpty() || units.isEmpty()) {
+            return;
+        }
+
+        java.util.ArrayList<GameUnit> allUnits = new java.util.ArrayList<>(units.values());
+        java.util.Set<Long> allObjGuidsSnapshot = new java.util.HashSet<>(units.keySet());
+
+        for (var entry : playerToHeroObjGuid.entrySet()) {
+            long playerGuid = entry.getKey();
+            long heroObjGuid = entry.getValue() != null ? entry.getValue() : 0L;
+            if (playerGuid <= 0 || heroObjGuid <= 0) {
+                continue;
+            }
+
+            GameUnit observer = units.get(heroObjGuid);
+            if (observer == null) {
+                continue;
+            }
+
+            double range = getSightRange(observer);
+            double r2 = range * range;
+
+            java.util.HashSet<Long> desired = new java.util.HashSet<>();
+            for (GameUnit u : allUnits) {
+                if (u == null) {
+                    continue;
+                }
+                if (!u.isVisible()) {
+                    continue;
+                }
+
+                double dx = u.getPosX() - observer.getPosX();
+                double dz = u.getPosZ() - observer.getPosZ();
+                double d2 = dx * dx + dz * dz;
+                if (d2 <= r2) {
+                    desired.add(u.getObjectId());
+                }
+            }
+            desired.add(heroObjGuid);
+
+            java.util.Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new java.util.HashSet<>(allObjGuidsSnapshot));
+
+            java.util.ArrayList<Long> toRemove = new java.util.ArrayList<>();
+            for (Long id : current) {
+                if (id != null && !desired.contains(id)) {
+                    toRemove.add(id);
+                }
+            }
+
+            java.util.ArrayList<Long> toAdd = new java.util.ArrayList<>();
+            for (Long id : desired) {
+                if (id != null && !current.contains(id)) {
+                    toAdd.add(id);
+                }
+            }
+
+            if (!toRemove.isEmpty()) {
+                sendDisappear(playerGuid, toRemove);
+                current.removeAll(toRemove);
+            }
+
+            if (!toAdd.isEmpty()) {
+                sendAppear(playerGuid, toAdd);
+                current.addAll(toAdd);
+            }
+        }
+    }
+
+    private double getSightRange(GameUnit observer) {
+        if (observer == null) {
+            return DEFAULT_SIGHT_RANGE;
+        }
+        long r = observer.getVisibilityRange();
+        if (r <= 0) {
+            return DEFAULT_SIGHT_RANGE;
+        }
+        // 对齐当前测试地图尺度：默认把超大 range 收敛到一个可验证的范围
+        return Math.min((double) r, 200.0);
+    }
+
+    private void sendDisappear(long playerGuid, java.util.List<Long> objGuids) {
+        if (battleUnicastOutbound == null || objGuids == null || objGuids.isEmpty()) {
+            return;
+        }
+        GSToGC.DisappearInfo.Builder b = GSToGC.DisappearInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear);
+        for (Long id : objGuids) {
+            if (id != null && id > 0) {
+                b.addGuid(id);
+            }
+        }
+        GSToGC.DisappearInfo msg = b.build();
+        battleUnicastOutbound.sendToUser(playerGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE, msg.toByteArray());
+    }
+
+    private void sendAppear(long playerGuid, java.util.List<Long> objGuids) {
+        if (battleUnicastOutbound == null || objGuids == null || objGuids.isEmpty()) {
+            return;
+        }
+        GSToGC.GOAppear.Builder b = GSToGC.GOAppear.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
+
+        for (Long id : objGuids) {
+            if (id == null || id <= 0) {
+                continue;
+            }
+            GameUnit u = units.get(id);
+            if (u == null) {
+                continue;
+            }
+
+            int x = (int) Math.round(u.getPosX());
+            int z = (int) Math.round(u.getPosZ());
+            int angle = calcAngleDeg(u.getDirection());
+
+            GSToGC.ObjType objType = u.isHero() ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
+            int objTypeId = 0;
+            if (u instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) {
+                objTypeId = ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) u).getHeroTypeId();
+            } else if (u instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
+                objTypeId = ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) u).getNpcTypeId();
+            }
+
+            b.addInfo(GSToGC.GOAppear.AppearInfo.newBuilder()
+                    .setMasterguid(u.getMasterGuid())
+                    .setObjguid(u.getObjectId())
+                    .setCamp(u.getCamp() != null ? u.getCamp().getCode() : 0)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setHp(Math.max(0, u.getCurrentHealth()))
+                    .setMp(Math.max(0, u.getCurrentMana()))
+                    .setObjType(objType)
+                    .setObjTypeId(objTypeId)
+                    .build());
+        }
+
+        GSToGC.GOAppear msg = b.build();
+        if (msg.getInfoCount() <= 0) {
+            return;
+        }
+        battleUnicastOutbound.sendToUser(playerGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, msg.toByteArray());
+    }
+
 
     private void syncUnitMovementIfNeeded(GameUnit unit, long nowMillis) {
         if (unit == null || battleOutbound == null) {
@@ -559,6 +758,9 @@ public class BattleSession {
                         .build();
                 battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE);
 
+                // 同步 HeroRuntime（如果是英雄）
+                updateHeroPos(objGuid, x, z, angle);
+
                 st.sentInitialized = true;
                 st.sentMoving = true;
                 st.sentX = x;
@@ -577,6 +779,9 @@ public class BattleSession {
                         .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                         .build();
                 battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
+
+                // 同步 HeroRuntime（如果是英雄）
+                updateHeroPos(objGuid, x, z, angle);
 
                 st.sentInitialized = true;
                 st.sentMoving = false;
@@ -637,6 +842,11 @@ public class BattleSession {
     public void setBattleOutbound(BattleOutbound battleOutbound) {
         this.battleOutbound = battleOutbound;
     }
+
+    public void setBattleUnicastOutbound(BattleUnicastOutbound battleUnicastOutbound) {
+        this.battleUnicastOutbound = battleUnicastOutbound;
+    }
+
     
     public long getCreationTime() {
         return creationTime;
@@ -697,6 +907,7 @@ public class BattleSession {
         }
 
         units.put(objGuid, unit);
+        unitToSession.put(objGuid, this);
         unitSkillManagers.computeIfAbsent(objGuid, k -> new SkillManager(unit, this::getAllUnits));
         unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
 
@@ -796,6 +1007,23 @@ public class BattleSession {
         public void onKillAchieved(GameUnit attacker, GameUnit victim) {
             // 当前阶段不需要额外广播
         }
+    }
+
+    public static BattleSession getSessionByUnitId(long objGuid) {
+        if (objGuid <= 0) {
+            return null;
+        }
+        return unitToSession.get(objGuid);
+    }
+
+    /**
+     * 生成召唤物 objguid。
+     * 低 32 位最高位标记为 1，尽量避免与英雄 (idx+1) 的低位冲突。
+     */
+    public long nextSummonObjGuid() {
+        long seq = summonObjGuidSeq.incrementAndGet();
+        long low = 0x80000000L | (seq & 0x7fffffffL);
+        return (battleId << 32) | (low & 0xffffffffL);
     }
 
     public GameUnit getUnit(long objGuid) {

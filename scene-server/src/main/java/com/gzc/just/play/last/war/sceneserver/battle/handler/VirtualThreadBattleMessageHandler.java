@@ -416,27 +416,8 @@ public class VirtualThreadBattleMessageHandler {
 
         var unit = session.getUnit(heroObjGuid);
         if (unit != null) {
-            unit.setPosX(x);
-            unit.setPosZ(z);
-            unit.stopMove();
-
-            // 立即广播静止态位置（FreeState），避免仅靠 tick 才可观测
-            angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
-            session.updateHeroPos(heroObjGuid, ix, iz, angle);
-
-
-            var free = GSToGC.FreeState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                    .setObjguid(heroObjGuid)
-                    .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .build();
-
-            enhancedBattleSessionManager.broadcastToBattle(
-                    battle.getBattleId(),
-                    free,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE
-            );
+            // MoveTar：切到“目标点移动”模式，由 battle tick 推进 + RunningState/FreeState 同步
+            unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
         }
     }
 

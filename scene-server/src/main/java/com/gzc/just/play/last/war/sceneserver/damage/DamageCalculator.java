@@ -56,53 +56,65 @@ public class DamageCalculator {
      */
     private DamageResult calculateDamageInternal(GameUnit attacker, GameUnit defender, 
                                                int baseDamage, DamageType damageType) {
-        DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
-                                              baseDamage, baseDamage, baseDamage, baseDamage,
-                                              damageType, false, 1.0f, false, false, false, 
-                                              System.currentTimeMillis(), "基础伤害");
-        
+        long now = System.currentTimeMillis();
+
+        if (attacker == null || defender == null) {
+            return new DamageResult(0, 0,
+                    0, 0, 0, 0,
+                    damageType, false, 1.0f, false, false, false,
+                    now, "无效攻击者/目标");
+        }
+
         // 验证有效性
         if (baseDamage <= 0) {
-            return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
-                                   0, 0, 0, 0,
-                                   damageType, false, 1.0f, false, false, false, 
-                                   System.currentTimeMillis(), baseDamage == 0 ? "零伤害" : "无效伤害");
+            return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
+                    0, 0, 0, 0,
+                    damageType, false, 1.0f, false, false, false,
+                    now, baseDamage == 0 ? "零伤害" : "无效伤害");
         }
-        
-        // 步骤1：基础伤害
-        int damage = baseDamage;
-        
-        // 步骤2：检查躲避
+
+        // 1) 躲避
         if (checkDodge(defender)) {
-            return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
-                                   0, 0, 0, 0, 
-                                   damageType, false, 1.0f, false, true, false, 
-                                   System.currentTimeMillis(), "躲避");
+            return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
+                    0, 0, 0, 0,
+                    damageType, false, 1.0f, false, true, false,
+                    now, "躲避");
         }
-        
-        // 步骤3：应用加成
-        damage = applyBonus(damage, attacker, defender, damageType);
-        
-        // 步骤4：应用防御
-        if (damageType.canBeDefended()) {
-            damage = applyDefense(damage, defender);
+
+        // 2) 基础伤害 + 加成
+        int damage = applyBonus(baseDamage, attacker, defender, damageType);
+
+        // 3) 防御减伤（含护甲穿透）
+        float afterDefense = damage;
+        if (damageType != null && damageType.canBeDefended()) {
+            afterDefense = applyDefense(afterDefense, attacker, defender, damageType);
         }
-        
-        // 步骤5：检查暴击
-        boolean isCritical = checkCritical(attacker);
-        if (isCritical) {
-            damage = (int)(damage * CRITICAL_MULTIPLIER);
+
+        // 4) 暴击（与效果系统统一：万分比暴击/暴伤）
+        AttributeCalculator.CriticalResult crit = AttributeCalculator.calculateCritical(
+                afterDefense,
+                attacker.getCritRate(),
+                attacker.getCritDamage()
+        );
+        boolean isCritical = crit.isCritical();
+        float afterCrit = crit.getDamage();
+        float critMultiplier = isCritical ? (attacker.getCritDamage() / 10000.0f) : 1.0f;
+
+        // 5) 伤害减免率（万分比）
+        int dr = defender.getDamageReduceRate();
+        float finalF = afterCrit;
+        if (dr > 0) {
+            finalF *= Math.max(0f, 1.0f - (dr / 10000.0f));
         }
-        
-        // 步骤6：最小伤害检查
-        damage = Math.max(MIN_FINAL_DAMAGE, damage);
-        
-        // 创建最终结果
-        return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
-                              baseDamage, damage, damage, damage,
-                              damageType, isCritical, CRITICAL_MULTIPLIER, false, false, false, 
-                              System.currentTimeMillis(), 
-                              isCritical ? "暴击" : "普通伤害");
+
+        int finalDamage = Math.max(MIN_FINAL_DAMAGE, Math.round(finalF));
+
+        return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
+                baseDamage, finalDamage, finalDamage, finalDamage,
+                damageType, isCritical, critMultiplier,
+                false, false, false,
+                now,
+                isCritical ? "暴击" : "普通伤害");
     }
     
     /**
@@ -116,9 +128,9 @@ public class DamageCalculator {
      */
     public static DamageResult calculateSkillDamage(GameUnit attacker, GameUnit defender,
                                                     int skillId, float skillDamageRate) {
-        // 基础伤害 = 攻击力 * 技能倍率
-        int baseDamage = (int)(attacker.getAttack() * skillDamageRate);
-        DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.MAGICAL);
+        // 基础伤害 = 物攻 * 技能倍率（当前阶段默认按物理技能处理，后续按配置表拆分物理/魔法）
+        int baseDamage = Math.round(attacker.getPhysicalAttack() * skillDamageRate);
+        DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.PHYSICAL);
         result.setDamageReason("技能 #" + skillId);
         return result;
     }
@@ -132,8 +144,8 @@ public class DamageCalculator {
      */
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
         DamageCalculator instance = getInstance();
-        // 普通攻击伤害 = 攻击力 * (0.8 - 1.2)
-        int baseDamage = (int)(attacker.getAttack() * (0.8f + instance.random.nextFloat() * 0.4f));
+        // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
+        int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + instance.random.nextFloat() * 0.4f));
         DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.PHYSICAL);
         result.setDamageReason("普通攻击");
         return result;
@@ -143,9 +155,8 @@ public class DamageCalculator {
      * 检查躲避
      */
     private boolean checkDodge(GameUnit defender) {
-        // 躲避率 = 速度 / 500
-        float dodgeRate = Math.min(0.5f, (float)(defender.getSpeed() / 500.0));
-        return random.nextFloat() < dodgeRate;
+        // 与效果系统对齐：使用万分比闪避率。
+        return AttributeCalculator.calculateDodge(defender.getDodgeRate());
     }
     
     /**
@@ -158,7 +169,7 @@ public class DamageCalculator {
         switch (damageType) {
             case PHYSICAL:
                 // 物理伤害受攻击力影响
-                totalBonus = 1.0f + (float)(attacker.getAttack() / 100.0) * 0.1f;
+                totalBonus = 1.0f + (float)(attacker.getPhysicalAttack() / 100.0) * 0.1f;
                 break;
             case MAGICAL:
                 // 魔法伤害受智力影响（如果有的话）
@@ -182,16 +193,28 @@ public class DamageCalculator {
     /**
      * 应用防御
      */
-    private static int applyDefense(int damage, GameUnit defender) {
-        // 防御力抵消伤害
-        // 最终伤害 = 基础伤害 - (防御力 * 抵消率)
-        int defenseReduction = (int)(defender.getDefense() * BASE_DEFENSE_REDUCTION_RATE);
-        int finalDamage = damage - defenseReduction;
-        
-        // 伤害最低为基础伤害的10%，或者至少为1
-        finalDamage = Math.max(Math.max((int)(damage * MIN_DAMAGE_MULTIPLIER), MIN_FINAL_DAMAGE), finalDamage);
-        
-        return finalDamage;
+    private static float applyDefense(float damage, GameUnit attacker, GameUnit defender, DamageType damageType) {
+        if (damageType == null) {
+            return damage;
+        }
+
+        int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
+
+        switch (damageType) {
+            case PHYSICAL:
+                return AttributeCalculator.calculateDamageReduction(damage, defender.getPhysicalDefense(), armorPen);
+            case MAGICAL:
+                return AttributeCalculator.calculateDamageReduction(damage, defender.getMagicDefense(), 0);
+            case MIXED:
+                // 混合伤害：物理和魔法各占50%，穿透只作用在物理部分
+                float physicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getPhysicalDefense(), armorPen);
+                float magicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getMagicDefense(), 0);
+                return physicalPart + magicalPart;
+            case TRUE_DAMAGE:
+            case PURE:
+            default:
+                return damage;
+        }
     }
     
     /**
@@ -269,25 +292,31 @@ public class DamageCalculator {
             }
         }
         
-        // 6. 防御减伤计算
-        float originalDamage = damage;
+        // 6. 防御减伤计算（含护甲穿透）
+        int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
         if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
             damage = AttributeCalculator.calculateDamageReduction(
-                damage, defender.getPhysicalDefense(), 0);
+                damage, defender.getPhysicalDefense(), armorPen);
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
             damage = AttributeCalculator.calculateDamageReduction(
                 damage, defender.getMagicDefense(), 0);
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
-            // 混合伤害：物理和魔法各占50%
+            // 混合伤害：物理和魔法各占50%，穿透只作用在物理部分
             float physicalPart = AttributeCalculator.calculateDamageReduction(
-                damage * 0.5f, defender.getPhysicalDefense(), 0);
+                damage * 0.5f, defender.getPhysicalDefense(), armorPen);
             float magicalPart = AttributeCalculator.calculateDamageReduction(
                 damage * 0.5f, defender.getMagicDefense(), 0);
             damage = physicalPart + magicalPart;
         }
         // TRUE伤害不受防御影响
-        
-        // 7. 确保伤害不为负数
+
+        // 7. 伤害减免率（万分比）
+        int dr = defender.getDamageReduceRate();
+        if (dr > 0) {
+            damage *= Math.max(0f, 1.0f - (dr / 10000.0f));
+        }
+
+        // 8. 确保伤害不为负数
         int finalDamage = Math.max(0, Math.round(damage));
         
         return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
@@ -333,7 +362,8 @@ public class DamageCalculator {
         // 2. 应用伤害到目标
         int actualDamage = damageResult.getFinalDamage();
         if (actualDamage > 0 && !damageResult.isDodged()) {
-            defender.takeDamage(actualDamage, attacker);
+            // calculateEffectDamage 已经做过防御/穿透/减伤，这里直接走最终扣血，避免二次扣防。
+            defender.takeFinalDamage(actualDamage, attacker);
         }
         
         // 3. 计算生命偷取

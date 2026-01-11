@@ -42,22 +42,27 @@ public class DamageEffect extends SkillEffect {
     
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
+        // 直接伤害：begin 时已经完成，下一帧即可移除，避免 activeEffects 常驻。
+        if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
+            return true;
+        }
+
         // 持续伤害效果（DOT）
         if (config.getEffectCategory() == EffectConfig.EffectCategory.OVER_TIME) {
             // 检查是否到达持续时间
             if (currentTime - startTime >= config.getDuration()) {
                 return true; // 效果结束
             }
-            
+
             // 检查间隔触发
             if (config.getIntervalTime() > 0 && 
                 currentTime - lastTriggerTime >= config.getIntervalTime()) {
-                
+
                 applyDamage();
                 lastTriggerTime = currentTime;
             }
         }
-        
+
         return false; // 继续运行
     }
     
