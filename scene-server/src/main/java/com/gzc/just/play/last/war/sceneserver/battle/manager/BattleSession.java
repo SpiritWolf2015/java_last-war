@@ -6,6 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -88,6 +90,15 @@ public class BattleSession {
 
     /** 玩家 guid -> 锁定目标 objguid（对应 GCToSS.LockTar）。 */
     private final ConcurrentHashMap<Long, Long> playerLockedTargetObjGuid = new ConcurrentHashMap<>();
+
+    /** 标记玩家是否为 AI 机器人（由 BattleService/CreateBattle 下发）。 */
+    private final ConcurrentHashMap<Long, Boolean> playerIsAiRobot = new ConcurrentHashMap<>();
+
+    /** AI 玩家 -> 行为树（在 battle 线程内 tick，输出 GCToSS 输入消息）。 */
+    private final ConcurrentHashMap<Long, BehaviorTree> playerRobotBehaviorTrees = new ConcurrentHashMap<>();
+
+    /** AI 玩家 -> 上次 tick 时间（避免每 50ms 过度刷输入）。 */
+    private final ConcurrentHashMap<Long, Long> playerRobotLastTickMillis = new ConcurrentHashMap<>();
     
     // 战斗状态
     private volatile BattleState battleState = BattleState.PREPARING;
@@ -350,6 +361,9 @@ public class BattleSession {
         playerToHeroObjGuid.remove(playerId);
         playerLockedTargetObjGuid.remove(playerId);
         playerVisibleObjGuids.remove(playerId);
+        playerIsAiRobot.remove(playerId);
+        playerRobotBehaviorTrees.remove(playerId);
+        playerRobotLastTickMillis.remove(playerId);
 
         if (player != null) {
             logger.info("Removed player {} from battle {}", player.getPlayerName(), battleId);
@@ -583,7 +597,14 @@ public class BattleSession {
             logger.debug("[BATTLE_SIGHT] update failed: battleId={}", battleId, e);
         }
 
-        // 5) DEBUG 观测
+        // 5) 机器人 AI：驱动 AI 玩家输入（行为树 -> GCToSS 消息），复用同一套输入执行链路
+        try {
+            tickRobotAiIfNeeded(nowMillis);
+        } catch (Exception e) {
+            logger.debug("[BATTLE_AI] tick failed: battleId={} now={}", battleId, nowMillis, e);
+        }
+
+        // 6) DEBUG 观测
         if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;
             logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}", battleId, tickCount, messageQueue.size(), players.size(), units.size());
@@ -841,6 +862,65 @@ public class BattleSession {
     }
 
     
+    // ==================== AI 机器人（Hero 行为树） ====================
+
+    public void setPlayerIsAi(long playerGuid, boolean isAi) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (isAi) {
+            playerIsAiRobot.put(playerGuid, Boolean.TRUE);
+        } else {
+            playerIsAiRobot.remove(playerGuid);
+            playerRobotBehaviorTrees.remove(playerGuid);
+            playerRobotLastTickMillis.remove(playerGuid);
+        }
+    }
+
+    private void ensureRobotBehaviorTreeForHeroIfNeeded(GameUnit unit) {
+        if (unit == null || !unit.isHero()) {
+            return;
+        }
+        long heroObjGuid = unit.getObjectId();
+        if (heroObjGuid <= 0) {
+            return;
+        }
+        Long playerGuid = heroObjGuidToPlayerGuid.get(heroObjGuid);
+        if (playerGuid == null || playerGuid <= 0) {
+            return;
+        }
+        if (!Boolean.TRUE.equals(playerIsAiRobot.get(playerGuid))) {
+            return;
+        }
+        playerRobotBehaviorTrees.computeIfAbsent(playerGuid, k -> RobotHeroBehaviorTreeFactory.createForHero(unit));
+    }
+
+    private void tickRobotAiIfNeeded(long nowMillis) {
+        if (playerRobotBehaviorTrees.isEmpty()) {
+            return;
+        }
+        for (var e : playerRobotBehaviorTrees.entrySet()) {
+            long playerGuid = e.getKey();
+            BehaviorTree tree = e.getValue();
+            if (playerGuid <= 0 || tree == null) {
+                continue;
+            }
+
+            long last = playerRobotLastTickMillis.getOrDefault(playerGuid, 0L);
+            if (nowMillis - last < 150) {
+                continue;
+            }
+
+            GameUnit owner = tree.getOwner();
+            if (owner == null || owner.isDead() || owner.isDestroyed() || !owner.isActive()) {
+                continue;
+            }
+
+            tree.tick(nowMillis);
+            playerRobotLastTickMillis.put(playerGuid, nowMillis);
+        }
+    }
+
     // Getters
     public long getBattleId() {
         return battleId;
@@ -947,6 +1027,9 @@ public class BattleSession {
         } catch (Exception e) {
             logger.error("registerUnit initialize failed: battleId={} unitId={}", battleId, objGuid, e);
         }
+
+        // Hero 机器人：如果该 player 标记为 AI，则为其创建行为树并在 tick 内驱动输入。
+        ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
         // 客户端 GOAppear：召唤物出生后，立即向“当前在视野内”的玩家定向发送 Appear。
         if (isSummon) {

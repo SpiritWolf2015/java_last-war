@@ -1,0 +1,47 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
+import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
+/**
+ * Hero 机器人行为树工厂：输出 GCToSS 输入消息，复用玩家输入执行链路。
+ */
+public final class RobotHeroBehaviorTreeFactory {
+
+    private RobotHeroBehaviorTreeFactory() {
+    }
+
+    public static BehaviorTree createForHero(GameUnit heroUnit) {
+        if (heroUnit == null) {
+            throw new IllegalArgumentException("heroUnit is null");
+        }
+
+        // Root: Selector( CombatSequence, Idle )
+        SelectorNode root = new SelectorNode("HeroRobotRoot");
+
+        SequenceNode combat = new SequenceNode("Combat");
+        combat.addChild(new RobotAcquireTargetAction("AcquireTarget"));
+
+        SelectorNode combatSelector = new SelectorNode("CombatSelector");
+
+        SequenceNode inRange = new SequenceNode("InRange");
+        inRange.addChild(new RobotInAttackRangeCondition("InAttackRange"));
+        inRange.addChild(new RobotStopMoveAction("StopMove"));
+        inRange.addChild(new RobotAutoAttackAction("AutoAttack"));
+
+        combatSelector.addChild(inRange);
+        combatSelector.addChild(new RobotMoveToLockedTargetAction("MoveToTarget"));
+
+        combat.addChild(combatSelector);
+
+        root.addChild(combat);
+        root.addChild(new RobotIdleAction("Idle"));
+
+        BehaviorTree tree = new BehaviorTree("HeroRobotBT", heroUnit, root);
+        tree.initialize();
+        return tree;
+    }
+}

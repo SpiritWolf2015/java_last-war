@@ -141,6 +141,7 @@ public class EnhancedBattleSessionManager {
         
         // 添加到BattleSession
         session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
+        session.setPlayerIsAi(userInfo.getUserId(), Boolean.TRUE.equals(userInfo.getIsAI()));
         
         log.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}", 
                 userInfo.getUserId(), battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
