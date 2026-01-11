@@ -4,11 +4,17 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -31,6 +37,33 @@ public class VirtualThreadBattleMessageHandler {
 
     private static final double EPS = 1e-6;
     private static final double DEFAULT_MOVE_SPEED = 6.0; // m/s，粗略值
+
+    // ==================== A* 寻路基础设施（对齐 C++ SSAStar） ====================
+
+    /** 默认网格：当前阶段先用“无静态阻挡”的占位地图，后续由地图加载阶段注入真实阻挡。 */
+    private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
+
+    private static final AStarPathFinder A_STAR = new AStarPathFinder();
+
+    private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
+
+    /** 当前 Java 侧尚无单位碰撞半径数据，这里先用常量近似。 */
+    private static final double DEFAULT_UNIT_RADIUS = 0.40;
+
+    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
+    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
+
+    private static AStarPathFinder.Options createAStarOptions() {
+        AStarPathFinder.Options opt = new AStarPathFinder.Options();
+        // 保护阈值：避免极端情况下卡住 battle 线程。
+        opt.maxExpandedNodes = 3000;
+        // 对齐 C++ c_maxLength 思路：open 表不宜无限增长。
+        opt.maxOpenSize = 200;
+        // C++ 里 pathLength/open 容量都偏小，这里给稍大一点，失败会自动回退为直线移动。
+        opt.maxPathLength = 120;
+        opt.nearTargetManhattanDist = 2;
+        return opt;
+    }
 
     /** 记录玩家最近一次移动方向与时间，用于模拟 C++ AskMoveDir 的持续移动意图 */
     private final Map<Long, MoveState> moveStates = new ConcurrentHashMap<>();
@@ -416,8 +449,58 @@ public class VirtualThreadBattleMessageHandler {
 
         var unit = session.getUnit(heroObjGuid);
         if (unit != null) {
-            // MoveTar：切到“目标点移动”模式，由 battle tick 推进 + RunningState/FreeState 同步
-            unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
+            // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
+            try {
+                int sx = DEFAULT_NAV_MAP.toCellX(unit.getPosX());
+                int sy = DEFAULT_NAV_MAP.toCellY(unit.getPosZ());
+                int tx = DEFAULT_NAV_MAP.toCellX(x);
+                int ty = DEFAULT_NAV_MAP.toCellY(z);
+
+                // 动态阻挡：把“站立单位”离散为阻挡圆，参与 A* 可走性判定。
+                List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
+                double moverRadius = DEFAULT_UNIT_RADIUS;
+
+                for (var u : session.getAllUnits()) {
+                    if (u == null || u == unit) {
+                        continue;
+                    }
+                    // 对齐 C++：只把 Stand 的对象当阻挡（移动中的不当阻挡，避免互卡）。
+                    if (u.isMoving()) {
+                        continue;
+                    }
+                    if (u.isDead() || u.isDestroyed() || !u.isActive()) {
+                        continue;
+                    }
+
+                    double dx = u.getPosX() - unit.getPosX();
+                    double dz = u.getPosZ() - unit.getPosZ();
+                    if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                        continue;
+                    }
+
+                    double r = DEFAULT_UNIT_RADIUS + moverRadius;
+                    obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
+                }
+
+                AStarPathFinder.DynamicBlockProvider dyn = new AStarPathFinder.CircleDynamicBlockProvider(DEFAULT_NAV_MAP, obstacles);
+                AStarPathResult res = A_STAR.findPath(DEFAULT_NAV_MAP, sx, sy, tx, ty, true, dyn, A_STAR_OPTIONS);
+
+                if (res.isSuccess() && res.getPath() != null && res.getPath().size() > 1) {
+                    List<WorldPoint> waypoints = new ArrayList<>();
+                    // 路径包含起点，跳过起点，仅给后续 waypoint。
+                    for (int i = 1; i < res.getPath().size(); i++) {
+                        var c = res.getPath().get(i);
+                        waypoints.add(new WorldPoint(DEFAULT_NAV_MAP.cellCenterX(c.x()), DEFAULT_NAV_MAP.cellCenterZ(c.y())));
+                    }
+                    unit.moveToPositionWithPath(waypoints, x, z, DEFAULT_MOVE_SPEED);
+                } else {
+                    unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
+                }
+            } catch (Exception e) {
+                // 寻路是增强能力，任何异常都不应影响 battle 线程；回退直线移动。
+                unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
+                log.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})", userId, battle.getBattleId(), x, z, e);
+            }
         }
     }
 

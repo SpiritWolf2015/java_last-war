@@ -68,6 +68,18 @@ public abstract class GameUnit extends GameObject {
     private volatile double moveTargetX;
     private volatile double moveTargetZ;
 
+    /**
+     * A* 路径点（世界坐标，x/z）。
+     * <p>
+     * 说明：该字段是“寻路基础设施”的最小落点，用于把 A* 的格子路径转成可逐段推进的 waypoint。
+     * 目前仅在 MoveTar（目标点移动）时使用；寻路失败则回退为直线追目标。
+     */
+    private transient java.util.List<com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint> movePath;
+    private transient int movePathIndex = 0;
+
+    /** waypoint 认为到达的距离阈值（平方），用于推进到下一个路径点。 */
+    private static final double PATH_WAYPOINT_REACH_DIST2 = 0.25; // 0.5m
+
     private volatile long forceMoveEndTimeMillis = 0;
     private transient Vector3 forceMoveDirection = Vector3.ZERO;
     private volatile double forceMoveSpeed = 0;
@@ -591,6 +603,10 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // DIR 移动会覆盖目标点移动意图，清理路径。
+        this.movePath = null;
+        this.movePathIndex = 0;
+
         this.moving = true;
         this.moveMode = MoveMode.DIR;
         this.hasMoveTarget = false;
@@ -613,6 +629,10 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 默认 MoveTar：直线追目标（无寻路），清理历史路径。
+        this.movePath = null;
+        this.movePathIndex = 0;
+
         this.moving = true;
         this.moveMode = MoveMode.TARGET;
         this.hasMoveTarget = true;
@@ -624,6 +644,38 @@ public abstract class GameUnit extends GameObject {
         this.moveSpeed = Math.min(speed, this.speed);
 
         log.debug("单位 {} 开始移动(TARGET)，target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
+    }
+
+    /**
+     * MoveTar（带寻路路径）：按 waypoint 逐段推进。
+     * <p>
+     * 注意：path 不要求包含起点；一般传入“拐点/终点”的世界坐标列表。
+     */
+    public void moveToPositionWithPath(java.util.List<com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint> path,
+                                       double targetX,
+                                       double targetZ,
+                                       double speed) {
+        if (!alive || dead) {
+            return;
+        }
+
+        this.movePath = (path != null && !path.isEmpty()) ? path : null;
+        this.movePathIndex = 0;
+
+        this.moving = true;
+        this.moveMode = MoveMode.TARGET;
+        this.hasMoveTarget = true;
+        this.moveTargetX = targetX;
+        this.moveTargetZ = targetZ;
+        this.forceMoveEndTimeMillis = 0;
+        this.forceMoveSpeed = 0;
+
+        this.moveSpeed = Math.min(speed, this.speed);
+
+        if (log.isDebugEnabled()) {
+            log.debug("单位 {} 开始移动(TARGET+PATH)，target=({},{}), speed={}, pathPoints={}",
+                    getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
+        }
     }
 
     /**
@@ -641,6 +693,10 @@ public abstract class GameUnit extends GameObject {
         if (durationMillis <= 0) {
             return;
         }
+
+        // FORCE 打断目标点移动，清理路径。
+        this.movePath = null;
+        this.movePathIndex = 0;
 
         this.moving = true;
         this.moveMode = MoveMode.FORCE;
@@ -666,6 +722,8 @@ public abstract class GameUnit extends GameObject {
         this.hasMoveTarget = false;
         this.forceMoveEndTimeMillis = 0;
         this.forceMoveSpeed = 0;
+        this.movePath = null;
+        this.movePathIndex = 0;
         log.debug("单位 {} 停止移动", getObjectId());
     }
 
@@ -804,16 +862,49 @@ public abstract class GameUnit extends GameObject {
                 this.setDirection(forceMoveDirection);
             }
         } else if (moveMode == MoveMode.TARGET && hasMoveTarget) {
-            double dx = moveTargetX - getPosX();
-            double dz = moveTargetZ - getPosZ();
+            // 目标点移动：如果存在 A* 计算出的路径点，则优先走当前 waypoint；否则直线追终点。
+            double tx = moveTargetX;
+            double tz = moveTargetZ;
+
+            if (movePath != null && movePathIndex < movePath.size()) {
+                while (movePathIndex < movePath.size()) {
+                    var wp = movePath.get(movePathIndex);
+                    double wdx = wp.x() - getPosX();
+                    double wdz = wp.z() - getPosZ();
+                    double wd2 = wdx * wdx + wdz * wdz;
+                    if (wd2 <= PATH_WAYPOINT_REACH_DIST2) {
+                        movePathIndex++;
+                        continue;
+                    }
+                    tx = wp.x();
+                    tz = wp.z();
+                    break;
+                }
+
+                if (movePathIndex >= movePath.size()) {
+                    // waypoint 全部走完，切回直线追终点。
+                    movePath = null;
+                    movePathIndex = 0;
+                    tx = moveTargetX;
+                    tz = moveTargetZ;
+                }
+            }
+
+            double dx = tx - getPosX();
+            double dz = tz - getPosZ();
             double d2 = dx * dx + dz * dz;
-            if (d2 <= 0.04) { // 0.2m 以内视为到达
+
+            // 只有在“终点直追模式”才判断到达终点。
+            if (movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
                 stopMove();
                 return;
             }
-            double d = Math.sqrt(d2);
-            Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
-            this.setDirection(dir);
+
+            if (d2 > 1e-12) {
+                double d = Math.sqrt(d2);
+                Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
+                this.setDirection(dir);
+            }
         }
 
         Vector3 dir = getDirection();
