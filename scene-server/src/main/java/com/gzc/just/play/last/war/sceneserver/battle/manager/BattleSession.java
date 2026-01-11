@@ -536,8 +536,13 @@ public class BattleSession {
         lastTickMillis = nowMillis;
 
         // 1) 单位心跳（恢复/移动/死亡检查等）
+        java.util.ArrayList<Long> autoRemoveObjGuids = new java.util.ArrayList<>();
         for (GameUnit unit : units.values()) {
             try {
+                if (unit == null) {
+                    continue;
+                }
+
                 unit.processHeartbeat(nowMillis, deltaMillis);
                 StatusEffectManager effects = unitStatusEffectManagers.get(unit.getObjectId());
                 if (effects != null) {
@@ -552,8 +557,22 @@ public class BattleSession {
 
                 // 3) 移动同步（RunningState/FreeState）
                 syncUnitMovementIfNeeded(unit, nowMillis);
+
+                // 4) 生命周期：召唤物死亡后自动移除（客户端走 Disappear，彻底闭环）
+                if (shouldAutoRemoveUnit(unit, nowMillis)) {
+                    autoRemoveObjGuids.add(unit.getObjectId());
+                }
+
             } catch (Exception e) {
                 logger.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
+            }
+        }
+
+        if (!autoRemoveObjGuids.isEmpty()) {
+            for (Long id : autoRemoveObjGuids) {
+                if (id != null && id > 0) {
+                    unregisterUnit(id, "dead/auto-remove");
+                }
             }
         }
 
@@ -897,6 +916,11 @@ public class BattleSession {
 
     // ==================== 战斗世界对象管理（正式开打后） ====================
 
+    /**
+     * 召唤物死亡后延迟消失（给客户端留一帧时间处理 HP=0/死亡表现）。
+     */
+    private static final long SUMMON_DESPAWN_DELAY_MS = 800;
+
     public void registerUnit(GameUnit unit) {
         if (unit == null) {
             return;
@@ -905,6 +929,10 @@ public class BattleSession {
         if (objGuid <= 0) {
             return;
         }
+
+        // 召唤物需要“即时入场”：用添加前的快照来初始化 playerVisibleObjGuids，保证不会误判为已可见。
+        boolean isSummon = isSummonUnit(unit);
+        java.util.Set<Long> visibleSeedSnapshot = isSummon ? new java.util.HashSet<>(units.keySet()) : null;
 
         units.put(objGuid, unit);
         unitToSession.put(objGuid, this);
@@ -918,6 +946,155 @@ public class BattleSession {
             unit.initialize();
         } catch (Exception e) {
             logger.error("registerUnit initialize failed: battleId={} unitId={}", battleId, objGuid, e);
+        }
+
+        // 客户端 GOAppear：召唤物出生后，立即向“当前在视野内”的玩家定向发送 Appear。
+        if (isSummon) {
+            try {
+                sendAppearForNewUnitToVisiblePlayers(unit, visibleSeedSnapshot);
+            } catch (Exception e) {
+                logger.debug("sendAppearForNewUnitToVisiblePlayers failed: battleId={} objGuid={}", battleId, objGuid, e);
+            }
+        }
+    }
+
+    /**
+     * 注销单位：从战斗世界移除并同步客户端消失。
+     *
+     * 注意：该方法应在 battle 线程内调用（tick/技能效果）。
+     */
+    public void unregisterUnit(long objGuid, String reason) {
+        if (objGuid <= 0) {
+            return;
+        }
+
+        // 1) 先从世界移除（避免后续 tick/技能继续访问）
+        GameUnit removed = units.remove(objGuid);
+
+        // 2) 清理各种索引/管理器
+        unitToSession.remove(objGuid);
+        unitSkillManagers.remove(objGuid);
+        unitStatusEffectManagers.remove(objGuid);
+        unitMoveSyncStates.remove(objGuid);
+
+        // 清理锁定目标（避免客户端继续锁一个已消失的 objguid）
+        for (var e : playerLockedTargetObjGuid.entrySet()) {
+            Long tar = e.getValue();
+            if (tar != null && tar == objGuid) {
+                playerLockedTargetObjGuid.remove(e.getKey(), tar);
+            }
+        }
+
+        // 3) 同步客户端消失（只对“当前可见”的玩家发送）
+        java.util.ArrayList<Long> ids = new java.util.ArrayList<>(1);
+        ids.add(objGuid);
+        for (var e : playerVisibleObjGuids.entrySet()) {
+            long playerGuid = e.getKey();
+            java.util.Set<Long> visible = e.getValue();
+            if (visible == null) {
+                continue;
+            }
+            if (visible.remove(objGuid)) {
+                sendDisappear(playerGuid, ids);
+            }
+        }
+
+        // 4) 销毁对象（释放监听器/标记 inactive）
+        if (removed != null) {
+            try {
+                removed.destroy();
+            } catch (Exception ex) {
+                logger.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", battleId, objGuid, reason, ex);
+            }
+        }
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
+                    battleId, objGuid, reason, removed != null, units.size());
+        }
+    }
+
+    private boolean isSummonUnit(GameUnit unit) {
+        if (unit == null) {
+            return false;
+        }
+        if (unit.isHero()) {
+            return false;
+        }
+        // 约定：masterGuid>0 的 NPC/单位视为召唤物
+        return unit.getMasterGuid() > 0;
+    }
+
+    private boolean shouldAutoRemoveUnit(GameUnit unit, long nowMillis) {
+        if (unit == null) {
+            return false;
+        }
+        // 当前阶段：只自动移除召唤物（英雄死亡不消失）
+        if (!isSummonUnit(unit)) {
+            return false;
+        }
+
+        if (unit.isDead()) {
+            long deathAt = unit.getDeathTime();
+            if (deathAt <= 0) {
+                return true;
+            }
+            return (nowMillis - deathAt) >= SUMMON_DESPAWN_DELAY_MS;
+        }
+
+        // 非正常状态：被 destroy 或失活也直接移除（防止残留占用视野）
+        return unit.isDestroyed() || !unit.isActive();
+    }
+
+    /**
+     * 召唤物出生后，向当前在视野内的玩家定向发送 GOAppear（并更新 playerVisibleObjGuids）。
+     */
+    private void sendAppearForNewUnitToVisiblePlayers(GameUnit unit, java.util.Set<Long> visibleSeedSnapshot) {
+        if (unit == null || battleUnicastOutbound == null) {
+            return;
+        }
+        long objGuid = unit.getObjectId();
+        if (objGuid <= 0) {
+            return;
+        }
+        if (!unit.isVisible()) {
+            return;
+        }
+        if (playerToHeroObjGuid.isEmpty()) {
+            return;
+        }
+
+        java.util.ArrayList<Long> single = new java.util.ArrayList<>(1);
+        single.add(objGuid);
+
+        for (var entry : playerToHeroObjGuid.entrySet()) {
+            long playerGuid = entry.getKey();
+            long heroObjGuid = entry.getValue() != null ? entry.getValue() : 0L;
+            if (playerGuid <= 0 || heroObjGuid <= 0) {
+                continue;
+            }
+
+            GameUnit observer = units.get(heroObjGuid);
+            if (observer == null) {
+                continue;
+            }
+
+            double range = getSightRange(observer);
+            double r2 = range * range;
+
+            double dx = unit.getPosX() - observer.getPosX();
+            double dz = unit.getPosZ() - observer.getPosZ();
+            double d2 = dx * dx + dz * dz;
+            if (d2 > r2) {
+                continue;
+            }
+
+            java.util.Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,
+                    k -> (visibleSeedSnapshot != null ? new java.util.HashSet<>(visibleSeedSnapshot) : new java.util.HashSet<>()));
+
+            if (current.add(objGuid)) {
+                sendAppear(playerGuid, single);
+            }
         }
     }
 
