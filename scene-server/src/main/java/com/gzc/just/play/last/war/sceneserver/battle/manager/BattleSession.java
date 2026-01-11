@@ -55,8 +55,9 @@ public class BattleSession {
     
     private final long battleId;
     private final String battleName;
-    private final Thread processingThread;
+    private volatile Thread processingThread;
     private final AtomicBoolean running;
+    private final AtomicBoolean started;
     
     // 消息队列，线程安全
     private final ConcurrentLinkedQueue<BattleMessageContext> messageQueue = new ConcurrentLinkedQueue<>();
@@ -280,20 +281,28 @@ public class BattleSession {
         this.battleId = battleId;
         this.battleName = battleName;
         this.running = new AtomicBoolean(false);
-        
-        // 创建并启动专用的虚拟线程
-        this.processingThread = Thread.ofVirtual()
-                .name("BattleSession-" + battleId)
-                .start(this::processBattleLogicLoop);
-
+        this.started = new AtomicBoolean(false);
+        this.processingThread = null;
     }
 
     /**
      * 启动战斗会话
      */
     public void start() {
+        // 避免构造期启动导致 running 竞态（线程先跑/先退出）。
+        if (!started.compareAndSet(false, true)) {
+            logger.warn("Battle session already started: {} ({})", battleId, battleName);
+            return;
+        }
+
         running.set(true);
         battleState = BattleState.PREPARING;
+
+        // 创建并启动专用的虚拟线程
+        this.processingThread = Thread.ofVirtual()
+                .name("BattleSession-" + battleId)
+                .start(this::processBattleLogicLoop);
+
         logger.info("Started battle session: {} ({}) in thread: {}", 
                    battleId, battleName, Thread.currentThread().getName());
     }
