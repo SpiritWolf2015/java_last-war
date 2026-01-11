@@ -25,10 +25,8 @@
   - 运行：`SSWorkThreadMgr` / `BattleLogicThreadActor` 驱动 `Battle.HeartBeat`（见 `01/02` 文档）
 
 - **Java**：`battle/SceneBattleManager` + `battle/manager/BattleSession` + `battle/manager/EnhancedBattleSessionManager`
-  - 运行：每 battle 一个虚拟线程/定时 heartBeat（
+  - 运行：每 battle 一个虚拟线程定时心跳（`BattleSession`、`BattleHeartbeatManager`）；并且虚拟线程在 `BattleSession.start()` 中启动（构造期不启动），避免启动竞态。
 
-    - 
-	`BattleSession`、`BattleHeartbeatManager`）
 
 - **对齐程度**：部分对齐（线程模型与消息模型粒度不同，但“每战斗独立驱动”一致）
 
@@ -72,13 +70,16 @@
   - `AskStartMoveForced`
   - `OnHeartBeat` 驱动（100ms 预测步进 + 碰撞/转向/重寻路）
 
-- **Java**：`move/MoveManager`
-  - `moveInDirection`
-  - `moveToPosition`
-  - `updateMovement`
+- **Java（当前实现落点）**：
+  - 运动学更新：`move/MoveManager`（`moveInDirection/moveToPosition/updateMovement`）
+  - 寻路基础设施：`move/astar/*`（`AStarPathFinder`、`GridNavMap`、动态阻挡 provider 等）
+  - 入口接入：`battle/handler/VirtualThreadBattleMessageHandler`（MoveTar 先寻路，失败回退直线）
+  - 路径执行：`gameobject/unit/GameUnit`（`moveToPositionWithPath` + waypoint 推进）
 
-- **对齐程度**：未对齐
-  - Java 缺少 A\*、静态/动态阻挡、100ms 预测步进、强制位移落点修正等关键机制。
+- **对齐程度**：部分对齐
+  - 已实现对齐 `SSAStar` 的核心语义：8 邻接代价、对角启发式、`ifToTarget`、二叉堆 open 表、路径压缩、以及“站立单位作为动态阻挡”的圆形离散判定。
+  - 仍缺：静态格子阻挡/三角阻挡注入、路径缓存、100ms 预测步进与转向/防穿模、重寻路/节流等 `SSMoveMgr` 稳定性机制。
+
 
 ### 4.2 强制位移（技能效果）
 
