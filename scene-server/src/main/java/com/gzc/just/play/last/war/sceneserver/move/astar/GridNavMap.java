@@ -10,7 +10,9 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
  * </ul>
  *
  * 说明：
- * - C++ 的静态三角阻挡（半格/斜角）目前先预留接口，后续可扩展。
+ * - C++ 的 TriBlock（半格/斜角静态阻挡）主要用于移动/碰撞阶段（`SSMoveMgr::IfStaticImpact`）。
+ * - Java 当前阶段尚未实现“连续空间的静态碰撞检测”，为了避免寻路生成必撞路径，
+ *   这里将 TriBlock 近似折算为“格子中心点不可走”。
  */
 public final class GridNavMap {
 
@@ -24,7 +26,19 @@ public final class GridNavMap {
     /** 静态阻挡：true 表示该格不可走。下标 = y * width + x。 */
     private final boolean[] staticBlocked;
 
-    public GridNavMap(double originX, double originZ, double cellSize, int width, int height, boolean[] staticBlocked) {
+    /** 三角静态阻挡方向（C++ ETriDir 的等价物）。下标 = y * width + x。 */
+    private final TriBlockDir[] staticTriBlocks;
+
+    /** 预计算：该格子的中心点是否落在 tri-block 阻挡三角内。 */
+    private final boolean[] triCenterBlocked;
+
+    public GridNavMap(double originX,
+                      double originZ,
+                      double cellSize,
+                      int width,
+                      int height,
+                      boolean[] staticBlocked,
+                      TriBlockDir[] staticTriBlocks) {
         if (cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be > 0");
         }
@@ -34,12 +48,34 @@ public final class GridNavMap {
         if (staticBlocked != null && staticBlocked.length != width * height) {
             throw new IllegalArgumentException("staticBlocked length mismatch, expect=" + (width * height));
         }
+        if (staticTriBlocks != null && staticTriBlocks.length != width * height) {
+            throw new IllegalArgumentException("staticTriBlocks length mismatch, expect=" + (width * height));
+        }
         this.originX = originX;
         this.originZ = originZ;
         this.cellSize = cellSize;
         this.width = width;
         this.height = height;
         this.staticBlocked = staticBlocked;
+        this.staticTriBlocks = staticTriBlocks;
+
+        if (staticTriBlocks != null) {
+            this.triCenterBlocked = new boolean[width * height];
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int idx = y * width + x;
+                    TriBlockDir dir = staticTriBlocks[idx];
+                    if (dir == null || dir == TriBlockDir.NONE) {
+                        continue;
+                    }
+                    double cx = cellCenterX(x);
+                    double cz = cellCenterZ(y);
+                    this.triCenterBlocked[idx] = isPointInTriBlockedTriangle(x, y, dir, cx, cz);
+                }
+            }
+        } else {
+            this.triCenterBlocked = null;
+        }
     }
 
     /**
@@ -53,7 +89,7 @@ public final class GridNavMap {
         double cell = 1.0;
         int w = (int) Math.ceil((max - min) / cell);
         int h = (int) Math.ceil((max - min) / cell);
-        return new GridNavMap(min, min, cell, w, h, null);
+        return new GridNavMap(min, min, cell, w, h, null, null);
     }
 
     public double getOriginX() {
@@ -84,10 +120,26 @@ public final class GridNavMap {
         if (!isInside(x, y)) {
             return true;
         }
-        if (staticBlocked == null) {
-            return false;
+        int idx = y * width + x;
+        if (staticBlocked != null && staticBlocked[idx]) {
+            return true;
         }
-        return staticBlocked[y * width + x];
+        // tri-block 近似：中心点落在三角阻挡区域内则视为不可走。
+        if (triCenterBlocked != null && triCenterBlocked[idx]) {
+            return true;
+        }
+        return false;
+    }
+
+    public TriBlockDir getStaticTriBlockDir(int x, int y) {
+        if (!isInside(x, y)) {
+            return TriBlockDir.NONE;
+        }
+        if (staticTriBlocks == null) {
+            return TriBlockDir.NONE;
+        }
+        TriBlockDir d = staticTriBlocks[y * width + x];
+        return d == null ? TriBlockDir.NONE : d;
     }
 
     public int toCellX(double worldX) {
@@ -122,5 +174,23 @@ public final class GridNavMap {
 
     public int index(int x, int y) {
         return y * width + x;
+    }
+
+    /**
+     * 判断一个世界坐标点是否落在该格子的 TriBlock 阻挡三角内。
+     * <p>
+     * 复刻 C++ `SSMoveMgr::IfStaticImpact` 中对 4 个方向的判断不等式。
+     */
+    private boolean isPointInTriBlockedTriangle(int cellX, int cellY, TriBlockDir dir, double worldX, double worldZ) {
+        double left = originX + cellX * cellSize;
+        double bottom = originZ + cellY * cellSize;
+
+        return switch (dir) {
+            case RIGHT_BELOW -> (worldX - left) + (worldZ - bottom) < cellSize;
+            case RIGHT_UP -> (worldX - left) + (bottom + cellSize - worldZ) < cellSize;
+            case LEFT_BELOW -> (left + cellSize - worldX) + (worldZ - bottom) < cellSize;
+            case LEFT_UP -> (left + cellSize - worldX) + (bottom + cellSize - worldZ) < cellSize;
+            default -> false;
+        };
     }
 }

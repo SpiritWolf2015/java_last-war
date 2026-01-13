@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
 import com.google.protobuf.Message;
@@ -52,12 +53,17 @@ public class BattleSession {
 
 
     private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
+
+    private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
     
     private final long battleId;
     private final String battleName;
     private volatile Thread processingThread;
     private final AtomicBoolean running;
     private final AtomicBoolean started;
+
+    /** battle 使用的导航网格（按 mapId 绑定）。 */
+    private volatile GridNavMap navMap;
     
     // 消息队列，线程安全
     private final ConcurrentLinkedQueue<BattleMessageContext> messageQueue = new ConcurrentLinkedQueue<>();
@@ -941,6 +947,14 @@ public class BattleSession {
     
     public BattleState getBattleState() {
         return battleState;
+    }
+
+    public GridNavMap getNavMap() {
+        return navMap != null ? navMap : DEFAULT_NAV_MAP;
+    }
+
+    public void setNavMap(GridNavMap navMap) {
+        this.navMap = navMap;
     }
 
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {

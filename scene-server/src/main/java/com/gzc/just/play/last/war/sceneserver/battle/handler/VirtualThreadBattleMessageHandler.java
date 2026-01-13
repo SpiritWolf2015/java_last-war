@@ -40,9 +40,6 @@ public class VirtualThreadBattleMessageHandler {
 
     // ==================== A* 寻路基础设施（对齐 C++ SSAStar） ====================
 
-    /** 默认网格：当前阶段先用“无静态阻挡”的占位地图，后续由地图加载阶段注入真实阻挡。 */
-    private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
-
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
 
     private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
@@ -451,10 +448,12 @@ public class VirtualThreadBattleMessageHandler {
         if (unit != null) {
             // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
             try {
-                int sx = DEFAULT_NAV_MAP.toCellX(unit.getPosX());
-                int sy = DEFAULT_NAV_MAP.toCellY(unit.getPosZ());
-                int tx = DEFAULT_NAV_MAP.toCellX(x);
-                int ty = DEFAULT_NAV_MAP.toCellY(z);
+                GridNavMap navMap = session.getNavMap();
+
+                int sx = navMap.toCellX(unit.getPosX());
+                int sy = navMap.toCellY(unit.getPosZ());
+                int tx = navMap.toCellX(x);
+                int ty = navMap.toCellY(z);
 
                 // 动态阻挡：把“站立单位”离散为阻挡圆，参与 A* 可走性判定。
                 List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
@@ -482,15 +481,15 @@ public class VirtualThreadBattleMessageHandler {
                     obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
                 }
 
-                AStarPathFinder.DynamicBlockProvider dyn = new AStarPathFinder.CircleDynamicBlockProvider(DEFAULT_NAV_MAP, obstacles);
-                AStarPathResult res = A_STAR.findPath(DEFAULT_NAV_MAP, sx, sy, tx, ty, true, dyn, A_STAR_OPTIONS);
+                AStarPathFinder.DynamicBlockProvider dyn = new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
+                AStarPathResult res = A_STAR.findPath(navMap, sx, sy, tx, ty, true, dyn, A_STAR_OPTIONS);
 
                 if (res.isSuccess() && res.getPath() != null && res.getPath().size() > 1) {
                     List<WorldPoint> waypoints = new ArrayList<>();
                     // 路径包含起点，跳过起点，仅给后续 waypoint。
                     for (int i = 1; i < res.getPath().size(); i++) {
                         var c = res.getPath().get(i);
-                        waypoints.add(new WorldPoint(DEFAULT_NAV_MAP.cellCenterX(c.x()), DEFAULT_NAV_MAP.cellCenterZ(c.y())));
+                        waypoints.add(new WorldPoint(navMap.cellCenterX(c.x()), navMap.cellCenterZ(c.y())));
                     }
                     unit.moveToPositionWithPath(waypoints, x, z, DEFAULT_MOVE_SPEED);
                 } else {

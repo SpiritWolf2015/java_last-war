@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,9 @@ public class EnhancedBattleSessionManager {
 
     @Autowired(required = false)
     private GateServerManager gateServerManager;
+
+    @Autowired
+    private NavMapManager navMapManager;
     
     /** 战斗ID生成器 */
     private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
@@ -82,6 +86,10 @@ public class EnhancedBattleSessionManager {
         // 创建BattleSession，为每个战斗分配独立的虚拟线程
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = new BattleSession(battleId, battleName);
+
+        // 绑定 battle 的导航网格（按 mapId）。
+        battleSession.setNavMap(navMapManager.getNavMap(mapId));
+
         if (battleMessageProcessor != null) {
             battleSession.setBattleMessageProcessor(battleMessageProcessor);
         }
