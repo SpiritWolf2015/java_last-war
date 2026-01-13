@@ -1,0 +1,492 @@
+package com.gzc.just.play.last.war.sceneserver.sight.cssight;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Java 版的 CSSightMgr（对齐 C++ SceneServer/SSBattleMgr/SSightMgr.* 的结构）。
+ *
+ * 目标：
+ * - 维护多 Sight（预留最多 3 个 sight 的对象归属）
+ * - 维护 watcher 的“当前可见集合”并做差分（Appear/Disappear）
+ * - 维护 parent-child（ChildSightObject）关系（后续步骤补齐联动）
+ * - 维护敏感对象分层更新（后续步骤补齐调度策略）
+ *
+ * 当前阶段（Step1）只提供可运行骨架：
+ * - 默认 sight 的距离判定 diff
+ * - 反向索引：objGuid -> watchers（用于后续 AOI 定向发送）
+ */
+public final class CssSightMgr {
+
+    public static final int MAX_SIGHTS_PER_OBJECT = 3;
+
+    public interface WatcherSource {
+        Collection<Long> getWatcherGuids();
+
+        /** watcher 的“观察实体”（通常是玩家英雄 objGuid）。 */
+        long getObserverObjGuid(long watcherGuid);
+
+        /** watcher 的视野半径。 */
+        double getSightRange(long watcherGuid);
+
+        /** 是否为 OB/上帝视角（全图可见）。 */
+        boolean isObWatcher(long watcherGuid);
+
+        /** watcher 所在 sight（默认阶段统一返回 DEFAULT）。 */
+        default SightKey getSightKey(long watcherGuid) {
+            return new SightKey(SightType.DEFAULT, 0);
+        }
+
+        /**
+         * 复用外部的“可见集合”存储（例如 BattleSession 原有的 playerVisibleObjGuids），用于兼容/平滑迁移。
+         *
+         * @param seedAllObjects 若需要全量 seed（见 {@link #shouldSeedAllVisible(long)}），则传入全量对象快照；否则为 null。
+         */
+        default Set<Long> getOrCreateVisibleSet(long watcherGuid, Collection<Long> seedAllObjects) {
+            return null;
+        }
+
+        /** 是否需要将可见集合初始化为“全量已出现”（用于兼容启动阶段先全量 GOAppear 再 Disappear 的链路）。 */
+        default boolean shouldSeedAllVisible(long watcherGuid) {
+            return true;
+        }
+    }
+
+    public interface ObjectSource {
+        Collection<Long> getObjectGuids();
+
+        double getX(long objGuid);
+
+        double getZ(long objGuid);
+
+        boolean isVisible(long objGuid);
+
+        /** 隐身/不可见：即使在距离内也不进入视野（对齐 C++ IfInvisible）。 */
+        boolean isInvisible(long objGuid);
+
+        /** 是否敏感对象（对齐 C++ ESSSightObjectType_Sensitive）。 */
+        boolean isSensitive(long objGuid);
+    }
+
+    public interface EventSink {
+        void onAppear(long watcherGuid, List<Long> objGuids);
+
+        void onDisappear(long watcherGuid, List<Long> objGuids);
+    }
+
+    private static final class WatcherState {
+        private final long watcherGuid;
+        /** 当前对该 watcher 已在客户端“出现过”的 objGuid 集合。 */
+        private final Set<Long> visible;
+
+        private WatcherState(long watcherGuid, Set<Long> visible) {
+            this.watcherGuid = watcherGuid;
+            this.visible = visible != null ? visible : new HashSet<>();
+        }
+    }
+
+    private static final class Sight {
+        private final SightKey key;
+        private final Map<Long, WatcherState> watchers = new HashMap<>();
+
+        private Sight(SightKey key) {
+            this.key = key;
+        }
+    }
+
+    /** per sight 的 watcher 状态。 */
+    private final Map<SightKey, Sight> sights = new HashMap<>();
+
+    /** 反向索引：object -> watchers（当前仅维护 DEFAULT sight 的可见关系）。 */
+    private final Map<Long, Set<Long>> objectToWatchers = new HashMap<>();
+
+    /** parentObjGuid -> childObjGuid 集合（对齐 C++ SSightMgr::childSet）。 */
+    private final Map<Long, Set<Long>> parentToChildren = new HashMap<>();
+
+    /** childObjGuid -> parentObjGuid（便于解绑/清理）。 */
+    private final Map<Long, Long> childToParent = new HashMap<>();
+
+    public CssSightMgr() {
+    }
+
+    // ==================== ChildSightObject（父子可见性联动） ====================
+
+    /**
+     * 绑定 child 到 parent：child 将跟随 parent 的可见性变化一起 Appear/Disappear。
+     */
+    public void bindChild(long parentObjGuid, long childObjGuid) {
+        if (parentObjGuid <= 0 || childObjGuid <= 0) {
+            return;
+        }
+        if (parentObjGuid == childObjGuid) {
+            return;
+        }
+
+        // child 只能绑定一个 parent（对齐 C++ 的 childSet 语义，避免重复挂载）。
+        Long oldParent = childToParent.put(childObjGuid, parentObjGuid);
+        if (oldParent != null && oldParent > 0 && oldParent != parentObjGuid) {
+            Set<Long> oldSet = parentToChildren.get(oldParent);
+            if (oldSet != null) {
+                oldSet.remove(childObjGuid);
+                if (oldSet.isEmpty()) {
+                    parentToChildren.remove(oldParent);
+                }
+            }
+        }
+
+        parentToChildren.computeIfAbsent(parentObjGuid, k -> new HashSet<>()).add(childObjGuid);
+    }
+
+    public void unbindChild(long childObjGuid) {
+        if (childObjGuid <= 0) {
+            return;
+        }
+        Long parent = childToParent.remove(childObjGuid);
+        if (parent == null || parent <= 0) {
+            return;
+        }
+        Set<Long> set = parentToChildren.get(parent);
+        if (set != null) {
+            set.remove(childObjGuid);
+            if (set.isEmpty()) {
+                parentToChildren.remove(parent);
+            }
+        }
+    }
+
+    public Set<Long> getChildrenSnapshot(long parentObjGuid) {
+        Set<Long> s = parentToChildren.get(parentObjGuid);
+        if (s == null || s.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return new HashSet<>(s);
+    }
+
+    public Map<Long, Set<Long>> getObjectToWatchersView() {
+        return Collections.unmodifiableMap(objectToWatchers);
+    }
+
+    /**
+     * 获取“当前能看见该对象”的 watcher 集合快照。
+     */
+    public Set<Long> getWatchersForObject(long objGuid) {
+        Set<Long> s = objectToWatchers.get(objGuid);
+        if (s == null || s.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return new HashSet<>(s);
+    }
+
+    /**
+     * 执行一次视野 diff。
+     *
+     * @param nowMillis   当前时间戳
+     * @param fullUpdate  true=全量 diff；false=仅更新敏感对象（insensitive 的 diff 延迟到下一次 fullUpdate）
+     */
+    public void tick(long nowMillis, boolean fullUpdate, WatcherSource watcherSource, ObjectSource objectSource, EventSink sink) {
+        if (watcherSource == null || objectSource == null || sink == null) {
+            return;
+        }
+
+        Collection<Long> watchers = watcherSource.getWatcherGuids();
+        if (watchers == null || watchers.isEmpty()) {
+            return;
+        }
+
+        Collection<Long> objectsAll = objectSource.getObjectGuids();
+        if (objectsAll == null || objectsAll.isEmpty()) {
+            return;
+        }
+
+        // 1) 按 sightKey 组织 watcher（预留多 sight 结构）
+        Map<SightKey, List<Long>> sightToWatchers = new HashMap<>();
+        for (Long wg : watchers) {
+            if (wg == null || wg <= 0) {
+                continue;
+            }
+            SightKey k = watcherSource.getSightKey(wg);
+            sightToWatchers.computeIfAbsent(k, kk -> new ArrayList<>()).add(wg);
+        }
+
+        // 2) 对每个 sight 做 diff
+        for (var e : sightToWatchers.entrySet()) {
+            SightKey key = e.getKey();
+            List<Long> ws = e.getValue();
+            if (ws == null || ws.isEmpty()) {
+                continue;
+            }
+
+            Sight sight = sights.computeIfAbsent(key, Sight::new);
+            doSightDiff(nowMillis, fullUpdate, sight, ws, watcherSource, objectSource, objectsAll, sink);
+        }
+    }
+
+    private void doSightDiff(long nowMillis,
+                            boolean fullUpdate,
+                            Sight sight,
+                            List<Long> watcherGuids,
+                            WatcherSource watcherSource,
+                            ObjectSource objectSource,
+                            Collection<Long> objectsAll,
+                            EventSink sink) {
+
+        // 简化：每 tick 用 watcherGuids 作为“当前存在 watcher 集合”，清理离开的 watcher。
+        // battle 线程内调用，不考虑并发。
+        if (!sight.watchers.isEmpty()) {
+            java.util.ArrayList<Long> toRemoveWatchers = new java.util.ArrayList<>();
+            for (Long existing : sight.watchers.keySet()) {
+                if (existing != null && !watcherGuids.contains(existing)) {
+                    toRemoveWatchers.add(existing);
+                }
+            }
+            for (Long wg : toRemoveWatchers) {
+                WatcherState removed = sight.watchers.remove(wg);
+                if (removed != null && removed.visible != null && !removed.visible.isEmpty()) {
+                    for (Long obj : removed.visible) {
+                        if (obj != null && obj > 0) {
+                            removeWatcherFromObjIndex(obj, wg);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 构造 obj 列表：全量 or 仅敏感
+        List<Long> iterObjects;
+        if (fullUpdate) {
+            iterObjects = new ArrayList<>(objectsAll);
+        } else {
+            iterObjects = new ArrayList<>();
+            for (Long id : objectsAll) {
+                if (id != null && id > 0 && objectSource.isSensitive(id)) {
+                    iterObjects.add(id);
+                }
+            }
+        }
+
+        for (Long wgBoxed : watcherGuids) {
+            if (wgBoxed == null || wgBoxed <= 0) {
+                continue;
+            }
+            long watcherGuid = wgBoxed;
+
+            WatcherState st = sight.watchers.get(watcherGuid);
+            if (st == null) {
+                Collection<Long> seedAll = watcherSource.shouldSeedAllVisible(watcherGuid) ? objectsAll : null;
+                Set<Long> external = watcherSource.getOrCreateVisibleSet(watcherGuid, seedAll);
+                st = new WatcherState(watcherGuid, external);
+                sight.watchers.put(watcherGuid, st);
+
+                // 反向索引初始化：把当前 visible 集合挂上。
+                if (!st.visible.isEmpty()) {
+                    for (Long id : st.visible) {
+                        if (id != null && id > 0) {
+                            addWatcherToObjIndex(id, watcherGuid);
+                        }
+                    }
+                } else if (seedAll != null) {
+                    // 若外部未提供 seed，则在 mgr 内部做全量 seed。
+                    for (Long id : seedAll) {
+                        if (id != null && id > 0) {
+                            st.visible.add(id);
+                            addWatcherToObjIndex(id, watcherGuid);
+                        }
+                    }
+                }
+            }
+
+            long observerObjGuid = watcherSource.getObserverObjGuid(watcherGuid);
+            if (observerObjGuid <= 0) {
+                continue;
+            }
+
+            // observer 永远可见（对齐 Java 旧逻辑）
+            if (st.visible.add(observerObjGuid)) {
+                addWatcherToObjIndex(observerObjGuid, watcherGuid);
+            }
+
+            double ox = objectSource.getX(observerObjGuid);
+            double oz = objectSource.getZ(observerObjGuid);
+            double range = watcherSource.getSightRange(watcherGuid);
+            double r2 = range * range;
+
+            boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.key.getType() == SightType.OB;
+
+            // 针对 iterObjects 做 diff（全量 or 敏感）
+            ArrayList<Long> toRemove = new ArrayList<>();
+            ArrayList<Long> toAdd = new ArrayList<>();
+
+            for (Long idBoxed : iterObjects) {
+                if (idBoxed == null || idBoxed <= 0) {
+                    continue;
+                }
+                long objGuid = idBoxed;
+
+                // observer 自己跳过（已强制可见）
+                if (objGuid == observerObjGuid) {
+                    continue;
+                }
+
+                boolean shouldBeVisible;
+                if (!objectSource.isVisible(objGuid) || objectSource.isInvisible(objGuid)) {
+                    shouldBeVisible = false;
+                } else if (ob) {
+                    shouldBeVisible = true;
+                } else {
+                    double dx = objectSource.getX(objGuid) - ox;
+                    double dz = objectSource.getZ(objGuid) - oz;
+                    shouldBeVisible = (dx * dx + dz * dz) <= r2;
+                }
+
+                boolean currentlyVisible = st.visible.contains(objGuid);
+                if (shouldBeVisible && !currentlyVisible) {
+                    toAdd.add(objGuid);
+                } else if (!shouldBeVisible && currentlyVisible) {
+                    toRemove.add(objGuid);
+                }
+            }
+
+            if (!toRemove.isEmpty()) {
+                java.util.List<Long> expanded = expandDisappearWithChildren(st, toRemove);
+                for (Long id : expanded) {
+                    if (id != null && st.visible.remove(id)) {
+                        removeWatcherFromObjIndex(id, watcherGuid);
+                    }
+                }
+                sink.onDisappear(watcherGuid, expanded);
+            }
+
+            if (!toAdd.isEmpty()) {
+                java.util.List<Long> expanded = expandAppearWithChildren(st, toAdd);
+                for (Long id : expanded) {
+                    if (id != null && st.visible.add(id)) {
+                        addWatcherToObjIndex(id, watcherGuid);
+                    }
+                }
+                sink.onAppear(watcherGuid, expanded);
+            }
+        }
+    }
+
+    private java.util.List<Long> expandAppearWithChildren(WatcherState st, java.util.List<Long> baseToAdd) {
+        if (baseToAdd == null || baseToAdd.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        java.util.LinkedHashSet<Long> out = new java.util.LinkedHashSet<>(baseToAdd);
+        java.util.ArrayDeque<Long> q = new java.util.ArrayDeque<>(baseToAdd);
+        while (!q.isEmpty()) {
+            Long parent = q.poll();
+            if (parent == null || parent <= 0) {
+                continue;
+            }
+            Set<Long> children = parentToChildren.get(parent);
+            if (children == null || children.isEmpty()) {
+                continue;
+            }
+            for (Long child : children) {
+                if (child == null || child <= 0) {
+                    continue;
+                }
+                // child 若已可见则无需重复 appear。
+                if (st.visible.contains(child)) {
+                    continue;
+                }
+                if (out.add(child)) {
+                    q.add(child);
+                }
+            }
+        }
+        return new java.util.ArrayList<>(out);
+    }
+
+    private java.util.List<Long> expandDisappearWithChildren(WatcherState st, java.util.List<Long> baseToRemove) {
+        if (baseToRemove == null || baseToRemove.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        java.util.LinkedHashSet<Long> out = new java.util.LinkedHashSet<>();
+
+        // 先 child 后 parent（对齐 C++ RemoveSightObject / CheckObjectInSight 的触发顺序）。
+        for (Long parent : baseToRemove) {
+            if (parent == null || parent <= 0) {
+                continue;
+            }
+            collectVisibleChildrenRecursively(st, parent, out);
+        }
+        for (Long parent : baseToRemove) {
+            if (parent != null && parent > 0) {
+                out.add(parent);
+            }
+        }
+        return new java.util.ArrayList<>(out);
+    }
+
+    private void collectVisibleChildrenRecursively(WatcherState st, long parent, java.util.LinkedHashSet<Long> out) {
+        java.util.ArrayDeque<Long> q = new java.util.ArrayDeque<>();
+        q.add(parent);
+        while (!q.isEmpty()) {
+            Long p = q.poll();
+            if (p == null || p <= 0) {
+                continue;
+            }
+            Set<Long> children = parentToChildren.get(p);
+            if (children == null || children.isEmpty()) {
+                continue;
+            }
+            for (Long child : children) {
+                if (child == null || child <= 0) {
+                    continue;
+                }
+                if (!st.visible.contains(child)) {
+                    continue;
+                }
+                if (out.add(child)) {
+                    q.add(child);
+                }
+            }
+        }
+    }
+
+    private void addWatcherToObjIndex(long objGuid, long watcherGuid) {
+        objectToWatchers.computeIfAbsent(objGuid, k -> new HashSet<>()).add(watcherGuid);
+    }
+
+    /**
+     * 供外部做“即时 appear/disappear”时同步反向索引（例如召唤物出生立即向可见玩家定向发送）。
+     *
+     * 注意：该方法只更新反向索引；可见集合的真实存储由 {@link WatcherSource#getOrCreateVisibleSet(long, Collection)} 决定。
+     */
+    public void onExternalVisibilityAdded(long watcherGuid, long objGuid) {
+        if (watcherGuid <= 0 || objGuid <= 0) {
+            return;
+        }
+        addWatcherToObjIndex(objGuid, watcherGuid);
+    }
+
+    /**
+     * 供外部做“即时 disappear/移除”时同步反向索引。
+     */
+    public void onExternalVisibilityRemoved(long watcherGuid, long objGuid) {
+        if (watcherGuid <= 0 || objGuid <= 0) {
+            return;
+        }
+        removeWatcherFromObjIndex(objGuid, watcherGuid);
+    }
+
+    private void removeWatcherFromObjIndex(long objGuid, long watcherGuid) {
+        Set<Long> s = objectToWatchers.get(objGuid);
+        if (s == null) {
+            return;
+        }
+        s.remove(watcherGuid);
+        if (s.isEmpty()) {
+            objectToWatchers.remove(objGuid);
+        }
+    }
+}
