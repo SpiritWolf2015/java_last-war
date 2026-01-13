@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.DebuffEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import org.slf4j.Logger;
@@ -197,14 +198,54 @@ public class SkillEffectFactory {
                     @Override
                     protected void onBegin() {
                         try {
-                            float distance = config.getBaseValue();
-                            if (distance <= 0) {
-                                distance = config.getRange();
+                            float rawDistance = config.getBaseValue();
+                            if (rawDistance == 0) {
+                                rawDistance = config.getRange();
                             }
+
+                            float distance = Math.abs(rawDistance);
                             if (distance < 0) {
                                 distance = 0;
                             }
 
+                            long durationMs = Math.max(0, (long) config.getDuration());
+                            // duration>0：视为“强制位移”（对齐 C++ MoveEffect 的 n32Speed>0 分支），复用 GameUnit.startForceMove。
+                            if (durationMs > 0 && distance > 0) {
+                                double speed = distance / (durationMs / 1000.0);
+                                if (speed <= 0) {
+                                    speed = 0.01;
+                                }
+
+                                if (config.getTargetType() == EffectConfig.TargetType.SELF) {
+                                    Vector3 d = caster.getDirection();
+                                    if (d == null) {
+                                        d = new Vector3(1, 0, 0);
+                                    }
+                                    d.normalize();
+                                    caster.startForceMove(d, speed, durationMs);
+                                } else {
+                                    Position casterPos = caster.getPosition();
+                                    boolean pushAway = rawDistance < 0;
+                                    for (GameUnit target : targets) {
+                                        if (target == null || target.isDead()) {
+                                            continue;
+                                        }
+
+                                        Position tp = target.getPosition();
+                                        double dx = pushAway ? (tp.getX() - casterPos.getX()) : (casterPos.getX() - tp.getX());
+                                        double dz = pushAway ? (tp.getZ() - casterPos.getZ()) : (casterPos.getZ() - tp.getZ());
+                                        Vector3 d = new Vector3((float) dx, 0f, (float) dz);
+                                        if (d.getX() == 0 && d.getZ() == 0) {
+                                            d = new Vector3(1, 0, 0);
+                                        }
+                                        d.normalize();
+                                        target.startForceMove(d, speed, durationMs);
+                                    }
+                                }
+                                return;
+                            }
+
+                            // duration<=0：瞬移
                             if (config.getTargetType() == EffectConfig.TargetType.SELF) {
                                 Position dst = computeForwardDestination(caster, distance);
                                 teleportUnit(caster, dst);
@@ -240,8 +281,71 @@ public class SkillEffectFactory {
                         if (unit == null || dst == null) {
                             return;
                         }
-                        unit.setPosition(dst);
-                        unit.stopMove();
+
+                        Position finalPos = adjustTeleportDestination(unit, dst);
+                        unit.teleportTo(finalPos);
+                    }
+
+                    private Position adjustTeleportDestination(GameUnit unit, Position desired) {
+                        // 优先使用 unit/battle 注入的 navMap；取不到则不做阻挡修正。
+                        GridNavMap navMap = unit.getNavMap();
+                        if (navMap == null) {
+                            BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
+                            if (s != null) {
+                                navMap = s.getNavMap();
+                            }
+                        }
+                        if (navMap == null) {
+                            return desired;
+                        }
+
+                        // 若目标格可走，直接落点。
+                        int tx = navMap.toCellX(desired.getX());
+                        int ty = navMap.toCellY(desired.getZ());
+                        if (!navMap.isStaticBlocked(tx, ty)) {
+                            return desired;
+                        }
+
+                        // 否则：在附近做小半径螺旋查找（对齐 C++ ResetPos 的“找最近可落点”语义）。
+                        int maxRadius = 8;
+                        double bestD2 = Double.MAX_VALUE;
+                        int bestX = -1;
+                        int bestY = -1;
+
+                        for (int r = 1; r <= maxRadius; r++) {
+                            boolean foundInRing = false;
+                            for (int dx = -r; dx <= r; dx++) {
+                                for (int dy = -r; dy <= r; dy++) {
+                                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
+                                        continue; // 只扫 ring 边缘
+                                    }
+                                    int cx = tx + dx;
+                                    int cy = ty + dy;
+                                    if (navMap.isStaticBlocked(cx, cy)) {
+                                        continue;
+                                    }
+                                    foundInRing = true;
+                                    double wx = navMap.cellCenterX(cx);
+                                    double wz = navMap.cellCenterZ(cy);
+                                    double ddx = wx - desired.getX();
+                                    double ddz = wz - desired.getZ();
+                                    double d2 = ddx * ddx + ddz * ddz;
+                                    if (d2 < bestD2) {
+                                        bestD2 = d2;
+                                        bestX = cx;
+                                        bestY = cy;
+                                    }
+                                }
+                            }
+                            if (foundInRing && bestX >= 0) {
+                                break;
+                            }
+                        }
+
+                        if (bestX >= 0) {
+                            return new Position(navMap.cellCenterX(bestX), desired.getY(), navMap.cellCenterZ(bestY));
+                        }
+                        return desired;
                     }
 
                     private Position computeForwardDestination(GameUnit unit, float distance) {

@@ -572,6 +572,9 @@ public class BattleSession {
                     continue;
                 }
 
+                // 给单位注入 battle 的导航网格（用于移动阶段静态阻挡预检）。
+                unit.setNavMap(getNavMap());
+
                 unit.processHeartbeat(nowMillis, deltaMillis);
                 StatusEffectManager effects = unitStatusEffectManagers.get(unit.getObjectId());
                 if (effects != null) {

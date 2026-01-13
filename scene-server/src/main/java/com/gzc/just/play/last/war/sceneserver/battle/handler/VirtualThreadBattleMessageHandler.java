@@ -50,6 +50,14 @@ public class VirtualThreadBattleMessageHandler {
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
+    /**
+     * MoveTar 路径缓存：仅在“无动态阻挡”的情况下复用路径（对齐 C++ `GetPathByCache/SavePathToCache` 思路）。
+     * <p>
+     * key 使用 (sx,sy,tx,ty,ifToTarget) 打包；按每张 {@link GridNavMap} 单独做一个 LRU。
+     */
+    private static final ConcurrentHashMap<GridNavMap, LruPathCache> PATH_CACHES = new ConcurrentHashMap<>();
+    private static final int PATH_CACHE_MAX_ENTRIES_PER_MAP = 2048;
+
     private static AStarPathFinder.Options createAStarOptions() {
         AStarPathFinder.Options opt = new AStarPathFinder.Options();
         // 保护阈值：避免极端情况下卡住 battle 线程。
@@ -448,7 +456,14 @@ public class VirtualThreadBattleMessageHandler {
         if (unit != null) {
             // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
             try {
+                long now = System.currentTimeMillis();
                 GridNavMap navMap = session.getNavMap();
+
+                // 对齐 C++：寻路失败后 150ms 内不重复尝试（避免频繁重算/刷 CPU）。
+                if (!unit.canAttemptPathFind(now)) {
+                    unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
+                    return;
+                }
 
                 int sx = navMap.toCellX(unit.getPosX());
                 int sy = navMap.toCellY(unit.getPosZ());
@@ -481,14 +496,36 @@ public class VirtualThreadBattleMessageHandler {
                     obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
                 }
 
-                AStarPathFinder.DynamicBlockProvider dyn = new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
-                AStarPathResult res = A_STAR.findPath(navMap, sx, sy, tx, ty, true, dyn, A_STAR_OPTIONS);
+                boolean hasDynamicBlock = !obstacles.isEmpty();
+                long cacheKey = 0;
+                LruPathCache cache = null;
+                List<AStarPathResult.Cell> path = null;
 
-                if (res.isSuccess() && res.getPath() != null && res.getPath().size() > 1) {
+                if (!hasDynamicBlock) {
+                    cacheKey = packPathKey(sx, sy, tx, ty, true);
+                    cache = PATH_CACHES.computeIfAbsent(navMap, m -> new LruPathCache(PATH_CACHE_MAX_ENTRIES_PER_MAP));
+                    path = cache.get(cacheKey);
+                }
+
+                if (path == null) {
+                    AStarPathFinder.DynamicBlockProvider dyn = new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
+                    AStarPathResult res = A_STAR.findPath(navMap, sx, sy, tx, ty, true, dyn, A_STAR_OPTIONS);
+
+                    if (res.isSuccess() && res.getPath() != null && res.getPath().size() > 1) {
+                        path = res.getPath();
+                        if (!hasDynamicBlock && cache != null) {
+                            cache.put(cacheKey, path);
+                        }
+                    } else {
+                        unit.markPathFindFailed(now);
+                    }
+                }
+
+                if (path != null && path.size() > 1) {
                     List<WorldPoint> waypoints = new ArrayList<>();
                     // 路径包含起点，跳过起点，仅给后续 waypoint。
-                    for (int i = 1; i < res.getPath().size(); i++) {
-                        var c = res.getPath().get(i);
+                    for (int i = 1; i < path.size(); i++) {
+                        var c = path.get(i);
                         waypoints.add(new WorldPoint(navMap.cellCenterX(c.x()), navMap.cellCenterZ(c.y())));
                     }
                     unit.moveToPositionWithPath(waypoints, x, z, DEFAULT_MOVE_SPEED);
@@ -497,6 +534,10 @@ public class VirtualThreadBattleMessageHandler {
                 }
             } catch (Exception e) {
                 // 寻路是增强能力，任何异常都不应影响 battle 线程；回退直线移动。
+                try {
+                    unit.markPathFindFailed(System.currentTimeMillis());
+                } catch (Exception ignore) {
+                }
                 unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
                 log.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})", userId, battle.getBattleId(), x, z, e);
             }
@@ -714,6 +755,47 @@ public class VirtualThreadBattleMessageHandler {
 
         public boolean isSuccess() {
             return errorCode == ERR_OK;
+        }
+    }
+
+    private static long packPathKey(int sx, int sy, int tx, int ty, boolean ifToTarget) {
+        // sx/sy/tx/ty 各 16bit（假设地图维度 <= 65535），再额外带 1bit ifToTarget。
+        // 为避免与 ty 的最低位冲突，保留 bit0 给 ifToTarget：ty 放在 bit1~16。
+        long key = 0;
+        key |= ((long) (sx & 0xffff)) << 48;
+        key |= ((long) (sy & 0xffff)) << 32;
+        key |= ((long) (tx & 0xffff)) << 17;
+        key |= ((long) (ty & 0xffff)) << 1;
+        key |= (ifToTarget ? 1L : 0L);
+        return key;
+    }
+
+    private static final class LruPathCache {
+        private final int maxEntries;
+        private final java.util.LinkedHashMap<Long, List<AStarPathResult.Cell>> map;
+
+        private LruPathCache(int maxEntries) {
+            this.maxEntries = Math.max(16, maxEntries);
+            this.map = new java.util.LinkedHashMap<>(256, 0.75f, true);
+        }
+
+        public synchronized List<AStarPathResult.Cell> get(long key) {
+            return map.get(key);
+        }
+
+        public synchronized void put(long key, List<AStarPathResult.Cell> path) {
+            if (path == null || path.isEmpty()) {
+                return;
+            }
+            map.put(key, List.copyOf(path));
+            if (map.size() > maxEntries) {
+                // 移除最老的 entry
+                java.util.Iterator<Long> it = map.keySet().iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
         }
     }
 

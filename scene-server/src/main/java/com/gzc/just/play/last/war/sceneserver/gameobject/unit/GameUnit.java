@@ -4,7 +4,9 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,6 +51,17 @@ public abstract class GameUnit extends GameObject {
     // 移动
     private boolean moving;             // 是否正在移动
     private double moveSpeed;           // 移动速度
+
+    /** battle 注入的导航网格（用于移动阶段静态阻挡预检）。 */
+    private transient GridNavMap navMap;
+
+    /**
+     * 对齐 C++ AskStartMoveToTar：同一单位寻路失败后的最短重试间隔（150ms）。
+     * <p>
+     * 说明：Java 的 A* 计算发生在输入处理链路（MoveTar），这里仅存时间戳供节流判断。
+     */
+    private static final long PATHFIND_FAIL_THROTTLE_MS = 150;
+    private volatile long lastPathFailStartTimeMillis = 0;
 
     private static final double MAP_MIN_X = -2000.0;
     private static final double MAP_MAX_X = 2000.0;
@@ -727,6 +740,37 @@ public abstract class GameUnit extends GameObject {
         log.debug("单位 {} 停止移动", getObjectId());
     }
 
+    /**
+     * 瞬移到指定位置：
+     * - 立即停止所有移动模式（TARGET/DIR/FORCE）
+     * - 更新位置
+     * - 触发移动通知（用于下行同步/视野广播）
+     */
+    public void teleportTo(Position dst) {
+        if (dst == null) {
+            return;
+        }
+        this.setPosition(dst);
+        this.stopMove();
+        notifyMoved();
+    }
+
+    public void setNavMap(GridNavMap navMap) {
+        this.navMap = navMap;
+    }
+
+    public GridNavMap getNavMap() {
+        return navMap;
+    }
+
+    public boolean canAttemptPathFind(long nowMillis) {
+        return (nowMillis - lastPathFailStartTimeMillis) >= PATHFIND_FAIL_THROTTLE_MS;
+    }
+
+    public void markPathFindFailed(long nowMillis) {
+        this.lastPathFailStartTimeMillis = nowMillis;
+    }
+
 
     /**
      * 设置目标
@@ -925,6 +969,25 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
+        if (navMap != null) {
+            if (predictStepStaticBlocked(dir, spd)) {
+                if (moveMode == MoveMode.DIR) {
+                    if (!tryTurnDirForStaticBlocked(spd)) {
+                        stopMove();
+                        notifyMoved();
+                        return;
+                    }
+                    // 方向可能已被转向，刷新一下。
+                    dir = getDirection();
+                } else {
+                    stopMove();
+                    notifyMoved();
+                    return;
+                }
+            }
+        }
+
         double moveDistance = spd * deltaTime / 1000.0;
         Vector3 movement = dir.scale((float) moveDistance);
 
@@ -950,6 +1013,65 @@ public abstract class GameUnit extends GameObject {
         setPosZ(newZ);
 
         notifyMoved();
+    }
+
+    /**
+     * 预测 100ms 后的位置是否会进入静态阻挡。
+     * <p>
+     * 当前阶段只做“格子中心/格子占用”的近似判定：如果预测点落在不可走格，则认为下一步会撞墙。
+     */
+    private boolean predictStepStaticBlocked(Vector3 dir, double speed) {
+        if (navMap == null || dir == null) {
+            return false;
+        }
+        // 对齐 C++：固定用 100ms 做预测预检。
+        double predictDistance = speed * 0.1;
+        double px = getPosX() + dir.getX() * predictDistance;
+        double pz = getPosZ() + dir.getZ() * predictDistance;
+        return isStaticBlockedAt(px, pz);
+    }
+
+    /**
+     * 对齐 C++ `TryTurnDir`：在 DIR 移动遇到静态阻挡时，尝试把方向对齐到 45 度栅格并做少量候选转向。
+     */
+    private boolean tryTurnDirForStaticBlocked(double speed) {
+        if (navMap == null) {
+            return false;
+        }
+        Vector3 cur = getDirection();
+        if (cur == null) {
+            return false;
+        }
+
+        double angle = Math.atan2(cur.getZ(), cur.getX());
+        if (angle < 0) {
+            angle += Math.PI * 2;
+        }
+        // floor(angle / (pi/4))
+        int angleIndex = (int) Math.floor(angle / Math.PI * 4.0);
+        double base = angleIndex * (Math.PI / 4.0);
+
+        double[] candidates = new double[] {base, base + (Math.PI / 4.0), base - (Math.PI / 4.0), base + (Math.PI / 2.0)};
+        for (double a : candidates) {
+            double nx = Math.cos(a);
+            double nz = Math.sin(a);
+            Vector3 ndir = new Vector3((float) nx, 0f, (float) nz);
+            // 复用预测规则：100ms 后不撞墙即可认为可用。
+            if (!predictStepStaticBlocked(ndir, speed)) {
+                this.setDirection(ndir);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isStaticBlockedAt(double worldX, double worldZ) {
+        if (navMap == null) {
+            return false;
+        }
+        int cx = navMap.toCellX(worldX);
+        int cy = navMap.toCellY(worldZ);
+        return navMap.isStaticBlocked(cx, cy);
     }
 
 
