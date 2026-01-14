@@ -63,19 +63,28 @@ public class GSUserOfflineHandler implements SimpleMessageHandler {
     }
 
     private void markBattleUserOffline(long guid) {
-        var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-        if (battle == null || battle.getBattleUsers() == null) {
+        var session = enhancedBattleSessionManager.getUserBattleSession(guid);
+        if (session == null) {
             return;
         }
+
         long now = System.currentTimeMillis();
-        for (BattleUserInfo u : battle.getBattleUsers().values()) {
-            if (u != null && u.getUserId() == guid) {
-                u.setOffline(true);
-                u.setReconnected(false);
-                u.setOfflineTime(now);
-                break;
+
+        // 强 A 形态：离线标记也收口到 battle 线程（避免并发改 BattleUserInfo）。
+        session.submitCommand(s -> {
+            var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
+            if (battle == null || battle.getBattleUsers() == null) {
+                return;
             }
-        }
+            for (BattleUserInfo u : battle.getBattleUsers().values()) {
+                if (u != null && u.getUserId() == guid) {
+                    u.setOffline(true);
+                    u.setReconnected(false);
+                    u.setOfflineTime(now);
+                    break;
+                }
+            }
+        });
     }
 
     @Override

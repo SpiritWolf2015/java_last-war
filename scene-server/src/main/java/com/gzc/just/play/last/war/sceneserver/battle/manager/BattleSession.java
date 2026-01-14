@@ -256,27 +256,54 @@ public class BattleSession {
     }
     
     /**
-     * 停止战斗会话
+     * 停止战斗会话。
+     * <p>
+     * 强 A 形态：停止请求也应通过 battle 线程收口；外部线程负责发起请求并等待线程退出。
      */
     public void stop() {
-        running.set(false);
-        battleState = BattleState.FINISHED;
+        // 外部线程：投递 stop 命令到 battle 线程，然后等待 battle 线程退出。
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(BattleSession::stopInBattleThread);
 
-        // 清理 unit->session 映射，避免长时间占用。
-        unitRegistry.clearUnitToSessionBindings();
+            Thread t = processingThread;
+            if (t != null && t.isAlive() && t != Thread.currentThread()) {
+                try {
+                    t.join(2000); // 最多等待2秒
+                } catch (InterruptedException e) {
+                    logger.warn("Interrupted while waiting for battle thread to stop: {}", battleId, e);
+                    Thread.currentThread().interrupt();
+                }
+            }
 
-        
-        // 等待处理线程结束
-        if (processingThread != null && processingThread.isAlive()) {
+            logger.info("Stopped battle session: {} ({})", battleId, battleName);
+            return;
+        }
+
+        // battle 线程/未启动线程：直接执行停止逻辑
+        stopInBattleThread();
+
+        Thread t = processingThread;
+        if (t != null && t.isAlive() && t != Thread.currentThread()) {
             try {
-                processingThread.join(2000); // 最多等待2秒
+                t.join(2000); // 最多等待2秒
             } catch (InterruptedException e) {
                 logger.warn("Interrupted while waiting for battle thread to stop: {}", battleId, e);
                 Thread.currentThread().interrupt();
             }
         }
-        
+
         logger.info("Stopped battle session: {} ({})", battleId, battleName);
+    }
+
+    /**
+     * 真正执行“停止”的逻辑：必须在 battle 线程内执行（禁止 join 自己）。
+     */
+    private void stopInBattleThread() {
+        running.set(false);
+        battleState = BattleState.FINISHED;
+
+        // 清理 unit->session 映射，避免长时间占用。
+        unitRegistry.clearUnitToSessionBindings();
     }
     
     /**
@@ -286,20 +313,25 @@ public class BattleSession {
      * @return 是否成功添加
      */
     public boolean addPlayer(long playerId, String playerName) {
+        // 强 A 形态：任何 battle 写操作都应收口到 battle 线程。
+        if (shouldEnqueueToBattleThread()) {
+            return submitCommand(s -> s.addPlayer(playerId, playerName));
+        }
+
         if (battleState != BattleState.PREPARING) {
-            logger.warn("Cannot add player {} to battle {} that is not in PREPARING state", 
-                       playerName, battleId);
+            logger.warn("Cannot add player {} to battle {} that is not in PREPARING state",
+                    playerName, battleId);
             return false;
         }
-        
+
         if (players.containsKey(playerId)) {
             logger.warn("Player {} already exists in battle {}", playerName, battleId);
             return false;
         }
-        
+
         BattlePlayer player = new BattlePlayer(playerId, playerName);
         players.put(playerId, player);
-        
+
         logger.info("Added player {} to battle {}", playerName, battleId);
         return true;
     }
@@ -310,14 +342,16 @@ public class BattleSession {
      * @return 是否成功移除
      */
     public boolean removePlayer(long playerId) {
-        BattlePlayer player = players.remove(playerId);
+        // 强 A 形态：任何 battle 写操作都应收口到 battle 线程。
+        if (shouldEnqueueToBattleThread()) {
+            return submitCommand(s -> s.removePlayer(playerId));
+        }
 
+        BattlePlayer player = players.remove(playerId);
 
         playerRegistry.removePlayer(playerId);
         sightSystem.onPlayerRemoved(playerId);
-
         robotAiSystem.onPlayerRemoved(playerId);
-
 
         if (player != null) {
             logger.info("Removed player {} from battle {}", player.getPlayerName(), battleId);
@@ -345,12 +379,13 @@ public class BattleSession {
             return false;
         }
         
-        if (!players.containsKey(playerId)) {
-            logger.warn("Player {} is not in battle {}, ignoring message: {}", 
-                       playerId, battleId, messageId);
-            return false;
+        // 强 A 形态：玩家入场可能通过 command 异步生效（避免外线程直接写 players）。
+        // 因此这里不再以 players.containsKey 作为“拒收条件”，仅作为诊断信息。
+        if (!players.containsKey(playerId) && logger.isDebugEnabled()) {
+            logger.debug("Player {} not yet in battle {} players map, but message accepted: {}",
+                    playerId, battleId, messageId);
         }
-        
+
         // 将消息加入输入箱（battle 线程 tick 内执行）
         BattleInbox.NetMessage message = new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx);
         inbox.offerMessage(message);

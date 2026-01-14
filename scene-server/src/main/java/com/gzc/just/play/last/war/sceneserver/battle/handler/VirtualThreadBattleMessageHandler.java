@@ -188,6 +188,11 @@ public class VirtualThreadBattleMessageHandler {
         MoveDirResult result = new MoveDirResult();
         result.setErrorCode(ERR_OK);
 
+        if (userId == null || userId <= 0) {
+            result.setErrorCode(ERR_NOT_IN_BATTLE);
+            return result;
+        }
+
         if (dirX == null || dirZ == null || (Math.abs(dirX) < EPS && Math.abs(dirZ) < EPS)) {
             result.setErrorCode(ERR_INVALID_DIR);
             return result;
@@ -209,85 +214,171 @@ public class VirtualThreadBattleMessageHandler {
         double nx = dirX / len;
         double nz = dirZ / len;
 
-        MoveState state = moveStates.computeIfAbsent(userId, k -> new MoveState());
-        state.setDirX(nx);
-        state.setDirZ(nz);
-        state.setSpeed(DEFAULT_MOVE_SPEED);
-        state.setLastUpdateMillis(System.currentTimeMillis());
-
-        // 记录玩家为在线、可控状态
-        userInfo.setOffline(false);
-        userInfo.setReconnected(false);
-
-        // 若已进入 battle session 世界，驱动单位持续移动（由 BattleSession tick 推进）
-        try {
-            if (battle.getBattleId() > 0) {
-                var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-                if (session != null) {
-                    Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
-                    if (heroObjGuid != null) {
-                        var unit = session.getUnit(heroObjGuid);
-                        if (unit != null) {
-                            unit.startMove(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3((float) nx, 0f, (float) nz), DEFAULT_MOVE_SPEED);
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.debug("apply move to unit failed: userId={}", userId, e);
-        }
-
         result.setErrorCode(ERR_OK);
         result.setNormalizedDirX(nx);
         result.setNormalizedDirZ(nz);
         result.setSpeed(DEFAULT_MOVE_SPEED);
+
+        // 强 A 形态：消息处理层只做解析与投递，写操作统一收口到 battle command。
+        if (battle.getBattleId() > 0) {
+            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+            if (session != null) {
+                final long uid = userId;
+                final double fNx = nx;
+                final double fNz = nz;
+
+                session.submitCommand(s -> {
+                    MoveState state = moveStates.computeIfAbsent(uid, k -> new MoveState());
+                    state.setDirX(fNx);
+                    state.setDirZ(fNz);
+                    state.setSpeed(DEFAULT_MOVE_SPEED);
+                    state.setLastUpdateMillis(System.currentTimeMillis());
+
+                    // 记录玩家为在线、可控状态
+                    userInfo.setOffline(false);
+                    userInfo.setReconnected(false);
+
+                    // 若已进入 battle session 世界，驱动单位持续移动（由 BattleSession tick 推进）
+                    Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+                    if (heroObjGuid != null) {
+                        var unit = s.getUnit(heroObjGuid);
+                        if (unit != null) {
+                            unit.startMove(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3((float) fNx, 0f, (float) fNz), DEFAULT_MOVE_SPEED);
+                        }
+                    }
+                });
+            } else {
+                // battle session 尚未就绪：只记录输入（后续可在入场后由 AI/客户端继续驱动）。
+                MoveState state = moveStates.computeIfAbsent(userId, k -> new MoveState());
+                state.setDirX(nx);
+                state.setDirZ(nz);
+                state.setSpeed(DEFAULT_MOVE_SPEED);
+                state.setLastUpdateMillis(System.currentTimeMillis());
+
+                userInfo.setOffline(false);
+                userInfo.setReconnected(false);
+            }
+        }
+
         return result;
     }
 
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
-        try {
-            BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
-            if (userInfo != null) {
-                userInfo.setCharacterId(characterId);
-                userInfo.setCharacterTypeId(heroTypeId);
-                userInfo.setHeroChoosed(true);
-            }
-        } catch (Exception e) {
-            log.error("处理选择角色异常", e);
+        if (userId == null || userId <= 0) {
+            return;
         }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final Long cid = characterId;
+        final Integer hid = heroTypeId;
+
+        // 强 A 形态：只投递 command。
+        session.submitCommand(s -> {
+            try {
+                BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
+                if (userInfo != null) {
+                    userInfo.setCharacterId(cid);
+                    userInfo.setCharacterTypeId(hid);
+                    userInfo.setHeroChoosed(true);
+                }
+            } catch (Exception e) {
+                log.error("处理选择角色异常", e);
+            }
+        });
     }
 
     public void handleTrySelectHero(Long userId, Integer heroId) {
-        try {
-            boolean success = battleService.trySelectHero(userId, heroId);
-            if (!success) {
-                log.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", userId, heroId);
-            }
-        } catch (Exception e) {
-            log.error("处理尝试选择英雄异常", e);
+        if (userId == null || userId <= 0) {
+            return;
         }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int hid = (heroId != null) ? heroId : 0;
+
+        // 强 A 形态：只投递 command。
+        session.submitCommand(s -> {
+            try {
+                boolean success = battleService.trySelectHero(uid, hid);
+                if (!success) {
+                    log.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
+                }
+            } catch (Exception e) {
+                log.error("处理尝试选择英雄异常", e);
+            }
+        });
     }
 
     public void handleSelectHero(Long userId, Integer heroId) {
-        try {
-            boolean success = battleService.selectHero(userId, heroId);
-            if (!success) {
-                // 常见原因：迟到包（状态已 LOADING）/重复选择/非法 heroId，避免刷 WARN
-                if (log.isDebugEnabled()) {
-                    log.debug("handleSelectHero rejected: userId={} heroId={}", userId, heroId);
-                }
-            }
-        } catch (Exception e) {
-            log.error("处理锁定英雄异常", e);
+        if (userId == null || userId <= 0) {
+            return;
         }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int hid = (heroId != null) ? heroId : 0;
+
+        // 强 A 形态：只投递 command。
+        session.submitCommand(s -> {
+            try {
+                boolean success = battleService.selectHero(uid, hid);
+                if (!success) {
+                    // 常见原因：迟到包（状态已 LOADING）/重复选择/非法 heroId，避免刷 WARN
+                    if (log.isDebugEnabled()) {
+                        log.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("处理锁定英雄异常", e);
+            }
+        });
     }
 
     public void handleLoadBattleComplete(Long userId) {
-        try {
-            battleService.markPlayerLoadComplete(userId);
-        } catch (Exception e) {
-            log.error("处理加载完成异常", e);
+        if (userId == null || userId <= 0) {
+            return;
         }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+
+        // 强 A 形态：只投递 command。
+        session.submitCommand(s -> {
+            try {
+                battleService.markPlayerLoadComplete(uid);
+            } catch (Exception e) {
+                log.error("处理加载完成异常", e);
+            }
+        });
     }
 
 
@@ -316,92 +407,104 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
-        Long attackerObjGuid = session.getPlayerHeroObjGuid(userId);
-        if (attackerObjGuid == null) {
-            return;
-        }
+        final long uid = userId;
+        final int sid = (skillId != null) ? skillId : 0;
 
-        var attacker = session.getUnit(attackerObjGuid);
-        if (attacker == null || attacker.isDead()) {
-            return;
-        }
-
-        long targetObjGuid = resolveAttackTargetObjGuid(session, attacker, userId);
-        if (targetObjGuid <= 0) {
-            return;
-        }
-
-        var target = session.getUnit(targetObjGuid);
-        if (target == null || target.isDead()) {
-            return;
-        }
-
-        // 防止友伤（最小规则：不同阵营才可攻击）
-        if (!com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
-            return;
-        }
-
-        int sid = (skillId != null) ? skillId : 0;
-
-        int beforeHp = target.getCurrentHealth();
-
-        boolean handledBySkillSystem = false;
-        if (sid > 0) {
-            try {
-                var sm = session.getSkillManager(attackerObjGuid);
-                if (sm != null) {
-                    handledBySkillSystem = sm.startCastSkill(
-                            sid,
-                            target,
-                            (float) target.getPosX(),
-                            (float) target.getPosY(),
-                            (float) target.getPosZ(),
-                            System.currentTimeMillis()
-                    );
-                }
-            } catch (Exception e) {
-                log.debug("startCastSkill failed: battleId={} attacker={} target={} skillId={}",
-                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, e);
+        // 强 A 形态：这里只投递 command，真正的伤害/技能/统计写入统一在 command 执行阶段完成。
+        session.submitCommand(s -> {
+            BattleInfo curBattle = battleService.getUserBattle(uid);
+            if (curBattle == null || curBattle.getBattleId() != s.getBattleId()) {
+                return;
             }
-        }
+            if (curBattle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
+                return;
+            }
 
-        // 兜底：如果技能系统未接管（例如无配置/校验失败），保持当前阶段可观测性：直接造成一次普攻伤害。
-        if (!handledBySkillSystem) {
-            com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
-                    .calculateNormalAttackDamage(attacker, target);
-            target.takeFinalDamage(Math.max(0, dmg.getFinalDamage()), attacker);
-        }
+            Long attackerObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (attackerObjGuid == null) {
+                return;
+            }
 
-        int afterHp = target.getCurrentHealth();
+            var attacker = s.getUnit(attackerObjGuid);
+            if (attacker == null || attacker.isDead()) {
+                return;
+            }
 
-        // 同步到 BattleUserInfo，供 BattleService 心跳做胜负判定
-        Long targetPlayerGuid = session.resolvePlayerGuidByHeroObjGuid(targetObjGuid);
-        if (targetPlayerGuid != null) {
-            BattleUserInfo victim = battleService.getPlayerBattleStats(targetPlayerGuid);
-            if (victim != null) {
-                victim.setCurrentHealth(afterHp);
-                if (target.isDead() && beforeHp > 0) {
-                    victim.addDeath();
+            long targetObjGuid = resolveAttackTargetObjGuid(s, attacker, uid);
+            if (targetObjGuid <= 0) {
+                return;
+            }
+
+            var target = s.getUnit(targetObjGuid);
+            if (target == null || target.isDead()) {
+                return;
+            }
+
+            // 防止友伤（最小规则：不同阵营才可攻击）
+            if (!com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
+                return;
+            }
+
+            int beforeHp = target.getCurrentHealth();
+
+            boolean handledBySkillSystem = false;
+            if (sid > 0) {
+                try {
+                    var sm = s.getSkillManager(attackerObjGuid);
+                    if (sm != null) {
+                        handledBySkillSystem = sm.startCastSkill(
+                                sid,
+                                target,
+                                (float) target.getPosX(),
+                                (float) target.getPosY(),
+                                (float) target.getPosZ(),
+                                System.currentTimeMillis()
+                        );
+                    }
+                } catch (Exception e) {
+                    log.debug("startCastSkill failed: battleId={} attacker={} target={} skillId={}",
+                            s.getBattleId(), attackerObjGuid, targetObjGuid, sid, e);
                 }
             }
-        }
 
-        if (target.isDead() && beforeHp > 0) {
-            attacker.addKill(target);
-            BattleUserInfo killer = battleService.getPlayerBattleStats(userId);
-            if (killer != null) {
-                killer.addKill();
+            // 兜底：如果技能系统未接管（例如无配置/校验失败），保持当前阶段可观测性：直接造成一次普攻伤害。
+            if (!handledBySkillSystem) {
+                com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
+                        .calculateNormalAttackDamage(attacker, target);
+                target.takeFinalDamage(Math.max(0, dmg.getFinalDamage()), attacker);
             }
-            if (log.isInfoEnabled()) {
-                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
-                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, handledBySkillSystem);
+
+            int afterHp = target.getCurrentHealth();
+
+            // 同步到 BattleUserInfo，供 BattleService 心跳做胜负判定
+            Long targetPlayerGuid = s.resolvePlayerGuidByHeroObjGuid(targetObjGuid);
+            if (targetPlayerGuid != null) {
+                BattleUserInfo victim = battleService.getPlayerBattleStats(targetPlayerGuid);
+                if (victim != null) {
+                    victim.setCurrentHealth(afterHp);
+                    if (target.isDead() && beforeHp > 0) {
+                        victim.addDeath();
+                    }
+                }
             }
-        } else {
-            if (log.isDebugEnabled()) {
-                log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",
-                        battle.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, afterHp, handledBySkillSystem);
+
+            if (target.isDead() && beforeHp > 0) {
+                attacker.addKill(target);
+                BattleUserInfo killer = battleService.getPlayerBattleStats(uid);
+                if (killer != null) {
+                    killer.addKill();
+                }
+                if (log.isInfoEnabled()) {
+                    log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
+                            s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, handledBySkillSystem);
+                }
+            } else {
+                if (log.isDebugEnabled()) {
+                    log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",
+                            s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, afterHp, handledBySkillSystem);
+                }
             }
-        }
+        });
     }
 
     /**
@@ -419,14 +522,20 @@ public class VirtualThreadBattleMessageHandler {
         if (session == null) {
             return;
         }
-        session.setLockedTarget(userId, targetObjGuid != null ? targetObjGuid : 0L);
+
+        final long uid = userId;
+        final long tid = (targetObjGuid != null) ? targetObjGuid : 0L;
+
+        // 强 A 形态：写锁定目标统一收口到 battle command。
+        session.submitCommand(s -> s.setLockedTarget(uid, tid));
+
         if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_TARGET] userId={} lockTarget={}", userId, targetObjGuid);
+            log.debug("[BATTLE_TARGET] userId={} lockTarget={}", uid, tid);
         }
     }
 
     /**
-     * MoveTar：直接把位置写入 battle session 的 hero runtime（用于当前阶段的最小同步验证）。
+     * MoveTar：目标点移动。
      */
     public void handleMoveToPosition(Long userId, double x, double z) {
         if (userId == null || userId <= 0) {
@@ -440,41 +549,51 @@ public class VirtualThreadBattleMessageHandler {
         if (session == null) {
             return;
         }
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
-        if (heroObjGuid == null) {
-            return;
-        }
 
-        int ix = (int) Math.round(x);
-        int iz = (int) Math.round(z);
+        final long uid = userId;
+        final double fx = x;
+        final double fz = z;
 
-        var rt = session.getHeroRuntime(heroObjGuid);
-        int angle = (rt != null) ? rt.getAngle() : 0;
-        session.updateHeroPos(heroObjGuid, ix, iz, angle);
+        // 强 A 形态：消息处理层只做解析与投递，移动/寻路/heroRuntime 写入统一收口到 battle command。
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null) {
+                return;
+            }
 
-        var unit = session.getUnit(heroObjGuid);
-        if (unit != null) {
+            int ix = (int) Math.round(fx);
+            int iz = (int) Math.round(fz);
+
+            var rt = s.getHeroRuntime(heroObjGuid);
+            int angle = (rt != null) ? rt.getAngle() : 0;
+            s.updateHeroPos(heroObjGuid, ix, iz, angle);
+
+            var unit = s.getUnit(heroObjGuid);
+            if (unit == null) {
+                return;
+            }
+
             // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
             try {
                 long now = System.currentTimeMillis();
-                GridNavMap navMap = session.getNavMap();
+                GridNavMap navMap = s.getNavMap();
 
                 // 对齐 C++：寻路失败后 150ms 内不重复尝试（避免频繁重算/刷 CPU）。
                 if (!unit.canAttemptPathFind(now)) {
-                    unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
+                    unit.moveToPosition(fx, fz, DEFAULT_MOVE_SPEED);
                     return;
                 }
 
                 int sx = navMap.toCellX(unit.getPosX());
                 int sy = navMap.toCellY(unit.getPosZ());
-                int tx = navMap.toCellX(x);
-                int ty = navMap.toCellY(z);
+                int tx = navMap.toCellX(fx);
+                int ty = navMap.toCellY(fz);
 
                 // 动态阻挡：把“站立单位”离散为阻挡圆，参与 A* 可走性判定。
                 List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
                 double moverRadius = DEFAULT_UNIT_RADIUS;
 
-                for (var u : session.getAllUnits()) {
+                for (var u : s.getAllUnits()) {
                     if (u == null || u == unit) {
                         continue;
                     }
@@ -528,9 +647,9 @@ public class VirtualThreadBattleMessageHandler {
                         var c = path.get(i);
                         waypoints.add(new WorldPoint(navMap.cellCenterX(c.x()), navMap.cellCenterZ(c.y())));
                     }
-                    unit.moveToPositionWithPath(waypoints, x, z, DEFAULT_MOVE_SPEED);
+                    unit.moveToPositionWithPath(waypoints, fx, fz, DEFAULT_MOVE_SPEED);
                 } else {
-                    unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
+                    unit.moveToPosition(fx, fz, DEFAULT_MOVE_SPEED);
                 }
             } catch (Exception e) {
                 // 寻路是增强能力，任何异常都不应影响 battle 线程；回退直线移动。
@@ -538,10 +657,10 @@ public class VirtualThreadBattleMessageHandler {
                     unit.markPathFindFailed(System.currentTimeMillis());
                 } catch (Exception ignore) {
                 }
-                unit.moveToPosition(x, z, DEFAULT_MOVE_SPEED);
-                log.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})", userId, battle.getBattleId(), x, z, e);
+                unit.moveToPosition(fx, fz, DEFAULT_MOVE_SPEED);
+                log.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})", uid, s.getBattleId(), fx, fz, e);
             }
-        }
+        });
     }
 
     private long resolveAttackTargetObjGuid(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
@@ -571,8 +690,6 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     public void handleStopMove(Long userId) {
-        moveStates.remove(userId);
-
         if (userId == null || userId <= 0) {
             return;
         }
@@ -587,35 +704,42 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
-        if (heroObjGuid == null) {
-            return;
-        }
+        final long uid = userId;
 
-        var unit = session.getUnit(heroObjGuid);
-        if (unit == null) {
-            return;
-        }
+        // 强 A 形态：StopMove 只投递 command。
+        session.submitCommand(s -> {
+            moveStates.remove(uid);
 
-        unit.stopMove();
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null) {
+                return;
+            }
 
-        int ix = (int) Math.round(unit.getPosX());
-        int iz = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
-        session.updateHeroPos(heroObjGuid, ix, iz, angle);
+            var unit = s.getUnit(heroObjGuid);
+            if (unit == null) {
+                return;
+            }
 
-        var free = GSToGC.FreeState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                .setObjguid(heroObjGuid)
-                .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            unit.stopMove();
 
-        enhancedBattleSessionManager.broadcastToBattle(
-                battle.getBattleId(),
-                free,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE
-        );
+            int ix = (int) Math.round(unit.getPosX());
+            int iz = (int) Math.round(unit.getPosZ());
+            int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+            s.updateHeroPos(heroObjGuid, ix, iz, angle);
+
+            var free = GSToGC.FreeState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                    .setObjguid(heroObjGuid)
+                    .setPos(GSToGC.Pos.newBuilder().setX(ix).setZ(iz).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .build();
+
+            enhancedBattleSessionManager.broadcastToBattle(
+                    s.getBattleId(),
+                    free,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE
+            );
+        });
     }
 
     private static int normalizeAngleDeg(int angle) {
@@ -627,6 +751,26 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     public void handlePlayerDisconnect(Long userId) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle != null && battle.getBattleId() > 0) {
+            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+            if (session != null) {
+                final long uid = userId;
+
+                // 强 A 形态：断线清理也尽量收口到 battle command。
+                session.submitCommand(s -> {
+                    moveStates.remove(uid);
+                    battleService.handlePlayerDisconnection(uid);
+                });
+                return;
+            }
+        }
+
+        // 无 battle session 时，退化为直接清理（通常表示已离场或未入场）。
         moveStates.remove(userId);
         battleService.handlePlayerDisconnection(userId);
     }

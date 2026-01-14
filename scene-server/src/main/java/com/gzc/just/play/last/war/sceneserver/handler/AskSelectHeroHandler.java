@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,24 +17,33 @@ public class AskSelectHeroHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(AskSelectHeroHandler.class);
 
     @Autowired
-    private BattleService battleService;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToSS.SelectHero)) {
             return;
         }
-        
+
         GCToSS.SelectHero req = (GCToSS.SelectHero) message;
-        
+
         Long userId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.USER_ID).get();
         if (userId == null) {
             log.warn("UserId not found in channel context");
             return;
         }
 
-        log.debug("UserId: {} confirm select hero: {}", userId, req.getHeroid());
-        battleService.selectHero(userId, req.getHeroid());
+        // 强 A 形态：网络线程只做解析与投递，真正写战斗状态在 battle 线程执行。
+        boolean submitted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                userId,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
+                req.toByteArray(),
+                ctx
+        );
+
+        if (!submitted && log.isDebugEnabled()) {
+            log.debug("SelectHero submit failed: userId={} heroId={}", userId, req.getHeroid());
+        }
     }
 
     @Override
@@ -52,3 +61,4 @@ public class AskSelectHeroHandler implements SimpleMessageHandler {
         return log;
     }
 }
+
