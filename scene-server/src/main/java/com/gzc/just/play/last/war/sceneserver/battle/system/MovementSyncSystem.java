@@ -1,0 +1,114 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 移动同步系统：决定何时下发 RunState/FreeState，并把消息仅发送给“可见 watcher”。
+ */
+public class MovementSyncSystem {
+
+    private static final long MOVE_SYNC_INTERVAL_MS = 100;
+
+    private final BattleSession session;
+    private final SightSystem sightSystem;
+
+    private final ConcurrentHashMap<Long, UnitMoveSyncState> unitMoveSyncStates = new ConcurrentHashMap<>();
+
+    public MovementSyncSystem(BattleSession session, SightSystem sightSystem) {
+        this.session = session;
+        this.sightSystem = sightSystem;
+    }
+
+    public void onUnitRemoved(long objGuid) {
+        if (objGuid > 0) {
+            unitMoveSyncStates.remove(objGuid);
+        }
+    }
+
+    public void syncIfNeeded(GameUnit unit, long nowMillis) {
+        if (unit == null) {
+            return;
+        }
+        long objGuid = unit.getObjectId();
+        if (objGuid <= 0) {
+            return;
+        }
+
+        // 需要有发送能力
+        if (session.getBattleOutboundInternal() == null && session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        // GS->GC 协议使用 int32 坐标
+        int x = (int) Math.round(unit.getPosX());
+        int z = (int) Math.round(unit.getPosZ());
+        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        boolean moving = unit.isMoving();
+
+        UnitMoveSyncState st = unitMoveSyncStates.computeIfAbsent(objGuid, k -> new UnitMoveSyncState());
+
+        boolean posChanged = (x != st.sentX) || (z != st.sentZ) || (angle != st.sentAngle);
+        boolean shouldSend;
+
+        if (moving) {
+            shouldSend = (!st.sentInitialized) || (!st.sentMoving) || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
+            if (shouldSend) {
+                int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
+                GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
+                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
+                        .setObjguid(objGuid)
+                        .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                        .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                        .setMovespeed(moveSpeed)
+                        .build();
+                sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE, msg);
+
+                // 同步 HeroRuntime（如果是英雄）
+                session.updateHeroPos(objGuid, x, z, angle);
+
+                st.sentInitialized = true;
+                st.sentMoving = true;
+                st.sentX = x;
+                st.sentZ = z;
+                st.sentAngle = angle;
+                st.lastSentAt = nowMillis;
+            }
+        } else {
+            // 停止移动 or 静止时位置变化（例如 MoveTar/Teleport）都用 FreeState
+            shouldSend = (!st.sentInitialized) || (st.sentMoving) || posChanged;
+            if (shouldSend) {
+                GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
+                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                        .setObjguid(objGuid)
+                        .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                        .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                        .build();
+                sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, msg);
+
+                // 同步 HeroRuntime（如果是英雄）
+                session.updateHeroPos(objGuid, x, z, angle);
+
+                st.sentInitialized = true;
+                st.sentMoving = false;
+                st.sentX = x;
+                st.sentZ = z;
+                st.sentAngle = angle;
+                st.lastSentAt = nowMillis;
+            }
+        }
+    }
+
+    private static final class UnitMoveSyncState {
+        private boolean sentInitialized;
+        private boolean sentMoving;
+        private int sentX;
+        private int sentZ;
+        private int sentAngle;
+        private long lastSentAt;
+    }
+}

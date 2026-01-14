@@ -1,0 +1,408 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.google.protobuf.Message;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按“可见 watcher”定向发送。
+ */
+public class SightSystem {
+
+    private static final long SIGHT_SYNC_INTERVAL_MS = 200;
+    /** 对齐 C++：500ms 一次全量更新；非全量 tick 仅更新敏感对象（降低 O(players*units) 的压力）。 */
+    private static final long SIGHT_FULL_UPDATE_INTERVAL_MS = 500;
+    private static final double DEFAULT_SIGHT_RANGE = 35.0;
+
+    private final BattleSession session;
+
+    /** playerGuid -> 当前已“出现在客户端”的 objguid 集合（用于增量 diff）。 */
+    private final ConcurrentHashMap<Long, Set<Long>> playerVisibleObjGuids = new ConcurrentHashMap<>();
+
+    /** 对齐 C++ CSSightMgr 的视野系统（多Sight/child/敏感对象更新骨架）。 */
+    private final CssSightMgr cssSightMgr = new CssSightMgr();
+
+    private volatile long lastSightSyncMillis = 0;
+    private volatile long lastSightFullUpdateMillis = 0;
+
+    public SightSystem(BattleSession session) {
+        this.session = session;
+    }
+
+    public void onPlayerRemoved(long playerGuid) {
+        if (playerGuid > 0) {
+            playerVisibleObjGuids.remove(playerGuid);
+        }
+    }
+
+    public void tick(long nowMillis,
+                     ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
+                     ConcurrentHashMap<Long, GameUnit> units) {
+        if (session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+        if (nowMillis - lastSightSyncMillis < SIGHT_SYNC_INTERVAL_MS) {
+            return;
+        }
+        lastSightSyncMillis = nowMillis;
+
+        if (playerToHeroObjGuid.isEmpty() || units.isEmpty()) {
+            return;
+        }
+
+        // 统一在 tick 时做一次快照，避免并发 map 在遍历时抖动。
+        final ArrayList<Long> watcherSnapshot = new ArrayList<>(playerToHeroObjGuid.keySet());
+        final ArrayList<Long> objSnapshot = new ArrayList<>(units.keySet());
+
+        CssSightMgr.WatcherSource watcherSource = new CssSightMgr.WatcherSource() {
+            @Override
+            public Collection<Long> getWatcherGuids() {
+                return watcherSnapshot;
+            }
+
+            @Override
+            public long getObserverObjGuid(long watcherGuid) {
+                Long hero = playerToHeroObjGuid.get(watcherGuid);
+                return hero != null ? hero : 0L;
+            }
+
+            @Override
+            public double getSightRange(long watcherGuid) {
+                long heroObjGuid = getObserverObjGuid(watcherGuid);
+                GameUnit observer = units.get(heroObjGuid);
+                return SightSystem.this.getSightRange(observer);
+            }
+
+            @Override
+            public boolean isObWatcher(long watcherGuid) {
+                // 当前阶段尚未引入 OB 玩家身份，先保留扩展点。
+                return false;
+            }
+
+            @Override
+            public Set<Long> getOrCreateVisibleSet(long watcherGuid, Collection<Long> seedAllObjects) {
+                if (watcherGuid <= 0) {
+                    return null;
+                }
+                return playerVisibleObjGuids.compute(watcherGuid, (k, v) -> {
+                    if (v != null) {
+                        return v;
+                    }
+                    if (seedAllObjects != null && !seedAllObjects.isEmpty()) {
+                        return new HashSet<>(seedAllObjects);
+                    }
+                    return new HashSet<>();
+                });
+            }
+        };
+
+        CssSightMgr.ObjectSource objectSource = new CssSightMgr.ObjectSource() {
+            @Override
+            public Collection<Long> getObjectGuids() {
+                return objSnapshot;
+            }
+
+            @Override
+            public double getX(long objGuid) {
+                GameUnit u = units.get(objGuid);
+                return u != null ? u.getPosX() : 0.0;
+            }
+
+            @Override
+            public double getZ(long objGuid) {
+                GameUnit u = units.get(objGuid);
+                return u != null ? u.getPosZ() : 0.0;
+            }
+
+            @Override
+            public boolean isVisible(long objGuid) {
+                GameUnit u = units.get(objGuid);
+                return u != null && u.isVisible();
+            }
+
+            @Override
+            public boolean isInvisible(long objGuid) {
+                // 当前 Java 侧尚未实现“隐身”属性，先视为不隐身。
+                return false;
+            }
+
+            @Override
+            public boolean isSensitive(long objGuid) {
+                GameUnit u = units.get(objGuid);
+                if (u == null) {
+                    return false;
+                }
+                // 对齐 C++：Hero 等“需要高频刷位置/状态”的对象先归为 Sensitive。
+                return u.isHero() || u.isMoving();
+            }
+        };
+
+        CssSightMgr.EventSink sink = new CssSightMgr.EventSink() {
+            @Override
+            public void onAppear(long watcherGuid, List<Long> objGuids) {
+                sendAppear(watcherGuid, objGuids, units);
+            }
+
+            @Override
+            public void onDisappear(long watcherGuid, List<Long> objGuids) {
+                sendDisappear(watcherGuid, objGuids);
+            }
+        };
+
+        // 对齐 C++：500ms 全量 diff，其余 tick 仅更新敏感对象。
+        boolean fullUpdate = (nowMillis - lastSightFullUpdateMillis) >= SIGHT_FULL_UPDATE_INTERVAL_MS;
+        if (fullUpdate) {
+            lastSightFullUpdateMillis = nowMillis;
+        }
+        cssSightMgr.tick(nowMillis, fullUpdate, watcherSource, objectSource, sink);
+    }
+
+    public void onUnitRemoved(long objGuid) {
+        if (objGuid <= 0) {
+            return;
+        }
+
+        // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
+        Set<Long> childSnapshot = cssSightMgr.getChildrenSnapshot(objGuid);
+        if (childSnapshot != null && !childSnapshot.isEmpty()) {
+            for (Long c : childSnapshot) {
+                if (c != null && c > 0) {
+                    cssSightMgr.unbindChild(c);
+                }
+            }
+        }
+
+        for (var e : playerVisibleObjGuids.entrySet()) {
+            long playerGuid = e.getKey();
+            Set<Long> visible = e.getValue();
+            if (visible == null) {
+                continue;
+            }
+
+            ArrayList<Long> toSend = new ArrayList<>();
+            if (childSnapshot != null && !childSnapshot.isEmpty()) {
+                for (Long c : childSnapshot) {
+                    if (c != null && visible.remove(c)) {
+                        cssSightMgr.onExternalVisibilityRemoved(playerGuid, c);
+                        toSend.add(c);
+                    }
+                }
+            }
+
+            if (visible.remove(objGuid)) {
+                cssSightMgr.onExternalVisibilityRemoved(playerGuid, objGuid);
+                toSend.add(objGuid);
+            }
+
+            if (!toSend.isEmpty()) {
+                sendDisappear(playerGuid, toSend);
+            }
+        }
+    }
+
+    public void onSummonAdded(GameUnit unit,
+                             Set<Long> visibleSeedSnapshot,
+                             ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
+                             ConcurrentHashMap<Long, GameUnit> units) {
+        // 召唤物出生后，向当前在视野内的玩家定向发送 GOAppear（并更新 playerVisibleObjGuids）。
+        if (unit == null || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+        long objGuid = unit.getObjectId();
+        if (objGuid <= 0) {
+            return;
+        }
+        if (!unit.isVisible()) {
+            return;
+        }
+        if (playerToHeroObjGuid.isEmpty()) {
+            return;
+        }
+
+        ArrayList<Long> single = new ArrayList<>(1);
+        single.add(objGuid);
+
+        for (var entry : playerToHeroObjGuid.entrySet()) {
+            long playerGuid = entry.getKey();
+            long heroObjGuid = entry.getValue() != null ? entry.getValue() : 0L;
+            if (playerGuid <= 0 || heroObjGuid <= 0) {
+                continue;
+            }
+
+            GameUnit observer = units.get(heroObjGuid);
+            if (observer == null) {
+                continue;
+            }
+
+            double range = getSightRange(observer);
+            double r2 = range * range;
+
+            double dx = unit.getPosX() - observer.getPosX();
+            double dz = unit.getPosZ() - observer.getPosZ();
+            double d2 = dx * dx + dz * dz;
+            if (d2 > r2) {
+                continue;
+            }
+
+            Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,
+                    k -> (visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>()));
+
+            if (current.add(objGuid)) {
+                cssSightMgr.onExternalVisibilityAdded(playerGuid, objGuid);
+                sendAppear(playerGuid, single, units);
+            }
+        }
+    }
+
+    public void bindChildSightObject(long parentObjGuid, long childObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+        if (parentObjGuid <= 0 || childObjGuid <= 0) {
+            return;
+        }
+        cssSightMgr.bindChild(parentObjGuid, childObjGuid);
+
+        // 对齐 C++ AddChildSightObject：如果 parent 已在某些 watcher 视野内，则 child 立即对这些 watcher Appear。
+        Set<Long> watchers = cssSightMgr.getWatchersForObject(parentObjGuid);
+        if (watchers == null || watchers.isEmpty()) {
+            return;
+        }
+
+        ArrayList<Long> single = new ArrayList<>(1);
+        single.add(childObjGuid);
+        for (Long watcherGuid : watchers) {
+            if (watcherGuid == null || watcherGuid <= 0) {
+                continue;
+            }
+            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+            if (visible.add(childObjGuid)) {
+                cssSightMgr.onExternalVisibilityAdded(watcherGuid, childObjGuid);
+                if (session.getBattleUnicastOutboundInternal() != null && units != null) {
+                    sendAppear(watcherGuid, single, units);
+                }
+            }
+        }
+    }
+
+    /**
+     * AOI 定向发送：把消息仅发送给“当前能看见该对象”的 watcher（对齐 C++ SendMsgToAllWatcher）。
+     * <p>
+     * 兜底：若尚未建立视野索引（或 unicast 不可用），则回退为全战斗广播。
+     */
+    public void aoiSendToVisibleWatchers(long objGuid, int otherMsgId, Message msg) {
+        if (objGuid <= 0 || msg == null) {
+            return;
+        }
+
+        if (session.getBattleUnicastOutboundInternal() == null) {
+            if (session.getBattleOutboundInternal() != null) {
+                session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, otherMsgId);
+            }
+            return;
+        }
+
+        Set<Long> watchers = cssSightMgr.getWatchersForObject(objGuid);
+        HashSet<Long> dst = watchers.isEmpty() ? new HashSet<>() : new HashSet<>(watchers);
+
+        // 确保对象自己的 owner 至少能收到（例如视野未初始化的首帧）。
+        Long owner = session.resolvePlayerGuidByHeroObjGuid(objGuid);
+        if (owner != null && owner > 0) {
+            dst.add(owner);
+        }
+
+        if (dst.isEmpty()) {
+            return;
+        }
+
+        byte[] payload = msg.toByteArray();
+        for (Long playerGuid : dst) {
+            if (playerGuid == null || playerGuid <= 0) {
+                continue;
+            }
+            session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, otherMsgId, payload);
+        }
+    }
+
+    private double getSightRange(GameUnit observer) {
+        if (observer == null) {
+            return DEFAULT_SIGHT_RANGE;
+        }
+        long r = observer.getVisibilityRange();
+        if (r <= 0) {
+            return DEFAULT_SIGHT_RANGE;
+        }
+        // 对齐当前测试地图尺度：默认把超大 range 收敛到一个可验证的范围
+        return Math.min((double) r, 200.0);
+    }
+
+    private void sendDisappear(long playerGuid, List<Long> objGuids) {
+        if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
+            return;
+        }
+        GSToGC.DisappearInfo.Builder b = GSToGC.DisappearInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear);
+        for (Long id : objGuids) {
+            if (id != null && id > 0) {
+                b.addGuid(id);
+            }
+        }
+        GSToGC.DisappearInfo msg = b.build();
+        session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE, msg.toByteArray());
+    }
+
+    private void sendAppear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
+        if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
+            return;
+        }
+        GSToGC.GOAppear.Builder b = GSToGC.GOAppear.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
+
+        for (Long id : objGuids) {
+            if (id == null || id <= 0) {
+                continue;
+            }
+            GameUnit u = units.get(id);
+            if (u == null) {
+                continue;
+            }
+
+            int x = (int) Math.round(u.getPosX());
+            int z = (int) Math.round(u.getPosZ());
+            int angle = BattleMath.calcAngleDeg(u.getDirection());
+
+            GSToGC.ObjType objType = u.isHero() ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
+            int objTypeId = 0;
+            if (u instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) {
+                objTypeId = ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) u).getHeroTypeId();
+            } else if (u instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
+                objTypeId = ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) u).getNpcTypeId();
+            }
+
+            b.addInfo(GSToGC.GOAppear.AppearInfo.newBuilder()
+                    .setMasterguid(u.getMasterGuid())
+                    .setObjguid(u.getObjectId())
+                    .setCamp(u.getCamp() != null ? u.getCamp().getCode() : 0)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setHp(Math.max(0, u.getCurrentHealth()))
+                    .setMp(Math.max(0, u.getCurrentMana()))
+                    .setObjType(objType)
+                    .setObjTypeId(objTypeId)
+                    .build());
+        }
+
+        GSToGC.GOAppear msg = b.build();
+        if (msg.getInfoCount() <= 0) {
+            return;
+        }
+        session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, msg.toByteArray());
+    }
+}
