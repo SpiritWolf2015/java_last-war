@@ -60,6 +60,12 @@ public class EffectConfig {
     // 触发条件
     private TriggerCondition triggerCondition; // 触发条件
     private float triggerChance;            // 触发概率
+
+    /**
+     * 依赖效果配置：当“被依赖者”结束时，需要强制停止的依赖者 effectId 列表。
+     * 对齐 C++ `DependedArr[]` + `StopDependedEffect`。
+     */
+    private List<Integer> dependentEffectIds;
     
     public EffectConfig() {
         this.additiveModifiers = new ArrayList<>();
@@ -80,6 +86,7 @@ public class EffectConfig {
         this.dispellable = true;
         this.triggerCondition = TriggerCondition.NONE;
         this.triggerChance = 1.0f;
+        this.dependentEffectIds = new ArrayList<>();
     }
     
     public EffectConfig(int effectId, String effectName, EffectType effectType) {
@@ -179,7 +186,7 @@ public class EffectConfig {
         if (triggerChance < 0 || triggerChance > 1) {
             return false;
         }
-        
+
         return true;
     }
     
@@ -545,8 +552,31 @@ public class EffectConfig {
     public DebuffType getDebuffType() {
         return debuffType;
     }
-    
+
     public void setDebuffType(DebuffType debuffType) {
         this.debuffType = debuffType;
+    }
+
+    // ==================== 依赖效果（EffectMgr 语义） ====================
+
+    public List<Integer> getDependentEffectIds() {
+        return dependentEffectIds;
+    }
+
+    public void setDependentEffectIds(List<Integer> dependentEffectIds) {
+        this.dependentEffectIds = dependentEffectIds != null ? dependentEffectIds : new ArrayList<>();
+    }
+
+    public void addDependentEffectId(int effectId) {
+        if (effectId > 0) {
+            this.dependentEffectIds.add(effectId);
+        }
+    }
+
+    public boolean isDependentEffect(int effectId) {
+        if (effectId <= 0) {
+            return false;
+        }
+        return dependentEffectIds != null && dependentEffectIds.contains(effectId);
     }
 }

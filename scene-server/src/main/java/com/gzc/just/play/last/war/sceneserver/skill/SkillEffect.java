@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -21,6 +22,15 @@ public abstract class SkillEffect {
     protected List<GameUnit> targets;       // 目标列表
     protected long startTime;               // 开始时间
     protected boolean active;               // 是否活跃
+
+    /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
+    protected long uniqueId;
+
+    /** 对齐 C++ IsForceStop：被依赖者结束时，依赖者会被强制停止。 */
+    protected boolean forceStop;
+
+    /** 对齐 C++ m_lDependEffect：本效果“被依赖者”要停止的依赖者列表。 */
+    protected final List<SkillEffect> dependentEffects = new ArrayList<>();
     
     public SkillEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         this.config = config;
@@ -28,13 +38,15 @@ public abstract class SkillEffect {
         this.targets = targets;
         this.startTime = startTime;
         this.active = false;
+        this.uniqueId = 0;
+        this.forceStop = false;
     }
     
     /**
      * 开始效果
      */
     public void begin() {
-        if (!active) {
+        if (!active && !forceStop) {
             active = true;
             onBegin();
         }
@@ -47,10 +59,13 @@ public abstract class SkillEffect {
      * @return true表示效果应该被移除
      */
     public boolean update(long currentTime, int tickSpan) {
+        if (forceStop) {
+            return true;
+        }
         if (!active) {
             return true;
         }
-        
+
         return onUpdate(currentTime, tickSpan);
     }
     
@@ -60,6 +75,8 @@ public abstract class SkillEffect {
     public void end() {
         if (active) {
             active = false;
+            // 对齐 C++：被依赖者结束时，先停止依赖者。
+            stopDependentEffects();
             onEnd();
         }
     }
@@ -82,10 +99,40 @@ public abstract class SkillEffect {
      */
     protected abstract void onEnd();
     
-    // Getters
+    /**
+     * 将本效果标记为强制停止（由被依赖者结束触发）。
+     */
+    public void forceStop() {
+        this.forceStop = true;
+    }
+
+    public void addDependentEffect(SkillEffect dependent) {
+        if (dependent != null) {
+            dependentEffects.add(dependent);
+        }
+    }
+
+    protected void stopDependentEffects() {
+        if (dependentEffects.isEmpty()) {
+            return;
+        }
+        for (SkillEffect e : new ArrayList<>(dependentEffects)) {
+            if (e != null) {
+                e.forceStop();
+            }
+        }
+        dependentEffects.clear();
+    }
+
+    // Getters / Setters
     public EffectConfig getConfig() { return config; }
     public GameUnit getCaster() { return caster; }
     public List<GameUnit> getTargets() { return targets; }
     public long getStartTime() { return startTime; }
     public boolean isActive() { return active; }
+
+    public long getUniqueId() { return uniqueId; }
+    public void setUniqueId(long uniqueId) { this.uniqueId = uniqueId; }
+
+    public boolean isForceStop() { return forceStop; }
 }

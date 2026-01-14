@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -352,10 +353,28 @@ public class Skill {
         // 确定目标列表
         resolveTargets();
         
+        BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+        List<SkillEffect> createdThisCast = new ArrayList<>();
+
         // 为每个效果配置创建效果实例
         for (EffectConfig effectConfig : config.getEffects()) {
             SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
             if (effect != null) {
+                long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
+                effect.setUniqueId(uid);
+
+                // 依赖效果：如果某个已创建效果声明“我依赖它”，则让该效果结束时强制停止当前 effect。
+                // （对齐 C++ StopDependedEffect 语义）
+                for (SkillEffect existed : createdThisCast) {
+                    if (existed == null || existed.getConfig() == null) {
+                        continue;
+                    }
+                    if (existed.getConfig().isDependentEffect(effectConfig.getEffectId())) {
+                        existed.addDependentEffect(effect);
+                    }
+                }
+
+                createdThisCast.add(effect);
                 activeEffects.add(effect);
                 effect.begin();
             }
@@ -366,11 +385,17 @@ public class Skill {
      * 触发间隔效果
      */
     private void triggerIntervalEffects(long currentTime) {
+        BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+
         for (EffectConfig effectConfig : config.getIntervalEffects()) {
             SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
             if (effect != null) {
+                long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
+                effect.setUniqueId(uid);
+
+                // 间隔效果也可能带 delay/持续时间；这里统一放入 activeEffects 让 tick 驱动其生命周期。
+                activeEffects.add(effect);
                 effect.begin();
-                effect.end(); // 间隔效果通常是瞬间的
             }
         }
     }

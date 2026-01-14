@@ -2,9 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.effect.BuffEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.DebuffEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -39,6 +37,16 @@ public class SkillEffectFactory {
         }
 
         try {
+            // 对齐 C++ `CSSEffectMgr::CanEffectBeTriggered`：按触发概率决定是否创建效果实例。
+            // Java 侧 triggerChance 取值约定为 [0,1]。
+            float chance = config.getTriggerChance();
+            if (chance <= 0f) {
+                return null;
+            }
+            if (chance < 1.0f && Math.random() > chance) {
+                return null;
+            }
+
             int delayMs = Math.max(0, config.getTriggerDelay());
             if (delayMs > 0) {
                 // Fly/弹道/延迟命中：使用 triggerDelay 统一处理，确保 DOT/HOT 的 startTime 从“真正触发时刻”开始。
@@ -67,10 +75,38 @@ public class SkillEffectFactory {
                 return new HealEffect(config, caster, targets, currentTime);
 
             case BUFF:
-                return new BuffEffect(config, caster, targets, currentTime);
-
             case DEBUFF:
-                return new DebuffEffect(config, caster, targets, currentTime);
+                // 统一走 BuffManager，确保：叠层/唯一性/驱散(PURIFY) 等语义在同一套实现里闭环。
+                // 注意：BuffManager 的心跳由 BattleSession tick 驱动（见 BattleSession.updateBattleState）。
+                return new SkillEffect(config, caster, targets, currentTime) {
+                    @Override
+                    protected void onBegin() {
+                        for (GameUnit t : targets) {
+                            if (t == null || t.isDead()) {
+                                continue;
+                            }
+                            if (!isTargetAllowed(config, caster, t)) {
+                                continue;
+                            }
+                            if (t.getBuffManager() == null) {
+                                continue;
+                            }
+                            t.getBuffManager().addBuff(config, caster, currentTime);
+                        }
+                    }
+
+                    @Override
+                    protected boolean onUpdate(long currentTime, int tickSpan) {
+                        // buff 的生命周期由 BuffManager 接管，这里立即结束即可。
+                        return true;
+                    }
+
+                    @Override
+                    protected void onEnd() {
+                        // no-op
+                    }
+                };
+
 
             case CONTROL:
                 // 当前阶段控制统一走 DebuffEffect 的 applyControlEffects；这里保持占位。
@@ -433,6 +469,8 @@ public class SkillEffectFactory {
                 if (inner == null) {
                     return true;
                 }
+                // 保持 uniqueId 一致（对齐 C++：一条效果链里的实例 ID 能被客户端/上层追踪）。
+                inner.setUniqueId(getUniqueId());
                 inner.begin();
             }
 

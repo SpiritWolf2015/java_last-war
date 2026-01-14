@@ -1488,16 +1488,14 @@ public abstract class GameUnit extends GameObject {
             buffManager.heartBeat(currentTime, tickSpan);
         }
         
-        // 更新控制状态
-        updateControlStates();
+        // 更新控制状态（使用 battle tick 的 currentTime）
+        updateControlStates(currentTime);
     }
     
     /**
      * 更新控制状态
      */
-    private void updateControlStates() {
-        long currentTime = System.currentTimeMillis();
-        
+    private void updateControlStates(long currentTime) {
         if (stunned && currentTime >= stunEndTime) {
             stunned = false;
         }

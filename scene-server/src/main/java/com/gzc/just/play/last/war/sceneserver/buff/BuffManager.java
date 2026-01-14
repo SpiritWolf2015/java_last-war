@@ -45,16 +45,16 @@ public class BuffManager {
      * 心跳更新
      */
     public void heartBeat(long currentTime, int tickSpan) {
-        // 更新所有Buff
+        // 更新所有 Buff：update 返回 false 才表示需要移除
         List<BuffInstance> expiredBuffs = new ArrayList<>();
-        
+
         for (BuffInstance buff : allBuffs.values()) {
-            if (buff.update(currentTime, tickSpan)) {
+            if (!buff.update(currentTime, tickSpan)) {
                 expiredBuffs.add(buff);
             }
         }
-        
-        // 移除过期的Buff
+
+        // 移除过期的 Buff
         for (BuffInstance buff : expiredBuffs) {
             removeBuff(buff.getBuffId());
         }
@@ -73,9 +73,9 @@ public class BuffManager {
             return false;
         }
         
-        // 创建Buff实例
+        // 创建Buff实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
         BuffInstance buffInstance = new BuffInstance(
-            nextBuffId++, effectConfig, caster, owner
+            nextBuffId++, effectConfig, caster, owner, currentTime
         );
         
         // 处理唯一性和叠加规则
@@ -222,15 +222,7 @@ public class BuffManager {
             return false;
         }
         
-        // 检查是否已有相同的唯一Buff
-        if (effectConfig.isUnique()) {
-            for (BuffInstance buff : allBuffs.values()) {
-                if (buff.getEffectConfig().getEffectId() == effectConfig.getEffectId()) {
-                    return false;
-                }
-            }
-        }
-        
+        // 唯一性由 addBuff 内部的 removeBuffsByEffect 处理（允许“刷新/替换”语义），这里不再拦截。
         return true;
     }
     

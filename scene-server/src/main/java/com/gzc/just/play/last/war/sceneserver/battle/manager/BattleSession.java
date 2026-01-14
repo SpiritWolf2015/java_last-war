@@ -87,6 +87,9 @@ public class BattleSession {
     /** 召唤物 objguid 生成器（低 32 位使用高位标记避免与英雄 idx 冲突）。 */
     private final AtomicLong summonObjGuidSeq = new AtomicLong(0);
 
+    /** 对齐 C++ battle->GetUniqueEffectID()：战斗内效果实例 ID 生成器。 */
+    private final AtomicLong uniqueEffectIdSeq = new AtomicLong(0);
+
     /** objguid -> 技能管理器（按战斗会话隔离）。 */
     private final ConcurrentHashMap<Long, SkillManager> unitSkillManagers = new ConcurrentHashMap<>();
 
@@ -583,10 +586,16 @@ public class BattleSession {
                 unit.setNavMap(getNavMap());
 
                 unit.processHeartbeat(nowMillis, deltaMillis);
+
+                // 1.1) Buff/控制状态心跳（BuffManager/眩晕沉默定身等）
+                // 说明：BUFF/DEBUFF/PURIFY 已统一走 BuffManager，因此这里必须驱动它。
+                unit.heartBeat(nowMillis, (int) deltaMillis);
+
                 StatusEffectManager effects = unitStatusEffectManagers.get(unit.getObjectId());
                 if (effects != null) {
                     effects.updateEffects(nowMillis, deltaMillis);
                 }
+
 
                 // 2) 技能心跳（驱动技能状态机/技能效果）
                 SkillManager sm = unitSkillManagers.get(unit.getObjectId());
@@ -1459,6 +1468,14 @@ public class BattleSession {
         long seq = summonObjGuidSeq.incrementAndGet();
         long low = 0x80000000L | (seq & 0x7fffffffL);
         return (battleId << 32) | (low & 0xffffffffL);
+    }
+
+    /**
+     * 生成战斗内唯一的效果实例 ID。
+     */
+    public long nextUniqueEffectId() {
+        long seq = uniqueEffectIdSeq.incrementAndGet();
+        return (battleId << 32) | (seq & 0xffffffffL);
     }
 
     public GameUnit getUnit(long objGuid) {

@@ -35,12 +35,12 @@ public class BuffInstance {
     /**
      * 构造函数
      */
-    public BuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target) {
+    public BuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target, long startTime) {
         this.buffId = buffId;
         this.effectConfig = effectConfig;
         this.caster = caster;
         this.target = target;
-        this.startTime = System.currentTimeMillis();
+        this.startTime = startTime;
         this.lastTickTime = startTime;
         this.currentStacks = 1;
         this.applied = false;
@@ -121,61 +121,80 @@ public class BuffInstance {
      */
     private void applyBuffEffect() {
         EffectConfig.BuffType buffType = effectConfig.getBuffType();
-        
+
         switch (buffType) {
-            case ATTACK_BOOST:
-                modificationRecord.recordPhysicalAttack(target.getPhysicalAttack());
-                target.setPhysicalAttack(target.getPhysicalAttack() + (int)effectConfig.getBaseValue());
+            case ATTACK_BOOST: {
+                int delta = (int) effectConfig.getBaseValue();
+                modificationRecord.recordPhysicalAttack(delta);
+                target.setPhysicalAttack(target.getPhysicalAttack() + delta);
                 break;
-            case DEFENSE_BOOST:
-                modificationRecord.recordPhysicalDefense(target.getPhysicalDefense());
-                target.setPhysicalDefense(target.getPhysicalDefense() + (int)effectConfig.getBaseValue());
+            }
+            case DEFENSE_BOOST: {
+                int delta = (int) effectConfig.getBaseValue();
+                modificationRecord.recordPhysicalDefense(delta);
+                target.setPhysicalDefense(target.getPhysicalDefense() + delta);
                 break;
-            case SPEED_BOOST:
-                modificationRecord.recordMoveSpeed(target.getMoveSpeed());
-                target.setMoveSpeed(target.getMoveSpeed() + effectConfig.getBaseValue());
+            }
+            case SPEED_BOOST: {
+                double delta = effectConfig.getBaseValue();
+                modificationRecord.recordMoveSpeed(delta);
+                target.setMoveSpeed(target.getMoveSpeed() + delta);
                 break;
-            case ATTACK_SPEED_BOOST:
-                modificationRecord.recordAttackSpeed(target.getAttackSpeed());
-                target.setAttackSpeed(target.getAttackSpeed() + (int)effectConfig.getBaseValue());
+            }
+            case ATTACK_SPEED_BOOST: {
+                int delta = (int) effectConfig.getBaseValue();
+                modificationRecord.recordAttackSpeed(delta);
+                target.setAttackSpeed(target.getAttackSpeed() + delta);
                 break;
-            case CRIT_BOOST:
-                modificationRecord.recordCritRate(target.getCritRate());
-                target.setCritRate(target.getCritRate() + (int)effectConfig.getBaseValue());
+            }
+            case CRIT_BOOST: {
+                int delta = (int) effectConfig.getBaseValue();
+                modificationRecord.recordCritRate(delta);
+                target.setCritRate(target.getCritRate() + delta);
                 break;
+            }
             default:
                 // 其他Buff类型的处理
                 break;
         }
     }
-    
+
     /**
      * 应用Debuff效果
      */
     private void applyDebuffEffect() {
         EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
-        
+
         switch (debuffType) {
-            case ATTACK_REDUCTION:
-                modificationRecord.recordPhysicalAttack(target.getPhysicalAttack());
-                target.setPhysicalAttack(Math.max(1, target.getPhysicalAttack() - (int)effectConfig.getBaseValue()));
+            case ATTACK_REDUCTION: {
+                int oldValue = target.getPhysicalAttack();
+                int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
+                modificationRecord.recordPhysicalAttack(newValue - oldValue);
+                target.setPhysicalAttack(newValue);
                 break;
-            case DEFENSE_REDUCTION:
-                modificationRecord.recordPhysicalDefense(target.getPhysicalDefense());
-                target.setPhysicalDefense(Math.max(0, target.getPhysicalDefense() - (int)effectConfig.getBaseValue()));
+            }
+            case DEFENSE_REDUCTION: {
+                int oldValue = target.getPhysicalDefense();
+                int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
+                modificationRecord.recordPhysicalDefense(newValue - oldValue);
+                target.setPhysicalDefense(newValue);
                 break;
-            case SPEED_REDUCTION:
-                modificationRecord.recordMoveSpeed(target.getMoveSpeed());
-                target.setMoveSpeed(Math.max(0, target.getMoveSpeed() - effectConfig.getBaseValue()));
+            }
+            case SPEED_REDUCTION: {
+                double oldValue = target.getMoveSpeed();
+                double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
+                modificationRecord.recordMoveSpeed(newValue - oldValue);
+                target.setMoveSpeed(newValue);
                 break;
+            }
             case STUN:
-                target.setStunned(true, System.currentTimeMillis() + effectConfig.getDuration());
+                target.setStunned(true, startTime + effectConfig.getDuration());
                 break;
             case SILENCE:
-                target.setSilenced(true, System.currentTimeMillis() + effectConfig.getDuration());
+                target.setSilenced(true, startTime + effectConfig.getDuration());
                 break;
             case ROOT:
-                target.setRooted(true, System.currentTimeMillis() + effectConfig.getDuration());
+                target.setRooted(true, startTime + effectConfig.getDuration());
                 break;
             default:
                 // 其他Debuff类型的处理
