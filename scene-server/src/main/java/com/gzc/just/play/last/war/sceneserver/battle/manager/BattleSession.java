@@ -918,6 +918,47 @@ public class BattleSession {
         sightSystem.bindChildSightObject(parentObjGuid, childObjGuid, unitRegistry.getUnitsMap());
     }
 
+    /**
+     * 同步 BuffEffect（对齐 `GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect`）。
+     * <p>
+     * 语义：以 target 为 AOI 锚点，只发送给“当前能看见 target 的 watcher”。
+     * <p>
+     * state：0=添加/刷新，1=移除（见客户端 `OnNetMsg_NotifySkillModelBuf`）。
+     */
+    public void notifyBuffEffect(long casterGuid, long targetGuid, int effectId, int uniqueId, int remainMs, int state) {
+        if (targetGuid <= 0 || effectId <= 0) {
+            return;
+        }
+        // 统一到 battle 线程执行（方案A：写入边界）
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state));
+            return;
+        }
+
+        if (battleUnicastOutbound == null && battleOutbound == null) {
+            return;
+        }
+
+        GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setTarguid(targetGuid)
+                .setTime(Math.max(0, remainMs))
+                .setState(state)
+                .build();
+
+        // 优先走 AOI 定向发送；若 AOI 尚未建立，则回退为 battle 内广播。
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(targetGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE);
+        }
+    }
+
     private boolean isSummonUnit(GameUnit unit) {
         if (unit == null) {
             return false;

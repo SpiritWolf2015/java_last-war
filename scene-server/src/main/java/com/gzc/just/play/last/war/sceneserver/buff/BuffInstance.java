@@ -18,16 +18,32 @@ public class BuffInstance {
     
     private static final Logger log = LoggerFactory.getLogger(BuffInstance.class);
     
-    private final int buffId;                    // Buff唯一ID
-    private final EffectConfig effectConfig;     // 效果配置
+    /**
+     * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
+     */
+    private final int buffId;
+
+    private final EffectConfig effectConfig;     // 效果配置（模型）
     private final GameUnit caster;               // 施法者
     private final GameUnit target;               // 目标
-    private final long startTime;                // 开始时间
-    
+
+    /**
+     * 运行时开始时间（battle tick 时间源）。
+     * <p>
+     * 注意：为了支持“刷新持续时间”，startTime 需要可变。
+     */
+    private long startTime;
+
+    /**
+     * 到期时间（<=0 表示永久）。
+     */
+    private long endTime;
+
     private long lastTickTime;                   // 上次触发时间
     private int currentStacks;                   // 当前叠加层数
     private boolean applied;                     // 是否已应用
     private boolean expired;                     // 是否已过期
+
     
     // 属性修改记录（用于恢复）
     private AttributeModificationRecord modificationRecord;
@@ -41,12 +57,17 @@ public class BuffInstance {
         this.caster = caster;
         this.target = target;
         this.startTime = startTime;
+
+        long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
+        this.endTime = durationMs > 0 ? (startTime + durationMs) : 0L;
+
         this.lastTickTime = startTime;
         this.currentStacks = 1;
         this.applied = false;
         this.expired = false;
         this.modificationRecord = new AttributeModificationRecord();
     }
+
     
     /**
      * 应用Buff效果
@@ -94,16 +115,13 @@ public class BuffInstance {
         if (expired) {
             return false;
         }
-        
-        // 检查是否过期
-        if (effectConfig.getDuration() > 0) {
-            long elapsed = currentTime - startTime;
-            if (elapsed >= effectConfig.getDuration()) {
-                remove();
-                return false;
-            }
+
+        // 检查是否过期（优先用 endTime，便于 refresh）。
+        if (endTime > 0 && currentTime >= endTime) {
+            remove();
+            return false;
         }
-        
+
         // 触发间隔效果
         if (effectConfig.getIntervalTime() > 0) {
             long timeSinceLastTick = currentTime - lastTickTime;
@@ -112,9 +130,10 @@ public class BuffInstance {
                 lastTickTime = currentTime;
             }
         }
-        
+
         return true;
     }
+
     
     /**
      * 应用Buff效果
@@ -289,9 +308,30 @@ public class BuffInstance {
      * 刷新持续时间
      */
     public void refresh(long currentTime) {
-        // 重置开始时间，相当于刷新持续时间
-        log.debug("刷新Buff持续时间: {}", effectConfig.getEffectName());
+        // 重置开始/结束时间，相当于刷新持续时间
+        this.startTime = currentTime;
+
+        long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
+        this.endTime = durationMs > 0 ? (currentTime + durationMs) : 0L;
+
+        // 间隔触发也从当前时间重新计
+        this.lastTickTime = currentTime;
+
+        // 对“控制类 Debuff”需要延长状态结束时间
+        if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
+            EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
+            if (debuffType == EffectConfig.DebuffType.STUN) {
+                target.setStunned(true, endTime);
+            } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
+                target.setSilenced(true, endTime);
+            } else if (debuffType == EffectConfig.DebuffType.ROOT) {
+                target.setRooted(true, endTime);
+            }
+        }
+
+        log.debug("刷新Buff持续时间: {}", effectConfig != null ? effectConfig.getEffectName() : "null");
     }
+
     
     // ==================== Getter方法 ====================
     
@@ -332,13 +372,31 @@ public class BuffInstance {
     }
     
     public long getRemainingTime(long currentTime) {
-        if (effectConfig.getDuration() <= 0) {
+        if (effectConfig == null || effectConfig.getDuration() <= 0) {
             return -1; // 永久效果
         }
-        
-        long elapsed = currentTime - startTime;
-        return Math.max(0, effectConfig.getDuration() - elapsed);
+        if (endTime <= 0) {
+            // 兼容旧实例：补算 endTime
+            endTime = startTime + effectConfig.getDuration();
+        }
+        return Math.max(0, endTime - currentTime);
     }
+
+    /**
+     * 剩余时间（毫秒），用于 `GSToGC.BuffEffect.time`。
+     */
+    public int getRemainingTimeMsInt(long currentTime) {
+        long rem = getRemainingTime(currentTime);
+        if (rem < 0) {
+            // 客户端会做 time/1000：永久 buff 给一个足够大的值，避免 UI 立即倒计时到负数。
+            return 1_000_000_000; // 1,000,000s
+        }
+        if (rem > Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        return (int) rem;
+    }
+
     
     @Override
     public String toString() {
