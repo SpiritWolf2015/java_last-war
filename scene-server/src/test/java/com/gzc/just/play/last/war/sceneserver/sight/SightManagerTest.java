@@ -67,19 +67,22 @@ class SightManagerTest {
         // 设置观察者属性
         when(mockObserver.getPosition()).thenReturn(observerPosition);
         when(mockObserver.getObjectType()).thenReturn(GameObjectType.HERO);
-        when(mockObserver.getCamp()).thenReturn(GameObjectCamp.TEAM_1);
+        when(mockObserver.getCamp()).thenReturn(GameObjectCamp.RED);
+
         
         // 设置友方单位属性
         when(mockFriendlyUnit.getPosition()).thenReturn(nearbyPosition);
         when(mockFriendlyUnit.getObjectId()).thenReturn(1001L);
         when(mockFriendlyUnit.isActive()).thenReturn(true);
-        when(mockFriendlyUnit.getCamp()).thenReturn(GameObjectCamp.TEAM_1);
+        when(mockFriendlyUnit.getCamp()).thenReturn(GameObjectCamp.RED);
+
         
         // 设置敌方单位属性
         when(mockEnemyUnit.getPosition()).thenReturn(nearbyPosition);
         when(mockEnemyUnit.getObjectId()).thenReturn(1002L);
         when(mockEnemyUnit.isActive()).thenReturn(true);
-        when(mockEnemyUnit.getCamp()).thenReturn(GameObjectCamp.TEAM_2);
+        when(mockEnemyUnit.getCamp()).thenReturn(GameObjectCamp.BLUE);
+
         
         // 设置中立单位属性
         when(mockNeutralUnit.getPosition()).thenReturn(farawayPosition);
@@ -266,7 +269,8 @@ class SightManagerTest {
         when(farEnemy.getObjectId()).thenReturn(2001L);
         when(farEnemy.getPosition()).thenReturn(new Position(180.0, 0.0, 180.0)); // 距离约113.1
         when(farEnemy.isActive()).thenReturn(true);
-        when(farEnemy.getCamp()).thenReturn(GameObjectCamp.TEAM_2);
+        when(farEnemy.getCamp()).thenReturn(GameObjectCamp.BLUE);
+
         
         List<GameUnit> allUnits = Arrays.asList(
             mockFriendlyUnit, mockEnemyUnit, mockNeutralUnit, farEnemy

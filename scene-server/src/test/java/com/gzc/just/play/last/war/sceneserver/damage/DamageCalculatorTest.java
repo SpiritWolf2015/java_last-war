@@ -35,8 +35,8 @@ class DamageCalculatorTest {
 
     @BeforeEach
     void setUp() {
-        attacker = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.TEAM_1, 1000, 500, 100, 50, 100);
-        defender = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.TEAM_2, 1000, 500, 80, 60, 80);
+        attacker = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        defender = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 500, 80, 60, 80);
         attacker.initialize();
         defender.initialize();
     }
@@ -73,7 +73,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试4: 防御力减伤")
     void testDefenseReduction() {
-        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
+        defender.setDodgeRate(0); // 设置闪避率为0，确保不会触发躲避
         DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 200, DamageType.PHYSICAL);
         assertTrue(result.getFinalDamage() < 200);
     }
@@ -91,7 +91,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试6: 伤害类型影响防御")
     void testDamageTypeDefense() {
-        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
+        defender.setDodgeRate(0); // 设置闪避率为0，确保不会触发躲避
         DamageResult physicalResult = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PHYSICAL);
         DamageResult pureDamageResult = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PURE);
         
@@ -122,7 +122,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试8: 躲避减少伤害")
     void testDodge() {
-        defender.setSpeed(2000);
+        defender.setDodgeRate(10000); // 100% 闪避率，必定触发躲避
         boolean dodged = false;
         for (int i = 0; i < 100; i++) {
             DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PHYSICAL);
@@ -137,7 +137,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试9: 低速单位躲避率低")
     void testLowSpeedLowDodge() {
-        defender.setSpeed(10);
+        defender.setDodgeRate(100); // 1% 闪避率
         int dodgeCount = 0;
         for (int i = 0; i < 100; i++) {
             DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PHYSICAL);
@@ -153,7 +153,7 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试10: 技能伤害计算")
     void testSkillDamage() {
-        defender.setSpeed(0); // 设置速度为0，确保不会触发躲避
+        defender.setDodgeRate(0); // 设置闪避率为0，确保不会触发躲避
         DamageResult result = DamageCalculator.calculateSkillDamage(attacker, defender, 101, 1.5f);
         assertNotNull(result);
         assertTrue(result.getFinalDamage() > 0);

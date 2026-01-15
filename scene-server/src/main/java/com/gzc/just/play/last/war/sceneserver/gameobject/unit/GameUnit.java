@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
+
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -123,7 +123,13 @@ public abstract class GameUnit extends GameObject {
     private transient double healthRecoverAccumulator = 0;
     private transient double manaRecoverAccumulator = 0;
 
+    // 护盾（吸收伤害）：与 BUFF/DEBUFF 不同，护盾需要接入最终扣血链路。
+    private volatile int shieldValue = 0;
+    /** 0 表示无护盾；>0 表示护盾到期时间戳（ms）。 */
+    private volatile long shieldExpireTimeMillis = 0;
+
     // Getter和Setter方法
+
     public int getMaxHealth() {
         return maxHealth;
     }
@@ -493,10 +499,29 @@ public abstract class GameUnit extends GameObject {
         healthRecoverAccumulator = 0;
         lastHealthRecoverTime = now;
 
+        // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
+        updateShieldState(now);
+        int absorbed = 0;
+        if (shieldValue > 0) {
+            absorbed = Math.min(shieldValue, actualDamage);
+            shieldValue -= absorbed;
+            actualDamage -= absorbed;
+            if (shieldValue <= 0) {
+                shieldValue = 0;
+                shieldExpireTimeMillis = 0;
+            }
+        }
+
+        if (actualDamage <= 0) {
+            // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
+            log.debug("单位 {} 受到伤害 {} 被护盾吸收 {}, 当前护盾 {}", getObjectId(), damage, absorbed, shieldValue);
+            return;
+        }
+
         currentHealth -= actualDamage;
         totalDamageReceived += actualDamage;
 
-        log.debug("单位 {} 受到最终伤害 {}, 当前血量 {}", getObjectId(), actualDamage, currentHealth);
+        log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
 
         notifyDamageTaken(actualDamage);
 
@@ -508,13 +533,80 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
+
     public void takeFinalDamage(int damage) {
         takeFinalDamage(damage, null);
+    }
+
+    // ==================== 护盾（吸收伤害） ====================
+
+    public int getShieldValue() {
+        updateShieldState(System.currentTimeMillis());
+        return shieldValue;
+    }
+
+    public boolean hasShield() {
+        updateShieldState(System.currentTimeMillis());
+        return shieldValue > 0;
+    }
+
+    public void clearShield() {
+        shieldValue = 0;
+        shieldExpireTimeMillis = 0;
+    }
+
+    /**
+     * 施加护盾（吸收伤害）。
+     *
+     * @param amount 护盾值（吸收点数）
+     * @param currentTimeMillis 当前时间（ms）
+     * @param durationMillis 持续时间（ms，<=0 表示“直到被打破”）
+     * @param stackable 是否可叠加
+     */
+    public void applyShield(int amount, long currentTimeMillis, long durationMillis, boolean stackable) {
+        if (!alive || dead) {
+            return;
+        }
+        if (amount <= 0) {
+            return;
+        }
+
+        long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
+        long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
+
+        updateShieldState(now);
+
+        if (shieldValue <= 0) {
+            shieldValue = amount;
+            shieldExpireTimeMillis = expireAt;
+            return;
+        }
+
+        if (stackable) {
+            shieldValue += amount;
+            shieldExpireTimeMillis = Math.max(shieldExpireTimeMillis, expireAt);
+        } else {
+            shieldValue = Math.max(shieldValue, amount);
+            shieldExpireTimeMillis = Math.max(shieldExpireTimeMillis, expireAt);
+        }
+    }
+
+    private void updateShieldState(long currentTimeMillis) {
+        if (shieldValue <= 0) {
+            shieldValue = 0;
+            shieldExpireTimeMillis = 0;
+            return;
+        }
+        if (shieldExpireTimeMillis > 0 && shieldExpireTimeMillis != Long.MAX_VALUE && currentTimeMillis >= shieldExpireTimeMillis) {
+            shieldValue = 0;
+            shieldExpireTimeMillis = 0;
+        }
     }
 
     /**
      * 恢复生命值
      */
+
     public void restoreHealth(int amount) {
         if (!alive || dead) {
             return;
@@ -1487,10 +1579,14 @@ public abstract class GameUnit extends GameObject {
         if (buffManager != null) {
             buffManager.heartBeat(currentTime, tickSpan);
         }
-        
+
+        // 护盾过期清理（与 battle tick 同步）
+        updateShieldState(currentTime);
+
         // 更新控制状态（使用 battle tick 的 currentTime）
         updateControlStates(currentTime);
     }
+
     
     /**
      * 更新控制状态

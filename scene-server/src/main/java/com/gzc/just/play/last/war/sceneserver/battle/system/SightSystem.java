@@ -3,9 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.google.protobuf.Message;
+
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,6 +21,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按“可见 watcher”定向发送。
  */
 public class SightSystem {
+
+    private static boolean hasStealthBuff(GameUnit unit) {
+        if (unit == null) {
+            return false;
+        }
+        var bm = unit.getBuffManager();
+        return bm != null && bm.hasBuffType(EffectConfig.BuffType.STEALTH);
+    }
+
 
     private static final long SIGHT_SYNC_INTERVAL_MS = 200;
     /** 对齐 C++：500ms 一次全量更新；非全量 tick 仅更新敏感对象（降低 O(players*units) 的压力）。 */
@@ -85,9 +97,9 @@ public class SightSystem {
 
             @Override
             public boolean isObWatcher(long watcherGuid) {
-                // 当前阶段尚未引入 OB 玩家身份，先保留扩展点。
-                return false;
+                return session.isPlayerObserver(watcherGuid);
             }
+
 
             @Override
             public Set<Long> getOrCreateVisibleSet(long watcherGuid, Collection<Long> seedAllObjects) {
@@ -131,10 +143,33 @@ public class SightSystem {
             }
 
             @Override
-            public boolean isInvisible(long objGuid) {
-                // 当前 Java 侧尚未实现“隐身”属性，先视为不隐身。
-                return false;
+            public boolean isInvisible(long watcherGuid, long objGuid) {
+                GameUnit target = units.get(objGuid);
+                if (target == null) {
+                    return false;
+                }
+                if (!hasStealthBuff(target)) {
+                    return false;
+                }
+
+                // 隐身默认只对“敌方”生效（对齐 StatusType.INVISIBILITY 的描述）。
+                long observerObjGuid = playerToHeroObjGuid.getOrDefault(watcherGuid, 0L);
+                if (observerObjGuid <= 0) {
+                    return false;
+                }
+                GameUnit observer = units.get(observerObjGuid);
+                if (observer == null) {
+                    return false;
+                }
+
+                GameObjectCamp oc = observer.getCamp();
+                GameObjectCamp tc = target.getCamp();
+                if (oc == null || tc == null) {
+                    return false;
+                }
+                return GameObjectCamp.isEnemy(oc, tc);
             }
+
 
             @Override
             public boolean isSensitive(long objGuid) {
@@ -143,8 +178,10 @@ public class SightSystem {
                     return false;
                 }
                 // 对齐 C++：Hero 等“需要高频刷位置/状态”的对象先归为 Sensitive。
-                return u.isHero() || u.isMoving();
+                // 额外：隐身状态变化也需要更快生效，避免等到 500ms fullUpdate。
+                return u.isHero() || u.isMoving() || hasStealthBuff(u);
             }
+
         };
 
         CssSightMgr.EventSink sink = new CssSightMgr.EventSink() {
@@ -239,20 +276,35 @@ public class SightSystem {
                 continue;
             }
 
+            boolean obWatcher = session.isPlayerObserver(playerGuid);
+
             GameUnit observer = units.get(heroObjGuid);
             if (observer == null) {
                 continue;
             }
 
-            double range = getSightRange(observer);
-            double r2 = range * range;
-
-            double dx = unit.getPosX() - observer.getPosX();
-            double dz = unit.getPosZ() - observer.getPosZ();
-            double d2 = dx * dx + dz * dz;
-            if (d2 > r2) {
-                continue;
+            // 隐身：对敌方不可见（OB 默认可见）
+            if (!obWatcher && hasStealthBuff(unit)) {
+                GameObjectCamp oc = observer.getCamp();
+                GameObjectCamp tc = unit.getCamp();
+                if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)) {
+                    continue;
+                }
             }
+
+
+            if (!obWatcher) {
+                double range = getSightRange(observer);
+                double r2 = range * range;
+
+                double dx = unit.getPosX() - observer.getPosX();
+                double dz = unit.getPosZ() - observer.getPosZ();
+                double d2 = dx * dx + dz * dz;
+                if (d2 > r2) {
+                    continue;
+                }
+            }
+
 
             Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,
                     k -> (visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>()));

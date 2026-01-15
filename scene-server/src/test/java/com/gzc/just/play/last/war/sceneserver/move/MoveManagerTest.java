@@ -68,7 +68,7 @@ class MoveManagerTest {
         // 验证移动状态
         assertTrue(moveManager.isMoving());
         assertEquals(50.0, moveManager.getSpeed(), 0.001);
-        assertEquals(moveDirection.normalize(), moveManager.getDirection());
+        assertEquals(moveDirection.normalized(), moveManager.getDirection());
         assertNull(moveManager.getTargetPosition());
         assertNull(moveManager.getTargetUnit());
         

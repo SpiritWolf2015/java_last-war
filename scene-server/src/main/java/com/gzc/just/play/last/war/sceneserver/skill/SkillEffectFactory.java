@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
@@ -12,7 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+
 
 /**
  * 技能效果工厂类
@@ -411,9 +415,48 @@ public class SkillEffectFactory {
                 };
 
             case SHIELD:
-                // TODO: 实现护盾效果
-                log.warn("护盾效果暂未实现: {}", config.getEffectName());
-                return null;
+                // 护盾：吸收伤害（对齐 C++ 吸收/护盾类语义的最小闭环：先扣护盾，再扣血）。
+                return new SkillEffect(config, caster, targets, currentTime) {
+                    @Override
+                    protected void onBegin() {
+                        long durationMs = Math.max(0L, (long) config.getDuration());
+                        boolean stackable = config.isStackable();
+
+                        for (GameUnit t : targets) {
+                            if (t == null || t.isDead()) {
+                                continue;
+                            }
+                            if (!isTargetAllowed(config, caster, t)) {
+                                continue;
+                            }
+
+                            int shield = computeShieldAmount(config, caster, t);
+                            if (shield <= 0) {
+                                continue;
+                            }
+
+                            t.applyShield(shield, startTime, durationMs, stackable);
+
+                            if (log.isDebugEnabled()) {
+                                log.debug("SHIELD applied: caster={} target={} shield={} durationMs={} stackable={} effectId={} name={}",
+                                        caster.getObjectId(), t.getObjectId(), shield, durationMs, stackable,
+                                        config.getEffectId(), config.getEffectName());
+                            }
+                        }
+                    }
+
+                    @Override
+                    protected boolean onUpdate(long currentTime, int tickSpan) {
+                        // 护盾生命周期由 GameUnit 自己维护（到期/被打破）。
+                        return true;
+                    }
+
+                    @Override
+                    protected void onEnd() {
+                        // no-op
+                    }
+                };
+
 
             default:
                 log.warn("未知的效果类型: {}", config.getEffectType());
@@ -439,9 +482,49 @@ public class SkillEffectFactory {
         }
     }
 
+    private static int computeShieldAmount(EffectConfig cfg, GameUnit caster, GameUnit target) {
+        if (cfg == null || target == null) {
+            return 0;
+        }
+
+        float base = cfg.getBaseValue();
+
+        // 百分比护盾：baseValue 既支持 [0,1] 比例，也支持 [0,100] 百分比。
+        if (cfg.isPercentage()) {
+            double pct = base;
+            double ratio = (pct <= 1.0) ? pct : (pct / 100.0);
+            return Math.max(0, (int) Math.round(target.getMaxHealth() * ratio));
+        }
+
+        // 非百分比：允许按 caster 属性做加法/乘法加成（复用 AttributeCalculator 的 modifier 语义）。
+        GameUnit unitForAttr = caster != null ? caster : target;
+        float v = AttributeCalculator.calculateFinalAttribute(
+                base,
+                toAttributeModifiers(cfg.getAdditiveModifiers()),
+                toAttributeModifiers(cfg.getMultiplicativeModifiers()),
+                unitForAttr
+        );
+        return Math.max(0, Math.round(v));
+    }
+
+    private static List<AttributeCalculator.AttributeModifier> toAttributeModifiers(List<EffectConfig.AttributeModifier> source) {
+        if (source == null || source.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        List<AttributeCalculator.AttributeModifier> list = new ArrayList<>(source.size());
+        for (EffectConfig.AttributeModifier m : source) {
+            if (m == null) {
+                continue;
+            }
+            list.add(new AttributeCalculator.AttributeModifier(m.getAttributeType(), m.getCoefficient()));
+        }
+        return list;
+    }
+
     /**
      * 延迟触发包装：用 triggerDelay 做统一的“飞行/延迟命中”实现。
      */
+
     private static final class DelayedSkillEffect extends SkillEffect {
         private final int delayMs;
         private SkillEffect inner;

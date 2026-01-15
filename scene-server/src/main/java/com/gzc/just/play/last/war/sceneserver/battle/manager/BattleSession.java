@@ -1139,6 +1139,22 @@ public class BattleSession {
         playerRegistry.setLockedTarget(playerGuid, targetObjGuid);
     }
 
+    public void setPlayerObserver(long playerGuid, boolean isObserver) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.setPlayerObserver(playerGuid, isObserver));
+            return;
+        }
+        playerRegistry.setObserver(playerGuid, isObserver);
+    }
+
+    public boolean isPlayerObserver(long playerGuid) {
+        return playerGuid > 0 && playerRegistry.isObserver(playerGuid);
+    }
+
+
     public Long getLockedTarget(long playerGuid) {
         return playerRegistry.getLockedTarget(playerGuid);
     }

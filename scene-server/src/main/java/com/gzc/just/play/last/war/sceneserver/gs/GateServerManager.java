@@ -59,7 +59,19 @@ public class GateServerManager {
         serverInfo.setChannel(channel);
         serverInfo.updatePingTime();
         gateServers.put(serverInfo.getServerId(), serverInfo);
-        channelIdToServerMap.put(channel.id().asLongText(), serverInfo);
+
+        String channelId = null;
+        try {
+            if (channel.id() != null) {
+                channelId = channel.id().asLongText();
+            }
+        } catch (Exception ignored) {
+            // ignore
+        }
+        if (channelId != null) {
+            channelIdToServerMap.put(channelId, serverInfo);
+        }
+
         channelToServerMap.put(channel, serverInfo);
 
         log.info("Added GateServer: id={}, remote={} ", serverInfo.getServerId(), serverInfo.getRemoteAddress());

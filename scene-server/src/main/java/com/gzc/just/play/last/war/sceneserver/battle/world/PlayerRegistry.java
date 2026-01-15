@@ -18,6 +18,10 @@ public class PlayerRegistry {
     /** 玩家 guid -> 锁定目标 objguid（对应 GCToSS.LockTar）。 */
     private final ConcurrentHashMap<Long, Long> playerLockedTargetObjGuid = new ConcurrentHashMap<>();
 
+    /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
+    private final ConcurrentHashMap<Long, Boolean> playerIsObserver = new ConcurrentHashMap<>();
+
+
     public ConcurrentHashMap<Long, Long> getPlayerToHeroObjGuidMap() {
         return playerToHeroObjGuid;
     }
@@ -28,10 +32,12 @@ public class PlayerRegistry {
         }
         Long heroObjGuid = playerToHeroObjGuid.remove(playerGuid);
         playerLockedTargetObjGuid.remove(playerGuid);
+        playerIsObserver.remove(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroObjGuidToPlayerGuid.remove(heroObjGuid, playerGuid);
         }
     }
+
 
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
         if (playerGuid <= 0 || heroObjGuid <= 0) {
@@ -63,6 +69,22 @@ public class PlayerRegistry {
     public Long getLockedTarget(long playerGuid) {
         return playerLockedTargetObjGuid.get(playerGuid);
     }
+
+    public void setObserver(long playerGuid, boolean isObserver) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (isObserver) {
+            playerIsObserver.put(playerGuid, Boolean.TRUE);
+        } else {
+            playerIsObserver.remove(playerGuid);
+        }
+    }
+
+    public boolean isObserver(long playerGuid) {
+        return Boolean.TRUE.equals(playerIsObserver.get(playerGuid));
+    }
+
 
     /**
      * 清理所有 "锁定目标 == objGuid" 的记录。

@@ -113,14 +113,14 @@ class Vector3Test {
     @DisplayName("测试向量规范化")
     void testNormalize() {
         // 零向量规范化
-        Vector3 zeroNormalized = zero.normalize();
+        Vector3 zeroNormalized = zero.normalized();
         assertEquals(0.0f, zeroNormalized.getX(), 0.001f);
         assertEquals(0.0f, zeroNormalized.getY(), 0.001f);
         assertEquals(0.0f, zeroNormalized.getZ(), 0.001f);
         assertEquals(0.0f, zeroNormalized.length(), 0.001f);
         
         // 非零向量规范化
-        Vector3 v1Normalized = vector1.normalize();
+        Vector3 v1Normalized = vector1.normalized();
         assertEquals(1.0f, v1Normalized.length(), 0.001f);
         assertEquals(0.6f, v1Normalized.getX(), 0.001f); // 3/5
         assertEquals(0.8f, v1Normalized.getY(), 0.001f); // 4/5
@@ -285,7 +285,7 @@ class Vector3Test {
         
         // 复杂夹角测试
         Vector3 v1 = new Vector3(1.0f, 0.0f, 0.0f);
-        Vector3 v2 = new Vector3(1.0f, 1.0f, 0.0f).normalize();
+        Vector3 v2 = new Vector3(1.0f, 1.0f, 0.0f).normalized();
         assertEquals((float)(Math.PI / 4), v1.angleTo(v2), 0.001f); // 45度
     }
 
@@ -345,11 +345,11 @@ class Vector3Test {
         
         // 无穷值
         Vector3 infinite = new Vector3(Float.POSITIVE_INFINITY, 0.0f, 0.0f);
-        assertTrue(Float.isInfinite(infinite.length())); // 长度应为无穷大
+        assertTrue(Double.isInfinite(infinite.length())); // 长度应为无穷大
         
         // NaN值
         Vector3 nan = new Vector3(Float.NaN, 0.0f, 0.0f);
-        assertTrue(Float.isNaN(nan.length())); // 长度应为NaN
+        assertTrue(Double.isNaN(nan.length())); // 长度应为NaN
         
         // 零向量点积
         Vector3 zero = Vector3.ZERO;

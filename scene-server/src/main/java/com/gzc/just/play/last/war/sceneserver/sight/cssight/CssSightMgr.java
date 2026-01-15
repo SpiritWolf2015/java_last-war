@@ -67,12 +67,17 @@ public final class CssSightMgr {
 
         boolean isVisible(long objGuid);
 
-        /** 隐身/不可见：即使在距离内也不进入视野（对齐 C++ IfInvisible）。 */
-        boolean isInvisible(long objGuid);
+        /**
+         * 隐身/不可见（按 watcher 判定）：即使在距离内也不进入视野。
+         * <p>
+         * 对齐语义：典型用法是“对敌方隐身”，因此需要 watcherGuid 参与判断。
+         */
+        boolean isInvisible(long watcherGuid, long objGuid);
 
         /** 是否敏感对象（对齐 C++ ESSSightObjectType_Sensitive）。 */
         boolean isSensitive(long objGuid);
     }
+
 
     public interface EventSink {
         void onAppear(long watcherGuid, List<Long> objGuids);
@@ -334,15 +339,19 @@ public final class CssSightMgr {
                 }
 
                 boolean shouldBeVisible;
-                if (!objectSource.isVisible(objGuid) || objectSource.isInvisible(objGuid)) {
+                if (!objectSource.isVisible(objGuid)) {
                     shouldBeVisible = false;
                 } else if (ob) {
+                    // OB/上帝视角：默认全图可见（包括隐身目标，便于观战/调试）。
                     shouldBeVisible = true;
+                } else if (objectSource.isInvisible(watcherGuid, objGuid)) {
+                    shouldBeVisible = false;
                 } else {
                     double dx = objectSource.getX(objGuid) - ox;
                     double dz = objectSource.getZ(objGuid) - oz;
                     shouldBeVisible = (dx * dx + dz * dz) <= r2;
                 }
+
 
                 boolean currentlyVisible = st.visible.contains(objGuid);
                 if (shouldBeVisible && !currentlyVisible) {

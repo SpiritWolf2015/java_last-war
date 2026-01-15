@@ -569,7 +569,9 @@ public class BattleService {
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
                 if (session != null) {
                     session.bindPlayerHeroObjGuid(playerGuid, objGuid);
+                    session.setPlayerObserver(playerGuid, u.getIsObserver());
                     session.initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
+
 
                     // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
                     com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp campEnum =

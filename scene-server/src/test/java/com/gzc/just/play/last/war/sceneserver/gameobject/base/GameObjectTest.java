@@ -1,18 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 /**
  * GameObject类的单元测试
@@ -29,7 +23,7 @@ class GameObjectTest {
     
     @BeforeEach
     void setUp() {
-        gameObject = new TestGameObject(12345L, GameObjectType.HERO, GameObjectCamp.TEAM_1);
+        gameObject = new TestGameObject(12345L, GameObjectType.HERO, GameObjectCamp.RED);
     }
     
     @Test
@@ -38,7 +32,7 @@ class GameObjectTest {
         // 验证基本属性
         assertEquals(12345L, gameObject.getObjectId());
         assertEquals(GameObjectType.HERO, gameObject.getObjectType());
-        assertEquals(GameObjectCamp.TEAM_1, gameObject.getCamp());
+        assertEquals(GameObjectCamp.RED, gameObject.getCamp());
         assertNotNull(gameObject.getObjectUUID());
         
         // 验证初始状态
@@ -194,7 +188,7 @@ class GameObjectTest {
         // 验证字符串包含关键信息
         assertTrue(debugString.contains("id=12345"));
         assertTrue(debugString.contains("type=HERO"));
-        assertTrue(debugString.contains("camp=TEAM_1"));
+        assertTrue(debugString.contains("camp=RED"));
         assertTrue(debugString.contains("pos=(0.000000,0.000000,0.000000)"));
         assertTrue(debugString.contains("active=false"));
         assertTrue(debugString.contains("destroyed=false"));
@@ -224,15 +218,13 @@ class GameObjectTest {
      * 测试用的GameObject具体实现类
      */
     private static class TestGameObject extends GameObject {
-        private boolean initialized = false;
-        
         public TestGameObject(long objectId, GameObjectType objectType, GameObjectCamp camp) {
             super(objectId, objectType, camp);
         }
         
         @Override
         public void initialize() {
-            initialized = true;
+            // no-op
         }
         
         @Override
@@ -247,8 +239,6 @@ class GameObjectTest {
             }
         }
         
-        public boolean isInitialized() {
-            return initialized;
-        }
+
     }
 }

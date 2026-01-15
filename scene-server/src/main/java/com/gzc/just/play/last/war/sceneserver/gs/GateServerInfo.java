@@ -88,7 +88,17 @@ public class GateServerInfo {
     }
 
     public String getChannelId() {
-        return channel != null ? channel.id().asLongText() : null;
+        if (channel == null) {
+            return null;
+        }
+        try {
+            if (channel.id() == null) {
+                return null;
+            }
+            return channel.id().asLongText();
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     @Override

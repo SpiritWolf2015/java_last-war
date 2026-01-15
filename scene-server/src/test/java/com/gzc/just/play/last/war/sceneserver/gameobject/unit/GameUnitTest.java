@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,8 +37,9 @@ class GameUnitTest {
 
     @BeforeEach
     void setUp() {
-        gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.TEAM_1, 1000, 500, 100, 50, 100);
-        enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.TEAM_2, 800, 400, 80, 40, 80);
+        gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE, 800, 400, 80, 40, 80);
+
         gameUnit.initialize();
         enemy.initialize();
     }
@@ -77,7 +78,38 @@ class GameUnitTest {
     }
 
     @Test
+    @DisplayName("测试护盾1: 护盾先于血量吸收伤害")
+    void testShieldAbsorbDamage() {
+        long now = System.currentTimeMillis();
+        gameUnit.applyShield(100, now, 5000, true);
+        int beforeHp = gameUnit.getCurrentHealth();
+
+        gameUnit.takeFinalDamage(80, enemy);
+        assertEquals(beforeHp, gameUnit.getCurrentHealth());
+        assertEquals(20, gameUnit.getShieldValue());
+
+        gameUnit.takeFinalDamage(50, enemy);
+        assertEquals(beforeHp - 30, gameUnit.getCurrentHealth());
+        assertEquals(0, gameUnit.getShieldValue());
+    }
+
+    @Test
+    @DisplayName("测试护盾2: 护盾到期后不再吸收伤害")
+    void testShieldExpire() throws InterruptedException {
+        long now = System.currentTimeMillis();
+        gameUnit.applyShield(100, now, 10, true);
+
+        Thread.sleep(20);
+
+        int beforeHp = gameUnit.getCurrentHealth();
+        gameUnit.takeFinalDamage(50, enemy);
+        assertTrue(gameUnit.getCurrentHealth() < beforeHp);
+        assertEquals(0, gameUnit.getShieldValue());
+    }
+
+    @Test
     @DisplayName("测试4: 伤害承受统计")
+
     void testDamageReceived() {
         int beforeHealth = gameUnit.getCurrentHealth();
         gameUnit.takeDamage(100);
@@ -123,10 +155,10 @@ class GameUnitTest {
     @Test
     @DisplayName("测试9: 恢复魔力值")
     void testRestoreMana() {
-        int initialMana = gameUnit.getCurrentMana();
         gameUnit.setCurrentMana(200);
         gameUnit.restoreMana(100);
         assertTrue(gameUnit.getCurrentMana() > 200);
+
     }
 
     @Test

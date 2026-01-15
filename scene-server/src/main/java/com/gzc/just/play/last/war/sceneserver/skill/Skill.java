@@ -169,6 +169,11 @@ public class Skill {
         } else {
             enterPreparing(currentTime);
         }
+
+        // 对于总时长为0的技能：避免一直停留在 running 状态（单测/调试场景常见）
+        if (config.getTotalDuration() <= 0) {
+            forceEnd();
+        }
         
         log.debug("技能 {} 开始释放，目标: {}, 位置: ({}, {}, {})", 
                 config.getSkillName(), target != null ? target.getObjectId() : "无", 

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 /**
  * Hero类的单元测试
@@ -37,7 +35,7 @@ class HeroTest {
             1,                   // heroTypeId
             "Test Hero",         // heroName
             "TestPlayer",        // nickname
-            GameObjectCamp.TEAM_1, // camp
+            GameObjectCamp.RED, // camp
             1000,                // maxHealth
             500                  // maxMana
         );
@@ -53,7 +51,7 @@ class HeroTest {
         assertEquals("Test Hero", hero.getHeroName());
         assertEquals("TestPlayer", hero.getNickname());
         assertEquals(GameObjectType.HERO, hero.getObjectType());
-        assertEquals(GameObjectCamp.TEAM_1, hero.getCamp());
+        assertEquals(GameObjectCamp.RED, hero.getCamp());
         
         // 验证初始等级和经验
         assertEquals(1, hero.getLevel());
