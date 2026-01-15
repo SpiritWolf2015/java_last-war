@@ -78,7 +78,8 @@
 
 - **对齐程度**：部分对齐
   - 已实现对齐 `SSAStar` 的核心语义：8 邻接代价、对角启发式、`ifToTarget`、二叉堆 open 表、路径压缩、以及“站立单位作为动态阻挡”的圆形离散判定。
-  - 仍缺：静态格子阻挡/三角阻挡注入、路径缓存、100ms 预测步进与转向/防穿模、重寻路/节流等 `SSMoveMgr` 稳定性机制。
+  - **已补齐**：静态格子阻挡 + TriBlock（以格子中心点近似）注入、MoveTar 150ms 失败节流、以及“无动态阻挡时”的路径 LRU 缓存。
+  - 仍缺：C++ `SSMoveMgr` 的连续空间碰撞/转向/防穿模/重寻路等稳定性策略（例如 100ms 预测步进、`TryTurnDir`、`ResetPos/GetLastFreePosByPath` 等）。
 
 
 ### 4.2 强制位移（技能效果）
@@ -88,10 +89,11 @@
   - `StartMove`（进入 Controlled + 调 MoveMgr 强制位移 + 发送消息）
   - `ResetPos`（防穿模修正）
 
-- **Java**：暂未形成等价模块
-  - 只能在 `SkillEffectFactory` 的 TODO（`TELEPORT`）里看到接口占位
+- **Java（当前实现落点）**：
+  - `skill/SkillEffectFactory` 的 `TELEPORT` 已实现“瞬移/强制位移”的最小闭环（`duration>0` 走 `startForceMove`，否则 `teleportTo` 并做静态阻挡附近落点修正）。
 
-- **对齐程度**：未覆盖
+- **对齐程度**：部分对齐（有最小闭环，但缺少完整的 MoveMgr 统一驱动与碰撞修正语义）
+
 
 ---
 
@@ -201,13 +203,14 @@
   - `SkillInDist` 过滤技能距离
   - `UseSkill` 统一落到 `AskUseSkill/AskUseGoods`
 
-- **Java**：
-  - `ai/BehaviorTree`（行为树框架原型）
-  - `ai/AIManager`（调度）
-  - `ai/AIController`（威胁表/状态机）
+- **Java（当前实现落点）**：
+  - `battle/system/RobotAiSystem`：在 battle tick 中驱动机器人（闭环已打通）。
+  - `ai/BehaviorTree` + `ai/robot/RobotHeroBehaviorTreeFactory`：行为树框架 + 机器人节点装配（目前主要是代码装配，不是配置驱动）。
+  - `ai/AIController`：通用 NPC AI 原型（仍存在 TODO，且尚未明确收口到 battle 的 command/消息入口）。
 
 - **对齐程度**：部分对齐
-  - Java 目前更像“通用 NPC AI”，缺少对 C++ 机器人行为树节点语义的完整复刻。
+  - Java 已能验证“选目标→追击→普攻/放技能”的最小闭环，但与 C++ 的“配置驱动节点模型 + 复用 Hero AI 执行层”的完整语义仍有差距。
+
 
 ---
 
@@ -218,10 +221,14 @@
   - ChildSightObject（buff/挂件跟随）
   - 500ms 全量 + Sensitive 高频优化
 
-- **Java**：`sight/SightManager`
-  - 单观察者的距离可见集合
+- **Java（当前实现落点）**：`battle/system/SightSystem` + `sight/cssight/CssSightMgr`
+  - 可见集合增量 diff（Appear/Disappear）
+  - ChildSightObject（bind/unbind + 立即补发）
+  - 500ms 全量 + 非全量仅敏感对象
+  - AOI 定向发送：`aoiSendToVisibleWatchers`
 
-- **对齐程度**：未对齐
+- **对齐程度**：部分对齐（仍缺 OB、隐身规则、多 Sight 容器等完整模型）
+
 
 ---
 

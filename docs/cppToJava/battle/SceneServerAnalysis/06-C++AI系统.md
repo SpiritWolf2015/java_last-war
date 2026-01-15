@@ -168,24 +168,31 @@ C++ 机器人行为树是“配置驱动”的：配置里 `nodeType` 决定 Sel
 
 ## 7. Java 对照与差异（AI）
 
-Java 当前 AI 相关类大致分两类：
+### 7.1 最新进度（截至 2026-01-15）
 
-- `ai/AIController`：更像“通用 NPC AI”（威胁表、状态机、巡逻/追击/返回）
-- `ai/BehaviorTree` + `SelectorNode/SequenceNode/...`：行为树框架原型
-- `ai/AIManager`：AI 实体生命周期与调度（虚拟线程/定时 tick）
+Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”已经能跑通最小闭环：
 
-### 7.1 对照关系（粗粒度）
+- **机器人战斗 AI（已接入 battle tick）**
+  - 承载点：`battle/system/RobotAiSystem`
+  - 决策框架：`ai/BehaviorTree` + `ai/robot/RobotHeroBehaviorTreeFactory`
+  - 关键节点语义（硬编码装配）：
+    - `RobotAcquireTargetAction`（选目标）
+    - `RobotInAttackRangeCondition`（距离判定）
+    - `RobotMoveToLockedTargetAction`（追击/MoveTar）
+    - `RobotAutoAttackAction`（触发 `AskAttack/UseSkill` 走同一消息链路）
+    - `RobotStopMoveAction` / `RobotIdleAction`
 
-- **C++ `CSSAI_HeroRobot` + `SSBTree*`** → Java `BehaviorTree`/`BehaviorNode` 体系（但 Java 没有“配置驱动 build tree + 条件/动作编号映射”这一整套）
-- **C++ `CSSAI_*` 的 HeartBeat 驱动** → Java `AIManager.updateAI()` 定时 tick
+- **通用 NPC AI（未形成闭环）**
+  - 承载点：`ai/AIController`
+  - 现状：仍有明显 TODO（例如 `updateEnemiesInRange()` 依赖“场景单位查询”尚未接入），并且它还没明确收口到 battle 的“消息/命令入口”，更像独立的 NPC AI 原型。
 
-### 7.2 关键差异
+### 7.2 与 C++ 的关键差异
 
-- C++ 机器人 AI 的“技能候选/距离过滤/物品技能/吸附技能/回城”等逻辑非常具体（见第 4/5 节）
-- Java `AIController` 目前很多地方是 TODO（如敌人列表获取），而且它不走 C++ 那套 `AskUseSkill`/`Skill` 状态机语义
+- C++ 的 `CSSAI_HeroRobot` 是“**配置驱动**行为树 + 复用 Hero AI 的 Ask 执行层”，包含技能候选构造、CD/距离过滤、物品技能/吸附技能、回城等完整语义。
+- Java 当前的机器人行为树是“**代码装配**的最小集合”，能验证战斗闭环，但还没有复刻 C++ 的 node `modelId` 映射与配置加载。
 
-如果你希望 Java 的 AI 行为对齐 C++，建议优先补齐：
+### 7.3 建议的对齐优先级
 
-- “配置驱动”的行为树构建
-- `PrepareSkill`/`SkillInDist`/`SkillNotCD`/`UseSkill` 等关键节点的语义
-- 最终动作必须落到 Java `Skill` 状态机与移动系统，而不是直接改属性/位置
+- 先把 Java 机器人树补齐到 C++ 的关键节点语义（`PrepareSkill/SkillNotCD/SkillInDist/UseSkill`），并让最终动作严格走 Java 的 `Skill` 状态机与移动系统。
+- 再考虑把“通用 NPC AI”收口到 battle 的 command/消息入口，避免出现两套写战斗状态的旁路。
+

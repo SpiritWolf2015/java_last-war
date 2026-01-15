@@ -146,3 +146,7 @@
 差异提示：
 
 - C++ 的 battle 状态机很完整（含多类战斗、引导、旁观、日志、OB、胜负判定等）；Java 当前为“robot 最小闭环”，部分消息与状态推进是占位/简化实现。
+- 截至 2026-01-15 的 Java 现状补充：
+  - tick 间隔为 50ms（见 `application.yml` 的 `lastwar.battle.tick-interval`）。
+  - `handleAskEnterBattle` 会在 battle 处于 `WAITING` 时自动切到 `SELECTING_HERO` 并补齐阶段 deadline，避免后续 `TrySelectHero` 被拒绝卡死。
+
