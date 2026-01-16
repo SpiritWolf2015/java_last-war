@@ -47,11 +47,7 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
-        <!-- SLF4J for logging -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-logging</artifactId>
-        </dependency>
+
 
         <!-- Test dependencies -->
         <dependency>
