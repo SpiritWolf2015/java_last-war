@@ -191,7 +191,10 @@ public abstract class GameUnit extends GameObject {
     }
     
     public void setCriticalRate(double criticalRate) {
-        this.criticalRate = criticalRate;
+        // 兼容旧字段（0-1）与新字段（万分比）。
+        double v = Math.max(0.0, Math.min(1.0, criticalRate));
+        this.criticalRate = v;
+        this.critRate = (int) Math.round(v * 10000.0);
     }
     
     public boolean isAlive() {
@@ -1558,8 +1561,11 @@ public abstract class GameUnit extends GameObject {
     public void setAttackSpeed(int attackSpeed) { this.attackSpeed = attackSpeed; }
     public void setLifeSteal(float lifeSteal) { this.lifeSteal = lifeSteal; }
     public void setSpellVamp(float spellVamp) { this.spellVamp = spellVamp; }
-    public void setCritRate(int critRate) { this.critRate = critRate; }
-    public void setCritDamage(int critDamage) { this.critDamage = critDamage; }
+    public void setCritRate(int critRate) {
+        this.critRate = Math.max(0, Math.min(10000, critRate));
+        this.criticalRate = this.critRate / 10000.0;
+    }
+    public void setCritDamage(int critDamage) { this.critDamage = Math.max(0, critDamage); }
     public void setDodgeRate(int dodgeRate) { this.dodgeRate = dodgeRate; }
     public void setArmorPenetration(int armorPenetration) { this.armorPenetration = Math.max(0, armorPenetration); }
     public void setDamageReduceRate(int damageReduceRate) { this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate)); }

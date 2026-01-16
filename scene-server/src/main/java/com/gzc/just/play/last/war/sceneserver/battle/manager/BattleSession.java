@@ -2,10 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
@@ -1137,6 +1140,70 @@ public class BattleSession {
         }
         effectManager.addEffect(effect, nowMillis);
     }
+
+    /**
+     * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：通过 effectId 列表展开并创建效果实例。
+     * <p>
+     * 说明：当前 Java 版做“最小闭环”的链式展开能力：
+     * - effectId -> EffectConfig 查表（由 {@link SkillConfigManager} 维护索引）
+     * - 逐个创建 {@link SkillEffect} 并交给 {@link BattleEffectManager} 统一调度
+     */
+    public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, 8);
+    }
+
+    private void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis, int depth) {
+        if (effectIds == null || effectIds.isEmpty()) {
+            return;
+        }
+        if (depth <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            int nextDepth = depth - 1;
+            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, nextDepth));
+            return;
+        }
+
+        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        List<SkillEffect> createdThisCall = new ArrayList<>();
+
+        for (Integer idObj : effectIds) {
+            int effectId = (idObj != null) ? idObj : 0;
+            if (effectId <= 0) {
+                continue;
+            }
+
+            EffectConfig cfg = cfgMgr.getEffectConfig(effectId);
+            if (cfg == null) {
+                continue;
+            }
+
+            SkillEffect effect = SkillEffectFactory.createEffect(cfg, caster, targets != null ? targets : java.util.Collections.emptyList(), nowMillis);
+            if (effect == null) {
+                continue;
+            }
+
+            if (effect.getUniqueId() == 0) {
+                effect.setUniqueId(nextUniqueEffectId());
+            }
+
+            // 依赖效果：在本次展开里做最小的绑定（对齐 C++ StopDependedEffect 语义）。
+            int newEffectModelId = cfg.getEffectId();
+            for (SkillEffect existed : createdThisCall) {
+                if (existed == null || existed.getConfig() == null) {
+                    continue;
+                }
+                if (existed.getConfig().isDependentEffect(newEffectModelId)) {
+                    existed.addDependentEffect(effect);
+                }
+            }
+
+            createdThisCall.add(effect);
+            addEffect(effect, nowMillis);
+        }
+    }
+
 
     public GameUnit getUnit(long objGuid) {
         return unitRegistry.getUnit(objGuid);

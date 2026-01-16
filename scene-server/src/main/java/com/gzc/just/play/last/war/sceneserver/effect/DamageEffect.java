@@ -44,7 +44,7 @@ public class DamageEffect extends SkillEffect {
     protected void onBegin() {
         // 如果是直接伤害效果，立即执行
         if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
-            applyDamage();
+            applyDamage(startTime);
         }
     }
     
@@ -66,7 +66,7 @@ public class DamageEffect extends SkillEffect {
             if (config.getIntervalTime() > 0 && 
                 currentTime - lastTriggerTime >= config.getIntervalTime()) {
 
-                applyDamage();
+                applyDamage(currentTime);
                 lastTriggerTime = currentTime;
             }
         }
@@ -82,32 +82,32 @@ public class DamageEffect extends SkillEffect {
     /**
      * 应用伤害
      */
-    private void applyDamage() {
+    private void applyDamage(long currentTime) {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        
+
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;
             }
-            
+
             // 检查是否可以对该目标造成伤害
             if (!canDamageTarget(target)) {
                 continue;
             }
-            
+
             // 计算伤害
             DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config);
-            
+
             if (damageResult.getFinalDamage() > 0) {
                 // 应用伤害
                 int beforeHp = target.getCurrentHealth();
                 target.takeFinalDamage(damageResult.getFinalDamage(), caster);
                 int afterHp = target.getCurrentHealth();
-                
+
                 triggerCount++;
-                
+
                 // 记录日志
                 if (log.isDebugEnabled()) {
                     log.debug("伤害效果触发: {} -> {} 伤害={} HP {}->{}{}{}",
@@ -116,9 +116,12 @@ public class DamageEffect extends SkillEffect {
                             damageResult.isCritical() ? " [暴击]" : "",
                             damageResult.isDodged() ? " [闪避]" : "");
                 }
-                
+
                 // 触发伤害事件
                 onDamageDealt(target, damageResult);
+
+                // 对齐 C++ AddEffectsFromCfg：命中后触发下一段效果链（如火球命中后追加 DOT）。
+                triggerHitNextEffects(target, currentTime);
             }
         }
     }

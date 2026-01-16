@@ -1,0 +1,96 @@
+package com.gzc.just.play.last.war.sceneserver.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("RangeEffect最小闭环测试")
+class RangeEffectTest {
+
+    private static final class RecordingSession extends BattleSession {
+        private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+            if (targets != null) {
+                for (GameUnit t : targets) {
+                    if (t != null) {
+                        triggeredTargets.add(t.getObjectId());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("interval扫描：范围内目标触发intervalNextEffectIds")
+    void intervalScanTriggersTargetsInRange() {
+        RecordingSession session = new RecordingSession(2L, "range-test");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(20001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(20002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
+
+        GameUnit outRange = mock(GameUnit.class);
+        when(outRange.getObjectId()).thenReturn(20003L);
+        when(outRange.isDead()).thenReturn(false);
+        when(outRange.getPosition()).thenReturn(new Position(10, 0, 0));
+
+        when(caster.isEnemy(inRange)).thenReturn(true);
+        when(caster.isEnemy(outRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+        session.registerUnit(outRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91001);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(1000);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        // begin 会触发一次 interval
+        assertEquals(List.of(20002L), session.triggeredTargets);
+
+        // 下一次 interval（2000）再触发一次
+        session.getEffectManager().tick(2000, 1000);
+        assertEquals(List.of(20002L, 20002L), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.unregisterUnit(outRange.getObjectId(), "end");
+    }
+}

@@ -42,7 +42,7 @@ public class HealEffect extends SkillEffect {
     protected void onBegin() {
         // 如果是直接治疗效果，立即执行
         if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
-            applyHeal();
+            applyHeal(startTime);
         }
     }
     
@@ -64,7 +64,7 @@ public class HealEffect extends SkillEffect {
             if (config.getIntervalTime() > 0 && 
                 currentTime - lastTriggerTime >= config.getIntervalTime()) {
 
-                applyHeal();
+                applyHeal(currentTime);
                 lastTriggerTime = currentTime;
             }
         }
@@ -80,41 +80,44 @@ public class HealEffect extends SkillEffect {
     /**
      * 应用治疗
      */
-    private void applyHeal() {
+    private void applyHeal(long currentTime) {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        
+
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;
             }
-            
+
             // 检查是否可以对该目标进行治疗
             if (!canHealTarget(target)) {
                 continue;
             }
-            
+
             // 计算治疗量
             int healAmount = calculateHealAmount(target);
-            
+
             if (healAmount > 0) {
                 // 应用治疗
                 int beforeHp = target.getCurrentHealth();
                 target.heal(healAmount);
                 int afterHp = target.getCurrentHealth();
-                
+
                 triggerCount++;
-                
+
                 // 记录日志
                 if (log.isDebugEnabled()) {
                     log.debug("治疗效果触发: {} -> {} 治疗={} HP {}->{}",
                             caster.getObjectId(), target.getObjectId(),
                             healAmount, beforeHp, afterHp);
                 }
-                
+
                 // 触发治疗事件
                 onHealDealt(target, healAmount);
+
+                // 命中链：治疗也允许配置“命中后追加效果”（例如治疗后附带小护盾）。
+                triggerHitNextEffects(target, currentTime);
             }
         }
     }

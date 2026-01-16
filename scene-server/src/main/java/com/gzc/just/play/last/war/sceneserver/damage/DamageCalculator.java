@@ -91,6 +91,8 @@ public class DamageCalculator {
         }
 
         // 4) 暴击（与效果系统统一：万分比暴击/暴伤）
+        // - critRate：万分比暴击率
+        // - critDamage：万分比“暴伤加成”（2000 => +20%），最终倍率为 1 + critDamage/10000
         AttributeCalculator.CriticalResult crit = AttributeCalculator.calculateCritical(
                 afterDefense,
                 attacker.getCritRate(),
@@ -98,7 +100,7 @@ public class DamageCalculator {
         );
         boolean isCritical = crit.isCritical();
         float afterCrit = crit.getDamage();
-        float critMultiplier = isCritical ? (attacker.getCritDamage() / 10000.0f) : 1.0f;
+        float critMultiplier = isCritical ? (1.0f + Math.max(0, attacker.getCritDamage()) / 10000.0f) : 1.0f;
 
         // 5) 伤害减免率（万分比）
         int dr = defender.getDamageReduceRate();
@@ -288,7 +290,7 @@ public class DamageCalculator {
             isCritical = critResult.isCritical();
             damage = critResult.getDamage();
             if (isCritical) {
-                critMultiplier = attacker.getCritDamage() / 10000.0f;
+                critMultiplier = 1.0f + Math.max(0, attacker.getCritDamage()) / 10000.0f;
             }
         }
         

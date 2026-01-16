@@ -1,0 +1,63 @@
+package com.gzc.just.play.last.war.sceneserver.battle.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("效果链展开(AddEffectsFromCfg)测试")
+class EffectChainExpansionTest {
+
+    @Test
+    @DisplayName("Begin触发startNextEffectIds: 创建第一段效果时自动展开下一段")
+    void startNextEffectsAreExpandedOnBegin() {
+        // 准备 battle/session + caster（用于 unit->session 反查）
+        BattleSession session = new BattleSession(1L, "chain-test");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(10001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+
+        session.registerUnit(caster);
+
+        // 注册两段效果配置：90001(begin -> 90002)
+        SkillConfigManager mgr = SkillConfigManager.getInstance();
+
+        EffectConfig e1 = new EffectConfig();
+        e1.setEffectId(90001);
+        e1.setEffectType(EffectConfig.EffectType.BUFF);
+        e1.setEffectName("ChainStart");
+        e1.addStartNextEffectId(90002);
+        mgr.registerEffectConfig(e1);
+
+        EffectConfig e2 = new EffectConfig();
+        e2.setEffectId(90002);
+        e2.setEffectType(EffectConfig.EffectType.BUFF);
+        e2.setEffectName("ChainNext");
+        mgr.registerEffectConfig(e2);
+
+        long now = 1000;
+        session.addEffectsFromCfg(List.of(90001), caster, Collections.emptyList(), now);
+
+        // effect1 begin 时应自动把 effect2 加入调度器
+        assertEquals(2, session.getEffectManager().getActiveEffectCount());
+
+        // 清理 unit->session 绑定，避免污染其他测试
+        session.unregisterUnit(caster.getObjectId(), "test-end");
+    }
+}

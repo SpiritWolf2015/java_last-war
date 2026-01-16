@@ -35,6 +35,9 @@ public class EffectConfig {
     private TargetType targetType;          // 目标类型
     private float range;                    // 作用范围
     private int maxTargets;                 // 最大目标数
+
+    // 投射物/飞行效果（对齐 C++ SSSkillEffect_Fly 的最小字段）
+    private float projectileSpeed;          // 投射物速度（单位/秒），<=0 表示瞬时命中
     
     // 时间配置
     private int duration;                   // 持续时间
@@ -66,6 +69,41 @@ public class EffectConfig {
      * 对齐 C++ `DependedArr[]` + `StopDependedEffect`。
      */
     private List<Integer> dependentEffectIds;
+
+    /**
+     * 效果链展开：Begin 时触发的下一段效果列表（对齐 C++ asSkillStartModelList）。
+     */
+    private List<Integer> startNextEffectIds;
+
+    /**
+     * 效果链展开：Interval 时触发的下一段效果列表（对齐 C++ asSkillIntervalModelList）。
+     */
+    private List<Integer> intervalNextEffectIds;
+
+    /**
+     * 效果链展开：End 时触发的下一段效果列表（对齐 C++ asSkillEndModelList）。
+     */
+    private List<Integer> endNextEffectIds;
+
+    /**
+     * 效果链展开：命中目标时触发的下一段效果列表（用于 Damage/Heal 等结算型效果的最小闭环）。
+     */
+    private List<Integer> hitNextEffectIds;
+
+    // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
+
+    /** 是否允许被眩晕/沉默等打断（对齐 C++ bIfCanBeBreak）。 */
+    private boolean linkCanBeBreak;
+
+    /** true=以施法者当前坐标作为起点；false=以 begin 时记录的起点作为起点（对齐 eStartPointType）。 */
+    private boolean linkUseCasterPosAsStartPoint;
+
+    /** Link断开(Break)时触发的效果链（对齐 C++ asBreakModelList）。 */
+    private List<Integer> linkBreakNextEffectIds;
+
+    /** Link自然结束(Finish)时触发的效果链（对齐 C++ asFinishModelList）。 */
+    private List<Integer> linkFinishNextEffectIds;
+
     
     public EffectConfig() {
         this.additiveModifiers = new ArrayList<>();
@@ -77,6 +115,7 @@ public class EffectConfig {
         this.buffType = BuffType.NONE;
         this.debuffType = DebuffType.NONE;
         this.maxTargets = 1;
+        this.projectileSpeed = 10.0f;
         this.canCrit = true;
         this.canDodge = true;
         this.canBlock = true;
@@ -87,6 +126,15 @@ public class EffectConfig {
         this.triggerCondition = TriggerCondition.NONE;
         this.triggerChance = 1.0f;
         this.dependentEffectIds = new ArrayList<>();
+        this.startNextEffectIds = new ArrayList<>();
+        this.intervalNextEffectIds = new ArrayList<>();
+        this.endNextEffectIds = new ArrayList<>();
+        this.hitNextEffectIds = new ArrayList<>();
+
+        this.linkCanBeBreak = true;
+        this.linkUseCasterPosAsStartPoint = true;
+        this.linkBreakNextEffectIds = new ArrayList<>();
+        this.linkFinishNextEffectIds = new ArrayList<>();
     }
     
     public EffectConfig(int effectId, String effectName, EffectType effectType) {
@@ -209,6 +257,11 @@ public class EffectConfig {
         BUFF,           // 增益
         DEBUFF,         // 减益
         CONTROL,        // 控制
+        RANGE,          // 范围/场域（对齐 C++ SSSkillEffect_Range）
+        FLY,            // 投射物/飞行（对齐 C++ SSSkillEffect_Fly）
+        LEADING,        // 引导（对齐 C++ SSSkillEffect_Leading）
+        LINK,           // 连线/牵引（对齐 C++ SSSkillEffect_Link）
+        SWITCH,         // 开关类效果（对齐 C++ SSSkillEffect_Switch，依赖被动技能系统）
         SUMMON,         // 召唤
         PURIFY,         // 净化/驱散
         TELEPORT,       // 传送
@@ -428,6 +481,14 @@ public class EffectConfig {
     public void setRange(float range) {
         this.range = range;
     }
+
+    public float getProjectileSpeed() {
+        return projectileSpeed;
+    }
+
+    public void setProjectileSpeed(float projectileSpeed) {
+        this.projectileSpeed = projectileSpeed;
+    }
     
     public int getMaxTargets() {
         return maxTargets;
@@ -578,5 +639,109 @@ public class EffectConfig {
             return false;
         }
         return dependentEffectIds != null && dependentEffectIds.contains(effectId);
+    }
+
+    // ==================== 效果链展开（AddEffectsFromCfg 语义） ====================
+
+    public List<Integer> getStartNextEffectIds() {
+        return startNextEffectIds;
+    }
+
+    public void setStartNextEffectIds(List<Integer> startNextEffectIds) {
+        this.startNextEffectIds = startNextEffectIds != null ? startNextEffectIds : new ArrayList<>();
+    }
+
+    public void addStartNextEffectId(int effectId) {
+        if (effectId > 0) {
+            this.startNextEffectIds.add(effectId);
+        }
+    }
+
+    public List<Integer> getIntervalNextEffectIds() {
+        return intervalNextEffectIds;
+    }
+
+    public void setIntervalNextEffectIds(List<Integer> intervalNextEffectIds) {
+        this.intervalNextEffectIds = intervalNextEffectIds != null ? intervalNextEffectIds : new ArrayList<>();
+    }
+
+    public void addIntervalNextEffectId(int effectId) {
+        if (effectId > 0) {
+            this.intervalNextEffectIds.add(effectId);
+        }
+    }
+
+    public List<Integer> getEndNextEffectIds() {
+        return endNextEffectIds;
+    }
+
+    public void setEndNextEffectIds(List<Integer> endNextEffectIds) {
+        this.endNextEffectIds = endNextEffectIds != null ? endNextEffectIds : new ArrayList<>();
+    }
+
+    public void addEndNextEffectId(int effectId) {
+        if (effectId > 0) {
+            this.endNextEffectIds.add(effectId);
+        }
+    }
+
+    public List<Integer> getHitNextEffectIds() {
+        return hitNextEffectIds;
+    }
+
+    public void setHitNextEffectIds(List<Integer> hitNextEffectIds) {
+        this.hitNextEffectIds = hitNextEffectIds != null ? hitNextEffectIds : new ArrayList<>();
+    }
+
+    public void addHitNextEffectId(int effectId) {
+        if (effectId > 0) {
+            this.hitNextEffectIds.add(effectId);
+        }
+    }
+
+    // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
+
+    public boolean isLinkCanBeBreak() {
+        return linkCanBeBreak;
+    }
+
+    public void setLinkCanBeBreak(boolean linkCanBeBreak) {
+        this.linkCanBeBreak = linkCanBeBreak;
+    }
+
+    public boolean isLinkUseCasterPosAsStartPoint() {
+        return linkUseCasterPosAsStartPoint;
+    }
+
+    public void setLinkUseCasterPosAsStartPoint(boolean linkUseCasterPosAsStartPoint) {
+        this.linkUseCasterPosAsStartPoint = linkUseCasterPosAsStartPoint;
+    }
+
+    public List<Integer> getLinkBreakNextEffectIds() {
+        return linkBreakNextEffectIds;
+    }
+
+    public void setLinkBreakNextEffectIds(List<Integer> linkBreakNextEffectIds) {
+        this.linkBreakNextEffectIds = linkBreakNextEffectIds != null ? linkBreakNextEffectIds : new ArrayList<>();
+    }
+
+    public void addLinkBreakNextEffectId(int effectId) {
+        if (effectId > 0) {
+            this.linkBreakNextEffectIds.add(effectId);
+        }
+    }
+
+    public List<Integer> getLinkFinishNextEffectIds() {
+        return linkFinishNextEffectIds;
+    }
+
+    public void setLinkFinishNextEffectIds(List<Integer> linkFinishNextEffectIds) {
+        this.linkFinishNextEffectIds = linkFinishNextEffectIds != null ? linkFinishNextEffectIds : new ArrayList<>();
+    }
+
+    public void addLinkFinishNextEffectId(int effectId) {
+        if (effectId > 0) {
+            this.linkFinishNextEffectIds.add(effectId);
+        }
     }
 }

@@ -113,6 +113,28 @@ public class SkillEffectFactory {
                 log.warn("控制效果暂未实现(请使用 DEBUFF + effectName 关键字匹配): {}", config.getEffectName());
                 return null;
 
+            case RANGE:
+                // 范围/场域：统一由 RangeEffect 扫描目标并触发 intervalNextEffectIds（最小闭环）。
+                return new com.gzc.just.play.last.war.sceneserver.effect.RangeEffect(config, caster, targets, currentTime);
+
+            case FLY:
+                // 投射物/飞行：按 projectileSpeed 计算命中时刻，到点后触发 hitNextEffectIds（最小闭环）。
+                return new com.gzc.just.play.last.war.sceneserver.effect.FlyEffect(config, caster, targets, currentTime);
+
+            case LEADING:
+                // 引导：持续 duration，成功结束触发 endNextEffectIds；被控/死亡等中断则 forceStop，不触发链。
+                return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets, currentTime);
+
+            case LINK:
+                // 连线：距离/可打断/持续时间，结束时按 Break/Finish 分别触发两套 nextList。
+                return new com.gzc.just.play.last.war.sceneserver.effect.LinkEffect(config, caster, targets, currentTime);
+
+            case SWITCH:
+                // 开关类效果依赖被动技能系统（Java 侧未对齐），先占位。
+                log.warn("SWITCH效果暂未实现(依赖被动技能系统): effectId={}, name={}", config.getEffectId(), config.getEffectName());
+                return null;
+
+
             case PURIFY:
                 // Purify/净化：驱散 Buff 或 Debuff。
                 // 约定：baseValue > 0 代表驱散负面（Debuff）；baseValue < 0 代表驱散正面（Buff）；abs(baseValue) 为最大驱散数量(<=0 代表全部)。

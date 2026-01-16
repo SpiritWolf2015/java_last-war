@@ -1,0 +1,142 @@
+package com.gzc.just.play.last.war.sceneserver.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("LinkEffect最小闭环测试")
+class LinkEffectTest {
+
+    private static final class RecordingSession extends BattleSession {
+        private final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+            triggeredEffectIds.add(effectIds);
+        }
+    }
+
+    @Test
+    @DisplayName("距离断开：触发linkBreakNextEffectIds")
+    void breakTriggersBreakList() {
+        RecordingSession session = new RecordingSession(6L, "link-test-break");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(60001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(60002L);
+        when(target.isDead()).thenReturn(false);
+        when(target.getPosition()).thenReturn(new Position(10, 0, 0));
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(94001);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(5000);
+        cfg.setRange(3); // farthestDistance
+        cfg.setLinkCanBeBreak(true);
+        cfg.setLinkUseCasterPosAsStartPoint(false);
+        cfg.setLinkBreakNextEffectIds(List.of(90011));
+        cfg.setLinkFinishNextEffectIds(List.of(90022));
+
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(link, 1000);
+
+        // 第一帧即因距离断开
+        session.getEffectManager().tick(1100, 100);
+        assertEquals(List.of(List.of(90011)), session.triggeredEffectIds);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("自然结束：触发linkFinishNextEffectIds")
+    void finishTriggersFinishList() {
+        RecordingSession session = new RecordingSession(7L, "link-test-finish");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(70001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(70002L);
+        when(target.isDead()).thenReturn(false);
+        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(94002);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(1000);
+        cfg.setRange(5);
+        cfg.setLinkCanBeBreak(true);
+        cfg.setLinkUseCasterPosAsStartPoint(true);
+        cfg.setLinkBreakNextEffectIds(List.of(90011));
+        cfg.setLinkFinishNextEffectIds(List.of(90022));
+
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(link, 1000);
+
+        // 未到期
+        session.getEffectManager().tick(1500, 500);
+        assertEquals(List.of(), session.triggeredEffectIds);
+
+        // 到期自然结束
+        session.getEffectManager().tick(2000, 500);
+        assertEquals(List.of(List.of(90022)), session.triggeredEffectIds);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+}

@@ -28,6 +28,11 @@ public class SkillConfigManager {
     
     // 技能配置缓存
     private final Map<Integer, SkillConfig> skillConfigs = new ConcurrentHashMap<>();
+
+    /**
+     * effectId -> EffectConfig 索引（对齐 C++ 侧“通过 effectId 创建效果/展开链”的使用方式）。
+     */
+    private final Map<Integer, EffectConfig> effectConfigs = new ConcurrentHashMap<>();
     
     // 按类型分组的技能配置
     private final Map<SkillType, List<SkillConfig>> skillsByType = new ConcurrentHashMap<>();
@@ -76,6 +81,7 @@ public class SkillConfigManager {
         
         // 添加伤害效果
         EffectConfig damageEffect = new EffectConfig();
+        damageEffect.setEffectId(10011);
         damageEffect.setEffectType(EffectConfig.EffectType.DAMAGE);
         damageEffect.setEffectName("普通攻击伤害");
         damageEffect.setDamageType(EffectConfig.DamageType.PHYSICAL);
@@ -104,6 +110,7 @@ public class SkillConfigManager {
         
         // 添加魔法伤害效果
         EffectConfig magicDamage = new EffectConfig();
+        magicDamage.setEffectId(20011);
         magicDamage.setEffectType(EffectConfig.EffectType.DAMAGE);
         magicDamage.setEffectName("火球伤害");
         magicDamage.setDamageType(EffectConfig.DamageType.MAGIC);
@@ -115,8 +122,23 @@ public class SkillConfigManager {
             EffectConfig.AttributeType.MAGIC_ATTACK, 1.5f, false);
         magicDamage.addAdditiveModifier(magicModifier);
         
+        // 命中后追加 DOT（演示 AddEffectsFromCfg 链式展开的最小闭环）
+        EffectConfig burnDot = new EffectConfig();
+        burnDot.setEffectId(20012);
+        burnDot.setEffectType(EffectConfig.EffectType.DAMAGE);
+        burnDot.setEffectCategory(EffectConfig.EffectCategory.OVER_TIME);
+        burnDot.setEffectName("火球灼烧(DOT)");
+        burnDot.setDamageType(EffectConfig.DamageType.MAGIC);
+        burnDot.setDuration(3000);
+        burnDot.setIntervalTime(1000);
+        burnDot.setBaseValue(50);
+        registerEffectConfig(burnDot);
+
+        magicDamage.addHitNextEffectId(20012);
+
         fireball.addEffect(magicDamage);
         addSkillConfig(fireball);
+
         
         // 3. 治疗术
         SkillConfig heal = new SkillConfig(3001, "治疗术");
@@ -132,6 +154,7 @@ public class SkillConfigManager {
         
         // 添加治疗效果
         EffectConfig healEffect = new EffectConfig();
+        healEffect.setEffectId(30011);
         healEffect.setEffectType(EffectConfig.EffectType.HEAL);
         healEffect.setEffectName("治疗");
         healEffect.setBaseValue(150);
@@ -161,7 +184,9 @@ public class SkillConfigManager {
         
         // 初始爆炸伤害
         EffectConfig initialDamage = new EffectConfig();
+        initialDamage.setEffectId(40011);
         initialDamage.setEffectType(EffectConfig.EffectType.DAMAGE);
+        initialDamage.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
         initialDamage.setEffectName("火焰风暴初始伤害");
         initialDamage.setDamageType(EffectConfig.DamageType.MAGIC);
         initialDamage.setBaseValue(300);
@@ -174,7 +199,9 @@ public class SkillConfigManager {
         
         // 持续伤害（间隔效果）
         EffectConfig dotDamage = new EffectConfig();
+        dotDamage.setEffectId(40012);
         dotDamage.setEffectType(EffectConfig.EffectType.DAMAGE);
+        dotDamage.setEffectCategory(EffectConfig.EffectCategory.OVER_TIME);
         dotDamage.setEffectName("火焰风暴持续伤害");
         dotDamage.setDamageType(EffectConfig.DamageType.MAGIC);
         dotDamage.setBaseValue(100);
@@ -200,6 +227,7 @@ public class SkillConfigManager {
         
         // 添加Buff效果
         EffectConfig buffEffect = new EffectConfig();
+        buffEffect.setEffectId(50011);
         buffEffect.setEffectType(EffectConfig.EffectType.BUFF);
         buffEffect.setEffectName("力量祝福");
         buffEffect.setDuration(30000); // 30秒
@@ -219,6 +247,9 @@ public class SkillConfigManager {
         }
         
         skillConfigs.put(config.getSkillId(), config);
+
+        // 建立 effectId -> EffectConfig 索引（用于 AddEffectsFromCfg）。
+        indexEffectConfigs(config);
         
         // 按类型分组
         SkillType type = config.getSkillType();
@@ -247,6 +278,61 @@ public class SkillConfigManager {
     public Map<Integer, SkillConfig> getAllSkillConfigs() {
         return new ConcurrentHashMap<>(skillConfigs);
     }
+
+    /**
+     * 通过 effectId 获取效果配置。
+     * <p>
+     * 用于对齐 C++ `CreateSkillEffect(effectId)` / `AddEffectsFromCfg(modelList, ...)` 这类链式展开调用。
+     */
+    public EffectConfig getEffectConfig(int effectId) {
+        if (effectId <= 0) {
+            return null;
+        }
+        return effectConfigs.get(effectId);
+    }
+
+    /**
+     * 注册一个“独立效果配置”（不挂在任何 SkillConfig 上）。
+     * <p>
+     * 对齐 C++：effect 配置来源通常是独立表（不是必须内嵌在技能配置里）。
+     */
+    public void registerEffectConfig(EffectConfig cfg) {
+        if (cfg == null) {
+            return;
+        }
+        int id = cfg.getEffectId();
+        if (id <= 0) {
+            return;
+        }
+        effectConfigs.put(id, cfg);
+    }
+
+
+    private void indexEffectConfigs(SkillConfig skillConfig) {
+        if (skillConfig == null) {
+            return;
+        }
+
+        indexEffectConfigList(skillConfig.getEffects());
+        indexEffectConfigList(skillConfig.getIntervalEffects());
+    }
+
+    private void indexEffectConfigList(List<EffectConfig> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+
+        for (EffectConfig ec : list) {
+            if (ec == null) {
+                continue;
+            }
+            int id = ec.getEffectId();
+            if (id <= 0) {
+                continue;
+            }
+            effectConfigs.put(id, ec);
+        }
+    }
     
     /**
      * 检查技能是否存在
@@ -267,6 +353,7 @@ public class SkillConfigManager {
      */
     public void reload() {
         skillConfigs.clear();
+        effectConfigs.clear();
         skillsByType.clear();
         initializeDefaultConfigs();
         log.info("技能配置已重新加载");

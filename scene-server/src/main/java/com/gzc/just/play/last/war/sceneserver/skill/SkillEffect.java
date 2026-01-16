@@ -43,15 +43,26 @@ public abstract class SkillEffect {
     }
     
     /**
+     * 上一次 update 的时间戳（battle tick 时间源）。
+     * <p>
+     * 用于 end 阶段触发链式效果时，提供一个尽量合理的 "now"。
+     */
+    protected long lastUpdateTimeMillis;
+
+    /**
      * 开始效果
      */
     public void begin() {
         if (!active && !forceStop) {
             active = true;
+            lastUpdateTimeMillis = startTime;
             onBegin();
+
+            // 对齐 C++ AddEffectsFromCfg：Begin 时触发 startModelList。
+            triggerNextEffects(config != null ? config.getStartNextEffectIds() : null, targets, startTime);
         }
     }
-    
+
     /**
      * 更新效果
      * @param currentTime 当前时间
@@ -66,19 +77,58 @@ public abstract class SkillEffect {
             return true;
         }
 
+        lastUpdateTimeMillis = currentTime;
         return onUpdate(currentTime, tickSpan);
     }
-    
+
     /**
      * 结束效果
      */
     public void end() {
         if (active) {
             active = false;
+            long nowMillis = lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime;
+
             // 对齐 C++：被依赖者结束时，先停止依赖者。
             stopDependentEffects();
             onEnd();
+
+            // 被依赖强停：默认不触发 endModelList，避免“被动中断仍链式触发”。
+            if (!forceStop) {
+                // 对齐 C++ AddEffectsFromCfg：End 时触发 endModelList。
+                triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis);
+            }
         }
+    }
+
+    /**
+     * 触发“命中链”效果（用于 Damage/Heal 等结算型效果）。
+     */
+    protected void triggerHitNextEffects(GameUnit hitTarget, long nowMillis) {
+        if (hitTarget == null) {
+            return;
+        }
+        List<Integer> ids = config != null ? config.getHitNextEffectIds() : null;
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        triggerNextEffects(ids, java.util.Collections.singletonList(hitTarget), nowMillis);
+    }
+
+    protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis) {
+        if (effectIds == null || effectIds.isEmpty()) {
+            return;
+        }
+        if (caster == null) {
+            return;
+        }
+
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (session == null) {
+            return;
+        }
+        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis);
     }
     
     /**
