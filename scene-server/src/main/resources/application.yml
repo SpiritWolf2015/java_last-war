@@ -161,6 +161,11 @@ spring:
   config:
     activate:
       on-profile: test
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+        register-enabled: false
   datasource:
     url: jdbc:h2:mem:testdb
     driver-class-name: org.h2.Driver
@@ -186,6 +191,13 @@ spring:
     host: localhost
     port: 6379
     database: 1
+
+allinone:
+  enable-redis: false
+
+lastwar:
+  netty:
+    auto-start: false
     
 logging:
   level:

@@ -134,7 +134,7 @@ public class Hero extends GameUnit {
      * 获得经验
      */
     public void gainExperience(long amount) {
-        if (isDead()) {
+        if (isDead() || offline) {
             return;
         }
 

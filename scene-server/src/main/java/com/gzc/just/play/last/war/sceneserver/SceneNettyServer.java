@@ -10,12 +10,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
  * Scene Server的Netty服务器实现（重构版）
  * 使用虚拟线程处理场景相关请求
  */
+@Profile("!test")
 @Component("sceneNettyServer")
 public class SceneNettyServer extends VirtualThreadNettyServer {
     private static final Logger logger = LoggerFactory.getLogger(SceneNettyServer.class);

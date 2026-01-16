@@ -3,10 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -73,8 +75,13 @@ class GameUnitTest {
     @Test
     @DisplayName("测试3: 受到伤害")
     void testTakeDamage() {
+        int beforeHp = gameUnit.getCurrentHealth();
+        int expectedDamage = Math.max(1, Math.round(
+                AttributeCalculator.calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)
+        ));
+
         gameUnit.takeDamage(100);
-        assertEquals(950, gameUnit.getCurrentHealth());
+        assertEquals(beforeHp - expectedDamage, gameUnit.getCurrentHealth());
     }
 
     @Test

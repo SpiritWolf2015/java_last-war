@@ -30,7 +30,7 @@ import java.util.Properties;
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.gzc.just.play.last.war", 
                        repositoryBaseClass = BaseRepositoryImpl.class)
-@org.springframework.context.annotation.Profile("!dev-all-in-one")
+@org.springframework.context.annotation.Profile("!dev-all-in-one & !test")
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);

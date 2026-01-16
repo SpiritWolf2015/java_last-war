@@ -251,15 +251,17 @@ public class PlayerRepositoryIntegrationTest {
     @Test
     @DisplayName("更新玩家登录信息")
     void testUpdateLoginInfo() {
+        int oldLoginCount = testPlayer.getLoginCount();
+
         LocalDateTime loginTime = LocalDateTime.now();
         loginTime = loginTime.withNano((loginTime.getNano() / 1000) * 1000);
         int updated = playerRepository.updateLoginInfo(testPlayer.getPlayerId(), loginTime);
-        
+
         assertEquals(1, updated, "应该更新1个玩家");
-        
+
         Optional<Player> updatedPlayer = playerRepository.findById(testPlayer.getPlayerId());
         assertTrue(updatedPlayer.isPresent(), "应该找到玩家");
         assertEquals(loginTime, updatedPlayer.get().getLastLoginTime(), "最后登录时间应该更新");
-        assertEquals(2, updatedPlayer.get().getLoginCount(), "登录次数应该增加1");
+        assertEquals(oldLoginCount + 1, updatedPlayer.get().getLoginCount(), "登录次数应该增加1");
     }
 }

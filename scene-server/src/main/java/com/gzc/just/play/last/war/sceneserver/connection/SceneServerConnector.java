@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 
@@ -17,6 +18,7 @@ import java.util.Map;
  * Responsible for establishing and maintaining connections from SceneServer to other servers
  * （强制 Nacos 服务发现模式）
  */
+@Profile("!test")
 @Component
 public class SceneServerConnector extends NacosAwareConnector {
 

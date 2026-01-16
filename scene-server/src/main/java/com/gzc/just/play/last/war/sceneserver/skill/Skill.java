@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import org.slf4j.Logger;
@@ -147,7 +149,70 @@ public class Skill {
         if (!canCast(currentTime)) {
             return false;
         }
-        
+
+        // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默时的释放限制
+        // - 眩晕/被控：任何技能都不可释放
+        // - 沉默：非普攻技能不可释放
+        if (caster.isUnderControl() || caster.isStunned()) {
+            return false;
+        }
+        if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+
+        // 对齐 C++ `CheckAndSetTarget/CheckTargetTypeCamp/IfInReleaseSkillRange`：目标与距离校验
+        if (config.isRequiresTarget()) {
+            if (target == null || target.isDead()) {
+                return false;
+            }
+        }
+
+        if (target != null) {
+            // 阵营过滤：Enemy/Ally/Self
+            if (target.getObjectId() == caster.getObjectId()) {
+                if (!config.isCanTargetSelf()) {
+                    return false;
+                }
+            } else if (GameObjectCamp.isEnemy(caster.getCamp(), target.getCamp())) {
+                if (!config.isCanTargetEnemy()) {
+                    return false;
+                }
+            } else if (GameObjectCamp.isAlly(caster.getCamp(), target.getCamp())) {
+                if (!config.isCanTargetAlly()) {
+                    return false;
+                }
+            }
+
+            // 距离校验：默认用施法距离（castRange）做一次硬限制
+            float castRange = config.getCastRange();
+            if (castRange > 0) {
+                Position cp = caster.getPosition();
+                Position tp = target.getPosition();
+                if (cp != null && tp != null) {
+                    double dx = cp.getX() - tp.getX();
+                    double dz = cp.getZ() - tp.getZ();
+                    double dist2 = dx * dx + dz * dz;
+                    if (dist2 > (double) castRange * (double) castRange) {
+                        return false;
+                    }
+                }
+            }
+        } else {
+            // 无目标技能（例如地面技能）：仅当提供了坐标且 castRange>0 时做距离限制
+            float castRange = config.getCastRange();
+            if (castRange > 0 && (targetX != 0 || targetY != 0 || targetZ != 0)) {
+                Position cp = caster.getPosition();
+                if (cp != null) {
+                    double dx = cp.getX() - targetX;
+                    double dz = cp.getZ() - targetZ;
+                    double dist2 = dx * dx + dz * dz;
+                    if (dist2 > (double) castRange * (double) castRange) {
+                        return false;
+                    }
+                }
+            }
+        }
+
         // 设置目标
         this.target = target;
         this.targetX = targetX;

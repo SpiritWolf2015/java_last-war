@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
@@ -12,6 +14,7 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
+
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -26,7 +29,6 @@ import java.util.Map;
 @Configuration
 @EnableCaching
 @ConditionalOnClass(RedisConnectionFactory.class)
-@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class RedisConfig {
     
     @Value("${lastwar.cache.player-cache-ttl:300}")
@@ -42,11 +44,12 @@ public class RedisConfig {
     private int maxCacheSize;
     
     /**
-     * Redis缓存管理器配置
+     * Redis缓存管理器配置（默认启用）
      * 设置不同类型数据的缓存策略
      */
     @Bean
-    public RedisCacheManager cacheManager(RedisConnectionFactory redisConnectionFactory) {
+    @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
+    public CacheManager redisCacheManager(RedisConnectionFactory redisConnectionFactory) {
         // 默认缓存配置
         RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(10)) // 默认10分钟过期
@@ -86,5 +89,27 @@ public class RedisConfig {
                 .cacheDefaults(defaultConfig)
                 .withInitialCacheConfigurations(cacheConfigurations)
                 .build();
+    }
+
+    /**
+     * 测试/本地无 Redis 场景下的兜底缓存实现：使用内存 Map。
+     * 通过配置 allinone.enable-redis=false 触发。
+     */
+    @Bean
+    @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "false")
+    public CacheManager inMemoryCacheManager() {
+        return new ConcurrentMapCacheManager(
+                "players",
+                "player-attributes",
+                "player-inventory",
+                "npc-configs",
+                "npc-instances",
+                "game-configs",
+                "teams",
+                "team-members",
+                "player-achievements",
+                "battles",
+                "battle-participants"
+        );
     }
 }

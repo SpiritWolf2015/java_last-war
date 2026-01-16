@@ -21,7 +21,7 @@ import javax.sql.DataSource;
  * 注意：此配置在dev-all-in-one模式下不加载，all-in-one使用SQLiteDataSourceConfig
  */
 @Configuration
-@Profile("!dev-all-in-one")
+@Profile("!dev-all-in-one & !test")
 public class DatabasePoolConfig {
     
     @Value("${spring.datasource.url}")

@@ -54,6 +54,13 @@ public abstract class VirtualThreadNettyServer {
     
     @Value("${nacos.service.register.ip:127.0.0.1}")
     protected String nacosRegisterIp;
+
+    /**
+     * 是否在 Spring 容器启动时自动启动 Netty（绑定端口+注册 Nacos）。
+     * 单元/集成测试通常不需要启动网络监听，建议在 test profile 下关闭。
+     */
+    @Value("${lastwar.netty.auto-start:true}")
+    protected boolean nettyAutoStart;
     
     @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
@@ -200,6 +207,11 @@ public abstract class VirtualThreadNettyServer {
     
     @PostConstruct
     public void start() {
+        if (!nettyAutoStart) {
+            logger.info("Netty auto-start disabled for {}, skipping bind/register", getServerType().getName());
+            return;
+        }
+
         // 防止重复启动
         synchronized (startLock) {
             if (started) {
