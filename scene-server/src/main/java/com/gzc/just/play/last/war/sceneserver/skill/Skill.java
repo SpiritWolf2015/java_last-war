@@ -422,7 +422,21 @@ public class Skill {
         BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
         List<SkillEffect> createdThisCast = new ArrayList<>();
 
+        // 对齐 C++：释放技能前触发被动（Attack/UseSkill）
+        if (session != null && caster != null) {
+            com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager pm = session.getPassiveSkillManager();
+            if (pm != null) {
+                com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType triggerType =
+                        (getSkillType() == SkillType.NORMAL_ATTACK)
+                                ? com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.ATTACK
+                                : com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.USE_SKILL;
+
+                pm.trigger(caster, triggerType, target, 0, 0, 0, currentTime);
+            }
+        }
+
         // 为每个效果配置创建效果实例
+
         for (EffectConfig effectConfig : config.getEffects()) {
             SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
             if (effect != null) {
@@ -440,9 +454,13 @@ public class Skill {
                     }
                 }
 
+                // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
+                effect.setSourceSkill(this);
+
                 createdThisCast.add(effect);
 
                 // 交由 battle 级 EffectMgr 统一调度（技能结束后效果仍可继续）。
+
                 if (session != null) {
                     session.addEffect(effect, currentTime);
                 } else {
@@ -465,8 +483,12 @@ public class Skill {
                 long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
                 effect.setUniqueId(uid);
 
+                // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
+                effect.setSourceSkill(this);
+
                 // 间隔效果也可能带 delay/持续时间；交由 battle 级 EffectMgr 统一驱动其生命周期。
                 if (session != null) {
+
                     session.addEffect(effect, currentTime);
                 } else {
                     effect.begin();

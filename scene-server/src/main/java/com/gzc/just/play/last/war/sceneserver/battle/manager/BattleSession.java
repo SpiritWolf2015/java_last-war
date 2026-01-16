@@ -6,6 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
@@ -101,8 +103,12 @@ public class BattleSession {
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
 
+    /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
+    private final PassiveSkillManager passiveSkillManager = new PassiveSkillManager(this);
+
 
     /** 战斗内系统：机器人 AI 行为树 tick。 */
+
     private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
 
 
@@ -653,7 +659,15 @@ public class BattleSession {
             }
         }
 
-        // 4) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
+        // 4) 被动技能心跳（对齐 C++ CSSPassiveSkillMgr::OnHeartBeat）
+        try {
+            passiveSkillManager.tick(nowMillis, (int) deltaMillis);
+        } catch (Exception e) {
+            logger.debug("[BATTLE_PASSIVE] tick failed: battleId={} now={}", battleId, nowMillis, e);
+        }
+
+        // 5) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
+
         // 说明：Skill 仅负责创建效果实例；效果的 begin/update/end 由 battle 级 EffectMgr 统一调度。
         try {
             effectManager.tick(nowMillis, (int) deltaMillis);
@@ -888,7 +902,15 @@ public class BattleSession {
         // 1) 先从世界移除（避免后续 tick/技能继续访问）
         GameUnit removed = unitRegistry.unregisterUnit(objGuid);
 
+        // 1.1) 清理该单位挂载的被动技能（避免残留触发）
+        try {
+            passiveSkillManager.removeAllForOwner(objGuid, System.currentTimeMillis());
+        } catch (Exception e) {
+            logger.debug("removeAllForOwner failed: battleId={} objGuid={}", battleId, objGuid, e);
+        }
+
         // 2) 清理各种索引/管理器
+
         movementSyncSystem.onUnitRemoved(objGuid);
 
 
@@ -1126,6 +1148,11 @@ public class BattleSession {
     public BattleEffectManager getEffectManager() {
         return effectManager;
     }
+
+    public PassiveSkillManager getPassiveSkillManager() {
+        return passiveSkillManager;
+    }
+
 
     /**
      * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度。

@@ -3,8 +3,13 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -120,8 +125,31 @@ public class DamageEffect extends SkillEffect {
                 // 触发伤害事件
                 onDamageDealt(target, damageResult);
 
+                // 对齐 C++ 被动触发链：受击/造成伤害/击杀
+                BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+                PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+                if (pm != null) {
+                    boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
+
+                    // 受击者：Hurted
+                    pm.trigger(target, PassiveSkillTriggerType.HURTED, caster, damageResult.getFinalDamage(), 0, 0, currentTime);
+
+                    // 攻击者：NormalAttackHurt / SkillHurt
+                    pm.trigger(caster,
+                            normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
+                            target,
+                            damageResult.getFinalDamage(), 0, 0, currentTime);
+
+                    // 击杀：Die / TargetDie
+                    if (afterHp <= 0) {
+                        pm.trigger(target, PassiveSkillTriggerType.DIE, caster, 0, 0, 0, currentTime);
+                        pm.trigger(caster, PassiveSkillTriggerType.TARGET_DIE, target, 0, 0, 0, currentTime);
+                    }
+                }
+
                 // 对齐 C++ AddEffectsFromCfg：命中后触发下一段效果链（如火球命中后追加 DOT）。
                 triggerHitNextEffects(target, currentTime);
+
             }
         }
     }

@@ -23,6 +23,14 @@ public abstract class SkillEffect {
     protected long startTime;               // 开始时间
     protected boolean active;               // 是否活跃
 
+    /**
+     * 触发该效果的“源技能”（可能为空）。
+     * <p>
+     * 用于对齐 C++ 中“技能上下文（普攻/技能）影响被动触发类型”的语义。
+     */
+    protected transient Skill sourceSkill;
+
+
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
     protected long uniqueId;
 
@@ -203,4 +211,13 @@ public abstract class SkillEffect {
     public void setUniqueId(long uniqueId) { this.uniqueId = uniqueId; }
 
     public boolean isForceStop() { return forceStop; }
+
+    public Skill getSourceSkill() {
+        return sourceSkill;
+    }
+
+    public void setSourceSkill(Skill sourceSkill) {
+        this.sourceSkill = sourceSkill;
+    }
 }
+

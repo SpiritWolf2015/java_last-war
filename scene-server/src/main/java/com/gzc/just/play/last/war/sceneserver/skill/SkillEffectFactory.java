@@ -130,9 +130,9 @@ public class SkillEffectFactory {
                 return new com.gzc.just.play.last.war.sceneserver.effect.LinkEffect(config, caster, targets, currentTime);
 
             case SWITCH:
-                // 开关类效果依赖被动技能系统（Java 侧未对齐），先占位。
-                log.warn("SWITCH效果暂未实现(依赖被动技能系统): effectId={}, name={}", config.getEffectId(), config.getEffectName());
-                return null;
+                // 开关类效果：挂载/卸载被动技能（最小闭环版本）
+                return new com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect(config, caster, targets, currentTime);
+
 
 
             case PURIFY:

@@ -59,8 +59,12 @@ public class EffectConfig {
 
     /** 弹跳搜索范围（对齐 C++ n32FlyPar2）。 */
     private float bounceSearchRange;
+
+    // Switch效果（对齐 C++ SSSkillEffect_Switch）：开关挂载的被动技能ID列表
+    private List<Integer> switchPassiveSkillIds;
     
     // 时间配置
+
     private int duration;                   // 持续时间
     private int intervalTime;               // 间隔时间
     private int triggerDelay;               // 触发延迟
@@ -162,7 +166,10 @@ public class EffectConfig {
         this.endNextEffectIds = new ArrayList<>();
         this.hitNextEffectIds = new ArrayList<>();
 
+        this.switchPassiveSkillIds = new ArrayList<>();
+
         this.linkCanBeBreak = true;
+
         this.linkUseCasterPosAsStartPoint = true;
         this.linkBreakNextEffectIds = new ArrayList<>();
         this.linkFinishNextEffectIds = new ArrayList<>();
@@ -591,8 +598,17 @@ public class EffectConfig {
     public void setBounceSearchRange(float bounceSearchRange) {
         this.bounceSearchRange = Math.max(0f, bounceSearchRange);
     }
+
+    public List<Integer> getSwitchPassiveSkillIds() {
+        return switchPassiveSkillIds;
+    }
+
+    public void setSwitchPassiveSkillIds(List<Integer> switchPassiveSkillIds) {
+        this.switchPassiveSkillIds = switchPassiveSkillIds != null ? switchPassiveSkillIds : new ArrayList<>();
+    }
     
     public int getMaxTargets() {
+
         return maxTargets;
     }
     
