@@ -17,11 +17,6 @@ import java.util.List;
  *   <li>让效果生命周期不依赖于 {@code Skill} 状态机（技能结束后，DOT/HOT/延迟命中仍可继续）</li>
  * </ul>
  *
- * <p>注意：
- * <ul>
- *   <li>延迟触发目前通过 {@code SkillEffectFactory.DelayedSkillEffect} 包装实现；
- *       后续若要完全对齐 C++ 的 waiting/update 两个队列，可再把 delay 下沉到本管理器。</li>
- * </ul>
  */
 public class BattleEffectManager {
 
@@ -29,8 +24,21 @@ public class BattleEffectManager {
 
     private final BattleSession session;
 
-    /** 当前处于 update 阶段的效果（包含延迟包装 effect）。 */
+    /** waiting 队列：到点后 begin 并进入 active 队列（对齐 C++ m_WaitingEffectMap）。 */
+    private final List<WaitingEntry> waitingEffects = new ArrayList<>();
+
+    /** 当前处于 update 阶段的效果（对齐 C++ m_UpdateEffectMap）。 */
     private final List<SkillEffect> activeEffects = new ArrayList<>();
+
+    private static final class WaitingEntry {
+        private final SkillEffect effect;
+        private final long triggerAtMillis;
+
+        private WaitingEntry(SkillEffect effect, long triggerAtMillis) {
+            this.effect = effect;
+            this.triggerAtMillis = triggerAtMillis;
+        }
+    }
 
     public BattleEffectManager(BattleSession session) {
         this.session = session;
@@ -52,28 +60,54 @@ public class BattleEffectManager {
             effect.setUniqueId(session.nextUniqueEffectId());
         }
 
-        try {
-            effect.begin();
-            activeEffects.add(effect);
-        } catch (Exception e) {
-            log.debug("[BATTLE_EFFECT] begin failed: battleId={} effectId={} uniqueId={} caster={}",
-                    session != null ? session.getBattleId() : 0,
-                    effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
-                    effect.getUniqueId(),
-                    effect.getCaster() != null ? effect.getCaster().getObjectId() : 0,
-                    e);
-            try {
-                effect.end();
-            } catch (Exception ignore) {
-                // no-op
-            }
+        int delayMs = 0;
+        if (effect.getConfig() != null) {
+            delayMs = Math.max(0, effect.getConfig().getTriggerDelay());
         }
+
+        if (delayMs > 0) {
+            long triggerAt = nowMillis + (long) delayMs;
+            // 先将 startTime 预设为“预计 begin 时刻”，等真正 begin 时再对齐到本帧 nowMillis。
+            effect.setStartTime(triggerAt);
+            waitingEffects.add(new WaitingEntry(effect, triggerAt));
+            return;
+        }
+
+        effect.setStartTime(nowMillis);
+        beginAndActivate(effect);
     }
 
     /**
-     * 统一心跳驱动效果。
+     * 统一心跳驱动效果：
+     * - 先驱动 waiting 队列到点触发（Begin 并搬运到 active）
+     * - 再驱动 active 队列 Update/End
      */
     public void tick(long nowMillis, int tickSpan) {
+        // waiting -> active
+        if (!waitingEffects.isEmpty()) {
+            for (int i = waitingEffects.size() - 1; i >= 0; i--) {
+                WaitingEntry w = waitingEffects.get(i);
+                if (w == null || w.effect == null) {
+                    waitingEffects.remove(i);
+                    continue;
+                }
+                if (nowMillis < w.triggerAtMillis) {
+                    continue;
+                }
+
+                waitingEffects.remove(i);
+
+                SkillEffect e = w.effect;
+                if (e.isForceStop()) {
+                    continue;
+                }
+
+                // 实际 begin 时刻可能略晚于 triggerAt；以当前帧 nowMillis 作为 startTime 起点。
+                e.setStartTime(nowMillis);
+                beginAndActivate(e);
+            }
+        }
+
         if (activeEffects.isEmpty()) {
             return;
         }
@@ -116,7 +150,30 @@ public class BattleEffectManager {
         }
     }
 
+    private void beginAndActivate(SkillEffect effect) {
+        try {
+            effect.begin();
+            activeEffects.add(effect);
+        } catch (Exception e) {
+            log.debug("[BATTLE_EFFECT] begin failed: battleId={} effectId={} uniqueId={} caster={}",
+                    session != null ? session.getBattleId() : 0,
+                    effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
+                    effect.getUniqueId(),
+                    effect.getCaster() != null ? effect.getCaster().getObjectId() : 0,
+                    e);
+            try {
+                effect.end();
+            } catch (Exception ignore) {
+                // no-op
+            }
+        }
+    }
+
     public int getActiveEffectCount() {
         return activeEffects.size();
+    }
+
+    public int getWaitingEffectCount() {
+        return waitingEffects.size();
     }
 }

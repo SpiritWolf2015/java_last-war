@@ -29,6 +29,14 @@ public class HealEffect extends SkillEffect {
         this.lastTriggerTime = startTime;
         this.triggerCount = 0;
     }
+
+    @Override
+    protected void onStartTimeChanged(long newStartTime) {
+        // 延迟触发时，EffectMgr 会在 begin 前调整 startTime；HOT 的计时应从新的 startTime 开始。
+        if (!active) {
+            this.lastTriggerTime = newStartTime;
+        }
+    }
     
     @Override
     protected void onBegin() {

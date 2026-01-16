@@ -51,13 +51,9 @@ public class SkillEffectFactory {
                 return null;
             }
 
-            int delayMs = Math.max(0, config.getTriggerDelay());
-            if (delayMs > 0) {
-                // Fly/弹道/延迟命中：使用 triggerDelay 统一处理，确保 DOT/HOT 的 startTime 从“真正触发时刻”开始。
-                return new DelayedSkillEffect(config, caster, targets, currentTime, delayMs);
-            }
-
+            // triggerDelay/延迟命中：由 battle 级 EffectMgr 负责调度（waiting 队列 -> active 队列）。
             return createEffectInternal(config, caster, targets, currentTime);
+
 
         } catch (Exception e) {
             log.error("创建技能效果失败: effectId={}, effectName={}",
@@ -521,62 +517,5 @@ public class SkillEffectFactory {
         return list;
     }
 
-    /**
-     * 延迟触发包装：用 triggerDelay 做统一的“飞行/延迟命中”实现。
-     */
 
-    private static final class DelayedSkillEffect extends SkillEffect {
-        private final int delayMs;
-        private SkillEffect inner;
-        private boolean triggered;
-
-        private DelayedSkillEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime, int delayMs) {
-            super(config, caster, targets, startTime);
-            this.delayMs = delayMs;
-        }
-
-        @Override
-        protected void onBegin() {
-            // 延迟到点后再创建/触发 inner
-        }
-
-        @Override
-        protected boolean onUpdate(long currentTime, int tickSpan) {
-            if (!triggered) {
-                if (currentTime - startTime < delayMs) {
-                    return false;
-                }
-                triggered = true;
-
-                inner = createEffectInternal(config, caster, targets, currentTime);
-                if (inner == null) {
-                    return true;
-                }
-                // 保持 uniqueId 一致（对齐 C++：一条效果链里的实例 ID 能被客户端/上层追踪）。
-                inner.setUniqueId(getUniqueId());
-                inner.begin();
-            }
-
-            if (inner == null) {
-                return true;
-            }
-
-            boolean shouldRemove = inner.update(currentTime, tickSpan);
-            if (shouldRemove) {
-                inner.end();
-            }
-            return shouldRemove;
-        }
-
-        @Override
-        protected void onEnd() {
-            if (inner != null) {
-                try {
-                    inner.end();
-                } catch (Exception ignore) {
-                    // no-op
-                }
-            }
-        }
-    }
 }

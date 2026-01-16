@@ -129,6 +129,24 @@ public abstract class SkillEffect {
     public GameUnit getCaster() { return caster; }
     public List<GameUnit> getTargets() { return targets; }
     public long getStartTime() { return startTime; }
+
+    /**
+     * 调整 startTime（主要用于 EffectMgr 的延迟触发：真正 begin 时刻才应作为 startTime 起点）。
+     *
+     * <p>注意：仅应在效果尚未开始（active=false）时调整。
+     */
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+        onStartTimeChanged(startTime);
+    }
+
+    /**
+     * 子类可覆写：当 startTime 被调度器调整时，同步重置内部计时器（如 lastTriggerTime）。
+     */
+    protected void onStartTimeChanged(long newStartTime) {
+        // default no-op
+    }
+
     public boolean isActive() { return active; }
 
     public long getUniqueId() { return uniqueId; }

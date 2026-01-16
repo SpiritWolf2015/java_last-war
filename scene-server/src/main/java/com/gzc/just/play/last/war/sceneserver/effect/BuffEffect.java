@@ -31,6 +31,13 @@ public class BuffEffect extends SkillEffect {
         this.appliedModifiers = new HashMap<>();
         this.lastIntervalTrigger = startTime;
     }
+
+    @Override
+    protected void onStartTimeChanged(long newStartTime) {
+        if (!active) {
+            this.lastIntervalTrigger = newStartTime;
+        }
+    }
     
     @Override
     protected void onBegin() {
