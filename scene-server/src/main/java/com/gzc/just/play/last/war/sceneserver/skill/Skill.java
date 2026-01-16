@@ -40,9 +40,9 @@ public class Skill {
     private int currentLevel;           // 当前等级
     private boolean interrupted;        // 是否被中断
     
-    // 效果管理
-    private List<SkillEffect> activeEffects; // 活跃的技能效果
+    // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
     private long lastIntervalTrigger;   // 最后间隔触发时间
+
     
     // 位置信息（用于地面目标技能）
     private float targetX, targetY, targetZ;
@@ -97,7 +97,7 @@ public class Skill {
         this.lastIntervalTrigger = 0;
         
         this.targets = new ArrayList<>();
-        this.activeEffects = new ArrayList<>();
+
     }
     
     /**
@@ -137,8 +137,7 @@ public class Skill {
                 break;
         }
         
-        // 更新活跃效果
-        updateActiveEffects(currentTime, tickSpan);
+
     }
     
     /**
@@ -221,8 +220,8 @@ public class Skill {
         
         // 清理之前的状态
         this.targets.clear();
-        this.activeEffects.clear();
         this.interrupted = false;
+
         
         // 开始状态机
         this.running = true;
@@ -262,17 +261,14 @@ public class Skill {
      */
     public void forceEnd() {
         if (running) {
-            // 清理活跃效果
-            for (SkillEffect effect : activeEffects) {
-                effect.end();
-            }
-            activeEffects.clear();
-            
+            // 注意：对齐 C++：Skill 结束/被中断不等于“所有已创建效果都被清理”。
+            // 效果生命周期由 battle 级 EffectMgr 统一调度。
+
             // 重置状态
             this.running = false;
             this.state = SkillState.END;
             this.interrupted = false;
-            
+
             log.debug("技能 {} 强制结束", config.getSkillName());
         }
     }
@@ -445,8 +441,14 @@ public class Skill {
                 }
 
                 createdThisCast.add(effect);
-                activeEffects.add(effect);
-                effect.begin();
+
+                // 交由 battle 级 EffectMgr 统一调度（技能结束后效果仍可继续）。
+                if (session != null) {
+                    session.addEffect(effect, currentTime);
+                } else {
+                    // fallback：没有 battle（极少数单元测试/离线环境），直接 begin 让效果自行运行
+                    effect.begin();
+                }
             }
         }
     }
@@ -463,25 +465,17 @@ public class Skill {
                 long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
                 effect.setUniqueId(uid);
 
-                // 间隔效果也可能带 delay/持续时间；这里统一放入 activeEffects 让 tick 驱动其生命周期。
-                activeEffects.add(effect);
-                effect.begin();
+                // 间隔效果也可能带 delay/持续时间；交由 battle 级 EffectMgr 统一驱动其生命周期。
+                if (session != null) {
+                    session.addEffect(effect, currentTime);
+                } else {
+                    effect.begin();
+                }
             }
         }
     }
     
-    /**
-     * 更新活跃效果
-     */
-    private void updateActiveEffects(long currentTime, int tickSpan) {
-        activeEffects.removeIf(effect -> {
-            boolean shouldRemove = effect.update(currentTime, tickSpan);
-            if (shouldRemove) {
-                effect.end();
-            }
-            return shouldRemove;
-        });
-    }
+
     
     /**
      * 解析目标列表
@@ -736,9 +730,7 @@ public class Skill {
         return stateStartTime;
     }
     
-    public List<SkillEffect> getActiveEffects() {
-        return new ArrayList<>(activeEffects);
-    }
+
     
     // 兼容性方法（保持与旧版本的兼容）
     public int getSkillId() {

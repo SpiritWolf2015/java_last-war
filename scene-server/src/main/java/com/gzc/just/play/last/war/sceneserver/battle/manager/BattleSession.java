@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
@@ -22,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 import java.util.ArrayList;
+
 
 
 /**
@@ -92,14 +95,13 @@ public class BattleSession {
     /** 对齐 C++ battle->GetUniqueEffectID()：战斗内效果实例 ID 生成器。 */
     private final AtomicLong uniqueEffectIdSeq = new AtomicLong(0);
 
-
-
-
-
+    /** 战斗内系统：效果调度器（EffectMgr）。 */
+    private final BattleEffectManager effectManager = new BattleEffectManager(this);
 
 
     /** 战斗内系统：机器人 AI 行为树 tick。 */
     private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
+
 
     
     // 战斗状态
@@ -618,14 +620,17 @@ public class BattleSession {
                 }
 
 
-                // 2) 技能心跳（驱动技能状态机/技能效果）
+                // 2) 技能心跳（驱动技能状态机）
                 SkillManager sm = unitRegistry.getSkillManager(unit.getObjectId());
                 if (sm != null) {
                     sm.heartBeat(nowMillis, (int) deltaMillis);
                 }
 
+
+
                 // 3) 移动同步（RunningState/FreeState）
                 movementSyncSystem.syncIfNeeded(unit, nowMillis);
+
 
                 // 4) 生命周期：召唤物死亡后自动移除（客户端走 Disappear，彻底闭环）
                 if (shouldAutoRemoveUnit(unit, nowMillis)) {
@@ -645,7 +650,15 @@ public class BattleSession {
             }
         }
 
-        // 4) 视野增量（Appear/Disappear）同步
+        // 4) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
+        // 说明：Skill 仅负责创建效果实例；效果的 begin/update/end 由 battle 级 EffectMgr 统一调度。
+        try {
+            effectManager.tick(nowMillis, (int) deltaMillis);
+        } catch (Exception e) {
+            logger.debug("[BATTLE_EFFECT] tick failed: battleId={} now={}", battleId, nowMillis, e);
+        }
+
+        // 5) 视野增量（Appear/Disappear）同步
         try {
             sightSystem.tick(nowMillis, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
         } catch (Exception e) {
@@ -1104,9 +1117,31 @@ public class BattleSession {
         return (battleId << 32) | (seq & 0xffffffffL);
     }
 
+    /**
+     * battle 内效果管理器（EffectMgr）。
+     */
+    public BattleEffectManager getEffectManager() {
+        return effectManager;
+    }
+
+    /**
+     * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度。
+     */
+    public void addEffect(SkillEffect effect, long nowMillis) {
+        if (effect == null) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.addEffect(effect, nowMillis));
+            return;
+        }
+        effectManager.addEffect(effect, nowMillis);
+    }
+
     public GameUnit getUnit(long objGuid) {
         return unitRegistry.getUnit(objGuid);
     }
+
 
     public java.util.Collection<GameUnit> getAllUnits() {
         return unitRegistry.getAllUnits();
