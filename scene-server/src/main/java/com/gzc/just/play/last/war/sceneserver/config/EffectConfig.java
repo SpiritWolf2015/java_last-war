@@ -36,8 +36,29 @@ public class EffectConfig {
     private float range;                    // 作用范围
     private int maxTargets;                 // 最大目标数
 
-    // 投射物/飞行效果（对齐 C++ SSSkillEffect_Fly 的最小字段）
+    // 投射物/飞行效果（对齐 C++ SSSkillEffect_Fly）
     private float projectileSpeed;          // 投射物速度（单位/秒），<=0 表示瞬时命中
+
+    /** 飞行类型（对齐 C++ eSkillModelEmitType_*）。 */
+    private FlyEmitType flyEmitType;
+
+    /** 投射物数量（对齐 C++ n32ProjectileNum）。 */
+    private int projectileNum;
+
+    /** 多投射物角度间隔（度，对齐 C++ n32ProjectileAngle）。 */
+    private int projectileAngleDeg;
+
+    /** 投射物碰撞半径（对齐 C++ n32ProjectileCollideRadius）。 */
+    private float projectileCollideRadius;
+
+    /** 是否穿透（对齐 C++ bIsPenetrate）。 */
+    private boolean projectilePenetrate;
+
+    /** 弹跳次数（对齐 C++ n32FlyPar1；0 表示不弹跳）。 */
+    private int bounceMaxCount;
+
+    /** 弹跳搜索范围（对齐 C++ n32FlyPar2）。 */
+    private float bounceSearchRange;
     
     // 时间配置
     private int duration;                   // 持续时间
@@ -115,7 +136,17 @@ public class EffectConfig {
         this.buffType = BuffType.NONE;
         this.debuffType = DebuffType.NONE;
         this.maxTargets = 1;
+
+        // Fly 默认配置：保持最小闭环可用（Follow + 单投射物 + 不穿透）
         this.projectileSpeed = 10.0f;
+        this.flyEmitType = FlyEmitType.FOLLOW;
+        this.projectileNum = 1;
+        this.projectileAngleDeg = 0;
+        this.projectileCollideRadius = 0.5f;
+        this.projectilePenetrate = false;
+        this.bounceMaxCount = 0;
+        this.bounceSearchRange = 0.0f;
+
         this.canCrit = true;
         this.canDodge = true;
         this.canBlock = true;
@@ -287,6 +318,21 @@ public class EffectConfig {
         ENEMY,          // 敌方
         ALL,            // 所有
         GROUND          // 地面
+    }
+
+    /**
+     * 飞行/投射物类型（对齐 C++ eSkillModelEmitType_*）。
+     * <p>
+     * 说明：Java 当前只落地“最小闭环”版本，后续可继续补齐更精确的碰撞/寻敌策略。
+     */
+    public enum FlyEmitType {
+        FOLLOW,            // 跟踪目标（对齐 Follow）
+        DIRECT,            // 直线飞行（对齐 Direct）
+        BOOMERANG,         // 回旋镖（对齐 Boomerang）
+        BOUNCE,            // 弹跳（可重复目标）
+        BOUNCE_NO_REPEAT,  // 弹跳（不可重复目标）
+        AREA,              // 范围飞行（按 interval 命中范围内目标）
+        AUTO_FIND          // 自动寻敌（发射时自动选择目标）
     }
     
     /**
@@ -488,6 +534,62 @@ public class EffectConfig {
 
     public void setProjectileSpeed(float projectileSpeed) {
         this.projectileSpeed = projectileSpeed;
+    }
+
+    public FlyEmitType getFlyEmitType() {
+        return flyEmitType;
+    }
+
+    public void setFlyEmitType(FlyEmitType flyEmitType) {
+        this.flyEmitType = flyEmitType;
+    }
+
+    public int getProjectileNum() {
+        return projectileNum;
+    }
+
+    public void setProjectileNum(int projectileNum) {
+        this.projectileNum = Math.max(1, projectileNum);
+    }
+
+    public int getProjectileAngleDeg() {
+        return projectileAngleDeg;
+    }
+
+    public void setProjectileAngleDeg(int projectileAngleDeg) {
+        this.projectileAngleDeg = projectileAngleDeg;
+    }
+
+    public float getProjectileCollideRadius() {
+        return projectileCollideRadius;
+    }
+
+    public void setProjectileCollideRadius(float projectileCollideRadius) {
+        this.projectileCollideRadius = Math.max(0f, projectileCollideRadius);
+    }
+
+    public boolean isProjectilePenetrate() {
+        return projectilePenetrate;
+    }
+
+    public void setProjectilePenetrate(boolean projectilePenetrate) {
+        this.projectilePenetrate = projectilePenetrate;
+    }
+
+    public int getBounceMaxCount() {
+        return bounceMaxCount;
+    }
+
+    public void setBounceMaxCount(int bounceMaxCount) {
+        this.bounceMaxCount = Math.max(0, bounceMaxCount);
+    }
+
+    public float getBounceSearchRange() {
+        return bounceSearchRange;
+    }
+
+    public void setBounceSearchRange(float bounceSearchRange) {
+        this.bounceSearchRange = Math.max(0f, bounceSearchRange);
     }
     
     public int getMaxTargets() {

@@ -3,40 +3,59 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * 投射物/飞行效果（对齐 C++ `CSSSkillEffect_Fly` 的最小闭环）。
- * <p>
- * 当前实现：
- * - Begin：选择一个目标，按距离与 projectileSpeed 计算命中时刻
- * - Update：到点后触发 hitNextEffectIds，并结束
- * <p>
- * 说明：穿透/回旋/弹跳/多投射物等复杂语义后续再补齐。
+ * 投射物/飞行效果（对齐 C++ `CSSSkillEffect_Fly` 的可运行闭环）。
+ *
+ * <p>对齐重点：
+ * - Follow / Direct / Boomerang / Bounce / Area / AutoFind 的分支骨架
+ * - 多投射物（数量 + 角度间隔）
+ * - 穿透 / 重复命中控制（最小语义）
+ *
+ * <p>说明：当前 Java 侧没有 C++ 那套“空间索引 + 段相交”，因此碰撞以
+ * "每 tick 在当前位置做半径判定" 的简化方式实现；后续可接入 AOI/格子索引优化。
  */
 public class FlyEffect extends SkillEffect {
 
-    private transient BattleSession session;
-    private transient GameUnit hitTarget;
+    private static final class Projectile {
+        double x;
+        double z;
+        double dirX;
+        double dirZ;
+        long launchTimeMillis;
+        long lastAreaEffectTimeMillis;
+        boolean ended;
 
-    private long hitAtMillis;
-    private boolean hitTriggered;
+        // Follow/Bounce/AutoFind/Boomerang-return
+        GameUnit target;
+
+        // Boomerang
+        boolean turningBack;
+
+        final Set<Long> hitTargets = new HashSet<>();
+    }
+
+    private transient BattleSession session;
+
+    /** 一次 FlyEffect 可能同时维护多枚投射物（对齐 C++ m_lEmitEntityArr）。 */
+    private final List<Projectile> projectiles = new ArrayList<>();
 
     public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
-        this.hitAtMillis = startTime;
-        this.hitTriggered = false;
     }
 
     @Override
     protected void onStartTimeChanged(long newStartTime) {
-        if (!active && !hitTriggered) {
-            this.hitAtMillis = newStartTime;
-        }
+        // 延迟触发：若还未 begin，则只更新 startTime 基准。投射物会在 begin 时重新初始化。
     }
 
     @Override
@@ -46,41 +65,173 @@ public class FlyEffect extends SkillEffect {
         }
 
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        this.projectiles.clear();
 
-        this.hitTarget = selectHitTarget();
-        if (this.hitTarget == null) {
-            // 无目标：立即结束
-            this.hitTriggered = true;
+        EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
+                ? config.getFlyEmitType()
+                : EffectConfig.FlyEmitType.FOLLOW;
+
+        int num = Math.max(1, config.getProjectileNum());
+        int angleDeg = config.getProjectileAngleDeg();
+        int leftAngle = -angleDeg * (num - 1) / 2;
+
+        Vector3 baseDir = selectBaseDirection();
+
+        // AutoFind：发射前先准备可用目标池（最小：从 session.getAllUnits() 中筛一次）
+        List<GameUnit> autoFindCandidates = null;
+        if (emitType == EffectConfig.FlyEmitType.AUTO_FIND) {
+            autoFindCandidates = collectAutoFindCandidates();
+        }
+
+        Position startPos = caster.getPosition();
+        if (startPos == null) {
             return;
         }
 
-        long delayMs = computeTravelDelayMillis(caster, hitTarget);
-        this.hitAtMillis = startTime + Math.max(0L, delayMs);
+        for (int i = 0; i < num; i++) {
+            Vector3 dir = rotateXZ(baseDir, leftAngle + angleDeg * i);
 
-        // 0ms：视为瞬时命中
-        if (this.hitAtMillis <= startTime) {
-            triggerHit(startTime);
+            Projectile p = new Projectile();
+            p.x = startPos.getX();
+            p.z = startPos.getZ();
+            p.dirX = dir.getX();
+            p.dirZ = dir.getZ();
+            p.launchTimeMillis = startTime;
+            p.lastAreaEffectTimeMillis = startTime;
+            p.ended = false;
+
+            switch (emitType) {
+                case FOLLOW:
+                case BOUNCE:
+                case BOUNCE_NO_REPEAT:
+                    p.target = selectPrimaryTarget();
+                    break;
+                case AUTO_FIND:
+                    p.target = (autoFindCandidates != null && i < autoFindCandidates.size())
+                            ? autoFindCandidates.get(i)
+                            : null;
+                    break;
+                case BOOMERANG:
+                case DIRECT:
+                case AREA:
+                default:
+                    p.target = null;
+                    break;
+            }
+
+            // 无目标的跟踪/弹跳类：不生成该投射物
+            if ((emitType == EffectConfig.FlyEmitType.FOLLOW
+                    || emitType == EffectConfig.FlyEmitType.BOUNCE
+                    || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT
+                    || emitType == EffectConfig.FlyEmitType.AUTO_FIND)
+                    && (p.target == null || p.target.isDead())) {
+                continue;
+            }
+
+            projectiles.add(p);
         }
     }
 
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
-        if (hitTriggered) {
+        if (caster == null || config == null) {
+            return true;
+        }
+        if (session == null) {
+            session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        }
+        if (session == null) {
+            return true;
+        }
+        if (projectiles.isEmpty()) {
             return true;
         }
 
-        // 若目标已死亡/不可用，视为“命中失败”直接结束（最小闭环）
-        if (hitTarget == null || hitTarget.isDead()) {
-            hitTriggered = true;
+        final float speed = Math.max(0f, config.getProjectileSpeed());
+        final double moveDist = (speed <= 0f) ? 0.0 : (speed * Math.max(0, tickSpan) / 1000.0);
+
+        EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
+                ? config.getFlyEmitType()
+                : EffectConfig.FlyEmitType.FOLLOW;
+
+        int lifeMs = Math.max(0, config.getDuration());
+
+        boolean anyAlive = false;
+
+
+        // 注意：本 tick 内可能生成新的投射物（弹跳）。为避免“同一帧连跳多次”，
+        // 这里只处理进入 tick 前已经存在的投射物（对齐 C++ 下一帧才推进新投射物）。
+        int limit = projectiles.size();
+        for (int idx = 0; idx < limit; idx++) {
+            Projectile p = projectiles.get(idx);
+
+            if (p == null || p.ended) {
+                continue;
+            }
+
+            // 生命周期检查（对齐 C++ n32ProjectileLifeTime）
+            // - Direct/Area 等：超时结束
+            // - Boomerang：只用 lifeTime 控制“向前飞阶段”，进入回旋阶段后不再用 lifeTime 截断
+            if (lifeMs > 0 && (currentTime - p.launchTimeMillis) > lifeMs) {
+                if (emitType == EffectConfig.FlyEmitType.BOOMERANG) {
+                    if (!p.turningBack) {
+                        // 转向回旋：目标设为 caster，并清空已命中列表（对齐 C++ Clear）
+                        p.turningBack = true;
+                        p.target = caster;
+                        p.hitTargets.clear();
+
+                        // 进入回旋阶段后，重置 launchTime，避免下一帧被重复判定超时
+                        p.launchTimeMillis = currentTime;
+
+                        Vector3 nd = directionTo(p.x, p.z, caster.getPosition());
+                        p.dirX = nd.getX();
+                        p.dirZ = nd.getZ();
+                    }
+                } else {
+                    p.ended = true;
+                }
+            }
+
+
+            if (p.ended) {
+                continue;
+            }
+
+            anyAlive = true;
+
+            switch (emitType) {
+                case FOLLOW:
+                case AUTO_FIND:
+                case BOUNCE:
+                case BOUNCE_NO_REPEAT:
+                    updateFollowLike(p, emitType, currentTime, moveDist);
+                    break;
+
+                case AREA:
+                    updateDirectLike(p, currentTime, moveDist, true);
+                    break;
+
+                case BOOMERANG:
+                case DIRECT:
+                default:
+                    updateDirectLike(p, currentTime, moveDist, false);
+                    break;
+            }
+        }
+
+
+        // 若这一帧把所有投射物都结束了，则 FlyEffect 生命周期结束
+        if (!anyAlive) {
             return true;
         }
-
-        if (currentTime < hitAtMillis) {
-            return false;
+        boolean hasActiveProjectile = false;
+        for (Projectile p : projectiles) {
+            if (p != null && !p.ended) {
+                hasActiveProjectile = true;
+                break;
+            }
         }
-
-        triggerHit(currentTime);
-        return true;
+        return !hasActiveProjectile;
     }
 
     @Override
@@ -88,12 +239,210 @@ public class FlyEffect extends SkillEffect {
         // no-op
     }
 
-    private void triggerHit(long nowMillis) {
-        if (hitTriggered) {
+    private void updateFollowLike(Projectile p,
+                                 EffectConfig.FlyEmitType emitType,
+                                 long nowMillis,
+                                 double moveDist) {
+
+        GameUnit target = p.target;
+        if (target == null || target.isDead() || !isTargetAllowed(target)) {
+            p.ended = true;
             return;
         }
-        hitTriggered = true;
 
+        Position tp = target.getPosition();
+        if (tp == null) {
+            p.ended = true;
+            return;
+        }
+
+        double dx = tp.getX() - p.x;
+        double dz = tp.getZ() - p.z;
+        double dist = Math.sqrt(dx * dx + dz * dz);
+
+        // 瞬时命中
+        if (moveDist <= 0.0) {
+            triggerHit(target, nowMillis);
+            p.ended = true;
+            return;
+        }
+
+        if (moveDist >= dist) {
+            triggerHit(target, nowMillis);
+
+            // 弹跳：命中后寻找下一个目标并生成新的投射物（对齐 C++ FindNextBounceTarget）
+            if (emitType == EffectConfig.FlyEmitType.BOUNCE || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT) {
+                int maxBounce = Math.max(0, config.getBounceMaxCount());
+                boolean canRepeat = emitType == EffectConfig.FlyEmitType.BOUNCE;
+
+                // 当前命中对象加入已命中列表
+                p.hitTargets.add(target.getObjectId());
+
+                if (p.hitTargets.size() <= maxBounce) {
+                    GameUnit next = findNextBounceTarget(tp, target, p.hitTargets, canRepeat);
+                    if (next != null) {
+                        Projectile np = new Projectile();
+                        np.x = tp.getX();
+                        np.z = tp.getZ();
+                        Vector3 nd = directionTo(np.x, np.z, next.getPosition());
+                        np.dirX = nd.getX();
+                        np.dirZ = nd.getZ();
+                        np.launchTimeMillis = nowMillis;
+                        np.lastAreaEffectTimeMillis = nowMillis;
+                        np.target = next;
+                        np.turningBack = false;
+                        np.hitTargets.addAll(p.hitTargets);
+                        projectiles.add(np);
+                    }
+                }
+            }
+
+            p.ended = true;
+            return;
+        }
+
+        // 继续追踪
+        double inv = 1.0 / dist;
+        p.dirX = dx * inv;
+        p.dirZ = dz * inv;
+        p.x += p.dirX * moveDist;
+        p.z += p.dirZ * moveDist;
+
+        // 回旋返回阶段：抵达 caster 视为结束（不触发命中链）
+        if (emitType == EffectConfig.FlyEmitType.BOOMERANG && p.turningBack) {
+            // 已由 updateDirectLike 处理，这里不走该分支
+        }
+    }
+
+    private void updateDirectLike(Projectile p,
+                                 long nowMillis,
+                                 double moveDist,
+                                 boolean isArea) {
+        // boomerang 回旋阶段：用 follow-like 到 caster
+        if (config.getFlyEmitType() == EffectConfig.FlyEmitType.BOOMERANG && p.turningBack) {
+            // 作为跟踪回到施法者（对齐 C++ 进入回旋阶段）
+            GameUnit tar = caster;
+            if (tar == null || tar.isDead()) {
+                p.ended = true;
+                return;
+            }
+            Position tp = tar.getPosition();
+            if (tp == null) {
+                p.ended = true;
+                return;
+            }
+
+            double dx = tp.getX() - p.x;
+            double dz = tp.getZ() - p.z;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (moveDist <= 0.0) {
+                p.ended = true;
+                return;
+            }
+            if (moveDist >= dist) {
+                p.ended = true;
+                return;
+            }
+
+            double inv = 1.0 / dist;
+            p.dirX = dx * inv;
+            p.dirZ = dz * inv;
+            p.x += p.dirX * moveDist;
+            p.z += p.dirZ * moveDist;
+            return;
+        }
+
+        // 直线移动
+        if (moveDist > 0.0) {
+            p.x += p.dirX * moveDist;
+            p.z += p.dirZ * moveDist;
+        }
+
+        // range：作为最大飞行距离限制（最小对齐）。若超过则结束。
+        float maxRange = Math.max(0f, config.getRange());
+        if (maxRange > 0f) {
+            Position sp = caster.getPosition();
+            if (sp != null) {
+                double dx = p.x - sp.getX();
+                double dz = p.z - sp.getZ();
+                if ((dx * dx + dz * dz) > (double) maxRange * (double) maxRange) {
+                    p.ended = true;
+                    return;
+                }
+            }
+        }
+
+        // Area：按 intervalTime 周期性触发；Direct/Boomerang：每 tick 检测
+        if (isArea) {
+            int interval = Math.max(0, config.getIntervalTime());
+            if (interval <= 0) {
+                interval = 200; // 避免 0 导致每 tick 爆发
+            }
+            if (nowMillis < p.lastAreaEffectTimeMillis) {
+                p.lastAreaEffectTimeMillis = nowMillis;
+            }
+            if ((nowMillis - p.lastAreaEffectTimeMillis) < interval) {
+                return;
+            }
+            p.lastAreaEffectTimeMillis = nowMillis;
+        }
+
+        List<GameUnit> hit = collectHitTargetsAtPosition(p);
+        if (hit.isEmpty()) {
+            return;
+        }
+
+        boolean allowRepeat = isArea; // 对齐 C++ Area: bIfCanRepeat=TRUE
+        for (GameUnit t : hit) {
+            if (t == null || t.isDead()) {
+                continue;
+            }
+            if (!allowRepeat && p.hitTargets.contains(t.getObjectId())) {
+                continue;
+            }
+            p.hitTargets.add(t.getObjectId());
+            triggerHit(t, nowMillis);
+        }
+
+        // 非穿透：命中一次就结束（对齐 C++ Direct/Boomerang）
+        if (!isArea && !config.isProjectilePenetrate()) {
+            p.ended = true;
+        }
+    }
+
+    private List<GameUnit> collectHitTargetsAtPosition(Projectile p) {
+        if (session == null || config == null || caster == null) {
+            return Collections.emptyList();
+        }
+        float r = Math.max(0f, config.getProjectileCollideRadius());
+        double r2 = (double) r * (double) r;
+
+        List<GameUnit> out = new ArrayList<>();
+        for (GameUnit u : session.getAllUnits()) {
+            if (u == null || u == caster || u.isDead()) {
+                continue;
+            }
+            if (!isTargetAllowed(u)) {
+                continue;
+            }
+            Position up = u.getPosition();
+            if (up == null) {
+                continue;
+            }
+            double dx = up.getX() - p.x;
+            double dz = up.getZ() - p.z;
+            if ((dx * dx + dz * dz) <= r2) {
+                out.add(u);
+                if (!config.isProjectilePenetrate()) {
+                    // 非穿透：只取一个（最小对齐 C++ break）
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private void triggerHit(GameUnit hitTarget, long nowMillis) {
         if (session == null || caster == null || hitTarget == null || config == null) {
             return;
         }
@@ -106,7 +455,7 @@ public class FlyEffect extends SkillEffect {
         session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(hitTarget), nowMillis);
     }
 
-    private GameUnit selectHitTarget() {
+    private GameUnit selectPrimaryTarget() {
         if (targets == null || targets.isEmpty()) {
             return null;
         }
@@ -122,33 +471,157 @@ public class FlyEffect extends SkillEffect {
         return null;
     }
 
-    private long computeTravelDelayMillis(GameUnit from, GameUnit to) {
-        float speed = config != null ? config.getProjectileSpeed() : 0f;
-        if (speed <= 0f) {
-            return 0L;
+    private List<GameUnit> collectAutoFindCandidates() {
+        if (session == null || caster == null || config == null) {
+            return Collections.emptyList();
+        }
+        float sr = Math.max(0f, config.getRange());
+        double sr2 = (double) sr * (double) sr;
+
+        Position cp = caster.getPosition();
+        if (cp == null) {
+            return Collections.emptyList();
         }
 
-        Position fp = from != null ? from.getPosition() : null;
-        Position tp = to != null ? to.getPosition() : null;
-        if (fp == null || tp == null) {
-            return 0L;
+        List<GameUnit> out = new ArrayList<>();
+        for (GameUnit u : session.getAllUnits()) {
+            if (u == null || u == caster || u.isDead()) {
+                continue;
+            }
+            if (!isTargetAllowed(u)) {
+                continue;
+            }
+            if (sr > 0f) {
+                Position up = u.getPosition();
+                if (up == null) {
+                    continue;
+                }
+                double dx = up.getX() - cp.getX();
+                double dz = up.getZ() - cp.getZ();
+                if ((dx * dx + dz * dz) > sr2) {
+                    continue;
+                }
+            }
+            out.add(u);
+        }
+        // 说明：C++ 是 rand() 随机取；Java 测试/回归更希望确定性，因此这里保持原顺序。
+        return out;
+    }
+
+    private GameUnit findNextBounceTarget(Position from,
+                                         GameUnit except,
+                                         Set<Long> hitSet,
+                                         boolean canRepeat) {
+        if (session == null || caster == null || config == null || from == null) {
+            return null;
         }
 
-        double dx = tp.getX() - fp.getX();
-        double dz = tp.getZ() - fp.getZ();
-        double dist = Math.sqrt(dx * dx + dz * dz);
+        float r = Math.max(0f, config.getBounceSearchRange());
+        double r2 = (double) r * (double) r;
 
-        // 如果配置了 range，超出则不命中（直接返回一个很大的 delay，让外部提前结束）
-        float maxRange = Math.max(0f, config.getRange());
-        if (maxRange > 0 && dist > maxRange) {
-            return Long.MAX_VALUE / 4;
+        GameUnit best = null;
+        double bestD2 = Double.MAX_VALUE;
+
+        for (GameUnit u : session.getAllUnits()) {
+            if (u == null || u == caster || u == except || u.isDead()) {
+                continue;
+            }
+            if (!isTargetAllowed(u)) {
+                continue;
+            }
+            if (!canRepeat && hitSet != null && hitSet.contains(u.getObjectId())) {
+                continue;
+            }
+            Position up = u.getPosition();
+            if (up == null) {
+                continue;
+            }
+            double dx = up.getX() - from.getX();
+            double dz = up.getZ() - from.getZ();
+            double d2 = dx * dx + dz * dz;
+            if (r > 0f && d2 > r2) {
+                continue;
+            }
+            if (d2 < bestD2 || (d2 == bestD2 && best != null && u.getObjectId() < best.getObjectId())) {
+                best = u;
+                bestD2 = d2;
+            }
+        }
+        return best;
+    }
+
+    private Vector3 selectBaseDirection() {
+        // 1) 先用 caster 朝向
+        Vector3 d = caster != null ? caster.getDirection() : null;
+        if (d != null) {
+            Vector3 nd = normalizeXZ(d);
+            if (nd != null) {
+                return nd;
+            }
         }
 
-        double seconds = dist / speed;
-        if (seconds <= 0) {
-            return 0L;
+        // 2) 再用 caster -> primaryTarget
+        GameUnit t = selectPrimaryTarget();
+        if (t != null) {
+            Position cp = caster.getPosition();
+            Position tp = t.getPosition();
+            Vector3 nd = directionTo(cp, tp);
+            if (nd != null) {
+                return nd;
+            }
         }
-        return (long) Math.ceil(seconds * 1000.0);
+
+        // 3) 默认向 +X
+        return new Vector3(1, 0, 0);
+    }
+
+    private static Vector3 rotateXZ(Vector3 dir, int degree) {
+        if (dir == null) {
+            return new Vector3(1, 0, 0);
+        }
+        double rad = Math.toRadians(degree);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        double x = dir.getX();
+        double z = dir.getZ();
+        double nx = x * cos - z * sin;
+        double nz = x * sin + z * cos;
+        Vector3 out = new Vector3(nx, 0, nz);
+        Vector3 nd = normalizeXZ(out);
+        return nd != null ? nd : new Vector3(1, 0, 0);
+    }
+
+    private static Vector3 normalizeXZ(Vector3 v) {
+        if (v == null) {
+            return null;
+        }
+        double x = v.getX();
+        double z = v.getZ();
+        double len = Math.sqrt(x * x + z * z);
+        if (len <= 1e-6) {
+            return null;
+        }
+        return new Vector3(x / len, 0, z / len);
+    }
+
+    private static Vector3 directionTo(Position from, Position to) {
+        if (from == null || to == null) {
+            return null;
+        }
+        return directionTo(from.getX(), from.getZ(), to);
+    }
+
+    private static Vector3 directionTo(double fromX, double fromZ, Position to) {
+        if (to == null) {
+            return new Vector3(1, 0, 0);
+        }
+        double dx = to.getX() - fromX;
+        double dz = to.getZ() - fromZ;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len <= 1e-6) {
+            return new Vector3(1, 0, 0);
+        }
+        return new Vector3(dx / len, 0, dz / len);
     }
 
     private boolean isTargetAllowed(GameUnit target) {

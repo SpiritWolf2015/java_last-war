@@ -3,12 +3,15 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,7 +19,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("FlyEffect最小闭环测试")
+@DisplayName("FlyEffect闭环测试")
 class FlyEffectTest {
 
     private static final class RecordingSession extends BattleSession {
@@ -38,25 +41,28 @@ class FlyEffectTest {
         }
     }
 
+    private static GameUnit mockUnit(long id, double x, double z) {
+        GameUnit u = mock(GameUnit.class);
+        when(u.getObjectId()).thenReturn(id);
+        when(u.isHero()).thenReturn(false);
+        when(u.getMasterGuid()).thenReturn(0L);
+        when(u.isDead()).thenReturn(false);
+        when(u.isDestroyed()).thenReturn(false);
+        when(u.isActive()).thenReturn(true);
+        doNothing().when(u).initialize();
+        when(u.getPosition()).thenReturn(new Position(x, 0, z));
+        return u;
+    }
+
     @Test
-    @DisplayName("到达命中时刻后触发hitNextEffectIds")
-    void triggersHitNextEffectsWhenArrived() {
+    @DisplayName("FOLLOW：到达命中时刻后触发hitNextEffectIds（最小闭环）")
+    void triggersHitNextEffectsWhenArrived_follow() {
         RecordingSession session = new RecordingSession(3L, "fly-test");
 
-        GameUnit caster = mock(GameUnit.class);
-        when(caster.getObjectId()).thenReturn(30001L);
-        when(caster.isHero()).thenReturn(false);
-        when(caster.getMasterGuid()).thenReturn(0L);
-        when(caster.isDead()).thenReturn(false);
-        when(caster.isDestroyed()).thenReturn(false);
-        when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        GameUnit caster = mockUnit(30001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
-        GameUnit target = mock(GameUnit.class);
-        when(target.getObjectId()).thenReturn(30002L);
-        when(target.isDead()).thenReturn(false);
-        when(target.getPosition()).thenReturn(new Position(10, 0, 0));
+        GameUnit target = mockUnit(30002L, 10, 0);
 
         when(caster.isEnemy(target)).thenReturn(true);
 
@@ -67,21 +73,240 @@ class FlyEffectTest {
         cfg.setEffectId(92001);
         cfg.setEffectType(EffectConfig.EffectType.FLY);
         cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setProjectileSpeed(10f); // 10单位/秒，dist=10 -> 1000ms
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+        cfg.setProjectileSpeed(10f); // 10单位/秒，dist=10 -> 1s
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000);
         session.addEffect(fly, 1000);
 
-        // 未到点：不触发
+        // 0.5s：未到（移动到 x=5）
         session.getEffectManager().tick(1500, 500);
         assertEquals(List.of(), session.triggeredTargets);
 
-        // 到点：触发一次
+        // 1.0s：到点（移动到 x=10 并命中）
         session.getEffectManager().tick(2000, 500);
         assertEquals(List.of(30002L), session.triggeredTargets);
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("DIRECT：穿透时可命中多个目标（分帧检测）")
+    void directPenetrateHitsMultipleTargets() {
+        RecordingSession session = new RecordingSession(4L, "fly-direct-penetrate");
+
+        GameUnit caster = mockUnit(40001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit t1 = mockUnit(40002L, 5, 0);
+        GameUnit t2 = mockUnit(40003L, 10, 0);
+
+        when(caster.isEnemy(t1)).thenReturn(true);
+        when(caster.isEnemy(t2)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(t1);
+        session.registerUnit(t2);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92002);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setProjectileSpeed(10f);
+        cfg.setProjectileCollideRadius(0.2f);
+        cfg.setProjectilePenetrate(true);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        session.getEffectManager().tick(1500, 500);
+        session.getEffectManager().tick(2000, 500);
+
+        assertEquals(2, session.triggeredTargets.size());
+        Set<Long> got = new HashSet<>(session.triggeredTargets);
+        assertEquals(Set.of(40002L, 40003L), got);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(t1.getObjectId(), "end");
+        session.unregisterUnit(t2.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("DIRECT：非穿透命中后立即结束（只命中首个目标）")
+    void directNonPenetrateStopsAtFirstHit() {
+        RecordingSession session = new RecordingSession(5L, "fly-direct-non-penetrate");
+
+        GameUnit caster = mockUnit(50001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit t1 = mockUnit(50002L, 5, 0);
+        GameUnit t2 = mockUnit(50003L, 10, 0);
+
+        when(caster.isEnemy(t1)).thenReturn(true);
+        when(caster.isEnemy(t2)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(t1);
+        session.registerUnit(t2);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92003);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setProjectileSpeed(10f);
+        cfg.setProjectileCollideRadius(0.2f);
+        cfg.setProjectilePenetrate(false);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        session.getEffectManager().tick(1500, 500);
+        session.getEffectManager().tick(2000, 500);
+
+        // t1 在 x=5，先被命中；非穿透不应继续命中 t2
+        assertEquals(List.of(50002L), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(t1.getObjectId(), "end");
+        session.unregisterUnit(t2.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("BOUNCE_NO_REPEAT：命中后按范围选择下一个目标继续弹跳")
+    void bounceNoRepeatChainsToNextTarget() {
+        RecordingSession session = new RecordingSession(6L, "fly-bounce");
+
+        GameUnit caster = mockUnit(60001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit a = mockUnit(60002L, 10, 0);
+        GameUnit b = mockUnit(60003L, 15, 0);
+
+        when(caster.isEnemy(a)).thenReturn(true);
+        when(caster.isEnemy(b)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(a);
+        session.registerUnit(b);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92004);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT);
+        cfg.setBounceMaxCount(1); // 允许弹跳 1 次（A -> B）
+        cfg.setBounceSearchRange(100);
+        cfg.setProjectileSpeed(10f);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000);
+        session.addEffect(fly, 1000);
+
+        // 0.5s：未命中 A
+        session.getEffectManager().tick(1500, 500);
+        assertEquals(List.of(), session.triggeredTargets);
+
+        // 1.0s：命中 A，并生成下一枚弹跳投射物（A -> B）
+        session.getEffectManager().tick(2000, 500);
+        assertEquals(List.of(60002L), session.triggeredTargets);
+
+        // 1.5s：命中 B
+        session.getEffectManager().tick(2500, 500);
+        assertEquals(List.of(60002L, 60003L), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(a.getObjectId(), "end");
+        session.unregisterUnit(b.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("BOOMERANG：lifeTime 到期后转向回旋，回到施法者后结束")
+    void boomerangTurnsBackAndEndsWhenReturned() {
+        RecordingSession session = new RecordingSession(7L, "fly-boomerang");
+
+        GameUnit caster = mockUnit(70001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        session.registerUnit(caster);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92005);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOOMERANG);
+        cfg.setProjectileSpeed(10f);
+        cfg.setDuration(1000); // 前飞阶段 1s，之后进入回旋返回
+        cfg.setRange(100);
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        session.getEffectManager().tick(1500, 500);
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        session.getEffectManager().tick(2000, 500);
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        // 2500：前飞 lifeTime 到期，转向回旋
+        session.getEffectManager().tick(2500, 500);
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        // 3000：回到 caster，效果结束被移除
+        session.getEffectManager().tick(3000, 500);
+        assertEquals(0, session.getEffectManager().getActiveEffectCount());
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("AREA：按 intervalTime 周期性命中范围内目标（可重复）")
+    void areaHitsTargetsByInterval() {
+        RecordingSession session = new RecordingSession(8L, "fly-area");
+
+        GameUnit caster = mockUnit(80001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit t1 = mockUnit(80002L, 0, 0);
+        when(caster.isEnemy(t1)).thenReturn(true);
+
+
+        session.registerUnit(caster);
+        session.registerUnit(t1);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92006);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.AREA);
+        cfg.setProjectileSpeed(10f);
+        cfg.setProjectileCollideRadius(100.0f);
+
+        cfg.setIntervalTime(500);
+        cfg.setDuration(2000);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        // 1500：触发一次
+        session.getEffectManager().tick(1500, 500);
+        // 2000：再触发一次（允许重复命中）
+        session.getEffectManager().tick(2000, 500);
+
+        assertEquals(List.of(80002L, 80002L), session.triggeredTargets);
+
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(t1.getObjectId(), "end");
+    }
 }
+
