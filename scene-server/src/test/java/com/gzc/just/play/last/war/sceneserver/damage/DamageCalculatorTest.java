@@ -39,6 +39,11 @@ class DamageCalculatorTest {
         defender = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 500, 80, 60, 80);
         attacker.initialize();
         defender.initialize();
+
+        // 为避免单测随机性：默认关闭暴击/闪避
+        attacker.setCritRate(0);
+        defender.setDodgeRate(0);
+
     }
 
     // ========== 基础伤害计算 ==========
@@ -74,8 +79,10 @@ class DamageCalculatorTest {
     @DisplayName("测试4: 防御力减伤")
     void testDefenseReduction() {
         defender.setDodgeRate(0); // 设置闪避率为0，确保不会触发躲避
+        attacker.setCritRate(0);   // 禁用暴击，避免随机性
         DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 200, DamageType.PHYSICAL);
         assertTrue(result.getFinalDamage() < 200);
+
     }
 
     @Test
@@ -105,9 +112,10 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("测试7: 暴击时伤害增加")
     void testCriticalStrike() {
-        attacker.setCriticalRate(1.0);
-        // 暴击率设为100%，但可能被躲避，所以不能绝对保证暴击
-        // 进行多次测试找到至少一次暴击
+        attacker.setCritRate(10000);
+        defender.setDodgeRate(0);
+        // 暴击率设为100%，仍保留循环避免其他因素导致波动
+
         boolean found = false;
         for (int i = 0; i < 50; i++) {
             DamageResult result = DamageCalculator.calculateDamage(attacker, defender, 100, DamageType.PHYSICAL);

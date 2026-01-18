@@ -92,7 +92,12 @@ public class DamageEffect extends SkillEffect {
             return;
         }
 
+        BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+        boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
+
         for (GameUnit target : targets) {
+
             if (target == null || target.isDead()) {
                 continue;
             }
@@ -102,55 +107,89 @@ public class DamageEffect extends SkillEffect {
                 continue;
             }
 
-            // 计算伤害
+            // 对齐 C++：普攻结算前/受击（Attacked）触发点在“伤害结算模块 Begin”阶段
+            if (pm != null && caster != null && normalAttack) {
+                pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, target, 0, 0, 0, currentTime);
+                pm.trigger(target, PassiveSkillTriggerType.ATTACKED, caster, 0, 0, 0, currentTime);
+            }
+
+            // 计算伤害（包含闪避/暴击/防御/减伤）
             DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config);
 
-            if (damageResult.getFinalDamage() > 0) {
-                // 应用伤害
-                int beforeHp = target.getCurrentHealth();
-                target.takeFinalDamage(damageResult.getFinalDamage(), caster);
-                int afterHp = target.getCurrentHealth();
+            // 命中类触发（对齐 C++ SkillAttack：技能命中目标）
+            if (pm != null && caster != null && !normalAttack && !damageResult.isDodged()) {
+                pm.trigger(caster, PassiveSkillTriggerType.SKILL_ATTACK, target, 0, 0, 0, currentTime);
+            }
 
+            // 闪避：视为“未命中”，不扣血也不触发命中后效果链
+            if (damageResult.isDodged()) {
                 triggerCount++;
-
-                // 记录日志
                 if (log.isDebugEnabled()) {
-                    log.debug("伤害效果触发: {} -> {} 伤害={} HP {}->{}{}{}",
-                            caster.getObjectId(), target.getObjectId(),
-                            damageResult.getFinalDamage(), beforeHp, afterHp,
-                            damageResult.isCritical() ? " [暴击]" : "",
-                            damageResult.isDodged() ? " [闪避]" : "");
+                    log.debug("伤害效果触发(闪避): {} -> {} HP={}",
+                            caster != null ? caster.getObjectId() : 0,
+                            target.getObjectId(),
+                            target.getCurrentHealth());
                 }
 
-                // 触发伤害事件
-                onDamageDealt(target, damageResult);
+                if (pm != null && caster != null && normalAttack) {
+                    pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, target, 0, 0, 0, currentTime);
+                }
+                continue;
+            }
 
-                // 对齐 C++ 被动触发链：受击/造成伤害/击杀
-                BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
-                PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-                if (pm != null) {
-                    boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
+            int beforeHp = target.getCurrentHealth();
 
+            // 应用伤害（注意：可能被护盾吸收导致实际扣血为 0）
+            if (damageResult.getFinalDamage() > 0) {
+                target.takeFinalDamage(damageResult.getFinalDamage(), caster);
+            }
+
+            int afterHp = target.getCurrentHealth();
+            int actualDamage = Math.max(0, beforeHp - afterHp);
+
+            triggerCount++;
+
+            // 记录日志
+            if (log.isDebugEnabled()) {
+                log.debug("伤害效果触发: {} -> {} damage={} actual={} HP {}->{}{}",
+                        caster != null ? caster.getObjectId() : 0,
+                        target.getObjectId(),
+                        damageResult.getFinalDamage(),
+                        actualDamage,
+                        beforeHp, afterHp,
+                        damageResult.isCritical() ? " [暴击]" : "");
+            }
+
+            // 触发伤害事件（吸血等应基于实际扣血值）
+            onDamageDealt(target, damageResult, actualDamage);
+
+            // 对齐 C++ 被动触发链：受击/造成伤害/击杀（基于实际扣血）
+            if (pm != null && caster != null) {
+                if (actualDamage > 0) {
                     // 受击者：Hurted
-                    pm.trigger(target, PassiveSkillTriggerType.HURTED, caster, damageResult.getFinalDamage(), 0, 0, currentTime);
+                    pm.trigger(target, PassiveSkillTriggerType.HURTED, caster, actualDamage, 0, 0, currentTime);
 
                     // 攻击者：NormalAttackHurt / SkillHurt
                     pm.trigger(caster,
                             normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
                             target,
-                            damageResult.getFinalDamage(), 0, 0, currentTime);
-
-                    // 击杀：Die / TargetDie
-                    if (afterHp <= 0) {
-                        pm.trigger(target, PassiveSkillTriggerType.DIE, caster, 0, 0, 0, currentTime);
-                        pm.trigger(caster, PassiveSkillTriggerType.TARGET_DIE, target, 0, 0, 0, currentTime);
-                    }
+                            actualDamage, 0, 0, currentTime);
                 }
 
-                // 对齐 C++ AddEffectsFromCfg：命中后触发下一段效果链（如火球命中后追加 DOT）。
-                triggerHitNextEffects(target, currentTime);
+                // 击杀：Die / TargetDie
+                if (afterHp <= 0) {
+                    pm.trigger(target, PassiveSkillTriggerType.DIE, caster, 0, 0, 0, currentTime);
+                    pm.trigger(caster, PassiveSkillTriggerType.TARGET_DIE, target, 0, 0, 0, currentTime);
+                }
 
+                if (normalAttack) {
+                    pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, target, 0, 0, 0, currentTime);
+                }
             }
+
+            // 对齐 C++ AddEffectsFromCfg：命中后触发下一段效果链（即使实际扣血为 0，也视为“命中”）
+            triggerHitNextEffects(target, currentTime);
+
         }
     }
     
@@ -176,32 +215,37 @@ public class DamageEffect extends SkillEffect {
     /**
      * 伤害造成后的回调
      */
-    protected void onDamageDealt(GameUnit target, DamageResult damageResult) {
+    protected void onDamageDealt(GameUnit target, DamageResult damageResult, int actualDamage) {
         // 子类可以重写此方法来处理特殊逻辑
         // 例如：生命偷取、法术吸血等
-        
-        // 生命偷取
+
+        if (caster == null || actualDamage <= 0) {
+            return;
+        }
+
+        // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
             float lifeSteal = caster.getLifeSteal();
             if (lifeSteal > 0) {
-                int healAmount = Math.round(damageResult.getFinalDamage() * lifeSteal / 100.0f);
+                int healAmount = Math.round(actualDamage * lifeSteal / 100.0f);
                 if (healAmount > 0) {
                     caster.heal(healAmount);
                 }
             }
         }
-        
+
         // 法术吸血
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
             float spellVamp = caster.getSpellVamp();
             if (spellVamp > 0) {
-                int healAmount = Math.round(damageResult.getFinalDamage() * spellVamp / 100.0f);
+                int healAmount = Math.round(actualDamage * spellVamp / 100.0f);
                 if (healAmount > 0) {
                     caster.heal(healAmount);
                 }
             }
         }
     }
+
     
     public int getTriggerCount() {
         return triggerCount;

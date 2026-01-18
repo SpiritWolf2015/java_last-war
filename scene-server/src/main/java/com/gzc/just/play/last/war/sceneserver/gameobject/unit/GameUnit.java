@@ -1,7 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -727,7 +731,17 @@ public abstract class GameUnit extends GameObject {
         this.setDirection(normalized);
 
         log.debug("单位 {} 开始移动(DIR)，方向: {}, 速度: {}", getObjectId(), normalized, moveSpeed);
+
+        notifyMoved();
+
+        // 对齐 C++：OnStartMove -> 触发 Move 类被动
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+        if (pm != null) {
+            pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+        }
     }
+
 
     /**
      * MoveTar：移动到目标点（服务端推进，不再直接 setPos 传送）。
@@ -752,7 +766,17 @@ public abstract class GameUnit extends GameObject {
         this.moveSpeed = Math.min(speed, this.speed);
 
         log.debug("单位 {} 开始移动(TARGET)，target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
+
+        notifyMoved();
+
+        // 对齐 C++：OnStartMove -> 触发 Move 类被动
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+        if (pm != null) {
+            pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+        }
     }
+
 
     /**
      * MoveTar（带寻路路径）：按 waypoint 逐段推进。
@@ -784,7 +808,17 @@ public abstract class GameUnit extends GameObject {
             log.debug("单位 {} 开始移动(TARGET+PATH)，target=({},{}), speed={}, pathPoints={}",
                     getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
         }
+
+        notifyMoved();
+
+        // 对齐 C++：OnStartMove -> 触发 Move 类被动
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+        if (pm != null) {
+            pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+        }
     }
+
 
     /**
      * ForceMove：强制位移（技能击退/冲刺等）。
@@ -1345,10 +1379,22 @@ public abstract class GameUnit extends GameObject {
     private int critDamage = 2000;          // 暴击伤害（万分比）
     private int dodgeRate = 0;              // 闪避率（万分比）
 
-    private int armorPenetration = 0;        // 护甲穿透（平值）
-    private int damageReduceRate = 0;        // 伤害减免率（万分比）
+    private int armorPenetration = 0;        // 护甲穿透（平值，对齐 C++ PhyPassNum 的最小实现）
+    private int magicPenetration = 0;        // 法术穿透（平值，对齐 C++ MagicPassNum 的最小实现）
+
+    /** 全局伤害减免率（万分比）。 */
+    private int damageReduceRate = 0;
+
+    /** 分类型伤害减免：用于对齐 C++ ApplyHurt 的 (ReduceNum + ReducePercent) 语义。 */
+    private int physicalDamageReduceNum = 0;
+    private int physicalDamageReduceRate = 0; // 万分比
+    private int magicDamageReduceNum = 0;
+    private int magicDamageReduceRate = 0;    // 万分比
+    private int trueDamageReduceNum = 0;
+    private int trueDamageReduceRate = 0;     // 万分比
     
     // 控制状态
+
     private boolean stunned = false;        // 眩晕
     private boolean silenced = false;       // 沉默
     private boolean rooted = false;         // 定身
@@ -1551,9 +1597,19 @@ public abstract class GameUnit extends GameObject {
     public int getCritDamage() { return critDamage; }
     public int getDodgeRate() { return dodgeRate; }
     public int getArmorPenetration() { return armorPenetration; }
+    public int getMagicPenetration() { return magicPenetration; }
+
     public int getDamageReduceRate() { return damageReduceRate; }
 
+    public int getPhysicalDamageReduceNum() { return physicalDamageReduceNum; }
+    public int getPhysicalDamageReduceRate() { return physicalDamageReduceRate; }
+    public int getMagicDamageReduceNum() { return magicDamageReduceNum; }
+    public int getMagicDamageReduceRate() { return magicDamageReduceRate; }
+    public int getTrueDamageReduceNum() { return trueDamageReduceNum; }
+    public int getTrueDamageReduceRate() { return trueDamageReduceRate; }
+
     // Setter方法
+
     public void setPhysicalAttack(int physicalAttack) { this.physicalAttack = physicalAttack; }
     public void setMagicAttack(int magicAttack) { this.magicAttack = magicAttack; }
     public void setPhysicalDefense(int physicalDefense) { this.physicalDefense = physicalDefense; }
@@ -1568,11 +1624,21 @@ public abstract class GameUnit extends GameObject {
     public void setCritDamage(int critDamage) { this.critDamage = Math.max(0, critDamage); }
     public void setDodgeRate(int dodgeRate) { this.dodgeRate = dodgeRate; }
     public void setArmorPenetration(int armorPenetration) { this.armorPenetration = Math.max(0, armorPenetration); }
+    public void setMagicPenetration(int magicPenetration) { this.magicPenetration = Math.max(0, magicPenetration); }
+
     public void setDamageReduceRate(int damageReduceRate) { this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate)); }
+
+    public void setPhysicalDamageReduceNum(int physicalDamageReduceNum) { this.physicalDamageReduceNum = Math.max(0, physicalDamageReduceNum); }
+    public void setPhysicalDamageReduceRate(int physicalDamageReduceRate) { this.physicalDamageReduceRate = Math.max(0, Math.min(10000, physicalDamageReduceRate)); }
+    public void setMagicDamageReduceNum(int magicDamageReduceNum) { this.magicDamageReduceNum = Math.max(0, magicDamageReduceNum); }
+    public void setMagicDamageReduceRate(int magicDamageReduceRate) { this.magicDamageReduceRate = Math.max(0, Math.min(10000, magicDamageReduceRate)); }
+    public void setTrueDamageReduceNum(int trueDamageReduceNum) { this.trueDamageReduceNum = Math.max(0, trueDamageReduceNum); }
+    public void setTrueDamageReduceRate(int trueDamageReduceRate) { this.trueDamageReduceRate = Math.max(0, Math.min(10000, trueDamageReduceRate)); }
     
     /**
      * 获取Buff管理器
      */
+
     public com.gzc.just.play.last.war.sceneserver.buff.BuffManager getBuffManager() {
         return buffManager;
     }

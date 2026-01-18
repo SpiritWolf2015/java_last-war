@@ -185,10 +185,61 @@ public class BuffEffect extends SkillEffect {
                     target.addAttackSpeed((int) value);
                 }
                 break;
+            case CRIT_RATE:
+                if (isMultiplicative) {
+                    target.setCritRate(Math.round(target.getCritRate() * (1.0f + value)));
+                } else {
+                    target.setCritRate(target.getCritRate() + Math.round(value));
+                }
+                break;
+            case CRIT_DAMAGE:
+                if (isMultiplicative) {
+                    target.setCritDamage(Math.round(target.getCritDamage() * (1.0f + value)));
+                } else {
+                    target.setCritDamage(target.getCritDamage() + Math.round(value));
+                }
+                break;
+            case DODGE_RATE:
+                if (isMultiplicative) {
+                    target.setDodgeRate(Math.round(target.getDodgeRate() * (1.0f + value)));
+                } else {
+                    target.setDodgeRate(target.getDodgeRate() + Math.round(value));
+                }
+                break;
+            case LIFE_STEAL:
+                if (isMultiplicative) {
+                    target.setLifeSteal(target.getLifeSteal() * (1.0f + value));
+                } else {
+                    target.setLifeSteal(target.getLifeSteal() + value);
+                }
+                break;
+            case SPELL_VAMP:
+                if (isMultiplicative) {
+                    target.setSpellVamp(target.getSpellVamp() * (1.0f + value));
+                } else {
+                    target.setSpellVamp(target.getSpellVamp() + value);
+                }
+                break;
+            case PENETRATION_PHYSICAL:
+                if (isMultiplicative) {
+                    // 当前只对齐 C++ 的平值穿透；乘法按“缩放现有穿透”近似
+                    target.setArmorPenetration(Math.round(target.getArmorPenetration() * (1.0f + value)));
+                } else {
+                    target.setArmorPenetration(target.getArmorPenetration() + Math.round(value));
+                }
+                break;
+            case PENETRATION_MAGIC:
+                if (isMultiplicative) {
+                    target.setMagicPenetration(Math.round(target.getMagicPenetration() * (1.0f + value)));
+                } else {
+                    target.setMagicPenetration(target.getMagicPenetration() + Math.round(value));
+                }
+                break;
             // 其他属性类型...
             default:
                 log.warn("未支持的属性类型: {}", attributeType);
                 break;
+
         }
     }
     
@@ -240,9 +291,59 @@ public class BuffEffect extends SkillEffect {
                     target.addAttackSpeed(-(int) value);
                 }
                 break;
+            case CRIT_RATE:
+                if (isMultiplicative) {
+                    target.setCritRate(Math.round(target.getCritRate() / (1.0f + value)));
+                } else {
+                    target.setCritRate(target.getCritRate() - Math.round(value));
+                }
+                break;
+            case CRIT_DAMAGE:
+                if (isMultiplicative) {
+                    target.setCritDamage(Math.round(target.getCritDamage() / (1.0f + value)));
+                } else {
+                    target.setCritDamage(target.getCritDamage() - Math.round(value));
+                }
+                break;
+            case DODGE_RATE:
+                if (isMultiplicative) {
+                    target.setDodgeRate(Math.round(target.getDodgeRate() / (1.0f + value)));
+                } else {
+                    target.setDodgeRate(target.getDodgeRate() - Math.round(value));
+                }
+                break;
+            case LIFE_STEAL:
+                if (isMultiplicative) {
+                    target.setLifeSteal(target.getLifeSteal() / (1.0f + value));
+                } else {
+                    target.setLifeSteal(target.getLifeSteal() - value);
+                }
+                break;
+            case SPELL_VAMP:
+                if (isMultiplicative) {
+                    target.setSpellVamp(target.getSpellVamp() / (1.0f + value));
+                } else {
+                    target.setSpellVamp(target.getSpellVamp() - value);
+                }
+                break;
+            case PENETRATION_PHYSICAL:
+                if (isMultiplicative) {
+                    target.setArmorPenetration(Math.round(target.getArmorPenetration() / (1.0f + value)));
+                } else {
+                    target.setArmorPenetration(target.getArmorPenetration() - Math.round(value));
+                }
+                break;
+            case PENETRATION_MAGIC:
+                if (isMultiplicative) {
+                    target.setMagicPenetration(Math.round(target.getMagicPenetration() / (1.0f + value)));
+                } else {
+                    target.setMagicPenetration(target.getMagicPenetration() - Math.round(value));
+                }
+                break;
             // 其他属性类型...
             default:
                 break;
+
         }
     }
     

@@ -82,19 +82,13 @@ public class DamageCalculator {
         }
 
         // 2) 基础伤害 + 加成
-        int damage = applyBonus(baseDamage, attacker, defender, damageType);
+        int damageAfterBonus = applyBonus(baseDamage, attacker, defender, damageType);
 
-        // 3) 防御减伤（含护甲穿透）
-        float afterDefense = damage;
-        if (damageType != null && damageType.canBeDefended()) {
-            afterDefense = applyDefense(afterDefense, attacker, defender, damageType);
-        }
-
-        // 4) 暴击（与效果系统统一：万分比暴击/暴伤）
+        // 3) 暴击（对齐 C++：暴击倍率会参与后续防御/减伤）
         // - critRate：万分比暴击率
         // - critDamage：万分比“暴伤加成”（2000 => +20%），最终倍率为 1 + critDamage/10000
         AttributeCalculator.CriticalResult crit = AttributeCalculator.calculateCritical(
-                afterDefense,
+                damageAfterBonus,
                 attacker.getCritRate(),
                 attacker.getCritDamage()
         );
@@ -102,9 +96,18 @@ public class DamageCalculator {
         float afterCrit = crit.getDamage();
         float critMultiplier = isCritical ? (1.0f + Math.max(0, attacker.getCritDamage()) / 10000.0f) : 1.0f;
 
-        // 5) 伤害减免率（万分比）
+        // 4) 防御减伤（含穿透：物理/法术）
+        float afterDefense = afterCrit;
+        if (damageType != null && damageType.canBeDefended()) {
+            afterDefense = applyDefense(afterDefense, attacker, defender, damageType);
+        }
+
+        // 5) 分类型减伤（对齐 C++ ApplyHurt：ReduceNum + ReducePercent）
+        float afterTypeReduce = applyTypeDamageReduction(afterDefense, defender, damageType);
+
+        // 6) 全局伤害减免率（万分比，Java 侧保留字段）
         int dr = defender.getDamageReduceRate();
-        float finalF = afterCrit;
+        float finalF = afterTypeReduce;
         if (dr > 0) {
             finalF *= Math.max(0f, 1.0f - (dr / 10000.0f));
         }
@@ -112,11 +115,15 @@ public class DamageCalculator {
         int finalDamage = Math.max(MIN_FINAL_DAMAGE, Math.round(finalF));
 
         return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                baseDamage, finalDamage, finalDamage, finalDamage,
+                baseDamage,
+                Math.max(0, damageAfterBonus),
+                Math.max(0, Math.round(afterDefense)),
+                finalDamage,
                 damageType, isCritical, critMultiplier,
                 false, false, false,
                 now,
                 isCritical ? "暴击" : "普通伤害");
+
     }
     
     /**
@@ -201,28 +208,70 @@ public class DamageCalculator {
         }
 
         int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
+        int magicPen = attacker != null ? attacker.getMagicPenetration() : 0;
 
         switch (damageType) {
             case PHYSICAL:
                 return AttributeCalculator.calculateDamageReduction(damage, defender.getPhysicalDefense(), armorPen);
             case MAGICAL:
-                return AttributeCalculator.calculateDamageReduction(damage, defender.getMagicDefense(), 0);
+                return AttributeCalculator.calculateDamageReduction(damage, defender.getMagicDefense(), magicPen);
             case MIXED:
-                // 混合伤害：物理和魔法各占50%，穿透只作用在物理部分
+                // 混合伤害：物理和魔法各占50%（穿透分别作用在对应部分）
                 float physicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getPhysicalDefense(), armorPen);
-                float magicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getMagicDefense(), 0);
+                float magicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getMagicDefense(), magicPen);
                 return physicalPart + magicalPart;
             case TRUE_DAMAGE:
             case PURE:
             default:
                 return damage;
         }
+
     }
     
+    private static float applyTypeDamageReduction(float damage, GameUnit defender, DamageType damageType) {
+        if (damage <= 0) {
+            return 0;
+        }
+        if (defender == null || damageType == null) {
+            return damage;
+        }
+
+        switch (damageType) {
+            case PHYSICAL:
+                return applyNumRateReduce(damage, defender.getPhysicalDamageReduceNum(), defender.getPhysicalDamageReduceRate());
+            case MAGICAL:
+                return applyNumRateReduce(damage, defender.getMagicDamageReduceNum(), defender.getMagicDamageReduceRate());
+            case TRUE_DAMAGE:
+            case PURE:
+                return applyNumRateReduce(damage, defender.getTrueDamageReduceNum(), defender.getTrueDamageReduceRate());
+            case MIXED:
+                // 混合伤害：无法准确回溯“物理/魔法部分的 afterDefense”，这里按 50/50 近似分摊后再套各自减伤。
+                float physicalPart = damage * 0.5f;
+                float magicalPart = damage - physicalPart;
+                physicalPart = applyNumRateReduce(physicalPart, defender.getPhysicalDamageReduceNum(), defender.getPhysicalDamageReduceRate());
+                magicalPart = applyNumRateReduce(magicalPart, defender.getMagicDamageReduceNum(), defender.getMagicDamageReduceRate());
+                return physicalPart + magicalPart;
+            default:
+                return damage;
+        }
+    }
+
+    private static float applyNumRateReduce(float damage, int reduceNum, int reduceRate) {
+        float d = damage - Math.max(0, reduceNum);
+        if (d <= 0) {
+            return 0;
+        }
+        if (reduceRate > 0) {
+            d *= Math.max(0f, 1.0f - (Math.max(0, reduceRate) / 10000.0f));
+        }
+        return Math.max(0f, d);
+    }
+
     /**
      * 检查暴击
      */
     private boolean checkCritical(GameUnit attacker) {
+
         // 暴击率来自单位的暴击率属性
         return random.nextFloat() < attacker.getCriticalRate();
     }
@@ -248,11 +297,25 @@ public class DamageCalculator {
      */
     public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender, 
                                                    EffectConfig effectConfig) {
-        if (effectConfig == null || !effectConfig.isDamageEffect()) {
-            return new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
-                                   0, 0, 0, 0, DamageType.PHYSICAL, false, 1.0f, 
-                                   false, false, false, System.currentTimeMillis(), "无效效果");
+        long attackerId = attacker != null ? attacker.getObjectId() : 0;
+        long defenderId = defender != null ? defender.getObjectId() : 0;
+
+        if (attacker == null || defender == null) {
+            return new DamageResult(attackerId, defenderId,
+                    0, 0, 0, 0,
+                    DamageType.PHYSICAL, false, 1.0f,
+                    false, false, false,
+                    System.currentTimeMillis(), "无效攻击者/目标");
         }
+
+        if (effectConfig == null || !effectConfig.isDamageEffect()) {
+            return new DamageResult(attackerId, defenderId,
+                    0, 0, 0, 0,
+                    DamageType.PHYSICAL, false, 1.0f,
+                    false, false, false,
+                    System.currentTimeMillis(), "无效效果");
+        }
+
         
         // 1. 基础伤害值
         float damage = effectConfig.getBaseValue();
@@ -294,38 +357,53 @@ public class DamageCalculator {
             }
         }
         
-        // 6. 防御减伤计算（含护甲穿透）
+        float afterCrit = damage;
+
+        // 6. 防御减伤计算（含穿透：物理/法术）
         int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
+        int magicPen = attacker != null ? attacker.getMagicPenetration() : 0;
+
+        float afterDefense = afterCrit;
         if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
-            damage = AttributeCalculator.calculateDamageReduction(
-                damage, defender.getPhysicalDefense(), armorPen);
+            afterDefense = AttributeCalculator.calculateDamageReduction(
+                afterCrit, defender.getPhysicalDefense(), armorPen);
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
-            damage = AttributeCalculator.calculateDamageReduction(
-                damage, defender.getMagicDefense(), 0);
+            afterDefense = AttributeCalculator.calculateDamageReduction(
+                afterCrit, defender.getMagicDefense(), magicPen);
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
-            // 混合伤害：物理和魔法各占50%，穿透只作用在物理部分
+            // 混合伤害：物理和魔法各占50%（穿透分别作用在对应部分）
             float physicalPart = AttributeCalculator.calculateDamageReduction(
-                damage * 0.5f, defender.getPhysicalDefense(), armorPen);
+                afterCrit * 0.5f, defender.getPhysicalDefense(), armorPen);
             float magicalPart = AttributeCalculator.calculateDamageReduction(
-                damage * 0.5f, defender.getMagicDefense(), 0);
-            damage = physicalPart + magicalPart;
+                afterCrit * 0.5f, defender.getMagicDefense(), magicPen);
+            afterDefense = physicalPart + magicalPart;
         }
         // TRUE伤害不受防御影响
 
-        // 7. 伤害减免率（万分比）
+        // 7. 分类型减伤（对齐 C++ ApplyHurt：ReduceNum + ReducePercent）
+        float afterTypeReduce = applyTypeDamageReduction(afterDefense, defender, damageType);
+
+        // 8. 全局伤害减免率（万分比）
         int dr = defender.getDamageReduceRate();
+        float afterGlobalReduce = afterTypeReduce;
         if (dr > 0) {
-            damage *= Math.max(0f, 1.0f - (dr / 10000.0f));
+            afterGlobalReduce *= Math.max(0f, 1.0f - (dr / 10000.0f));
         }
 
-        // 8. 确保伤害不为负数
-        int finalDamage = Math.max(0, Math.round(damage));
-        
+        // 9. 确保伤害不为负数
+        int finalDamage = Math.max(0, Math.round(afterGlobalReduce));
+
+        int base = Math.round(effectConfig.getBaseValue());
+
         return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                               Math.round(effectConfig.getBaseValue()), finalDamage, finalDamage, finalDamage,
+                               base,
+                               Math.max(0, Math.round(afterCrit)),
+                               Math.max(0, Math.round(afterDefense)),
+                               finalDamage,
                                damageType, isCritical, critMultiplier,
                                false, false, false, System.currentTimeMillis(),
                                effectConfig.getEffectName());
+
     }
     
     /**

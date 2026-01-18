@@ -1,0 +1,131 @@
+package com.gzc.just.play.last.war.sceneserver.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("DamageEffect：伤害/护盾/被动触发点对齐测试")
+class DamageEffectPassiveTriggerTest {
+
+    private static final class RecordingSession extends BattleSession {
+        private final List<Integer> triggeredEffectIds = new CopyOnWriteArrayList<>();
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+            if (effectIds != null) {
+                triggeredEffectIds.addAll(effectIds);
+            }
+        }
+    }
+
+    @AfterEach
+    void cleanup() {
+        PassiveSkillConfigManager.getInstance().clearAll();
+    }
+
+    private static PassiveSkillConfig passive(int id, PassiveSkillTriggerType trigger, int effectId) {
+        PassiveSkillConfig ps = new PassiveSkillConfig();
+        ps.setPassiveSkillId(id);
+        ps.addTriggerType(trigger);
+        ps.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        ps.setTriggerNextEffectIds(List.of(effectId));
+        return ps;
+    }
+
+    private static EffectConfig directPhysicalDamage(int effectId, float baseDamage) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("dmg-" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(baseDamage);
+        cfg.setCanCrit(false);
+        cfg.setCanDodge(false);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        return cfg;
+    }
+
+    @Test
+    @DisplayName("护盾全吸收：触发普攻结算前/后与Attacked，但不触发Hurted；未吸收时Hurted触发")
+    void shieldAbsorbShouldNotTriggerHurtedButOtherTriggersShouldWork() {
+        // attacker: normal attack calculate before/after
+        PassiveSkillConfigManager.getInstance().register(passive(3001, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, 91001));
+        PassiveSkillConfigManager.getInstance().register(passive(3002, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, 91002));
+
+        // defender: attacked + hurted
+        PassiveSkillConfigManager.getInstance().register(passive(3003, PassiveSkillTriggerType.ATTACKED, 91003));
+        PassiveSkillConfigManager.getInstance().register(passive(3004, PassiveSkillTriggerType.HURTED, 91004));
+
+        RecordingSession session = new RecordingSession(21L, "damage-passive-test");
+
+        Hero attacker = new Hero(210001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+        Hero defender = new Hero(210002L, 2L, 1, "B", "B", GameObjectCamp.BLUE, 1000, 100);
+        session.registerUnit(attacker);
+        session.registerUnit(defender);
+
+        session.getPassiveSkillManager().addPassiveSkill(attacker, 3001, 1000);
+        session.getPassiveSkillManager().addPassiveSkill(attacker, 3002, 1000);
+        session.getPassiveSkillManager().addPassiveSkill(defender, 3003, 1000);
+        session.getPassiveSkillManager().addPassiveSkill(defender, 3004, 1000);
+
+        Skill normalAttack = mock(Skill.class);
+        when(normalAttack.getSkillType()).thenReturn(SkillType.NORMAL_ATTACK);
+
+        // 1) 护盾全吸收
+        // 注意：护盾内部用 System.currentTimeMillis() 判定过期，因此这里也传真实时间；duration<=0 表示“直到被打破”。
+        defender.applyShield(999999, System.currentTimeMillis(), 0, true);
+
+
+        EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
+        DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
+        dmg.setSourceSkill(normalAttack);
+
+        session.addEffect(dmg, 1000);
+        session.getEffectManager().tick(1000, 0);
+
+        Set<Integer> got = Set.copyOf(new ArrayList<>(session.triggeredEffectIds));
+        assertTrue(got.containsAll(Set.of(91001, 91002, 91003)));
+        assertFalse(got.contains(91004));
+
+        // 2) 取消护盾，实际扣血：Hurted 应触发
+        session.triggeredEffectIds.clear();
+        defender.clearShield();
+
+        DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 2000);
+        dmg2.setSourceSkill(normalAttack);
+        session.addEffect(dmg2, 2000);
+        session.getEffectManager().tick(2000, 0);
+
+        Set<Integer> got2 = Set.copyOf(new ArrayList<>(session.triggeredEffectIds));
+        assertTrue(got2.containsAll(Set.of(91001, 91002, 91003, 91004)));
+
+        session.unregisterUnit(attacker.getObjectId(), "end");
+        session.unregisterUnit(defender.getObjectId(), "end");
+    }
+}
