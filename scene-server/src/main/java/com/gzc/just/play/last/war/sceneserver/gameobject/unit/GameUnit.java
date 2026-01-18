@@ -1025,9 +1025,17 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 对齐 C++：单次步进最大 clamp 到 500ms，避免网络抖动/线程卡顿导致大跨步穿墙。
+        if (deltaTime < 0) {
+            deltaTime = 0;
+        } else if (deltaTime > 500) {
+            deltaTime = 500;
+        }
+
         if (moveMode == MoveMode.FORCE) {
             if (forceMoveEndTimeMillis > 0 && currentTime >= forceMoveEndTimeMillis) {
                 stopMove();
+                notifyMoved();
                 return;
             }
             // FORCE：按强制方向推进
@@ -1070,6 +1078,7 @@ public abstract class GameUnit extends GameObject {
             // 只有在“终点直追模式”才判断到达终点。
             if (movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
                 stopMove();
+                notifyMoved();
                 return;
             }
 
@@ -1118,11 +1127,20 @@ public abstract class GameUnit extends GameObject {
         }
 
         double moveDistance = spd * deltaTime / 1000.0;
+        if (moveDistance <= 0) {
+            return;
+        }
+
+        // 保存本次推进的起点，用于做“移动轨迹静态碰撞修正”。
+        double startX = getPosX();
+        double startY = getPosY();
+        double startZ = getPosZ();
+
         Vector3 movement = dir.scale((float) moveDistance);
 
-        double rawX = getPosX() + movement.getX();
-        double rawY = getPosY() + movement.getY();
-        double rawZ = getPosZ() + movement.getZ();
+        double rawX = startX + movement.getX();
+        double rawY = startY + movement.getY();
+        double rawZ = startZ + movement.getZ();
 
         double newX = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, rawX));
         double newZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, rawZ));
@@ -1135,6 +1153,21 @@ public abstract class GameUnit extends GameObject {
             stopMove();
             notifyMoved();
             return;
+        }
+
+        // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”并停止（近似 C++ ResetPos/GetLastFreePosByPath）。
+        if (navMap != null) {
+            double[] adjusted = adjustMoveByStaticCollision(startX, startZ, newX, newZ);
+            double ax = adjusted[0];
+            double az = adjusted[1];
+            if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
+                setPosX(ax);
+                setPosY(rawY);
+                setPosZ(az);
+                stopMove();
+                notifyMoved();
+                return;
+            }
         }
 
         setPosX(newX);
@@ -1194,14 +1227,78 @@ public abstract class GameUnit extends GameObject {
         return false;
     }
 
+    /**
+     * 对齐 C++ ResetPos/GetLastFreePosByPath 的最小实现：
+     * 给定一段“起点 -> 终点”的移动轨迹，若中途撞到静态阻挡，则回退到最后一个可落点。
+     */
+    private double[] adjustMoveByStaticCollision(double startX, double startZ, double endX, double endZ) {
+        if (navMap == null) {
+            return new double[] {endX, endZ};
+        }
+        if (isStaticBlockedAt(startX, startZ)) {
+            return new double[] {startX, startZ};
+        }
+
+        double dx = endX - startX;
+        double dz = endZ - startZ;
+        double dist2 = dx * dx + dz * dz;
+        if (dist2 <= 1e-12) {
+            return new double[] {endX, endZ};
+        }
+
+        double dist = Math.sqrt(dist2);
+        double cell = Math.max(1e-6, navMap.getCellSize());
+        double step = Math.max(0.1, cell * 0.5);
+        int steps = (int) Math.ceil(dist / step);
+        if (steps < 1) {
+            steps = 1;
+        }
+
+        double lastFreeX = startX;
+        double lastFreeZ = startZ;
+
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double x = startX + dx * t;
+            double z = startZ + dz * t;
+
+            if (isStaticBlockedAt(x, z)) {
+                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
+                double lo = 0.0;
+                double hi = 1.0;
+                for (int k = 0; k < 18; k++) {
+                    double mid = (lo + hi) * 0.5;
+                    double mx = lastFreeX + (x - lastFreeX) * mid;
+                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
+                    if (isStaticBlockedAt(mx, mz)) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                double fx = lastFreeX + (x - lastFreeX) * lo;
+                double fz = lastFreeZ + (z - lastFreeZ) * lo;
+                return new double[] {fx, fz};
+            }
+
+            lastFreeX = x;
+            lastFreeZ = z;
+        }
+
+        return new double[] {endX, endZ};
+    }
+
     private boolean isStaticBlockedAt(double worldX, double worldZ) {
         if (navMap == null) {
             return false;
         }
-        int cx = navMap.toCellX(worldX);
-        int cy = navMap.toCellY(worldZ);
+        // 注意：这里不能使用 toCellX/toCellY 的 clamp（否则越界点会被夹到边界格，导致误判为可走）。
+        double cell = Math.max(1e-6, navMap.getCellSize());
+        int cx = (int) Math.floor((worldX - navMap.getOriginX()) / cell);
+        int cy = (int) Math.floor((worldZ - navMap.getOriginZ()) / cell);
         return navMap.isStaticBlocked(cx, cy);
     }
+
 
 
     /**

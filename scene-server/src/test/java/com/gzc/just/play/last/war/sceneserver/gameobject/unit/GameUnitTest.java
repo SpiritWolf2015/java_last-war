@@ -5,9 +5,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -327,4 +330,30 @@ class GameUnitTest {
         assertTrue(gameUnit.isAlive());
         assertFalse(gameUnit.isDead());
     }
+
+    @Test
+    @DisplayName("测试移动: 静态阻挡回退到最后可落点")
+    void testMoveStaticCollisionAdjustToLastFreePos() {
+        // 构造一个 10x10 的网格地图，阻挡 (6,0)
+        boolean[] blocked = new boolean[10 * 10];
+        blocked[0 * 10 + 6] = true;
+        GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
+
+        gameUnit.setNavMap(navMap);
+        gameUnit.setPosX(4.0);
+        gameUnit.setPosY(0.0);
+        gameUnit.setPosZ(0.5);
+
+        // 以较大 deltaTime 推进，让轨迹跨过阻挡格：
+        // startX=4.0, speed=10m/s, delta=300ms -> endX=7.0（会穿过 cellX=6）
+        gameUnit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+
+        long now = System.currentTimeMillis();
+        gameUnit.processHeartbeat(now, 300);
+
+        // 应该在撞到静态阻挡后停止，并回退到 < 6 的最后可落点
+        assertFalse(gameUnit.isMoving());
+        assertTrue(gameUnit.getPosX() < 6.0, "期望回退到阻挡格之前");
+    }
 }
+
