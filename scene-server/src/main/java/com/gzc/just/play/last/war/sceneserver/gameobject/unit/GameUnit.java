@@ -1382,8 +1382,15 @@ public abstract class GameUnit extends GameObject {
     private int armorPenetration = 0;        // 护甲穿透（平值，对齐 C++ PhyPassNum 的最小实现）
     private int magicPenetration = 0;        // 法术穿透（平值，对齐 C++ MagicPassNum 的最小实现）
 
+    /** 护甲穿透百分比（千分比，对齐 C++ PhyPassPercent；0..1000）。 */
+    private int armorPenetrationPercentPermille = 0;
+
+    /** 法术穿透百分比（千分比，对齐 C++ MagicPassPercent；0..1000）。 */
+    private int magicPenetrationPercentPermille = 0;
+
     /** 全局伤害减免率（万分比）。 */
     private int damageReduceRate = 0;
+
 
     /** 分类型伤害减免：用于对齐 C++ ApplyHurt 的 (ReduceNum + ReducePercent) 语义。 */
     private int physicalDamageReduceNum = 0;
@@ -1599,7 +1606,11 @@ public abstract class GameUnit extends GameObject {
     public int getArmorPenetration() { return armorPenetration; }
     public int getMagicPenetration() { return magicPenetration; }
 
+    public int getArmorPenetrationPercentPermille() { return armorPenetrationPercentPermille; }
+    public int getMagicPenetrationPercentPermille() { return magicPenetrationPercentPermille; }
+
     public int getDamageReduceRate() { return damageReduceRate; }
+
 
     public int getPhysicalDamageReduceNum() { return physicalDamageReduceNum; }
     public int getPhysicalDamageReduceRate() { return physicalDamageReduceRate; }
@@ -1626,7 +1637,16 @@ public abstract class GameUnit extends GameObject {
     public void setArmorPenetration(int armorPenetration) { this.armorPenetration = Math.max(0, armorPenetration); }
     public void setMagicPenetration(int magicPenetration) { this.magicPenetration = Math.max(0, magicPenetration); }
 
+    public void setArmorPenetrationPercentPermille(int armorPenetrationPercentPermille) {
+        this.armorPenetrationPercentPermille = Math.max(0, Math.min(1000, armorPenetrationPercentPermille));
+    }
+
+    public void setMagicPenetrationPercentPermille(int magicPenetrationPercentPermille) {
+        this.magicPenetrationPercentPermille = Math.max(0, Math.min(1000, magicPenetrationPercentPermille));
+    }
+
     public void setDamageReduceRate(int damageReduceRate) { this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate)); }
+
 
     public void setPhysicalDamageReduceNum(int physicalDamageReduceNum) { this.physicalDamageReduceNum = Math.max(0, physicalDamageReduceNum); }
     public void setPhysicalDamageReduceRate(int physicalDamageReduceRate) { this.physicalDamageReduceRate = Math.max(0, Math.min(10000, physicalDamageReduceRate)); }

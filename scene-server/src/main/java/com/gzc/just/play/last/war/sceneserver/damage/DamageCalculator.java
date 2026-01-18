@@ -210,21 +210,25 @@ public class DamageCalculator {
         int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
         int magicPen = attacker != null ? attacker.getMagicPenetration() : 0;
 
+        int armorPenPercent = attacker != null ? attacker.getArmorPenetrationPercentPermille() : 0;
+        int magicPenPercent = attacker != null ? attacker.getMagicPenetrationPercentPermille() : 0;
+
         switch (damageType) {
             case PHYSICAL:
-                return AttributeCalculator.calculateDamageReduction(damage, defender.getPhysicalDefense(), armorPen);
+                return AttributeCalculator.calculateDamageReductionCxx(damage, defender.getPhysicalDefense(), armorPen, armorPenPercent);
             case MAGICAL:
-                return AttributeCalculator.calculateDamageReduction(damage, defender.getMagicDefense(), magicPen);
+                return AttributeCalculator.calculateDamageReductionCxx(damage, defender.getMagicDefense(), magicPen, magicPenPercent);
             case MIXED:
                 // 混合伤害：物理和魔法各占50%（穿透分别作用在对应部分）
-                float physicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getPhysicalDefense(), armorPen);
-                float magicalPart = AttributeCalculator.calculateDamageReduction(damage * 0.5f, defender.getMagicDefense(), magicPen);
+                float physicalPart = AttributeCalculator.calculateDamageReductionCxx(damage * 0.5f, defender.getPhysicalDefense(), armorPen, armorPenPercent);
+                float magicalPart = AttributeCalculator.calculateDamageReductionCxx(damage * 0.5f, defender.getMagicDefense(), magicPen, magicPenPercent);
                 return physicalPart + magicalPart;
             case TRUE_DAMAGE:
             case PURE:
             default:
                 return damage;
         }
+
 
     }
     
@@ -261,11 +265,24 @@ public class DamageCalculator {
         if (d <= 0) {
             return 0;
         }
-        if (reduceRate > 0) {
-            d *= Math.max(0f, 1.0f - (Math.max(0, reduceRate) / 10000.0f));
+
+        // 对齐 C++ ApplyHurt：ReducePercent 默认是千分比（0..1000）。
+        // 兼容：若上层仍按万分比写入（0..10000），则当 reduceRate>1000 时按万分比解释。
+        float rate;
+        if (reduceRate <= 0) {
+            rate = 0f;
+        } else if (reduceRate <= 1000) {
+            rate = reduceRate / 1000.0f;
+        } else {
+            rate = reduceRate / 10000.0f;
+        }
+
+        if (rate > 0f) {
+            d *= Math.max(0f, 1.0f - Math.min(1.0f, rate));
         }
         return Math.max(0f, d);
     }
+
 
     /**
      * 检查暴击
@@ -369,22 +386,26 @@ public class DamageCalculator {
         int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
         int magicPen = attacker != null ? attacker.getMagicPenetration() : 0;
 
+        int armorPenPercent = attacker != null ? attacker.getArmorPenetrationPercentPermille() : 0;
+        int magicPenPercent = attacker != null ? attacker.getMagicPenetrationPercentPermille() : 0;
+
         float afterDefense = afterCrit;
         if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
-            afterDefense = AttributeCalculator.calculateDamageReduction(
-                afterCrit, defender.getPhysicalDefense(), armorPen);
+            afterDefense = AttributeCalculator.calculateDamageReductionCxx(
+                afterCrit, defender.getPhysicalDefense(), armorPen, armorPenPercent);
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
-            afterDefense = AttributeCalculator.calculateDamageReduction(
-                afterCrit, defender.getMagicDefense(), magicPen);
+            afterDefense = AttributeCalculator.calculateDamageReductionCxx(
+                afterCrit, defender.getMagicDefense(), magicPen, magicPenPercent);
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
             // 混合伤害：物理和魔法各占50%（穿透分别作用在对应部分）
-            float physicalPart = AttributeCalculator.calculateDamageReduction(
-                afterCrit * 0.5f, defender.getPhysicalDefense(), armorPen);
-            float magicalPart = AttributeCalculator.calculateDamageReduction(
-                afterCrit * 0.5f, defender.getMagicDefense(), magicPen);
+            float physicalPart = AttributeCalculator.calculateDamageReductionCxx(
+                afterCrit * 0.5f, defender.getPhysicalDefense(), armorPen, armorPenPercent);
+            float magicalPart = AttributeCalculator.calculateDamageReductionCxx(
+                afterCrit * 0.5f, defender.getMagicDefense(), magicPen, magicPenPercent);
             afterDefense = physicalPart + magicalPart;
         }
         // TRUE伤害不受防御影响
+
 
         // 7. 分类型减伤（对齐 C++ ApplyHurt：ReduceNum + ReducePercent）
         float afterTypeReduce = applyTypeDamageReduction(afterDefense, defender, damageType);
