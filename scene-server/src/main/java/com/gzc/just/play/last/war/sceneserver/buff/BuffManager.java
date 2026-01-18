@@ -77,7 +77,7 @@ public class BuffManager {
             caster = owner;
         }
 
-        // 检查是否可以添加
+        // 基础可加性检查（免疫等）
         if (!canAddBuff(effectConfig)) {
             return false;
         }
@@ -85,25 +85,101 @@ public class BuffManager {
         BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
         int modelId = effectConfig.getEffectId();
 
-        // Unique/Stackable：优先刷新已有实例（更接近 C++ ReplaceType_Reset 的语义）。
-        BuffInstance existed = findFirstSameEffect(effectConfig);
-        if (existed != null && (effectConfig.isUnique() || effectConfig.isStackable())) {
-            if (effectConfig.isStackable()) {
-                existed.addStack();
-            }
-            existed.refresh(currentTime);
+        // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
+        // 说明：以目标当前已存在的 Buff 列表为快照做判断，避免遍历时被 removeBuff 修改。
+        List<BuffInstance> snapshot = new ArrayList<>(allBuffs.values());
 
-            // 客户端不支持“刷新剩余时间”的增量更新：用 remove+add 组合模拟刷新 UI。
-            if (session != null && modelId > 0) {
-                int remainMs = existed.getRemainingTimeMsInt(currentTime);
-                session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existed.getBuffId(), remainMs, 1);
-                session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existed.getBuffId(), remainMs, 0);
+        // 1) 互斥组：RejectId 相等 -> 新 buff 直接失效
+        int rejectId = effectConfig.getRejectId();
+        if (rejectId > 0) {
+            for (BuffInstance b : snapshot) {
+                if (b == null || b.getEffectConfig() == null) {
+                    continue;
+                }
+                if (b.getEffectConfig().getRejectId() == rejectId) {
+                    return false;
+                }
             }
-
-            log.debug("刷新单位 {} Buff: {} (effectId={}, stacks={})",
-                    owner.getObjectId(), effectConfig.getEffectName(), modelId, existed.getCurrentStacks());
-            return true;
         }
+
+        // 2) 覆盖组：ReplaceId 相等 -> 旧 buff 失效（移除旧的，让新的继续）
+        int replaceId = effectConfig.getReplaceId();
+        if (replaceId > 0) {
+            ArrayList<BuffInstance> toRemove = new ArrayList<>();
+            for (BuffInstance b : snapshot) {
+                if (b == null || b.getEffectConfig() == null) {
+                    continue;
+                }
+                if (b.getEffectConfig().getReplaceId() == replaceId) {
+                    toRemove.add(b);
+                }
+            }
+            for (BuffInstance b : toRemove) {
+                removeBuff(b.getBuffId());
+            }
+        }
+
+        // 3) 同 Buff（模型 ID 相同）：按 ReplaceType 处理
+        BuffInstance existedSame = findFirstSameEffect(effectConfig);
+        if (existedSame != null && modelId > 0) {
+            EffectConfig.ReplaceType rt = effectConfig.getReplaceType();
+
+            // 兼容旧字段：若 replaceType 未配置，则用 unique/stackable 推导最接近的语义。
+            if (rt == null || rt == EffectConfig.ReplaceType.NONE) {
+                if (effectConfig.isUnique() || effectConfig.isStackable()) {
+                    rt = EffectConfig.ReplaceType.RESET;
+                } else {
+                    rt = EffectConfig.ReplaceType.NONE;
+                }
+            }
+
+            if (rt == EffectConfig.ReplaceType.FORBID) {
+                return false;
+            }
+
+            if (rt == EffectConfig.ReplaceType.RESET) {
+                int maxTimes = effectConfig.getReplaceTimes();
+                if (maxTimes <= 0) {
+                    // 兼容：优先用 maxStacks（否则至少 1）
+                    maxTimes = effectConfig.isStackable() ? Math.max(1, effectConfig.getMaxStacks()) : 1;
+                }
+
+                // 若层数未满：旧 buff AddRepeatEffect
+                if (effectConfig.isStackable()) {
+                    existedSame.addRepeatEffect(maxTimes);
+                }
+
+                // 无论是否加层，都 ResetTime（刷新持续时间）
+                existedSame.refresh(currentTime);
+
+                // 客户端不支持“刷新剩余时间”的增量更新：用 remove+add 组合模拟刷新 UI。
+                if (session != null && modelId > 0) {
+                    int remainMs = existedSame.getRemainingTimeMsInt(currentTime);
+                    session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existedSame.getBuffId(), remainMs, 1);
+                    session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existedSame.getBuffId(), remainMs, 0);
+                }
+
+                log.debug("刷新单位 {} Buff: {} (effectId={}, stacks={})",
+                        owner.getObjectId(), effectConfig.getEffectName(), modelId, existedSame.getCurrentStacks());
+                return true;
+            }
+
+            if (rt == EffectConfig.ReplaceType.SINGLE_CALCULATE) {
+                int maxTimes = Math.max(1, effectConfig.getReplaceTimes());
+                int currentCount = 0;
+                for (BuffInstance b : snapshot) {
+                    if (b != null && b.getEffectConfig() != null && b.getEffectConfig().getEffectId() == modelId) {
+                        currentCount++;
+                    }
+                }
+                if (currentCount >= maxTimes) {
+                    return false;
+                }
+                // 允许并存：继续走“新建实例”流程
+            }
+        }
+
+        // ==================== 创建新 Buff 实例 ====================
 
         // 生成实例 uniqueId（uint32，客户端用它作为 buff 实例 id）
         int instId = (session != null)
@@ -111,11 +187,6 @@ public class BuffManager {
                 : nextBuffId++;
         if (instId == 0) {
             instId = nextBuffId++;
-        }
-
-        // Unique：若已有同效果实例，先移除旧的（确保客户端效果不会叠上去）。
-        if (effectConfig.isUnique() && existed != null) {
-            removeBuff(existed.getBuffId());
         }
 
         // 创建 Buff 实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
@@ -142,6 +213,7 @@ public class BuffManager {
         log.debug("为单位 {} 添加了Buff: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
         return true;
     }
+
 
     /**
      * 移除 Buff。

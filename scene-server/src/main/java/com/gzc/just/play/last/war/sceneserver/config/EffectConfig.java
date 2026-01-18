@@ -93,8 +93,21 @@ public class EffectConfig {
     private int maxStacks;                  // 最大叠加层数
     private boolean unique;                 // 是否唯一
     private boolean dispellable;            // 是否可驱散
+
+    /** 互斥组（对齐 C++ `n32RejectId`；0 表示无互斥组）。 */
+    private int rejectId;
+
+    /** 覆盖组（对齐 C++ `n32ReplaceId`；0 表示无覆盖组）。 */
+    private int replaceId;
+
+    /** 堆叠策略（对齐 C++ `eReplaceType`）。 */
+    private ReplaceType replaceType;
+
+    /** 堆叠/并存次数上限（对齐 C++ `n32ReplaceTimes`）。 */
+    private int replaceTimes;
     
     // 触发条件
+
     private TriggerCondition triggerCondition; // 触发条件
     private float triggerChance;            // 触发概率
 
@@ -172,7 +185,14 @@ public class EffectConfig {
         this.maxStacks = 1;
         this.unique = false;
         this.dispellable = true;
+
+        this.rejectId = 0;
+        this.replaceId = 0;
+        this.replaceType = ReplaceType.NONE;
+        this.replaceTimes = 0;
+
         this.triggerCondition = TriggerCondition.NONE;
+
         this.triggerChance = 1.0f;
         this.dependentEffectIds = new ArrayList<>();
         this.startNextEffectIds = new ArrayList<>();
@@ -435,6 +455,20 @@ public class EffectConfig {
         BURN,               // 灼烧
         FREEZE              // 冰冻
     }
+
+    /**
+     * Buff 叠加/覆盖策略（对齐 C++ `EReplaceType`）。
+     */
+    public enum ReplaceType {
+        NONE,
+        /** 不可堆叠：新 buff 失效。 */
+        FORBID,
+        /** 刷新时间：旧 buff 加层(若未满)并 ResetTime，新 buff 失效。 */
+        RESET,
+        /** 多实例并存：允许多个同 Buff 并存，但超过次数上限则新 buff 失效。 */
+        SINGLE_CALCULATE
+    }
+
     
     /**
      * 属性类型
@@ -854,8 +888,41 @@ public class EffectConfig {
     public void setDispellable(boolean dispellable) {
         this.dispellable = dispellable;
     }
+
+    public int getRejectId() {
+        return rejectId;
+    }
+
+    public void setRejectId(int rejectId) {
+        this.rejectId = Math.max(0, rejectId);
+    }
+
+    public int getReplaceId() {
+        return replaceId;
+    }
+
+    public void setReplaceId(int replaceId) {
+        this.replaceId = Math.max(0, replaceId);
+    }
+
+    public ReplaceType getReplaceType() {
+        return replaceType != null ? replaceType : ReplaceType.NONE;
+    }
+
+    public void setReplaceType(ReplaceType replaceType) {
+        this.replaceType = replaceType != null ? replaceType : ReplaceType.NONE;
+    }
+
+    public int getReplaceTimes() {
+        return replaceTimes;
+    }
+
+    public void setReplaceTimes(int replaceTimes) {
+        this.replaceTimes = Math.max(0, replaceTimes);
+    }
     
     public TriggerCondition getTriggerCondition() {
+
         return triggerCondition;
     }
     

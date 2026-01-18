@@ -47,6 +47,10 @@ public class SightSystem {
     private volatile long lastSightSyncMillis = 0;
     private volatile long lastSightFullUpdateMillis = 0;
 
+    /** 最近一次 tick 的时间戳（用于 Appear/Disappear 时发送 buff 剩余时间）。 */
+    private volatile long lastTickNowMillis = 0;
+
+
     public SightSystem(BattleSession session) {
         this.session = session;
     }
@@ -67,10 +71,12 @@ public class SightSystem {
             return;
         }
         lastSightSyncMillis = nowMillis;
+        lastTickNowMillis = nowMillis;
 
         if (playerToHeroObjGuid.isEmpty() || units.isEmpty()) {
             return;
         }
+
 
         // 统一在 tick 时做一次快照，避免并发 map 在遍历时抖动。
         final ArrayList<Long> watcherSnapshot = new ArrayList<>(playerToHeroObjGuid.keySet());
@@ -116,7 +122,14 @@ public class SightSystem {
                     return new HashSet<>();
                 });
             }
+
+            @Override
+            public boolean shouldSeedAllVisible(long watcherGuid) {
+                // 视野系统本身负责 Appear/Disappear 增量同步；默认不做“全量 seed”。
+                return false;
+            }
         };
+
 
         CssSightMgr.ObjectSource objectSource = new CssSightMgr.ObjectSource() {
             @Override
@@ -192,8 +205,9 @@ public class SightSystem {
 
             @Override
             public void onDisappear(long watcherGuid, List<Long> objGuids) {
-                sendDisappear(watcherGuid, objGuids);
+                sendDisappear(watcherGuid, objGuids, units);
             }
+
         };
 
         // 对齐 C++：500ms 全量 diff，其余 tick 仅更新敏感对象。
@@ -242,7 +256,8 @@ public class SightSystem {
             }
 
             if (!toSend.isEmpty()) {
-                sendDisappear(playerGuid, toSend);
+                sendDisappear(playerGuid, toSend, null);
+
             }
         }
     }
@@ -395,10 +410,25 @@ public class SightSystem {
         return Math.min((double) r, 200.0);
     }
 
-    private void sendDisappear(long playerGuid, List<Long> objGuids) {
+    private void sendDisappear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
         if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
             return;
         }
+
+        // 对齐 C++：childSightObject（buff 等）在父对象 Disappear 前先 Disappear。
+        if (units != null) {
+            for (Long id : objGuids) {
+                if (id == null || id <= 0) {
+                    continue;
+                }
+                GameUnit u = units.get(id);
+                if (u == null) {
+                    continue;
+                }
+                sendBuffSnapshotForUnit(playerGuid, u, /*state=*/1);
+            }
+        }
+
         GSToGC.DisappearInfo.Builder b = GSToGC.DisappearInfo.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear);
         for (Long id : objGuids) {
@@ -409,6 +439,7 @@ public class SightSystem {
         GSToGC.DisappearInfo msg = b.build();
         session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE, msg.toByteArray());
     }
+
 
     private void sendAppear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
         if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
@@ -456,5 +487,58 @@ public class SightSystem {
             return;
         }
         session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, msg.toByteArray());
+
+        // 对齐 C++ ChildSightObject：对象进入视野后，把其当前 buff 快照补发给该 watcher。
+        for (Long id : objGuids) {
+            if (id == null || id <= 0) {
+                continue;
+            }
+            GameUnit u = units.get(id);
+            if (u == null) {
+                continue;
+            }
+            sendBuffSnapshotForUnit(playerGuid, u, /*state=*/0);
+        }
     }
+
+    private void sendBuffSnapshotForUnit(long playerGuid, GameUnit unit, int state) {
+        if (playerGuid <= 0 || unit == null || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+        var bm = unit.getBuffManager();
+        if (bm == null) {
+            return;
+        }
+
+        long nowMillis = lastTickNowMillis;
+
+        for (var buff : bm.getAllBuffs()) {
+            if (buff == null || buff.getEffectConfig() == null) {
+                continue;
+            }
+            int effectId = buff.getEffectConfig().getEffectId();
+            if (effectId <= 0) {
+                continue;
+            }
+
+            long casterGuid = (buff.getCaster() != null) ? buff.getCaster().getObjectId() : 0L;
+            int remainMs = (state == 0) ? buff.getRemainingTimeMsInt(nowMillis) : 0;
+
+            GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
+                    .setGuid(casterGuid)
+                    .setEffectid(effectId)
+                    .setUniqueid(buff.getBuffId())
+                    .setTarguid(unit.getObjectId())
+                    .setTime(Math.max(0, remainMs))
+                    .setState(state)
+                    .build();
+
+            session.getBattleUnicastOutboundInternal().sendToUser(
+                    playerGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
+                    msg.toByteArray());
+        }
+    }
+
 }

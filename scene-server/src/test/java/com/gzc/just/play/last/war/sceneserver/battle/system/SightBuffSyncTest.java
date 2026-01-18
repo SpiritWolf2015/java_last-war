@@ -1,0 +1,125 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("视野 ChildSightObject：Buff 快照同步测试")
+class SightBuffSyncTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试实现
+        }
+    }
+
+    private static EffectConfig newBuffCfg(int effectId, int durationMs) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("buff#" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.BUFF);
+        cfg.setDuration(durationMs);
+        cfg.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
+        cfg.setBaseValue(1);
+        return cfg;
+    }
+
+    @Test
+    @DisplayName("目标进入视野时，应补发其当前 buff 列表；离开视野时应发送移除")
+    void shouldSyncBuffSnapshotOnAppearAndDisappear() throws Exception {
+        BattleSession session = new BattleSession(1L, "test");
+
+        long playerGuid = 101L;
+        long heroGuid = 1001L;
+        long targetGuid = 2001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.BuffEffect>> received = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE) {
+                try {
+                    GSToGC.BuffEffect msg = GSToGC.BuffEffect.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+
+        // observer hero
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        // target hero
+        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        target.initialize();
+        target.setVisible(true);
+        target.setActive(true);
+        target.setPosX(10);
+        target.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(target);
+
+        // 先给 target 挂一个 buff（此时还没跑视野 tick，玩家“尚未 Appear 到该单位”）
+        EffectConfig buffCfg = newBuffCfg(7001, 10_000);
+        long t0 = 1000;
+        assertTrue(target.getBuffManager().addBuff(buffCfg, hero, t0));
+
+        // 跑一次视野 tick：触发 target Appear，并补发 buff 快照
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.BuffEffect> msgs = received.get(playerGuid);
+        assertNotNull(msgs);
+
+        boolean hasAdd = msgs.stream().anyMatch(m -> m.getEffectid() == 7001
+                && m.getTarguid() == targetGuid
+                && m.getState() == 0);
+        assertTrue(hasAdd, "Expect BUFF add snapshot sent on appear");
+
+        // 移出视野：把 hero 拉远
+        received.clear();
+        hero.setPosX(10000);
+        hero.setPosZ(0);
+
+        long t1 = 1600;
+
+        session.getSightSystem().tick(t1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.BuffEffect> msgs2 = received.get(playerGuid);
+        assertNotNull(msgs2);
+
+        boolean hasRemove = msgs2.stream().anyMatch(m -> m.getEffectid() == 7001
+                && m.getTarguid() == targetGuid
+                && m.getState() == 1);
+        assertTrue(hasRemove, "Expect BUFF remove sent on disappear");
+    }
+}

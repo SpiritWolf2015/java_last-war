@@ -279,17 +279,31 @@ public class BuffInstance {
     }
     
     /**
-     * 增加叠加层数
+     * 增加叠加层数（基于配置的 stackable/maxStacks）。
      */
     public void addStack() {
-        if (effectConfig.isStackable() && currentStacks < effectConfig.getMaxStacks()) {
-            currentStacks++;
-            // 重新应用效果（叠加）
-            if (applied) {
-                applyStackEffect();
-            }
+        if (effectConfig != null && effectConfig.isStackable()) {
+            addRepeatEffect(effectConfig.getMaxStacks());
         }
     }
+
+    /**
+     * 对齐 C++ `AddRepeatEffect`：在“同 Buff ResetTime”策略下，旧 buff 尝试加层。
+     *
+     * @return true=本次确实加了一层；false=已满/无法加层。
+     */
+    public boolean addRepeatEffect(int maxTimes) {
+        int max = Math.max(1, maxTimes);
+        if (currentStacks >= max) {
+            return false;
+        }
+        currentStacks++;
+        if (applied) {
+            applyStackEffect();
+        }
+        return true;
+    }
+
     
     /**
      * 应用叠加效果

@@ -1159,10 +1159,23 @@ public class BattleSession {
         return passiveSkillManager;
     }
 
+    public SightSystem getSightSystem() {
+        return sightSystem;
+    }
+
+    public UnitRegistry getUnitRegistry() {
+        return unitRegistry;
+    }
+
+    public PlayerRegistry getPlayerRegistry() {
+        return playerRegistry;
+    }
+
 
     /**
      * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度。
      */
+
     public void addEffect(SkillEffect effect, long nowMillis) {
         if (effect == null) {
             return;

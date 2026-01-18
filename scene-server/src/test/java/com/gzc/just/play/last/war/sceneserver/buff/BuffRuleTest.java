@@ -1,0 +1,133 @@
+package com.gzc.just.play.last.war.sceneserver.buff;
+
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("Buff 互斥/覆盖/堆叠规则测试")
+class BuffRuleTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试实现
+        }
+    }
+
+    private TestGameUnit target;
+
+    @BeforeEach
+    void setUp() {
+        target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        target.initialize();
+        target.setVisible(true);
+        target.setActive(true);
+    }
+
+    private static EffectConfig newBuffCfg(int effectId, int durationMs) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("buff#" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.BUFF);
+        cfg.setDuration(durationMs);
+        cfg.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
+        cfg.setBaseValue(1);
+        return cfg;
+    }
+
+    @Test
+    @DisplayName("RejectId：互斥组相同则新 buff 失效")
+    void rejectIdShouldRejectNewBuff() {
+        EffectConfig b1 = newBuffCfg(5001, 1000);
+        b1.setRejectId(10);
+
+        EffectConfig b2 = newBuffCfg(5002, 1000);
+        b2.setRejectId(10);
+
+        assertTrue(target.getBuffManager().addBuff(b1, target, 1000));
+        assertFalse(target.getBuffManager().addBuff(b2, target, 1000));
+
+        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+    }
+
+    @Test
+    @DisplayName("ReplaceId：覆盖组相同则旧 buff 被移除，新 buff 生效")
+    void replaceIdShouldRemoveOldAndAddNew() {
+        EffectConfig oldBuff = newBuffCfg(5001, 1000);
+        oldBuff.setReplaceId(20);
+
+        EffectConfig newBuff = newBuffCfg(5002, 1000);
+        newBuff.setReplaceId(20);
+
+        assertTrue(target.getBuffManager().addBuff(oldBuff, target, 1000));
+        assertTrue(target.getBuffManager().addBuff(newBuff, target, 1000));
+
+        List<BuffInstance> all = new java.util.ArrayList<>(target.getBuffManager().getAllBuffs());
+        assertEquals(1, all.size());
+        assertEquals(5002, all.get(0).getEffectConfig().getEffectId());
+
+    }
+
+    @Test
+    @DisplayName("ReplaceType_FORBID：同 Buff 不可堆叠，新 buff 失效")
+    void forbidShouldRejectSameBuff() {
+        EffectConfig cfg = newBuffCfg(5003, 1000);
+        cfg.setReplaceType(EffectConfig.ReplaceType.FORBID);
+
+        assertTrue(target.getBuffManager().addBuff(cfg, target, 1000));
+        assertFalse(target.getBuffManager().addBuff(cfg, target, 1200));
+
+        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+    }
+
+    @Test
+    @DisplayName("ReplaceType_RESET：同 Buff 旧实例加层并刷新时间，新 buff 失效")
+    void resetShouldIncreaseStacksAndRefreshDuration() {
+        EffectConfig cfg = newBuffCfg(5004, 1000);
+        cfg.setReplaceType(EffectConfig.ReplaceType.RESET);
+        cfg.setReplaceTimes(3);
+        cfg.setStackable(true);
+        cfg.setMaxStacks(3);
+
+        long t0 = 1000;
+        assertTrue(target.getBuffManager().addBuff(cfg, target, t0));
+
+        // 第二次添加：应当刷新旧 buff 的持续时间，且层数 +1
+        long t1 = 1500;
+        assertTrue(target.getBuffManager().addBuff(cfg, target, t1));
+
+        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+        BuffInstance only = target.getBuffManager().getAllBuffs().iterator().next();
+        assertEquals(2, only.getCurrentStacks());
+
+        // 刷新后：剩余时间应接近 duration（这里直接验证：在 t1 时刻剩余应为 1000ms）
+        assertEquals(1000, only.getRemainingTime(t1));
+    }
+
+    @Test
+    @DisplayName("ReplaceType_SINGLE_CALCULATE：同 Buff 允许并存，但超过次数上限则新 buff 失效")
+    void singleCalculateShouldAllowMultipleUntilLimit() {
+        EffectConfig cfg = newBuffCfg(5005, 1000);
+        cfg.setReplaceType(EffectConfig.ReplaceType.SINGLE_CALCULATE);
+        cfg.setReplaceTimes(2);
+
+        assertTrue(target.getBuffManager().addBuff(cfg, target, 1000));
+        assertTrue(target.getBuffManager().addBuff(cfg, target, 1100));
+        assertFalse(target.getBuffManager().addBuff(cfg, target, 1200));
+
+        assertEquals(2, target.getBuffManager().getTotalBuffCount());
+    }
+}
