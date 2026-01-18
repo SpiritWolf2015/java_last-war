@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -38,6 +40,12 @@ public class PassiveSkillConfig {
     /** 死亡时是否仍可触发（bIfEffectOnDis：false=死亡不触发）。 */
     private boolean effectWhenDead;
 
+    /** 资源消耗：HP（对齐 C++ ConsumeHP）。 */
+    private int consumeHp;
+
+    /** 资源消耗：MP（对齐 C++ ConsumeMP）。 */
+    private int consumeMp;
+
     /** 挂载时触发的主动技能效果链（asStartSkillModelList）。 */
     private List<Integer> startNextEffectIds;
 
@@ -47,16 +55,23 @@ public class PassiveSkillConfig {
     /** 被动触发时追加的主动技能效果链（asSkillModelList）。 */
     private List<Integer> triggerNextEffectIds;
 
+    /** 被动效果对象列表（对齐 C++ lPassitiveEffectList[] / SSPassitiveEffect_*）。 */
+    private List<PassiveEffectConfig> passiveEffects;
+
     public PassiveSkillConfig() {
         this.cooldownMs = 0;
         this.triggerRatePermille = 0;
         this.triggerInterval = 1;
         this.targetType = PassiveSkillTargetType.SELF;
         this.effectWhenDead = false;
+        this.consumeHp = 0;
+        this.consumeMp = 0;
         this.startNextEffectIds = new ArrayList<>();
         this.endNextEffectIds = new ArrayList<>();
         this.triggerNextEffectIds = new ArrayList<>();
+        this.passiveEffects = new ArrayList<>();
     }
+
 
     public int getPassiveSkillId() {
         return passiveSkillId;
@@ -117,9 +132,44 @@ public class PassiveSkillConfig {
         this.effectWhenDead = effectWhenDead;
     }
 
+    public int getConsumeHp() {
+        return consumeHp;
+    }
+
+    public void setConsumeHp(int consumeHp) {
+        this.consumeHp = Math.max(0, consumeHp);
+    }
+
+    public int getConsumeMp() {
+        return consumeMp;
+    }
+
+    public void setConsumeMp(int consumeMp) {
+        this.consumeMp = Math.max(0, consumeMp);
+    }
+
+    public List<PassiveEffectConfig> getPassiveEffects() {
+        return passiveEffects != null ? Collections.unmodifiableList(passiveEffects) : Collections.emptyList();
+    }
+
+    public void setPassiveEffects(List<PassiveEffectConfig> passiveEffects) {
+        this.passiveEffects = passiveEffects != null ? passiveEffects : new ArrayList<>();
+    }
+
+    public void addPassiveEffect(PassiveEffectConfig effectCfg) {
+        if (effectCfg == null) {
+            return;
+        }
+        if (this.passiveEffects == null) {
+            this.passiveEffects = new ArrayList<>();
+        }
+        this.passiveEffects.add(effectCfg);
+    }
+
     public List<Integer> getStartNextEffectIds() {
         return startNextEffectIds;
     }
+
 
     public void setStartNextEffectIds(List<Integer> startNextEffectIds) {
         this.startNextEffectIds = startNextEffectIds != null ? startNextEffectIds : new ArrayList<>();

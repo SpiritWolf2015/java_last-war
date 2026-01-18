@@ -1018,12 +1018,18 @@ public class BattleSession {
         }
 
         if (unit.isDead()) {
+            // 对齐 C++ 回生：处于回生中间态的单位不应被自动移除（否则复活永远不会发生）。
+            if (unit.isReliving()) {
+                return false;
+            }
+
             long deathAt = unit.getDeathTime();
             if (deathAt <= 0) {
                 return true;
             }
             return (nowMillis - deathAt) >= SUMMON_DESPAWN_DELAY_MS;
         }
+
 
         // 非正常状态：被 destroy 或失活也直接移除（防止残留占用视野）
         return unit.isDestroyed() || !unit.isActive();

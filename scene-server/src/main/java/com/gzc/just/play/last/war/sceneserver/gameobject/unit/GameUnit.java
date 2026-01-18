@@ -51,8 +51,15 @@ public abstract class GameUnit extends GameObject {
     private boolean underControl;       // 是否被控制
     private boolean silent;             // 是否沉默（无法施法）
     private long deathTime;             // 死亡时间
+
+    /** 回生/复活中的中间态（对齐 C++ BeginAction_Reliving/EndAction_Reliving 的最小语义）。 */
+    private boolean reliving;
+
+    /** 回生预计结束时间（ms）。 */
+    private long reliveEndTimeMillis;
     
     // 移动
+
     private boolean moving;             // 是否正在移动
     private double moveSpeed;           // 移动速度
 
@@ -383,8 +390,11 @@ public abstract class GameUnit extends GameObject {
         this.underControl = false;
         this.silent = false;
         this.deathTime = 0;
+        this.reliving = false;
+        this.reliveEndTimeMillis = 0;
         
         this.moving = false;
+
         this.moveSpeed = speed;
         
         this.currentTarget = null;
@@ -698,11 +708,65 @@ public abstract class GameUnit extends GameObject {
         log.info("单位 {} 已复活", getObjectId());
         this.alive = true;
         this.dead = false;
-        this.currentHealth = Math.max(1, (int)(maxHealth * healthPercent / 100.0));
+        this.currentHealth = Math.max(1, (int) (maxHealth * healthPercent / 100.0));
         this.currentMana = maxMana;
+
+        // 回生结束（若有）
+        this.reliving = false;
+        this.reliveEndTimeMillis = 0;
 
         notifyRevived();
     }
+
+    /**
+     * 复活到指定的 HP/MP（用于对齐 C++ `SSPassitiveEffect_Relive`：base + percent*Max/1000）。
+     */
+    public void reviveTo(int targetHp, int targetMp) {
+        if (!dead) {
+            return;
+        }
+
+        log.info("单位 {} 已复活(指定值)", getObjectId());
+        this.alive = true;
+        this.dead = false;
+
+        int hp = Math.max(1, Math.min(maxHealth, targetHp));
+        int mp = Math.max(0, Math.min(maxMana, targetMp));
+
+        this.currentHealth = hp;
+        this.currentMana = mp;
+
+        // 回生结束（若有）
+        this.reliving = false;
+        this.reliveEndTimeMillis = 0;
+
+        notifyRevived();
+    }
+
+    public boolean isReliving() {
+        return reliving;
+    }
+
+    public long getReliveEndTimeMillis() {
+        return reliveEndTimeMillis;
+    }
+
+    /**
+     * 进入回生动作/中间态。
+     */
+    public void beginReliving(long reliveEndTimeMillis) {
+        this.reliving = true;
+        this.reliveEndTimeMillis = Math.max(0, reliveEndTimeMillis);
+    }
+
+    /**
+     * 结束回生动作/中间态。
+     */
+    public void endReliving() {
+        this.reliving = false;
+        this.reliveEndTimeMillis = 0;
+    }
+
 
     /**
      * 开始移动

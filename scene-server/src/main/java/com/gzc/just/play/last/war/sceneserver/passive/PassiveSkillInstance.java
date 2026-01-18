@@ -2,11 +2,17 @@ package com.gzc.just.play.last.war.sceneserver.passive;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+
 
 /**
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
@@ -23,6 +29,13 @@ public class PassiveSkillInstance {
     private int triggerTimesCounter;
 
     private volatile boolean expired;
+
+    /** effectId -> effect instance（对齐 C++ Create/Reuse PassiveEffect by effectId）。 */
+    private final Map<Integer, PassiveEffect> passiveEffectInstances = new HashMap<>();
+
+    /** keeped long-time effects（对齐 C++ m_lKeepedEffects[]）。 */
+    private final List<PassiveEffect> keepedEffects = new ArrayList<>();
+
 
     public PassiveSkillInstance(PassiveSkillConfig cfg, BattleSession session) {
         this.cfg = cfg;
@@ -82,7 +95,40 @@ public class PassiveSkillInstance {
         if (end != null && !end.isEmpty()) {
             session.addEffectsFromCfg(end, owner, Collections.singletonList(owner), nowMillis);
         }
+
+        // 清理长时被动效果
+        keepedEffects.clear();
+        passiveEffectInstances.clear();
     }
+
+    /**
+     * 对齐 C++ `CSSPassiveSkill::OnHeartBeat`：驱动 keeped long-time passive effects。
+     */
+    public void onHeartBeat(long nowMillis, int tickSpan) {
+        if (expired) {
+            return;
+        }
+        if (keepedEffects.isEmpty()) {
+            return;
+        }
+
+        List<PassiveEffect> snapshot = new ArrayList<>(keepedEffects);
+        for (PassiveEffect e : snapshot) {
+            if (e == null) {
+                keepedEffects.remove(null);
+                continue;
+            }
+            if (!e.isLongTimeEffect()) {
+                keepedEffects.remove(e);
+                continue;
+            }
+            e.onHeartBeat(nowMillis, tickSpan);
+            if (e.isFinished()) {
+                keepedEffects.remove(e);
+            }
+        }
+    }
+
 
     public void trigger(PassiveSkillTriggerType type,
                         GameUnit triggerTarget,
@@ -123,6 +169,21 @@ public class PassiveSkillInstance {
             }
         }
 
+        // 资源消耗检查（对齐 C++：ConsumeCP/HP/MP 检查 + 扣除）
+        int consumeMp = cfg.getConsumeMp();
+        if (consumeMp > 0) {
+            if (owner.getCurrentMana() < consumeMp) {
+                return;
+            }
+        }
+        int consumeHp = cfg.getConsumeHp();
+        if (consumeHp > 0) {
+            // 约定：消耗不允许把自己扣到 0（避免“触发->自杀”造成链路歧义）
+            if (owner.getCurrentHealth() <= consumeHp) {
+                return;
+            }
+        }
+
         // 触发频率：每 N 次事件触发一次
         int interval = Math.max(1, cfg.getTriggerInterval());
         triggerTimesCounter++;
@@ -130,6 +191,14 @@ public class PassiveSkillInstance {
             return;
         }
         triggerTimesCounter = 0;
+
+        // 扣除资源
+        if (consumeMp > 0) {
+            owner.restoreMana(-consumeMp);
+        }
+        if (consumeHp > 0) {
+            owner.takeFinalDamage(consumeHp, owner);
+        }
 
         // 刷新 CD
         if (cd > 0) {
@@ -156,16 +225,45 @@ public class PassiveSkillInstance {
                 break;
         }
 
+        // 3) 触发“模块链效果”（主动效果复用）
         List<Integer> next = cfg.getTriggerNextEffectIds();
-        if (next == null || next.isEmpty() || selected.isEmpty()) {
-            return;
+        if (next != null && !next.isEmpty() && !selected.isEmpty()) {
+            for (GameUnit t : selected) {
+                if (t == null) {
+                    continue;
+                }
+                session.addEffectsFromCfg(next, owner, Collections.singletonList(t), nowMillis);
+            }
         }
 
-        for (GameUnit t : selected) {
-            if (t == null) {
-                continue;
+        // 4) 触发“被动效果对象”（SSPassitiveEffect_*）
+        List<PassiveEffectConfig> peList = cfg.getPassiveEffects();
+        if (!peList.isEmpty()) {
+            for (PassiveEffectConfig pec : peList) {
+                if (pec == null) {
+                    continue;
+                }
+                int effectId = pec.getEffectId();
+                if (effectId <= 0) {
+                    continue;
+                }
+
+                PassiveEffect pe = passiveEffectInstances.get(effectId);
+                if (pe == null) {
+                    pe = PassiveEffectFactory.create(pec, owner);
+                    if (pe == null) {
+                        continue;
+                    }
+                    passiveEffectInstances.put(effectId, pe);
+                }
+
+                pe.trigger(owner, triggerTarget, para1, para2, para3, nowMillis);
+
+                if (pe.isLongTimeEffect() && !pe.isFinished() && !keepedEffects.contains(pe)) {
+                    keepedEffects.add(pe);
+                }
             }
-            session.addEffectsFromCfg(next, owner, Collections.singletonList(t), nowMillis);
         }
+
     }
 }

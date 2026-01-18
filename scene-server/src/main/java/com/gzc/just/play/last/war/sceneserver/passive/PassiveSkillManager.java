@@ -168,9 +168,19 @@ public class PassiveSkillManager {
             }
         }
 
-        // 2) HEART_BEAT 触发：只对注册了 HEART_BEAT 的 owner 派发（对齐 C++ OnPassitiveSkillHeartBeat）。
-        // 说明：最小闭环只做“触发链派发”，不实现 keeped long-time passive effects。
+        // 2) keeped long-time effects：驱动 `SSPassitiveEffect_Relive` 等长时对象
+        if (!instances.isEmpty()) {
+            for (PassiveSkillInstance inst : new ArrayList<>(instances.values())) {
+                if (inst == null) {
+                    continue;
+                }
+                inst.onHeartBeat(nowMillis, tickSpan);
+            }
+        }
+
+        // 3) HEART_BEAT 触发：只对注册了 HEART_BEAT 的 owner 派发（对齐 C++ OnPassitiveSkillHeartBeat）。
         for (Map.Entry<Long, EnumMap<PassiveSkillTriggerType, List<Long>>> e : new ArrayList<>(ownerTriggerIndex.entrySet())) {
+
             EnumMap<PassiveSkillTriggerType, List<Long>> m = e.getValue();
             if (m == null) {
                 continue;
