@@ -10,13 +10,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+
 
 /**
  * 游戏单位基类 - 具有战斗属性的游戏对象
@@ -98,7 +103,8 @@ public abstract class GameUnit extends GameObject {
      * 说明：该字段是“寻路基础设施”的最小落点，用于把 A* 的格子路径转成可逐段推进的 waypoint。
      * 目前仅在 MoveTar（目标点移动）时使用；寻路失败则回退为直线追目标。
      */
-    private transient java.util.List<com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint> movePath;
+    private transient java.util.List<WorldPoint> movePath;
+
     private transient int movePathIndex = 0;
 
     /** waypoint 认为到达的距离阈值（平方），用于推进到下一个路径点。 */
@@ -108,8 +114,35 @@ public abstract class GameUnit extends GameObject {
     private transient Vector3 forceMoveDirection = Vector3.ZERO;
     private volatile double forceMoveSpeed = 0;
 
+    /** ForceMove 是否做碰撞检测（对齐 C++ AskStartMoveForced 的 ifImpact）。 */
+    private volatile boolean forceMoveImpact = true;
+
+    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
+    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
+
+    /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与 MoveTar 侧保持一致）。 */
+    private static final double DEFAULT_UNIT_RADIUS = 0.40;
+
+    /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
+    private static final long REPATH_THROTTLE_MS = 200;
+    private volatile long lastRepathAttemptTimeMillis = 0;
+
+    private static final AStarPathFinder A_STAR = new AStarPathFinder();
+
+    private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
+
+    private static AStarPathFinder.Options createAStarOptions() {
+        AStarPathFinder.Options opt = new AStarPathFinder.Options();
+        opt.maxExpandedNodes = 3000;
+        opt.maxOpenSize = 200;
+        opt.maxPathLength = 120;
+        opt.nearTargetManhattanDist = 2;
+        return opt;
+    }
+
     
     // 战斗相关
+
     private GameUnit currentTarget;     // 当前目标
     private int totalDamageDealt;       // 总伤害输出
     private int totalDamageReceived;    // 总伤害承受
@@ -796,14 +829,28 @@ public abstract class GameUnit extends GameObject {
 
         log.debug("单位 {} 开始移动(DIR)，方向: {}, 速度: {}", getObjectId(), normalized, moveSpeed);
 
+        // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        boolean checkStatic = navMap != null;
+        boolean checkDynamic = session != null;
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
+                if (!tryTurnDirForBlocked(moveSpeed, session, checkStatic, checkDynamic)) {
+                    stopMove();
+                }
+            }
+        }
+
         notifyMoved();
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
-        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-        if (pm != null) {
-            pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+        if (moving) {
+            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            if (pm != null) {
+                pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+            }
         }
+
     }
 
 
@@ -831,14 +878,30 @@ public abstract class GameUnit extends GameObject {
 
         log.debug("单位 {} 开始移动(TARGET)，target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
 
+        // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        boolean checkStatic = navMap != null;
+        boolean checkDynamic = session != null;
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
+                // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
+                boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
+                if (!repathOk) {
+                    stopMove();
+                }
+            }
+        }
+
         notifyMoved();
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
-        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-        if (pm != null) {
-            pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+        if (moving) {
+            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            if (pm != null) {
+                pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+            }
         }
+
     }
 
 
@@ -847,7 +910,8 @@ public abstract class GameUnit extends GameObject {
      * <p>
      * 注意：path 不要求包含起点；一般传入“拐点/终点”的世界坐标列表。
      */
-    public void moveToPositionWithPath(java.util.List<com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint> path,
+    public void moveToPositionWithPath(java.util.List<WorldPoint> path,
+
                                        double targetX,
                                        double targetZ,
                                        double speed) {
@@ -873,14 +937,29 @@ public abstract class GameUnit extends GameObject {
                     getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
         }
 
+        // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        boolean checkStatic = navMap != null;
+        boolean checkDynamic = session != null;
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
+                boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
+                if (!repathOk) {
+                    stopMove();
+                }
+            }
+        }
+
         notifyMoved();
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
-        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-        if (pm != null) {
-            pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+        if (moving) {
+            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            if (pm != null) {
+                pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+            }
         }
+
     }
 
 
@@ -890,6 +969,13 @@ public abstract class GameUnit extends GameObject {
      * 说明：当前阶段只做服务端位置推进；下行 ForceMove 表现协议在后续效果类型里补齐。
      */
     public void startForceMove(Vector3 direction, double speed, long durationMillis) {
+        startForceMove(direction, speed, durationMillis, true);
+    }
+
+    /**
+     * @param ifImpact 是否检测碰撞（对齐 C++ `AskStartMoveForced(pObj, dir, speed, ifImpact)`）。
+     */
+    public void startForceMove(Vector3 direction, double speed, long durationMillis, boolean ifImpact) {
         if (!alive || dead) {
             return;
         }
@@ -913,11 +999,24 @@ public abstract class GameUnit extends GameObject {
         this.forceMoveDirection = dir;
         this.forceMoveSpeed = Math.max(0, speed);
         this.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
+        this.forceMoveImpact = ifImpact;
 
         this.setDirection(dir);
 
-        log.debug("单位 {} 开始强制位移(FORCE)，dir={}, speed={}, durationMs={}", getObjectId(), dir, forceMoveSpeed, durationMillis);
+        // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveDir/AskStartMoveToTar 的 TestNextStepMove 思路）。
+        if (ifImpact && navMap != null) {
+            BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+            if (predictStepBlocked(dir, forceMoveSpeed, session, true, true)) {
+                stopMove();
+            }
+        }
+
+        notifyMoved();
+
+        log.debug("单位 {} 开始强制位移(FORCE)，dir={}, speed={}, durationMs={}, ifImpact={}",
+                getObjectId(), dir, forceMoveSpeed, durationMillis, ifImpact);
     }
+
 
     /**
      * 停止移动
@@ -928,7 +1027,9 @@ public abstract class GameUnit extends GameObject {
         this.hasMoveTarget = false;
         this.forceMoveEndTimeMillis = 0;
         this.forceMoveSpeed = 0;
+        this.forceMoveImpact = true;
         this.movePath = null;
+
         this.movePathIndex = 0;
         log.debug("单位 {} 停止移动", getObjectId());
     }
@@ -1171,24 +1272,40 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        if (navMap != null) {
-            if (predictStepStaticBlocked(dir, spd)) {
+        // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        boolean allowImpact = (moveMode != MoveMode.FORCE) || forceMoveImpact;
+        boolean checkStatic = allowImpact && navMap != null;
+        boolean checkDynamic = allowImpact && session != null;
+
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(dir, spd, session, checkStatic, checkDynamic)) {
                 if (moveMode == MoveMode.DIR) {
-                    if (!tryTurnDirForStaticBlocked(spd)) {
+                    if (!tryTurnDirForBlocked(spd, session, checkStatic, checkDynamic)) {
                         stopMove();
                         notifyMoved();
                         return;
                     }
                     // 方向可能已被转向，刷新一下。
                     dir = getDirection();
+                } else if (moveMode == MoveMode.TARGET && hasMoveTarget) {
+                    // Tar：遇阻优先重寻路（而不是直接 stop）。
+                    if (repathToMoveTarget(session, currentTime)) {
+                        // 本 tick 不再继续推进，让下一个 tick 重新计算 waypoint 与方向。
+                        return;
+                    }
+                    stopMove();
+                    notifyMoved();
+                    return;
                 } else {
+                    // FORCE：若做碰撞检测则遇阻直接停止。
                     stopMove();
                     notifyMoved();
                     return;
                 }
             }
         }
+
 
         double moveDistance = spd * deltaTime / 1000.0;
         if (moveDistance <= 0) {
@@ -1219,8 +1336,8 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”并停止（近似 C++ ResetPos/GetLastFreePosByPath）。
-        if (navMap != null) {
+        // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”。
+        if (allowImpact && navMap != null) {
             double[] adjusted = adjustMoveByStaticCollision(startX, startZ, newX, newZ);
             double ax = adjusted[0];
             double az = adjusted[1];
@@ -1228,11 +1345,41 @@ public abstract class GameUnit extends GameObject {
                 setPosX(ax);
                 setPosY(rawY);
                 setPosZ(az);
-                stopMove();
+
+                boolean repathOk = false;
+                if (moveMode == MoveMode.TARGET && hasMoveTarget) {
+                    repathOk = repathToMoveTarget(session, currentTime);
+                }
+                if (!repathOk) {
+                    stopMove();
+                }
                 notifyMoved();
                 return;
             }
         }
+
+        // 动态阻挡：站立单位作为圆形阻挡，避免穿模/互卡（对齐 C++ FindDynamicBlock + Move 阶段碰撞）。
+        if (allowImpact && session != null) {
+            double[] adjusted = adjustMoveByDynamicCollision(startX, startZ, newX, newZ, session);
+            double ax = adjusted[0];
+            double az = adjusted[1];
+            if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
+                setPosX(ax);
+                setPosY(rawY);
+                setPosZ(az);
+
+                boolean repathOk = false;
+                if (moveMode == MoveMode.TARGET && hasMoveTarget) {
+                    repathOk = repathToMoveTarget(session, currentTime);
+                }
+                if (!repathOk) {
+                    stopMove();
+                }
+                notifyMoved();
+                return;
+            }
+        }
+
 
         setPosX(newX);
         setPosY(rawY);
@@ -1242,28 +1389,36 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
-     * 预测 100ms 后的位置是否会进入静态阻挡。
+     * 预测 100ms 后的位置是否会进入阻挡（静态 + 动态）。
      * <p>
-     * 当前阶段只做“格子中心/格子占用”的近似判定：如果预测点落在不可走格，则认为下一步会撞墙。
+     * 对齐 C++ `TestNextStepMove` 的“保护性阈值”思路：先做 100ms 预检，避免刚起步/卡顿大步长导致穿模。
      */
-    private boolean predictStepStaticBlocked(Vector3 dir, double speed) {
-        if (navMap == null || dir == null) {
+    private boolean predictStepBlocked(Vector3 dir,
+                                      double speed,
+                                      BattleSession session,
+                                      boolean checkStatic,
+                                      boolean checkDynamic) {
+        if (dir == null) {
             return false;
         }
         // 对齐 C++：固定用 100ms 做预测预检。
         double predictDistance = speed * 0.1;
         double px = getPosX() + dir.getX() * predictDistance;
         double pz = getPosZ() + dir.getZ() * predictDistance;
-        return isStaticBlockedAt(px, pz);
+
+        if (checkStatic && navMap != null && isStaticBlockedAt(px, pz)) {
+            return true;
+        }
+        if (checkDynamic && session != null && isDynamicBlockedAt(px, pz, session)) {
+            return true;
+        }
+        return false;
     }
 
     /**
-     * 对齐 C++ `TryTurnDir`：在 DIR 移动遇到静态阻挡时，尝试把方向对齐到 45 度栅格并做少量候选转向。
+     * 对齐 C++ `TryTurnDir`：在 DIR 移动遇到阻挡时，尝试把方向对齐到 45 度栅格并做少量候选转向。
      */
-    private boolean tryTurnDirForStaticBlocked(double speed) {
-        if (navMap == null) {
-            return false;
-        }
+    private boolean tryTurnDirForBlocked(double speed, BattleSession session, boolean checkStatic, boolean checkDynamic) {
         Vector3 cur = getDirection();
         if (cur == null) {
             return false;
@@ -1282,14 +1437,15 @@ public abstract class GameUnit extends GameObject {
             double nx = Math.cos(a);
             double nz = Math.sin(a);
             Vector3 ndir = new Vector3((float) nx, 0f, (float) nz);
-            // 复用预测规则：100ms 后不撞墙即可认为可用。
-            if (!predictStepStaticBlocked(ndir, speed)) {
+            // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
+            if (!predictStepBlocked(ndir, speed, session, checkStatic, checkDynamic)) {
                 this.setDirection(ndir);
                 return true;
             }
         }
         return false;
     }
+
 
     /**
      * 对齐 C++ ResetPos/GetLastFreePosByPath 的最小实现：
@@ -1352,7 +1508,228 @@ public abstract class GameUnit extends GameObject {
         return new double[] {endX, endZ};
     }
 
+    /**
+     * 动态阻挡判定：把“站立单位”当作圆形阻挡（对齐 C++ FindDynamicBlock）。
+     * <p>
+     * 说明：这里只做最小闭环的“点 vs 圆”判定；移动阶段再叠加 segment 采样逼近，近似防穿模。
+     */
+    private boolean isDynamicBlockedAt(double worldX, double worldZ, BattleSession session) {
+        if (session == null) {
+            return false;
+        }
+        var units = session.getUnitRegistry().getUnitsMap();
+        if (units == null || units.isEmpty()) {
+            return false;
+        }
+
+        double rr = (DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS);
+        double rr2 = rr * rr;
+
+        for (GameUnit u : units.values()) {
+            if (u == null) {
+                continue;
+            }
+            long id = u.getObjectId();
+            if (id <= 0 || id == this.getObjectId()) {
+                continue;
+            }
+            if (u.isDead()) {
+                continue;
+            }
+            // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
+            if (u.isMoving()) {
+                continue;
+            }
+
+            double dx = u.getPosX() - worldX;
+            double dz = u.getPosZ() - worldZ;
+            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                continue;
+            }
+
+            if ((dx * dx + dz * dz) <= rr2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 对齐 C++ ResetPos/GetLastFreePosByPath 的“动态阻挡”版本：
+     * 采样推进 + 二分逼近最后一个不与站立单位重叠的落点。
+     */
+    private double[] adjustMoveByDynamicCollision(double startX, double startZ, double endX, double endZ, BattleSession session) {
+        if (session == null) {
+            return new double[] {endX, endZ};
+        }
+        if (!isDynamicBlockedAt(startX, startZ, session) && !isDynamicBlockedAt(endX, endZ, session)) {
+            // 常见情况：起点/终点都不冲突，直接返回。真实“穿过碰撞体”的情况会在采样过程中命中。
+        }
+
+        double dx = endX - startX;
+        double dz = endZ - startZ;
+        double dist2 = dx * dx + dz * dz;
+        if (dist2 <= 1e-12) {
+            return new double[] {endX, endZ};
+        }
+
+        double dist = Math.sqrt(dist2);
+        double cell = (navMap != null) ? Math.max(1e-6, navMap.getCellSize()) : 1.0;
+        double step = Math.max(0.1, cell * 0.5);
+
+        int steps = (int) Math.ceil(dist / step);
+        if (steps < 1) {
+            steps = 1;
+        }
+
+        double lastFreeX = startX;
+        double lastFreeZ = startZ;
+
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double x = startX + dx * t;
+            double z = startZ + dz * t;
+
+            if (isDynamicBlockedAt(x, z, session)) {
+                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
+                double lo = 0.0;
+                double hi = 1.0;
+                for (int k = 0; k < 18; k++) {
+                    double mid = (lo + hi) * 0.5;
+                    double mx = lastFreeX + (x - lastFreeX) * mid;
+                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
+                    if (isDynamicBlockedAt(mx, mz, session)) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                double fx = lastFreeX + (x - lastFreeX) * lo;
+                double fz = lastFreeZ + (z - lastFreeZ) * lo;
+                return new double[] {fx, fz};
+            }
+
+            lastFreeX = x;
+            lastFreeZ = z;
+        }
+
+        return new double[] {endX, endZ};
+    }
+
+    /**
+     * Tar 模式遇阻时的重寻路（对齐 C++ `ReFindPath` 的最小闭环）。
+     */
+    private boolean repathToMoveTarget(BattleSession session, long nowMillis) {
+        if (session == null || !hasMoveTarget) {
+            return false;
+        }
+        if (navMap == null) {
+            return false;
+        }
+        if (nowMillis - lastRepathAttemptTimeMillis < REPATH_THROTTLE_MS) {
+            return false;
+        }
+        lastRepathAttemptTimeMillis = nowMillis;
+
+        GridNavMap map = navMap;
+
+        int sx = map.toCellX(getPosX());
+        int sy = map.toCellY(getPosZ());
+        int tx = map.toCellX(moveTargetX);
+        int ty = map.toCellY(moveTargetZ);
+
+        // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
+        ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
+        var units = session.getUnitRegistry().getUnitsMap();
+        if (units != null && !units.isEmpty()) {
+            for (GameUnit u : units.values()) {
+                if (u == null) {
+                    continue;
+                }
+                long id = u.getObjectId();
+                if (id <= 0 || id == this.getObjectId()) {
+                    continue;
+                }
+                if (u.isDead() || u.isMoving()) {
+                    continue;
+                }
+                double dx = u.getPosX() - getPosX();
+                double dz = u.getPosZ() - getPosZ();
+                if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                    continue;
+                }
+                obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS));
+            }
+        }
+
+        AStarPathFinder.DynamicBlockProvider dynamic = new AStarPathFinder.CircleDynamicBlockProvider(map, obstacles);
+
+        // 若终点格不可走，尝试找附近可落点（对齐 C++ ResetPos/找邻近可落点的思路）。
+        int[] fixedTarget = findNearestFreeCell(map, dynamic, tx, ty, 3);
+        if (fixedTarget == null) {
+            return false;
+        }
+        tx = fixedTarget[0];
+        ty = fixedTarget[1];
+
+        AStarPathResult result = A_STAR.findPath(map, sx, sy, tx, ty, true, dynamic, A_STAR_OPTIONS);
+        if (!result.isSuccess()) {
+            return false;
+        }
+        List<AStarPathResult.Cell> cells = result.getPath();
+        if (cells == null || cells.size() <= 1) {
+            return false;
+        }
+
+        ArrayList<WorldPoint> wps = new ArrayList<>(Math.max(0, cells.size() - 1));
+        for (int i = 1; i < cells.size(); i++) {
+            AStarPathResult.Cell c = cells.get(i);
+            wps.add(new WorldPoint(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
+        }
+
+        this.movePath = wps.isEmpty() ? null : wps;
+        this.movePathIndex = 0;
+        return this.movePath != null;
+    }
+
+    private int[] findNearestFreeCell(GridNavMap map,
+                                     AStarPathFinder.DynamicBlockProvider dynamic,
+                                     int tx,
+                                     int ty,
+                                     int maxRadius) {
+        if (map == null || dynamic == null) {
+            return null;
+        }
+        if (maxRadius < 0) {
+            maxRadius = 0;
+        }
+        if (map.isInside(tx, ty) && !map.isStaticBlocked(tx, ty) && !dynamic.isBlocked(tx, ty)) {
+            return new int[] {tx, ty};
+        }
+
+        for (int r = 1; r <= maxRadius; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dy = -r; dy <= r; dy++) {
+                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
+                        continue;
+                    }
+                    int cx = tx + dx;
+                    int cy = ty + dy;
+                    if (!map.isInside(cx, cy)) {
+                        continue;
+                    }
+                    if (map.isStaticBlocked(cx, cy) || dynamic.isBlocked(cx, cy)) {
+                        continue;
+                    }
+                    return new int[] {cx, cy};
+                }
+            }
+        }
+        return null;
+    }
+
     private boolean isStaticBlockedAt(double worldX, double worldZ) {
+
         if (navMap == null) {
             return false;
         }
