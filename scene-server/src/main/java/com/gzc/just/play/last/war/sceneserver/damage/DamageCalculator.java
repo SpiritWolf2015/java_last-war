@@ -317,16 +317,22 @@ public class DamageCalculator {
         }
 
         
-        // 1. 基础伤害值
-        float damage = effectConfig.getBaseValue();
-        
-        // 2. 属性加成计算（使用新的属性计算器）
-        damage = AttributeCalculator.calculateFinalAttribute(
-            damage, 
-            convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
-            convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
-            attacker
-        );
+        // 1. 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
+        float damage;
+        if (effectConfig.hasCaculateModifiers()) {
+            damage = calculateValueByCaculateArray(effectConfig, attacker, defender);
+        } else {
+            damage = effectConfig.getBaseValue();
+
+            // 2. 兼容旧实现：属性加成计算（仅支持“施法者自身属性”）
+            damage = AttributeCalculator.calculateFinalAttribute(
+                damage,
+                convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
+                convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
+                attacker
+            );
+        }
+
         
         // 3. 转换伤害类型
         DamageType damageType = convertDamageType(effectConfig.getDamageType());
@@ -405,10 +411,131 @@ public class DamageCalculator {
                                effectConfig.getEffectName());
 
     }
+
+    private static float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
+        float value = effectConfig.getBaseValue();
+
+        // 先计算加法加成
+        java.util.List<EffectConfig.EffectCaculateModifier> adds = effectConfig.getAdditiveCaculateModifiers();
+        if (adds != null) {
+            for (EffectConfig.EffectCaculateModifier m : adds) {
+                if (m == null || m.getCate() == null || m.getCate() == EffectConfig.EffectCaculateCate.NONE) {
+                    continue;
+                }
+                float attr = getCaculateAttr(m.getCate(), master, target);
+                value += attr * (m.getPermille() / 1000.0f);
+            }
+        }
+
+        // 再计算乘法加成
+        float multAdd = 0.0f;
+        java.util.List<EffectConfig.EffectCaculateModifier> mults = effectConfig.getMultiplicativeCaculateModifiers();
+        if (mults != null) {
+            for (EffectConfig.EffectCaculateModifier m : mults) {
+                if (m == null || m.getCate() == null || m.getCate() == EffectConfig.EffectCaculateCate.NONE) {
+                    continue;
+                }
+                float attr = getCaculateAttr(m.getCate(), master, target);
+                multAdd += attr * (m.getPermille() / 1000.0f);
+            }
+        }
+
+        value = value * (1.0f + multAdd);
+
+        // 对齐 C++：正数时 +1，避免 0.x 被 round 成 0
+        if (value <= 0) {
+            return 0;
+        }
+        return value + 1.0f;
+    }
+
+    private static float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
+        if (cate == null) {
+            return 0;
+        }
+
+        switch (cate) {
+            // self
+            case SELF_PHY_ATTACK:
+                return master != null ? master.getPhysicalAttack() : 0;
+            case SELF_MAGIC_ATTACK:
+                return master != null ? master.getMagicAttack() : 0;
+            case SELF_PHY_DEFENCE:
+                return master != null ? master.getPhysicalDefense() : 0;
+            case SELF_MAGIC_DEFENCE:
+                return master != null ? master.getMagicDefense() : 0;
+            case SELF_NOW_HP:
+                return master != null ? master.getCurrentHealth() : 0;
+            case SELF_MAX_HP:
+                return master != null ? master.getMaxHealth() : 0;
+            case SELF_LOST_HP_PERCENT:
+                return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
+                        master != null ? master.getMaxHealth() : 0);
+            case SELF_NOW_MP:
+                return master != null ? master.getCurrentMana() : 0;
+            case SELF_MAX_MP:
+                return master != null ? master.getMaxMana() : 0;
+            case SELF_LOST_MP_PERCENT:
+                return calculateLostPercent(master != null ? master.getCurrentMana() : 0,
+                        master != null ? master.getMaxMana() : 0);
+            case SELF_LEVEL:
+                return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
+                        ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
+                        : 0;
+            case SELF_MOVE_SPEED:
+                return master != null ? (float) master.getMoveSpeed() : 0;
+
+            // target
+            case TAR_PHY_ATTACK:
+                return target != null ? target.getPhysicalAttack() : 0;
+            case TAR_MAGIC_ATTACK:
+                return target != null ? target.getMagicAttack() : 0;
+            case TAR_PHY_DEFENCE:
+                return target != null ? target.getPhysicalDefense() : 0;
+            case TAR_MAGIC_DEFENCE:
+                return target != null ? target.getMagicDefense() : 0;
+            case TAR_NOW_HP:
+                return target != null ? target.getCurrentHealth() : 0;
+            case TAR_MAX_HP:
+                return target != null ? target.getMaxHealth() : 0;
+            case TAR_LOST_HP_PERCENT:
+                return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
+                        target != null ? target.getMaxHealth() : 0);
+            case TAR_NOW_MP:
+                return target != null ? target.getCurrentMana() : 0;
+            case TAR_MAX_MP:
+                return target != null ? target.getMaxMana() : 0;
+            case TAR_LOST_MP_PERCENT:
+                return calculateLostPercent(target != null ? target.getCurrentMana() : 0,
+                        target != null ? target.getMaxMana() : 0);
+            case TAR_LEVEL:
+                return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
+                        ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
+                        : 0;
+            case TAR_MOVE_SPEED:
+                return target != null ? (float) target.getMoveSpeed() : 0;
+
+            case NONE:
+            default:
+                return 0;
+        }
+    }
+
+    private static float calculateLostPercent(int now, int max) {
+        if (max <= 0) {
+            return 0;
+        }
+        float p = (1.0f - (now / (float) max)) * 100.0f;
+        if (p < 0) {
+            return 0;
+        }
+        return Math.min(100.0f, p);
+    }
     
     /**
      * 转换属性修改器格式
      */
+
     private static java.util.List<AttributeCalculator.AttributeModifier> convertToAttributeModifiers(
             java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
         

@@ -2,8 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.damage;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.junit.jupiter.api.BeforeEach;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
@@ -73,7 +75,72 @@ class DamageCalculatorTest {
         assertEquals(0, result.getFinalDamage());
     }
 
+    @Test
+    @DisplayName("测试3.1: CacuCate 加法加成（SelfPhyAttack）")
+    void testEffectCaculateAdditiveSelfPhyAttack() {
+        attacker.setPhysicalAttack(200);
+        defender.setPhysicalDefense(0);
+        defender.setDodgeRate(0);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(100);
+        cfg.setCanCrit(false);
+        cfg.setCanDodge(false);
+
+        // value = 100 + 200 * (1000/1000) = 300; 对齐 C++：正数 +1 => 301
+        cfg.addAdditiveCaculateModifier(EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK, 1000);
+
+        DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
+        assertEquals(301, r.getFinalDamage());
+    }
+
+    @Test
+    @DisplayName("测试3.2: CacuCate 乘法加成（SelfPhyAttack）")
+    void testEffectCaculateMultiplicativeSelfPhyAttack() {
+        attacker.setPhysicalAttack(200);
+        defender.setPhysicalDefense(0);
+        defender.setDodgeRate(0);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(100);
+        cfg.setCanCrit(false);
+        cfg.setCanDodge(false);
+
+        // multAdd = 200 * (10/1000)=2; value = 100*(1+2)=300; +1 => 301
+        cfg.addMultiplicativeCaculateModifier(EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK, 10);
+
+        DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
+        assertEquals(301, r.getFinalDamage());
+    }
+
+    @Test
+    @DisplayName("测试3.3: CacuCate 损失百分比（SelfLostHpPercent）")
+    void testEffectCaculateLostHpPercent() {
+        attacker.setCurrentHealth(50);
+        attacker.setMaxHealth(100);
+        defender.setPhysicalDefense(0);
+        defender.setDodgeRate(0);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(100);
+        cfg.setCanCrit(false);
+        cfg.setCanDodge(false);
+
+        // lostPercent=50; value=100 + 50*(1000/1000)=150; +1 =>151
+        cfg.addAdditiveCaculateModifier(EffectConfig.EffectCaculateCate.SELF_LOST_HP_PERCENT, 1000);
+
+        DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
+        assertEquals(151, r.getFinalDamage());
+    }
+
     // ========== 防御力计算 ==========
+
 
     @Test
     @DisplayName("测试4: 防御力减伤")

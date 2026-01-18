@@ -27,10 +27,19 @@ public class EffectConfig {
     
     // 属性加成配置（加法）
     private List<AttributeModifier> additiveModifiers;
-    
+
     // 属性加成配置（乘法）
     private List<AttributeModifier> multiplicativeModifiers;
-    
+
+    // ==================== 技能结算模块（C++ SEffectInfo: Add/Mult CacuCate 数组） ====================
+
+    /** 加法加成：对齐 C++ `eEffectAddCacuCate[] + eEffectAddCacuValue[]`（value 为千分比）。 */
+    private List<EffectCaculateModifier> additiveCaculateModifiers;
+
+    /** 乘法加成：对齐 C++ `eEffectMultCacuCate[] + eEffectMultCacuValue[]`（value 为千分比）。 */
+    private List<EffectCaculateModifier> multiplicativeCaculateModifiers;
+
+
     // 目标和范围
     private TargetType targetType;          // 目标类型
     private float range;                    // 作用范围
@@ -133,7 +142,12 @@ public class EffectConfig {
     public EffectConfig() {
         this.additiveModifiers = new ArrayList<>();
         this.multiplicativeModifiers = new ArrayList<>();
+
+        this.additiveCaculateModifiers = new ArrayList<>();
+        this.multiplicativeCaculateModifiers = new ArrayList<>();
+
         this.effectType = EffectType.DAMAGE;
+
         this.effectCategory = EffectCategory.DIRECT;
         this.targetType = TargetType.ENEMY;
         this.damageType = DamageType.PHYSICAL;
@@ -213,10 +227,32 @@ public class EffectConfig {
             this.multiplicativeModifiers.add(modifier);
         }
     }
+
+    // ==================== C++ SEffectInfo Add/Mult CacuCate 数组 ====================
+
+    public void addAdditiveCaculateModifier(EffectCaculateCate cate, int permille) {
+        if (cate == null) {
+            return;
+        }
+        this.additiveCaculateModifiers.add(new EffectCaculateModifier(cate, permille));
+    }
+
+    public void addMultiplicativeCaculateModifier(EffectCaculateCate cate, int permille) {
+        if (cate == null) {
+            return;
+        }
+        this.multiplicativeCaculateModifiers.add(new EffectCaculateModifier(cate, permille));
+    }
+
+    public boolean hasCaculateModifiers() {
+        return (additiveCaculateModifiers != null && !additiveCaculateModifiers.isEmpty())
+                || (multiplicativeCaculateModifiers != null && !multiplicativeCaculateModifiers.isEmpty());
+    }
     
     /**
      * 是否为伤害效果
      */
+
     public boolean isDamageEffect() {
         return effectType == EffectType.DAMAGE;
     }
@@ -419,10 +455,108 @@ public class EffectConfig {
         // 特殊属性
         LIFE_STEAL, SPELL_VAMP, PENETRATION_PHYSICAL, PENETRATION_MAGIC
     }
+
+    /**
+     * 技能结算“加成数组”类型（对齐 C++ `EEffectCaculateCate`）。
+     * <p>
+     * value 的单位为“千分比”（permille），即 
+     * - 加法：
+     *   
+     *   \[ value += attr \times permille/1000 \]
+     * - 乘法：
+     *   
+     *   \[ multAdd += attr \times permille/1000 \]
+     *   \[ value = value \times (1 + multAdd) \]
+     */
+    public enum EffectCaculateCate {
+        NONE(0),
+
+        // 1-12 self
+        SELF_PHY_ATTACK(1),
+        SELF_MAGIC_ATTACK(2),
+        SELF_PHY_DEFENCE(3),
+        SELF_MAGIC_DEFENCE(4),
+        SELF_NOW_HP(5),
+        SELF_MAX_HP(6),
+        SELF_LOST_HP_PERCENT(7),
+        SELF_NOW_MP(8),
+        SELF_MAX_MP(9),
+        SELF_LOST_MP_PERCENT(10),
+        SELF_LEVEL(11),
+        SELF_MOVE_SPEED(12),
+
+        // 21-32 target
+        TAR_PHY_ATTACK(21),
+        TAR_MAGIC_ATTACK(22),
+        TAR_PHY_DEFENCE(23),
+        TAR_MAGIC_DEFENCE(24),
+        TAR_NOW_HP(25),
+        TAR_MAX_HP(26),
+        TAR_LOST_HP_PERCENT(27),
+        TAR_NOW_MP(28),
+        TAR_MAX_MP(29),
+        TAR_LOST_MP_PERCENT(30),
+        TAR_LEVEL(31),
+        TAR_MOVE_SPEED(32);
+
+        private final int code;
+
+        EffectCaculateCate(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static EffectCaculateCate fromCode(int code) {
+            for (EffectCaculateCate c : values()) {
+                if (c.code == code) {
+                    return c;
+                }
+            }
+            return NONE;
+        }
+    }
+
+    /**
+     * 单条加成项：对齐 C++ `(cate[i], value[i])`。
+     */
+    public static class EffectCaculateModifier {
+        private EffectCaculateCate cate;
+
+        /** 千分比。 */
+        private int permille;
+
+        public EffectCaculateModifier() {
+        }
+
+        public EffectCaculateModifier(EffectCaculateCate cate, int permille) {
+            this.cate = cate;
+            this.permille = permille;
+        }
+
+        public EffectCaculateCate getCate() {
+            return cate;
+        }
+
+        public void setCate(EffectCaculateCate cate) {
+            this.cate = cate;
+        }
+
+        public int getPermille() {
+            return permille;
+        }
+
+        public void setPermille(int permille) {
+            this.permille = permille;
+        }
+    }
     
     /**
      * 属性修改器
      */
+
     public static class AttributeModifier {
         private AttributeType attributeType;
         private float coefficient;
@@ -518,10 +652,27 @@ public class EffectConfig {
     public void setMultiplicativeModifiers(List<AttributeModifier> multiplicativeModifiers) {
         this.multiplicativeModifiers = multiplicativeModifiers != null ? multiplicativeModifiers : new ArrayList<>();
     }
+
+    public List<EffectCaculateModifier> getAdditiveCaculateModifiers() {
+        return additiveCaculateModifiers;
+    }
+
+    public void setAdditiveCaculateModifiers(List<EffectCaculateModifier> additiveCaculateModifiers) {
+        this.additiveCaculateModifiers = additiveCaculateModifiers != null ? additiveCaculateModifiers : new ArrayList<>();
+    }
+
+    public List<EffectCaculateModifier> getMultiplicativeCaculateModifiers() {
+        return multiplicativeCaculateModifiers;
+    }
+
+    public void setMultiplicativeCaculateModifiers(List<EffectCaculateModifier> multiplicativeCaculateModifiers) {
+        this.multiplicativeCaculateModifiers = multiplicativeCaculateModifiers != null ? multiplicativeCaculateModifiers : new ArrayList<>();
+    }
     
     public TargetType getTargetType() {
         return targetType;
     }
+
     
     public void setTargetType(TargetType targetType) {
         this.targetType = targetType;
