@@ -1,13 +1,18 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.ArrayList;
+
 
 /**
  * 技能配置管理器
@@ -307,8 +312,181 @@ public class SkillConfigManager {
         effectConfigs.put(id, cfg);
     }
 
+    // ==================== C++ 表配置加载：NotifySkillModelAccountCfgCfgList（二进制 struct） ====================
+
+    /**
+     * 对齐 C++：CS 下发 `NotifySkillModelAccountCfgCfgList`，cfg[i] 为 `SSkillModelAccountCfg` 的二进制内存块。
+     * <p>
+     * 目前先落地“结算模块(Account/Caculate)”所需的核心字段：
+     * - `SEffectInfo.n32EffectBaseValue`
+     * - `SEffectInfo.eEffectAddCacuCate[] + eEffectAddCacuValue[]`
+     * - `SEffectInfo.eEffectMultCacuCate[] + eEffectMultCacuValue[]`
+     * - `SSkillEffectlBaseCfg.asSkillModelList[]` -> `EffectConfig.hitNextEffectIds`
+     */
+    public void loadSkillModelAccountCfgList(CSToSS.NotifySkillModelAccountCfgCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        int ok = 0;
+        int bad = 0;
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            EffectConfig parsed = parseSkillModelAccountCfg(raw);
+            if (parsed == null) {
+                bad++;
+                continue;
+            }
+            registerEffectConfig(parsed);
+            ok++;
+        }
+
+        log.info("Load SkillModelAccountCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+    }
+
+    // C++ 常量：c_n32MaxNextSkillEffectCfgNum / c_n32MaxDependSkillEffectCfgNum / c_n32MaxEffectCaculateCateNum
+    private static final int C_MAX_NEXT = 16;
+    private static final int C_MAX_DEPEND = 16;
+    private static final int C_MAX_CACU = 16;
+
+    // C++ 结构：SSNextSkillEffectCfg = UINT32 + INT32 + INT32[16]
+    private static final int C_NEXT_EFFECT_CFG_BYTES = 4 + 4 + (4 * C_MAX_DEPEND); // 72
+
+    // C++ 结构：SSkillEffectlBaseCfg 的“固定字段”到 asSkillModelList 之前
+    // UINT32 + INT32 + BOOLEAN(+pad) + INT32 + BOOLEAN*5(+pad) + INT32 + INT32 + INT32
+    private static final int C_BASE_FIXED_BYTES = 36;
+
+    private static final int C_BASE_CFG_BYTES = C_BASE_FIXED_BYTES + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT); // 1188
+
+    // C++ 结构：SEffectInfo
+    private static final int C_EFFECT_INFO_BYTES =
+            4 + 4 + 4 + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + 4 + 4; // 280
+
+    private static final int C_ACCOUNT_CFG_BYTES = C_BASE_CFG_BYTES + C_EFFECT_INFO_BYTES; // 1468
+
+    private EffectConfig parseSkillModelAccountCfg(ByteString raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+
+        byte[] bytes = raw.toByteArray();
+        if (bytes.length < C_ACCOUNT_CFG_BYTES) {
+            // C++ 是直接 memcpy(struct)；长度不对基本意味着结构布局不一致。
+            log.warn("SkillModelAccountCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_ACCOUNT_CFG_BYTES);
+            return null;
+        }
+
+        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+
+        // ---- SSkillEffectlBaseCfg ----
+        int effectId = buf.getInt(0);
+        if (effectId <= 0) {
+            return null;
+        }
+
+        // bIsCoolDown 在 offset=8（BOOLEAN），但这里暂不使用
+        int triggerRatePermille = buf.getInt(12);
+
+        // asSkillModelList: offset=36
+        List<Integer> hitNext = new ArrayList<>();
+        int nextBase = C_BASE_FIXED_BYTES;
+        for (int i = 0; i < C_MAX_NEXT; i++) {
+            int off = nextBase + i * C_NEXT_EFFECT_CFG_BYTES;
+            int nextEffectId = buf.getInt(off);
+            if (nextEffectId > 0) {
+                hitNext.add(nextEffectId);
+            }
+        }
+
+        // ---- SEffectInfo ----
+        int effectInfoBase = C_BASE_CFG_BYTES;
+        int effectCate = buf.getInt(effectInfoBase);
+        int baseValue = buf.getInt(effectInfoBase + 4);
+
+        int addCateBase = effectInfoBase + 12;
+        int addValBase = addCateBase + (4 * C_MAX_CACU);
+        int multCateBase = addValBase + (4 * C_MAX_CACU);
+        int multValBase = multCateBase + (4 * C_MAX_CACU);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("SkillModelAccount#" + effectId);
+        cfg.setBaseValue(baseValue);
+
+        // 对齐 C++：触发概率为千分比（0 表示必触发）
+        if (triggerRatePermille <= 0) {
+            cfg.setTriggerChance(1.0f);
+        } else {
+            cfg.setTriggerChance(Math.max(0.0f, Math.min(1.0f, triggerRatePermille / 1000.0f)));
+        }
+
+        // 对齐 C++：Account 模块的 effect cate 决定伤害/治疗/属性改变。
+        applyEffectCateToConfig(effectCate, cfg);
+
+        // Add Cacu
+        for (int i = 0; i < C_MAX_CACU; i++) {
+            int cateCode = buf.getInt(addCateBase + i * 4);
+            int permille = buf.getInt(addValBase + i * 4);
+            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(cateCode);
+            if (cate == EffectConfig.EffectCaculateCate.NONE) {
+                continue;
+            }
+            if (permille == 0) {
+                continue;
+            }
+            cfg.addAdditiveCaculateModifier(cate, permille);
+        }
+
+        // Mult Cacu
+        for (int i = 0; i < C_MAX_CACU; i++) {
+            int cateCode = buf.getInt(multCateBase + i * 4);
+            int permille = buf.getInt(multValBase + i * 4);
+            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(cateCode);
+            if (cate == EffectConfig.EffectCaculateCate.NONE) {
+                continue;
+            }
+            if (permille == 0) {
+                continue;
+            }
+            cfg.addMultiplicativeCaculateModifier(cate, permille);
+        }
+
+        if (!hitNext.isEmpty()) {
+            cfg.setHitNextEffectIds(hitNext);
+        }
+
+        return cfg;
+    }
+
+    private static void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {
+        // 对齐 C++ enum EEffectCate（见 FBAll_Const.h）
+        switch (effectCate) {
+            case 1: // eEffectCate_PhyHurt
+                cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+                cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+                break;
+            case 2: // eEffectCate_MagicHurt
+                cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+                cfg.setDamageType(EffectConfig.DamageType.MAGIC);
+                break;
+            case 29: // eEffectCate_TrueHurt
+                cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+                cfg.setDamageType(EffectConfig.DamageType.TRUE);
+                break;
+            case 3: // eEffectCate_CurHP
+                cfg.setEffectType(EffectConfig.EffectType.HEAL);
+                break;
+            default:
+                // 其他类型（属性改变/控制等）在 Java 侧后续再细化；先落到 BUFF，保证链式展开不 NPE。
+                cfg.setEffectType(EffectConfig.EffectType.BUFF);
+                break;
+        }
+    }
+
 
     private void indexEffectConfigs(SkillConfig skillConfig) {
+
         if (skillConfig == null) {
             return;
         }

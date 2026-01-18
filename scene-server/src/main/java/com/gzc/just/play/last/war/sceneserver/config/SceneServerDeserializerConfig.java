@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import org.springframework.stereotype.Component;
+
 
 /**
  * Scene Server 统一反序列化配置（仿 RobotClientDeserializerConfig 风格）
@@ -76,6 +76,12 @@ import org.springframework.stereotype.Component;
     name = "UserNetInfoChangeDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, // 16405
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelAccountCfgCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelAccountCfgCfgListDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, // 16388
     messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.UserOffLine.class,
     module = "scene-server",
@@ -83,4 +89,5 @@ import org.springframework.stereotype.Component;
 )
 public class SceneServerDeserializerConfig {
 }
+
 
