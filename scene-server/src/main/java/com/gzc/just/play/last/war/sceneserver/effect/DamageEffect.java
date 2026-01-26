@@ -114,7 +114,8 @@ public class DamageEffect extends SkillEffect {
             }
 
             // 计算伤害（包含闪避/暴击/防御/减伤）
-            DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config);
+            DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config, normalAttack);
+
 
             // 命中类触发（对齐 C++ SkillAttack：技能命中目标）
             if (pm != null && caster != null && !normalAttack && !damageResult.isDodged()) {
@@ -163,18 +164,23 @@ public class DamageEffect extends SkillEffect {
             // 触发伤害事件（吸血等应基于实际扣血值）
             onDamageDealt(target, damageResult, actualDamage);
 
-            // 对齐 C++ 被动触发链：受击/造成伤害/击杀（基于实际扣血）
+            // 对齐 C++ 被动触发链：受击/造成伤害/击杀
+            // - C++ `ApplyHurt` 触发被动时使用的是“入参 n32HurtValue”（减伤前），而不是最终扣血值。
+            // - Java 仍会用 actualDamage 做吸血等事件，但被动触发参数按 C++ 口径对齐。
             if (pm != null && caster != null) {
-                if (actualDamage > 0) {
+                if (damageResult.getFinalDamage() > 0) {
+                    int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
+
                     // 受击者：Hurted
-                    pm.trigger(target, PassiveSkillTriggerType.HURTED, caster, actualDamage, 0, 0, currentTime);
+                    pm.trigger(target, PassiveSkillTriggerType.HURTED, caster, rawHurtValue, 0, 0, currentTime);
 
                     // 攻击者：NormalAttackHurt / SkillHurt
                     pm.trigger(caster,
                             normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
                             target,
-                            actualDamage, 0, 0, currentTime);
+                            rawHurtValue, 0, 0, currentTime);
                 }
+
 
                 // 击杀：Die / TargetDie
                 if (afterHp <= 0) {

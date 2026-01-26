@@ -49,6 +49,15 @@ class SkillModelAccountCfgLoadTest {
         buf.putInt(multCateBase, 31);
         buf.putInt(multValBase, 10);
 
+        // 暴击配置（对齐 C++ SEffectInfo）：
+        // - bIfBlastAttack(BOOLEAN) + padding
+        // - n32BlastAttPercent / n32BlastAttRate
+        int blastFlagOff = effectInfoBase + 268;
+        bytes[blastFlagOff] = 1;
+        buf.putInt(blastFlagOff + 4, 300); // 30%（千分比）
+        buf.putInt(blastFlagOff + 8, 500); // 额外暴伤（千分比），最终倍率 = (2000 + 500)/1000 = 2.5
+
+
         CSToSS.NotifySkillModelAccountCfgCfgList msg = CSToSS.NotifySkillModelAccountCfgCfgList.newBuilder()
                 .addCfgBytes(ByteString.copyFrom(bytes))
                 .build();
@@ -78,5 +87,11 @@ class SkillModelAccountCfgLoadTest {
 
         // 触发概率：500/1000
         assertEquals(0.5f, ec.getTriggerChance(), 0.0001);
+
+        // 暴击字段：bIfBlastAttack + n32BlastAttPercent/n32BlastAttRate
+        assertTrue(ec.isCanCrit());
+        assertEquals(300, ec.getBlastRatePermille());
+        assertEquals(500, ec.getBlastDamageRatePermille());
+
     }
 }

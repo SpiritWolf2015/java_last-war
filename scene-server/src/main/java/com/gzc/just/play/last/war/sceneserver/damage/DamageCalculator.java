@@ -312,8 +312,21 @@ public class DamageCalculator {
      * @param effectConfig 效果配置
      * @return 伤害结果
      */
-    public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender, 
-                                                   EffectConfig effectConfig) {
+    public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
+                                                     EffectConfig effectConfig) {
+        return calculateEffectDamage(attacker, defender, effectConfig, false);
+    }
+
+    /**
+     * 计算效果伤害（对齐 C++ `SSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 的主干语义）。
+     *
+     * <p>关键差异（相对 Java 旧实现）：
+     * - 暴击：按 C++ 的“千分比概率 + 基准 2.0 倍”的口径，并区分“普攻额外叠加基础暴击属性”。
+     * - 取整：尽量复刻 C++ 的隐式 int 截断（不是四舍五入）。
+     */
+    public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
+                                                     EffectConfig effectConfig,
+                                                     boolean normalAttack) {
         long attackerId = attacker != null ? attacker.getObjectId() : 0;
         long defenderId = defender != null ? defender.getObjectId() : 0;
 
@@ -333,105 +346,182 @@ public class DamageCalculator {
                     System.currentTimeMillis(), "无效效果");
         }
 
-        
-        // 1. 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
-        float damage;
+        DamageCalculator instance = getInstance();
+
+        // 1) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
+        float raw;
         if (effectConfig.hasCaculateModifiers()) {
-            damage = calculateValueByCaculateArray(effectConfig, attacker, defender);
+            raw = calculateValueByCaculateArray(effectConfig, attacker, defender);
         } else {
-            damage = effectConfig.getBaseValue();
+            raw = effectConfig.getBaseValue();
 
-            // 2. 兼容旧实现：属性加成计算（仅支持“施法者自身属性”）
-            damage = AttributeCalculator.calculateFinalAttribute(
-                damage,
-                convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
-                convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
-                attacker
+            // 兼容旧实现：属性加成计算（仅支持“施法者自身属性”）
+            raw = AttributeCalculator.calculateFinalAttribute(
+                    raw,
+                    convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
+                    convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
+                    attacker
             );
+
+            // 对齐 C++：正数时 +1，避免 0.x 被截断成 0
+            if (raw > 0) {
+                raw = raw + 1.0f;
+            } else {
+                raw = 0;
+            }
         }
 
-        
-        // 3. 转换伤害类型
+        // 2) 转换伤害类型
         DamageType damageType = convertDamageType(effectConfig.getDamageType());
-        
-        // 4. 闪避计算（优先级最高）
-        boolean isDodged = false;
+
+        // 3) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
         if (effectConfig.isCanDodge()) {
-            isDodged = AttributeCalculator.calculateDodge(defender.getDodgeRate());
-            if (isDodged) {
-                return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                                       Math.round(effectConfig.getBaseValue()), 0, 0, 0,
-                                       damageType, false, 1.0f,
-                                       false, true, false, System.currentTimeMillis(),
-                                       effectConfig.getEffectName());
+            boolean dodged = AttributeCalculator.calculateDodge(defender.getDodgeRate());
+            if (dodged) {
+                return new DamageResult(attackerId, defenderId,
+                        (int) raw, (int) raw, 0, 0,
+                        damageType, false, 1.0f,
+                        false, true, false,
+                        System.currentTimeMillis(), effectConfig.getEffectName());
             }
         }
-        
-        // 5. 暴击计算
-        boolean isCritical = false;
+
+        // 4) 暴击（对齐 C++：技能效果自带暴击配置；普攻额外叠加基础暴击属性）
+        boolean critical = false;
         float critMultiplier = 1.0f;
-        if (effectConfig.isCanCrit()) {
-            AttributeCalculator.CriticalResult critResult = AttributeCalculator.calculateCritical(
-                damage, attacker.getCritRate(), attacker.getCritDamage());
-            isCritical = critResult.isCritical();
-            damage = critResult.getDamage();
-            if (isCritical) {
-                critMultiplier = 1.0f + Math.max(0, attacker.getCritDamage()) / 10000.0f;
+        float afterCrit = raw;
+
+        boolean targetIsBuilding = defender.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
+        if (!targetIsBuilding && (normalAttack || effectConfig.isCanCrit())) {
+
+            int critRatePermille = effectConfig.getBlastRatePermille();
+            int critDamagePermille = 2000 + effectConfig.getBlastDamageRatePermille();
+
+            if (normalAttack) {
+                // 兼容：GameUnit.critRate 是“万分比”，这里按 C++ 千分比取整。
+                critRatePermille += Math.max(0, Math.min(1000, attacker.getCritRate() / 10));
+
+                // 兼容：GameUnit.critDamage 目前按“万分比暴伤加成（+20%）”使用。
+                // 映射到 C++：以 2.0 倍为基准的暴伤，把“+20%”理解为 2.0 * 1.2 = 2.4 => +400 permille。
+                critDamagePermille += (attacker.getCritDamage() / 5);
+            }
+
+            critRatePermille = Math.max(0, Math.min(1000, critRatePermille));
+
+            if (critRatePermille > 0) {
+                // 对齐 C++：rand ∈ [0,1000] 且 <= critRatePermille 视为暴击
+                int r = instance.random.nextInt(1001);
+                if (r <= critRatePermille) {
+                    critical = true;
+                    critMultiplier = critDamagePermille / 1000.0f;
+                    afterCrit = afterCrit * critMultiplier;
+                }
             }
         }
-        
-        float afterCrit = damage;
 
-        // 6. 防御减伤计算（含穿透：物理/法术）
-        int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
-        int magicPen = attacker != null ? attacker.getMagicPenetration() : 0;
+        // 5) 进入 ApplyHurt 的入参是 int（C++ 隐式截断）
+        int hurtValue = (int) afterCrit;
+        if (hurtValue <= 0) {
+            return new DamageResult(attackerId, defenderId,
+                    0, 0, 0, 0,
+                    damageType, critical, critMultiplier,
+                    false, false, false,
+                    System.currentTimeMillis(), effectConfig.getEffectName());
+        }
 
-        int armorPenPercent = attacker != null ? attacker.getArmorPenetrationPercentPermille() : 0;
-        int magicPenPercent = attacker != null ? attacker.getMagicPenetrationPercentPermille() : 0;
-
-        float afterDefense = afterCrit;
+        // 6) 防御减伤（含穿透）
+        float afterDefense;
         if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
             afterDefense = AttributeCalculator.calculateDamageReductionCxx(
-                afterCrit, defender.getPhysicalDefense(), armorPen, armorPenPercent);
+                    hurtValue,
+                    defender.getPhysicalDefense(),
+                    attacker.getArmorPenetration(),
+                    attacker.getArmorPenetrationPercentPermille());
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
             afterDefense = AttributeCalculator.calculateDamageReductionCxx(
-                afterCrit, defender.getMagicDefense(), magicPen, magicPenPercent);
+                    hurtValue,
+                    defender.getMagicDefense(),
+                    attacker.getMagicPenetration(),
+                    attacker.getMagicPenetrationPercentPermille());
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
-            // 混合伤害：物理和魔法各占50%（穿透分别作用在对应部分）
+            // C++ 没有 MIXED 类型，这里保留 50/50 近似（P0 验收以 PHYSICAL/MAGIC/TRUE 为主）。
             float physicalPart = AttributeCalculator.calculateDamageReductionCxx(
-                afterCrit * 0.5f, defender.getPhysicalDefense(), armorPen, armorPenPercent);
+                    hurtValue * 0.5f,
+                    defender.getPhysicalDefense(),
+                    attacker.getArmorPenetration(),
+                    attacker.getArmorPenetrationPercentPermille());
             float magicalPart = AttributeCalculator.calculateDamageReductionCxx(
-                afterCrit * 0.5f, defender.getMagicDefense(), magicPen, magicPenPercent);
+                    hurtValue * 0.5f,
+                    defender.getMagicDefense(),
+                    attacker.getMagicPenetration(),
+                    attacker.getMagicPenetrationPercentPermille());
             afterDefense = physicalPart + magicalPart;
-        }
-        // TRUE伤害不受防御影响
-
-
-        // 7. 分类型减伤（对齐 C++ ApplyHurt：ReduceNum + ReducePercent）
-        float afterTypeReduce = applyTypeDamageReduction(afterDefense, defender, damageType);
-
-        // 8. 全局伤害减免率（万分比）
-        int dr = defender.getDamageReduceRate();
-        float afterGlobalReduce = afterTypeReduce;
-        if (dr > 0) {
-            afterGlobalReduce *= Math.max(0f, 1.0f - (dr / 10000.0f));
+        } else {
+            // TRUE / PURE：不受防御影响
+            afterDefense = hurtValue;
         }
 
-        // 9. 确保伤害不为负数
-        int finalDamage = Math.max(0, Math.round(afterGlobalReduce));
+        // 7) 分类型减伤（ReduceNum + ReducePercent），尽量复刻 C++ 的 int 截断
+        int reduceNum;
+        int reduceRate;
+        switch (damageType) {
+            case PHYSICAL:
+                reduceNum = defender.getPhysicalDamageReduceNum();
+                reduceRate = defender.getPhysicalDamageReduceRate();
+                break;
+            case MAGICAL:
+                reduceNum = defender.getMagicDamageReduceNum();
+                reduceRate = defender.getMagicDamageReduceRate();
+                break;
+            case TRUE_DAMAGE:
+            case PURE:
+                reduceNum = defender.getTrueDamageReduceNum();
+                reduceRate = defender.getTrueDamageReduceRate();
+                break;
+            case MIXED:
+            default:
+                // C++ 没有 MIXED，这里不额外减伤
+                reduceNum = 0;
+                reduceRate = 0;
+                break;
+        }
 
-        int base = Math.round(effectConfig.getBaseValue());
+        // C++：final = (base/defFactor - reduceNum); if(final<=0) final=0; else final *= (1-reducePercent)
+        int finalDamage = (int) (afterDefense - reduceNum);
+        if (finalDamage <= 0) {
+            finalDamage = 0;
+        } else {
+            float p;
+            if (reduceRate <= 0) {
+                p = 0;
+            } else if (reduceRate <= 1000) {
+                // C++ 是千分比
+                p = reduceRate / 1000.0f;
+            } else {
+                // 兼容 Java 旧字段：万分比
+                p = reduceRate / 10000.0f;
+            }
+            p = Math.max(0f, Math.min(1.0f, p));
+            finalDamage = (int) (finalDamage * (1.0f - p));
+            if (finalDamage <= 0) {
+                finalDamage = 0;
+            }
+        }
 
-        return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                               base,
-                               Math.max(0, Math.round(afterCrit)),
-                               Math.max(0, Math.round(afterDefense)),
-                               finalDamage,
-                               damageType, isCritical, critMultiplier,
-                               false, false, false, System.currentTimeMillis(),
-                               effectConfig.getEffectName());
+        return new DamageResult(attackerId, defenderId,
+                hurtValue,
+                hurtValue,
+                (int) afterDefense,
+                finalDamage,
+                damageType,
+                critical,
+                critMultiplier,
+                false, false, false,
+                System.currentTimeMillis(),
+                effectConfig.getEffectName());
 
     }
+
 
     private static float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
         float value = effectConfig.getBaseValue();
@@ -497,8 +587,11 @@ public class DamageCalculator {
             case SELF_MAX_MP:
                 return master != null ? master.getMaxMana() : 0;
             case SELF_LOST_MP_PERCENT:
-                return calculateLostPercent(master != null ? master.getCurrentMana() : 0,
-                        master != null ? master.getMaxMana() : 0);
+                // 对齐 C++（`SSSkillEffect_Caculate.cpp` 中疑似 copy-paste bug）：
+                // LostMpPercent 实际用 CurHP/MaxHP 来算。
+                return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
+                        master != null ? master.getMaxHealth() : 0);
+
             case SELF_LEVEL:
                 return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
                         ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
@@ -527,8 +620,10 @@ public class DamageCalculator {
             case TAR_MAX_MP:
                 return target != null ? target.getMaxMana() : 0;
             case TAR_LOST_MP_PERCENT:
-                return calculateLostPercent(target != null ? target.getCurrentMana() : 0,
-                        target != null ? target.getMaxMana() : 0);
+                // 对齐 C++（同 SELF_LOST_MP_PERCENT 说明）：用 CurHP/MaxHP 计算。
+                return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
+                        target != null ? target.getMaxHealth() : 0);
+
             case TAR_LEVEL:
                 return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
                         ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()

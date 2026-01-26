@@ -83,6 +83,22 @@ public class EffectConfig {
     private boolean canCrit;                // 是否可暴击
     private boolean canDodge;               // 是否可闪避
     private boolean canBlock;               // 是否可格挡
+
+    /**
+     * 暴击率（千分比 0..1000）：对齐 C++ `SSSkillEffect_Caculate` 的 `n32BlastAttPercent`。
+     * <p>
+     * 注意：C++ 语义里“技能效果自己的暴击配置”与“普攻的基础暴击属性”是两条叠加链路。
+     */
+    private int blastRatePermille;
+
+    /**
+     * 暴击伤害加成（千分比）：对齐 C++ `SSSkillEffect_Caculate` 的 `n32BlastAttRate`。
+     * <p>
+     * C++ 中最终倍率为 
+     * \( (2000 + blastDamageRatePermille + (normalAtk ? criHarm : 0)) / 1000 \)。
+     */
+    private int blastDamageRatePermille;
+
     
     // Buff/Debuff配置
     private BuffType buffType;              // Buff类型
@@ -181,6 +197,11 @@ public class EffectConfig {
         this.canCrit = true;
         this.canDodge = true;
         this.canBlock = true;
+
+        // 对齐 C++ SSSkillEffect_Caculate：默认“效果自身不带暴击配置”，普攻是否能暴击由 GameUnit 基础暴击属性决定。
+        this.blastRatePermille = 0;
+        this.blastDamageRatePermille = 0;
+
         this.stackable = false;
         this.maxStacks = 1;
         this.unique = false;
@@ -840,8 +861,26 @@ public class EffectConfig {
     public void setCanCrit(boolean canCrit) {
         this.canCrit = canCrit;
     }
+
+    public int getBlastRatePermille() {
+        return blastRatePermille;
+    }
+
+    public void setBlastRatePermille(int blastRatePermille) {
+        this.blastRatePermille = Math.max(0, Math.min(1000, blastRatePermille));
+    }
+
+    public int getBlastDamageRatePermille() {
+        return blastDamageRatePermille;
+    }
+
+    public void setBlastDamageRatePermille(int blastDamageRatePermille) {
+        // 允许为负（配置可能想做“减暴伤”）；但为避免极端值，做一个合理裁剪。
+        this.blastDamageRatePermille = Math.max(-5000, Math.min(5000, blastDamageRatePermille));
+    }
     
     public boolean isCanDodge() {
+
         return canDodge;
     }
     

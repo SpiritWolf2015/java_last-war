@@ -360,8 +360,15 @@ public class SkillConfigManager {
     private static final int C_BASE_CFG_BYTES = C_BASE_FIXED_BYTES + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT); // 1188
 
     // C++ 结构：SEffectInfo
+    // - 4 + 4 + 4: eEffectCate/baseValue/effectRate
+    // - 64*4: AddCate/AddVal/MultCate/MultVal
+    // - 4:  BOOLEAN bIfBlastAttack + padding
+    // - 4 + 4: n32BlastAttPercent/n32BlastAttRate
     private static final int C_EFFECT_INFO_BYTES =
-            4 + 4 + 4 + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + 4 + 4; // 280
+            4 + 4 + 4
+                    + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU)
+                    + 4 + 4 + 4; // 280
+
 
     private static final int C_ACCOUNT_CFG_BYTES = C_BASE_CFG_BYTES + C_EFFECT_INFO_BYTES; // 1468
 
@@ -409,6 +416,13 @@ public class SkillConfigManager {
         int multCateBase = addValBase + (4 * C_MAX_CACU);
         int multValBase = multCateBase + (4 * C_MAX_CACU);
 
+        // 对齐 C++：SEffectInfo.bIfBlastAttack + n32BlastAttPercent/n32BlastAttRate
+        int blastFlagOff = multValBase + (4 * C_MAX_CACU); // 268
+        boolean ifBlastAttack = bytes[blastFlagOff] != 0;
+        int blastAttPercent = buf.getInt(blastFlagOff + 4);
+        int blastAttRate = buf.getInt(blastFlagOff + 8);
+
+
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelAccount#" + effectId);
@@ -423,6 +437,12 @@ public class SkillConfigManager {
 
         // 对齐 C++：Account 模块的 effect cate 决定伤害/治疗/属性改变。
         applyEffectCateToConfig(effectCate, cfg);
+
+        // 对齐 C++：暴击配置（仅对“技能效果自身的暴击”生效；普攻会额外叠加基础暴击属性）
+        cfg.setBlastRatePermille(blastAttPercent);
+        cfg.setBlastDamageRatePermille(blastAttRate);
+        cfg.setCanCrit(ifBlastAttack || blastAttPercent > 0);
+
 
         // Add Cacu
         for (int i = 0; i < C_MAX_CACU; i++) {
