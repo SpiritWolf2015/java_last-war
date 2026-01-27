@@ -94,12 +94,13 @@ public class LinkEffect extends SkillEffect {
             }
         }
 
-        // 持续时间：cfg.duration 作为 lastTime
+        // 持续时间：cfg.duration 作为 lastTime（对齐 C++：lastTime<=0 视为立即完成）
         long lastMs = Math.max(0L, (long) config.getDuration());
-        if (lastMs > 0 && currentTime - startTime >= lastMs) {
+        if (lastMs <= 0 || currentTime - startTime >= lastMs) {
             state = LinkState.FINISH;
             return true;
         }
+
 
         return false;
     }

@@ -183,9 +183,27 @@ public class SightSystem {
                 return GameObjectCamp.isEnemy(oc, tc);
             }
 
+            @Override
+            public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
+                long observerObjGuid = playerToHeroObjGuid.getOrDefault(watcherGuid, 0L);
+                if (observerObjGuid <= 0) {
+                    return false;
+                }
+                GameUnit observer = units.get(observerObjGuid);
+                GameUnit target = units.get(objGuid);
+                if (observer == null || target == null) {
+                    return false;
+                }
+
+                GameObjectCamp oc = observer.getCamp();
+                GameObjectCamp tc = target.getCamp();
+                return GameObjectCamp.isAlly(oc, tc);
+            }
+
 
             @Override
             public boolean isSensitive(long objGuid) {
+
                 GameUnit u = units.get(objGuid);
                 if (u == null) {
                     return false;

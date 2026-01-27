@@ -30,9 +30,17 @@ public abstract class SkillEffect {
      */
     protected transient Skill sourceSkill;
 
+    /**
+     * 对齐 C++ m_pcStartSkillGU：上一层传入的“技能开始对象”。
+     * <p>
+     * 常用于投射物/回旋镖等效果决定起点。
+     */
+    protected transient GameUnit startSkillUnit;
+
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
     protected long uniqueId;
+
 
     /** 对齐 C++ IsForceStop：被依赖者结束时，依赖者会被强制停止。 */
     protected boolean forceStop;
@@ -219,5 +227,14 @@ public abstract class SkillEffect {
     public void setSourceSkill(Skill sourceSkill) {
         this.sourceSkill = sourceSkill;
     }
+
+    public GameUnit getStartSkillUnit() {
+        return startSkillUnit;
+    }
+
+    public void setStartSkillUnit(GameUnit startSkillUnit) {
+        this.startSkillUnit = startSkillUnit;
+    }
 }
+
 

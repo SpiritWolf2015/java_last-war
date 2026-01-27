@@ -1,7 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import java.util.*;
+
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -371,20 +375,43 @@ public class SkillManager {
         // Range：允许 effectConfig 自带 range/maxTargets 触发 AOE，不强依赖 SkillConfig.isAOE()
         double extraRange = 0;
         int extraMaxTargets = 1;
-        for (com.gzc.just.play.last.war.sceneserver.config.EffectConfig ec : cfg.getEffects()) {
+
+        // 对齐 C++：范围形状由配置决定；这里选择“第一个声明了 shape 的 EffectConfig”作为本次 AOE 判定形状。
+        EffectConfig.RangeShapeType shapeType = null;
+        float shapePar1 = 0f;
+        float shapePar2 = 0f;
+
+        for (EffectConfig ec : cfg.getEffects()) {
             if (ec == null) {
                 continue;
             }
             extraRange = Math.max(extraRange, ec.getRange());
             extraMaxTargets = Math.max(extraMaxTargets, Math.max(1, ec.getMaxTargets()));
+
+            if (shapeType == null && ec.getRangeShapeType() != null) {
+                shapeType = ec.getRangeShapeType();
+                shapePar1 = ec.getRangePar1();
+                shapePar2 = ec.getRangePar2();
+            }
         }
-        for (com.gzc.just.play.last.war.sceneserver.config.EffectConfig ec : cfg.getIntervalEffects()) {
+        for (EffectConfig ec : cfg.getIntervalEffects()) {
             if (ec == null) {
                 continue;
             }
             extraRange = Math.max(extraRange, ec.getRange());
             extraMaxTargets = Math.max(extraMaxTargets, Math.max(1, ec.getMaxTargets()));
+
+            if (shapeType == null && ec.getRangeShapeType() != null) {
+                shapeType = ec.getRangeShapeType();
+                shapePar1 = ec.getRangePar1();
+                shapePar2 = ec.getRangePar2();
+            }
         }
+
+        if (shapeType == null) {
+            shapeType = EffectConfig.RangeShapeType.CIRCLE;
+        }
+
 
         int max = Math.max(1, Math.max(cfg.getMaxTargets(), extraMaxTargets));
         if (max <= 1) {
@@ -414,13 +441,21 @@ public class SkillManager {
         }
 
         double radius = Math.max(cfg.getEffectRange(), extraRange);
+        if (shapeType == EffectConfig.RangeShapeType.CIRCLE && shapePar1 > 0f) {
+            radius = shapePar1;
+        }
         if (radius <= 0) {
             radius = cfg.getCastRange();
         }
         if (radius <= 0) {
             return java.util.Collections.emptyList();
         }
-        double r2 = radius * radius;
+
+        Vector3 shapeDir = BattleMath.normalizeXZ(caster.getDirection());
+        if (shapeDir == null) {
+            shapeDir = new Vector3(1, 0, 0);
+        }
+
 
         java.util.ArrayList<TargetWithDist> tmp = new java.util.ArrayList<>();
         for (GameUnit u : all) {
@@ -435,9 +470,35 @@ public class SkillManager {
             double dx = u.getPosX() - centerX;
             double dz = u.getPosZ() - centerZ;
             double d2 = dx * dx + dz * dz;
-            if (d2 <= r2) {
+
+            boolean in;
+            switch (shapeType) {
+                case RECTANGLE: {
+                    double length = Math.max(0.0, (double) shapePar1);
+                    double width = Math.max(0.0, (double) shapePar2);
+                    in = BattleMath.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
+                    break;
+                }
+                case SECTOR: {
+                    double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
+                    double fullAngle = Math.max(0.0, (double) shapePar2);
+                    if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
+                        fullAngle = Math.toRadians(fullAngle);
+                    }
+                    double halfTheta = fullAngle * 0.5;
+                    in = BattleMath.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r, shapeDir);
+                    break;
+                }
+                case CIRCLE:
+                default:
+                    in = BattleMath.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
+                    break;
+            }
+
+            if (in) {
                 tmp.add(new TargetWithDist(u, d2));
             }
+
         }
 
         // 按距离排序（近的优先）

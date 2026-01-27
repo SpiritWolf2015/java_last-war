@@ -74,8 +74,18 @@ public final class CssSightMgr {
          */
         boolean isInvisible(long watcherGuid, long objGuid);
 
+        /**
+         * 对齐 C++ owner/sight 规则：即使不在距离内，也应当强制可见。
+         * <p>
+         * 常见用法：队伍/阵营共享视野（同阵营对象恒可见）。
+         */
+        default boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
+            return false;
+        }
+
         /** 是否敏感对象（对齐 C++ ESSSightObjectType_Sensitive）。 */
         boolean isSensitive(long objGuid);
+
     }
 
 
@@ -344,6 +354,9 @@ public final class CssSightMgr {
                 } else if (ob) {
                     // OB/上帝视角：默认全图可见（包括隐身目标，便于观战/调试）。
                     shouldBeVisible = true;
+                } else if (objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
+                    // 对齐 C++ owner/sight：同 sight 的对象强制可见（不受距离/隐身影响）。
+                    shouldBeVisible = true;
                 } else if (objectSource.isInvisible(watcherGuid, objGuid)) {
                     shouldBeVisible = false;
                 } else {
@@ -351,6 +364,7 @@ public final class CssSightMgr {
                     double dz = objectSource.getZ(objGuid) - oz;
                     shouldBeVisible = (dx * dx + dz * dz) <= r2;
                 }
+
 
 
                 boolean currentlyVisible = st.visible.contains(objGuid);

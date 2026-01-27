@@ -45,7 +45,25 @@ public class EffectConfig {
     private float range;                    // 作用范围
     private int maxTargets;                 // 最大目标数
 
+    // 范围/场域（对齐 C++ SSSkillEffect_Range）
+
+    /** 范围形状（对齐 C++ eSkillShapeType_*）。空表示默认圆形（使用 range）。 */
+    private RangeShapeType rangeShapeType;
+
+    /** 范围参数1（对齐 C++ n32RangePar1）。 */
+    private float rangePar1;
+
+    /** 范围参数2（对齐 C++ n32RangePar2）。 */
+    private float rangePar2;
+
+    /** AOE 中心类别（对齐 C++ eSkillAOECate）。 */
+    private SkillAOECate skillAoeCate;
+
+    /** AOE 固定距离释放（对齐 C++ n32ReleaseDist）。 */
+    private float releaseDist;
+
     // 投射物/飞行效果（对齐 C++ SSSkillEffect_Fly）
+
     private float projectileSpeed;          // 投射物速度（单位/秒），<=0 表示瞬时命中
 
     /** 飞行类型（对齐 C++ eSkillModelEmitType_*）。 */
@@ -68,6 +86,14 @@ public class EffectConfig {
 
     /** 弹跳搜索范围（对齐 C++ n32FlyPar2）。 */
     private float bounceSearchRange;
+
+    /**
+     * Fly 扩展参数（对齐 C++ n32FlyPar3）。
+     * <p>
+     * 当前已知用法：Bounce 系列当该值为 2 时，表示“从目标身上开始弹跳”（先结算一次，再寻找下一跳）。
+     */
+    private int flyPar3;
+
 
     // Switch效果（对齐 C++ SSSkillEffect_Switch）：开关挂载的被动技能ID列表
     private List<Integer> switchPassiveSkillIds;
@@ -153,10 +179,16 @@ public class EffectConfig {
      */
     private List<Integer> hitNextEffectIds;
 
+    // ==================== Leading效果（对齐 C++ SSSkillEffect_Leading） ====================
+
+    /** 是否检查目标状态（对齐 C++ bIsCheckTargetSta）。 */
+    private boolean leadingCheckTargetState;
+
     // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
 
     /** 是否允许被眩晕/沉默等打断（对齐 C++ bIfCanBeBreak）。 */
     private boolean linkCanBeBreak;
+
 
     /** true=以施法者当前坐标作为起点；false=以 begin 时记录的起点作为起点（对齐 eStartPointType）。 */
     private boolean linkUseCasterPosAsStartPoint;
@@ -184,7 +216,15 @@ public class EffectConfig {
         this.debuffType = DebuffType.NONE;
         this.maxTargets = 1;
 
+        // Range 默认配置：保持与旧逻辑兼容（圆形，中心=Self）。
+        this.rangeShapeType = null;
+        this.rangePar1 = 0.0f;
+        this.rangePar2 = 0.0f;
+        this.skillAoeCate = SkillAOECate.SELF_CENTER;
+        this.releaseDist = 0.0f;
+
         // Fly 默认配置：保持最小闭环可用（Follow + 单投射物 + 不穿透）
+
         this.projectileSpeed = 10.0f;
         this.flyEmitType = FlyEmitType.FOLLOW;
         this.projectileNum = 1;
@@ -193,6 +233,8 @@ public class EffectConfig {
         this.projectilePenetrate = false;
         this.bounceMaxCount = 0;
         this.bounceSearchRange = 0.0f;
+        this.flyPar3 = 0;
+
 
         this.canCrit = true;
         this.canDodge = true;
@@ -223,7 +265,9 @@ public class EffectConfig {
 
         this.switchPassiveSkillIds = new ArrayList<>();
 
+        this.leadingCheckTargetState = false;
         this.linkCanBeBreak = true;
+
 
         this.linkUseCasterPosAsStartPoint = true;
         this.linkBreakNextEffectIds = new ArrayList<>();
@@ -405,11 +449,30 @@ public class EffectConfig {
     }
 
     /**
+     * 范围形状类型（对齐 C++ eSkillShapeType_*）。
+     */
+    public enum RangeShapeType {
+        CIRCLE,         // 圆形
+        RECTANGLE,      // 矩形（前方矩形：length + width）
+        SECTOR          // 扇形（半径 + 夹角）
+    }
+
+    /**
+     * AOE 中心类别（对齐 C++ eSAOECate_*）。
+     */
+    public enum SkillAOECate {
+        SELF_CENTER,    // 施法者为中心
+        FIX_DIST_EX,    // 施法者位置 + 朝向 * releaseDist
+        TARGET_CENTER   // 目标为中心（无目标则退化为 SELF_CENTER）
+    }
+
+    /**
      * 飞行/投射物类型（对齐 C++ eSkillModelEmitType_*）。
      * <p>
      * 说明：Java 当前只落地“最小闭环”版本，后续可继续补齐更精确的碰撞/寻敌策略。
      */
     public enum FlyEmitType {
+
         FOLLOW,            // 跟踪目标（对齐 Follow）
         DIRECT,            // 直线飞行（对齐 Direct）
         BOOMERANG,         // 回旋镖（对齐 Boomerang）
@@ -741,6 +804,47 @@ public class EffectConfig {
         this.range = range;
     }
 
+    public RangeShapeType getRangeShapeType() {
+        return rangeShapeType;
+    }
+
+    public void setRangeShapeType(RangeShapeType rangeShapeType) {
+        this.rangeShapeType = rangeShapeType;
+    }
+
+    public float getRangePar1() {
+        return rangePar1;
+    }
+
+    public void setRangePar1(float rangePar1) {
+        this.rangePar1 = rangePar1;
+    }
+
+    public float getRangePar2() {
+        return rangePar2;
+    }
+
+    public void setRangePar2(float rangePar2) {
+        this.rangePar2 = rangePar2;
+    }
+
+    public SkillAOECate getSkillAoeCate() {
+        return skillAoeCate;
+    }
+
+    public void setSkillAoeCate(SkillAOECate skillAoeCate) {
+        this.skillAoeCate = skillAoeCate;
+    }
+
+    public float getReleaseDist() {
+        return releaseDist;
+    }
+
+    public void setReleaseDist(float releaseDist) {
+        this.releaseDist = releaseDist;
+    }
+
+
     public float getProjectileSpeed() {
         return projectileSpeed;
     }
@@ -804,6 +908,15 @@ public class EffectConfig {
     public void setBounceSearchRange(float bounceSearchRange) {
         this.bounceSearchRange = Math.max(0f, bounceSearchRange);
     }
+
+    public int getFlyPar3() {
+        return flyPar3;
+    }
+
+    public void setFlyPar3(int flyPar3) {
+        this.flyPar3 = flyPar3;
+    }
+
 
     public List<Integer> getSwitchPassiveSkillIds() {
         return switchPassiveSkillIds;
@@ -1074,7 +1187,18 @@ public class EffectConfig {
         }
     }
 
+    // ==================== Leading效果（对齐 C++ SSSkillEffect_Leading） ====================
+
+    public boolean isLeadingCheckTargetState() {
+        return leadingCheckTargetState;
+    }
+
+    public void setLeadingCheckTargetState(boolean leadingCheckTargetState) {
+        this.leadingCheckTargetState = leadingCheckTargetState;
+    }
+
     // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
+
 
     public boolean isLinkCanBeBreak() {
         return linkCanBeBreak;

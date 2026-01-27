@@ -1,10 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,6 +32,10 @@ public class RangeEffect extends SkillEffect {
     private double centerX;
     private double centerZ;
 
+    /** 扇形/矩形用的朝向（对齐 C++ m_cDir）。 */
+    private transient Vector3 shapeDir;
+
+
     private long nextIntervalAt;
 
     public RangeEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
@@ -50,14 +57,61 @@ public class RangeEffect extends SkillEffect {
         }
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
 
-        Position p = caster.getPosition();
-        if (p != null) {
-            this.centerX = p.getX();
-            this.centerZ = p.getZ();
+        Position casterPos = caster.getPosition();
+
+        // 扇形/矩形需要方向；圆形也可复用。
+        this.shapeDir = BattleMath.normalizeXZ(caster.getDirection());
+        if (this.shapeDir == null) {
+            this.shapeDir = new Vector3(1, 0, 0);
+        }
+
+        EffectConfig.SkillAOECate cate = (config != null) ? config.getSkillAoeCate() : null;
+        if (cate == null) {
+            cate = EffectConfig.SkillAOECate.SELF_CENTER;
+        }
+
+        switch (cate) {
+            case FIX_DIST_EX: {
+                if (casterPos != null) {
+                    double dist = (config != null) ? (double) config.getReleaseDist() : 0.0;
+                    this.centerX = casterPos.getX() + shapeDir.getX() * dist;
+                    this.centerZ = casterPos.getZ() + shapeDir.getZ() * dist;
+                }
+                break;
+            }
+            case TARGET_CENTER: {
+                GameUnit tar = null;
+                if (targets != null) {
+                    for (GameUnit u : targets) {
+                        if (u != null && !u.isDead()) {
+                            tar = u;
+                            break;
+                        }
+                    }
+                }
+                Position tp = (tar != null) ? tar.getPosition() : null;
+                if (tp != null) {
+                    this.centerX = tp.getX();
+                    this.centerZ = tp.getZ();
+                } else if (casterPos != null) {
+                    this.centerX = casterPos.getX();
+                    this.centerZ = casterPos.getZ();
+                }
+                break;
+            }
+            case SELF_CENTER:
+            default: {
+                if (casterPos != null) {
+                    this.centerX = casterPos.getX();
+                    this.centerZ = casterPos.getZ();
+                }
+                break;
+            }
         }
 
         // 立即触发一次（对齐 C++：range 可以在 begin 即生效）
         tryTriggerInterval(startTime);
+
     }
 
     @Override
@@ -101,8 +155,21 @@ public class RangeEffect extends SkillEffect {
             return;
         }
 
-        float range = Math.max(0f, config.getRange());
-        double r2 = (double) range * (double) range;
+        EffectConfig.RangeShapeType shape = config.getRangeShapeType();
+        if (shape == null) {
+            shape = EffectConfig.RangeShapeType.CIRCLE;
+        }
+
+        float radius = Math.max(0f, config.getRange());
+        float par1 = config.getRangePar1();
+        float par2 = config.getRangePar2();
+
+        // Circle：优先用 rangePar1（对齐 C++ n32RangePar1），否则回退到 range。
+        if (shape == EffectConfig.RangeShapeType.CIRCLE && par1 > 0f) {
+            radius = par1;
+        }
+
+        int maxTargets = Math.max(0, config.getMaxTargets());
 
         List<GameUnit> selected = new ArrayList<>();
         for (GameUnit u : session.getAllUnits()) {
@@ -117,21 +184,57 @@ public class RangeEffect extends SkillEffect {
             if (up == null) {
                 continue;
             }
-            double dx = up.getX() - centerX;
-            double dz = up.getZ() - centerZ;
-            if (dx * dx + dz * dz > r2) {
+
+            boolean in;
+            switch (shape) {
+                case RECTANGLE: {
+                    double length = Math.max(0.0, (double) par1);
+                    double width = Math.max(0.0, (double) par2);
+                    in = BattleMath.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
+                    break;
+                }
+                case SECTOR: {
+                    double r = Math.max(0.0, (par1 > 0f) ? (double) par1 : (double) radius);
+                    double fullAngle = Math.max(0.0, (double) par2);
+                    if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
+                        // 兼容：若配置给的是“度”，自动转弧度
+                        fullAngle = Math.toRadians(fullAngle);
+                    }
+                    double halfTheta = fullAngle * 0.5;
+                    in = BattleMath.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r, shapeDir);
+                    break;
+                }
+                case CIRCLE:
+                default: {
+                    in = BattleMath.isInCircle(up.getX(), up.getZ(), centerX, centerZ, Math.max(0.0, (double) radius));
+                    break;
+                }
+            }
+
+            if (!in) {
                 continue;
             }
 
             selected.add(u);
-            int maxTargets = Math.max(0, config.getMaxTargets());
-            if (maxTargets > 0 && selected.size() >= maxTargets) {
+
+            // 对齐 C++：maxTargets==1 时从完整候选里随机取；因此此处不能提前 break。
+            if (maxTargets > 1 && selected.size() >= maxTargets) {
                 break;
             }
         }
 
+
         if (selected.isEmpty()) {
             return;
+        }
+
+        // 对齐 C++：maxTargets==1 时随机取一个。
+        if (maxTargets == 1 && selected.size() > 1) {
+            int idx = session.nextRandomInt(selected.size());
+            GameUnit picked = selected.get(Math.max(0, Math.min(selected.size() - 1, idx)));
+            selected = Collections.singletonList(picked);
+        } else if (maxTargets > 1 && selected.size() > maxTargets) {
+            selected = selected.subList(0, maxTargets);
         }
 
         for (GameUnit t : selected) {
@@ -146,6 +249,7 @@ public class RangeEffect extends SkillEffect {
                         e);
             }
         }
+
     }
 
     private boolean isTargetAllowed(GameUnit target) {

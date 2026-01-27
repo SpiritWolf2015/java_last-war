@@ -1523,9 +1523,22 @@ public class BattleSession {
         return rng;
     }
 
+    /**
+     * battle 内随机：对齐 C++ rand() 的“随取随用”。
+     * <p>
+     * 注意：尽量在 battle 线程内调用。
+     */
+    public int nextRandomInt(int bound) {
+        if (bound <= 0) {
+            return 0;
+        }
+        return rng.nextInt(bound);
+    }
+
     public long getRandomSeed() {
         return randomSeed;
     }
+
 
     /**
      * 设置 battle 随机种子（测试/调试用）。
@@ -1605,10 +1618,27 @@ public class BattleSession {
      * - 逐个创建 {@link SkillEffect} 并交给 {@link BattleEffectManager} 统一调度
      */
     public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, 8);
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, null);
     }
 
-    private void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis, int depth) {
+    /**
+     * 扩展入口：允许上层传入“上一层技能开始对象”（对齐 C++ m_pcStartSkillGU）。
+     */
+    public void addEffectsFromCfg(List<Integer> effectIds,
+                                 GameUnit caster,
+                                 List<GameUnit> targets,
+                                 long nowMillis,
+                                 GameUnit startSkillUnit) {
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, 8);
+    }
+
+    private void addEffectsFromCfg(List<Integer> effectIds,
+                                   GameUnit caster,
+                                   List<GameUnit> targets,
+                                   long nowMillis,
+                                   GameUnit startSkillUnit,
+                                   int depth) {
+
         if (effectIds == null || effectIds.isEmpty()) {
             return;
         }
@@ -1617,9 +1647,10 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, nextDepth));
+            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, nextDepth));
             return;
         }
+
 
         SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
         List<SkillEffect> createdThisCall = new ArrayList<>();
@@ -1640,7 +1671,10 @@ public class BattleSession {
                 continue;
             }
 
+            effect.setStartSkillUnit(startSkillUnit);
+
             if (effect.getUniqueId() == 0) {
+
                 effect.setUniqueId(nextUniqueEffectId());
             }
 

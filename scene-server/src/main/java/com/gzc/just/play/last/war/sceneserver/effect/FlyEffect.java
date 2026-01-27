@@ -41,7 +41,16 @@ public class FlyEffect extends SkillEffect {
         // Boomerang
         boolean turningBack;
 
+        /** Bounce 命中次数计数（对齐 C++ lHitTargetsArr.GetCurSize() 的用法）。 */
+        int bounceHitCount;
+
+        /**
+         * 已命中目标集合：仅用于 BOUNCE_NO_REPEAT 的去重。
+         * <p>
+         * 注意：Bounce 次数不要用该集合 size 计算（repeat 模式下会失真）。
+         */
         final Set<Long> hitTargets = new HashSet<>();
+
     }
 
     private transient BattleSession session;
@@ -88,7 +97,68 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
+        // 对齐 C++：Direct/Boomerang 若上一层传入 startSkillUnit，则从该对象位置作为起点。
+        if ((emitType == EffectConfig.FlyEmitType.DIRECT || emitType == EffectConfig.FlyEmitType.BOOMERANG)
+                && startSkillUnit != null) {
+            Position sp = startSkillUnit.getPosition();
+            if (sp != null) {
+                startPos = sp;
+            }
+        }
+
+        GameUnit primaryTarget = null;
+        if (emitType == EffectConfig.FlyEmitType.FOLLOW
+                || emitType == EffectConfig.FlyEmitType.BOUNCE
+                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT) {
+            primaryTarget = selectPrimaryTarget();
+        }
+
+        boolean bounceStartFromTarget = (emitType == EffectConfig.FlyEmitType.BOUNCE
+                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
+                && config.getFlyPar3() == 2;
+
         for (int i = 0; i < num; i++) {
+            // 对齐 C++：Bounce 系列当 flyPar3==2 时，“从目标身上开始弹跳”（先结算一次，再寻找下一跳）。
+            if (bounceStartFromTarget) {
+                if (i > 0) {
+                    break;
+                }
+                if (primaryTarget == null || primaryTarget.isDead() || !isTargetAllowed(primaryTarget)) {
+                    break;
+                }
+                Position tp = primaryTarget.getPosition();
+                if (tp == null) {
+                    break;
+                }
+
+                // 先结算一次（对齐 C++ Begin 内直接 AddEffectsFromCfg）
+                triggerHit(primaryTarget, startTime);
+
+                boolean canRepeat = emitType == EffectConfig.FlyEmitType.BOUNCE;
+
+                Projectile p = new Projectile();
+                p.x = tp.getX();
+                p.z = tp.getZ();
+                p.launchTimeMillis = startTime;
+                p.lastAreaEffectTimeMillis = startTime;
+                p.ended = false;
+                p.bounceHitCount = 1;
+                if (!canRepeat) {
+                    p.hitTargets.add(primaryTarget.getObjectId());
+                }
+
+                GameUnit next = findNextBounceTarget(tp, primaryTarget, p.hitTargets, canRepeat);
+                if (next == null || next.isDead()) {
+                    break;
+                }
+                Vector3 nd = directionTo(p.x, p.z, next.getPosition());
+                p.dirX = nd.getX();
+                p.dirZ = nd.getZ();
+                p.target = next;
+                projectiles.add(p);
+                break;
+            }
+
             Vector3 dir = rotateXZ(baseDir, leftAngle + angleDeg * i);
 
             Projectile p = new Projectile();
@@ -99,17 +169,30 @@ public class FlyEffect extends SkillEffect {
             p.launchTimeMillis = startTime;
             p.lastAreaEffectTimeMillis = startTime;
             p.ended = false;
+            p.bounceHitCount = 0;
 
             switch (emitType) {
                 case FOLLOW:
                 case BOUNCE:
                 case BOUNCE_NO_REPEAT:
-                    p.target = selectPrimaryTarget();
+                    p.target = primaryTarget;
                     break;
                 case AUTO_FIND:
-                    p.target = (autoFindCandidates != null && i < autoFindCandidates.size())
-                            ? autoFindCandidates.get(i)
-                            : null;
+                    if (autoFindCandidates == null || autoFindCandidates.isEmpty()) {
+                        p.target = null;
+                    } else {
+                        int pick = session != null ? session.nextRandomInt(autoFindCandidates.size()) : 0;
+                        if (pick < 0 || pick >= autoFindCandidates.size()) {
+                            pick = 0;
+                        }
+                        p.target = autoFindCandidates.remove(pick);
+                    }
+                    // AutoFind：方向朝向目标（对齐 C++ 发射时锁定目标后重新计算 dir）
+                    if (p.target != null && p.target.getPosition() != null) {
+                        Vector3 nd = directionTo(p.x, p.z, p.target.getPosition());
+                        p.dirX = nd.getX();
+                        p.dirZ = nd.getZ();
+                    }
                     break;
                 case BOOMERANG:
                 case DIRECT:
@@ -130,6 +213,7 @@ public class FlyEffect extends SkillEffect {
 
             projectiles.add(p);
         }
+
     }
 
     @Override
@@ -275,10 +359,13 @@ public class FlyEffect extends SkillEffect {
                 int maxBounce = Math.max(0, config.getBounceMaxCount());
                 boolean canRepeat = emitType == EffectConfig.FlyEmitType.BOUNCE;
 
-                // 当前命中对象加入已命中列表
-                p.hitTargets.add(target.getObjectId());
+                // 对齐 C++：先看“当前已命中次数”是否还能继续弹跳（判断发生在把本次命中加入历史之前）。
+                if (p.bounceHitCount < maxBounce) {
+                    // BOUNCE_NO_REPEAT 才需要把当前命中写入去重集合
+                    if (!canRepeat) {
+                        p.hitTargets.add(target.getObjectId());
+                    }
 
-                if (p.hitTargets.size() <= maxBounce) {
                     GameUnit next = findNextBounceTarget(tp, target, p.hitTargets, canRepeat);
                     if (next != null) {
                         Projectile np = new Projectile();
@@ -291,10 +378,14 @@ public class FlyEffect extends SkillEffect {
                         np.lastAreaEffectTimeMillis = nowMillis;
                         np.target = next;
                         np.turningBack = false;
-                        np.hitTargets.addAll(p.hitTargets);
+                        np.bounceHitCount = p.bounceHitCount + 1;
+                        if (!canRepeat) {
+                            np.hitTargets.addAll(p.hitTargets);
+                        }
                         projectiles.add(np);
                     }
                 }
+
             }
 
             p.ended = true;
@@ -452,7 +543,9 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(hitTarget), nowMillis);
+        // 对齐 C++：命中触发链时，把“上一层技能开始对象”视为 hitTarget，便于后续 Direct/Boomerang 从目标身上开始。
+        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(hitTarget), nowMillis, hitTarget);
+
     }
 
     private GameUnit selectPrimaryTarget() {
@@ -475,7 +568,12 @@ public class FlyEffect extends SkillEffect {
         if (session == null || caster == null || config == null) {
             return Collections.emptyList();
         }
-        float sr = Math.max(0f, config.getRange());
+        // 对齐 C++ AutoFind：优先使用 FlyPar2（这里复用 bounceSearchRange 字段）。
+        float sr = Math.max(0f, config.getBounceSearchRange());
+        if (sr <= 0f) {
+            sr = Math.max(0f, config.getRange());
+        }
+
         double sr2 = (double) sr * (double) sr;
 
         Position cp = caster.getPosition();
@@ -504,8 +602,8 @@ public class FlyEffect extends SkillEffect {
             }
             out.add(u);
         }
-        // 说明：C++ 是 rand() 随机取；Java 测试/回归更希望确定性，因此这里保持原顺序。
         return out;
+
     }
 
     private GameUnit findNextBounceTarget(Position from,
