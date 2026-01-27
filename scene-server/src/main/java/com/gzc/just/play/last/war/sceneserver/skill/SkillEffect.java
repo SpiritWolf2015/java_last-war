@@ -75,7 +75,13 @@ public abstract class SkillEffect {
             onBegin();
 
             // 对齐 C++ AddEffectsFromCfg：Begin 时触发 startModelList。
-            triggerNextEffects(config != null ? config.getStartNextEffectIds() : null, targets, startTime);
+            if (config != null && config.getStartNextEffects() != null && !config.getStartNextEffects().isEmpty()) {
+                triggerNextEffectCfgs(config.getStartNextEffects(), targets, startTime, startSkillUnit);
+            } else {
+                triggerNextEffects(config != null ? config.getStartNextEffectIds() : null, targets, startTime, startSkillUnit);
+            }
+
+
         }
     }
 
@@ -112,7 +118,13 @@ public abstract class SkillEffect {
             // 被依赖强停：默认不触发 endModelList，避免“被动中断仍链式触发”。
             if (!forceStop) {
                 // 对齐 C++ AddEffectsFromCfg：End 时触发 endModelList。
-                triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis);
+                if (config != null && config.getEndNextEffects() != null && !config.getEndNextEffects().isEmpty()) {
+                    triggerNextEffectCfgs(config.getEndNextEffects(), targets, nowMillis, startSkillUnit);
+                } else {
+                    triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis, startSkillUnit);
+                }
+
+
             }
         }
     }
@@ -124,14 +136,26 @@ public abstract class SkillEffect {
         if (hitTarget == null) {
             return;
         }
+
+        // 对齐 C++：命中后触发链时，把 startSkillUnit 视为本次命中的目标。
+        if (config != null && config.getHitNextEffects() != null && !config.getHitNextEffects().isEmpty()) {
+            triggerNextEffectCfgs(config.getHitNextEffects(), java.util.Collections.singletonList(hitTarget), nowMillis, hitTarget);
+            return;
+        }
+
+
         List<Integer> ids = config != null ? config.getHitNextEffectIds() : null;
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        triggerNextEffects(ids, java.util.Collections.singletonList(hitTarget), nowMillis);
+        triggerNextEffects(ids, java.util.Collections.singletonList(hitTarget), nowMillis, hitTarget);
     }
 
     protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis) {
+        triggerNextEffects(effectIds, nextTargets, nowMillis, null);
+    }
+
+    protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis, GameUnit nextStartSkillUnit) {
         if (effectIds == null || effectIds.isEmpty()) {
             return;
         }
@@ -144,8 +168,30 @@ public abstract class SkillEffect {
         if (session == null) {
             return;
         }
-        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis);
+        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit);
     }
+
+    protected void triggerNextEffectCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                         List<GameUnit> nextTargets,
+                                         long nowMillis,
+                                         GameUnit nextStartSkillUnit) {
+
+        if (nextCfgs == null || nextCfgs.isEmpty()) {
+            return;
+        }
+        if (caster == null) {
+            return;
+        }
+
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (session == null) {
+            return;
+        }
+        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit);
+
+    }
+
     
     /**
      * 子类实现：开始时的逻辑

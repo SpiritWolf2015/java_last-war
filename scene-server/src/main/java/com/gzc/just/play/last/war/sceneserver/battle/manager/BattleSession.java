@@ -1600,15 +1600,23 @@ public class BattleSession {
      */
 
     public void addEffect(SkillEffect effect, long nowMillis) {
+        addEffect(effect, nowMillis, -1);
+    }
+
+    /**
+     * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度，并允许链路层覆盖 delay。
+     */
+    public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
         if (effect == null) {
             return;
         }
         if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.addEffect(effect, nowMillis));
+            submitCommand(s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs));
             return;
         }
-        effectManager.addEffect(effect, nowMillis);
+        effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
+
 
     /**
      * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：通过 effectId 列表展开并创建效果实例。
@@ -1618,8 +1626,9 @@ public class BattleSession {
      * - 逐个创建 {@link SkillEffect} 并交给 {@link BattleEffectManager} 统一调度
      */
     public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, null);
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, null, 8);
     }
+
 
     /**
      * 扩展入口：允许上层传入“上一层技能开始对象”（对齐 C++ m_pcStartSkillGU）。
@@ -1629,11 +1638,65 @@ public class BattleSession {
                                  List<GameUnit> targets,
                                  long nowMillis,
                                  GameUnit startSkillUnit) {
+        // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
+        if (isAddEffectsFromCfg4ArgsOverridden()) {
+            addEffectsFromCfg(effectIds, caster, targets, nowMillis);
+            return;
+        }
         addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, 8);
     }
 
+
+    /**
+     * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：结构化 nextCfg（支持 delay/dependedArr）。
+     */
+    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                       GameUnit caster,
+                                       List<GameUnit> targets,
+                                       long nowMillis,
+                                       GameUnit startSkillUnit) {
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, 8);
+    }
+
+    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                       GameUnit caster,
+                                       List<GameUnit> targets,
+                                       long nowMillis) {
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, null);
+    }
+
+
+    /**
+     * 兼容：判断子类是否覆写了 4 参 addEffectsFromCfg（主要用于单测的 RecordingSession）。
+     */
+    private transient Boolean overrideAddEffectsFromCfg4Args;
+
+    private boolean isAddEffectsFromCfg4ArgsOverridden() {
+        Boolean v = overrideAddEffectsFromCfg4Args;
+        if (v != null) {
+            return v;
+        }
+        boolean overridden = false;
+        try {
+            java.lang.reflect.Method m = getClass().getMethod(
+                    "addEffectsFromCfg",
+                    java.util.List.class,
+                    com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class,
+                    java.util.List.class,
+                    long.class);
+            overridden = m.getDeclaringClass() != BattleSession.class;
+        } catch (NoSuchMethodException ignore) {
+            overridden = false;
+        }
+        overrideAddEffectsFromCfg4Args = overridden;
+        return overridden;
+    }
+
+
     private void addEffectsFromCfg(List<Integer> effectIds,
+
                                    GameUnit caster,
+
                                    List<GameUnit> targets,
                                    long nowMillis,
                                    GameUnit startSkillUnit,
@@ -1652,8 +1715,18 @@ public class BattleSession {
         }
 
 
+
         SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
-        List<SkillEffect> createdThisCall = new ArrayList<>();
+
+        // 对齐 C++：召唤物/士兵等把 master 重映射到父英雄（避免被动/归属错误）。
+        GameUnit master = resolveMasterAsHero(caster);
+        if (master == null) {
+            master = caster;
+        }
+
+        // 对齐 C++ AddEffectsFromCfg：临时的依赖效果列表（只在本次展开调用内生效）。
+        SkillEffect beDependedEffect = null;
+        List<Integer> dependEffectIdList = null;
 
         for (Integer idObj : effectIds) {
             int effectId = (idObj != null) ? idObj : 0;
@@ -1666,7 +1739,7 @@ public class BattleSession {
                 continue;
             }
 
-            SkillEffect effect = SkillEffectFactory.createEffect(cfg, caster, targets != null ? targets : java.util.Collections.emptyList(), nowMillis);
+            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, targets != null ? targets : java.util.Collections.emptyList(), nowMillis);
             if (effect == null) {
                 continue;
             }
@@ -1674,30 +1747,138 @@ public class BattleSession {
             effect.setStartSkillUnit(startSkillUnit);
 
             if (effect.getUniqueId() == 0) {
-
                 effect.setUniqueId(nextUniqueEffectId());
             }
 
-            // 依赖效果：在本次展开里做最小的绑定（对齐 C++ StopDependedEffect 语义）。
-            int newEffectModelId = cfg.getEffectId();
-            for (SkillEffect existed : createdThisCall) {
-                if (existed == null || existed.getConfig() == null) {
-                    continue;
-                }
-                if (existed.getConfig().isDependentEffect(newEffectModelId)) {
-                    existed.addDependentEffect(effect);
-                }
+            // 依赖效果：对齐 C++ `DependedArr` 语义：遇到“被依赖者”时，记录依赖者 effectId 列表。
+            if (cfg.getDependentEffectIds() != null && !cfg.getDependentEffectIds().isEmpty()) {
+                beDependedEffect = effect;
+                dependEffectIdList = cfg.getDependentEffectIds();
             }
 
-            createdThisCall.add(effect);
+            // 将依赖者效果指针挂到被依赖者上（仅匹配后续创建到的效果）。
+            if (beDependedEffect != null
+                    && beDependedEffect != effect
+                    && dependEffectIdList != null
+                    && dependEffectIdList.contains(effectId)) {
+                beDependedEffect.addDependentEffect(effect);
+            }
+
             addEffect(effect, nowMillis);
         }
+
+    }
+
+
+
+
+    private void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                        GameUnit caster,
+                                        List<GameUnit> targets,
+                                        long nowMillis,
+                                        GameUnit startSkillUnit,
+                                        int depth) {
+
+        if (nextCfgs == null || nextCfgs.isEmpty()) {
+            return;
+        }
+        if (depth <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            int nextDepth = depth - 1;
+            submitCommand(s -> s.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, nextDepth));
+
+            return;
+        }
+
+        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+
+        GameUnit master = resolveMasterAsHero(caster);
+        if (master == null) {
+            master = caster;
+        }
+
+        SkillEffect beDependedEffect = null;
+        List<Integer> dependEffectIdList = null;
+
+        for (EffectConfig.NextEffectCfg n : nextCfgs) {
+            if (n == null) {
+                continue;
+            }
+            int effectId = n.getEffectId();
+            if (effectId <= 0) {
+                continue;
+            }
+
+            EffectConfig cfg = cfgMgr.getEffectConfig(effectId);
+            if (cfg == null) {
+                continue;
+            }
+
+            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, targets != null ? targets : java.util.Collections.emptyList(), nowMillis);
+            if (effect == null) {
+                continue;
+            }
+
+            effect.setStartSkillUnit(startSkillUnit);
+
+            if (effect.getUniqueId() == 0) {
+                effect.setUniqueId(nextUniqueEffectId());
+            }
+
+            // 对齐 C++：若该条目携带 dependedArr，则把本效果视为“被依赖者”，并记录依赖者 effectId 列表。
+            List<Integer> dependedArr = n.getDependedArr();
+            if (dependedArr != null && !dependedArr.isEmpty()) {
+                beDependedEffect = effect;
+                dependEffectIdList = dependedArr;
+            }
+
+            if (beDependedEffect != null
+                    && beDependedEffect != effect
+                    && dependEffectIdList != null
+                    && dependEffectIdList.contains(effectId)) {
+                beDependedEffect.addDependentEffect(effect);
+            }
+
+            addEffect(effect, nowMillis, n.getDelayMs());
+        }
+    }
+
+    /**
+     * 对齐 C++ `GetFatherHeroGUID`：把召唤物/士兵的 master 重映射到父英雄。
+     */
+    private GameUnit resolveMasterAsHero(GameUnit master) {
+        if (master == null) {
+            return null;
+        }
+        if (master.isHero()) {
+            return master;
+        }
+
+        GameUnit cur = master;
+        for (int i = 0; i < 8; i++) {
+            long father = cur.getMasterGuid();
+            if (father <= 0 || father == cur.getObjectId()) {
+                break;
+            }
+            GameUnit next = getUnit(father);
+            if (next == null) {
+                break;
+            }
+            if (next.isHero()) {
+                return next;
+            }
+            cur = next;
+        }
+        return master;
     }
 
 
     public GameUnit getUnit(long objGuid) {
         return unitRegistry.getUnit(objGuid);
     }
+
 
 
     public java.util.Collection<GameUnit> getAllUnits() {

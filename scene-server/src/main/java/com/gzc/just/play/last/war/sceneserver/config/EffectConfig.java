@@ -154,8 +154,65 @@ public class EffectConfig {
     private float triggerChance;            // 触发概率
 
     /**
+     * 下一段效果配置（对齐 C++ `SSNextSkillEffectCfg`：effectId + delay + dependedArr）。
+     * <p>
+     * 注意：C++ 的 delay/dependedArr 是“链路配置”（存储在 `asSkillModelList` 的条目上），
+     * 不一定等价于效果模型自身的固定字段；因此 Java 侧需要能在链式展开时携带这份信息。
+     */
+    public static final class NextEffectCfg {
+        private int effectId;
+        /** 该效果在本次链路中的延迟（ms）。 */
+        private int delayMs;
+        /**
+         * 对齐 C++ `n32DependedArr`：本效果是“被依赖者”，列表里是“依赖者 effectId”。
+         * <p>
+         * 语义：当本效果结束时，需要强制停止列表中匹配到的依赖者效果实例。
+         */
+        private List<Integer> dependedArr;
+
+        public NextEffectCfg() {
+            this.dependedArr = new ArrayList<>();
+        }
+
+        public NextEffectCfg(int effectId, int delayMs, List<Integer> dependedArr) {
+            this.effectId = effectId;
+            this.delayMs = delayMs;
+            this.dependedArr = dependedArr != null ? dependedArr : new ArrayList<>();
+        }
+
+        public int getEffectId() {
+            return effectId;
+        }
+
+        public void setEffectId(int effectId) {
+            this.effectId = effectId;
+        }
+
+        public int getDelayMs() {
+            return delayMs;
+        }
+
+        public void setDelayMs(int delayMs) {
+            this.delayMs = delayMs;
+        }
+
+        public List<Integer> getDependedArr() {
+            return dependedArr;
+        }
+
+        public void setDependedArr(List<Integer> dependedArr) {
+            this.dependedArr = dependedArr != null ? dependedArr : new ArrayList<>();
+        }
+
+        public boolean hasDepended(int effectId) {
+            return effectId > 0 && dependedArr != null && dependedArr.contains(effectId);
+        }
+    }
+
+    /**
      * 依赖效果配置：当“被依赖者”结束时，需要强制停止的依赖者 effectId 列表。
-     * 对齐 C++ `DependedArr[]` + `StopDependedEffect`。
+     * <p>
+     * 兼容字段：当链路层没有 NextEffectCfg 时，允许直接用 EffectConfig 级别的 dependedArr 兜底。
      */
     private List<Integer> dependentEffectIds;
 
@@ -164,20 +221,34 @@ public class EffectConfig {
      */
     private List<Integer> startNextEffectIds;
 
+    /** Begin 链路的结构化配置（包含 delay/dependedArr）。 */
+    private List<NextEffectCfg> startNextEffects;
+
+
     /**
      * 效果链展开：Interval 时触发的下一段效果列表（对齐 C++ asSkillIntervalModelList）。
      */
     private List<Integer> intervalNextEffectIds;
+
+    /** Interval 链路的结构化配置（包含 delay/dependedArr）。 */
+    private List<NextEffectCfg> intervalNextEffects;
 
     /**
      * 效果链展开：End 时触发的下一段效果列表（对齐 C++ asSkillEndModelList）。
      */
     private List<Integer> endNextEffectIds;
 
+    /** End 链路的结构化配置（包含 delay/dependedArr）。 */
+    private List<NextEffectCfg> endNextEffects;
+
     /**
      * 效果链展开：命中目标时触发的下一段效果列表（用于 Damage/Heal 等结算型效果的最小闭环）。
      */
     private List<Integer> hitNextEffectIds;
+
+    /** Hit 链路的结构化配置（包含 delay/dependedArr）。 */
+    private List<NextEffectCfg> hitNextEffects;
+
 
     // ==================== Leading效果（对齐 C++ SSSkillEffect_Leading） ====================
 
@@ -258,10 +329,17 @@ public class EffectConfig {
 
         this.triggerChance = 1.0f;
         this.dependentEffectIds = new ArrayList<>();
+
         this.startNextEffectIds = new ArrayList<>();
         this.intervalNextEffectIds = new ArrayList<>();
         this.endNextEffectIds = new ArrayList<>();
         this.hitNextEffectIds = new ArrayList<>();
+
+        this.startNextEffects = new ArrayList<>();
+        this.intervalNextEffects = new ArrayList<>();
+        this.endNextEffects = new ArrayList<>();
+        this.hitNextEffects = new ArrayList<>();
+
 
         this.switchPassiveSkillIds = new ArrayList<>();
 
@@ -1145,9 +1223,24 @@ public class EffectConfig {
         }
     }
 
+    public List<NextEffectCfg> getStartNextEffects() {
+        return startNextEffects;
+    }
+
+    public void setStartNextEffects(List<NextEffectCfg> startNextEffects) {
+        this.startNextEffects = startNextEffects != null ? startNextEffects : new ArrayList<>();
+    }
+
+    public void addStartNextEffect(NextEffectCfg cfg) {
+        if (cfg != null && cfg.getEffectId() > 0) {
+            this.startNextEffects.add(cfg);
+        }
+    }
+
     public List<Integer> getIntervalNextEffectIds() {
         return intervalNextEffectIds;
     }
+
 
     public void setIntervalNextEffectIds(List<Integer> intervalNextEffectIds) {
         this.intervalNextEffectIds = intervalNextEffectIds != null ? intervalNextEffectIds : new ArrayList<>();
@@ -1159,9 +1252,24 @@ public class EffectConfig {
         }
     }
 
+    public List<NextEffectCfg> getIntervalNextEffects() {
+        return intervalNextEffects;
+    }
+
+    public void setIntervalNextEffects(List<NextEffectCfg> intervalNextEffects) {
+        this.intervalNextEffects = intervalNextEffects != null ? intervalNextEffects : new ArrayList<>();
+    }
+
+    public void addIntervalNextEffect(NextEffectCfg cfg) {
+        if (cfg != null && cfg.getEffectId() > 0) {
+            this.intervalNextEffects.add(cfg);
+        }
+    }
+
     public List<Integer> getEndNextEffectIds() {
         return endNextEffectIds;
     }
+
 
     public void setEndNextEffectIds(List<Integer> endNextEffectIds) {
         this.endNextEffectIds = endNextEffectIds != null ? endNextEffectIds : new ArrayList<>();
@@ -1173,9 +1281,24 @@ public class EffectConfig {
         }
     }
 
+    public List<NextEffectCfg> getEndNextEffects() {
+        return endNextEffects;
+    }
+
+    public void setEndNextEffects(List<NextEffectCfg> endNextEffects) {
+        this.endNextEffects = endNextEffects != null ? endNextEffects : new ArrayList<>();
+    }
+
+    public void addEndNextEffect(NextEffectCfg cfg) {
+        if (cfg != null && cfg.getEffectId() > 0) {
+            this.endNextEffects.add(cfg);
+        }
+    }
+
     public List<Integer> getHitNextEffectIds() {
         return hitNextEffectIds;
     }
+
 
     public void setHitNextEffectIds(List<Integer> hitNextEffectIds) {
         this.hitNextEffectIds = hitNextEffectIds != null ? hitNextEffectIds : new ArrayList<>();
@@ -1187,7 +1310,22 @@ public class EffectConfig {
         }
     }
 
+    public List<NextEffectCfg> getHitNextEffects() {
+        return hitNextEffects;
+    }
+
+    public void setHitNextEffects(List<NextEffectCfg> hitNextEffects) {
+        this.hitNextEffects = hitNextEffects != null ? hitNextEffects : new ArrayList<>();
+    }
+
+    public void addHitNextEffect(NextEffectCfg cfg) {
+        if (cfg != null && cfg.getEffectId() > 0) {
+            this.hitNextEffects.add(cfg);
+        }
+    }
+
     // ==================== Leading效果（对齐 C++ SSSkillEffect_Leading） ====================
+
 
     public boolean isLeadingCheckTargetState() {
         return leadingCheckTargetState;

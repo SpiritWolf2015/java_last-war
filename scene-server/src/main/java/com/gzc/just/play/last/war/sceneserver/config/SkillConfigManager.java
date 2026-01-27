@@ -395,16 +395,32 @@ public class SkillConfigManager {
         // bIsCoolDown 在 offset=8（BOOLEAN），但这里暂不使用
         int triggerRatePermille = buf.getInt(12);
 
-        // asSkillModelList: offset=36
+        // asSkillModelList: offset=36（对齐 C++ SSkillEffectlBaseCfg.asSkillModelList[] -> SSNextSkillEffectCfg）
         List<Integer> hitNext = new ArrayList<>();
+        List<EffectConfig.NextEffectCfg> hitNextCfgs = new ArrayList<>();
+
         int nextBase = C_BASE_FIXED_BYTES;
         for (int i = 0; i < C_MAX_NEXT; i++) {
             int off = nextBase + i * C_NEXT_EFFECT_CFG_BYTES;
             int nextEffectId = buf.getInt(off);
+            int delayMs = buf.getInt(off + 4);
+
+            // n32DependedArr[16]
+            List<Integer> dependedArr = new ArrayList<>();
+            int dependBase = off + 8;
+            for (int j = 0; j < C_MAX_DEPEND; j++) {
+                int depId = buf.getInt(dependBase + j * 4);
+                if (depId > 0) {
+                    dependedArr.add(depId);
+                }
+            }
+
             if (nextEffectId > 0) {
                 hitNext.add(nextEffectId);
+                hitNextCfgs.add(new EffectConfig.NextEffectCfg(nextEffectId, delayMs, dependedArr));
             }
         }
+
 
         // ---- SEffectInfo ----
         int effectInfoBase = C_BASE_CFG_BYTES;
@@ -475,8 +491,12 @@ public class SkillConfigManager {
         if (!hitNext.isEmpty()) {
             cfg.setHitNextEffectIds(hitNext);
         }
+        if (hitNextCfgs != null && !hitNextCfgs.isEmpty()) {
+            cfg.setHitNextEffects(hitNextCfgs);
+        }
 
         return cfg;
+
     }
 
     private static void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {

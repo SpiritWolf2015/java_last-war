@@ -50,6 +50,13 @@ public class BattleEffectManager {
      * <p>必须在 battle 线程调用。
      */
     public void addEffect(SkillEffect effect, long nowMillis) {
+        addEffect(effect, nowMillis, -1);
+    }
+
+    /**
+     * 添加一个效果实例到战斗内统一调度，并允许链路层覆盖延迟（对齐 C++ `SSNextSkillEffectCfg.n32Delay`）。
+     */
+    public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
         if (effect == null) {
             return;
         }
@@ -60,9 +67,14 @@ public class BattleEffectManager {
             effect.setUniqueId(session.nextUniqueEffectId());
         }
 
-        int delayMs = 0;
-        if (effect.getConfig() != null) {
-            delayMs = Math.max(0, effect.getConfig().getTriggerDelay());
+        int delayMs;
+        if (triggerDelayOverrideMs >= 0) {
+            delayMs = Math.max(0, triggerDelayOverrideMs);
+        } else {
+            delayMs = 0;
+            if (effect.getConfig() != null) {
+                delayMs = Math.max(0, effect.getConfig().getTriggerDelay());
+            }
         }
 
         if (delayMs > 0) {
@@ -76,6 +88,7 @@ public class BattleEffectManager {
         effect.setStartTime(nowMillis);
         beginAndActivate(effect);
     }
+
 
     /**
      * 统一心跳驱动效果：
