@@ -86,6 +86,9 @@ public class EnhancedBattleSessionManager {
         // 创建BattleSession，为每个战斗分配独立的虚拟线程
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = new BattleSession(battleId, battleName);
+        // 统一 battle 随机源：默认用 battleId 作为 seed，保证同 battle 可复现。
+        battleSession.setRandomSeed(battleId);
+
 
         // 绑定 battle 的导航网格（按 mapId）。
         battleSession.setNavMap(navMapManager.getNavMap(mapId));

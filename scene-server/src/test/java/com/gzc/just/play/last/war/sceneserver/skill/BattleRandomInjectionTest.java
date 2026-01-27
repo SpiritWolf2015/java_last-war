@@ -1,0 +1,42 @@
+package com.gzc.just.play.last.war.sceneserver.skill;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class BattleRandomInjectionTest {
+
+    @Test
+    void skillEffectFactory_triggerChance_shouldUseBattleSessionRandomSeed() {
+        BattleSession session = new BattleSession(777L, "rng-test");
+
+        Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+        session.registerUnit(caster);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(90001);
+        cfg.setEffectName("rng-prob");
+        cfg.setEffectType(EffectConfig.EffectType.BUFF);
+        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setTriggerChance(0.5f);
+
+        long seed = 12345L;
+        session.setRandomSeed(seed);
+
+        SkillEffect effect = SkillEffectFactory.createEffect(cfg, caster, Collections.singletonList(caster), 1000);
+
+        Random r = new Random(seed);
+        boolean expectedCreated = !(cfg.getTriggerChance() < 1.0f && r.nextFloat() > cfg.getTriggerChance());
+        assertEquals(expectedCreated, effect != null);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+    }
+}

@@ -163,7 +163,9 @@ public class PassiveSkillInstance {
         // 概率触发
         int rate = cfg.getTriggerRatePermille();
         if (rate > 0 && rate < 1000) {
-            int r = rng != null ? rng.nextInt(1000) : new Random().nextInt(1000);
+            Random rr = (rng != null) ? rng : java.util.concurrent.ThreadLocalRandom.current();
+            int r = rr.nextInt(1000);
+
             if (r >= rate) {
                 return;
             }

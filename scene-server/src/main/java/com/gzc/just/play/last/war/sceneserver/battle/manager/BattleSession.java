@@ -29,6 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Random;
+
 
 
 
@@ -74,6 +76,17 @@ public class BattleSession {
 
     /** battle 使用的导航网格（按 mapId 绑定）。 */
     private volatile GridNavMap navMap;
+
+    /**
+     * battle 内统一随机源（用于暴击/闪避/概率触发等）。
+     * <p>
+     * 说明：为支持回放/对照复现，seed 会被记录，可通过 {@link #setRandomSeed(long)} 固定。
+     */
+    private final Random rng;
+
+    /** 记录 seed 便于日志与回放。 */
+    private volatile long randomSeed;
+
     
     /**
      * Battle 输入箱：承接外部线程投递的消息与命令。
@@ -242,7 +255,23 @@ public class BattleSession {
         this.running = new AtomicBoolean(false);
         this.started = new AtomicBoolean(false);
         this.processingThread = null;
+
+        // 默认 seed：以 battleId + creationTime 混合，确保同 battle 内随机序列稳定且不同 battle 尽量分离。
+        this.randomSeed = mixRandomSeed(battleId, creationTime);
+        this.rng = new Random(this.randomSeed);
     }
+
+    private static long mixRandomSeed(long battleId, long creationTimeMillis) {
+        long x = battleId;
+        x ^= (creationTimeMillis + 0x9e3779b97f4a7c15L);
+        x ^= (x >>> 30);
+        x *= 0xbf58476d1ce4e5b9L;
+        x ^= (x >>> 27);
+        x *= 0x94d049bb133111ebL;
+        x ^= (x >>> 31);
+        return x;
+    }
+
 
     /**
      * 启动战斗会话
@@ -1128,6 +1157,26 @@ public class BattleSession {
     public static BattleSession getSessionByUnitId(long objGuid) {
         return UnitRegistry.getSessionByUnitId(objGuid);
     }
+
+    /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
+    public Random getRandom() {
+        return rng;
+    }
+
+    public long getRandomSeed() {
+        return randomSeed;
+    }
+
+    /**
+     * 设置 battle 随机种子（回放/对照测试用）。
+     * <p>
+     * 注意：应在 battle start 之前调用以避免“半程换 seed”导致结果不一致。
+     */
+    public void setRandomSeed(long seed) {
+        this.randomSeed = seed;
+        this.rng.setSeed(seed);
+    }
+
 
 
     /**

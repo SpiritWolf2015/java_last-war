@@ -47,9 +47,12 @@ public class SkillEffectFactory {
             if (chance <= 0f) {
                 return null;
             }
-            if (chance < 1.0f && Math.random() > chance) {
+            BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+            java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+            if (chance < 1.0f && rng.nextFloat() > chance) {
                 return null;
             }
+
 
             // triggerDelay/延迟命中：由 battle 级 EffectMgr 负责调度（waiting 队列 -> active 队列）。
             return createEffectInternal(config, caster, targets, currentTime);
@@ -224,7 +227,8 @@ public class SkillEffectFactory {
                             }
 
                             // 简单环形散开，避免重叠（距离单位同 GameUnit 的坐标系）。
-                            double angle = Math.random() * Math.PI * 2.0;
+                            double angle = session.getRandom().nextDouble() * Math.PI * 2.0;
+
                             double dist = 1.2 + (i * 0.4);
                             Position npos = new Position(
                                     cpos.getX() + Math.cos(angle) * dist,

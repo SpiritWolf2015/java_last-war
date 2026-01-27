@@ -40,7 +40,10 @@ public class PassiveSkillManager {
     /** Switch 运行时：ownerObjGuid -> effectId -> runtime */
     private final Map<Long, Map<Integer, SwitchRuntime>> switchRuntimes = new HashMap<>();
 
-    private final Random rng = new Random();
+    private Random rng() {
+        return session != null ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+    }
+
 
     public PassiveSkillManager(BattleSession session) {
         this.session = session;
@@ -200,7 +203,8 @@ public class PassiveSkillManager {
                 if (owner == null) {
                     continue;
                 }
-                inst.trigger(PassiveSkillTriggerType.HEART_BEAT, owner, 0, 0, 0, nowMillis, rng);
+                inst.trigger(PassiveSkillTriggerType.HEART_BEAT, owner, 0, 0, 0, nowMillis, rng());
+
             }
 
         }
@@ -238,7 +242,8 @@ public class PassiveSkillManager {
                 continue;
             }
             try {
-                inst.trigger(type, target, para1, para2, para3, nowMillis, rng);
+                inst.trigger(type, target, para1, para2, para3, nowMillis, rng());
+
             } catch (Exception ex) {
                 log.debug("passive trigger failed: uid={} type={} owner={} target={}", uid, type,
                         owner.getObjectId(), target != null ? target.getObjectId() : 0, ex);

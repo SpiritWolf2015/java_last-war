@@ -212,7 +212,11 @@ public abstract class NPC extends GameUnit {
             return dropGoldMin;
         }
         int range = dropGoldMax - dropGoldMin;
-        return dropGoldMin + (int)(Math.random() * range);
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(getObjectId());
+        java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+        return dropGoldMin + rng.nextInt(range);
+
     }
 
     /**
@@ -223,7 +227,11 @@ public abstract class NPC extends GameUnit {
             return dropExpMin;
         }
         int range = dropExpMax - dropExpMin;
-        return dropExpMin + (int)(Math.random() * range);
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(getObjectId());
+        java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+        return dropExpMin + rng.nextInt(range);
+
     }
 
     /**

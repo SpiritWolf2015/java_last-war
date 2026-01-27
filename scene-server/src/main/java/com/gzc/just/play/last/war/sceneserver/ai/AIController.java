@@ -255,10 +255,17 @@ public class AIController {
         }
     }
     
+    private java.util.Random getBattleRandom() {
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(owner != null ? owner.getObjectId() : 0);
+        return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+    }
+
     /**
      * 改变AI状态
      */
     private void changeState(AIState newState, long currentTime) {
+
         log.debug("AI {} 状态改变: {} -> {}", owner.getObjectId(), currentState, newState);
         
         // 退出当前状态
@@ -359,8 +366,10 @@ public class AIController {
         }
         
         // 随机选择巡逻范围内的一个点
-        double angle = Math.random() * 2 * Math.PI;
-        double distance = Math.random() * patrolRadius;
+        java.util.Random rng = getBattleRandom();
+        double angle = rng.nextDouble() * 2 * Math.PI;
+        double distance = rng.nextDouble() * patrolRadius;
+
         
         float targetX = patrolCenterX + (float) (Math.cos(angle) * distance);
         float targetY = patrolCenterY + (float) (Math.sin(angle) * distance);
@@ -464,7 +473,8 @@ public class AIController {
         // List<Skill> availableSkills = owner.getSkillManager().getAvailableSkills();
         
         // 简化实现：随机选择是否使用技能
-        if (Math.random() < config.getSkillUseProbability()) {
+        if (getBattleRandom().nextDouble() < config.getSkillUseProbability()) {
+
             // TODO: 实际的技能释放逻辑
             log.debug("AI {} 尝试释放技能", owner.getObjectId());
             return true;

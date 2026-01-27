@@ -153,19 +153,40 @@ public class DamageCalculator {
      */
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
         DamageCalculator instance = getInstance();
+
+        if (attacker == null || defender == null) {
+            long attackerId = attacker != null ? attacker.getObjectId() : 0;
+            long defenderId = defender != null ? defender.getObjectId() : 0;
+            DamageResult result = new DamageResult(attackerId, defenderId,
+                    0, 0, 0, 0,
+                    DamageType.PHYSICAL, false, 1.0f,
+                    false, false, false,
+                    System.currentTimeMillis(), "无效攻击者/目标");
+            result.setDamageReason("普通攻击");
+            return result;
+        }
+
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(attacker.getObjectId());
+        java.util.Random rng = (session != null) ? session.getRandom() : instance.random;
+
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
-        int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + instance.random.nextFloat() * 0.4f));
+        int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + rng.nextFloat() * 0.4f));
         DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.PHYSICAL);
         result.setDamageReason("普通攻击");
         return result;
     }
+
+
     
     /**
      * 检查躲避
      */
     private boolean checkDodge(GameUnit defender) {
         // 与效果系统对齐：使用万分比闪避率。
-        return AttributeCalculator.calculateDodge(defender.getDodgeRate());
+        return AttributeCalculator.calculateDodge(defender.getDodgeRate(), this.random);
+
+
     }
     
     /**
@@ -348,7 +369,12 @@ public class DamageCalculator {
 
         DamageCalculator instance = getInstance();
 
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(attacker.getObjectId());
+        java.util.Random rng = (session != null) ? session.getRandom() : instance.random;
+
         // 1) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
+
         float raw;
         if (effectConfig.hasCaculateModifiers()) {
             raw = calculateValueByCaculateArray(effectConfig, attacker, defender);
@@ -375,7 +401,8 @@ public class DamageCalculator {
 
         // 3) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
         if (effectConfig.isCanDodge()) {
-            boolean dodged = AttributeCalculator.calculateDodge(defender.getDodgeRate());
+            boolean dodged = AttributeCalculator.calculateDodge(defender.getDodgeRate(), rng);
+
             if (dodged) {
                 return new DamageResult(attackerId, defenderId,
                         (int) raw, (int) raw, 0, 0,
@@ -403,13 +430,20 @@ public class DamageCalculator {
                 // 兼容：GameUnit.critDamage 目前按“万分比暴伤加成（+20%）”使用。
                 // 映射到 C++：以 2.0 倍为基准的暴伤，把“+20%”理解为 2.0 * 1.2 = 2.4 => +400 permille。
                 critDamagePermille += (attacker.getCritDamage() / 5);
+            } else if (effectConfig.isCanCrit() && critRatePermille <= 0) {
+                // 兼容：非 AccountCfg/手写/其他表来源可能只设置了 canCrit，但未补齐 blast 字段；
+                // 此时按“使用单位基础暴击属性”处理，避免技能永远不暴击。
+                critRatePermille = Math.max(0, Math.min(1000, attacker.getCritRate() / 10));
+                critDamagePermille += (attacker.getCritDamage() / 5);
             }
+
 
             critRatePermille = Math.max(0, Math.min(1000, critRatePermille));
 
             if (critRatePermille > 0) {
                 // 对齐 C++：rand ∈ [0,1000] 且 <= critRatePermille 视为暴击
-                int r = instance.random.nextInt(1001);
+                int r = rng.nextInt(1001);
+
                 if (r <= critRatePermille) {
                     critical = true;
                     critMultiplier = critDamagePermille / 1000.0f;
