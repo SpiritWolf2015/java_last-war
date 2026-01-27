@@ -5,15 +5,20 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
+
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -80,9 +85,10 @@ public class BattleSession {
     /**
      * battle 内统一随机源（用于暴击/闪避/概率触发等）。
      * <p>
-     * 说明：为支持回放/对照复现，seed 会被记录，可通过 {@link #setRandomSeed(long)} 固定。
+     * 对齐 C++：默认 seed 使用 time(NULL) 的秒级时间；测试/调试可通过 {@link #setRandomSeed(long)} 覆盖。
      */
     private final Random rng;
+
 
     /** 记录 seed 便于日志与回放。 */
     private volatile long randomSeed;
@@ -256,21 +262,15 @@ public class BattleSession {
         this.started = new AtomicBoolean(false);
         this.processingThread = null;
 
-        // 默认 seed：以 battleId + creationTime 混合，确保同 battle 内随机序列稳定且不同 battle 尽量分离。
-        this.randomSeed = mixRandomSeed(battleId, creationTime);
-        this.rng = new Random(this.randomSeed);
+        // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
+        long seed = System.currentTimeMillis() / 1000L;
+        if (seed <= 0L) {
+            seed = 1L;
+        }
+        this.randomSeed = seed;
+        this.rng = new Random(seed);
     }
 
-    private static long mixRandomSeed(long battleId, long creationTimeMillis) {
-        long x = battleId;
-        x ^= (creationTimeMillis + 0x9e3779b97f4a7c15L);
-        x ^= (x >>> 30);
-        x *= 0xbf58476d1ce4e5b9L;
-        x ^= (x >>> 27);
-        x *= 0x94d049bb133111ebL;
-        x ^= (x >>> 31);
-        return x;
-    }
 
 
     /**
@@ -772,7 +772,367 @@ public class BattleSession {
         this.navMap = navMap;
     }
 
+    // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
+
+    /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与移动侧保持一致）。 */
+    private static final double DEFAULT_UNIT_RADIUS = 0.40;
+
+    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
+    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
+
+    /**
+     * 静态阻挡判定：世界坐标点是否落在静态阻挡格（或 tri-block 中心近似）上。
+     * <p>
+     * 注意：这里不做 toCellX/toCellY 的 clamp，越界视为阻挡。
+     */
+    public boolean isStaticBlockedAt(double worldX, double worldZ) {
+        GridNavMap map = getNavMap();
+        double cell = Math.max(1e-6, map.getCellSize());
+        int cx = (int) Math.floor((worldX - map.getOriginX()) / cell);
+        int cy = (int) Math.floor((worldZ - map.getOriginZ()) / cell);
+        return map.isStaticBlocked(cx, cy);
+    }
+
+    /**
+     * 动态阻挡判定：把“站立单位”当作圆形阻挡（对齐 C++ FindDynamicBlock）。
+     */
+    public boolean isDynamicBlockedAt(double worldX, double worldZ, long ignoreObjGuid) {
+        var units = unitRegistry.getUnitsMap();
+        if (units == null || units.isEmpty()) {
+            return false;
+        }
+
+        double rr = (DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS);
+        double rr2 = rr * rr;
+
+        for (GameUnit u : units.values()) {
+            if (u == null) {
+                continue;
+            }
+            long id = u.getObjectId();
+            if (id <= 0 || id == ignoreObjGuid) {
+                continue;
+            }
+            if (u.isDead()) {
+                continue;
+            }
+            // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
+            if (u.isMoving()) {
+                continue;
+            }
+
+            double dx = u.getPosX() - worldX;
+            double dz = u.getPosZ() - worldZ;
+            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                continue;
+            }
+
+            if ((dx * dx + dz * dz) <= rr2) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 统一入口：当前位置是否“会产生碰撞/不可落点”。
+     */
+    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
+        if (checkStatic && isStaticBlockedAt(worldX, worldZ)) {
+            return true;
+        }
+        if (checkDynamic && isDynamicBlockedAt(worldX, worldZ, ignoreObjGuid)) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 统一入口：对齐 C++ ResetPos/GetLastFreePosByPath。
+     * 给定一段“起点 -> 终点”的移动轨迹，若中途进入阻挡，则回退到最后一个可落点。
+     */
+    public double[] resetPosByPath(long moverObjGuid,
+                                  double startX,
+                                  double startZ,
+                                  double endX,
+                                  double endZ,
+                                  boolean checkStatic,
+                                  boolean checkDynamic) {
+        double[] cur = new double[] {endX, endZ};
+        if (checkStatic) {
+            cur = adjustMoveByStaticCollision(startX, startZ, cur[0], cur[1]);
+        }
+        if (checkDynamic) {
+            cur = adjustMoveByDynamicCollision(startX, startZ, cur[0], cur[1], moverObjGuid);
+        }
+        return cur;
+    }
+
+    private double[] adjustMoveByStaticCollision(double startX, double startZ, double endX, double endZ) {
+        if (isStaticBlockedAt(startX, startZ)) {
+            return new double[] {startX, startZ};
+        }
+
+        double dx = endX - startX;
+        double dz = endZ - startZ;
+        double dist2 = dx * dx + dz * dz;
+        if (dist2 <= 1e-12) {
+            return new double[] {endX, endZ};
+        }
+
+        double dist = Math.sqrt(dist2);
+        GridNavMap map = getNavMap();
+        double cell = Math.max(1e-6, map.getCellSize());
+        double step = Math.max(0.1, cell * 0.5);
+        int steps = (int) Math.ceil(dist / step);
+        if (steps < 1) {
+            steps = 1;
+        }
+
+        double lastFreeX = startX;
+        double lastFreeZ = startZ;
+
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double x = startX + dx * t;
+            double z = startZ + dz * t;
+
+            if (isStaticBlockedAt(x, z)) {
+                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
+                double lo = 0.0;
+                double hi = 1.0;
+                for (int k = 0; k < 18; k++) {
+                    double mid = (lo + hi) * 0.5;
+                    double mx = lastFreeX + (x - lastFreeX) * mid;
+                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
+                    if (isStaticBlockedAt(mx, mz)) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                double fx = lastFreeX + (x - lastFreeX) * lo;
+                double fz = lastFreeZ + (z - lastFreeZ) * lo;
+                return new double[] {fx, fz};
+            }
+
+            lastFreeX = x;
+            lastFreeZ = z;
+        }
+
+        return new double[] {endX, endZ};
+    }
+
+    private double[] adjustMoveByDynamicCollision(double startX, double startZ, double endX, double endZ, long moverObjGuid) {
+        double dx = endX - startX;
+        double dz = endZ - startZ;
+        double dist2 = dx * dx + dz * dz;
+        if (dist2 <= 1e-12) {
+            return new double[] {endX, endZ};
+        }
+
+        double dist = Math.sqrt(dist2);
+        GridNavMap map = getNavMap();
+        double cell = Math.max(1e-6, map.getCellSize());
+        double step = Math.max(0.1, cell * 0.5);
+
+        int steps = (int) Math.ceil(dist / step);
+        if (steps < 1) {
+            steps = 1;
+        }
+
+        double lastFreeX = startX;
+        double lastFreeZ = startZ;
+
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double x = startX + dx * t;
+            double z = startZ + dz * t;
+
+            if (isDynamicBlockedAt(x, z, moverObjGuid)) {
+                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
+                double lo = 0.0;
+                double hi = 1.0;
+                for (int k = 0; k < 18; k++) {
+                    double mid = (lo + hi) * 0.5;
+                    double mx = lastFreeX + (x - lastFreeX) * mid;
+                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
+                    if (isDynamicBlockedAt(mx, mz, moverObjGuid)) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                double fx = lastFreeX + (x - lastFreeX) * lo;
+                double fz = lastFreeZ + (z - lastFreeZ) * lo;
+                return new double[] {fx, fz};
+            }
+
+            lastFreeX = x;
+            lastFreeZ = z;
+        }
+
+        return new double[] {endX, endZ};
+    }
+
+    /**
+     * 统一入口：对齐 C++ GetAroundFreePos。
+     * 给定目标位置，若该格不可落点，则在附近 ring 内搜索最近可落点。
+     */
+    public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
+        if (desired == null) {
+            return null;
+        }
+
+        GridNavMap map = getNavMap();
+        double cell = Math.max(1e-6, map.getCellSize());
+
+        int tx = (int) Math.floor((desired.getX() - map.getOriginX()) / cell);
+        int ty = (int) Math.floor((desired.getZ() - map.getOriginZ()) / cell);
+
+        // 越界点：把搜索锚点夹到边界内。
+        int baseX = Math.max(0, Math.min(map.getWidth() - 1, tx));
+        int baseY = Math.max(0, Math.min(map.getHeight() - 1, ty));
+
+        double baseWX = map.cellCenterX(baseX);
+        double baseWZ = map.cellCenterZ(baseY);
+        if (!map.isStaticBlocked(baseX, baseY) && (!checkDynamic || !isDynamicBlockedAt(baseWX, baseWZ, ignoreObjGuid))) {
+            return new Position(baseWX, desired.getY(), baseWZ);
+        }
+
+        if (maxRadiusCells < 0) {
+            maxRadiusCells = 0;
+        }
+
+        double bestD2 = Double.MAX_VALUE;
+        int bestX = -1;
+        int bestY = -1;
+
+        for (int r = 1; r <= maxRadiusCells; r++) {
+            boolean foundInRing = false;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dy = -r; dy <= r; dy++) {
+                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
+                        continue; // 只扫 ring 边缘
+                    }
+                    int cx = baseX + dx;
+                    int cy = baseY + dy;
+                    if (!map.isInside(cx, cy)) {
+                        continue;
+                    }
+                    if (map.isStaticBlocked(cx, cy)) {
+                        continue;
+                    }
+                    double wx = map.cellCenterX(cx);
+                    double wz = map.cellCenterZ(cy);
+                    if (checkDynamic && isDynamicBlockedAt(wx, wz, ignoreObjGuid)) {
+                        continue;
+                    }
+
+                    foundInRing = true;
+                    double ddx = wx - desired.getX();
+                    double ddz = wz - desired.getZ();
+                    double d2 = ddx * ddx + ddz * ddz;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestX = cx;
+                        bestY = cy;
+                    }
+                }
+            }
+            if (foundInRing && bestX >= 0) {
+                break;
+            }
+        }
+
+        if (bestX >= 0) {
+            return new Position(map.cellCenterX(bestX), desired.getY(), map.cellCenterZ(bestY));
+        }
+
+        return desired;
+    }
+
+    // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================
+
+    public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
+        if (guid <= 0 || effectId <= 0 || beginPos == null || dir == null) {
+            return;
+        }
+        if (battleUnicastOutbound == null) {
+            return;
+        }
+
+        int x = (int) Math.round(beginPos.getX());
+        int z = (int) Math.round(beginPos.getZ());
+        int angle = BattleMath.calcAngleDeg(dir);
+
+        GSToGC.NotifySkillModelStartForceMove msg = GSToGC.NotifySkillModelStartForceMove.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setPod(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setSpeed(speed)
+                .build();
+
+        sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE, msg);
+    }
+
+    public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
+        if (guid <= 0 || effectId <= 0 || pos == null) {
+            return;
+        }
+        if (battleUnicastOutbound == null) {
+            return;
+        }
+
+        int x = (int) Math.round(pos.getX());
+        int z = (int) Math.round(pos.getZ());
+
+        GSToGC.NotifySkillModelStartForceMoveStop msg = GSToGC.NotifySkillModelStartForceMoveStop.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .build();
+
+        sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE, msg);
+    }
+
+    public void notifySkillModelStartForceMoveTeleport(long guid,
+                                                       int effectId,
+                                                       Position beginPos,
+                                                       Vector3 beginDir,
+                                                       Position tarPos) {
+        if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null) {
+            return;
+        }
+        if (battleUnicastOutbound == null) {
+            return;
+        }
+
+        int bx = (int) Math.round(beginPos.getX());
+        int bz = (int) Math.round(beginPos.getZ());
+        int tx = (int) Math.round(tarPos.getX());
+        int tz = (int) Math.round(tarPos.getZ());
+        int angle = BattleMath.calcAngleDeg(beginDir);
+
+        GSToGC.NotifySkillModelStartForceMoveTeleport msg = GSToGC.NotifySkillModelStartForceMoveTeleport.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setBeginpos(GSToGC.Pos.newBuilder().setX(bx).setZ(bz).build())
+                .setBegindir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
+                .build();
+
+        sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
+    }
+
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
+
+
         this.battleMessageProcessor = battleMessageProcessor;
     }
 
@@ -1168,11 +1528,12 @@ public class BattleSession {
     }
 
     /**
-     * 设置 battle 随机种子（回放/对照测试用）。
+     * 设置 battle 随机种子（测试/调试用）。
      * <p>
-     * 注意：应在 battle start 之前调用以避免“半程换 seed”导致结果不一致。
+     * 注意：应在 battle start 之前调用以避免“半程换 seed”导致随机序列突变。
      */
     public void setRandomSeed(long seed) {
+
         this.randomSeed = seed;
         this.rng.setSeed(seed);
     }

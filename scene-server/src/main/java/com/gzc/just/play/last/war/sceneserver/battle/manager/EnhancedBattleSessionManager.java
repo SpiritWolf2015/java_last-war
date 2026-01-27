@@ -89,8 +89,13 @@ public class EnhancedBattleSessionManager {
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = new BattleSession(battleId, battleName);
 
-        // 统一 battle 随机源：默认用 battleId 作为 seed，保证同 battle 可复现。
-        battleSession.setRandomSeed(battleId);
+        // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
+        long seed = System.currentTimeMillis() / 1000L;
+        if (seed <= 0L) {
+            seed = 1L;
+        }
+        battleSession.setRandomSeed(seed);
+
 
 
 
@@ -116,8 +121,9 @@ public class EnhancedBattleSessionManager {
         battleInfos.put(battleId, battle);
 
         
-        log.info("Created new battle session: battleId={}, type={}, mapId={}, thread={}", 
-                battleId, battleType, mapId, battleSession.getProcessingThread().getName());
+        log.info("Created new battle session: battleId={}, type={}, mapId={}, seed={}, thread={}", 
+                battleId, battleType, mapId, seed, battleSession.getProcessingThread().getName());
+
         
         return battle;
     }

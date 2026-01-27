@@ -117,7 +117,25 @@ public abstract class GameUnit extends GameObject {
     /** ForceMove 是否做碰撞检测（对齐 C++ AskStartMoveForced 的 ifImpact）。 */
     private volatile boolean forceMoveImpact = true;
 
+    /**
+     * 对齐 C++ MoveEffect 的 MoveHolder：用于在强制位移结束/被打断时回调持有者清理状态。
+     * <p>
+     * 当前 Java 侧仅做边界语义落点；具体技能效果对象可在后续移植中实现该接口。
+     */
+    public interface MoveHolder {
+        void onForceMoveStopped(GameUnit unit, int effectId, boolean finished);
+    }
+
+    private transient MoveHolder moveHolder;
+
+    /** 当前 FORCE 位移关联的技能/效果 ID（用于下行 stop 消息）。 */
+    private volatile int forceMoveEffectId = 0;
+
+    /** FORCE 位移是否由本次强制位移进入 Controlled（用于结束时回收）。 */
+    private volatile boolean forceMoveAppliedControl = false;
+
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
+
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
     /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与 MoveTar 侧保持一致）。 */
@@ -262,8 +280,13 @@ public abstract class GameUnit extends GameObject {
     }
 
     public void setUnderControl(boolean underControl) {
+        // 对齐 C++：如果“被控状态”被外部清掉，且当前正由 MoveEffect 持有 FORCE 位移，则视为位移被打断。
+        if (!underControl && this.underControl && this.moveMode == MoveMode.FORCE && this.forceMoveAppliedControl) {
+            stopMove();
+        }
         this.underControl = underControl;
     }
+
 
 
 
@@ -969,13 +992,25 @@ public abstract class GameUnit extends GameObject {
      * 说明：当前阶段只做服务端位置推进；下行 ForceMove 表现协议在后续效果类型里补齐。
      */
     public void startForceMove(Vector3 direction, double speed, long durationMillis) {
-        startForceMove(direction, speed, durationMillis, true);
+        startForceMove(0, direction, speed, durationMillis, true, null);
     }
 
     /**
      * @param ifImpact 是否检测碰撞（对齐 C++ `AskStartMoveForced(pObj, dir, speed, ifImpact)`）。
      */
     public void startForceMove(Vector3 direction, double speed, long durationMillis, boolean ifImpact) {
+        startForceMove(0, direction, speed, durationMillis, ifImpact, null);
+    }
+
+    /**
+     * ForceMove（带 effectId/MoveHolder）：用于补齐下行协议 + Controlled/MoveHolder 边界。
+     */
+    public void startForceMove(int effectId,
+                              Vector3 direction,
+                              double speed,
+                              long durationMillis,
+                              boolean ifImpact,
+                              MoveHolder holder) {
         if (!alive || dead) {
             return;
         }
@@ -993,6 +1028,13 @@ public abstract class GameUnit extends GameObject {
         this.moving = true;
         this.moveMode = MoveMode.FORCE;
         this.hasMoveTarget = false;
+
+        // 对齐 C++ BeginAction_Controled：强制位移期间不可施法。
+        this.underControl = true;
+        this.forceMoveAppliedControl = true;
+
+        this.moveHolder = holder;
+        this.forceMoveEffectId = effectId;
 
         Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
         dir.normalize();
@@ -1013,15 +1055,20 @@ public abstract class GameUnit extends GameObject {
 
         notifyMoved();
 
-        log.debug("单位 {} 开始强制位移(FORCE)，dir={}, speed={}, durationMs={}, ifImpact={}",
-                getObjectId(), dir, forceMoveSpeed, durationMillis, ifImpact);
+        log.debug("单位 {} 开始强制位移(FORCE)，effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
+                getObjectId(), effectId, dir, forceMoveSpeed, durationMillis, ifImpact);
     }
+
 
 
     /**
      * 停止移动
      */
     public void stopMove() {
+        boolean wasMoving = this.moving;
+        MoveMode prevMode = this.moveMode;
+        int effectId = this.forceMoveEffectId;
+
         this.moving = false;
         this.moveMode = MoveMode.NONE;
         this.hasMoveTarget = false;
@@ -1029,10 +1076,38 @@ public abstract class GameUnit extends GameObject {
         this.forceMoveSpeed = 0;
         this.forceMoveImpact = true;
         this.movePath = null;
-
         this.movePathIndex = 0;
+
+        // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态
+        if (prevMode == MoveMode.FORCE && forceMoveAppliedControl) {
+            this.underControl = false;
+            this.forceMoveAppliedControl = false;
+        }
+
+        // 下行 stop：仅对“有 effectId 的 FORCE 位移”发送（避免把普通移动误当技能位移）。
+        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0) {
+            BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+            if (session != null) {
+                session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
+                        new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ()));
+            }
+        }
+
+        // MoveHolder 回调
+        if (wasMoving && prevMode == MoveMode.FORCE && moveHolder != null) {
+            try {
+                moveHolder.onForceMoveStopped(this, effectId, true);
+            } catch (Exception e) {
+                log.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={}", getObjectId(), effectId, e);
+            }
+        }
+
+        this.forceMoveEffectId = 0;
+        this.moveHolder = null;
+
         log.debug("单位 {} 停止移动", getObjectId());
     }
+
 
     /**
      * 瞬移到指定位置：
@@ -1338,9 +1413,12 @@ public abstract class GameUnit extends GameObject {
 
         // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”。
         if (allowImpact && navMap != null) {
-            double[] adjusted = adjustMoveByStaticCollision(startX, startZ, newX, newZ);
+            double[] adjusted = (session != null)
+                    ? session.resetPosByPath(getObjectId(), startX, startZ, newX, newZ, true, false)
+                    : adjustMoveByStaticCollision(startX, startZ, newX, newZ);
             double ax = adjusted[0];
             double az = adjusted[1];
+
             if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
                 setPosX(ax);
                 setPosY(rawY);
@@ -1360,9 +1438,10 @@ public abstract class GameUnit extends GameObject {
 
         // 动态阻挡：站立单位作为圆形阻挡，避免穿模/互卡（对齐 C++ FindDynamicBlock + Move 阶段碰撞）。
         if (allowImpact && session != null) {
-            double[] adjusted = adjustMoveByDynamicCollision(startX, startZ, newX, newZ, session);
+            double[] adjusted = session.resetPosByPath(getObjectId(), startX, startZ, newX, newZ, false, true);
             double ax = adjusted[0];
             double az = adjusted[1];
+
             if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
                 setPosX(ax);
                 setPosY(rawY);
@@ -1554,67 +1633,8 @@ public abstract class GameUnit extends GameObject {
         return false;
     }
 
-    /**
-     * 对齐 C++ ResetPos/GetLastFreePosByPath 的“动态阻挡”版本：
-     * 采样推进 + 二分逼近最后一个不与站立单位重叠的落点。
-     */
-    private double[] adjustMoveByDynamicCollision(double startX, double startZ, double endX, double endZ, BattleSession session) {
-        if (session == null) {
-            return new double[] {endX, endZ};
-        }
-        if (!isDynamicBlockedAt(startX, startZ, session) && !isDynamicBlockedAt(endX, endZ, session)) {
-            // 常见情况：起点/终点都不冲突，直接返回。真实“穿过碰撞体”的情况会在采样过程中命中。
-        }
 
-        double dx = endX - startX;
-        double dz = endZ - startZ;
-        double dist2 = dx * dx + dz * dz;
-        if (dist2 <= 1e-12) {
-            return new double[] {endX, endZ};
-        }
 
-        double dist = Math.sqrt(dist2);
-        double cell = (navMap != null) ? Math.max(1e-6, navMap.getCellSize()) : 1.0;
-        double step = Math.max(0.1, cell * 0.5);
-
-        int steps = (int) Math.ceil(dist / step);
-        if (steps < 1) {
-            steps = 1;
-        }
-
-        double lastFreeX = startX;
-        double lastFreeZ = startZ;
-
-        for (int i = 1; i <= steps; i++) {
-            double t = (double) i / (double) steps;
-            double x = startX + dx * t;
-            double z = startZ + dz * t;
-
-            if (isDynamicBlockedAt(x, z, session)) {
-                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
-                double lo = 0.0;
-                double hi = 1.0;
-                for (int k = 0; k < 18; k++) {
-                    double mid = (lo + hi) * 0.5;
-                    double mx = lastFreeX + (x - lastFreeX) * mid;
-                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
-                    if (isDynamicBlockedAt(mx, mz, session)) {
-                        hi = mid;
-                    } else {
-                        lo = mid;
-                    }
-                }
-                double fx = lastFreeX + (x - lastFreeX) * lo;
-                double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[] {fx, fz};
-            }
-
-            lastFreeX = x;
-            lastFreeZ = z;
-        }
-
-        return new double[] {endX, endZ};
-    }
 
     /**
      * Tar 模式遇阻时的重寻路（对齐 C++ `ReFindPath` 的最小闭环）。

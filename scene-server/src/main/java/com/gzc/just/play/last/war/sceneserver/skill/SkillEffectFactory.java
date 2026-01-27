@@ -284,7 +284,12 @@ public class SkillEffectFactory {
                                         d = new Vector3(1, 0, 0);
                                     }
                                     d.normalize();
-                                    caster.startForceMove(d, speed, durationMs);
+                                    BattleSession s = BattleSession.getSessionByUnitId(caster.getObjectId());
+                                    if (s != null) {
+                                        s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(), caster.getPosition(), d, (int) Math.round(speed));
+                                    }
+                                    caster.startForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+
                                 } else {
                                     Position casterPos = caster.getPosition();
                                     boolean pushAway = rawDistance < 0;
@@ -301,7 +306,12 @@ public class SkillEffectFactory {
                                             d = new Vector3(1, 0, 0);
                                         }
                                         d.normalize();
-                                        target.startForceMove(d, speed, durationMs);
+                                        BattleSession s = BattleSession.getSessionByUnitId(target.getObjectId());
+                                        if (s != null) {
+                                            s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(), target.getPosition(), d, (int) Math.round(speed));
+                                        }
+                                        target.startForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+
                                     }
                                 }
                                 return;
@@ -345,21 +355,37 @@ public class SkillEffectFactory {
                         }
 
                         Position finalPos = adjustTeleportDestination(unit, dst);
+
+                        // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
+                        BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
+                        if (s != null && config.getEffectId() > 0) {
+                            Position begin = unit.getPosition();
+                            Position beginCopy = begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
+                            Vector3 beginDir = unit.getDirection();
+                            s.notifySkillModelStartForceMoveTeleport(unit.getObjectId(), config.getEffectId(), beginCopy, beginDir, finalPos);
+                        }
+
                         unit.teleportTo(finalPos);
+
                     }
 
                     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
-                        // 优先使用 unit/battle 注入的 navMap；取不到则不做阻挡修正。
+                        // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
+                        BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
                         GridNavMap navMap = unit.getNavMap();
-                        if (navMap == null) {
-                            BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
-                            if (s != null) {
-                                navMap = s.getNavMap();
-                            }
+                        if (navMap == null && s != null) {
+                            navMap = s.getNavMap();
                         }
                         if (navMap == null) {
                             return desired;
                         }
+                        if (s != null) {
+                            Position around = s.getAroundFreePos(desired, unit.getObjectId(), 8, false);
+                            if (around != null) {
+                                return around;
+                            }
+                        }
+
 
                         // 若目标格可走，直接落点。
                         int tx = navMap.toCellX(desired.getX());
