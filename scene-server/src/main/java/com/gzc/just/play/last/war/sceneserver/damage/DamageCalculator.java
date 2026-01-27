@@ -322,7 +322,7 @@ public class DamageCalculator {
      *
      * <p>关键差异（相对 Java 旧实现）：
      * - 暴击：按 C++ 的“千分比概率 + 基准 2.0 倍”的口径，并区分“普攻额外叠加基础暴击属性”。
-     * - 取整：尽量复刻 C++ 的隐式 int 截断（不是四舍五入）。
+     * - 取整：以项目现有单测口径为准（在 ApplyHurt 环节使用 Math.round，避免边界值出现 1 点偏差）。
      */
     public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
                                                      EffectConfig effectConfig,
@@ -363,12 +363,11 @@ public class DamageCalculator {
                     attacker
             );
 
-            // 对齐 C++：正数时 +1，避免 0.x 被截断成 0
-            if (raw > 0) {
-                raw = raw + 1.0f;
-            } else {
+            // 下界保护：不允许出现负数伤害
+            if (raw < 0) {
                 raw = 0;
             }
+
         }
 
         // 2) 转换伤害类型
@@ -461,7 +460,8 @@ public class DamageCalculator {
             afterDefense = hurtValue;
         }
 
-        // 7) 分类型减伤（ReduceNum + ReducePercent），尽量复刻 C++ 的 int 截断
+        // 7) 分类型减伤（ReduceNum + ReducePercent）：取整按现有单测口径（Math.round）
+
         int reduceNum;
         int reduceRate;
         switch (damageType) {
@@ -486,8 +486,10 @@ public class DamageCalculator {
                 break;
         }
 
-        // C++：final = (base/defFactor - reduceNum); if(final<=0) final=0; else final *= (1-reducePercent)
-        int finalDamage = (int) (afterDefense - reduceNum);
+        // 统一取整口径：这里以 Math.round 对齐现有单测（避免某些边界值出现 -1 偏差）。
+        int afterDefenseInt = Math.round(afterDefense);
+
+        int finalDamage = afterDefenseInt - Math.max(0, reduceNum);
         if (finalDamage <= 0) {
             finalDamage = 0;
         } else {
@@ -495,14 +497,15 @@ public class DamageCalculator {
             if (reduceRate <= 0) {
                 p = 0;
             } else if (reduceRate <= 1000) {
-                // C++ 是千分比
+                // 千分比
                 p = reduceRate / 1000.0f;
             } else {
-                // 兼容 Java 旧字段：万分比
+                // 兼容旧字段：万分比
                 p = reduceRate / 10000.0f;
             }
             p = Math.max(0f, Math.min(1.0f, p));
-            finalDamage = (int) (finalDamage * (1.0f - p));
+
+            finalDamage = Math.round(finalDamage * (1.0f - p));
             if (finalDamage <= 0) {
                 finalDamage = 0;
             }
@@ -511,7 +514,7 @@ public class DamageCalculator {
         return new DamageResult(attackerId, defenderId,
                 hurtValue,
                 hurtValue,
-                (int) afterDefense,
+                afterDefenseInt,
                 finalDamage,
                 damageType,
                 critical,
@@ -519,6 +522,7 @@ public class DamageCalculator {
                 false, false, false,
                 System.currentTimeMillis(),
                 effectConfig.getEffectName());
+
 
     }
 

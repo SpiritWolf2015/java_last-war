@@ -165,10 +165,10 @@ public class DamageEffect extends SkillEffect {
             onDamageDealt(target, damageResult, actualDamage);
 
             // 对齐 C++ 被动触发链：受击/造成伤害/击杀
-            // - C++ `ApplyHurt` 触发被动时使用的是“入参 n32HurtValue”（减伤前），而不是最终扣血值。
-            // - Java 仍会用 actualDamage 做吸血等事件，但被动触发参数按 C++ 口径对齐。
+            // - 参数口径使用“减伤前的 hurtValue”（对齐 C++ ApplyHurt 的 n32HurtValue）
+            // - 但触发门槛必须基于“实际扣血”（护盾全吸收时不应触发 Hurted）
             if (pm != null && caster != null) {
-                if (damageResult.getFinalDamage() > 0) {
+                if (actualDamage > 0) {
                     int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
 
                     // 受击者：Hurted
@@ -180,6 +180,7 @@ public class DamageEffect extends SkillEffect {
                             target,
                             rawHurtValue, 0, 0, currentTime);
                 }
+
 
 
                 // 击杀：Die / TargetDie
