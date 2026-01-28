@@ -345,6 +345,38 @@ public class SkillConfigManager {
         log.info("Load SkillModelAccountCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
+    // ==================== C++ 表配置加载：NotifySkillModelMoveCfgList（二进制 struct） ====================
+
+    /**
+     * 对齐 C++：CS 下发 `NotifySkillModelMoveCfgList`，cfg[i] 为二进制 struct `SSkillModelMoveCfg`。
+     * <p>
+     * 关键字段：
+     * - `SSkillModelMoveCfg.eMoveType/eMovedTargetType/eMoveToTargetType/n32Angle/n32Distance/n32Speed`
+     * - `SSkillEffectlBaseCfg.asSkillModelList[]` -> Move 的“结束链”（在 C++ MoveEffect 正常结束时触发）
+     */
+    public void loadSkillModelMoveCfgList(CSToSS.NotifySkillModelMoveCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        int ok = 0;
+        int bad = 0;
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            EffectConfig parsed = parseSkillModelMoveCfg(raw);
+            if (parsed == null) {
+                bad++;
+                continue;
+            }
+            registerEffectConfig(parsed);
+            ok++;
+        }
+
+        log.info("Load SkillModelMoveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+    }
+
+
     // C++ 常量：c_n32MaxNextSkillEffectCfgNum / c_n32MaxDependSkillEffectCfgNum / c_n32MaxEffectCaculateCateNum
     private static final int C_MAX_NEXT = 16;
     private static final int C_MAX_DEPEND = 16;
@@ -371,6 +403,10 @@ public class SkillConfigManager {
 
 
     private static final int C_ACCOUNT_CFG_BYTES = C_BASE_CFG_BYTES + C_EFFECT_INFO_BYTES; // 1468
+
+    // C++ 结构：SSkillModelMoveCfg = SSkillEffectlBaseCfg + 9*INT32
+    private static final int C_MOVE_CFG_BYTES = C_BASE_CFG_BYTES + (9 * 4); // 1224
+
 
     private EffectConfig parseSkillModelAccountCfg(ByteString raw) {
         if (raw == null || raw.isEmpty()) {
@@ -499,7 +535,98 @@ public class SkillConfigManager {
 
     }
 
+    private EffectConfig parseSkillModelMoveCfg(ByteString raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+
+        byte[] bytes = raw.toByteArray();
+        if (bytes.length < C_MOVE_CFG_BYTES) {
+            log.warn("SkillModelMoveCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_MOVE_CFG_BYTES);
+            return null;
+        }
+
+        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+
+        // ---- SSkillEffectlBaseCfg ----
+        int effectId = buf.getInt(0);
+        if (effectId <= 0) {
+            return null;
+        }
+
+        int triggerRatePermille = buf.getInt(12);
+
+        // asSkillModelList: offset=36（Move 的“结束链”，对齐 C++ MoveEffect 正常结束时触发）
+        List<Integer> endNext = new ArrayList<>();
+        List<EffectConfig.NextEffectCfg> endNextCfgs = new ArrayList<>();
+
+        int nextBase = C_BASE_FIXED_BYTES;
+        for (int i = 0; i < C_MAX_NEXT; i++) {
+            int off = nextBase + i * C_NEXT_EFFECT_CFG_BYTES;
+            int nextEffectId = buf.getInt(off);
+            int delayMs = buf.getInt(off + 4);
+
+            List<Integer> dependedArr = new ArrayList<>();
+            int dependBase = off + 8;
+            for (int j = 0; j < C_MAX_DEPEND; j++) {
+                int depId = buf.getInt(dependBase + j * 4);
+                if (depId > 0) {
+                    dependedArr.add(depId);
+                }
+            }
+
+            if (nextEffectId > 0) {
+                endNext.add(nextEffectId);
+                endNextCfgs.add(new EffectConfig.NextEffectCfg(nextEffectId, delayMs, dependedArr));
+            }
+        }
+
+        // ---- SSkillModelMoveCfg extra fields ----
+        int moveBase = C_BASE_CFG_BYTES;
+        int useMp = buf.getInt(moveBase);
+        int useHp = buf.getInt(moveBase + 4);
+        int useCp = buf.getInt(moveBase + 8);
+        int moveType = buf.getInt(moveBase + 12);
+        int movedTargetType = buf.getInt(moveBase + 16);
+        int moveToTargetType = buf.getInt(moveBase + 20);
+        int angleDeg = buf.getInt(moveBase + 24);
+        int distance = buf.getInt(moveBase + 28);
+        int speed = buf.getInt(moveBase + 32);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("SkillModelMove#" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.MOVE);
+
+        // 对齐 C++：触发概率为千分比（0 表示必触发）
+        if (triggerRatePermille <= 0) {
+            cfg.setTriggerChance(1.0f);
+        } else {
+            cfg.setTriggerChance(Math.max(0.0f, Math.min(1.0f, triggerRatePermille / 1000.0f)));
+        }
+
+        cfg.setMoveUseMp(useMp);
+        cfg.setMoveUseHp(useHp);
+        cfg.setMoveUseCp(useCp);
+        cfg.setMoveType(moveType);
+        cfg.setMovedTargetType(movedTargetType);
+        cfg.setMoveToTargetType(moveToTargetType);
+        cfg.setMoveAngleDeg(angleDeg);
+        cfg.setMoveDistance(distance);
+        cfg.setMoveSpeed(speed);
+
+        if (!endNext.isEmpty()) {
+            cfg.setEndNextEffectIds(endNext);
+        }
+        if (endNextCfgs != null && !endNextCfgs.isEmpty()) {
+            cfg.setEndNextEffects(endNextCfgs);
+        }
+
+        return cfg;
+    }
+
     private static void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {
+
         // 对齐 C++ enum EEffectCate（见 FBAll_Const.h）
         switch (effectCate) {
             case 1: // eEffectCate_PhyHurt

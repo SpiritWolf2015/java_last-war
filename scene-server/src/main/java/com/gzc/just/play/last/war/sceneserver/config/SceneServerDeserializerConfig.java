@@ -82,6 +82,12 @@ import org.springframework.stereotype.Component;
     name = "NotifySkillModelAccountCfgCfgListDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList_VALUE, // 16411
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelMoveCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelMoveCfgListDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, // 16388
     messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.UserOffLine.class,
     module = "scene-server",
@@ -89,5 +95,6 @@ import org.springframework.stereotype.Component;
 )
 public class SceneServerDeserializerConfig {
 }
+
 
 

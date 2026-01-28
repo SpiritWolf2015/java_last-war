@@ -282,10 +282,11 @@ public abstract class GameUnit extends GameObject {
     public void setUnderControl(boolean underControl) {
         // 对齐 C++：如果“被控状态”被外部清掉，且当前正由 MoveEffect 持有 FORCE 位移，则视为位移被打断。
         if (!underControl && this.underControl && this.moveMode == MoveMode.FORCE && this.forceMoveAppliedControl) {
-            stopMove();
+            stopMove(false);
         }
         this.underControl = underControl;
     }
+
 
 
 
@@ -1062,12 +1063,26 @@ public abstract class GameUnit extends GameObject {
 
 
     /**
-     * 停止移动
+     * 停止移动。
+     * <p>
+     * 注意：FORCE 位移（技能强制位移）默认视为“被打断”，不发送 `StartForceMoveStop` 协议；
+     * 只有 MoveEffect 在“正常结束”时才应调用 {@link #stopMove(boolean)} 并传入 true。
      */
     public void stopMove() {
+        boolean finished = this.moveMode != MoveMode.FORCE;
+        stopMove(finished);
+    }
+
+    /**
+     * 停止移动，并指明是否“正常结束”（对齐 C++ MoveEffect 的 StopMove 分支）。
+     *
+     * @param finished true=正常结束（会发 Stop 协议并允许触发后续效果链）；false=被打断/遇阻停止
+     */
+    public void stopMove(boolean finished) {
         boolean wasMoving = this.moving;
         MoveMode prevMode = this.moveMode;
         int effectId = this.forceMoveEffectId;
+        MoveHolder holder = this.moveHolder;
 
         this.moving = false;
         this.moveMode = MoveMode.NONE;
@@ -1084,8 +1099,8 @@ public abstract class GameUnit extends GameObject {
             this.forceMoveAppliedControl = false;
         }
 
-        // 下行 stop：仅对“有 effectId 的 FORCE 位移”发送（避免把普通移动误当技能位移）。
-        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0) {
+        // 下行 stop：仅对“正常结束的 FORCE 位移”发送（对齐 C++：被打断/遇阻时通常不发 Stop 协议）。
+        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
             BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
@@ -1094,18 +1109,18 @@ public abstract class GameUnit extends GameObject {
         }
 
         // MoveHolder 回调
-        if (wasMoving && prevMode == MoveMode.FORCE && moveHolder != null) {
+        if (wasMoving && prevMode == MoveMode.FORCE && holder != null) {
             try {
-                moveHolder.onForceMoveStopped(this, effectId, true);
+                holder.onForceMoveStopped(this, effectId, finished);
             } catch (Exception e) {
-                log.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={}", getObjectId(), effectId, e);
+                log.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}", getObjectId(), effectId, finished, e);
             }
         }
 
         this.forceMoveEffectId = 0;
         this.moveHolder = null;
 
-        log.debug("单位 {} 停止移动", getObjectId());
+        log.debug("单位 {} 停止移动 (prevMode={}, finished={})", getObjectId(), prevMode, finished);
     }
 
 
@@ -1120,9 +1135,11 @@ public abstract class GameUnit extends GameObject {
             return;
         }
         this.setPosition(dst);
-        this.stopMove();
+        // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
+        this.stopMove(false);
         notifyMoved();
     }
+
 
     public void setNavMap(GridNavMap navMap) {
         this.navMap = navMap;
@@ -1274,10 +1291,12 @@ public abstract class GameUnit extends GameObject {
 
         if (moveMode == MoveMode.FORCE) {
             if (forceMoveEndTimeMillis > 0 && currentTime >= forceMoveEndTimeMillis) {
-                stopMove();
+                // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
+                stopMove(true);
                 notifyMoved();
                 return;
             }
+
             // FORCE：按强制方向推进
             if (forceMoveDirection != null) {
                 this.setDirection(forceMoveDirection);

@@ -95,8 +95,41 @@ public class EffectConfig {
     private int flyPar3;
 
 
+
+
+    // ==================== 位移/强制移动效果（对齐 C++ SSSkillEffect_Move） ====================
+
+    /** n32UseMP */
+    private int moveUseMp;
+
+    /** n32UseHP */
+    private int moveUseHp;
+
+    /** n32UseCP */
+    private int moveUseCp;
+
+    /** eMoveType（对齐 C++ ESkillEffectMoveType_*）。 */
+    private int moveType;
+
+    /** eMovedTargetType（对齐 C++ ESkillEffectMovedTargetType_*）。 */
+    private int movedTargetType;
+
+    /** eMoveToTargetType（对齐 C++ ESkillEffectMoveToTargetType_*）。 */
+    private int moveToTargetType;
+
+    /** n32Angle（度）。 */
+    private int moveAngleDeg;
+
+    /** n32Distance（世界坐标单位）。 */
+    private int moveDistance;
+
+    /** n32Speed（世界坐标单位/秒；对齐 C++：MoveMgr 用 speed/1000 * dt(ms) 推进）。 */
+    private int moveSpeed;
+
+
     // Switch效果（对齐 C++ SSSkillEffect_Switch）：开关挂载的被动技能ID列表
     private List<Integer> switchPassiveSkillIds;
+
     
     // 时间配置
 
@@ -341,7 +374,21 @@ public class EffectConfig {
         this.hitNextEffects = new ArrayList<>();
 
 
+
+
+        // Move 默认配置：0 表示“未配置”（仅当 effectType=MOVE 时才会使用）。
+        this.moveUseMp = 0;
+        this.moveUseHp = 0;
+        this.moveUseCp = 0;
+        this.moveType = 0;
+        this.movedTargetType = 0;
+        this.moveToTargetType = 0;
+        this.moveAngleDeg = 0;
+        this.moveDistance = 0;
+        this.moveSpeed = 0;
+
         this.switchPassiveSkillIds = new ArrayList<>();
+
 
         this.leadingCheckTargetState = false;
         this.linkCanBeBreak = true;
@@ -501,6 +548,7 @@ public class EffectConfig {
         SWITCH,         // 开关类效果（对齐 C++ SSSkillEffect_Switch，依赖被动技能系统）
         SUMMON,         // 召唤
         PURIFY,         // 净化/驱散
+        MOVE,           // 位移/强制移动（对齐 C++ SSSkillEffect_Move）
         TELEPORT,       // 传送
         SHIELD          // 护盾
     }
@@ -996,9 +1044,85 @@ public class EffectConfig {
     }
 
 
+    // ==================== MoveCfg（对齐 C++ SSkillModelMoveCfg） ====================
+
+    public int getMoveUseMp() {
+        return moveUseMp;
+    }
+
+    public void setMoveUseMp(int moveUseMp) {
+        this.moveUseMp = moveUseMp;
+    }
+
+    public int getMoveUseHp() {
+        return moveUseHp;
+    }
+
+    public void setMoveUseHp(int moveUseHp) {
+        this.moveUseHp = moveUseHp;
+    }
+
+    public int getMoveUseCp() {
+        return moveUseCp;
+    }
+
+    public void setMoveUseCp(int moveUseCp) {
+        this.moveUseCp = moveUseCp;
+    }
+
+    public int getMoveType() {
+        return moveType;
+    }
+
+    public void setMoveType(int moveType) {
+        this.moveType = moveType;
+    }
+
+    public int getMovedTargetType() {
+        return movedTargetType;
+    }
+
+    public void setMovedTargetType(int movedTargetType) {
+        this.movedTargetType = movedTargetType;
+    }
+
+    public int getMoveToTargetType() {
+        return moveToTargetType;
+    }
+
+    public void setMoveToTargetType(int moveToTargetType) {
+        this.moveToTargetType = moveToTargetType;
+    }
+
+    public int getMoveAngleDeg() {
+        return moveAngleDeg;
+    }
+
+    public void setMoveAngleDeg(int moveAngleDeg) {
+        this.moveAngleDeg = moveAngleDeg;
+    }
+
+    public int getMoveDistance() {
+        return moveDistance;
+    }
+
+    public void setMoveDistance(int moveDistance) {
+        this.moveDistance = moveDistance;
+    }
+
+    public int getMoveSpeed() {
+        return moveSpeed;
+    }
+
+    public void setMoveSpeed(int moveSpeed) {
+        this.moveSpeed = moveSpeed;
+    }
+
+
     public List<Integer> getSwitchPassiveSkillIds() {
         return switchPassiveSkillIds;
     }
+
 
     public void setSwitchPassiveSkillIds(List<Integer> switchPassiveSkillIds) {
         this.switchPassiveSkillIds = switchPassiveSkillIds != null ? switchPassiveSkillIds : new ArrayList<>();

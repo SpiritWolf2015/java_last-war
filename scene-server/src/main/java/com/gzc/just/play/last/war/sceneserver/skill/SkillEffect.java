@@ -15,7 +15,7 @@ import java.util.List;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public abstract class SkillEffect {
+public abstract class SkillEffect implements GameUnit.MoveHolder {
     
     protected EffectConfig config;          // 效果配置
     protected GameUnit caster;              // 施法者
@@ -45,8 +45,18 @@ public abstract class SkillEffect {
     /** 对齐 C++ IsForceStop：被依赖者结束时，依赖者会被强制停止。 */
     protected boolean forceStop;
 
+    /**
+     * 是否抑制 End 阶段的链式效果触发。
+     * <p>
+     * 用于对齐 C++ MoveEffect 等“被打断/提前在 Begin 里已触发后续链”的边界：
+     * - 被打断：不触发 endModelList
+     * - Begin 已手动触发：避免 end() 再触发一次
+     */
+    protected boolean suppressEndNextEffects;
+
     /** 对齐 C++ m_lDependEffect：本效果“被依赖者”要停止的依赖者列表。 */
     protected final List<SkillEffect> dependentEffects = new ArrayList<>();
+
     
     public SkillEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         this.config = config;
@@ -115,8 +125,8 @@ public abstract class SkillEffect {
             stopDependentEffects();
             onEnd();
 
-            // 被依赖强停：默认不触发 endModelList，避免“被动中断仍链式触发”。
-            if (!forceStop) {
+            // 被依赖强停/主动抑制：不触发 endModelList，避免“被动中断仍链式触发”。
+            if (!forceStop && !suppressEndNextEffects) {
                 // 对齐 C++ AddEffectsFromCfg：End 时触发 endModelList。
                 if (config != null && config.getEndNextEffects() != null && !config.getEndNextEffects().isEmpty()) {
                     triggerNextEffectCfgs(config.getEndNextEffects(), targets, nowMillis, startSkillUnit);
@@ -126,6 +136,7 @@ public abstract class SkillEffect {
 
 
             }
+
         }
     }
 
@@ -281,6 +292,15 @@ public abstract class SkillEffect {
     public void setStartSkillUnit(GameUnit startSkillUnit) {
         this.startSkillUnit = startSkillUnit;
     }
+
+    /**
+     * MoveHolder 默认实现：非 MoveEffect 的效果忽略 ForceMove 停止回调。
+     */
+    @Override
+    public void onForceMoveStopped(GameUnit unit, int effectId, boolean finished) {
+        // default no-op
+    }
 }
+
 
 

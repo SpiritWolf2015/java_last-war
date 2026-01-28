@@ -252,11 +252,389 @@ public class SkillEffectFactory {
                     }
                 };
 
+            case MOVE:
+                // 对齐 C++ CSSSkillEffect_Move：
+                // - HOME/Absolute/Opposite
+                // - speed<=0 为瞬移
+                // - FORCE 位移期间进入 Controlled，并通过 ForceMove 三件套协议同步
+                return new SkillEffect(config, caster, targets, currentTime) {
+
+
+                    private static final int MOVE_TYPE_HOME = 1;
+                    private static final int MOVE_TYPE_ABSOLUTE = 2;
+                    private static final int MOVE_TYPE_OPPOSITE = 3;
+
+                    private static final int MOVED_TARGET_TARGET = 2;
+
+
+                    private static final int MOVE_TO_HIT_ANGER = 0;
+                    private static final int MOVE_TO_SELF = 1;
+                    private static final int MOVE_TO_TARGET = 2;
+                    private static final int MOVE_TO_TARGET_ANGER = 3;
+                    private static final int MOVE_TO_MASTER_ANGER = 4;
+                    private static final int MOVE_TO_SKILL_TARGET = 5;
+
+                    private GameUnit movedUnit;
+
+                    /** Absolute：移动到的目标点。 */
+                    private Position absoluteTargetPos;
+
+                    /** FORCE 位移方向（单位向量）。 */
+                    private Vector3 forceDir;
+
+                    /** FORCE 位移速度（单位/秒）。 */
+                    private double forceSpeed;
+
+                    private boolean interrupted;
+
+                    @Override
+                    protected void onBegin() {
+                        try {
+                            int effectId = config.getEffectId();
+                            int moveType = config.getMoveType();
+
+                            // 选择被移动者：Self / Target
+                            movedUnit = caster;
+                            if (config.getMovedTargetType() == MOVED_TARGET_TARGET) {
+                                GameUnit t = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
+                                if (t != null && !t.isDead() && isTargetAllowed(config, caster, t)) {
+                                    movedUnit = t;
+                                }
+                            }
+
+                            if (movedUnit == null || movedUnit.isDead()) {
+                                suppressEndNextEffects = true;
+                                return;
+                            }
+
+                            BattleSession session = BattleSession.getSessionByUnitId(movedUnit.getObjectId());
+
+                            Position begin = movedUnit.getPosition();
+                            Position beginCopy = begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
+                            Vector3 beginDir = movedUnit.getDirection();
+
+                            int speed = config.getMoveSpeed();
+                            int distanceCfg = config.getMoveDistance();
+
+                            // HOME：回城到出生点
+                            if (moveType == MOVE_TYPE_HOME) {
+                                if (session != null) {
+                                    com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime rt =
+                                            session.getHeroRuntime(movedUnit.getObjectId());
+                                    if (rt != null) {
+
+                                        Position desired = new Position(rt.getBornX(), movedUnit.getPosY(), rt.getBornZ());
+                                        Position finalPos = desired;
+                                        Position around = session.getAroundFreePos(desired, movedUnit.getObjectId(), 8, true);
+                                        if (around != null) {
+                                            finalPos = around;
+                                        }
+                                        if (session != null && effectId > 0 && beginCopy != null) {
+                                            session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
+                                        }
+                                        movedUnit.teleportTo(finalPos);
+
+                                        // HOME 为立即结束：对齐 C++，在 Begin 内触发“结束链”并抑制 end() 二次触发。
+                                        triggerMoveEndChainInBegin(session, startTime);
+                                        suppressEndNextEffects = true;
+                                        return;
+                                    }
+                                }
+                                // 没有出生点信息则直接结束（不触发后续）。
+                                suppressEndNextEffects = true;
+                                return;
+                            }
+
+                            // 计算 dir/targetPos
+                            Vector3 dir = null;
+                            Position targetPos = null;
+
+                            if (moveType == MOVE_TYPE_ABSOLUTE) {
+                                targetPos = computeAbsoluteTargetPos();
+                                if (targetPos == null) {
+                                    suppressEndNextEffects = true;
+                                    return;
+                                }
+
+                                // 如果配置了最大距离限制，超出则不生效（对齐 C++ 的保护性判定）。
+                                if (distanceCfg > 0 && beginCopy != null) {
+                                    double dx = targetPos.getX() - beginCopy.getX();
+                                    double dz = targetPos.getZ() - beginCopy.getZ();
+                                    double d = Math.sqrt(dx * dx + dz * dz);
+                                    if (d > distanceCfg) {
+                                        suppressEndNextEffects = true;
+                                        return;
+                                    }
+                                }
+
+                                dir = computeDirTo(targetPos);
+                                absoluteTargetPos = targetPos;
+
+                            } else if (moveType == MOVE_TYPE_OPPOSITE) {
+                                dir = computeOppositeDir(session);
+                                if (dir == null) {
+                                    suppressEndNextEffects = true;
+                                    return;
+                                }
+                                // 目标点=当前位置+dir*distance
+                                Position cur = movedUnit.getPosition();
+                                double cx = cur != null ? cur.getX() : movedUnit.getPosX();
+                                double cy = cur != null ? cur.getY() : movedUnit.getPosY();
+                                double cz = cur != null ? cur.getZ() : movedUnit.getPosZ();
+                                double dist = Math.max(0, distanceCfg);
+                                targetPos = new Position(cx + dir.getX() * dist, cy, cz + dir.getZ() * dist);
+                            } else {
+                                // 未知 moveType：直接结束
+                                suppressEndNextEffects = true;
+                                return;
+                            }
+
+                            if (dir == null) {
+                                suppressEndNextEffects = true;
+                                return;
+                            }
+
+                            // speed<=0：瞬移
+                            if (speed <= 0) {
+                                if (targetPos == null) {
+                                    suppressEndNextEffects = true;
+                                    return;
+                                }
+                                Position finalPos = targetPos;
+                                if (session != null) {
+                                    Position around = session.getAroundFreePos(targetPos, movedUnit.getObjectId(), 8, true);
+                                    if (around != null) {
+                                        finalPos = around;
+                                    }
+                                    if (effectId > 0 && beginCopy != null) {
+                                        session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
+                                    }
+                                }
+                                movedUnit.teleportTo(finalPos);
+
+                                triggerMoveEndChainInBegin(session, startTime);
+                                suppressEndNextEffects = true;
+                                return;
+                            }
+
+                            // speed>0：强制位移
+                            forceSpeed = Math.max(0.0, speed);
+                            forceDir = dir.normalized();
+
+                            long durationMs;
+                            if (moveType == MOVE_TYPE_OPPOSITE) {
+                                // Opposite：按 distance/speed 算持续时间
+                                durationMs = (long) Math.max(1, (Math.max(0, distanceCfg) * 1000.0) / forceSpeed);
+                            } else {
+                                // Absolute：按当前到目标点距离估算持续时间
+                                double d = 0.0;
+                                if (absoluteTargetPos != null) {
+                                    double dx = absoluteTargetPos.getX() - movedUnit.getPosX();
+                                    double dz = absoluteTargetPos.getZ() - movedUnit.getPosZ();
+                                    d = Math.sqrt(dx * dx + dz * dz);
+                                }
+                                durationMs = (long) Math.max(1, (d * 1000.0) / forceSpeed);
+                            }
+
+                            boolean ifImpact = (moveType == MOVE_TYPE_OPPOSITE);
+
+                            if (session != null && effectId > 0 && beginCopy != null) {
+                                session.notifySkillModelStartForceMove(movedUnit.getObjectId(), effectId, beginCopy, forceDir, speed);
+                            }
+
+                            movedUnit.startForceMove(effectId, forceDir, forceSpeed, durationMs, ifImpact, this);
+
+                        } catch (Exception e) {
+                            log.error("MOVE effect begin failed: effectId={}, effectName={}, caster={} moved={}",
+                                    config.getEffectId(), config.getEffectName(), caster.getObjectId(),
+                                    movedUnit != null ? movedUnit.getObjectId() : 0, e);
+                            suppressEndNextEffects = true;
+                        }
+                    }
+
+                    @Override
+                    protected boolean onUpdate(long currentTime, int tickSpan) {
+                        if (movedUnit == null || movedUnit.isDead()) {
+                            suppressEndNextEffects = true;
+                            return true;
+                        }
+
+                        // 中断：不触发结束链
+                        if (interrupted) {
+                            suppressEndNextEffects = true;
+                            return true;
+                        }
+
+                        // Absolute：到达/过冲即结束，并强行对齐到目标点
+                        if (config.getMoveType() == MOVE_TYPE_ABSOLUTE && absoluteTargetPos != null) {
+                            if (movedUnit.isMoving()) {
+                                double dx = absoluteTargetPos.getX() - movedUnit.getPosX();
+                                double dz = absoluteTargetPos.getZ() - movedUnit.getPosZ();
+
+                                double dist = Math.sqrt(dx * dx + dz * dz);
+                                double canMoveDist = Math.max(0.0, forceSpeed) * (tickSpan / 1000.0);
+
+                                double dot = 0.0;
+                                if (forceDir != null) {
+                                    dot = dx * forceDir.getX() + dz * forceDir.getZ();
+                                }
+
+                                // 对齐 C++：dist <= canMoveDist/2 或发生过冲（dot<=0）则认为到达
+                                if ((canMoveDist > 0 && dist <= canMoveDist * 0.5) || dot <= 0.0) {
+                                    BattleSession session = BattleSession.getSessionByUnitId(movedUnit.getObjectId());
+                                    Position finalPos = absoluteTargetPos;
+                                    if (session != null) {
+                                        Position around = session.getAroundFreePos(absoluteTargetPos, movedUnit.getObjectId(), 8, true);
+                                        if (around != null) {
+                                            finalPos = around;
+                                        }
+                                    }
+
+                                    movedUnit.setPosX(finalPos.getX());
+                                    movedUnit.setPosY(finalPos.getY());
+                                    movedUnit.setPosZ(finalPos.getZ());
+
+                                    movedUnit.stopMove(true);
+                                    return true;
+                                }
+                            }
+                        }
+
+                        // 对齐 C++：若 FORCE 位移已停止（时间到/外部停止），则结束效果。
+                        if (!movedUnit.isMoving()) {
+                            // 如果不是我们主动 stop(true) 导致的停止，则视为中断
+                            if (config.getMoveType() == MOVE_TYPE_ABSOLUTE || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
+                                // MoveHolder 回调会标记 interrupted；这里兜底一次。
+                                //（例如某些路径上 stopMove 先清理了 holder，再触发本 effect update）
+                                // 不做额外处理。
+                            }
+                            return true;
+                        }
+
+                        return false;
+                    }
+
+                    @Override
+                    protected void onEnd() {
+                        // 若效果生命周期结束但目标仍在 FORCE 位移中，视为被打断。
+                        if (movedUnit != null && movedUnit.isMoving()) {
+                            movedUnit.stopMove(false);
+                        }
+                    }
+
+                    @Override
+                    public void onForceMoveStopped(GameUnit unit, int effectId, boolean finished) {
+                        if (unit == null || movedUnit == null) {
+                            return;
+                        }
+                        if (unit.getObjectId() != movedUnit.getObjectId()) {
+                            return;
+                        }
+                        if (!finished) {
+                            interrupted = true;
+                        }
+                    }
+
+                    private Vector3 computeDirTo(Position pos) {
+                        if (pos == null) {
+                            return null;
+                        }
+                        double dx = pos.getX() - movedUnit.getPosX();
+                        double dz = pos.getZ() - movedUnit.getPosZ();
+                        double d2 = dx * dx + dz * dz;
+                        if (d2 <= 1e-12) {
+                            return new Vector3(1, 0, 0);
+                        }
+                        double d = Math.sqrt(d2);
+                        return new Vector3(dx / d, 0, dz / d);
+                    }
+
+                    private Position computeAbsoluteTargetPos() {
+                        int t = config.getMoveToTargetType();
+                        if (t == MOVE_TO_SELF) {
+                            return caster.getPosition();
+                        }
+                        if (t == MOVE_TO_TARGET) {
+                            GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
+                            return tar != null ? tar.getPosition() : null;
+                        }
+                        if (t == MOVE_TO_SKILL_TARGET) {
+                            // Java 当前没有显式的“技能点选坐标”，先用 startSkillUnit/targets 兜底。
+                            if (startSkillUnit != null) {
+                                return startSkillUnit.getPosition();
+                            }
+                            GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
+                            return tar != null ? tar.getPosition() : null;
+                        }
+                        // 兜底：用目标点
+                        GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
+                        return tar != null ? tar.getPosition() : null;
+                    }
+
+                    private Vector3 computeOppositeDir(BattleSession session) {
+                        int t = config.getMoveToTargetType();
+                        Vector3 base;
+
+                        if (t == MOVE_TO_TARGET_ANGER) {
+                            base = movedUnit.getDirection();
+                        } else if (t == MOVE_TO_MASTER_ANGER) {
+                            base = caster.getDirection();
+                        } else if (t == MOVE_TO_HIT_ANGER) {
+                            // 对齐 C++ Hit_Anger：尽量用“施法者->受击者”方向作为击退方向。
+                            Position cp = caster.getPosition();
+                            Position mp = movedUnit.getPosition();
+                            if (cp != null && mp != null) {
+                                double dx = mp.getX() - cp.getX();
+                                double dz = mp.getZ() - cp.getZ();
+                                double d2 = dx * dx + dz * dz;
+                                if (d2 > 1e-12) {
+                                    double d = Math.sqrt(d2);
+                                    base = new Vector3(dx / d, 0, dz / d);
+                                } else {
+                                    base = movedUnit.getDirection();
+                                }
+                            } else {
+                                base = movedUnit.getDirection();
+                            }
+                        } else if (t == MOVE_TO_SELF) {
+                            base = movedUnit.getDirection();
+                        } else {
+                            base = movedUnit.getDirection();
+                        }
+
+                        if (base == null) {
+                            base = new Vector3(1, 0, 0);
+                        }
+                        Vector3 b = new Vector3(base.getX(), 0, base.getZ());
+                        b.normalize();
+
+                        int ang = config.getMoveAngleDeg();
+                        double rad = Math.toRadians(ang);
+                        double cos = Math.cos(rad);
+                        double sin = Math.sin(rad);
+                        double x = b.getX() * cos - b.getZ() * sin;
+                        double z = b.getX() * sin + b.getZ() * cos;
+                        Vector3 out = new Vector3(x, 0, z);
+                        out.normalize();
+                        return out;
+                    }
+
+                    private void triggerMoveEndChainInBegin(BattleSession session, long nowMillis) {
+                        // MoveCfg 的 asSkillModelList 语义对应“结束链”，这里在 Begin 内显式触发并抑制 end() 重复触发。
+                        if (config != null && config.getEndNextEffects() != null && !config.getEndNextEffects().isEmpty()) {
+                            triggerNextEffectCfgs(config.getEndNextEffects(), targets, nowMillis, startSkillUnit);
+                        } else {
+                            triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis, startSkillUnit);
+                        }
+                    }
+                };
+
             case TELEPORT:
                 // 对齐 C++ CSSSkillEffect_Move 的“瞬移/回城”等分支的最小闭环：
                 // - SELF：按当前朝向前移 baseValue（或 range）距离
                 // - 非 SELF：将目标瞬移到施法者当前位置（可用于拉拽/牵引的最小验证）
                 return new SkillEffect(config, caster, targets, currentTime) {
+
                     @Override
                     protected void onBegin() {
                         try {
