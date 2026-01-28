@@ -36,9 +36,11 @@ public class Skill {
     private boolean running;            // 是否正在运行
     
     // 运行时数据
-    private long lastCastTime;          // 最后释放时间
+    private long lastCastTime;          // 最后释放时间（Begin 时间）
+    private long cooldownEndTimeMillis; // 冷却结束时间（对齐 C++ DoCoolDown 的时间戳语义）
     private int currentLevel;           // 当前等级
     private boolean interrupted;        // 是否被中断
+
     
     // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
     private long lastIntervalTrigger;   // 最后间隔触发时间
@@ -93,7 +95,9 @@ public class Skill {
         this.interrupted = false;
         this.currentLevel = config.getSkillLevel();
         this.lastCastTime = 0;
+        this.cooldownEndTimeMillis = 0;
         this.stateStartTime = 0;
+
         this.lastIntervalTrigger = 0;
         
         this.targets = new ArrayList<>();
@@ -225,7 +229,12 @@ public class Skill {
         
         // 开始状态机
         this.running = true;
+        long prevBeginTime = this.lastCastTime;
         this.lastCastTime = currentTime;
+
+        // 对齐 C++ DoCoolDown：普攻/技能冷却的时间戳算法不同。
+        doCooldown(currentTime, prevBeginTime);
+
         
         // 瞬发技能直接进入释放阶段
         if (config.isInstant() || config.getPrepareDuration() <= 0) {
@@ -613,45 +622,94 @@ public class Skill {
         if (config == null || caster == null) {
             return false;
         }
-        
+
         // 检查施法者状态
-        if (caster.isDead()) {
+        if (caster.isDead() || caster.isReliving()) {
             return false;
         }
-        
+
         // 检查是否正在运行
         if (running) {
             return false;
         }
-        
+
+        // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默时的释放限制
+        // - 眩晕/被控：任何技能都不可释放
+        // - 沉默：非普攻技能不可释放
+        if (caster.isUnderControl() || caster.isStunned()) {
+            return false;
+        }
+        if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+
         // 检查冷却
         if (isInCooldown(currentTime)) {
             return false;
         }
-        
+
         // 检查法力消耗
         if (caster.getCurrentMana() < config.getManaCost()) {
             return false;
         }
-        
+
         // 检查生命消耗
         if (caster.getCurrentHealth() <= config.getHealthCost()) {
             return false;
         }
-        
+
         return true;
     }
+
+    /**
+     * 对齐 C++ `DoCoolDown()`：
+     * - 普攻：受攻速影响，并对“连点/短间隔”做稳定处理
+     * - 技能：当前 Java 侧暂未引入冷却缩减属性，先按基础 CD 处理
+     */
+    private void doCooldown(long beginTimeMillis, long prevBeginTimeMillis) {
+        if (config == null) {
+            return;
+        }
+
+        int baseCd = Math.max(0, config.getCooldownTime());
+        if (baseCd <= 0) {
+            cooldownEndTimeMillis = 0;
+            return;
+        }
+
+        if (getSkillType() == SkillType.NORMAL_ATTACK) {
+            int atkSpd = caster != null ? caster.getAttackSpeed() : 100;
+            if (atkSpd <= 0) {
+                atkSpd = 1;
+            }
+
+            long standCooldown = Math.round(baseCd * (100.0 / atkSpd));
+            if (standCooldown < 0) {
+                standCooldown = 0;
+            }
+
+            // 若两次普攻间隔很短：在上一条冷却基础上累加；否则以本次 Begin 为基准重置。
+            if (prevBeginTimeMillis > 0 && (beginTimeMillis - prevBeginTimeMillis) < standCooldown) {
+                cooldownEndTimeMillis = Math.max(cooldownEndTimeMillis, beginTimeMillis) + standCooldown;
+            } else {
+                cooldownEndTimeMillis = beginTimeMillis + standCooldown;
+            }
+        } else {
+            cooldownEndTimeMillis = beginTimeMillis + baseCd;
+        }
+    }
+
     /**
      * 获取剩余冷却时间
      */
     public long getRemainingCooldown(long currentTime) {
-        long elapsed = currentTime - lastCastTime;
-        long cooldown = config.getCooldownTime();
-        if (elapsed >= cooldown) {
+        if (cooldownEndTimeMillis <= 0) {
             return 0;
         }
-        return cooldown - elapsed;
+        long remain = cooldownEndTimeMillis - currentTime;
+        return Math.max(0, remain);
     }
+
     
     /**
      * 是否在冷却中
@@ -665,8 +723,10 @@ public class Skill {
      */
     public void resetCooldown() {
         this.lastCastTime = 0;
+        this.cooldownEndTimeMillis = 0;
         log.debug("技能 {} 冷却已重置", config.getSkillName());
     }
+
     
     /**
      * 升级技能
@@ -689,8 +749,11 @@ public class Skill {
      * 更新技能冷却
      */
     public void updateCooldown(long currentTime) {
+        long prevBeginTime = this.lastCastTime;
         this.lastCastTime = currentTime;
+        doCooldown(currentTime, prevBeginTime);
     }
+
     
     /**
      * 获取技能信息字符串

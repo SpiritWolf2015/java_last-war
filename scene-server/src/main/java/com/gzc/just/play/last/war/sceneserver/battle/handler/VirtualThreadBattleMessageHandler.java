@@ -471,7 +471,14 @@ public class VirtualThreadBattleMessageHandler {
             if (!handledBySkillSystem) {
                 com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
                         .calculateNormalAttackDamage(attacker, target);
-                target.takeFinalDamage(Math.max(0, dmg.getFinalDamage()), attacker);
+                target.takeFinalDamageWithPassive(
+                        Math.max(0, dmg.getFinalDamage()),
+                        attacker,
+                        true,
+                        Math.max(0, dmg.getBaseDamage()),
+                        System.currentTimeMillis()
+                );
+
             }
 
             int afterHp = target.getCurrentHealth();

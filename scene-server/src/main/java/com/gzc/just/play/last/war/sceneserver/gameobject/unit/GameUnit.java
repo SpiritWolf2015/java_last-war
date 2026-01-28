@@ -551,8 +551,11 @@ public abstract class GameUnit extends GameObject {
         }
 
         int finalDamage = Math.max(1, Math.round(reduced));
-        takeFinalDamage(finalDamage, attacker);
+
+        // 对齐 C++ ApplyHurt：即使不是通过 DamageEffect 进入，这里也应触发 Hurted/SkillHurt 等被动链。
+        takeFinalDamageWithPassive(finalDamage, attacker, false, rawDamage, System.currentTimeMillis());
     }
+
 
     /**
      * 受到最终伤害（不再二次扣除防御）。
@@ -612,7 +615,117 @@ public abstract class GameUnit extends GameObject {
         takeFinalDamage(damage, null);
     }
 
+    /**
+     * 受到最终伤害，并补齐 C++ `ApplyHurt` 的被动触发链（Hurted/NormalAttackHurt/SkillHurt/Die/TargetDie）。
+     * <p>
+     * 注意：
+     * - 这里的 rawHurtValue 语义为“减伤前/公式计算后的入参伤害”（对齐 C++ ApplyHurt 的 n32HurtValue）。
+     * - 是否普攻由 normalAttack 控制，用于区分 NormalAttackHurt/SkillHurt。
+     */
+    public int takeFinalDamageWithPassive(int damage,
+                                         GameUnit attacker,
+                                         boolean normalAttack,
+                                         int rawHurtValue,
+                                         long currentTimeMillis) {
+        if (!alive || dead) {
+            return 0;
+        }
+        if (damage <= 0) {
+            return 0;
+        }
+
+        long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
+
+        int beforeHp = currentHealth;
+
+        int remaining = Math.max(1, damage);
+        lastDamageTakenTimeMillis = now;
+        healthRecoverAccumulator = 0;
+        lastHealthRecoverTime = now;
+
+        // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
+        updateShieldState(now);
+        int absorbed = 0;
+        if (shieldValue > 0) {
+            absorbed = Math.min(shieldValue, remaining);
+            shieldValue -= absorbed;
+            remaining -= absorbed;
+            if (shieldValue <= 0) {
+                shieldValue = 0;
+                shieldExpireTimeMillis = 0;
+            }
+        }
+
+        if (remaining <= 0) {
+            // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
+            log.debug("单位 {} 受到伤害 {} 被护盾吸收 {}, 当前护盾 {}", getObjectId(), damage, absorbed, shieldValue);
+            return 0;
+        }
+
+        int appliedDamage = Math.max(1, remaining);
+
+        currentHealth -= appliedDamage;
+
+        boolean died = false;
+        if (currentHealth <= 0) {
+            die();
+            died = true;
+            if (attacker != null) {
+                log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
+            }
+        }
+
+        int afterHp = Math.max(0, currentHealth);
+        int actualDamage = Math.max(0, beforeHp - afterHp);
+
+        if (actualDamage > 0) {
+            totalDamageReceived += actualDamage;
+        }
+
+        log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
+
+        if (actualDamage > 0) {
+            notifyDamageTaken(actualDamage);
+        }
+
+        // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）
+        BattleSession session = BattleSession.getSessionByUnitId(attacker != null ? attacker.getObjectId() : getObjectId());
+        if (session == null) {
+            session = BattleSession.getSessionByUnitId(getObjectId());
+        }
+        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+        if (pm != null && attacker != null) {
+            int raw = rawHurtValue > 0 ? rawHurtValue : damage;
+            raw = Math.max(0, raw);
+
+            if (actualDamage > 0) {
+                // 受击者：Hurted
+                pm.trigger(this, PassiveSkillTriggerType.HURTED, attacker, raw, 0, 0, now);
+
+                // 攻击者：NormalAttackHurt / SkillHurt
+                pm.trigger(attacker,
+                        normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
+                        this,
+                        raw, 0, 0, now);
+            }
+
+            // 击杀：Die / TargetDie
+            if (died && beforeHp > 0) {
+                pm.trigger(this, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, now);
+                pm.trigger(attacker, PassiveSkillTriggerType.TARGET_DIE, this, 0, 0, 0, now);
+            }
+        }
+
+        return actualDamage;
+
+    }
+
+    public int takeFinalDamageWithPassive(int damage, GameUnit attacker, boolean normalAttack, int rawHurtValue) {
+        return takeFinalDamageWithPassive(damage, attacker, normalAttack, rawHurtValue, System.currentTimeMillis());
+    }
+
     // ==================== 护盾（吸收伤害） ====================
+
 
     public int getShieldValue() {
         updateShieldState(System.currentTimeMillis());

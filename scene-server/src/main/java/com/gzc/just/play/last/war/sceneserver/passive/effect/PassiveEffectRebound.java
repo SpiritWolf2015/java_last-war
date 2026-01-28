@@ -43,7 +43,9 @@ public class PassiveEffectRebound implements PassiveEffect {
         }
 
         // 对齐 C++ ChangeCurHP(-value) 的最小近似：按最终伤害直接扣血（包含护盾吸收）。
-        target.takeFinalDamage(value, owner);
+        // 反弹属于“非普攻伤害”语义，统一走 SkillHurt/Hurted 的被动触发链。
+        target.takeFinalDamageWithPassive(value, owner, false, value, nowMillis);
+
     }
 
     @Override

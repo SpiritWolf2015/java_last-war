@@ -141,12 +141,19 @@ public class DamageEffect extends SkillEffect {
             int beforeHp = target.getCurrentHealth();
 
             // 应用伤害（注意：可能被护盾吸收导致实际扣血为 0）
+            int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
+            int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
-                target.takeFinalDamage(damageResult.getFinalDamage(), caster);
+                actualDamage = target.takeFinalDamageWithPassive(
+                        damageResult.getFinalDamage(),
+                        caster,
+                        normalAttack,
+                        rawHurtValue,
+                        currentTime
+                );
             }
 
             int afterHp = target.getCurrentHealth();
-            int actualDamage = Math.max(0, beforeHp - afterHp);
 
             triggerCount++;
 
@@ -164,38 +171,14 @@ public class DamageEffect extends SkillEffect {
             // 触发伤害事件（吸血等应基于实际扣血值）
             onDamageDealt(target, damageResult, actualDamage);
 
-            // 对齐 C++ 被动触发链：受击/造成伤害/击杀
-            // - 参数口径使用“减伤前的 hurtValue”（对齐 C++ ApplyHurt 的 n32HurtValue）
-            // - 但触发门槛必须基于“实际扣血”（护盾全吸收时不应触发 Hurted）
-            if (pm != null && caster != null) {
-                if (actualDamage > 0) {
-                    int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
-
-                    // 受击者：Hurted
-                    pm.trigger(target, PassiveSkillTriggerType.HURTED, caster, rawHurtValue, 0, 0, currentTime);
-
-                    // 攻击者：NormalAttackHurt / SkillHurt
-                    pm.trigger(caster,
-                            normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
-                            target,
-                            rawHurtValue, 0, 0, currentTime);
-                }
-
-
-
-                // 击杀：Die / TargetDie
-                if (afterHp <= 0) {
-                    pm.trigger(target, PassiveSkillTriggerType.DIE, caster, 0, 0, 0, currentTime);
-                    pm.trigger(caster, PassiveSkillTriggerType.TARGET_DIE, target, 0, 0, 0, currentTime);
-                }
-
-                if (normalAttack) {
-                    pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, target, 0, 0, 0, currentTime);
-                }
+            // 对齐 C++：普攻结算 After 触发点（即使 0 伤害/护盾吸收也应收口）。
+            if (pm != null && caster != null && normalAttack) {
+                pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, target, 0, 0, 0, currentTime);
             }
 
             // 对齐 C++ AddEffectsFromCfg：命中后触发下一段效果链（即使实际扣血为 0，也视为“命中”）
             triggerHitNextEffects(target, currentTime);
+
 
         }
     }
