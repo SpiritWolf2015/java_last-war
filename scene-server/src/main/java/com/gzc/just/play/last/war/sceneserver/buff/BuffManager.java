@@ -58,8 +58,9 @@ public class BuffManager {
 
         // 移除过期的 Buff
         for (BuffInstance buff : expiredBuffs) {
-            removeBuff(buff.getBuffId());
+            removeBuff(buff.getBuffId(), currentTime);
         }
+
     }
     
     /**
@@ -69,6 +70,14 @@ public class BuffManager {
      * 因此 Java 侧发送 `time` 时必须传 remainingMs。
      */
     public boolean addBuff(EffectConfig effectConfig, GameUnit caster, long currentTime) {
+        return addBuff(effectConfig, caster, currentTime, null, null);
+    }
+
+    public boolean addBuff(EffectConfig effectConfig,
+                           GameUnit caster,
+                           long currentTime,
+                           GameUnit startSkillUnit,
+                           com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill) {
         if (effectConfig == null || owner == null) {
             return false;
         }
@@ -76,6 +85,7 @@ public class BuffManager {
             // 兜底：缺少施法者时，按 self 处理（至少保证客户端可展示/可移除）。
             caster = owner;
         }
+
 
         // 基础可加性检查（免疫等）
         if (!canAddBuff(effectConfig)) {
@@ -115,8 +125,9 @@ public class BuffManager {
                 }
             }
             for (BuffInstance b : toRemove) {
-                removeBuff(b.getBuffId());
+                removeBuff(b.getBuffId(), currentTime);
             }
+
         }
 
         // 3) 同 Buff（模型 ID 相同）：按 ReplaceType 处理
@@ -190,7 +201,8 @@ public class BuffManager {
         }
 
         // 创建 Buff 实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
-        BuffInstance buffInstance = new BuffInstance(instId, effectConfig, caster, owner, currentTime);
+        BuffInstance buffInstance = new BuffInstance(instId, effectConfig, caster, owner, currentTime, startSkillUnit, sourceSkill);
+
 
         // 添加到管理器
         allBuffs.put(buffInstance.getBuffId(), buffInstance);
@@ -219,6 +231,13 @@ public class BuffManager {
      * 移除 Buff。
      */
     public boolean removeBuff(int buffId) {
+        return removeBuff(buffId, System.currentTimeMillis());
+    }
+
+    /**
+     * 移除 Buff（使用 battle tick 时间源）。
+     */
+    public boolean removeBuff(int buffId, long currentTime) {
         BuffInstance buff = allBuffs.remove(buffId);
         if (buff == null) {
             return false;
@@ -254,14 +273,15 @@ public class BuffManager {
             session.notifyBuffEffect(casterGuid, owner.getObjectId(), modelId, buff.getBuffId(), 0, 1);
         }
 
-        // 移除 Buff 效果
-        buff.remove();
+        // 移除 Buff 效果（在 remove 内部触发 endModelList/卸载属性/状态等）
+        buff.remove(currentTime);
 
         if (config != null) {
             log.debug("从单位 {} 移除了Buff: {} (effectId={})", owner.getObjectId(), config.getEffectName(), modelId);
         }
         return true;
     }
+
 
     
     /**
@@ -395,13 +415,20 @@ public class BuffManager {
      * 驱散Buff
      */
     public int dispelBuffs(boolean positive, int maxCount) {
+        return dispelBuffs(positive, maxCount, System.currentTimeMillis());
+    }
+
+    /**
+     * 驱散Buff（使用 battle tick 时间源）。
+     */
+    public int dispelBuffs(boolean positive, int maxCount, long currentTime) {
         List<BuffInstance> toRemove = new ArrayList<>();
-        
+
         for (BuffInstance buff : allBuffs.values()) {
             if (!buff.getEffectConfig().isDispellable()) {
                 continue;
             }
-            
+
             boolean isBuff = buff.getEffectConfig().isBuffEffect();
             if ((positive && isBuff) || (!positive && !isBuff)) {
                 toRemove.add(buff);
@@ -410,13 +437,14 @@ public class BuffManager {
                 }
             }
         }
-        
+
         for (BuffInstance buff : toRemove) {
-            removeBuff(buff.getBuffId());
+            removeBuff(buff.getBuffId(), currentTime);
         }
-        
+
         return toRemove.size();
     }
+
     
     /**
      * 清除所有Buff

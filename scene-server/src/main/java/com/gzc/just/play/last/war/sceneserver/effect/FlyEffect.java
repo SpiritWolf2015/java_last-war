@@ -544,7 +544,7 @@ public class FlyEffect extends SkillEffect {
         }
 
         // 对齐 C++：命中触发链时，把“上一层技能开始对象”视为 hitTarget，便于后续 Direct/Boomerang 从目标身上开始。
-        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(hitTarget), nowMillis, hitTarget);
+        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(hitTarget), nowMillis, hitTarget, sourceSkill);
 
     }
 

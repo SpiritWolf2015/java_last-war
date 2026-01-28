@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -1626,7 +1627,7 @@ public class BattleSession {
      * - 逐个创建 {@link SkillEffect} 并交给 {@link BattleEffectManager} 统一调度
      */
     public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, null, 8);
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, null, null);
     }
 
 
@@ -1638,12 +1639,26 @@ public class BattleSession {
                                  List<GameUnit> targets,
                                  long nowMillis,
                                  GameUnit startSkillUnit) {
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, null);
+    }
+
+    /**
+     * 扩展入口：允许上层传入“源技能上下文”（普攻/技能）。
+     * <p>
+     * 目的：让链式触发出来的子效果继承正确的 skill 语义，避免被动触发与暴击口径偏离。
+     */
+    public void addEffectsFromCfg(List<Integer> effectIds,
+                                 GameUnit caster,
+                                 List<GameUnit> targets,
+                                 long nowMillis,
+                                 GameUnit startSkillUnit,
+                                 Skill sourceSkill) {
         // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
         if (isAddEffectsFromCfg4ArgsOverridden()) {
             addEffectsFromCfg(effectIds, caster, targets, nowMillis);
             return;
         }
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, 8);
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, 8);
     }
 
 
@@ -1655,7 +1670,19 @@ public class BattleSession {
                                        List<GameUnit> targets,
                                        long nowMillis,
                                        GameUnit startSkillUnit) {
-        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, 8);
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, null);
+    }
+
+    /**
+     * 扩展入口：结构化 nextCfg + 源技能上下文透传。
+     */
+    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                       GameUnit caster,
+                                       List<GameUnit> targets,
+                                       long nowMillis,
+                                       GameUnit startSkillUnit,
+                                       Skill sourceSkill) {
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, 8);
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -1700,6 +1727,7 @@ public class BattleSession {
                                    List<GameUnit> targets,
                                    long nowMillis,
                                    GameUnit startSkillUnit,
+                                   Skill sourceSkill,
                                    int depth) {
 
         if (effectIds == null || effectIds.isEmpty()) {
@@ -1710,7 +1738,7 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, nextDepth));
+            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, nextDepth));
             return;
         }
 
@@ -1745,6 +1773,7 @@ public class BattleSession {
             }
 
             effect.setStartSkillUnit(startSkillUnit);
+            effect.setSourceSkill(sourceSkill);
 
             if (effect.getUniqueId() == 0) {
                 effect.setUniqueId(nextUniqueEffectId());
@@ -1777,6 +1806,7 @@ public class BattleSession {
                                         List<GameUnit> targets,
                                         long nowMillis,
                                         GameUnit startSkillUnit,
+                                        Skill sourceSkill,
                                         int depth) {
 
         if (nextCfgs == null || nextCfgs.isEmpty()) {
@@ -1787,7 +1817,7 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, nextDepth));
+            submitCommand(s -> s.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, nextDepth));
 
             return;
         }
@@ -1822,6 +1852,7 @@ public class BattleSession {
             }
 
             effect.setStartSkillUnit(startSkillUnit);
+            effect.setSourceSkill(sourceSkill);
 
             if (effect.getUniqueId() == 0) {
                 effect.setUniqueId(nextUniqueEffectId());

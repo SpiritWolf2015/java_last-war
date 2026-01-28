@@ -114,12 +114,12 @@ public class LinkEffect extends SkillEffect {
         if (state == LinkState.BREAK) {
             List<Integer> ids = config.getLinkBreakNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
-                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime);
+                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
         } else if (state == LinkState.FINISH) {
             List<Integer> ids = config.getLinkFinishNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
-                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime);
+                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
         }
     }

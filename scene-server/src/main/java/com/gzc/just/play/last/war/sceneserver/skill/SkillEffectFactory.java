@@ -81,7 +81,73 @@ public class SkillEffectFactory {
             case DEBUFF:
                 // 统一走 BuffManager，确保：叠层/唯一性/驱散(PURIFY) 等语义在同一套实现里闭环。
                 // 注意：BuffManager 的心跳由 BattleSession tick 驱动（见 BattleSession.updateBattleState）。
+                //
+                // 关键差异：
+                // - C++ `SSSkillEffect_Buf` 的 `asSkillEndModelList/asSkillIntervalModelList` 是跟随 Buff 实例生命周期触发。
+                // - Java 侧 BUFF 效果本身只负责“创建 Buff 实例”，不应该立刻触发 endNext。
                 return new SkillEffect(config, caster, targets, currentTime) {
+
+                    @Override
+                    public void begin() {
+                        if (active || forceStop) {
+                            return;
+                        }
+                        active = true;
+                        lastUpdateTimeMillis = startTime;
+
+                        // 1) 创建并应用 Buff 实例（每个目标一份）。
+                        onBegin();
+
+                        // 2) 对齐 C++：Begin 时触发 startModelList。
+                        // 说明：正常情况下 BUFF 是“每个目标一个实例”，因此需要逐目标触发；
+                        // 但为了兼容“空目标列表”的链式展开测试（以及部分无目标技能），空 targets 也允许触发一次。
+                        if (config == null || caster == null || targets == null) {
+                            return;
+                        }
+                        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+                        if (session == null) {
+                            return;
+                        }
+
+                        if (targets.isEmpty()) {
+                            if (config.getStartNextEffects() != null && !config.getStartNextEffects().isEmpty()) {
+                                session.addEffectsFromNextCfgs(config.getStartNextEffects(), caster, targets, startTime, this.startSkillUnit, sourceSkill);
+                            } else {
+                                session.addEffectsFromCfg(config.getStartNextEffectIds(), caster, targets, startTime, this.startSkillUnit, sourceSkill);
+                            }
+                            return;
+                        }
+
+                        for (GameUnit t : targets) {
+                            if (t == null || t.isDead()) {
+                                continue;
+                            }
+                            if (!isTargetAllowed(config, caster, t)) {
+                                continue;
+                            }
+
+                            GameUnit startSkillUnitForTarget = (this.startSkillUnit != null) ? this.startSkillUnit : t;
+                            List<GameUnit> singletonTarget = java.util.Collections.singletonList(t);
+
+                            if (config.getStartNextEffects() != null && !config.getStartNextEffects().isEmpty()) {
+                                session.addEffectsFromNextCfgs(config.getStartNextEffects(), caster, singletonTarget, startTime, startSkillUnitForTarget, sourceSkill);
+                            } else {
+                                session.addEffectsFromCfg(config.getStartNextEffectIds(), caster, singletonTarget, startTime, startSkillUnitForTarget, sourceSkill);
+                            }
+                        }
+
+                    }
+
+                    @Override
+                    public void end() {
+                        // Buff 生命周期由 BuffManager 接管：这里不触发 endModelList，避免“刚加上就 End”。
+                        if (!active) {
+                            return;
+                        }
+                        active = false;
+                        onEnd();
+                    }
+
                     @Override
                     protected void onBegin() {
                         for (GameUnit t : targets) {
@@ -94,13 +160,15 @@ public class SkillEffectFactory {
                             if (t.getBuffManager() == null) {
                                 continue;
                             }
-                            t.getBuffManager().addBuff(config, caster, currentTime);
+
+                            GameUnit startSkillUnitForTarget = (this.startSkillUnit != null) ? this.startSkillUnit : t;
+                            t.getBuffManager().addBuff(config, caster, startTime, startSkillUnitForTarget, sourceSkill);
                         }
                     }
 
                     @Override
                     protected boolean onUpdate(long currentTime, int tickSpan) {
-                        // buff 的生命周期由 BuffManager 接管，这里立即结束即可。
+                        // Buff 生命周期由 BuffManager 接管，这里立即结束即可。
                         return true;
                     }
 
@@ -109,6 +177,7 @@ public class SkillEffectFactory {
                         // no-op
                     }
                 };
+
 
 
             case CONTROL:
@@ -160,7 +229,8 @@ public class SkillEffectFactory {
                             if (t.getBuffManager() == null) {
                                 continue;
                             }
-                            int removed = t.getBuffManager().dispelBuffs(positive, maxCount);
+                            int removed = t.getBuffManager().dispelBuffs(positive, maxCount, startTime);
+
                             if (removed > 0 && log.isDebugEnabled()) {
                                 log.debug("PURIFY: caster={} target={} positive={} removed={} effectId={} name={}",
                                         caster.getObjectId(), t.getObjectId(), positive, removed,

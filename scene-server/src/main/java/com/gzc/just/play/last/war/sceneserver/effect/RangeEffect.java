@@ -239,7 +239,7 @@ public class RangeEffect extends SkillEffect {
 
         for (GameUnit t : selected) {
             try {
-                session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis);
+                session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill);
             } catch (Exception e) {
                 log.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
                         session.getBattleId(),

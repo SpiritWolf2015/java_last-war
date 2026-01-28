@@ -1,9 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.buff;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 
 /**
  * Buff实例
@@ -26,6 +29,13 @@ public class BuffInstance {
     private final EffectConfig effectConfig;     // 效果配置（模型）
     private final GameUnit caster;               // 施法者
     private final GameUnit target;               // 目标
+
+    /** 对齐 C++ m_pcStartSkillGU：上一层传入的“技能开始对象”。 */
+    private final transient GameUnit startSkillUnit;
+
+    /** 触发该 Buff 的“源技能上下文”（用于被动触发口径对齐）。 */
+    private final transient Skill sourceSkill;
+
 
     /**
      * 运行时开始时间（battle tick 时间源）。
@@ -51,12 +61,21 @@ public class BuffInstance {
     /**
      * 构造函数
      */
-    public BuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target, long startTime) {
+    public BuffInstance(int buffId,
+                        EffectConfig effectConfig,
+                        GameUnit caster,
+                        GameUnit target,
+                        long startTime,
+                        GameUnit startSkillUnit,
+                        Skill sourceSkill) {
         this.buffId = buffId;
         this.effectConfig = effectConfig;
         this.caster = caster;
         this.target = target;
+        this.startSkillUnit = startSkillUnit;
+        this.sourceSkill = sourceSkill;
         this.startTime = startTime;
+
 
         long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
         this.endTime = durationMs > 0 ? (startTime + durationMs) : 0L;
@@ -91,22 +110,33 @@ public class BuffInstance {
      * 移除Buff效果
      */
     public void remove() {
+        remove(System.currentTimeMillis());
+    }
+
+    /**
+     * 移除Buff效果（使用 battle tick 时间源）。
+     */
+    public void remove(long currentTime) {
         if (!applied || expired) {
             return;
         }
-        
+
+        // 对齐 C++：End 时触发 asSkillEndModelList（在属性恢复/状态卸载之前触发）。
+        triggerEndNextEffects(currentTime);
+
         // 恢复属性修改
         modificationRecord.restore(target);
-        
+
         if (effectConfig.isBuffEffect()) {
             removeBuffEffect();
         } else if (effectConfig.isDebuffEffect()) {
             removeDebuffEffect();
         }
-        
+
         expired = true;
         log.debug("移除Buff效果: {} 从单位 {}", effectConfig.getEffectName(), target.getObjectId());
     }
+
     
     /**
      * 心跳更新
@@ -127,8 +157,10 @@ public class BuffInstance {
             long timeSinceLastTick = currentTime - lastTickTime;
             if (timeSinceLastTick >= effectConfig.getIntervalTime()) {
                 triggerIntervalEffect(currentTime);
+                triggerIntervalNextEffects(currentTime);
                 lastTickTime = currentTime;
             }
+
         }
 
         return true;
@@ -256,10 +288,22 @@ public class BuffInstance {
      * 触发间隔效果
      */
     private void triggerIntervalEffect(long currentTime) {
+        if (effectConfig == null) {
+            return;
+        }
+
+        // 对齐 C++：Interval 的“真实业务效果”通常由 asSkillIntervalModelList 驱动。
+        // Java 侧若已经配置了 intervalNextEffects/Ids，则不要再走 baseValue 的兜底结算，避免双触发。
+        boolean hasIntervalChain = (effectConfig.getIntervalNextEffects() != null && !effectConfig.getIntervalNextEffects().isEmpty())
+                || (effectConfig.getIntervalNextEffectIds() != null && !effectConfig.getIntervalNextEffectIds().isEmpty());
+        if (hasIntervalChain) {
+            return;
+        }
+
         if (effectConfig.isBuffEffect()) {
             EffectConfig.BuffType buffType = effectConfig.getBuffType();
             if (buffType == EffectConfig.BuffType.HEAL_OVER_TIME) {
-                // 持续治疗
+                // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
                 target.heal(healAmount);
                 log.debug("持续治疗: {} 治疗了 {} 点生命值", target.getObjectId(), healAmount);
@@ -269,18 +313,70 @@ public class BuffInstance {
             if (debuffType == EffectConfig.DebuffType.DAMAGE_OVER_TIME ||
                 debuffType == EffectConfig.DebuffType.POISON ||
                 debuffType == EffectConfig.DebuffType.BURN) {
-                
-                // 持续伤害
+
+                // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
                 target.takeDamage(damageAmount, caster);
                 log.debug("持续伤害: {} 受到了 {} 点伤害", target.getObjectId(), damageAmount);
             }
         }
     }
-    
+
+
+    /**
+     * 对齐 C++：Interval 时触发 asSkillIntervalModelList。
+     */
+    private void triggerIntervalNextEffects(long currentTime) {
+        if (effectConfig == null || caster == null || target == null) {
+            return;
+        }
+        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (session == null) {
+            session = BattleSession.getSessionByUnitId(target.getObjectId());
+        }
+        if (session == null) {
+            return;
+        }
+
+        java.util.List<GameUnit> singletonTarget = java.util.Collections.singletonList(target);
+        GameUnit startUnit = (startSkillUnit != null) ? startSkillUnit : target;
+
+        if (effectConfig.getIntervalNextEffects() != null && !effectConfig.getIntervalNextEffects().isEmpty()) {
+            session.addEffectsFromNextCfgs(effectConfig.getIntervalNextEffects(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+        } else {
+            session.addEffectsFromCfg(effectConfig.getIntervalNextEffectIds(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+        }
+    }
+
+    /**
+     * 对齐 C++：End 时触发 asSkillEndModelList。
+     */
+    private void triggerEndNextEffects(long currentTime) {
+        if (effectConfig == null || caster == null || target == null) {
+            return;
+        }
+        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (session == null) {
+            session = BattleSession.getSessionByUnitId(target.getObjectId());
+        }
+        if (session == null) {
+            return;
+        }
+
+        java.util.List<GameUnit> singletonTarget = java.util.Collections.singletonList(target);
+        GameUnit startUnit = (startSkillUnit != null) ? startSkillUnit : target;
+
+        if (effectConfig.getEndNextEffects() != null && !effectConfig.getEndNextEffects().isEmpty()) {
+            session.addEffectsFromNextCfgs(effectConfig.getEndNextEffects(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+        } else {
+            session.addEffectsFromCfg(effectConfig.getEndNextEffectIds(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+        }
+    }
+
     /**
      * 增加叠加层数（基于配置的 stackable/maxStacks）。
      */
+
     public void addStack() {
         if (effectConfig != null && effectConfig.isStackable()) {
             addRepeatEffect(effectConfig.getMaxStacks());

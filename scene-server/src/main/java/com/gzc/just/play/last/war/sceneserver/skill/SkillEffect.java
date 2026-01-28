@@ -179,7 +179,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (session == null) {
             return;
         }
-        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit);
+        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill);
     }
 
     protected void triggerNextEffectCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -199,7 +199,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (session == null) {
             return;
         }
-        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit);
+        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill);
 
     }
 
