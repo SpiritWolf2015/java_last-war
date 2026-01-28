@@ -117,6 +117,27 @@ public class FlyEffect extends SkillEffect {
                 || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
                 && config.getFlyPar3() == 2;
 
+        // 下行：投射物发射模型（对齐 `GSToGC.EmitSkill` 的最小闭环）
+        if (session != null) {
+            int emitUniqueId = (int) (getUniqueId() & 0x7fffffffL);
+            if (emitUniqueId <= 0) {
+                emitUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
+            }
+
+            long targGuid = primaryTarget != null ? primaryTarget.getObjectId() : 0L;
+            Position tarPos = primaryTarget != null ? primaryTarget.getPosition() : startPos;
+
+            session.notifySkillModelEmit(
+                    caster.getObjectId(),
+                    config.getEffectId(),
+                    emitUniqueId,
+                    baseDir,
+                    targGuid,
+                    tarPos,
+                    false
+            );
+        }
+
         for (int i = 0; i < num; i++) {
             // 对齐 C++：Bounce 系列当 flyPar3==2 时，“从目标身上开始弹跳”（先结算一次，再寻找下一跳）。
             if (bounceStartFromTarget) {
@@ -320,8 +341,20 @@ public class FlyEffect extends SkillEffect {
 
     @Override
     protected void onEnd() {
-        // no-op
+        if (caster == null || config == null) {
+            return;
+        }
+
+        BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (s != null) {
+            int emitUniqueId = (int) (getUniqueId() & 0x7fffffffL);
+            if (emitUniqueId <= 0) {
+                emitUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
+            }
+            s.notifySkillModelEmitDestroy(caster.getObjectId(), emitUniqueId);
+        }
     }
+
 
     private void updateFollowLike(Projectile p,
                                  EffectConfig.FlyEmitType emitType,
@@ -534,19 +567,20 @@ public class FlyEffect extends SkillEffect {
     }
 
     private void triggerHit(GameUnit hitTarget, long nowMillis) {
-        if (session == null || caster == null || hitTarget == null || config == null) {
+        if (caster == null || hitTarget == null || config == null) {
             return;
         }
 
-        List<Integer> nextIds = config.getHitNextEffectIds();
-        if (nextIds == null || nextIds.isEmpty()) {
-            return;
+        BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (s != null) {
+            s.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(), hitTarget.getObjectId());
         }
 
-        // 对齐 C++：命中触发链时，把“上一层技能开始对象”视为 hitTarget，便于后续 Direct/Boomerang 从目标身上开始。
-        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(hitTarget), nowMillis, hitTarget, sourceSkill);
-
+        // 统一走基类封装：命中被动触发 + hitNextEffects 展开（即使非伤害也算命中）。
+        triggerHitNextEffects(hitTarget, nowMillis);
     }
+
+
 
     private GameUnit selectPrimaryTarget() {
         if (targets == null || targets.isEmpty()) {

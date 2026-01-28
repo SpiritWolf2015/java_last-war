@@ -109,10 +109,21 @@ public class RangeEffect extends SkillEffect {
             }
         }
 
+        // 下行：范围效果模型（对齐 `GSToGC.RangeEffect` 的最小闭环）
+        if (session != null && config != null) {
+            int rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
+            if (rangeUniqueId <= 0) {
+                rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
+            }
+            Position cp = new Position(centerX, 0, centerZ);
+            session.notifySkillModelRange(caster.getObjectId(), config.getEffectId(), rangeUniqueId, shapeDir, cp);
+        }
+
         // 立即触发一次（对齐 C++：range 可以在 begin 即生效）
         tryTriggerInterval(startTime);
 
     }
+
 
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
@@ -142,8 +153,16 @@ public class RangeEffect extends SkillEffect {
 
     @Override
     protected void onEnd() {
-        // no-op（end 链由 SkillEffect 基类统一触发）
+        // end 链由 SkillEffect 基类统一触发
+        if (session != null && caster != null) {
+            int rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
+            if (rangeUniqueId <= 0) {
+                rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
+            }
+            session.notifySkillModelRangeEnd(caster.getObjectId(), rangeUniqueId);
+        }
     }
+
 
     private void tryTriggerInterval(long nowMillis) {
         if (session == null || caster == null || config == null) {
@@ -239,6 +258,9 @@ public class RangeEffect extends SkillEffect {
 
         for (GameUnit t : selected) {
             try {
+                // 非伤害命中也应触发“命中类被动”（例如 SkillAttack/Attacked）。
+                triggerHitPassive(t, nowMillis);
+
                 session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill);
             } catch (Exception e) {
                 log.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
@@ -249,6 +271,7 @@ public class RangeEffect extends SkillEffect {
                         e);
             }
         }
+
 
     }
 

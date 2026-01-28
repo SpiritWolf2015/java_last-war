@@ -1131,7 +1131,138 @@ public class BattleSession {
         sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
     }
 
+    // ==================== 技能效果模型同步（对齐 GSToGC SkillModel* 协议） ====================
+
+    public void notifySkillModelEmit(long guid,
+                                     int effectId,
+                                     int uniqueId,
+                                     Vector3 dir,
+                                     long targetGuid,
+                                     Position targetPos,
+                                     boolean ifAbsorbSkill) {
+        if (guid <= 0 || effectId <= 0 || uniqueId <= 0 || dir == null) {
+            return;
+        }
+
+        int angle = BattleMath.calcAngleDeg(dir);
+
+        GSToGC.EmitSkill.Builder b = GSToGC.EmitSkill.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setIfAbsorbSkill(ifAbsorbSkill);
+
+        if (targetGuid > 0) {
+            b.setTarguid(targetGuid);
+        }
+        if (targetPos != null) {
+            b.setTarpos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(targetPos.getX()))
+                    .setZ((int) Math.round(targetPos.getZ()))
+                    .build());
+        }
+
+        GSToGC.EmitSkill msg = b.build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
+        }
+    }
+
+    public void notifySkillModelEmitDestroy(long anchorGuid, int uniqueId) {
+        if (anchorGuid <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.DestroyEmitEffect msg = GSToGC.DestroyEmitEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
+                .setUniqueid(uniqueId)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(anchorGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
+        }
+    }
+
+    public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
+        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0) {
+            return;
+        }
+
+        GSToGC.HitTar msg = GSToGC.HitTar.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setTarguid(targetGuid)
+                .build();
+
+        long anchor = targetGuid;
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(anchor, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE);
+        }
+    }
+
+    public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
+        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId);
+
+        if (dir != null) {
+            int angle = BattleMath.calcAngleDeg(dir);
+            b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
+        }
+        if (pos != null) {
+            b.setPos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(pos.getX()))
+                    .setZ((int) Math.round(pos.getZ()))
+                    .build());
+        }
+
+        GSToGC.RangeEffect msg = b.build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE);
+        }
+    }
+
+    public void notifySkillModelRangeEnd(long guid, int uniqueId) {
+        if (guid <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.RangeEffectEnd msg = GSToGC.RangeEffectEnd.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
+                .setGuid(guid)
+                .setUniqueid(uniqueId)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE);
+        }
+    }
+
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
+
 
 
         this.battleMessageProcessor = battleMessageProcessor;

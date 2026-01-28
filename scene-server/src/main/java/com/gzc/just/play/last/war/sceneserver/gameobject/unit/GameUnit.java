@@ -949,7 +949,13 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveDir）。
+        if (isUnderControl() || isStunned() || isRooted()) {
+            return;
+        }
+
         // DIR 移动会覆盖目标点移动意图，清理路径。
+
         this.movePath = null;
         this.movePathIndex = 0;
 
@@ -999,7 +1005,13 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
+        if (isUnderControl() || isStunned() || isRooted()) {
+            return;
+        }
+
         // 默认 MoveTar：直线追目标（无寻路），清理历史路径。
+
         this.movePath = null;
         this.movePathIndex = 0;
 
@@ -1056,7 +1068,13 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
+        if (isUnderControl() || isStunned() || isRooted()) {
+            return;
+        }
+
         this.movePath = (path != null && !path.isEmpty()) ? path : null;
+
         this.movePathIndex = 0;
 
         this.moving = true;
@@ -2386,7 +2404,15 @@ public abstract class GameUnit extends GameObject {
         if (blinded && currentTime >= blindEndTime) {
             blinded = false;
         }
+
+        // 对齐 C++：被控/眩晕/定身期间，强制进入 Free（停止自主移动）；FORCE 位移不在此处中断。
+        if (moving && moveMode != MoveMode.FORCE) {
+            if (underControl || stunned || rooted) {
+                stopMove(false);
+            }
+        }
     }
+
 
     @Override
     public String toString() {

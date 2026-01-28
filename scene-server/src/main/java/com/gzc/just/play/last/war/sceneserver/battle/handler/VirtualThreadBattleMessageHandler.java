@@ -228,12 +228,6 @@ public class VirtualThreadBattleMessageHandler {
                 final double fNz = nz;
 
                 session.submitCommand(s -> {
-                    MoveState state = moveStates.computeIfAbsent(uid, k -> new MoveState());
-                    state.setDirX(fNx);
-                    state.setDirZ(fNz);
-                    state.setSpeed(DEFAULT_MOVE_SPEED);
-                    state.setLastUpdateMillis(System.currentTimeMillis());
-
                     // 记录玩家为在线、可控状态
                     userInfo.setOffline(false);
                     userInfo.setReconnected(false);
@@ -243,10 +237,29 @@ public class VirtualThreadBattleMessageHandler {
                     if (heroObjGuid != null) {
                         var unit = s.getUnit(heroObjGuid);
                         if (unit != null) {
+                            // 对齐 C++：被控/眩晕/定身时不记录持续移动意图，避免控制结束后“自动续走”。
+                            if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+                                moveStates.remove(uid);
+                                unit.stopMove(false);
+                                return;
+                            }
+                        }
+                    }
+
+                    MoveState state = moveStates.computeIfAbsent(uid, k -> new MoveState());
+                    state.setDirX(fNx);
+                    state.setDirZ(fNz);
+                    state.setSpeed(DEFAULT_MOVE_SPEED);
+                    state.setLastUpdateMillis(System.currentTimeMillis());
+
+                    if (heroObjGuid != null) {
+                        var unit = s.getUnit(heroObjGuid);
+                        if (unit != null) {
                             unit.startMove(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3((float) fNx, 0f, (float) fNz), DEFAULT_MOVE_SPEED);
                         }
                     }
                 });
+
             } else {
                 // battle session 尚未就绪：只记录输入（后续可在入场后由 AI/客户端继续驱动）。
                 MoveState state = moveStates.computeIfAbsent(userId, k -> new MoveState());
@@ -430,6 +443,12 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
+            // 对齐 C++：被控/眩晕时不能发起攻击。
+            if (attacker.isUnderControl() || attacker.isStunned()) {
+                return;
+            }
+
+
             long targetObjGuid = resolveAttackTargetObjGuid(s, attacker, uid);
             if (targetObjGuid <= 0) {
                 return;
@@ -467,8 +486,8 @@ public class VirtualThreadBattleMessageHandler {
                 }
             }
 
-            // 兜底：如果技能系统未接管（例如无配置/校验失败），保持当前阶段可观测性：直接造成一次普攻伤害。
-            if (!handledBySkillSystem) {
+            // 兜底：仅在“普攻（sid<=0）”时使用，避免绕过技能系统的状态/冷却/沉默校验。
+            if (!handledBySkillSystem && sid <= 0) {
                 com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
                         .calculateNormalAttackDamage(attacker, target);
                 target.takeFinalDamageWithPassive(
@@ -480,6 +499,7 @@ public class VirtualThreadBattleMessageHandler {
                 );
 
             }
+
 
             int afterHp = target.getCurrentHealth();
 
@@ -580,8 +600,15 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
+            // 对齐 C++：被控/眩晕/定身时不允许自主移动。
+            if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+                unit.stopMove(false);
+                return;
+            }
+
             // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
             try {
+
                 long now = System.currentTimeMillis();
                 GridNavMap navMap = s.getNavMap();
 
@@ -681,7 +708,16 @@ public class VirtualThreadBattleMessageHandler {
             }
         }
 
-        // 兜底：挑一个任意敌方单位（后续可改为最近目标/仇恨系统）
+        // 兜底：选择“最近的敌方单位”（对齐 C++/AI 常见选择策略，避免随机顺序导致目标飘）。
+        double ax = attacker.getPosX();
+        double az = attacker.getPosZ();
+
+        double maxAcquireRange = 60.0;
+        double maxR2 = maxAcquireRange * maxAcquireRange;
+
+        long bestObjGuid = 0;
+        double bestD2 = Double.MAX_VALUE;
+
         for (var unit : session.getAllUnits()) {
             if (unit == null || unit.isDead()) {
                 continue;
@@ -689,11 +725,24 @@ public class VirtualThreadBattleMessageHandler {
             if (unit.getObjectId() == attacker.getObjectId()) {
                 continue;
             }
-            if (com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), unit.getCamp())) {
-                return unit.getObjectId();
+            if (!com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), unit.getCamp())) {
+                continue;
+            }
+
+            double dx = unit.getPosX() - ax;
+            double dz = unit.getPosZ() - az;
+            double d2 = dx * dx + dz * dz;
+            if (d2 > maxR2) {
+                continue;
+            }
+            if (d2 < bestD2) {
+                bestD2 = d2;
+                bestObjGuid = unit.getObjectId();
             }
         }
-        return 0;
+
+        return bestObjGuid;
+
     }
 
     public void handleStopMove(Long userId) {

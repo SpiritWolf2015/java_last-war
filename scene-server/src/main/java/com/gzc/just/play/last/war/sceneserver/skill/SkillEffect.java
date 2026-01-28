@@ -1,10 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 import java.util.ArrayList;
 import java.util.List;
+
 
 /**
  * 技能效果基类
@@ -142,11 +146,16 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
     /**
      * 触发“命中链”效果（用于 Damage/Heal 等结算型效果）。
+     * <p>
+     * 对齐 C++：
+     * - 命中（即使 0 伤害/非伤害）也应先触发“命中类被动（Attack/SkillAttack/Attacked）”，再展开 hitNextEffects。
      */
     protected void triggerHitNextEffects(GameUnit hitTarget, long nowMillis) {
         if (hitTarget == null) {
             return;
         }
+
+        triggerHitPassive(hitTarget, nowMillis);
 
         // 对齐 C++：命中后触发链时，把 startSkillUnit 视为本次命中的目标。
         if (config != null && config.getHitNextEffects() != null && !config.getHitNextEffects().isEmpty()) {
@@ -154,13 +163,49 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-
         List<Integer> ids = config != null ? config.getHitNextEffectIds() : null;
         if (ids == null || ids.isEmpty()) {
             return;
         }
         triggerNextEffects(ids, java.util.Collections.singletonList(hitTarget), nowMillis, hitTarget);
     }
+
+    /**
+     * 对齐 C++ `OnSkillHitTarget` / `OnAttack`：
+     * - 普攻命中：ATTACK（攻击者）+ ATTACKED（受击者）
+     * - 技能命中：SKILL_ATTACK（攻击者）+ ATTACKED（受击者）
+     *
+     * <p>注意：仅对“敌对命中”触发，避免治疗/增益类效果误触发攻击被动。
+     */
+    protected void triggerHitPassive(GameUnit hitTarget, long nowMillis) {
+        if (caster == null || hitTarget == null) {
+            return;
+        }
+
+        if (!caster.isEnemy(hitTarget)) {
+            return;
+        }
+
+        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (session == null) {
+            return;
+        }
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        if (pm == null) {
+            return;
+        }
+
+        boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
+
+        if (normalAttack) {
+            pm.trigger(caster, PassiveSkillTriggerType.ATTACK, hitTarget, 0, 0, 0, nowMillis);
+        } else {
+            pm.trigger(caster, PassiveSkillTriggerType.SKILL_ATTACK, hitTarget, 0, 0, 0, nowMillis);
+        }
+
+        pm.trigger(hitTarget, PassiveSkillTriggerType.ATTACKED, caster, 0, 0, 0, nowMillis);
+    }
+
 
     protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis) {
         triggerNextEffects(effectIds, nextTargets, nowMillis, null);
