@@ -5,23 +5,35 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
-
 import java.util.List;
 
 /**
  * 引导效果（对齐 C++ `CSSSkillEffect_Leading` 的最小闭环）。
  * <p>
- * 当前实现：
- * - Begin：记录引导结束时间（startTime + duration）
- * - Update：若施法者被控/死亡则中断（forceStop），不触发 endNextEffectIds；到期则成功结束并触发 endNextEffectIds
+ * 对齐点：
+ * - Begin：记录引导结束时间（startTime + duration），并广播 `NotifySkillModelLeading(state=Begin)`
+ * - Update：若施法者死亡/被控（眩晕/沉默）则失败中断；到期则成功结束
+ * - End：广播最终状态；success 时由 {@link SkillEffect#end()} 统一触发 endNextEffects，同时停止依赖效果
  */
 public class LeadingEffect extends SkillEffect {
+
+    // NotifySkillModelLeading.state：0=开始，1=结束，2=失败（对齐客户端注释）
+    private static final int STATE_BEGIN = 0;
+    private static final int STATE_END = 1;
+    private static final int STATE_FAIL = 2;
 
     private long endAtMillis;
 
     private transient BattleSession session;
     private transient GameUnit leadingTarget;
 
+    private int modelUniqueId;
+    private boolean success;
+    private boolean beginNotified;
+
+    private long casterGuid;
+    private int effectId;
+    private long leadingTargetGuid;
 
     public LeadingEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
@@ -38,6 +50,11 @@ public class LeadingEffect extends SkillEffect {
 
     @Override
     protected void onBegin() {
+        this.success = false;
+        this.beginNotified = false;
+        this.casterGuid = caster != null ? caster.getObjectId() : 0L;
+        this.effectId = config != null ? config.getEffectId() : 0;
+
         long durationMs = config != null ? Math.max(0L, (long) config.getDuration()) : 0L;
         this.endAtMillis = startTime + durationMs;
 
@@ -45,8 +62,15 @@ public class LeadingEffect extends SkillEffect {
             this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
         }
         this.leadingTarget = selectTarget();
-    }
+        this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
 
+        this.modelUniqueId = calcModelUniqueId();
+
+        if (session != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
+            session.notifySkillModelLeading(casterGuid, effectId, modelUniqueId, leadingTargetGuid, STATE_BEGIN);
+            beginNotified = true;
+        }
+    }
 
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
@@ -58,14 +82,16 @@ public class LeadingEffect extends SkillEffect {
             session = BattleSession.getSessionByUnitId(caster.getObjectId());
         }
 
-        // 施法者死亡：中断
+        // 施法者死亡：失败中断
         if (caster.isDead()) {
+            success = false;
             forceStop();
             return true;
         }
 
-        // 眩晕/沉默：必断（对齐 C++ Leading）
+        // 眩晕/沉默：失败中断（对齐 C++ Leading）
         if (caster.isStunned() || caster.isSilenced() || caster.isSilent()) {
+            success = false;
             forceStop();
             return true;
         }
@@ -78,8 +104,10 @@ public class LeadingEffect extends SkillEffect {
         if (config.isLeadingCheckTargetState()) {
             if (leadingTarget == null) {
                 leadingTarget = selectTarget();
+                leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : leadingTargetGuid;
             }
             if (leadingTarget == null || leadingTarget.isDead()) {
+                success = false;
                 forceStop();
                 return true;
             }
@@ -90,6 +118,7 @@ public class LeadingEffect extends SkillEffect {
                 if (playerGuid != null && playerGuid > 0) {
                     Long locked = session.getLockedTarget(playerGuid);
                     if (locked != null && locked > 0 && locked.longValue() != leadingTarget.getObjectId()) {
+                        success = false;
                         forceStop();
                         return true;
                     }
@@ -100,16 +129,43 @@ public class LeadingEffect extends SkillEffect {
         // duration<=0：视为立即成功
         long durationMs = Math.max(0L, (long) config.getDuration());
         if (durationMs <= 0) {
+            success = true;
             return true;
         }
 
-        return currentTime >= endAtMillis;
-    }
+        boolean done = currentTime >= endAtMillis;
+        if (done) {
+            success = true;
+        }
 
+        return done;
+    }
 
     @Override
     protected void onEnd() {
         // endNextEffectIds 由 SkillEffect.end() 统一触发（forceStop 时自动跳过）
+        if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0) {
+            return;
+        }
+
+        BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(casterGuid);
+        if (s == null) {
+            return;
+        }
+
+        s.notifySkillModelLeading(casterGuid,
+                effectId,
+                modelUniqueId,
+                leadingTargetGuid,
+                success ? STATE_END : STATE_FAIL);
+    }
+
+    private int calcModelUniqueId() {
+        int id = (int) (getUniqueId() & 0x7fffffffL);
+        if (id <= 0) {
+            id = (int) (System.nanoTime() & 0x7fffffffL);
+        }
+        return id;
     }
 
     private GameUnit selectTarget() {
@@ -125,4 +181,5 @@ public class LeadingEffect extends SkillEffect {
         return null;
     }
 }
+
 

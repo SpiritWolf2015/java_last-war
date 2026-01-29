@@ -1,0 +1,52 @@
+package com.gzc.just.play.last.war.sceneserver.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * CS -> SS: NotifySkillModelRangeCfgList
+ * <p>
+ * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelRangeCfg`，用于范围/场域模块加载。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+public class NotifySkillModelRangeCfgListHandler implements SimpleMessageHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(NotifySkillModelRangeCfgListHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        CSToSS.NotifySkillModelRangeCfgList msg;
+        if (message instanceof byte[] bytes) {
+            msg = CSToSS.NotifySkillModelRangeCfgList.parseFrom(bytes);
+        } else if (message instanceof CSToSS.NotifySkillModelRangeCfgList m) {
+            msg = m;
+        } else {
+            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            return;
+        }
+
+        SkillConfigManager.getInstance().loadSkillModelRangeCfgList(msg);
+    }
+
+    @Override
+    public int getMessageId() {
+        return CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifySkillModelRangeCfgListHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

@@ -1261,7 +1261,80 @@ public class BattleSession {
         }
     }
 
+    public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
+        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelLeading.Builder b = GSToGC.NotifySkillModelLeading.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setState(state);
+
+        if (targetGuid > 0) {
+            b.setTarguid(targetGuid);
+        }
+
+        GSToGC.NotifySkillModelLeading msg = b.build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
+        }
+    }
+
+    public void notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
+        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId);
+
+        if (beginPos != null) {
+            b.setBeginpos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(beginPos.getX()))
+                    .setZ((int) Math.round(beginPos.getZ()))
+                    .build());
+        }
+        if (targetGuid > 0) {
+            b.setTargetguid(targetGuid);
+        }
+
+        GSToGC.NotifySkillModelStartLink msg = b.build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE);
+        }
+    }
+
+    public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
+        if (anchorGuid <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelStopLink msg = GSToGC.NotifySkillModelStopLink.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
+                .setUniqueid(uniqueId)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE);
+        }
+    }
+
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
+
 
 
 

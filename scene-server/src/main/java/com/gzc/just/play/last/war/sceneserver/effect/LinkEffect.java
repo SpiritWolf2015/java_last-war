@@ -13,12 +13,13 @@ import java.util.List;
  * 连线效果（对齐 C++ `CSSSkillEffect_Link` 的最小闭环）。
  * <p>
  * 语义：
- * - Begin：记录起点，进入 Link 状态
+ * - Begin：记录起点，广播 `NotifySkillModelStartLink`，进入 Link 状态
  * - Update：
  *   - 可打断：施法者死亡/被控（眩晕/沉默）时断开
  *   - 距离：超过最远距离（使用 cfg.range）断开
  *   - 持续：到达持续时间（使用 cfg.duration）视为完成
  * - End：
+ *   - 广播 `NotifySkillModelStopLink`
  *   - Break：触发 cfg.linkBreakNextEffectIds
  *   - Finish：触发 cfg.linkFinishNextEffectIds
  */
@@ -35,16 +36,28 @@ public class LinkEffect extends SkillEffect {
     private transient Position beginPos;
     private LinkState state = LinkState.BEGIN;
 
+    private long casterGuid;
+    private int effectId;
+    private int modelUniqueId;
+    private boolean startNotified;
+
     public LinkEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
     }
 
     @Override
     protected void onBegin() {
+        this.startNotified = false;
+
         if (caster == null || config == null) {
             state = LinkState.BREAK;
             return;
         }
+
+        this.casterGuid = caster.getObjectId();
+        this.effectId = config.getEffectId();
+        this.modelUniqueId = calcModelUniqueId();
+
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
         this.beginPos = caster.getPosition();
         this.state = LinkState.BEGIN;
@@ -52,6 +65,12 @@ public class LinkEffect extends SkillEffect {
         this.linkTarget = selectTarget();
         if (this.linkTarget == null) {
             state = LinkState.BREAK;
+            return;
+        }
+
+        if (session != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
+            session.notifySkillModelStartLink(casterGuid, beginPos, linkTarget.getObjectId(), effectId, modelUniqueId);
+            startNotified = true;
         }
     }
 
@@ -101,27 +120,54 @@ public class LinkEffect extends SkillEffect {
             return true;
         }
 
-
         return false;
     }
 
     @Override
     protected void onEnd() {
+        // stopLink：即使后续链无法触发，也要先把表现闭环
+        if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
+            BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(casterGuid);
+            if (s != null) {
+                s.notifySkillModelStopLink(casterGuid, modelUniqueId);
+            }
+        }
+
         if (session == null || caster == null || linkTarget == null || config == null) {
             return;
         }
 
         if (state == LinkState.BREAK) {
+            if (config.getLinkBreakNextEffects() != null && !config.getLinkBreakNextEffects().isEmpty()) {
+                session.addEffectsFromNextCfgs(config.getLinkBreakNextEffects(), caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
+                return;
+            }
+
             List<Integer> ids = config.getLinkBreakNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
                 session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
+
         } else if (state == LinkState.FINISH) {
+            if (config.getLinkFinishNextEffects() != null && !config.getLinkFinishNextEffects().isEmpty()) {
+                session.addEffectsFromNextCfgs(config.getLinkFinishNextEffects(), caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
+                return;
+            }
+
             List<Integer> ids = config.getLinkFinishNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
                 session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
         }
+
+    }
+
+    private int calcModelUniqueId() {
+        int id = (int) (getUniqueId() & 0x7fffffffL);
+        if (id <= 0) {
+            id = (int) (System.nanoTime() & 0x7fffffffL);
+        }
+        return id;
     }
 
     private GameUnit selectTarget() {
@@ -137,3 +183,4 @@ public class LinkEffect extends SkillEffect {
         return null;
     }
 }
+

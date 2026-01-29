@@ -82,10 +82,83 @@ import org.springframework.stereotype.Component;
     name = "NotifySkillModelAccountCfgCfgListDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList_VALUE, // 16406
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelEmitCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelEmitCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList_VALUE, // 16407
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelRangeCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelRangeCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList_VALUE, // 16408
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelLeadingCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelLeadingCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList_VALUE, // 16409
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelBufCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelBufCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList_VALUE, // 16410
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelSummonCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelSummonCfgListDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList_VALUE, // 16411
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelMoveCfgList.class,
     module = "scene-server",
     name = "NotifySkillModelMoveCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList_VALUE, // 16412
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelSwitchCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelSwitchCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList_VALUE, // 16418
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelPurificationCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelPurificationCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList_VALUE, // 16420
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelLinkCfgList.class,
+    module = "scene-server",
+    name = "NotifySkillModelLinkCfgListDeserializer"
+)
+
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList_VALUE, // 16413
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyPassitiveSkillCfgList.class,
+    module = "scene-server",
+    name = "NotifyPassitiveSkillCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE, // 16414
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyPassitiveEffectBloodSeekCfgList.class,
+    module = "scene-server",
+    name = "NotifyPassitiveEffectBloodSeekCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE, // 16415
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyPassitiveEffectReboundCfgList.class,
+    module = "scene-server",
+    name = "NotifyPassitiveEffectReboundCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE, // 16416
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyPassitiveEffectReliveCfgList.class,
+    module = "scene-server",
+    name = "NotifyPassitiveEffectReliveCfgListDeserializer"
 )
 @MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, // 16388
@@ -95,6 +168,7 @@ import org.springframework.stereotype.Component;
 )
 public class SceneServerDeserializerConfig {
 }
+
 
 
 

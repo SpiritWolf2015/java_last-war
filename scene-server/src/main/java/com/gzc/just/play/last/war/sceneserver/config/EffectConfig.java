@@ -300,8 +300,15 @@ public class EffectConfig {
     /** Link断开(Break)时触发的效果链（对齐 C++ asBreakModelList）。 */
     private List<Integer> linkBreakNextEffectIds;
 
+    /** Link断开(Break)时触发的结构化链路（包含 delay/dependedArr）。 */
+    private List<NextEffectCfg> linkBreakNextEffects;
+
     /** Link自然结束(Finish)时触发的效果链（对齐 C++ asFinishModelList）。 */
     private List<Integer> linkFinishNextEffectIds;
+
+    /** Link自然结束(Finish)时触发的结构化链路（包含 delay/dependedArr）。 */
+    private List<NextEffectCfg> linkFinishNextEffects;
+
 
     
     public EffectConfig() {
@@ -396,7 +403,10 @@ public class EffectConfig {
 
         this.linkUseCasterPosAsStartPoint = true;
         this.linkBreakNextEffectIds = new ArrayList<>();
+        this.linkBreakNextEffects = new ArrayList<>();
         this.linkFinishNextEffectIds = new ArrayList<>();
+        this.linkFinishNextEffects = new ArrayList<>();
+
     }
     
     public EffectConfig(int effectId, String effectName, EffectType effectType) {
@@ -1504,5 +1514,21 @@ public class EffectConfig {
         if (effectId > 0) {
             this.linkFinishNextEffectIds.add(effectId);
         }
+    }
+
+    public List<NextEffectCfg> getLinkBreakNextEffects() {
+        return linkBreakNextEffects;
+    }
+
+    public void setLinkBreakNextEffects(List<NextEffectCfg> linkBreakNextEffects) {
+        this.linkBreakNextEffects = linkBreakNextEffects != null ? linkBreakNextEffects : new ArrayList<>();
+    }
+
+    public List<NextEffectCfg> getLinkFinishNextEffects() {
+        return linkFinishNextEffects;
+    }
+
+    public void setLinkFinishNextEffects(List<NextEffectCfg> linkFinishNextEffects) {
+        this.linkFinishNextEffects = linkFinishNextEffects != null ? linkFinishNextEffects : new ArrayList<>();
     }
 }
