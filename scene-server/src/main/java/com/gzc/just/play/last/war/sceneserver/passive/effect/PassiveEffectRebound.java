@@ -28,23 +28,24 @@ public class PassiveEffectRebound implements PassiveEffect {
         }
 
         int value = 0;
-        // base + percent*para1/1000
+        // base + percent*para1/1000（对齐 C++：float->int 截断）
         value += cfg.getBase();
-        value += Math.round(cfg.getPercentPermille() * (para1 / 1000.0f));
+        value += (int) (cfg.getPercentPermille() * (para1 / 1000.0f));
 
-        // + targetHealthPercent*targetMaxHP/1000
-        value += Math.round(cfg.getTargetMaxHpPercentPermille() * (target.getMaxHealth() / 1000.0f));
+        // + targetHealthPercent*targetMaxHP/1000（对齐 C++：float->int 截断）
+        value += (int) (cfg.getTargetMaxHpPercentPermille() * (target.getMaxHealth() / 1000.0f));
 
-        // + targetHealthPercent*selfMaxHP/1000 （按文档：混入 self 的 MaxHP 项）
-        value += Math.round(cfg.getSelfMaxHpPercentPermille() * (owner.getMaxHealth() / 1000.0f));
+        // + targetHealthPercent*selfMaxHP/1000
+        // 注意：对齐 C++ `SSPassitiveEffect_Rebound`，这里也使用 targetHealthPercent（不是 selfHealthPercent）。
+        value += (int) (cfg.getTargetMaxHpPercentPermille() * (owner.getMaxHealth() / 1000.0f));
 
         if (value <= 0) {
             return;
         }
 
-        // 对齐 C++ ChangeCurHP(-value) 的最小近似：按最终伤害直接扣血（包含护盾吸收）。
-        // 反弹属于“非普攻伤害”语义，统一走 SkillHurt/Hurted 的被动触发链。
-        target.takeFinalDamageWithPassive(value, owner, false, value, nowMillis);
+        // 对齐 C++ ChangeCurHP(-value)：直接扣最终血量（不再额外触发 Hurted/SkillHurt 被动链，避免反伤链路递归）。
+        target.takeFinalDamage(value, owner);
+
 
     }
 

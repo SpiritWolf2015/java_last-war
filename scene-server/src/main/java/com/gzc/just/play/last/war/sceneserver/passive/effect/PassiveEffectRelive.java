@@ -72,8 +72,9 @@ public class PassiveEffectRelive implements PassiveEffect {
 
         // 到点后回生：若还处于死亡态，则 revive 并把 HP/MP 拉到目标值。
         if (o.isDead()) {
-            int targetHp = Math.max(1, cfg.getHpBase() + Math.round(cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f)));
-            int targetMp = Math.max(0, cfg.getMpBase() + Math.round(cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f)));
+            // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
+            int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
+            int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
             o.reviveTo(targetHp, targetMp);
         }
 

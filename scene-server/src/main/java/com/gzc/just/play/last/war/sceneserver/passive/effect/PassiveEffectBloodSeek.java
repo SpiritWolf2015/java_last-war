@@ -25,17 +25,18 @@ public class PassiveEffectBloodSeek implements PassiveEffect {
         }
 
         int value = 0;
-        // base + percent*para1/1000
+        // base + percent*para1/1000（对齐 C++：float->int 截断）
         value += cfg.getBase();
-        value += Math.round(cfg.getPercentPermille() * (para1 / 1000.0f));
+        value += (int) (cfg.getPercentPermille() * (para1 / 1000.0f));
 
-        // + targetHPPercent*targetMaxHP/1000
+        // + targetHPPercent*targetMaxHP/1000（对齐 C++：float->int 截断）
         if (target != null) {
-            value += Math.round(cfg.getTargetMaxHpPercentPermille() * (target.getMaxHealth() / 1000.0f));
+            value += (int) (cfg.getTargetMaxHpPercentPermille() * (target.getMaxHealth() / 1000.0f));
         }
 
-        // + selfHPPercent*selfMaxHP/1000
-        value += Math.round(cfg.getSelfMaxHpPercentPermille() * (owner.getMaxHealth() / 1000.0f));
+        // + selfHPPercent*selfMaxHP/1000（对齐 C++：float->int 截断）
+        value += (int) (cfg.getSelfMaxHpPercentPermille() * (owner.getMaxHealth() / 1000.0f));
+
 
         if (value <= 0) {
             return;
