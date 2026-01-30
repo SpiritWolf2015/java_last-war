@@ -168,7 +168,7 @@ C++ 机器人行为树是“配置驱动”的：配置里 `nodeType` 决定 Sel
 
 ## 7. Java 对照与差异（AI）
 
-### 7.1 最新进度（截至 2026-01-15）
+### 7.1 最新进度（截至 2026-01-30）
 
 Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”已经能跑通最小闭环：
 
@@ -182,9 +182,18 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
     - `RobotAutoAttackAction`（触发 `AskAttack/UseSkill` 走同一消息链路）
     - `RobotStopMoveAction` / `RobotIdleAction`
 
+  - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
+    - **锁定目标优先**：锁定目标可用则直接作为攻击目标。
+    - **无锁定目标兜底**：按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近（用于修复“无锁定目标时仅按最近导致目标飘”的差异）。
+
+  - **运行时攻击关系已补齐（对齐 C++ `CurAtkGUID/CurEnemyGUID`）**：
+    - `GameUnit.currentAttackerObjGuid/currentEnemyObjGuid` 在发生“有效扣血”时更新（护盾完全吸收不更新）。
+    - 上述字段用于 `GetHateLevel` 兜底策略中识别“正在攻击我方英雄的敌人”。
+
 - **通用 NPC AI（未形成闭环）**
   - 承载点：`ai/AIController`
   - 现状：仍有明显 TODO（例如 `updateEnemiesInRange()` 依赖“场景单位查询”尚未接入），并且它还没明确收口到 battle 的“消息/命令入口”，更像独立的 NPC AI 原型。
+
 
 ### 7.2 与 C++ 的关键差异
 

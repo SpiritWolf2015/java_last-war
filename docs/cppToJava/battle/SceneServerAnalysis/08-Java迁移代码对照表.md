@@ -14,7 +14,7 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-01-25**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-01-30**。
 
 ---
 
@@ -147,7 +147,7 @@
 - **C++**：`SSSkillEffect_*` 系列（Caculate/Buf/Range/Fly/Leading/Summon/Move/Purification/Link/Switch...）
 
 - **Java**：`effect/*` + `SkillEffectFactory`（以“最小闭环语义”实现）
-  - 已覆盖：`DAMAGE/HEAL/BUFF/DEBUFF/PURIFY/SUMMON/TELEPORT/SHIELD`
+  - 已覆盖：`DAMAGE/HEAL/BUFF/DEBUFF/PURIFY/SUMMON/TELEPORT/SHIELD`（其中 `PURIFY` 已按 PurificationCfg 对齐：byType/byID/byEffect）
   - 已覆盖：`RANGE/FLY/LEADING/LINK/SWITCH`
 
 - **对齐程度**：部分对齐
@@ -203,6 +203,10 @@
   - `battle/system/RobotAiSystem`（已接入 battle tick）
   - `ai/BehaviorTree` + `ai/robot/*`（代码装配的最小节点集）
   - `ai/AIController`（通用 NPC AI 原型，尚未形成完整闭环）
+
+- **进度补充（目标选择差异已补齐）**：
+  - 锁定目标可用则优先锁定目标。
+  - 无锁定目标时：按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近；并已补齐 `CurAtkGUID/CurEnemyGUID` 运行时字段用于该策略判断。
 
 - **对齐程度**：部分对齐（闭环可跑，但距离 C++ 的配置驱动节点模型仍有差距）
 
