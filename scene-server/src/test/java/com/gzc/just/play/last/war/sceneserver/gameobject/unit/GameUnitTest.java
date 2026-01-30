@@ -104,6 +104,58 @@ class GameUnitTest {
     }
 
     @Test
+    @DisplayName("CurAtk/CurEnemy: 有效扣血时更新（对齐 C++ ApplyHurt）")
+    void testCurAtkCurEnemyUpdateOnDamage() {
+        int beforeHp = gameUnit.getCurrentHealth();
+        int damage = 100;
+
+        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, true, damage, System.currentTimeMillis());
+        assertTrue(applied > 0);
+        assertEquals(beforeHp - applied, gameUnit.getCurrentHealth());
+
+        // C++：attacker.CurAtkGUID = victimGuid
+        assertEquals(gameUnit.getObjectId(), enemy.getCurrentAttackerObjGuid());
+        // C++：victim.CurEnemyGUID = attackerGuid
+        assertEquals(enemy.getObjectId(), gameUnit.getCurrentEnemyObjGuid());
+    }
+
+    @Test
+    @DisplayName("CurAtk/CurEnemy: 护盾完全吸收不更新")
+    void testCurAtkCurEnemyNotUpdateWhenAbsorbedByShield() {
+        long now = System.currentTimeMillis();
+        gameUnit.applyShield(200, now, 5000, true);
+
+        int damage = 100;
+        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, false, damage, now);
+        assertEquals(0, applied);
+
+        assertEquals(0, enemy.getCurrentAttackerObjGuid());
+        assertEquals(0, gameUnit.getCurrentEnemyObjGuid());
+    }
+
+    @Test
+    @DisplayName("死亡清理: 打断 FORCE 位移并清空 CurAtk/CurEnemy")
+    void testDieShouldCleanupMoveAndRelations() {
+        // 先进入 FORCE 位移，确保 underControl 由 forceMoveAppliedControl 控制
+        gameUnit.startForceMove(new Vector3(1, 0, 0), 5.0, 2000, true);
+        assertTrue(gameUnit.isUnderControl());
+
+        // 先制造一次关系
+        gameUnit.takeFinalDamageWithPassive(10, enemy, true, 10, System.currentTimeMillis());
+        assertTrue(enemy.getCurrentAttackerObjGuid() > 0);
+        assertTrue(gameUnit.getCurrentEnemyObjGuid() > 0);
+
+        gameUnit.die();
+        assertTrue(gameUnit.isDead());
+        assertFalse(gameUnit.isAlive());
+
+        assertFalse(gameUnit.isUnderControl());
+        assertEquals(0, gameUnit.getCurrentAttackerObjGuid());
+        assertEquals(0, gameUnit.getCurrentEnemyObjGuid());
+    }
+
+
+    @Test
     @DisplayName("测试护盾2: 护盾到期后不再吸收伤害")
     void testShieldExpire() throws InterruptedException {
         long now = System.currentTimeMillis();

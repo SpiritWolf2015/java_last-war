@@ -1655,7 +1655,10 @@ public class BattleSession {
 
 
     private void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
-        if (battleOutbound == null || objGuid <= 0) {
+        if (objGuid <= 0) {
+            return;
+        }
+        if (battleUnicastOutbound == null && battleOutbound == null) {
             return;
         }
         GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
@@ -1664,11 +1667,20 @@ public class BattleSession {
                 .setHp(hp)
                 .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
                 .build();
-        battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
+
+        // 对齐 C++：HP/MP 同步应按 AOI 只发给可见 watcher；AOI 不可用时再回退 battle 广播。
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
+        }
     }
 
     private void broadcastMpChange(long objGuid, int mp, GSToGC.HPMPChangeReason reason) {
-        if (battleOutbound == null || objGuid <= 0) {
+        if (objGuid <= 0) {
+            return;
+        }
+        if (battleUnicastOutbound == null && battleOutbound == null) {
             return;
         }
         GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
@@ -1677,8 +1689,14 @@ public class BattleSession {
                 .setMp(mp)
                 .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
                 .build();
-        battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+        }
     }
+
 
     private final class UnitBroadcastListener implements GameUnitListener {
         private final long objGuid;
@@ -1692,7 +1710,7 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, unit.getCurrentHealth(), GSToGC.HPMPChangeReason.NormalHurt);
+            broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
         }
 
         @Override
@@ -1700,7 +1718,7 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, unit.getCurrentHealth(), GSToGC.HPMPChangeReason.RecoverHurt);
+            broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
         }
 
         @Override
@@ -1708,10 +1726,7 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            GSToGC.HPMPChangeReason reason = (amount < 0)
-                    ? GSToGC.HPMPChangeReason.SkillConsume
-                    : GSToGC.HPMPChangeReason.RecoverHurt;
-            broadcastMpChange(objGuid, unit.getCurrentMana(), reason);
+            broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
         }
 
         @Override
@@ -1719,7 +1734,7 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, 0, GSToGC.HPMPChangeReason.NormalHurt);
+            broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
         }
 
         @Override
@@ -1727,8 +1742,8 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, unit.getCurrentHealth(), GSToGC.HPMPChangeReason.RecoverHurt);
-            broadcastMpChange(objGuid, unit.getCurrentMana(), GSToGC.HPMPChangeReason.RecoverHurt);
+            broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
+            broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
         }
 
         @Override

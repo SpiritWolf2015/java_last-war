@@ -164,16 +164,29 @@ public abstract class GameUnit extends GameObject {
     private GameUnit currentTarget;     // 当前目标
 
     /**
-     * 对齐 C++ `CurAtkGUID`：最近一次对自己造成“有效扣血”的攻击者 objGuid。
+     * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
      * <p>
      * 说明：仅在实际扣血 > 0 时更新（护盾完全吸收不更新）。
      */
     private volatile long currentAttackerObjGuid = 0;
 
     /**
-     * 对齐 C++ `CurEnemyGUID`：最近一次被自己造成“有效扣血”的目标 objGuid。
+     * 对齐 C++ `CurEnemyGUID`：当前敌对目标（最近一次对自己造成有效扣血的攻击者）objGuid。
      */
     private volatile long currentEnemyObjGuid = 0;
+
+    /**
+     * HP 最近一次变化原因（用于广播 reason）。
+     * <p>
+     * 默认按 NormalHurt；在实际扣血/恢复/技能消耗等入口处会覆盖。
+     */
+    private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastHpChangeReason =
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
+
+    /** MP 最近一次变化原因（用于广播 reason）。 */
+    private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastMpChangeReason =
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+
 
     private int totalDamageDealt;       // 总伤害输出
     private int totalDamageReceived;    // 总伤害承受
@@ -611,9 +624,18 @@ public abstract class GameUnit extends GameObject {
         currentHealth -= actualDamage;
         totalDamageReceived += actualDamage;
 
+        // 记录 HP 变化原因（用于广播 reason）：对齐 C++ `ChangeCurHP(..., SkillHurt, -value)` 的默认口径。
+        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
+
+        // 对齐 C++ `CSSNPC::ChangeCurHP`：NPC 在“被扣血但未死亡”时，会把 CurEnemyGUID 记为伤害来源。
+        if (attacker != null && actualDamage > 0 && isNPC() && currentHealth > 0) {
+            setCurrentEnemyObjGuid(attacker.getObjectId());
+        }
+
         log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
 
         notifyDamageTaken(actualDamage);
+
 
         if (currentHealth <= 0) {
             die();
@@ -695,11 +717,22 @@ public abstract class GameUnit extends GameObject {
             totalDamageReceived += actualDamage;
         }
 
-        // 对齐 C++ ApplyHurt：记录双方的“当前攻击关系”（仅在有效扣血时更新）。
+        // 对齐 C++ ApplyHurt：
+        // - attacker.CurAtkGUID = victimGuid
+        // - victim.CurEnemyGUID = attackerGuid
+        // 仅在有效扣血时更新。
         if (attacker != null && actualDamage > 0) {
-            setCurrentAttackerObjGuid(attacker.getObjectId());
-            attacker.setCurrentEnemyObjGuid(getObjectId());
+            attacker.setCurrentAttackerObjGuid(getObjectId());
+            setCurrentEnemyObjGuid(attacker.getObjectId());
         }
+
+        // 记录 HP 变化原因（用于广播 reason）
+        if (actualDamage > 0) {
+            lastHpChangeReason = normalAttack
+                    ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt
+                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
+        }
+
 
         log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
 
@@ -827,9 +860,11 @@ public abstract class GameUnit extends GameObject {
         int actualRestore = currentHealth - oldHealth;
 
         if (actualRestore > 0) {
+            lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             log.debug("单位 {} 恢复生命值 {}, 当前血量 {}", getObjectId(), actualRestore, currentHealth);
             notifyHealthRestored(actualRestore);
         }
+
     }
 
     /**
@@ -862,9 +897,13 @@ public abstract class GameUnit extends GameObject {
 
         int delta = currentMana - oldMana;
         if (delta != 0) {
+            lastMpChangeReason = (amount < 0)
+                    ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume
+                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             log.debug("单位 {} 魔力变化 {}, 当前魔力 {}", getObjectId(), delta, currentMana);
             notifyManaRestored(delta);
         }
+
     }
 
     /**
@@ -876,12 +915,37 @@ public abstract class GameUnit extends GameObject {
         }
 
         log.info("单位 {} 已死亡", getObjectId());
+
+        long now = System.currentTimeMillis();
+
+        // 对齐 C++：死亡时打断移动（包含 FORCE 位移），并清理目标。
+        stopMove(false);
+        setTarget(null);
+
         this.alive = false;
         this.dead = true;
-        this.deathTime = System.currentTimeMillis();
+        this.deathTime = now;
         this.currentHealth = 0;
-        this.moving = false;
         this.deathCount++;
+
+        // 对齐 C++ BeginAction_Dead：清空 CurAtk/CurEnemy
+        this.currentAttackerObjGuid = 0;
+        this.currentEnemyObjGuid = 0;
+
+        // 死亡时清理护盾与控制状态（避免复活后残留）。
+        clearShield();
+        this.underControl = false;
+        this.silent = false;
+        this.stunned = false;
+        this.silenced = false;
+        this.rooted = false;
+        this.blinded = false;
+        this.stunEndTime = 0;
+        this.silenceEndTime = 0;
+        this.rootEndTime = 0;
+        this.blindEndTime = 0;
+
+        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
 
         notifyDead();
     }
@@ -895,14 +959,39 @@ public abstract class GameUnit extends GameObject {
         }
 
         log.info("单位 {} 已复活", getObjectId());
+
+        // 复活：对齐 C++ AskRebornHero / Relive 收口：清理死亡态残留并恢复为可行动状态。
+        stopMove(false);
+        setTarget(null);
+        clearShield();
+
         this.alive = true;
         this.dead = false;
+        this.deathTime = 0;
+
+        this.currentAttackerObjGuid = 0;
+        this.currentEnemyObjGuid = 0;
+
+        this.underControl = false;
+        this.silent = false;
+        this.stunned = false;
+        this.silenced = false;
+        this.rooted = false;
+        this.blinded = false;
+        this.stunEndTime = 0;
+        this.silenceEndTime = 0;
+        this.rootEndTime = 0;
+        this.blindEndTime = 0;
+
         this.currentHealth = Math.max(1, (int) (maxHealth * healthPercent / 100.0));
         this.currentMana = maxMana;
 
         // 回生结束（若有）
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
+
+        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+        lastMpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
         notifyRevived();
     }
@@ -916,8 +1005,28 @@ public abstract class GameUnit extends GameObject {
         }
 
         log.info("单位 {} 已复活(指定值)", getObjectId());
+
+        stopMove(false);
+        setTarget(null);
+        clearShield();
+
         this.alive = true;
         this.dead = false;
+        this.deathTime = 0;
+
+        this.currentAttackerObjGuid = 0;
+        this.currentEnemyObjGuid = 0;
+
+        this.underControl = false;
+        this.silent = false;
+        this.stunned = false;
+        this.silenced = false;
+        this.rooted = false;
+        this.blinded = false;
+        this.stunEndTime = 0;
+        this.silenceEndTime = 0;
+        this.rootEndTime = 0;
+        this.blindEndTime = 0;
 
         int hp = Math.max(1, Math.min(maxHealth, targetHp));
         int mp = Math.max(0, Math.min(maxMana, targetMp));
@@ -928,6 +1037,9 @@ public abstract class GameUnit extends GameObject {
         // 回生结束（若有）
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
+
+        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+        lastMpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
         notifyRevived();
     }
@@ -1335,6 +1447,15 @@ public abstract class GameUnit extends GameObject {
     public void setCurrentEnemyObjGuid(long currentEnemyObjGuid) {
         this.currentEnemyObjGuid = Math.max(0, currentEnemyObjGuid);
     }
+
+    public com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason getLastHpChangeReason() {
+        return lastHpChangeReason;
+    }
+
+    public com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason getLastMpChangeReason() {
+        return lastMpChangeReason;
+    }
+
 
     /**
      * 加入击杀统计
@@ -2181,8 +2302,10 @@ public abstract class GameUnit extends GameObject {
         int actualHeal = currentHealth - oldHealth;
         
         if (actualHeal > 0) {
+            lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             notifyHealthRestored(actualHeal);
         }
+
     }
     
     /**
