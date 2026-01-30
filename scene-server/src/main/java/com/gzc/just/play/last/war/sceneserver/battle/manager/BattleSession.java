@@ -1333,6 +1333,29 @@ public class BattleSession {
         }
     }
 
+    public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
+        if (guid <= 0 || effectId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelPurification.Builder b = GSToGC.NotifySkillModelPurification.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification)
+                .setGuid(guid)
+                .setEffectid(effectId);
+
+        if (targetGuid > 0) {
+            b.setTargetguid(targetGuid);
+        }
+
+        GSToGC.NotifySkillModelPurification msg = b.build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE);
+        }
+    }
+
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
 
 

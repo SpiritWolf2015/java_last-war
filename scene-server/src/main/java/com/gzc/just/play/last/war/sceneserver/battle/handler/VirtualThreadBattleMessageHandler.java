@@ -708,7 +708,7 @@ public class VirtualThreadBattleMessageHandler {
             }
         }
 
-        // 兜底：选择“最近的敌方单位”（对齐 C++/AI 常见选择策略，避免随机顺序导致目标飘）。
+        // 兜底：选择“敌方单位”，优先级按 C++ `CSSGameUnit::GetHateLevel` 对齐；同优先级下取最近。
         double ax = attacker.getPosX();
         double az = attacker.getPosZ();
 
@@ -716,6 +716,7 @@ public class VirtualThreadBattleMessageHandler {
         double maxR2 = maxAcquireRange * maxAcquireRange;
 
         long bestObjGuid = 0;
+        int bestHate = Integer.MAX_VALUE;
         double bestD2 = Double.MAX_VALUE;
 
         for (var unit : session.getAllUnits()) {
@@ -735,7 +736,10 @@ public class VirtualThreadBattleMessageHandler {
             if (d2 > maxR2) {
                 continue;
             }
-            if (d2 < bestD2) {
+
+            int hate = getHateLevel(session, attacker, unit);
+            if (hate < bestHate || (hate == bestHate && d2 < bestD2)) {
+                bestHate = hate;
                 bestD2 = d2;
                 bestObjGuid = unit.getObjectId();
             }
@@ -743,6 +747,75 @@ public class VirtualThreadBattleMessageHandler {
 
         return bestObjGuid;
 
+    }
+
+    /**
+     * 对齐 C++ `CSSGameUnit::GetHateLevel`：在“无锁定目标”时，为自动选敌提供类型优先级。
+     */
+    private static int getHateLevel(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
+                                   com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit self,
+                                   com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit enemy) {
+        if (session == null || self == null || enemy == null) {
+            return Integer.MAX_VALUE;
+        }
+
+        com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit beAtkOurTeamGo = null;
+        long atkGuid = enemy.getCurrentAttackerObjGuid();
+        if (atkGuid > 0) {
+            beAtkOurTeamGo = session.getUnit(atkGuid);
+        }
+
+        boolean selfIsBuilding = enemyIsBuilding(self);
+
+        boolean enemyIsHero = enemy.isHero();
+        boolean enemyIsNpc = enemy.isNPC();
+        boolean enemyIsSoldier = enemy.isSoldier();
+        boolean enemyIsWild = enemy.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.MONSTER;
+        boolean enemyIsBuilding = enemyIsBuilding(enemy);
+
+        if (selfIsBuilding) {
+            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
+                if (enemyIsHero) {
+                    return 1;
+                }
+                if (enemyIsNpc) {
+                    return 2;
+                }
+            }
+
+            if (enemyIsNpc) {
+                return 3;
+            }
+            if (enemyIsHero) {
+                return 4;
+            }
+
+        } else {
+            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
+                if (enemyIsHero) {
+                    return 1;
+                }
+                if (enemyIsSoldier) {
+                    return 2;
+                }
+            }
+
+            if (enemyIsSoldier || enemyIsWild) {
+                return 6;
+            }
+            if (enemyIsBuilding) {
+                return 7;
+            }
+            if (enemyIsHero) {
+                return 8;
+            }
+        }
+
+        return Integer.MAX_VALUE - 1;
+    }
+
+    private static boolean enemyIsBuilding(com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit unit) {
+        return unit != null && unit.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
     }
 
     public void handleStopMove(Long userId) {

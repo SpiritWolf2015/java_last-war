@@ -19,6 +19,13 @@ public class EffectConfig {
     private String effectName;              // 效果名称
     private EffectType effectType;          // 效果类型
     private EffectCategory effectCategory;  // 效果分类
+
+    /**
+     * 对齐 C++ `SEffectInfo.eEffectCate` 的原始数值（见 `FBAll_Const.h::EEffectCate`）。
+     * <p>
+     * 主要用于 Purify(byEffect) 等“按 effect cate 驱散”的逻辑。
+     */
+    private int effectCateCode;
     
     // 数值配置
     private float baseValue;                // 基础数值
@@ -129,6 +136,20 @@ public class EffectConfig {
 
     // Switch效果（对齐 C++ SSSkillEffect_Switch）：开关挂载的被动技能ID列表
     private List<Integer> switchPassiveSkillIds;
+
+    // Purify/净化配置（对齐 C++ SSkillModelPurificationCfg）
+    private PurificationType purificationType;
+
+    /**
+     * 净化参数：
+     * - BY_TYPE: parameters[0]=EBuffType(1=Positive,2=Negative)
+     * - BY_ID:   parameters[]=buff 模型ID列表
+     * - BY_EFFECT: parameters[0]=EEffectCate
+     */
+    private List<Integer> purificationParameters;
+
+    /** 最大净化数量（0 表示不限制）。 */
+    private int purificationMaxNum;
 
     
     // 时间配置
@@ -321,6 +342,7 @@ public class EffectConfig {
         this.effectType = EffectType.DAMAGE;
 
         this.effectCategory = EffectCategory.DIRECT;
+        this.effectCateCode = 0;
         this.targetType = TargetType.ENEMY;
         this.damageType = DamageType.PHYSICAL;
         this.buffType = BuffType.NONE;
@@ -395,6 +417,10 @@ public class EffectConfig {
         this.moveSpeed = 0;
 
         this.switchPassiveSkillIds = new ArrayList<>();
+
+        this.purificationType = PurificationType.NONE;
+        this.purificationParameters = new ArrayList<>();
+        this.purificationMaxNum = 0;
 
 
         this.leadingCheckTargetState = false;
@@ -640,6 +666,35 @@ public class EffectConfig {
         ON_FULL_HP,     // 满血量时
         ON_CAST         // 施法时
     }
+
+    /**
+     * 净化类型（对齐 C++ `EPurificationType`）。
+     */
+    public enum PurificationType {
+        NONE(0),
+        BY_TYPE(1),
+        BY_ID(2),
+        BY_EFFECT(3);
+
+        private final int code;
+
+        PurificationType(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static PurificationType fromCode(int code) {
+            for (PurificationType t : values()) {
+                if (t.code == code) {
+                    return t;
+                }
+            }
+            return NONE;
+        }
+    }
     
     /**
      * Buff类型
@@ -865,6 +920,14 @@ public class EffectConfig {
     
     public void setEffectCategory(EffectCategory effectCategory) {
         this.effectCategory = effectCategory;
+    }
+
+    public int getEffectCateCode() {
+        return effectCateCode;
+    }
+
+    public void setEffectCateCode(int effectCateCode) {
+        this.effectCateCode = Math.max(0, effectCateCode);
     }
     
     public float getBaseValue() {
@@ -1128,21 +1191,42 @@ public class EffectConfig {
         this.moveSpeed = moveSpeed;
     }
 
-
     public List<Integer> getSwitchPassiveSkillIds() {
         return switchPassiveSkillIds;
     }
 
-
     public void setSwitchPassiveSkillIds(List<Integer> switchPassiveSkillIds) {
         this.switchPassiveSkillIds = switchPassiveSkillIds != null ? switchPassiveSkillIds : new ArrayList<>();
     }
-    
-    public int getMaxTargets() {
 
+    public PurificationType getPurificationType() {
+        return purificationType;
+    }
+
+    public void setPurificationType(PurificationType purificationType) {
+        this.purificationType = purificationType != null ? purificationType : PurificationType.NONE;
+    }
+
+    public List<Integer> getPurificationParameters() {
+        return purificationParameters;
+    }
+
+    public void setPurificationParameters(List<Integer> purificationParameters) {
+        this.purificationParameters = purificationParameters != null ? purificationParameters : new ArrayList<>();
+    }
+
+    public int getPurificationMaxNum() {
+        return purificationMaxNum;
+    }
+
+    public void setPurificationMaxNum(int purificationMaxNum) {
+        this.purificationMaxNum = Math.max(0, purificationMaxNum);
+    }
+
+    public int getMaxTargets() {
         return maxTargets;
     }
-    
+
     public void setMaxTargets(int maxTargets) {
         this.maxTargets = maxTargets;
     }

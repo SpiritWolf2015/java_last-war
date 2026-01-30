@@ -208,16 +208,11 @@ public class SkillEffectFactory {
 
 
             case PURIFY:
-                // Purify/净化：驱散 Buff 或 Debuff。
-                // 约定：baseValue > 0 代表驱散负面（Debuff）；baseValue < 0 代表驱散正面（Buff）；abs(baseValue) 为最大驱散数量(<=0 代表全部)。
+                // Purify/净化：对齐 C++ `CSSSkillEffect_Purification`，按 PurificationCfg 的 ePurType/lPurParameters/n32MaxNum 驱散。
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        boolean positive = config.getBaseValue() < 0; // true=驱散Buff，false=驱散Debuff
-                        int maxCount = Math.abs(Math.round(config.getBaseValue()));
-                        if (maxCount <= 0) {
-                            maxCount = Integer.MAX_VALUE;
-                        }
+                        BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
 
                         for (GameUnit t : targets) {
                             if (t == null || t.isDead()) {
@@ -229,12 +224,18 @@ public class SkillEffectFactory {
                             if (t.getBuffManager() == null) {
                                 continue;
                             }
-                            int removed = t.getBuffManager().dispelBuffs(positive, maxCount, startTime);
 
-                            if (removed > 0 && log.isDebugEnabled()) {
-                                log.debug("PURIFY: caster={} target={} positive={} removed={} effectId={} name={}",
-                                        caster.getObjectId(), t.getObjectId(), positive, removed,
-                                        config.getEffectId(), config.getEffectName());
+                            int removed = t.getBuffManager().purify(config, startTime);
+
+                            if (removed > 0) {
+                                if (session != null) {
+                                    session.notifySkillModelPurification(caster.getObjectId(), t.getObjectId(), config.getEffectId());
+                                }
+                                if (log.isDebugEnabled()) {
+                                    log.debug("PURIFY: caster={} target={} type={} removed={} effectId={} name={}",
+                                            caster.getObjectId(), t.getObjectId(), config.getPurificationType(), removed,
+                                            config.getEffectId(), config.getEffectName());
+                                }
                             }
                         }
                     }

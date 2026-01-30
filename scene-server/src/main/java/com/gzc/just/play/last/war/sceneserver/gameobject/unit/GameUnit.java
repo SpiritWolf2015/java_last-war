@@ -162,6 +162,19 @@ public abstract class GameUnit extends GameObject {
     // 战斗相关
 
     private GameUnit currentTarget;     // 当前目标
+
+    /**
+     * 对齐 C++ `CurAtkGUID`：最近一次对自己造成“有效扣血”的攻击者 objGuid。
+     * <p>
+     * 说明：仅在实际扣血 > 0 时更新（护盾完全吸收不更新）。
+     */
+    private volatile long currentAttackerObjGuid = 0;
+
+    /**
+     * 对齐 C++ `CurEnemyGUID`：最近一次被自己造成“有效扣血”的目标 objGuid。
+     */
+    private volatile long currentEnemyObjGuid = 0;
+
     private int totalDamageDealt;       // 总伤害输出
     private int totalDamageReceived;    // 总伤害承受
     private int killCount;              // 击杀数
@@ -680,6 +693,12 @@ public abstract class GameUnit extends GameObject {
 
         if (actualDamage > 0) {
             totalDamageReceived += actualDamage;
+        }
+
+        // 对齐 C++ ApplyHurt：记录双方的“当前攻击关系”（仅在有效扣血时更新）。
+        if (attacker != null && actualDamage > 0) {
+            setCurrentAttackerObjGuid(attacker.getObjectId());
+            attacker.setCurrentEnemyObjGuid(getObjectId());
         }
 
         log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
@@ -1299,6 +1318,22 @@ public abstract class GameUnit extends GameObject {
         } else {
             log.debug("单位 {} 清除目标", getObjectId());
         }
+    }
+
+    public long getCurrentAttackerObjGuid() {
+        return currentAttackerObjGuid;
+    }
+
+    public void setCurrentAttackerObjGuid(long currentAttackerObjGuid) {
+        this.currentAttackerObjGuid = Math.max(0, currentAttackerObjGuid);
+    }
+
+    public long getCurrentEnemyObjGuid() {
+        return currentEnemyObjGuid;
+    }
+
+    public void setCurrentEnemyObjGuid(long currentEnemyObjGuid) {
+        this.currentEnemyObjGuid = Math.max(0, currentEnemyObjGuid);
     }
 
     /**

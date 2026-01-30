@@ -41,8 +41,9 @@ public class RobotAcquireTargetAction extends ActionNode {
             return Result.SUCCESS;
         }
 
-        // 选一个最近敌人
+        // 选一个敌人：优先级按 C++ `CSSGameUnit::GetHateLevel` 对齐，同优先级取最近。
         double bestD2 = Double.MAX_VALUE;
+        int bestHate = Integer.MAX_VALUE;
         GameUnit best = null;
         double maxR2 = MAX_ACQUIRE_RANGE * MAX_ACQUIRE_RANGE;
 
@@ -58,7 +59,13 @@ public class RobotAcquireTargetAction extends ActionNode {
             }
 
             double d2 = RobotBtUtil.dist2(unit, other);
-            if (d2 <= maxR2 && d2 < bestD2) {
+            if (d2 > maxR2) {
+                continue;
+            }
+
+            int hate = getHateLevel(session, unit, other);
+            if (hate < bestHate || (hate == bestHate && d2 < bestD2)) {
+                bestHate = hate;
                 bestD2 = d2;
                 best = other;
             }
@@ -84,4 +91,69 @@ public class RobotAcquireTargetAction extends ActionNode {
         lastLockAt = now;
         return Result.SUCCESS;
     }
+
+    private static int getHateLevel(BattleSession session, GameUnit self, GameUnit enemy) {
+        if (session == null || self == null || enemy == null) {
+            return Integer.MAX_VALUE;
+        }
+
+        GameUnit beAtkOurTeamGo = null;
+        long atkGuid = enemy.getCurrentAttackerObjGuid();
+        if (atkGuid > 0) {
+            beAtkOurTeamGo = session.getUnit(atkGuid);
+        }
+
+        boolean selfIsBuilding = isBuilding(self);
+
+        boolean enemyIsHero = enemy.isHero();
+        boolean enemyIsNpc = enemy.isNPC();
+        boolean enemyIsSoldier = enemy.isSoldier();
+        boolean enemyIsWild = enemy.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.MONSTER;
+        boolean enemyIsBuilding = isBuilding(enemy);
+
+        if (selfIsBuilding) {
+            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
+                if (enemyIsHero) {
+                    return 1;
+                }
+                if (enemyIsNpc) {
+                    return 2;
+                }
+            }
+
+            if (enemyIsNpc) {
+                return 3;
+            }
+            if (enemyIsHero) {
+                return 4;
+            }
+
+        } else {
+            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
+                if (enemyIsHero) {
+                    return 1;
+                }
+                if (enemyIsSoldier) {
+                    return 2;
+                }
+            }
+
+            if (enemyIsSoldier || enemyIsWild) {
+                return 6;
+            }
+            if (enemyIsBuilding) {
+                return 7;
+            }
+            if (enemyIsHero) {
+                return 8;
+            }
+        }
+
+        return Integer.MAX_VALUE - 1;
+    }
+
+    private static boolean isBuilding(GameUnit unit) {
+        return unit != null && unit.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
+    }
 }
+

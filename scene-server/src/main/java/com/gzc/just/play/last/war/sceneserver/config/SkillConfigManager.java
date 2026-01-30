@@ -1263,6 +1263,16 @@ public class SkillConfigManager {
 
         int purBase = C_BASE_CFG_BYTES;
         int purType = buf.getInt(purBase + 12);
+
+        List<Integer> purParams = new ArrayList<>();
+        int paramBase = purBase + 16;
+        for (int i = 0; i < C_MAX_NEXT; i++) {
+            int p = buf.getInt(paramBase + i * 4);
+            if (p != 0) {
+                purParams.add(p);
+            }
+        }
+
         int maxNum = buf.getInt(purBase + 80);
 
         EffectConfig cfg = new EffectConfig();
@@ -1272,8 +1282,10 @@ public class SkillConfigManager {
 
         applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
 
-        // 当前 Java PurifyEffect 使用 baseValue 符号约定；先按“驱散负面(Debuff)”落地。
-        cfg.setBaseValue(Math.max(0, maxNum));
+        // 对齐 C++ SSkillModelPurificationCfg：ePurType + lPurParameters[] + n32MaxNum
+        cfg.setPurificationType(EffectConfig.PurificationType.fromCode(purType));
+        cfg.setPurificationParameters(purParams);
+        cfg.setPurificationMaxNum(Math.max(0, maxNum));
 
         return cfg;
     }
@@ -1435,6 +1447,14 @@ public class SkillConfigManager {
         if (endNext != null && endNext.cfgs != null && !endNext.cfgs.isEmpty()) {
             cfg.setEndNextEffects(endNext.cfgs);
         }
+
+        // ---- SEffectInfo ----
+        // 对齐 C++ SSkillModelBufCfg::sEffectInfo（用于 Purify(byEffect) 等按 EffectCate 策略）。
+        int effectInfoBase = endListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
+        int effectCate = buf.getInt(effectInfoBase);
+        int baseValue = buf.getInt(effectInfoBase + 4);
+        cfg.setEffectCateCode(effectCate);
+        cfg.setBaseValue(baseValue);
 
         return cfg;
     }

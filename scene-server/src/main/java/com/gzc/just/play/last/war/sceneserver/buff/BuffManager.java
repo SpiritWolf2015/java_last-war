@@ -445,6 +445,104 @@ public class BuffManager {
         return toRemove.size();
     }
 
+    /**
+     * 净化/驱散（对齐 C++ `CSSSkillEffect_Purification`）：按配置维度移除 Buff。
+     * <p>
+     * 说明：
+     * - 仅移除 `dispellable=true` 的 BuffInstance。
+     * - `purificationMaxNum==0` 表示不限制数量。
+     */
+    public int purify(EffectConfig purifyCfg, long currentTime) {
+        if (purifyCfg == null) {
+            return 0;
+        }
+
+        EffectConfig.PurificationType type = purifyCfg.getPurificationType();
+        if (type == null || type == EffectConfig.PurificationType.NONE) {
+            return 0;
+        }
+
+        List<Integer> params = purifyCfg.getPurificationParameters();
+        int maxCount = purifyCfg.getPurificationMaxNum();
+        if (maxCount <= 0) {
+            maxCount = Integer.MAX_VALUE;
+        }
+
+        final int EFFECT_CATE_MOVE_SPEED = 9;
+        final int EFFECT_CATE_ATTACK_SPEED = 10;
+
+        List<BuffInstance> toRemove = new ArrayList<>();
+
+        // 快照遍历：避免 removeBuff 修改 allBuffs 导致遍历异常
+        for (BuffInstance buff : new ArrayList<>(allBuffs.values())) {
+            if (buff == null || buff.getEffectConfig() == null) {
+                continue;
+            }
+            if (!buff.getEffectConfig().isDispellable()) {
+                continue;
+            }
+
+            EffectConfig bc = buff.getEffectConfig();
+            boolean ifRemove = false;
+
+            switch (type) {
+                case BY_TYPE: {
+                    int bt = (params != null && !params.isEmpty()) ? params.get(0) : 0;
+                    // EBuffType: 1=Positive,2=Negative；0 视为“其他/不限制”
+                    if (bt == 1) {
+                        ifRemove = bc.isBuffEffect();
+                    } else if (bt == 2) {
+                        ifRemove = bc.isDebuffEffect();
+                    } else {
+                        ifRemove = bc.isBuffEffect() || bc.isDebuffEffect();
+                    }
+                    break;
+                }
+                case BY_ID: {
+                    if (params == null || params.isEmpty()) {
+                        ifRemove = false;
+                    } else {
+                        int modelId = bc.getEffectId();
+                        for (Integer p : params) {
+                            if (p != null && p > 0 && p == modelId) {
+                                ifRemove = true;
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                }
+                case BY_EFFECT: {
+                    int effectCate = (params != null && !params.isEmpty()) ? params.get(0) : 0;
+                    if (effectCate > 0 && bc.getEffectCateCode() == effectCate) {
+                        // 对齐 C++：移速/攻速的正向 buff（baseValue>=0）不净化
+                        if (effectCate == EFFECT_CATE_MOVE_SPEED || effectCate == EFFECT_CATE_ATTACK_SPEED) {
+                            ifRemove = bc.getBaseValue() < 0;
+                        } else {
+                            ifRemove = true;
+                        }
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+
+            if (ifRemove) {
+                toRemove.add(buff);
+                if (toRemove.size() >= maxCount) {
+                    break;
+                }
+            }
+        }
+
+        for (BuffInstance b : toRemove) {
+            removeBuff(b.getBuffId(), currentTime);
+        }
+
+        return toRemove.size();
+    }
+
     
     /**
      * 清除所有Buff
