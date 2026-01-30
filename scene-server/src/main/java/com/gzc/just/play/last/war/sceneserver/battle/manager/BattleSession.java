@@ -1919,6 +1919,55 @@ public class BattleSession {
         addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, null);
     }
 
+    /**
+     * 对齐 C++ `StopDependedEffect`：在一次 AddEffectsFromCfg/NextCfg 调用内，按配置挂接依赖关系。
+     * <p>
+     * 语义：若效果 A 配置了 `dependedArr=[B,C]`，则 A 结束时会强制停止 B/C。
+     */
+    private static void bindDependentEffects(java.util.List<SkillEffect> createdThisCall,
+                                             java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner) {
+        if (createdThisCall == null || createdThisCall.isEmpty() || dependedIdsByOwner == null || dependedIdsByOwner.isEmpty()) {
+            return;
+        }
+
+        java.util.Map<Integer, java.util.List<SkillEffect>> effectsById = new java.util.HashMap<>();
+        for (SkillEffect e : createdThisCall) {
+            if (e == null || e.getConfig() == null) {
+                continue;
+            }
+            int id = e.getConfig().getEffectId();
+            if (id <= 0) {
+                continue;
+            }
+            effectsById.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add(e);
+        }
+
+        for (java.util.Map.Entry<SkillEffect, java.util.List<Integer>> entry : dependedIdsByOwner.entrySet()) {
+            SkillEffect owner = entry.getKey();
+            java.util.List<Integer> dependedIds = entry.getValue();
+            if (owner == null || dependedIds == null || dependedIds.isEmpty()) {
+                continue;
+            }
+            for (Integer idObj : dependedIds) {
+                int depId = idObj != null ? idObj : 0;
+                if (depId <= 0) {
+                    continue;
+                }
+                java.util.List<SkillEffect> dependents = effectsById.get(depId);
+                if (dependents == null || dependents.isEmpty()) {
+                    continue;
+                }
+                for (SkillEffect dep : dependents) {
+                    if (dep == null || dep == owner) {
+                        continue;
+                    }
+                    owner.addDependentEffect(dep);
+                }
+            }
+        }
+    }
+
+
 
     /**
      * 兼容：判断子类是否覆写了 4 参 addEffectsFromCfg（主要用于单测的 RecordingSession）。
@@ -1979,9 +2028,10 @@ public class BattleSession {
             master = caster;
         }
 
-        // 对齐 C++ AddEffectsFromCfg：临时的依赖效果列表（只在本次展开调用内生效）。
-        SkillEffect beDependedEffect = null;
-        List<Integer> dependEffectIdList = null;
+        // 对齐 C++ AddEffectsFromCfg：依赖效果（StopDependedEffect）仅在本次展开调用内生效。
+        // 这里用“两阶段绑定”消除创建顺序依赖：先创建/调度，再统一按 effectId 映射挂接依赖。
+        java.util.List<SkillEffect> createdThisCall = new java.util.ArrayList<>();
+        java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner = new java.util.HashMap<>();
 
         for (Integer idObj : effectIds) {
             int effectId = (idObj != null) ? idObj : 0;
@@ -2002,26 +2052,16 @@ public class BattleSession {
             effect.setStartSkillUnit(startSkillUnit);
             effect.setSourceSkill(sourceSkill);
 
-            if (effect.getUniqueId() == 0) {
-                effect.setUniqueId(nextUniqueEffectId());
-            }
-
-            // 依赖效果：对齐 C++ `DependedArr` 语义：遇到“被依赖者”时，记录依赖者 effectId 列表。
+            createdThisCall.add(effect);
             if (cfg.getDependentEffectIds() != null && !cfg.getDependentEffectIds().isEmpty()) {
-                beDependedEffect = effect;
-                dependEffectIdList = cfg.getDependentEffectIds();
+                dependedIdsByOwner.put(effect, cfg.getDependentEffectIds());
             }
 
-            // 将依赖者效果指针挂到被依赖者上（仅匹配后续创建到的效果）。
-            if (beDependedEffect != null
-                    && beDependedEffect != effect
-                    && dependEffectIdList != null
-                    && dependEffectIdList.contains(effectId)) {
-                beDependedEffect.addDependentEffect(effect);
-            }
-
+            // uniqueId 分配由 BattleEffectManager 统一完成。
             addEffect(effect, nowMillis);
         }
+
+        bindDependentEffects(createdThisCall, dependedIdsByOwner);
 
     }
 
@@ -2056,8 +2096,8 @@ public class BattleSession {
             master = caster;
         }
 
-        SkillEffect beDependedEffect = null;
-        List<Integer> dependEffectIdList = null;
+        java.util.List<SkillEffect> createdThisCall = new java.util.ArrayList<>();
+        java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner = new java.util.HashMap<>();
 
         for (EffectConfig.NextEffectCfg n : nextCfgs) {
             if (n == null) {
@@ -2081,31 +2121,28 @@ public class BattleSession {
             effect.setStartSkillUnit(startSkillUnit);
             effect.setSourceSkill(sourceSkill);
 
-            if (effect.getUniqueId() == 0) {
-                effect.setUniqueId(nextUniqueEffectId());
-            }
-
-            // 对齐 C++：若该条目携带 dependedArr，则把本效果视为“被依赖者”，并记录依赖者 effectId 列表。
-            List<Integer> dependedArr = n.getDependedArr();
+            createdThisCall.add(effect);
+            java.util.List<Integer> dependedArr = n.getDependedArr();
             if (dependedArr != null && !dependedArr.isEmpty()) {
-                beDependedEffect = effect;
-                dependEffectIdList = dependedArr;
+                dependedIdsByOwner.put(effect, dependedArr);
             }
 
-            if (beDependedEffect != null
-                    && beDependedEffect != effect
-                    && dependEffectIdList != null
-                    && dependEffectIdList.contains(effectId)) {
-                beDependedEffect.addDependentEffect(effect);
-            }
-
+            // uniqueId 分配由 BattleEffectManager 统一完成。
             addEffect(effect, nowMillis, n.getDelayMs());
         }
+
+        bindDependentEffects(createdThisCall, dependedIdsByOwner);
     }
 
     /**
      * 对齐 C++ `GetFatherHeroGUID`：把召唤物/士兵的 master 重映射到父英雄。
+     * <p>
+     * 说明：该方法仅做对象链路解析，不修改战斗状态。
      */
+    public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
+        return resolveMasterAsHero(master);
+    }
+
     private GameUnit resolveMasterAsHero(GameUnit master) {
         if (master == null) {
             return null;

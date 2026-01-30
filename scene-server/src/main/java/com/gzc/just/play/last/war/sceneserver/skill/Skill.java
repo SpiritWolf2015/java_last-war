@@ -429,10 +429,20 @@ public class Skill {
         resolveTargets();
         
         BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+
+        // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
+        GameUnit masterForEffects = caster;
+        if (session != null && caster != null) {
+            GameUnit remap = session.resolveMasterAsHeroForEffects(caster);
+            if (remap != null) {
+                masterForEffects = remap;
+            }
+        }
+
         List<SkillEffect> createdThisCast = new ArrayList<>();
 
         // 对齐 C++：释放技能前触发被动（Attack/UseSkill）
-        if (session != null && caster != null) {
+        if (session != null && masterForEffects != null) {
             com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager pm = session.getPassiveSkillManager();
             if (pm != null) {
                 com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType triggerType =
@@ -440,42 +450,73 @@ public class Skill {
                                 ? com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.ATTACK
                                 : com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.USE_SKILL;
 
-                pm.trigger(caster, triggerType, target, 0, 0, 0, currentTime);
+                pm.trigger(masterForEffects, triggerType, target, 0, 0, 0, currentTime);
             }
         }
 
-        // 为每个效果配置创建效果实例
-
+        // 为每个效果配置创建效果实例（先创建，再统一做依赖挂接，最后交给 EffectMgr 调度）。
         for (EffectConfig effectConfig : config.getEffects()) {
-            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
-            if (effect != null) {
-                long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
-                effect.setUniqueId(uid);
+            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, masterForEffects, targets, currentTime);
+            if (effect == null) {
+                continue;
+            }
 
-                // 依赖效果：如果某个已创建效果声明“我依赖它”，则让该效果结束时强制停止当前 effect。
-                // （对齐 C++ StopDependedEffect 语义）
-                for (SkillEffect existed : createdThisCast) {
-                    if (existed == null || existed.getConfig() == null) {
+            // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
+            effect.setSourceSkill(this);
+
+            createdThisCast.add(effect);
+        }
+
+        // 依赖效果：对齐 C++ StopDependedEffect（消除创建顺序依赖）。
+        if (!createdThisCast.isEmpty()) {
+            java.util.Map<Integer, java.util.List<SkillEffect>> byId = new java.util.HashMap<>();
+            for (SkillEffect e : createdThisCast) {
+                if (e == null || e.getConfig() == null) {
+                    continue;
+                }
+                int id = e.getConfig().getEffectId();
+                if (id <= 0) {
+                    continue;
+                }
+                byId.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add(e);
+            }
+
+            for (SkillEffect owner : createdThisCast) {
+                if (owner == null || owner.getConfig() == null) {
+                    continue;
+                }
+                java.util.List<Integer> dependedIds = owner.getConfig().getDependentEffectIds();
+                if (dependedIds == null || dependedIds.isEmpty()) {
+                    continue;
+                }
+                for (Integer idObj : dependedIds) {
+                    int depId = idObj != null ? idObj : 0;
+                    if (depId <= 0) {
                         continue;
                     }
-                    if (existed.getConfig().isDependentEffect(effectConfig.getEffectId())) {
-                        existed.addDependentEffect(effect);
+                    java.util.List<SkillEffect> deps = byId.get(depId);
+                    if (deps == null || deps.isEmpty()) {
+                        continue;
+                    }
+                    for (SkillEffect dep : deps) {
+                        if (dep != null && dep != owner) {
+                            owner.addDependentEffect(dep);
+                        }
                     }
                 }
+            }
+        }
 
-                // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
-                effect.setSourceSkill(this);
-
-                createdThisCast.add(effect);
-
-                // 交由 battle 级 EffectMgr 统一调度（技能结束后效果仍可继续）。
-
-                if (session != null) {
-                    session.addEffect(effect, currentTime);
-                } else {
-                    // fallback：没有 battle（极少数单元测试/离线环境），直接 begin 让效果自行运行
-                    effect.begin();
-                }
+        // 交由 battle 级 EffectMgr 统一调度（技能结束后效果仍可继续）。
+        for (SkillEffect effect : createdThisCast) {
+            if (effect == null) {
+                continue;
+            }
+            if (session != null) {
+                session.addEffect(effect, currentTime);
+            } else {
+                // fallback：没有 battle（极少数单元测试/离线环境），直接 begin 让效果自行运行
+                effect.begin();
             }
         }
     }
@@ -486,22 +527,28 @@ public class Skill {
     private void triggerIntervalEffects(long currentTime) {
         BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
 
+        GameUnit masterForEffects = caster;
+        if (session != null && caster != null) {
+            GameUnit remap = session.resolveMasterAsHeroForEffects(caster);
+            if (remap != null) {
+                masterForEffects = remap;
+            }
+        }
+
         for (EffectConfig effectConfig : config.getIntervalEffects()) {
-            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, caster, targets, currentTime);
-            if (effect != null) {
-                long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
-                effect.setUniqueId(uid);
+            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, masterForEffects, targets, currentTime);
+            if (effect == null) {
+                continue;
+            }
 
-                // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
-                effect.setSourceSkill(this);
+            // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
+            effect.setSourceSkill(this);
 
-                // 间隔效果也可能带 delay/持续时间；交由 battle 级 EffectMgr 统一驱动其生命周期。
-                if (session != null) {
-
-                    session.addEffect(effect, currentTime);
-                } else {
-                    effect.begin();
-                }
+            // 间隔效果也可能带 delay/持续时间；交由 battle 级 EffectMgr 统一驱动其生命周期。
+            if (session != null) {
+                session.addEffect(effect, currentTime);
+            } else {
+                effect.begin();
             }
         }
     }
