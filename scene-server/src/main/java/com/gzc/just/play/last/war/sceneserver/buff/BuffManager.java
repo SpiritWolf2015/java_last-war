@@ -155,10 +155,9 @@ public class BuffManager {
                     maxTimes = effectConfig.isStackable() ? Math.max(1, effectConfig.getMaxStacks()) : 1;
                 }
 
-                // 若层数未满：旧 buff AddRepeatEffect
-                if (effectConfig.isStackable()) {
-                    existedSame.addRepeatEffect(maxTimes);
-                }
+                // 若层数未满：旧 buff AddRepeatEffect（对齐 C++：不依赖 stackable 标记，以 ReplaceTimes 为准）
+                existedSame.addRepeatEffect(maxTimes);
+
 
                 // 无论是否加层，都 ResetTime（刷新持续时间）
                 existedSame.refresh(currentTime);
@@ -176,15 +175,18 @@ public class BuffManager {
             }
 
             if (rt == EffectConfig.ReplaceType.SINGLE_CALCULATE) {
-                int maxTimes = Math.max(1, effectConfig.getReplaceTimes());
-                int currentCount = 0;
-                for (BuffInstance b : snapshot) {
-                    if (b != null && b.getEffectConfig() != null && b.getEffectConfig().getEffectId() == modelId) {
-                        currentCount++;
+                // 对齐 C++：replaceTimes==0 表示不限制并存数量。
+                int maxTimes = effectConfig.getReplaceTimes();
+                if (maxTimes > 0) {
+                    int currentCount = 0;
+                    for (BuffInstance b : snapshot) {
+                        if (b != null && b.getEffectConfig() != null && b.getEffectConfig().getEffectId() == modelId) {
+                            currentCount++;
+                        }
                     }
-                }
-                if (currentCount >= maxTimes) {
-                    return false;
+                    if (currentCount >= maxTimes) {
+                        return false;
+                    }
                 }
                 // 允许并存：继续走“新建实例”流程
             }

@@ -96,8 +96,8 @@ class DamageCalculatorTest {
 
         // def = -50*(1+0.5)-10 = -85
         // factor=(100-(-85))/(100-2*(-85)) = 185/270 = 0.685185...
-        // 100/0.685185 = 145.985 -> round 146
-        assertEquals(146, r.getFinalDamage());
+        // 100/0.685185 = 145.985 -> (int)145（对齐 C++ float->int 截断）
+        assertEquals(145, r.getFinalDamage());
     }
 
     @Test

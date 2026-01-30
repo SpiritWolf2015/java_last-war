@@ -494,7 +494,8 @@ public class DamageCalculator {
             afterDefense = hurtValue;
         }
 
-        // 7) 分类型减伤（ReduceNum + ReducePercent）：取整按现有单测口径（Math.round）
+        // 7) 分类型减伤（ReduceNum + ReducePercent）：严格对齐 C++ ApplyHurt 的“截断点与顺序”
+        // C++：final = (int)( raw/defFactor - reduceNum ); if(final>0) final = (int)(final*(1-reduceRate/1000))
 
         int reduceNum;
         int reduceRate;
@@ -520,18 +521,19 @@ public class DamageCalculator {
                 break;
         }
 
-        // 统一取整口径：这里以 Math.round 对齐现有单测（避免某些边界值出现 -1 偏差）。
-        int afterDefenseInt = Math.round(afterDefense);
+        // C++ 在这里发生一次 float->int 截断（向 0 取整）
+        int afterDefenseInt = (int) afterDefense;
 
-        int finalDamage = afterDefenseInt - Math.max(0, reduceNum);
+        // C++：先减 ReduceNum，再截断（ReduceNum 允许为负数，等价于增伤）
+        int finalDamage = (int) (afterDefense - reduceNum);
         if (finalDamage <= 0) {
             finalDamage = 0;
         } else {
+            // ReduceRate 口径：C++ 为千分比（0..1000）
             float p;
             if (reduceRate <= 0) {
-                p = 0;
+                p = 0f;
             } else if (reduceRate <= 1000) {
-                // 千分比
                 p = reduceRate / 1000.0f;
             } else {
                 // 兼容旧字段：万分比
@@ -539,7 +541,8 @@ public class DamageCalculator {
             }
             p = Math.max(0f, Math.min(1.0f, p));
 
-            finalDamage = Math.round(finalDamage * (1.0f - p));
+            // C++ 在这里发生第二次截断（int *= float）
+            finalDamage = (int) (finalDamage * (1.0f - p));
             if (finalDamage <= 0) {
                 finalDamage = 0;
             }
@@ -556,6 +559,7 @@ public class DamageCalculator {
                 false, false, false,
                 System.currentTimeMillis(),
                 effectConfig.getEffectName());
+
 
 
     }

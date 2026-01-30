@@ -583,7 +583,7 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        int actualDamage = Math.max(1, damage);
+        int actualDamage = damage;
         long now = System.currentTimeMillis();
         lastDamageTakenTimeMillis = now;
         healthRecoverAccumulator = 0;
@@ -651,7 +651,7 @@ public abstract class GameUnit extends GameObject {
 
         int beforeHp = currentHealth;
 
-        int remaining = Math.max(1, damage);
+        int remaining = damage;
         lastDamageTakenTimeMillis = now;
         healthRecoverAccumulator = 0;
         lastHealthRecoverTime = now;
@@ -675,7 +675,7 @@ public abstract class GameUnit extends GameObject {
             return 0;
         }
 
-        int appliedDamage = Math.max(1, remaining);
+        int appliedDamage = remaining;
 
         currentHealth -= appliedDamage;
 

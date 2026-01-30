@@ -80,7 +80,10 @@ public class BuffInstance {
         long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
         this.endTime = durationMs > 0 ? (startTime + durationMs) : 0L;
 
-        this.lastTickTime = startTime;
+        // 对齐 C++ `CSSSkillEffect_Buf::Begin`：m_tBeginDotMilsec = now - interval
+        // 这样在下一次 Update 时可以“立刻满足一次 interval 条件”（首跳尽快触发）。
+        long interval = (effectConfig != null) ? effectConfig.getIntervalTime() : 0L;
+        this.lastTickTime = (interval > 0) ? (startTime - interval) : startTime;
         this.currentStacks = 1;
         this.applied = false;
         this.expired = false;
@@ -424,8 +427,8 @@ public class BuffInstance {
         long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
         this.endTime = durationMs > 0 ? (currentTime + durationMs) : 0L;
 
-        // 间隔触发也从当前时间重新计
-        this.lastTickTime = currentTime;
+        // 对齐 C++ `ResetTime()`：只刷新持续时间起点，不重置 interval 触发基准（避免 DOT 节奏被打断）。
+
 
         // 对“控制类 Debuff”需要延长状态结束时间
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
