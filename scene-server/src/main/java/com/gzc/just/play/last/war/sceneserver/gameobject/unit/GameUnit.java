@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -624,11 +626,12 @@ public abstract class GameUnit extends GameObject {
 
         // 兼容历史字段：全局伤害减免率（万分比）。
         // 注意：C++ ApplyHurt 里主要是“分类型 ReduceNum/ReducePercent”，全局字段仅作为 Java 侧保留扩展。
-        int finalDamage = (int) afterDefense;
+        int finalDamage = BattleMath.truncToInt(afterDefense);
         if (damageReduceRate > 0) {
             float r = Math.max(0f, 1.0f - (damageReduceRate / 10000.0f));
-            finalDamage = (int) (finalDamage * r);
+            finalDamage = BattleMath.truncToInt(finalDamage * r);
         }
+
         if (finalDamage < 0) {
             finalDamage = 0;
         }

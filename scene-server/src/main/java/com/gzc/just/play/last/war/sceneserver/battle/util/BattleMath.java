@@ -130,5 +130,22 @@ public final class BattleMath {
         }
         return new Vector3(x / len, 0, z / len);
     }
+
+    // ==================== 数值/取整（对齐 C++ float->int 截断口径） ====================
+
+    /**
+     * 对齐 C++：float/double 转 int 时使用“向 0 截断”（不是四舍五入）。
+     */
+    public static int truncToInt(float v) {
+        return (int) v;
+    }
+
+    /**
+     * 对齐 C++：float/double 转 int 时使用“向 0 截断”（不是四舍五入）。
+     */
+    public static int truncToInt(double v) {
+        return (int) v;
+    }
 }
+
 

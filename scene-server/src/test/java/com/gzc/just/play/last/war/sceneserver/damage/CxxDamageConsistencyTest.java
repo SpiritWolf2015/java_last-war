@@ -11,8 +11,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 对齐 C++ `SSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 的关键口径回归。
  *
- * <p>说明：取整口径以项目现有单测为准（部分环节使用 Math.round），避免边界值出现 1 点漂移。
+ * <p>说明：取整口径以 C++ float->int 的“向 0 截断”为准，并在 Java 侧收口到同一个入口方法。
  */
+
 public class CxxDamageConsistencyTest {
 
     private static class TestUnit extends GameUnit {
@@ -129,5 +130,27 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getBaseDamage()).isEqualTo(200);
         assertThat(r.getFinalDamage()).isEqualTo(200);
     }
+
+    @Test
+    void skillCrit_doesNotFallbackToUnitCritWhenBlastRateMissing() {
+        // 非普攻：即使单位自身暴击率=100%，没有 effectConfig.blastRatePermille 也不应暴击。
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE);
+        def.setPhysicalDefense(0);
+
+        atk.setCritRate(10000);
+        atk.setCritDamage(0);
+
+        EffectConfig cfg = basePhysicalEffect(100);
+        cfg.setCanCrit(true);
+        cfg.setBlastRatePermille(0);
+        cfg.setBlastDamageRatePermille(0);
+
+        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        assertThat(r.isCritical()).isFalse();
+        assertThat(r.getBaseDamage()).isEqualTo(100);
+        assertThat(r.getFinalDamage()).isEqualTo(100);
+    }
+
 
 }

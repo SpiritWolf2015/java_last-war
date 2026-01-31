@@ -2,8 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.damage;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -385,8 +387,9 @@ public class DamageCalculator {
      *
      * <p>关键差异（相对 Java 旧实现）：
      * - 暴击：按 C++ 的“千分比概率 + 基准 2.0 倍”的口径，并区分“普攻额外叠加基础暴击属性”。
-     * - 取整：以项目现有单测口径为准（在 ApplyHurt 环节使用 Math.round，避免边界值出现 1 点偏差）。
+     * - 取整：对齐 C++ float->int 的“向 0 截断”，并在入口处收口到 {@link BattleMath#truncToInt(float)}。
      */
+
     public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
                                                      EffectConfig effectConfig,
                                                      boolean normalAttack) {
@@ -447,7 +450,8 @@ public class DamageCalculator {
 
             if (dodged) {
                 return new DamageResult(attackerId, defenderId,
-                        (int) raw, (int) raw, 0, 0,
+                        BattleMath.truncToInt(raw), BattleMath.truncToInt(raw), 0, 0,
+
                         damageType, false, 1.0f,
                         false, true, false,
                         System.currentTimeMillis(), effectConfig.getEffectName());
@@ -472,15 +476,10 @@ public class DamageCalculator {
                 // 兼容：GameUnit.critDamage 目前按“万分比暴伤加成（+20%）”使用。
                 // 映射到 C++：以 2.0 倍为基准的暴伤，把“+20%”理解为 2.0 * 1.2 = 2.4 => +400 permille。
                 critDamagePermille += (attacker.getCritDamage() / 5);
-            } else if (effectConfig.isCanCrit() && critRatePermille <= 0) {
-                // 兼容：非 AccountCfg/手写/其他表来源可能只设置了 canCrit，但未补齐 blast 字段；
-                // 此时按“使用单位基础暴击属性”处理，避免技能永远不暴击。
-                critRatePermille = Math.max(0, Math.min(1000, attacker.getCritRate() / 10));
-                critDamagePermille += (attacker.getCritDamage() / 5);
             }
 
-
             critRatePermille = Math.max(0, Math.min(1000, critRatePermille));
+
 
             if (critRatePermille > 0) {
                 // 对齐 C++：rand ∈ [0,1000] 且 <= critRatePermille 视为暴击
@@ -495,7 +494,8 @@ public class DamageCalculator {
         }
 
         // 5) 进入 ApplyHurt 的入参是 int（C++ 隐式截断）
-        int hurtValue = (int) afterCrit;
+        int hurtValue = BattleMath.truncToInt(afterCrit);
+
         if (hurtValue <= 0) {
             return new DamageResult(attackerId, defenderId,
                     0, 0, 0, 0,
@@ -564,10 +564,12 @@ public class DamageCalculator {
         }
 
         // C++ 在这里发生一次 float->int 截断（向 0 取整）
-        int afterDefenseInt = (int) afterDefense;
+        int afterDefenseInt = BattleMath.truncToInt(afterDefense);
+
 
         // C++：先减 ReduceNum，再截断（ReduceNum 允许为负数，等价于增伤）
-        int finalDamage = (int) (afterDefense - reduceNum);
+        int finalDamage = BattleMath.truncToInt(afterDefense - reduceNum);
+
         if (finalDamage <= 0) {
             finalDamage = 0;
         } else {
@@ -584,7 +586,8 @@ public class DamageCalculator {
             p = Math.max(0f, Math.min(1.0f, p));
 
             // C++ 在这里发生第二次截断（int *= float）
-            finalDamage = (int) (finalDamage * (1.0f - p));
+            finalDamage = BattleMath.truncToInt(finalDamage * (1.0f - p));
+
             if (finalDamage <= 0) {
                 finalDamage = 0;
             }

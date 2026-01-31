@@ -92,7 +92,10 @@ public class SkillConfigManager {
         damageEffect.setDamageType(EffectConfig.DamageType.PHYSICAL);
         damageEffect.setBaseValue(100);
         damageEffect.setCanCrit(true);
+        damageEffect.setBlastRatePermille(0);
+        damageEffect.setBlastDamageRatePermille(0);
         damageEffect.setCanDodge(true);
+
         
         // 添加物理攻击力加成
         EffectConfig.AttributeModifier attackModifier = new EffectConfig.AttributeModifier(
@@ -120,7 +123,11 @@ public class SkillConfigManager {
         magicDamage.setEffectName("火球伤害");
         magicDamage.setDamageType(EffectConfig.DamageType.MAGIC);
         magicDamage.setBaseValue(200);
+        // 对齐 C++：技能暴击依赖 effect 自身配置（blastRate/blastDamage）。
         magicDamage.setCanCrit(true);
+        magicDamage.setBlastRatePermille(200);          // 20%（示例值）
+        magicDamage.setBlastDamageRatePermille(0);      // 基准 2.0 倍
+
         
         // 添加魔法攻击力加成
         EffectConfig.AttributeModifier magicModifier = new EffectConfig.AttributeModifier(
@@ -137,6 +144,8 @@ public class SkillConfigManager {
         burnDot.setDuration(3000);
         burnDot.setIntervalTime(1000);
         burnDot.setBaseValue(50);
+        burnDot.setCanCrit(false);
+
         registerEffectConfig(burnDot);
 
         magicDamage.addHitNextEffectId(20012);
@@ -195,6 +204,8 @@ public class SkillConfigManager {
         initialDamage.setEffectName("火焰风暴初始伤害");
         initialDamage.setDamageType(EffectConfig.DamageType.MAGIC);
         initialDamage.setBaseValue(300);
+        initialDamage.setCanCrit(false);
+
         
         EffectConfig.AttributeModifier initialModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 2.0f, false);
@@ -210,6 +221,8 @@ public class SkillConfigManager {
         dotDamage.setEffectName("火焰风暴持续伤害");
         dotDamage.setDamageType(EffectConfig.DamageType.MAGIC);
         dotDamage.setBaseValue(100);
+        dotDamage.setCanCrit(false);
+
         
         EffectConfig.AttributeModifier dotModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 0.5f, false);

@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class SkillDamageCritFallbackTest {
 
@@ -23,7 +23,7 @@ class SkillDamageCritFallbackTest {
     }
 
     @Test
-    void skillDamage_canCritButNoBlastConfig_shouldFallbackToUnitCrit() {
+    void skillDamage_canCritButNoBlastConfig_shouldNotFallbackToUnitCrit() {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.RED);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE);
         def.setPhysicalDefense(0);
@@ -38,14 +38,14 @@ class SkillDamageCritFallbackTest {
         cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
         cfg.setBaseValue(100);
 
-        // 模拟“手写/其他表来源：只设置 canCrit，但未设置 blastRate/blastDamage”
+        // 对齐文档 03 的 P0 口径：非普攻时“技能暴击”只看 effect 自身 blast 配置，不回退单位暴击属性。
         cfg.setCanCrit(true);
         cfg.setBlastRatePermille(0);
         cfg.setBlastDamageRatePermille(0);
 
         DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
-        assertTrue(r.isCritical());
-        // 基准 2.0 倍暴伤：100 -> 200
-        assertEquals(200, r.getFinalDamage());
+        assertFalse(r.isCritical());
+        assertEquals(100, r.getFinalDamage());
     }
 }
+
