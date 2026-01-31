@@ -439,13 +439,16 @@ public class DamageCalculator {
                     convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
                     attacker
             );
-
-            // 下界保护：不允许出现负数伤害
-            if (raw < 0) {
-                raw = 0;
-            }
-
         }
+
+        // 对齐 C++ `CSSSkillEffect_Caculate::CaculateSkillEffectOnce`：正数 value++
+        // 注意：该 +1 与 Add/Mult 数组无关，是公式系统的统一细节。
+        if (raw <= 0) {
+            raw = 0;
+        } else {
+            raw = raw + 1.0f;
+        }
+
 
         // 2) 转换伤害类型
         DamageType damageType = convertDamageType(effectConfig.getDamageType());
@@ -644,14 +647,10 @@ public class DamageCalculator {
             }
         }
 
-        value = value * (1.0f + multAdd);
-
-        // 对齐 C++：正数时 +1，避免 0.x 被 round 成 0
-        if (value <= 0) {
-            return 0;
-        }
-        return value + 1.0f;
+        // 对齐 C++：value = base + Σadd; value = value * (1 + Σmult)
+        return value * (1.0f + multAdd);
     }
+
 
     private static float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
         if (cate == null) {

@@ -60,8 +60,10 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2002, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
 
-        // def=-50 => factor=(100-(-50))/(100-2*(-50)) = 150/200 = 0.75 => 100/0.75=133.333 -> round 133
-        assertEquals(133, r.getFinalDamage());
+        // 对齐 C++：正数 value++（base=100 => 101）
+        // def=-50 => factor=(100-(-50))/(100-2*(-50)) = 150/200 = 0.75 => 101/0.75=134.666 -> (int)134
+        assertEquals(134, r.getFinalDamage());
+
     }
 
     @Test
@@ -77,8 +79,10 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2003, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
 
-        // def = 100*(1-0.5)-10 = 40 => factor=1+0.4=1.4 => 100/1.4=71.428 -> round 71
-        assertEquals(71, r.getFinalDamage());
+        // 对齐 C++：正数 value++（base=100 => 101）
+        // def = 100*(1-0.5)-10 = 40 => factor=1+0.4=1.4 => 101/1.4=72.142 -> (int)72
+        assertEquals(72, r.getFinalDamage());
+
     }
 
     @Test
@@ -96,8 +100,10 @@ class DamageCalculatorTest {
 
         // def = -50*(1+0.5)-10 = -85
         // factor=(100-(-85))/(100-2*(-85)) = 185/270 = 0.685185...
-        // 100/0.685185 = 145.985 -> (int)145（对齐 C++ float->int 截断）
-        assertEquals(145, r.getFinalDamage());
+        // 对齐 C++：正数 value++（base=100 => 101）
+        // 101/0.685185 = 147.445 -> (int)147（对齐 C++ float->int 截断）
+        assertEquals(147, r.getFinalDamage());
+
     }
 
     @Test
@@ -116,7 +122,9 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2005, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
 
-        // (100 - 10) * (1 - 0.2) = 72
+        // 对齐 C++：正数 value++（base=100 => 101）
+        // (int)(101 - 10) = 91; (int)(91 * (1 - 0.2)) = 72
         assertEquals(72, r.getFinalDamage());
+
     }
 }

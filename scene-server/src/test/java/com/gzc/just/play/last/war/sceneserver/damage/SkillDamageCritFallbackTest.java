@@ -45,7 +45,9 @@ class SkillDamageCritFallbackTest {
 
         DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
         assertFalse(r.isCritical());
-        assertEquals(100, r.getFinalDamage());
+        // 对齐 C++：正数 value++（base=100 => 101）
+        assertEquals(101, r.getFinalDamage());
+
     }
 }
 
