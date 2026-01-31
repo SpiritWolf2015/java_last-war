@@ -64,8 +64,8 @@ class BuffRuleTest {
     }
 
     @Test
-    @DisplayName("ReplaceId：覆盖组相同则旧 buff 被移除，新 buff 生效")
-    void replaceIdShouldRemoveOldAndAddNew() {
+    @DisplayName("ReplaceId：覆盖组相同则旧 buff SetExpired，新 buff 生效（下一次心跳移除旧 buff）")
+    void replaceIdShouldExpireOldAndAddNew() {
         EffectConfig oldBuff = newBuffCfg(5001, 1000);
         oldBuff.setReplaceId(20);
 
@@ -75,11 +75,15 @@ class BuffRuleTest {
         assertTrue(target.getBuffManager().addBuff(oldBuff, target, 1000));
         assertTrue(target.getBuffManager().addBuff(newBuff, target, 1000));
 
+        // 对齐 C++：旧 buff 不会在 addBuff 中立刻移除，而是 SetExpired 后在下一次 update 结束
+        target.getBuffManager().heartBeat(1000, 50);
+
         List<BuffInstance> all = new java.util.ArrayList<>(target.getBuffManager().getAllBuffs());
         assertEquals(1, all.size());
         assertEquals(5002, all.get(0).getEffectConfig().getEffectId());
 
     }
+
 
     @Test
     @DisplayName("ReplaceType_FORBID：同 Buff 不可堆叠，新 buff 失效")

@@ -97,4 +97,48 @@ class GameUnitMovementStabilityTest {
         // 若发生重寻路，通常会绕开阻挡而产生 z 分量（不再严格沿 x 轴走）。
         assertTrue(changedDirZ || !mover.isMoving(), "遇到动态阻挡时应尝试重寻路(或最终停止)");
     }
+
+    @Test
+    @DisplayName("ResetPos：静态阻挡点会被修正到附近可落点")
+    void testResetPosStaticBlockedMovesToNearest() {
+        int w = 40;
+        int h = 40;
+        boolean[] blocked = new boolean[w * h];
+
+        // 阻挡格：(5,5)
+        blocked[5 + 5 * w] = true;
+
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+        BattleSession session = new BattleSession(3, "t3");
+        session.setNavMap(map);
+
+        Position desired = new Position(5.5, 0, 5.5);
+        assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+
+        Position fixed = session.resetPos(desired, 9999L, true, false, 6);
+        assertNotNull(fixed);
+        assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()), "修正后落点应为静态可走");
+    }
+
+    @Test
+    @DisplayName("ResetPos：动态阻挡点会被修正到附近非重叠点")
+    void testResetPosDynamicBlockedMovesToNearest() {
+        GridNavMap map = createEmptySmallMap();
+        BattleSession session = new BattleSession(4, "t4");
+        session.setNavMap(map);
+
+        Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.BLUE, 100, 0);
+        blocker.setPosition(new Position(6, 0, 6));
+        blocker.setNavMap(map);
+        session.registerUnit(blocker);
+
+        Position desired = new Position(6, 0, 6);
+        long ignoreId = 9999L;
+        assertTrue(session.isDynamicBlockedAt(desired.getX(), desired.getZ(), ignoreId));
+
+        Position fixed = session.resetPos(desired, ignoreId, true, true, 6);
+        assertNotNull(fixed);
+        assertFalse(session.isDynamicBlockedAt(fixed.getX(), fixed.getZ(), ignoreId), "修正后落点不应与站立单位重叠");
+    }
 }
+

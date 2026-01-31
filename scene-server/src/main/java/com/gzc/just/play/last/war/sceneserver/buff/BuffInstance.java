@@ -149,11 +149,12 @@ public class BuffInstance {
             return false;
         }
 
-        // 检查是否过期（优先用 endTime，便于 refresh）。
+        // 检查是否过期（优先用 endTime，便于 refresh/SetExpired）。
         if (endTime > 0 && currentTime >= endTime) {
-            remove();
+            remove(currentTime);
             return false;
         }
+
 
         // 触发间隔效果
         if (effectConfig.getIntervalTime() > 0) {
@@ -429,7 +430,6 @@ public class BuffInstance {
 
         // 对齐 C++ `ResetTime()`：只刷新持续时间起点，不重置 interval 触发基准（避免 DOT 节奏被打断）。
 
-
         // 对“控制类 Debuff”需要延长状态结束时间
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
             EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
@@ -444,6 +444,22 @@ public class BuffInstance {
 
         log.debug("刷新Buff持续时间: {}", effectConfig != null ? effectConfig.getEffectName() : "null");
     }
+
+    /**
+     * 对齐 C++ `SetExpired()`：把 Buff 标记为“尽快过期”，让其在下一次 update 中走正常 End/恢复路径。
+     */
+    public void setExpired(long currentTime) {
+        if (expired) {
+            return;
+        }
+        if (currentTime <= 0) {
+            currentTime = System.currentTimeMillis();
+        }
+        if (endTime <= 0 || endTime > currentTime) {
+            endTime = currentTime;
+        }
+    }
+
 
     
     // ==================== Getter方法 ====================

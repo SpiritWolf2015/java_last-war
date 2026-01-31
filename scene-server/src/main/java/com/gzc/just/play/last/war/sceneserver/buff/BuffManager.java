@@ -96,7 +96,7 @@ public class BuffManager {
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
-        // 说明：以目标当前已存在的 Buff 列表为快照做判断，避免遍历时被 removeBuff 修改。
+        // 说明：以目标当前已存在的 Buff 列表为快照做判断，避免遍历时修改 allBuffs。
         List<BuffInstance> snapshot = new ArrayList<>(allBuffs.values());
 
         // 1) 互斥组：RejectId 相等 -> 新 buff 直接失效
@@ -112,26 +112,16 @@ public class BuffManager {
             }
         }
 
-        // 2) 覆盖组：ReplaceId 相等 -> 旧 buff 失效（移除旧的，让新的继续）
-        int replaceId = effectConfig.getReplaceId();
-        if (replaceId > 0) {
-            ArrayList<BuffInstance> toRemove = new ArrayList<>();
+        // 2) 同 Buff（模型 ID 相同）：按 ReplaceType 处理（该分支优先于 ReplaceId）
+        BuffInstance existedSame = null;
+        if (modelId > 0) {
             for (BuffInstance b : snapshot) {
-                if (b == null || b.getEffectConfig() == null) {
-                    continue;
-                }
-                if (b.getEffectConfig().getReplaceId() == replaceId) {
-                    toRemove.add(b);
+                if (b != null && b.getEffectConfig() != null && b.getEffectConfig().getEffectId() == modelId) {
+                    existedSame = b;
+                    break;
                 }
             }
-            for (BuffInstance b : toRemove) {
-                removeBuff(b.getBuffId(), currentTime);
-            }
-
         }
-
-        // 3) 同 Buff（模型 ID 相同）：按 ReplaceType 处理
-        BuffInstance existedSame = findFirstSameEffect(effectConfig);
         if (existedSame != null && modelId > 0) {
             EffectConfig.ReplaceType rt = effectConfig.getReplaceType();
 
@@ -155,17 +145,15 @@ public class BuffManager {
                     maxTimes = effectConfig.isStackable() ? Math.max(1, effectConfig.getMaxStacks()) : 1;
                 }
 
-                // 若层数未满：旧 buff AddRepeatEffect（对齐 C++：不依赖 stackable 标记，以 ReplaceTimes 为准）
+                // 若层数未满：旧 buff AddRepeatEffect
                 existedSame.addRepeatEffect(maxTimes);
-
 
                 // 无论是否加层，都 ResetTime（刷新持续时间）
                 existedSame.refresh(currentTime);
 
-                // 客户端不支持“刷新剩余时间”的增量更新：用 remove+add 组合模拟刷新 UI。
+                // state=0 表示添加/刷新：直接用 remainMs 覆盖客户端倒计时
                 if (session != null && modelId > 0) {
                     int remainMs = existedSame.getRemainingTimeMsInt(currentTime);
-                    session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existedSame.getBuffId(), remainMs, 1);
                     session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existedSame.getBuffId(), remainMs, 0);
                 }
 
@@ -175,7 +163,7 @@ public class BuffManager {
             }
 
             if (rt == EffectConfig.ReplaceType.SINGLE_CALCULATE) {
-                // 对齐 C++：replaceTimes==0 表示不限制并存数量。
+                // 对齐 C++：允许多个同 Buff 并存，但超过次数上限则新 buff 失效；replaceTimes==0 表示不限制。
                 int maxTimes = effectConfig.getReplaceTimes();
                 if (maxTimes > 0) {
                     int currentCount = 0;
@@ -191,6 +179,24 @@ public class BuffManager {
                 // 允许并存：继续走“新建实例”流程
             }
         }
+
+        // 3) 覆盖组：ReplaceId 相等 -> 旧 buff SetExpired（让旧 buff 在 Update 里尽快结束）
+        int replaceId = effectConfig.getReplaceId();
+        if (replaceId > 0) {
+            for (BuffInstance b : snapshot) {
+                if (b == null || b.getEffectConfig() == null) {
+                    continue;
+                }
+                // 对齐 C++：同 Buff 由 ReplaceType 分支处理，这里不额外做覆盖。
+                if (modelId > 0 && b.getEffectConfig().getEffectId() == modelId) {
+                    continue;
+                }
+                if (b.getEffectConfig().getReplaceId() == replaceId) {
+                    b.setExpired(currentTime);
+                }
+            }
+        }
+
 
         // ==================== 创建新 Buff 实例 ====================
 

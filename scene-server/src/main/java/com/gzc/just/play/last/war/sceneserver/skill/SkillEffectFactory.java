@@ -396,10 +396,10 @@ public class SkillEffectFactory {
 
                                         Position desired = new Position(rt.getBornX(), movedUnit.getPosY(), rt.getBornZ());
                                         Position finalPos = desired;
-                                        Position around = session.getAroundFreePos(desired, movedUnit.getObjectId(), 8, true);
-                                        if (around != null) {
-                                            finalPos = around;
+                                        if (session != null) {
+                                            finalPos = session.resetPos(desired, movedUnit.getObjectId(), true, true, 8);
                                         }
+
                                         if (session != null && effectId > 0 && beginCopy != null) {
                                             session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
                                         }
@@ -467,20 +467,15 @@ public class SkillEffectFactory {
 
                             // speed<=0：瞬移
                             if (speed <= 0) {
-                                if (targetPos == null) {
-                                    suppressEndNextEffects = true;
-                                    return;
-                                }
                                 Position finalPos = targetPos;
+
                                 if (session != null) {
-                                    Position around = session.getAroundFreePos(targetPos, movedUnit.getObjectId(), 8, true);
-                                    if (around != null) {
-                                        finalPos = around;
-                                    }
+                                    finalPos = session.resetPos(targetPos, movedUnit.getObjectId(), true, true, 8);
                                     if (effectId > 0 && beginCopy != null) {
                                         session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
                                     }
                                 }
+
                                 movedUnit.teleportTo(finalPos);
 
                                 triggerMoveEndChainInBegin(session, startTime);
@@ -555,11 +550,9 @@ public class SkillEffectFactory {
                                     BattleSession session = BattleSession.getSessionByUnitId(movedUnit.getObjectId());
                                     Position finalPos = absoluteTargetPos;
                                     if (session != null) {
-                                        Position around = session.getAroundFreePos(absoluteTargetPos, movedUnit.getObjectId(), 8, true);
-                                        if (around != null) {
-                                            finalPos = around;
-                                        }
+                                        finalPos = session.resetPos(absoluteTargetPos, movedUnit.getObjectId(), true, true, 8);
                                     }
+
 
                                     movedUnit.setPosX(finalPos.getX());
                                     movedUnit.setPosY(finalPos.getY());
@@ -821,29 +814,24 @@ public class SkillEffectFactory {
                     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
                         // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
                         BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
-                        GridNavMap navMap = unit.getNavMap();
-                        if (navMap == null && s != null) {
-                            navMap = s.getNavMap();
+                        if (s != null) {
+                            // TELEPORT 不做动态阻挡修正（避免“瞬移到敌人身边”被推开），仅修正静态阻挡。
+                            return s.resetPos(desired, unit.getObjectId(), true, false, 8);
                         }
+
+                        // 兜底：无 battle/session 时只做静态格子检查。
+                        GridNavMap navMap = unit.getNavMap();
                         if (navMap == null) {
                             return desired;
                         }
-                        if (s != null) {
-                            Position around = s.getAroundFreePos(desired, unit.getObjectId(), 8, false);
-                            if (around != null) {
-                                return around;
-                            }
-                        }
 
-
-                        // 若目标格可走，直接落点。
                         int tx = navMap.toCellX(desired.getX());
                         int ty = navMap.toCellY(desired.getZ());
                         if (!navMap.isStaticBlocked(tx, ty)) {
                             return desired;
                         }
 
-                        // 否则：在附近做小半径螺旋查找（对齐 C++ ResetPos 的“找最近可落点”语义）。
+                        // 小半径 ring 搜索最近可落点
                         int maxRadius = 8;
                         double bestD2 = Double.MAX_VALUE;
                         int bestX = -1;
@@ -854,7 +842,7 @@ public class SkillEffectFactory {
                             for (int dx = -r; dx <= r; dx++) {
                                 for (int dy = -r; dy <= r; dy++) {
                                     if (Math.abs(dx) != r && Math.abs(dy) != r) {
-                                        continue; // 只扫 ring 边缘
+                                        continue;
                                     }
                                     int cx = tx + dx;
                                     int cy = ty + dy;
@@ -884,6 +872,7 @@ public class SkillEffectFactory {
                         }
                         return desired;
                     }
+
 
                     private Position computeForwardDestination(GameUnit unit, float distance) {
                         Position cur = unit.getPosition();

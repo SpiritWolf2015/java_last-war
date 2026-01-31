@@ -877,9 +877,35 @@ public class BattleSession {
     }
 
     /**
+     * 统一入口：对齐 C++ ResetPos/GetAroundFreePos。
+     * <p>
+     * 用于出生/复活/瞬移/强制位移结束修正等“安放落点”的统一规则。
+     */
+    public Position resetPos(Position desired,
+                             long ignoreObjGuid,
+                             boolean checkStatic,
+                             boolean checkDynamic,
+                             int maxRadiusCells) {
+        if (desired == null) {
+            return null;
+        }
+        if (!ifPosImpact(desired.getX(), desired.getZ(), ignoreObjGuid, checkStatic, checkDynamic)) {
+            return desired;
+        }
+        int radius = Math.max(0, maxRadiusCells);
+        Position around = getAroundFreePos(desired, ignoreObjGuid, radius, checkDynamic);
+        return around != null ? around : desired;
+    }
+
+    public Position resetPos(Position desired, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
+        return resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, 8);
+    }
+
+    /**
      * 统一入口：对齐 C++ ResetPos/GetLastFreePosByPath。
      * 给定一段“起点 -> 终点”的移动轨迹，若中途进入阻挡，则回退到最后一个可落点。
      */
+
     public double[] resetPosByPath(long moverObjGuid,
                                   double startX,
                                   double startZ,
