@@ -1,0 +1,64 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 机器人行为树运行时小内存：用于跨节点传递“准备技能/过滤结果/选择结果”。
+ * <p>
+ * 说明：当前 BehaviorTree 节点 tick 入参只有 unit，因此用 objGuid 做 key 存一份轻量黑板。
+ */
+final class RobotSkillMemory {
+
+    private RobotSkillMemory() {
+    }
+
+    static final class Memory {
+        private volatile long lastPrepareAtMillis;
+        private volatile int selectedSkillId;
+        private volatile List<Integer> candidateSkillIds = Collections.emptyList();
+
+        void setCandidates(List<Integer> ids, long nowMillis) {
+            this.candidateSkillIds = (ids == null) ? Collections.emptyList() : new ArrayList<>(ids);
+            this.lastPrepareAtMillis = nowMillis;
+        }
+
+        List<Integer> getCandidates() {
+            return candidateSkillIds;
+        }
+
+        long getLastPrepareAtMillis() {
+            return lastPrepareAtMillis;
+        }
+
+        int getSelectedSkillId() {
+            return selectedSkillId;
+        }
+
+        void setSelectedSkillId(int selectedSkillId) {
+            this.selectedSkillId = Math.max(0, selectedSkillId);
+        }
+
+        void clearSelected() {
+            this.selectedSkillId = 0;
+        }
+    }
+
+    private static final ConcurrentHashMap<Long, Memory> MEM = new ConcurrentHashMap<>();
+
+    static Memory of(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return null;
+        }
+        return MEM.computeIfAbsent(heroObjGuid, k -> new Memory());
+    }
+
+    static void clear(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+        MEM.remove(heroObjGuid);
+    }
+}

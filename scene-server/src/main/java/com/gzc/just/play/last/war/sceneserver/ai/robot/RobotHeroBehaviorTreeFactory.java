@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
@@ -27,13 +27,23 @@ public final class RobotHeroBehaviorTreeFactory {
 
         SelectorNode combatSelector = new SelectorNode("CombatSelector");
 
+        // 优先尝试释放技能（对齐 C++：PrepareSkill -> SkillNotCD -> SkillInDist -> UseSkill）。
+        SequenceNode useSkill = new SequenceNode("UseSkill");
+        useSkill.addChild(new RobotPrepareSkillCondition("PrepareSkill"));
+        useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCD"));
+        useSkill.addChild(new RobotSkillInDistCondition("SkillInDist"));
+        useSkill.addChild(new RobotStopMoveAction("StopMoveBeforeSkill"));
+        useSkill.addChild(new RobotUseSkillAction("UseSkill"));
+
         SequenceNode inRange = new SequenceNode("InRange");
         inRange.addChild(new RobotInAttackRangeCondition("InAttackRange"));
         inRange.addChild(new RobotStopMoveAction("StopMove"));
         inRange.addChild(new RobotAutoAttackAction("AutoAttack"));
 
+        combatSelector.addChild(useSkill);
         combatSelector.addChild(inRange);
         combatSelector.addChild(new RobotMoveToLockedTargetAction("MoveToTarget"));
+
 
         combat.addChild(combatSelector);
 

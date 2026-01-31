@@ -1,0 +1,67 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 对齐 C++ `SkillNotCD`：过滤掉冷却中/不可释放的技能。
+ */
+public class RobotSkillNotCdCondition extends ConditionNode {
+
+    public RobotSkillNotCdCondition(String name) {
+        super(name);
+    }
+
+    @Override
+    public Result tick(GameUnit unit, long deltaTime) {
+        BattleSession session = RobotBtUtil.sessionOf(unit);
+        if (session == null || unit == null || unit.isDead()) {
+            return Result.FAILURE;
+        }
+
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
+        if (mem == null) {
+            return Result.FAILURE;
+        }
+
+        List<Integer> candidates = mem.getCandidates();
+        if (candidates == null || candidates.isEmpty()) {
+            mem.clearSelected();
+            return Result.FAILURE;
+        }
+
+        SkillManager sm = session.getUnitRegistry() != null ? session.getUnitRegistry().getSkillManager(unit.getObjectId()) : null;
+        if (sm == null) {
+            mem.clearSelected();
+            return Result.FAILURE;
+        }
+
+        long now = System.currentTimeMillis();
+
+        ArrayList<Integer> ok = new ArrayList<>();
+        for (Integer idObj : candidates) {
+            int id = idObj != null ? idObj : 0;
+            if (id <= 0) {
+                continue;
+            }
+            Skill s = sm.ensureSkill(id);
+            if (s == null) {
+                continue;
+            }
+            if (s.canCast(now, unit.getCurrentMana())) {
+                ok.add(id);
+            }
+        }
+
+        mem.setCandidates(ok, mem.getLastPrepareAtMillis());
+        mem.setSelectedSkillId(ok.isEmpty() ? 0 : ok.get(0));
+
+        return ok.isEmpty() ? Result.FAILURE : Result.SUCCESS;
+    }
+}
