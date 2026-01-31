@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.slf4j.Logger;
@@ -137,12 +138,41 @@ public class DamageCalculator {
      */
     public static DamageResult calculateSkillDamage(GameUnit attacker, GameUnit defender,
                                                     int skillId, float skillDamageRate) {
+        // 兼容入口：历史上该方法直接走 calculateDamage（与 C++ ApplyHurt 口径差异较大）。
+        // 现在统一收敛到 calculateEffectDamage（对齐 C++ SSSkillEffect_Caculate + ApplyHurt）。
+
+        long attackerId = attacker != null ? attacker.getObjectId() : 0;
+        long defenderId = defender != null ? defender.getObjectId() : 0;
+
+        if (attacker == null || defender == null) {
+            DamageResult result = new DamageResult(attackerId, defenderId,
+                    0, 0, 0, 0,
+                    DamageType.PHYSICAL, false, 1.0f,
+                    false, false, false,
+                    System.currentTimeMillis(), "无效攻击者/目标");
+            result.setDamageReason("技能 #" + skillId);
+            return result;
+        }
+
         // 基础伤害 = 物攻 * 技能倍率（当前阶段默认按物理技能处理，后续按配置表拆分物理/魔法）
         int baseDamage = Math.round(attacker.getPhysicalAttack() * skillDamageRate);
-        DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.PHYSICAL);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(baseDamage);
+        cfg.setEffectName("技能#" + skillId);
+
+        // 兼容旧链路：允许闪避/暴击（暴击会在 calculateEffectDamage 内自动兼容“未配置 blast 字段时用单位属性”）
+        cfg.setCanDodge(true);
+        cfg.setCanCrit(true);
+
+        DamageResult result = calculateEffectDamage(attacker, defender, cfg, false);
         result.setDamageReason("技能 #" + skillId);
         return result;
     }
+
     
     /**
      * 计算普通攻击伤害
@@ -152,6 +182,7 @@ public class DamageCalculator {
      * @return 伤害结果
      */
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
+        // 兼容入口：统一收敛到 calculateEffectDamage（对齐 C++ ApplyHurt/暴击基准 2.0 倍等口径）。
         DamageCalculator instance = getInstance();
 
         if (attacker == null || defender == null) {
@@ -166,16 +197,27 @@ public class DamageCalculator {
             return result;
         }
 
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(attacker.getObjectId());
+        BattleSession session = BattleSession.getSessionByUnitId(attacker.getObjectId());
         java.util.Random rng = (session != null) ? session.getRandom() : instance.random;
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
         int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + rng.nextFloat() * 0.4f));
-        DamageResult result = calculateDamage(attacker, defender, baseDamage, DamageType.PHYSICAL);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(baseDamage);
+        cfg.setEffectName("普通攻击");
+
+        cfg.setCanDodge(true);
+        cfg.setCanCrit(true);
+
+        DamageResult result = calculateEffectDamage(attacker, defender, cfg, true);
         result.setDamageReason("普通攻击");
         return result;
     }
+
 
 
     

@@ -580,19 +580,31 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        // 统一“原始伤害 -> 护甲穿透 -> 防御减伤 -> 伤害减免率 -> 最终扣血”链路。
+        // 统一“原始伤害 -> 护甲穿透 -> 防御减伤”链路：对齐 C++ `ApplyHurt` 的 defFactor 曲线。
         int penetration = (attacker != null) ? attacker.getArmorPenetration() : 0;
-        float reduced = AttributeCalculator.calculateDamageReduction(rawDamage, physicalDefense, penetration);
+        int penetrationPercentPermille = (attacker != null) ? attacker.getArmorPenetrationPercentPermille() : 0;
 
+        float afterDefense = AttributeCalculator.calculateDamageReductionCxx(
+                rawDamage,
+                physicalDefense,
+                penetration,
+                penetrationPercentPermille
+        );
+
+        // 兼容历史字段：全局伤害减免率（万分比）。
+        // 注意：C++ ApplyHurt 里主要是“分类型 ReduceNum/ReducePercent”，全局字段仅作为 Java 侧保留扩展。
+        int finalDamage = (int) afterDefense;
         if (damageReduceRate > 0) {
             float r = Math.max(0f, 1.0f - (damageReduceRate / 10000.0f));
-            reduced *= r;
+            finalDamage = (int) (finalDamage * r);
         }
-
-        int finalDamage = Math.max(1, Math.round(reduced));
+        if (finalDamage < 0) {
+            finalDamage = 0;
+        }
 
         // 对齐 C++ ApplyHurt：即使不是通过 DamageEffect 进入，这里也应触发 Hurted/SkillHurt 等被动链。
         takeFinalDamageWithPassive(finalDamage, attacker, false, rawDamage, System.currentTimeMillis());
+
     }
 
 
