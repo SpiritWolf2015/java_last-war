@@ -308,5 +308,42 @@ class FlyEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(t1.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("DIRECT：单帧大步长也应命中路径上的目标（避免穿透）")
+    void directShouldHitTargetOnSegmentWhenTickIsLarge() {
+        RecordingSession session = new RecordingSession(55L, "fly-direct-segment");
+
+        GameUnit caster = mockUnit(55001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit t1 = mockUnit(55002L, 5, 0);
+        when(caster.isEnemy(t1)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(t1);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92031);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setProjectileSpeed(20f); // 0.5s 走 10 个单位
+        cfg.setProjectileCollideRadius(0.2f);
+        cfg.setProjectilePenetrate(false);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        // 单帧推进：从 x=0 到 x=10，目标在 x=5，应该命中
+        session.getEffectManager().tick(1500, 500);
+        assertEquals(List.of(55002L), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(t1.getObjectId(), "end");
+    }
 }
+
 

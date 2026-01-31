@@ -476,11 +476,16 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        // 直线移动
+        // 直线移动（记录 segment，用于做“穿透步长”的碰撞检测）
+        final double segStartX = p.x;
+        final double segStartZ = p.z;
         if (moveDist > 0.0) {
             p.x += p.dirX * moveDist;
             p.z += p.dirZ * moveDist;
         }
+        final double segEndX = p.x;
+        final double segEndZ = p.z;
+
 
         // range：作为最大飞行距离限制（最小对齐）。若超过则结束。
         float maxRange = Math.max(0f, config.getRange());
@@ -511,7 +516,8 @@ public class FlyEffect extends SkillEffect {
             p.lastAreaEffectTimeMillis = nowMillis;
         }
 
-        List<GameUnit> hit = collectHitTargetsAtPosition(p);
+        List<GameUnit> hit = collectHitTargetsAlongSegment(segStartX, segStartZ, segEndX, segEndZ, p);
+
         if (hit.isEmpty()) {
             return;
         }
@@ -534,14 +540,38 @@ public class FlyEffect extends SkillEffect {
         }
     }
 
-    private List<GameUnit> collectHitTargetsAtPosition(Projectile p) {
-        if (session == null || config == null || caster == null) {
+    /**
+     * 对齐 C++ Direct 的“路径碰撞检测”语义：用 segment 距离避免大步长穿透。
+     * <p>
+     * - 非穿透：返回沿 segment 最近的第一个命中目标
+     * - 穿透：返回 segment 上所有命中目标（按命中距离从近到远排序）
+     */
+    private List<GameUnit> collectHitTargetsAlongSegment(double segStartX,
+                                                        double segStartZ,
+                                                        double segEndX,
+                                                        double segEndZ,
+                                                        Projectile p) {
+        if (session == null || config == null || caster == null || p == null) {
             return Collections.emptyList();
         }
+
         float r = Math.max(0f, config.getProjectileCollideRadius());
         double r2 = (double) r * (double) r;
 
-        List<GameUnit> out = new ArrayList<>();
+        boolean penetrate = config.isProjectilePenetrate();
+
+        // 非穿透：找最近命中
+        GameUnit best = null;
+        double bestT = Double.MAX_VALUE;
+
+        // 穿透：收集并排序
+        ArrayList<long[]> hits = new ArrayList<>();
+
+
+        double vx = segEndX - segStartX;
+        double vz = segEndZ - segStartZ;
+        double vv = vx * vx + vz * vz;
+
         for (GameUnit u : session.getAllUnits()) {
             if (u == null || u == caster || u.isDead()) {
                 continue;
@@ -553,18 +583,75 @@ public class FlyEffect extends SkillEffect {
             if (up == null) {
                 continue;
             }
-            double dx = up.getX() - p.x;
-            double dz = up.getZ() - p.z;
-            if ((dx * dx + dz * dz) <= r2) {
-                out.add(u);
-                if (!config.isProjectilePenetrate()) {
-                    // 非穿透：只取一个（最小对齐 C++ break）
-                    break;
+
+            double px = up.getX();
+            double pz = up.getZ();
+
+            double t;
+            if (vv <= 1e-12) {
+                t = 0.0;
+            } else {
+                t = ((px - segStartX) * vx + (pz - segStartZ) * vz) / vv;
+                if (t < 0.0) {
+                    t = 0.0;
+                } else if (t > 1.0) {
+                    t = 1.0;
                 }
+            }
+
+            double cx = segStartX + vx * t;
+            double cz = segStartZ + vz * t;
+            double dx = px - cx;
+            double dz = pz - cz;
+            double d2 = dx * dx + dz * dz;
+
+            if (d2 > r2) {
+                continue;
+            }
+
+            if (!penetrate) {
+                if (t < bestT) {
+                    bestT = t;
+                    best = u;
+                }
+            } else {
+                // 用 long[] 避免额外对象：{tScaled, objGuid}
+                long tScaled = (long) Math.round(t * 1_000_000.0);
+                hits.add(new long[] {tScaled, u.getObjectId()});
+            }
+        }
+
+        if (!penetrate) {
+            return best != null ? Collections.singletonList(best) : Collections.emptyList();
+        }
+
+        if (hits.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+
+        hits.sort((a, b) -> {
+            int c = Long.compare(a[0], b[0]);
+            if (c != 0) {
+                return c;
+            }
+            return Long.compare(a[1], b[1]);
+        });
+
+        ArrayList<GameUnit> out = new ArrayList<>();
+        for (long[] h : hits) {
+            if (h == null || h.length < 2) {
+                continue;
+            }
+            long id = h[1];
+            GameUnit u = session.getUnitRegistry() != null ? session.getUnitRegistry().getUnit(id) : null;
+            if (u != null) {
+                out.add(u);
             }
         }
         return out;
     }
+
 
     private void triggerHit(GameUnit hitTarget, long nowMillis) {
         if (caster == null || hitTarget == null || config == null) {

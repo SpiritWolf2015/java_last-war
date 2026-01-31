@@ -145,6 +145,64 @@ class GameUnitMovementStabilityTest {
     }
 
     @Test
+    @DisplayName("Teleport：落点在静态阻挡格时会被 ResetPos 修正")
+    void testTeleportToStaticBlockedIsFixedByResetPos() {
+        int w = 40;
+        int h = 40;
+        boolean[] blocked = new boolean[w * h];
+        blocked[5 + 5 * w] = true;
+
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+        BattleSession session = new BattleSession(41, "tp");
+        session.setNavMap(map);
+
+        Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        mover.setNavMap(map);
+        mover.setPosition(new Position(2.5, 0, 2.5));
+        session.registerUnit(mover);
+
+        Position desired = new Position(5.5, 0, 5.5);
+        assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+
+        mover.teleportTo(desired);
+
+        assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "Teleport 后落点应为静态可走");
+    }
+
+    @Test
+    @DisplayName("ForceMove：ifImpact=false 时结束落点也会被 ResetPos 修正")
+    void testForceMoveEndFixesBlockedWhenNoImpact() {
+        int w = 40;
+        int h = 40;
+        boolean[] blocked = new boolean[w * h];
+        // 阻挡格：(5,2)
+        blocked[5 + 2 * w] = true;
+
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+        BattleSession session = new BattleSession(42, "fm");
+        session.setNavMap(map);
+
+        Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        mover.setNavMap(map);
+        mover.setPosition(new Position(2.5, 0, 2.5));
+        session.registerUnit(mover);
+
+        // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
+        long start = System.currentTimeMillis();
+        mover.startForceMove(1, new Vector3(1, 0, 0), 10.0, 350, false, null);
+
+        long now = start;
+        for (int i = 0; i < 10; i++) {
+            now += 100;
+            mover.processHeartbeat(now, 100);
+        }
+
+        assertFalse(mover.isMoving(), "期望 FORCE 位移到期后停止");
+        assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "结束落点不应在静态阻挡格");
+    }
+
+
+    @Test
     @DisplayName("A*：终点在阻挡格时回退到邻近可走格继续寻路")
     void testAStarTargetBlockedFallbackToNearestFree() {
         int w = 10;

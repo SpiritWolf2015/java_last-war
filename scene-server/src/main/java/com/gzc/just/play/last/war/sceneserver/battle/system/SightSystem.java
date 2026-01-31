@@ -106,6 +106,28 @@ public class SightSystem {
                 return session.isPlayerObserver(watcherGuid);
             }
 
+            @Override
+            public com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey getSightKey(long watcherGuid) {
+                if (isObWatcher(watcherGuid)) {
+                    return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                            com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.OB, 0);
+                }
+
+                long heroObjGuid = getObserverObjGuid(watcherGuid);
+                GameUnit observer = units.get(heroObjGuid);
+                GameObjectCamp camp = observer != null ? observer.getCamp() : null;
+                if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+                    // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享“多 light 并集”。
+                    return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                            com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP,
+                            camp.getCode());
+                }
+
+                return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.DEFAULT, 0);
+            }
+
+
 
             @Override
             public Set<Long> getOrCreateVisibleSet(long watcherGuid, Collection<Long> seedAllObjects) {
@@ -184,6 +206,35 @@ public class SightSystem {
             }
 
             @Override
+            public boolean isInSightContainer(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey sightKey, long objGuid) {
+                if (sightKey == null) {
+                    return false;
+                }
+                if (sightKey.getType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP) {
+                    return false;
+                }
+                GameUnit target = units.get(objGuid);
+                if (target == null) {
+                    return false;
+                }
+                GameObjectCamp tc = target.getCamp();
+                return tc != null && tc.getCode() == sightKey.getGroup();
+            }
+
+            @Override
+            public double getLightRange(long lightObjGuid) {
+                GameUnit u = units.get(lightObjGuid);
+                if (u == null) {
+                    return 0.0;
+                }
+                // 对齐 C++：死亡/不可见的单位不再提供视野。
+                if (u.isDead() || !u.isVisible()) {
+                    return 0.0;
+                }
+                return SightSystem.this.getSightRange(u);
+            }
+
+            @Override
             public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
                 long observerObjGuid = playerToHeroObjGuid.getOrDefault(watcherGuid, 0L);
                 if (observerObjGuid <= 0) {
@@ -199,6 +250,7 @@ public class SightSystem {
                 GameObjectCamp tc = target.getCamp();
                 return GameObjectCamp.isAlly(oc, tc);
             }
+
 
 
             @Override

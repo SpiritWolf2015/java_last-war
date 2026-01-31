@@ -75,9 +75,27 @@ public final class CssSightMgr {
         boolean isInvisible(long watcherGuid, long objGuid);
 
         /**
-         * 对齐 C++ owner/sight 规则：即使不在距离内，也应当强制可见。
+         * 对齐 C++ owner/sight：对象若“属于该 sight 容器”，则强制可见（不受距离/隐身影响）。
          * <p>
-         * 常见用法：队伍/阵营共享视野（同阵营对象恒可见）。
+         * 常见用法：阵营 sight（同阵营对象恒可见）、特殊观战/关卡 sight 等。
+         */
+        default boolean isInSightContainer(SightKey sightKey, long objGuid) {
+            return false;
+        }
+
+        /**
+         * 对齐 C++ `ISSightLight`：给定 light（通常是英雄/单位）返回其视野半径。
+         * <p>
+         * 用于实现“多 light 并集”的视野判定：敌方对象只要进入任意一个 light 的范围就应被看到。
+         */
+        default double getLightRange(long lightObjGuid) {
+            return 0.0;
+        }
+
+        /**
+         * 对齐 C++ owner/sight 规则：即使不在距离内，也应当强制可见（按 watcher 维度）。
+         * <p>
+         * 说明：这是 {@link #isInSightContainer(SightKey, long)} 的 watcher 版本，便于平滑迁移。
          */
         default boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
             return false;
@@ -87,6 +105,7 @@ public final class CssSightMgr {
         boolean isSensitive(long objGuid);
 
     }
+
 
 
     public interface EventSink {
@@ -324,6 +343,23 @@ public final class CssSightMgr {
                 continue;
             }
 
+            // CAMP sight：对齐 C++ CSSight 的“多 light 并集”语义（同一阵营内多个英雄共同提供视野）。
+            final boolean campSight = sight.key.getType() == SightType.CAMP;
+            java.util.List<Long> campLights = null;
+            if (campSight) {
+                java.util.LinkedHashSet<Long> tmp = new java.util.LinkedHashSet<>();
+                for (Long w2 : watcherGuids) {
+                    if (w2 == null || w2 <= 0) {
+                        continue;
+                    }
+                    long o2 = watcherSource.getObserverObjGuid(w2);
+                    if (o2 > 0) {
+                        tmp.add(o2);
+                    }
+                }
+                campLights = new java.util.ArrayList<>(tmp);
+            }
+
             double ox = 0.0;
             double oz = 0.0;
             double range = 0.0;
@@ -340,6 +376,7 @@ public final class CssSightMgr {
                 range = watcherSource.getSightRange(watcherGuid);
                 r2 = range * range;
             }
+
 
 
             // 针对 iterObjects 做 diff（全量 or 敏感）
@@ -363,16 +400,41 @@ public final class CssSightMgr {
                 } else if (ob) {
                     // OB/上帝视角：默认全图可见（包括隐身目标，便于观战/调试）。
                     shouldBeVisible = true;
-                } else if (objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
+                } else if (objectSource.isInSightContainer(sight.key, objGuid) || objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
                     // 对齐 C++ owner/sight：同 sight 的对象强制可见（不受距离/隐身影响）。
                     shouldBeVisible = true;
                 } else if (objectSource.isInvisible(watcherGuid, objGuid)) {
                     shouldBeVisible = false;
                 } else {
-                    double dx = objectSource.getX(objGuid) - ox;
-                    double dz = objectSource.getZ(objGuid) - oz;
-                    shouldBeVisible = (dx * dx + dz * dz) <= r2;
+                    if (campSight && campLights != null && !campLights.isEmpty()) {
+                        boolean ok = false;
+                        double objX = objectSource.getX(objGuid);
+                        double objZ = objectSource.getZ(objGuid);
+                        for (Long light : campLights) {
+                            if (light == null || light <= 0) {
+                                continue;
+                            }
+                            double lr = objectSource.getLightRange(light);
+                            if (lr <= 0) {
+                                continue;
+                            }
+                            double lx = objectSource.getX(light);
+                            double lz = objectSource.getZ(light);
+                            double dx = objX - lx;
+                            double dz = objZ - lz;
+                            if ((dx * dx + dz * dz) <= (lr * lr)) {
+                                ok = true;
+                                break;
+                            }
+                        }
+                        shouldBeVisible = ok;
+                    } else {
+                        double dx = objectSource.getX(objGuid) - ox;
+                        double dz = objectSource.getZ(objGuid) - oz;
+                        shouldBeVisible = (dx * dx + dz * dz) <= r2;
+                    }
                 }
+
 
 
 

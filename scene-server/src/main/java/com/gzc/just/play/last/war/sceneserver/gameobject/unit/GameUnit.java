@@ -1421,6 +1421,22 @@ public abstract class GameUnit extends GameObject {
         this.movePath = null;
         this.movePathIndex = 0;
 
+        // 对齐 C++：FORCE 位移“正常结束”时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
+        if (prevMode == MoveMode.FORCE && finished) {
+            BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+            if (session != null) {
+                com.gzc.just.play.last.war.sceneserver.gameobject.base.Position desired =
+                        new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ());
+                com.gzc.just.play.last.war.sceneserver.gameobject.base.Position fixed =
+                        session.resetPos(desired, getObjectId(), true, true, 8);
+                if (fixed != null) {
+                    setPosX(fixed.getX());
+                    setPosY(fixed.getY());
+                    setPosZ(fixed.getZ());
+                }
+            }
+        }
+
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态
         if (prevMode == MoveMode.FORCE && forceMoveAppliedControl) {
             this.underControl = false;
@@ -1452,6 +1468,7 @@ public abstract class GameUnit extends GameObject {
     }
 
 
+
     /**
      * 瞬移到指定位置：
      * - 立即停止所有移动模式（TARGET/DIR/FORCE）
@@ -1462,11 +1479,20 @@ public abstract class GameUnit extends GameObject {
         if (dst == null) {
             return;
         }
-        this.setPosition(dst);
+
+        // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
+        Position finalPos = dst;
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        if (session != null) {
+            finalPos = session.resetPos(dst, getObjectId(), true, true, 8);
+        }
+
+        this.setPosition(finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         this.stopMove(false);
         notifyMoved();
     }
+
 
 
     public void setNavMap(GridNavMap navMap) {

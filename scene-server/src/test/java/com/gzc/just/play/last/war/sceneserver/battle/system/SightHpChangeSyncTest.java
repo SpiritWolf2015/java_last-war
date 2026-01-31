@@ -106,8 +106,86 @@ class SightHpChangeSyncTest {
     }
 
     @Test
+    @DisplayName("多 Light 并集：同阵营 watcher 应共享视野（队友看到的敌人你也能收到同步）")
+    void campSightShouldShareEnemyVisibilityAcrossAlliedWatchers() throws Exception {
+        BattleSession session = new BattleSession(3L, "camp");
+
+        long player1 = 101L;
+        long hero1Guid = 1101L;
+
+        long player2 = 102L;
+        long hero2Guid = 1102L;
+
+        long enemyGuid = 2201L;
+
+        ConcurrentHashMap<Long, List<GSToGC.HPChange>> received = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE) {
+                try {
+                    GSToGC.HPChange msg = GSToGC.HPChange.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        // 放很远：自己看不到 enemy
+        hero1.setPosX(10000);
+        hero1.setPosZ(0);
+
+        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        // 放在原点：能看到 enemy
+        hero2.setPosX(0);
+        hero2.setPosZ(0);
+
+        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(10);
+        enemy.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(player1, hero1Guid);
+        session.bindPlayerHeroObjGuid(player2, hero2Guid);
+
+        session.registerUnit(hero1);
+        session.registerUnit(hero2);
+        session.registerUnit(enemy);
+
+        // tick 建立可见性：按阵营 sight 共享视野，player1 应也能“看见” enemy
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        received.clear();
+
+        enemy.takeFinalDamageWithPassive(10, hero2, false, 10, t0);
+
+        List<GSToGC.HPChange> p1 = received.get(player1);
+        List<GSToGC.HPChange> p2 = received.get(player2);
+
+        assertNotNull(p2);
+        assertTrue(p2.stream().anyMatch(m -> m.getGuid() == enemyGuid));
+
+        assertNotNull(p1, "同阵营视野共享：即使自身远离也应收到敌方同步");
+        assertTrue(p1.stream().anyMatch(m -> m.getGuid() == enemyGuid));
+    }
+
+    @Test
     @DisplayName("OB：无英雄 watcher 也应收到全图对象的 HPChange")
     void obWatcherShouldReceiveHpChangeWithoutHero() throws Exception {
+
         BattleSession session = new BattleSession(2L, "ob");
 
         long obPlayerGuid = 901L;
