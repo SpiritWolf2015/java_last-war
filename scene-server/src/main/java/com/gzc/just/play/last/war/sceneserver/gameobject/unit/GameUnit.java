@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -162,6 +164,24 @@ public abstract class GameUnit extends GameObject {
     // 战斗相关
 
     private GameUnit currentTarget;     // 当前目标
+
+    /**
+     * 通用 NPC AI（对齐 C++ `SSAI`/`AIController` 的最小闭环）。
+     * <p>
+     * 说明：
+     * - 仅当外部显式注入时启用（默认 null）。
+     * - 由 {@link #processHeartbeat(long, long)} 在 battle tick 内驱动。
+     */
+    private transient AIController aiController;
+
+    public AIController getAiController() {
+        return aiController;
+    }
+
+    public void setAiController(AIController aiController) {
+        this.aiController = aiController;
+    }
+
 
     /**
      * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
@@ -550,14 +570,25 @@ public abstract class GameUnit extends GameObject {
         // 处理恢复
         recoverHealth(currentTime, deltaTime);
         recoverMana(currentTime, deltaTime);
-        
+
+        // 通用 AI（可选）：在 battle tick 内驱动，优先于移动推进（让 AI 当帧发起 MoveTar 生效）
+        if (aiController != null) {
+            try {
+                int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(0, deltaTime);
+                aiController.heartBeat(currentTime, tickSpan);
+            } catch (Exception e) {
+                log.debug("AIController heartbeat failed: unit={}", getObjectId(), e);
+            }
+        }
+
         // 处理移动
         if (moving) {
             updateMove(currentTime, deltaTime);
         }
-        
+
         // 检查死亡状态
         checkDeadState();
+
     }
 
     /**

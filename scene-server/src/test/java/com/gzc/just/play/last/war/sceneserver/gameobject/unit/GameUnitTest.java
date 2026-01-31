@@ -1,10 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import org.junit.jupiter.api.BeforeEach;
@@ -407,5 +411,52 @@ class GameUnitTest {
         assertFalse(gameUnit.isMoving());
         assertTrue(gameUnit.getPosX() < 6.0, "期望回退到阻挡格之前");
     }
+
+    @Test
+    @DisplayName("测试AI: AIController 可在范围内自动普攻敌人")
+    void testAIControllerAutoAttackInBattleSession() {
+        BattleSession session = new BattleSession(999L, "ai-test");
+
+        TestGameUnit ai = new TestGameUnit(100L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        TestGameUnit target = new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 500, 100, 50, 100);
+
+        ai.initialize();
+        target.initialize();
+
+        ai.setPhysicalAttack(100);
+        target.setPhysicalAttack(100);
+        target.setPhysicalDefense(0);
+
+        ai.setPosX(0);
+        ai.setPosY(0);
+        ai.setPosZ(0);
+
+        target.setPosX(10);
+        target.setPosY(0);
+        target.setPosZ(0);
+
+        session.registerUnit(ai);
+        session.registerUnit(target);
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setDetectionRange(1000);
+        cfg.setAttackRange(1000);
+        cfg.setChaseRange(1000);
+        cfg.setAttackInterval(1);
+        cfg.setMoveInterval(1);
+        cfg.setCanUseSkills(false);
+        cfg.setSkillUseProbability(0);
+
+        AIController controller = new AIController(ai, cfg);
+        ai.setAiController(controller);
+
+        int before = target.getCurrentHealth();
+
+        long t0 = 1000;
+        ai.processHeartbeat(t0, 50);
+
+        assertTrue(target.getCurrentHealth() < before, "期望 AI 普攻造成伤害");
+    }
 }
+
 

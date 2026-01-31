@@ -122,17 +122,38 @@ public final class AStarPathFinder {
             return new AStarPathResult(false, List.of(), 0);
         }
 
-        if (isBlocked(map, dynamic, startX, startY) || isBlocked(map, dynamic, targetX, targetY)) {
-            // C++ 场景里起点/终点可能会做额外“找邻近可落点”，当前先按失败处理。
-            return new AStarPathResult(false, List.of(), 0);
+        int sx = startX;
+        int sy = startY;
+        int tx = targetX;
+        int ty = targetY;
+
+        // 对齐 C++：起点/终点若不可走，尝试在附近 ring 内找最近可落点（避免“贴墙点/目标点落在阻挡格”直接失败）。
+        if (isBlocked(map, dynamic, sx, sy)) {
+            int[] near = findNearestFreeCell(map, dynamic, sx, sy, 6);
+            if (near == null) {
+                return new AStarPathResult(false, List.of(), 0);
+            }
+            sx = near[0];
+            sy = near[1];
         }
+
+        if (isBlocked(map, dynamic, tx, ty)) {
+            int[] near = findNearestFreeCell(map, dynamic, tx, ty, 6);
+            if (near == null) {
+                return new AStarPathResult(false, List.of(), 0);
+            }
+            tx = near[0];
+            ty = near[1];
+        }
+
 
         NodeMap nodes = new NodeMap();
         BinaryHeap open = new BinaryHeap(options.maxOpenSize);
 
-        Node start = nodes.getOrCreate(startX, startY);
+        Node start = nodes.getOrCreate(sx, sy);
         start.g = 0;
-        start.h = heuristic(startX, startY, targetX, targetY);
+        start.h = heuristic(sx, sy, tx, ty);
+
         start.f = start.g + start.h;
         start.parent = null;
         start.closed = false;
@@ -152,7 +173,8 @@ public final class AStarPathFinder {
                 break;
             }
 
-            if (isGoal(cur.x, cur.y, targetX, targetY, ifToTarget, options.nearTargetManhattanDist)) {
+            if (isGoal(cur.x, cur.y, tx, ty, ifToTarget, options.nearTargetManhattanDist)) {
+
                 found = cur;
                 break;
             }
@@ -178,7 +200,8 @@ public final class AStarPathFinder {
                 if (!n.opened) {
                     n.parent = cur;
                     n.g = ng;
-                    n.h = heuristic(nx, ny, targetX, targetY);
+                    n.h = heuristic(nx, ny, tx, ty);
+
                     n.f = n.g + n.h;
                     n.opened = true;
                     open.push(n);
@@ -225,6 +248,86 @@ public final class AStarPathFinder {
     private static boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
         return map.isStaticBlocked(x, y) || dynamic.isBlocked(x, y);
     }
+
+    /**
+     * 在 base 周围寻找最近可走格。
+     * <p>
+     * 说明：对齐 C++ 的 GetAroundFreePos 思路（ring 搜索），避免起点/终点落在阻挡格导致寻路直接失败。
+     */
+    private static int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY, int maxRadius) {
+        if (map == null || dynamic == null) {
+            return null;
+        }
+        if (!map.isInside(baseX, baseY)) {
+            return null;
+        }
+        if (!isBlocked(map, dynamic, baseX, baseY)) {
+            return new int[] {baseX, baseY};
+        }
+
+        int radius = Math.max(0, maxRadius);
+        int bestX = -1;
+        int bestY = -1;
+        int bestD2 = Integer.MAX_VALUE;
+
+        for (int r = 1; r <= radius; r++) {
+            // ring：只遍历边界，避免 O(r^2) 扫全方块
+            for (int dx = -r; dx <= r; dx++) {
+                int x1 = baseX + dx;
+                int y1 = baseY - r;
+                int y2 = baseY + r;
+
+                if (map.isInside(x1, y1) && !isBlocked(map, dynamic, x1, y1)) {
+                    int d2 = dx * dx + r * r;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestX = x1;
+                        bestY = y1;
+                    }
+                }
+
+                if (map.isInside(x1, y2) && !isBlocked(map, dynamic, x1, y2)) {
+                    int d2 = dx * dx + r * r;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestX = x1;
+                        bestY = y2;
+                    }
+                }
+            }
+
+            for (int dy = -r + 1; dy <= r - 1; dy++) {
+                int x1 = baseX - r;
+                int x2 = baseX + r;
+                int y1 = baseY + dy;
+
+                if (map.isInside(x1, y1) && !isBlocked(map, dynamic, x1, y1)) {
+                    int d2 = r * r + dy * dy;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestX = x1;
+                        bestY = y1;
+                    }
+                }
+
+                if (map.isInside(x2, y1) && !isBlocked(map, dynamic, x2, y1)) {
+                    int d2 = r * r + dy * dy;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestX = x2;
+                        bestY = y1;
+                    }
+                }
+            }
+
+            if (bestX >= 0) {
+                return new int[] {bestX, bestY};
+            }
+        }
+
+        return null;
+    }
+
 
     private static boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
                                         int fromX, int fromY, int toX, int toY) {

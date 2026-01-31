@@ -4,7 +4,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -140,5 +143,33 @@ class GameUnitMovementStabilityTest {
         assertNotNull(fixed);
         assertFalse(session.isDynamicBlockedAt(fixed.getX(), fixed.getZ(), ignoreId), "修正后落点不应与站立单位重叠");
     }
+
+    @Test
+    @DisplayName("A*：终点在阻挡格时回退到邻近可走格继续寻路")
+    void testAStarTargetBlockedFallbackToNearestFree() {
+        int w = 10;
+        int h = 10;
+        boolean[] blocked = new boolean[w * h];
+        blocked[5 + 5 * w] = true;
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+
+        AStarPathFinder finder = new AStarPathFinder();
+        AStarPathFinder.Options opt = new AStarPathFinder.Options();
+
+        AStarPathResult r = finder.findPath(map,
+                2, 2,
+                5, 5,
+                true,
+                (x, y) -> false,
+                opt);
+
+        assertTrue(r.isSuccess(), "目标格阻挡时应尝试邻近可走格");
+        assertNotNull(r.getPath());
+        assertFalse(r.getPath().isEmpty());
+
+        AStarPathResult.Cell last = r.getPath().get(r.getPath().size() - 1);
+        assertFalse(map.isStaticBlocked(last.x(), last.y()), "终止点应为可走格");
+    }
 }
+
 

@@ -1,10 +1,16 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+
 
 /**
  * AI控制器
@@ -40,10 +46,11 @@ public class AIController {
     private long lastSkillTime;
     private long lastMoveTime;
     
-    // 巡逻相关
-    private float patrolCenterX, patrolCenterY;
+    // 巡逻相关（战斗平面使用 X/Z）
+    private float patrolCenterX, patrolCenterZ;
     private float patrolRadius;
     private boolean isPatrolling;
+
     
     public AIController(GameUnit owner, AIConfig config) {
         this.owner = owner;
@@ -54,10 +61,12 @@ public class AIController {
         this.lastSkillTime = 0;
         this.lastMoveTime = 0;
         
-        // 设置巡逻中心点为当前位置
-        this.patrolCenterX = (float) owner.getX();
-        this.patrolCenterY = (float) owner.getY();
-        this.patrolRadius = config.getPatrolRadius();
+        // 设置巡逻中心点为当前位置（战斗平面：X/Z）
+        this.patrolCenterX = owner != null ? owner.getX() : 0f;
+        this.patrolCenterZ = owner != null ? owner.getZ() : 0f;
+        this.patrolRadius = this.config.getPatrolRadius();
+
+
         this.isPatrolling = false;
     }
     
@@ -90,18 +99,46 @@ public class AIController {
      */
     private void updateEnemiesInRange() {
         enemiesInRange.clear();
-        
-        // TODO: 从场景中获取范围内的敌人
-        // 这里需要场景管理器的支持
-        
-        // 临时实现：假设有一个方法可以获取附近的单位
-        // List<GameUnit> nearbyUnits = sceneManager.getUnitsInRange(owner.getX(), owner.getY(), config.getDetectionRange());
-        // for (GameUnit unit : nearbyUnits) {
-        //     if (owner.isEnemy(unit) && !unit.isDead()) {
-        //         enemiesInRange.add(unit);
-        //     }
-        // }
+
+        if (owner == null || owner.isDead()) {
+            return;
+        }
+
+        // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
+        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        if (session == null) {
+            return;
+        }
+
+        var units = session.getUnitRegistry().getUnitsMap();
+        if (units == null || units.isEmpty()) {
+            return;
+        }
+
+        double ox = owner.getPosX();
+        double oz = owner.getPosZ();
+
+        float range = Math.max(0f, config.getDetectionRange());
+        double r2 = (double) range * (double) range;
+
+        for (GameUnit unit : units.values()) {
+            if (unit == null || unit == owner || unit.isDead()) {
+                continue;
+            }
+
+            if (!GameObjectCamp.isEnemy(owner.getCamp(), unit.getCamp())) {
+                continue;
+            }
+
+            double dx = unit.getPosX() - ox;
+            double dz = unit.getPosZ() - oz;
+            double d2 = dx * dx + dz * dz;
+            if (d2 <= r2) {
+                enemiesInRange.add(unit);
+            }
+        }
     }
+
     
     /**
      * 更新威胁表
@@ -342,6 +379,11 @@ public class AIController {
             case CASTING:
                 // 技能释放中，不执行其他行为
                 break;
+
+            case STUNNED:
+                // 被控状态由外部控制，这里不执行行为
+                break;
+
                 
             case CHASE:
                 executeChase(currentTime);
@@ -364,20 +406,20 @@ public class AIController {
         if (currentTime - lastMoveTime < config.getMoveInterval()) {
             return;
         }
-        
-        // 随机选择巡逻范围内的一个点
+
+        // 随机选择巡逻范围内的一个点（战斗平面：X/Z）
         java.util.Random rng = getBattleRandom();
         double angle = rng.nextDouble() * 2 * Math.PI;
         double distance = rng.nextDouble() * patrolRadius;
 
-        
         float targetX = patrolCenterX + (float) (Math.cos(angle) * distance);
-        float targetY = patrolCenterY + (float) (Math.sin(angle) * distance);
-        
+        float targetZ = patrolCenterZ + (float) (Math.sin(angle) * distance);
+
         // 移动到目标点
-        moveToPosition(targetX, targetY);
+        moveToPosition(targetX, targetZ);
         lastMoveTime = currentTime;
     }
+
     
     /**
      * 执行战斗行为
@@ -422,7 +464,8 @@ public class AIController {
         }
         
         // 移动回巡逻中心点
-        moveToPosition(patrolCenterX, patrolCenterY);
+        moveToPosition(patrolCenterX, patrolCenterZ);
+
         lastMoveTime = currentTime;
     }
     
@@ -449,19 +492,20 @@ public class AIController {
         }
         
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
-            // 计算逃跑方向（远离目标）
-            float dx = (float) (owner.getX() - currentTarget.getX());
-            float dy = (float) (owner.getY() - currentTarget.getY());
-            float distance = (float) Math.sqrt(dx * dx + dy * dy);
-            
+            // 计算逃跑方向（远离目标，战斗平面：X/Z）
+            float dx = owner.getX() - currentTarget.getX();
+            float dz = owner.getZ() - currentTarget.getZ();
+            float distance = (float) Math.sqrt(dx * dx + dz * dz);
+
             if (distance > 0) {
                 float fleeDistance = 100.0f; // 逃跑距离
-                float targetX = (float) (owner.getX() + (dx / distance) * fleeDistance);
-                float targetY = (float) (owner.getY() + (dy / distance) * fleeDistance);
-                
-                moveToPosition(targetX, targetY);
+                float targetX = owner.getX() + (dx / distance) * fleeDistance;
+                float targetZ = owner.getZ() + (dz / distance) * fleeDistance;
+
+                moveToPosition(targetX, targetZ);
                 lastMoveTime = currentTime;
             }
+
         }
     }
     
@@ -469,43 +513,108 @@ public class AIController {
      * 尝试使用技能
      */
     private boolean tryUseSkill(long currentTime) {
-        // TODO: 从技能管理器获取可用技能
-        // List<Skill> availableSkills = owner.getSkillManager().getAvailableSkills();
-        
-        // 简化实现：随机选择是否使用技能
-        if (getBattleRandom().nextDouble() < config.getSkillUseProbability()) {
-
-            // TODO: 实际的技能释放逻辑
-            log.debug("AI {} 尝试释放技能", owner.getObjectId());
-            return true;
+        if (owner == null || owner.isDead() || currentTarget == null || currentTarget.isDead()) {
+            return false;
         }
-        
+        if (!config.isCanUseSkills()) {
+            return false;
+        }
+
+        // 概率门槛（与原实现一致）
+        if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
+            return false;
+        }
+
+        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
+        if (sm == null) {
+            return false;
+        }
+
+        // 最小闭环：遍历已学习技能，找到第一个能成功 startCast 的即可。
+        for (Skill s : sm.getAllSkills()) {
+            if (s == null) {
+                continue;
+            }
+            int skillId = s.getSkillId();
+            if (skillId <= 0) {
+                continue;
+            }
+
+            boolean ok;
+            try {
+                ok = sm.startCastSkill(
+                        skillId,
+                        currentTarget,
+                        currentTarget.getX(),
+                        currentTarget.getY(),
+                        currentTarget.getZ(),
+                        currentTime > 0 ? currentTime : System.currentTimeMillis()
+                );
+            } catch (Exception e) {
+                ok = false;
+            }
+
+            if (ok) {
+                if (log.isDebugEnabled()) {
+                    log.debug("AI {} cast skill={} on target={}", owner.getObjectId(), skillId, currentTarget.getObjectId());
+                }
+                return true;
+            }
+        }
+
         return false;
     }
+
     
     /**
      * 攻击目标
      */
     private void attack(GameUnit target) {
-        if (target == null || target.isDead()) {
+        if (owner == null || owner.isDead() || target == null || target.isDead()) {
             return;
         }
-        
-        // TODO: 实际的攻击逻辑
-        log.debug("AI {} 攻击目标 {}", owner.getObjectId(), target.getObjectId());
-        
+
+        if (!GameObjectCamp.isEnemy(owner.getCamp(), target.getCamp())) {
+            return;
+        }
+
+        // 最小闭环：复用战斗内的普攻伤害口径
+        var dmg = DamageCalculator.calculateNormalAttackDamage(owner, target);
+        int finalDamage = Math.max(0, dmg != null ? dmg.getFinalDamage() : 0);
+        int rawDamage = Math.max(0, dmg != null ? dmg.getBaseDamage() : 0);
+
+        if (finalDamage > 0) {
+            target.takeFinalDamageWithPassive(finalDamage, owner, true, rawDamage, System.currentTimeMillis());
+        }
+
+        if (log.isDebugEnabled()) {
+            log.debug("AI {} normalAttack target={} dmg={}", owner.getObjectId(), target.getObjectId(), finalDamage);
+        }
+
         // 增加威胁值（被攻击的目标威胁值增加）
         float currentThreat = threatTable.getOrDefault(target, 0f);
         threatTable.put(target, currentThreat + config.getAttackThreatIncrease());
     }
+
     
     /**
      * 移动到指定位置
      */
-    private void moveToPosition(float x, float y) {
-        // TODO: 实际的移动逻辑
-        log.debug("AI {} 移动到位置 ({}, {})", owner.getObjectId(), x, y);
+    private void moveToPosition(float x, float z) {
+        if (owner == null || owner.isDead()) {
+            return;
+        }
+
+        // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
+        double speed = Math.max(0.1, owner.getMoveSpeed());
+        owner.moveToPosition(x, z, speed);
+
+        if (log.isDebugEnabled()) {
+            log.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);
+        }
     }
+
     
     /**
      * 移动接近目标
@@ -515,20 +624,21 @@ public class AIController {
             return;
         }
         
-        // 计算接近目标的位置（保持一定距离）
-        float dx = (float) (target.getX() - owner.getX());
-        float dy = (float) (target.getY() - owner.getY());
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-        
+        // 计算接近目标的位置（保持一定距离，战斗平面：X/Z）
+        float dx = target.getX() - owner.getX();
+        float dz = target.getZ() - owner.getZ();
+        float distance = (float) Math.sqrt(dx * dx + dz * dz);
+
         if (distance > 0) {
             float targetDistance = config.getAttackRange() * 0.8f; // 保持80%攻击距离
             float ratio = targetDistance / distance;
-            
-            float targetX = (float) (owner.getX() + dx * ratio);
-            float targetY = (float) (owner.getY() + dy * ratio);
-            
-            moveToPosition(targetX, targetY);
+
+            float targetX = owner.getX() + dx * ratio;
+            float targetZ = owner.getZ() + dz * ratio;
+
+            moveToPosition(targetX, targetZ);
         }
+
     }
     
     /**
@@ -540,8 +650,9 @@ public class AIController {
         }
         
         double dx = unit1.getX() - unit2.getX();
-        double dy = unit1.getY() - unit2.getY();
-        return (float) Math.sqrt(dx * dx + dy * dy);
+        double dz = unit1.getZ() - unit2.getZ();
+        return (float) Math.sqrt(dx * dx + dz * dz);
+
     }
     
     /**
@@ -549,11 +660,12 @@ public class AIController {
      */
     private boolean isAtPatrolCenter() {
         float distance = (float) Math.sqrt(
-            Math.pow(owner.getX() - patrolCenterX, 2) + 
-            Math.pow(owner.getY() - patrolCenterY, 2)
+                Math.pow(owner.getX() - patrolCenterX, 2) +
+                        Math.pow(owner.getZ() - patrolCenterZ, 2)
         );
         return distance <= 10.0f; // 10像素内认为到达
     }
+
     
     /**
      * 添加威胁值
@@ -578,11 +690,12 @@ public class AIController {
     /**
      * 设置巡逻中心点
      */
-    public void setPatrolCenter(float x, float y, float radius) {
+    public void setPatrolCenter(float x, float z, float radius) {
         this.patrolCenterX = x;
-        this.patrolCenterY = y;
+        this.patrolCenterZ = z;
         this.patrolRadius = radius;
     }
+
     
     // ==================== Getter方法 ====================
     
