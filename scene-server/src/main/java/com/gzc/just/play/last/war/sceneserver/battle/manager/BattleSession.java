@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
@@ -148,8 +149,12 @@ public class BattleSession {
     /** 战斗内系统：AOI/视野增量。 */
     private final SightSystem sightSystem = new SightSystem(this);
 
+    /** 战斗内系统：动作状态同步（Dead/Reliving 等）。 */
+    private final ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(this, sightSystem);
+
     /** 战斗内系统：移动同步。 */
     private final MovementSyncSystem movementSyncSystem = new MovementSyncSystem(this, sightSystem);
+
 
     // 战斗创建时间
 
@@ -667,11 +672,18 @@ public class BattleSession {
 
 
 
-                // 3) 移动同步（RunningState/FreeState）
+
+
+
+                // 3) 动作状态同步（Dead/Reliving 等）：补齐 C++ SyncState 的关键缺口。
+                actionStateSyncSystem.syncIfNeeded(unit);
+
+                // 4) 移动同步（RunningState/FreeState）
                 movementSyncSystem.syncIfNeeded(unit, nowMillis);
 
 
-                // 4) 生命周期：召唤物死亡后自动移除（客户端走 Disappear，彻底闭环）
+                // 5) 生命周期：召唤物死亡后自动移除（客户端走 Disappear，彻底闭环）
+
                 if (shouldAutoRemoveUnit(unit, nowMillis)) {
                     autoRemoveObjGuids.add(unit.getObjectId());
                 }
@@ -696,7 +708,17 @@ public class BattleSession {
             logger.debug("[BATTLE_PASSIVE] tick failed: battleId={} now={}", battleId, nowMillis, e);
         }
 
+        // 4.1) 被动心跳可能触发 Relive EndAction 等状态切换：补发 SyncState，避免等到下一帧。
+        for (GameUnit unit : unitRegistry.getAllUnits()) {
+            try {
+                actionStateSyncSystem.syncIfNeeded(unit);
+            } catch (Exception e) {
+                logger.debug("[BATTLE_STATE_SYNC] failed after passive tick: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
+            }
+        }
+
         // 5) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
+
 
         // 说明：Skill 仅负责创建效果实例；效果的 begin/update/end 由 battle 级 EffectMgr 统一调度。
         try {
@@ -1386,6 +1408,14 @@ public class BattleSession {
         return battleUnicastOutbound;
     }
 
+    /**
+     * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
+     */
+    public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        actionStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
+    }
+
+
 
     
     public long getCreationTime() {
@@ -1529,6 +1559,8 @@ public class BattleSession {
         // 2) 清理各种索引/管理器
 
         movementSyncSystem.onUnitRemoved(objGuid);
+        actionStateSyncSystem.onUnitRemoved(objGuid);
+
 
 
         // 清理锁定目标（避免客户端继续锁一个已消失的 objguid）

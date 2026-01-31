@@ -517,6 +517,19 @@ public class SightSystem {
             }
             sendBuffSnapshotForUnit(playerGuid, u, /*state=*/0);
         }
+
+        // 对齐 C++ SyncState：对象刚进入视野时，需要补发其“当前动作状态”（尤其是 Dead/Reliving）。
+        for (Long id : objGuids) {
+            if (id == null || id <= 0) {
+                continue;
+            }
+            GameUnit u = units.get(id);
+            if (u == null) {
+                continue;
+            }
+            session.sendStateSnapshotToWatcher(playerGuid, u);
+        }
+
     }
 
     private void sendBuffSnapshotForUnit(long playerGuid, GameUnit unit, int state) {
