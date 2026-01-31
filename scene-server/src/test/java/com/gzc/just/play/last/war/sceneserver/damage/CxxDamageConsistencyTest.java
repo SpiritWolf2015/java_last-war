@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -155,6 +157,42 @@ public class CxxDamageConsistencyTest {
     }
 
     @Test
+    void battleRng_seedReset_makesDodgeAndCritDeterministic() {
+        BattleSession session = new BattleSession(9999L, "test");
+
+        // 避免污染其他测试：使用独立 objGuid，并在 finally 清理 unit->session 绑定
+        TestUnit atk = new TestUnit(900001, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit def = new TestUnit(900002, GameObjectType.HERO, GameObjectCamp.BLUE);
+
+        session.registerUnit(atk);
+        session.registerUnit(def);
+
+        try {
+            def.setPhysicalDefense(0);
+            def.setDodgeRate(5000); // 50%
+
+            EffectConfig cfg = basePhysicalEffect(100);
+            cfg.setCanDodge(true);
+            cfg.setCanCrit(true);
+            cfg.setBlastRatePermille(500);       // 50%
+            cfg.setBlastDamageRatePermille(0);   // 基准 2.0 倍
+
+            session.setRandomSeed(42L);
+            DamageResult r1 = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+
+            session.setRandomSeed(42L);
+            DamageResult r2 = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+
+            assertThat(r2.isDodged()).isEqualTo(r1.isDodged());
+            assertThat(r2.isCritical()).isEqualTo(r1.isCritical());
+            assertThat(r2.getFinalDamage()).isEqualTo(r1.getFinalDamage());
+        } finally {
+            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+        }
+    }
+
+    @Test
     void hpChangeReason_normalAttackCritical_isBloastHurt() {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.RED);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE);
@@ -163,6 +201,7 @@ public class CxxDamageConsistencyTest {
         assertThat(actual).isEqualTo(10);
         assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
     }
+
 
 }
 

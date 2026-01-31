@@ -76,8 +76,11 @@ public class DamageCalculator {
                     now, baseDamage == 0 ? "零伤害" : "无效伤害");
         }
 
+        BattleSession session = BattleSession.getSessionByUnitId(attacker.getObjectId());
+        Random rng = (session != null) ? session.getRandom() : this.random;
+
         // 1) 躲避
-        if (checkDodge(defender)) {
+        if (checkDodge(defender, rng)) {
             return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
                     0, 0, 0, 0,
                     damageType, false, 1.0f, false, true, false,
@@ -93,8 +96,10 @@ public class DamageCalculator {
         AttributeCalculator.CriticalResult crit = AttributeCalculator.calculateCritical(
                 damageAfterBonus,
                 attacker.getCritRate(),
-                attacker.getCritDamage()
+                attacker.getCritDamage(),
+                rng
         );
+
         boolean isCritical = crit.isCritical();
         float afterCrit = crit.getDamage();
         float critMultiplier = isCritical ? (1.0f + Math.max(0, attacker.getCritDamage()) / 10000.0f) : 1.0f;
@@ -166,9 +171,11 @@ public class DamageCalculator {
         cfg.setBaseValue(baseDamage);
         cfg.setEffectName("技能#" + skillId);
 
-        // 兼容旧链路：允许闪避/暴击（暴击会在 calculateEffectDamage 内自动兼容“未配置 blast 字段时用单位属性”）
+        // 兼容旧链路：允许闪避/暴击。
+        // 注意：当前实现对齐文档 03 的 P0 口径：技能暴击只看 effect 自身 blast 配置（这里默认 blastRate=0，即默认不暴击）。
         cfg.setCanDodge(true);
         cfg.setCanCrit(true);
+
 
         DamageResult result = calculateEffectDamage(attacker, defender, cfg, false);
         result.setDamageReason("技能 #" + skillId);
@@ -226,12 +233,11 @@ public class DamageCalculator {
     /**
      * 检查躲避
      */
-    private boolean checkDodge(GameUnit defender) {
+    private boolean checkDodge(GameUnit defender, Random rng) {
         // 与效果系统对齐：使用万分比闪避率。
-        return AttributeCalculator.calculateDodge(defender.getDodgeRate(), this.random);
-
-
+        return AttributeCalculator.calculateDodge(defender.getDodgeRate(), rng);
     }
+
     
     /**
      * 应用加成
