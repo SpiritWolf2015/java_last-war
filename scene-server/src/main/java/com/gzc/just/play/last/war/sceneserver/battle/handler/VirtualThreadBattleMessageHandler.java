@@ -494,9 +494,11 @@ public class VirtualThreadBattleMessageHandler {
                         Math.max(0, dmg.getFinalDamage()),
                         attacker,
                         true,
+                        dmg != null && dmg.isCritical(),
                         Math.max(0, dmg.getBaseDamage()),
                         System.currentTimeMillis()
                 );
+
 
             }
 

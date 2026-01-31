@@ -637,7 +637,8 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 对齐 C++ ApplyHurt：即使不是通过 DamageEffect 进入，这里也应触发 Hurted/SkillHurt 等被动链。
-        takeFinalDamageWithPassive(finalDamage, attacker, false, rawDamage, System.currentTimeMillis());
+        takeFinalDamageWithPassive(finalDamage, attacker, false, false, rawDamage, System.currentTimeMillis());
+
 
     }
 
@@ -719,8 +720,10 @@ public abstract class GameUnit extends GameObject {
     public int takeFinalDamageWithPassive(int damage,
                                          GameUnit attacker,
                                          boolean normalAttack,
+                                         boolean critical,
                                          int rawHurtValue,
                                          long currentTimeMillis) {
+
         if (!alive || dead) {
             return 0;
         }
@@ -785,12 +788,20 @@ public abstract class GameUnit extends GameObject {
             setCurrentEnemyObjGuid(attacker.getObjectId());
         }
 
-        // 记录 HP 变化原因（用于广播 reason）
+        // 记录 HP 变化原因（用于广播 reason）：对齐 C++ ApplyHurt
+        // - 普攻 + 暴击 => BloastHurt
+        // - 普攻非暴击 => NormalHurt
+        // - 技能 => SkillHurt
         if (actualDamage > 0) {
-            lastHpChangeReason = normalAttack
-                    ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt
-                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
+            if (normalAttack) {
+                lastHpChangeReason = critical
+                        ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.BloastHurt
+                        : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
+            } else {
+                lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
+            }
         }
+
 
 
         log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
@@ -832,8 +843,17 @@ public abstract class GameUnit extends GameObject {
     }
 
     public int takeFinalDamageWithPassive(int damage, GameUnit attacker, boolean normalAttack, int rawHurtValue) {
-        return takeFinalDamageWithPassive(damage, attacker, normalAttack, rawHurtValue, System.currentTimeMillis());
+        return takeFinalDamageWithPassive(damage, attacker, normalAttack, false, rawHurtValue, System.currentTimeMillis());
     }
+
+    public int takeFinalDamageWithPassive(int damage,
+                                         GameUnit attacker,
+                                         boolean normalAttack,
+                                         boolean critical,
+                                         int rawHurtValue) {
+        return takeFinalDamageWithPassive(damage, attacker, normalAttack, critical, rawHurtValue, System.currentTimeMillis());
+    }
+
 
     // ==================== 护盾（吸收伤害） ====================
 

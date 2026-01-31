@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.junit.jupiter.api.Test;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -152,5 +154,15 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getFinalDamage()).isEqualTo(100);
     }
 
+    @Test
+    void hpChangeReason_normalAttackCritical_isBloastHurt() {
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE);
+
+        int actual = def.takeFinalDamageWithPassive(10, atk, true, true, 10, System.currentTimeMillis());
+        assertThat(actual).isEqualTo(10);
+        assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
+    }
 
 }
+

@@ -113,7 +113,8 @@ class GameUnitTest {
         int beforeHp = gameUnit.getCurrentHealth();
         int damage = 100;
 
-        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, true, damage, System.currentTimeMillis());
+        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, true, false, damage, System.currentTimeMillis());
+
         assertTrue(applied > 0);
         assertEquals(beforeHp - applied, gameUnit.getCurrentHealth());
 
@@ -130,7 +131,8 @@ class GameUnitTest {
         gameUnit.applyShield(200, now, 5000, true);
 
         int damage = 100;
-        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, false, damage, now);
+        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, false, false, damage, now);
+
         assertEquals(0, applied);
 
         assertEquals(0, enemy.getCurrentAttackerObjGuid());
@@ -145,7 +147,8 @@ class GameUnitTest {
         assertTrue(gameUnit.isUnderControl());
 
         // 先制造一次关系
-        gameUnit.takeFinalDamageWithPassive(10, enemy, true, 10, System.currentTimeMillis());
+        gameUnit.takeFinalDamageWithPassive(10, enemy, true, false, 10, System.currentTimeMillis());
+
         assertTrue(enemy.getCurrentAttackerObjGuid() > 0);
         assertTrue(gameUnit.getCurrentEnemyObjGuid() > 0);
 

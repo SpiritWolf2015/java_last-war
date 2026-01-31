@@ -585,8 +585,10 @@ public class AIController {
         int rawDamage = Math.max(0, dmg != null ? dmg.getBaseDamage() : 0);
 
         if (finalDamage > 0) {
-            target.takeFinalDamageWithPassive(finalDamage, owner, true, rawDamage, System.currentTimeMillis());
+            boolean critical = dmg != null && dmg.isCritical();
+            target.takeFinalDamageWithPassive(finalDamage, owner, true, critical, rawDamage, System.currentTimeMillis());
         }
+
 
         if (log.isDebugEnabled()) {
             log.debug("AI {} normalAttack target={} dmg={}", owner.getObjectId(), target.getObjectId(), finalDamage);

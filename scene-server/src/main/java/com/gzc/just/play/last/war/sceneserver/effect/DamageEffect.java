@@ -148,9 +148,11 @@ public class DamageEffect extends SkillEffect {
                         damageResult.getFinalDamage(),
                         caster,
                         normalAttack,
+                        damageResult.isCritical(),
                         rawHurtValue,
                         currentTime
                 );
+
             }
 
             int afterHp = target.getCurrentHealth();

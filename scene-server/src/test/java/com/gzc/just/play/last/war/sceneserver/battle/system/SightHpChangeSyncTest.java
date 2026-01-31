@@ -82,7 +82,8 @@ class SightHpChangeSyncTest {
         received.clear();
 
         // 造成一次伤害：应只发给当前能看见 target 的 watcher
-        target.takeFinalDamageWithPassive(100, hero, false, 100, t0);
+        target.takeFinalDamageWithPassive(100, hero, false, false, 100, t0);
+
 
         List<GSToGC.HPChange> msgs = received.get(playerGuid);
         assertNotNull(msgs);
@@ -99,7 +100,8 @@ class SightHpChangeSyncTest {
                 session.getUnitRegistry().getUnitsMap());
 
         // 再造成一次伤害：不应发送给该 player
-        target.takeFinalDamageWithPassive(10, hero, false, 10, t1);
+        target.takeFinalDamageWithPassive(10, hero, false, false, 10, t1);
+
 
         List<GSToGC.HPChange> msgs2 = received.get(playerGuid);
         assertTrue(msgs2 == null || msgs2.isEmpty(), "Expect no HPChange when target is not visible");
@@ -170,7 +172,8 @@ class SightHpChangeSyncTest {
 
         received.clear();
 
-        enemy.takeFinalDamageWithPassive(10, hero2, false, 10, t0);
+        enemy.takeFinalDamageWithPassive(10, hero2, false, false, 10, t0);
+
 
         List<GSToGC.HPChange> p1 = received.get(player1);
         List<GSToGC.HPChange> p2 = received.get(player2);
@@ -238,7 +241,8 @@ class SightHpChangeSyncTest {
         received.clear();
 
         // 造成一次伤害：OB watcher 应收到
-        target.takeFinalDamageWithPassive(10, attacker, false, 10, t0);
+        target.takeFinalDamageWithPassive(10, attacker, false, false, 10, t0);
+
 
         List<GSToGC.HPChange> msgs = received.get(obPlayerGuid);
         assertNotNull(msgs);
