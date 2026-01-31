@@ -104,4 +104,67 @@ class SightHpChangeSyncTest {
         List<GSToGC.HPChange> msgs2 = received.get(playerGuid);
         assertTrue(msgs2 == null || msgs2.isEmpty(), "Expect no HPChange when target is not visible");
     }
+
+    @Test
+    @DisplayName("OB：无英雄 watcher 也应收到全图对象的 HPChange")
+    void obWatcherShouldReceiveHpChangeWithoutHero() throws Exception {
+        BattleSession session = new BattleSession(2L, "ob");
+
+        long obPlayerGuid = 901L;
+
+        long attackerGuid = 3001L;
+        long targetGuid = 3002L;
+
+        ConcurrentHashMap<Long, List<GSToGC.HPChange>> received = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE) {
+                try {
+                    GSToGC.HPChange msg = GSToGC.HPChange.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        // 注册一个攻击者与目标（位置很远也无所谓，OB 应全图可见）
+        TestGameUnit attacker = new TestGameUnit(attackerGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        attacker.initialize();
+        attacker.setVisible(true);
+        attacker.setActive(true);
+        attacker.setPosX(0);
+        attacker.setPosZ(0);
+
+        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        target.initialize();
+        target.setVisible(true);
+        target.setActive(true);
+        target.setPosX(10000);
+        target.setPosZ(0);
+
+        session.registerUnit(attacker);
+        session.registerUnit(target);
+
+        // OB watcher：不绑定 hero（heroObjGuid=0），但标记为 observer
+        session.setPlayerObserver(obPlayerGuid, true);
+        session.bindPlayerHeroObjGuid(obPlayerGuid, 0L);
+
+        // 跑一次视野 tick：建立 OB 可见关系（无 hero 也应生效）
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        received.clear();
+
+        // 造成一次伤害：OB watcher 应收到
+        target.takeFinalDamageWithPassive(10, attacker, false, 10, t0);
+
+        List<GSToGC.HPChange> msgs = received.get(obPlayerGuid);
+        assertNotNull(msgs);
+        assertTrue(msgs.stream().anyMatch(m -> m.getGuid() == targetGuid && m.getHp() == target.getCurrentHealth()));
+    }
 }
+

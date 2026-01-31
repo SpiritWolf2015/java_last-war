@@ -40,12 +40,21 @@ public class PlayerRegistry {
 
 
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
-        if (playerGuid <= 0 || heroObjGuid <= 0) {
+        if (playerGuid <= 0) {
             return;
         }
-        playerToHeroObjGuid.put(playerGuid, heroObjGuid);
-        heroObjGuidToPlayerGuid.put(heroObjGuid, playerGuid);
+
+        // 允许 heroObjGuid==0：用于 OB/旁观者（没有可控英雄但需要加入 watcher 集合）。
+        Long oldHero = playerToHeroObjGuid.put(playerGuid, heroObjGuid);
+        if (oldHero != null && oldHero > 0 && oldHero != heroObjGuid) {
+            heroObjGuidToPlayerGuid.remove(oldHero, playerGuid);
+        }
+
+        if (heroObjGuid > 0) {
+            heroObjGuidToPlayerGuid.put(heroObjGuid, playerGuid);
+        }
     }
+
 
     public Long getPlayerHeroObjGuid(long playerGuid) {
         return playerToHeroObjGuid.get(playerGuid);

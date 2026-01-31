@@ -316,22 +316,31 @@ public final class CssSightMgr {
                 }
             }
 
+            boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.key.getType() == SightType.OB;
+
             long observerObjGuid = watcherSource.getObserverObjGuid(watcherGuid);
-            if (observerObjGuid <= 0) {
+            if (observerObjGuid <= 0 && !ob) {
+                // 非 OB watcher 必须有 observer（通常是玩家英雄）。
                 continue;
             }
 
-            // observer 永远可见（对齐 Java 旧逻辑）
-            if (st.visible.add(observerObjGuid)) {
-                addWatcherToObjIndex(observerObjGuid, watcherGuid);
+            double ox = 0.0;
+            double oz = 0.0;
+            double range = 0.0;
+            double r2 = 0.0;
+
+            if (observerObjGuid > 0) {
+                // observer 永远可见（对齐 Java 旧逻辑）
+                if (st.visible.add(observerObjGuid)) {
+                    addWatcherToObjIndex(observerObjGuid, watcherGuid);
+                }
+
+                ox = objectSource.getX(observerObjGuid);
+                oz = objectSource.getZ(observerObjGuid);
+                range = watcherSource.getSightRange(watcherGuid);
+                r2 = range * range;
             }
 
-            double ox = objectSource.getX(observerObjGuid);
-            double oz = objectSource.getZ(observerObjGuid);
-            double range = watcherSource.getSightRange(watcherGuid);
-            double r2 = range * range;
-
-            boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.key.getType() == SightType.OB;
 
             // 针对 iterObjects 做 diff（全量 or 敏感）
             ArrayList<Long> toRemove = new ArrayList<>();

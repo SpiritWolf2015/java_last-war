@@ -305,28 +305,28 @@ public class SightSystem {
         for (var entry : playerToHeroObjGuid.entrySet()) {
             long playerGuid = entry.getKey();
             long heroObjGuid = entry.getValue() != null ? entry.getValue() : 0L;
-            if (playerGuid <= 0 || heroObjGuid <= 0) {
+            if (playerGuid <= 0) {
                 continue;
             }
 
             boolean obWatcher = session.isPlayerObserver(playerGuid);
 
-            GameUnit observer = units.get(heroObjGuid);
-            if (observer == null) {
-                continue;
-            }
-
-            // 隐身：对敌方不可见（OB 默认可见）
-            if (!obWatcher && hasStealthBuff(unit)) {
-                GameObjectCamp oc = observer.getCamp();
-                GameObjectCamp tc = unit.getCamp();
-                if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)) {
+            GameUnit observer = heroObjGuid > 0 ? units.get(heroObjGuid) : null;
+            if (!obWatcher) {
+                // 非 OB watcher 必须有 observer。
+                if (heroObjGuid <= 0 || observer == null) {
                     continue;
                 }
-            }
 
+                // 隐身：对敌方不可见
+                if (hasStealthBuff(unit)) {
+                    GameObjectCamp oc = observer.getCamp();
+                    GameObjectCamp tc = unit.getCamp();
+                    if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)) {
+                        continue;
+                    }
+                }
 
-            if (!obWatcher) {
                 double range = getSightRange(observer);
                 double r2 = range * range;
 
@@ -337,6 +337,7 @@ public class SightSystem {
                     continue;
                 }
             }
+
 
 
             Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,

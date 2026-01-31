@@ -1461,7 +1461,7 @@ public class BattleSession {
     }
     
     public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
-        if (playerId == 0 || heroObjGuid == 0) {
+        if (playerId == 0) {
             return;
         }
         if (shouldEnqueueToBattleThread()) {
@@ -1469,9 +1469,10 @@ public class BattleSession {
             return;
         }
 
-
+        // 允许 heroObjGuid==0：用于 OB/旁观者（没有可控英雄但需要加入 watcher 集合）。
         playerRegistry.bindPlayerHeroObjGuid(playerId, heroObjGuid);
     }
+
 
     public Long getPlayerHeroObjGuid(long playerId) {
         return playerRegistry.getPlayerHeroObjGuid(playerId);
