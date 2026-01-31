@@ -41,10 +41,11 @@ public class MovementSyncSystem {
 
         // 对齐 C++：死亡/回生阶段由 SyncState/ReliveState/DeadState 驱动，这里不要误发 Free/Run。
         // 同时清空本地缓存，确保从 Dead/Reliving 恢复后会立即补发一次 Free/Run。
-        if (unit.isDead() || unit.isReliving()) {
+        if (unit.isDead() || unit.isReliving() || unit.isInSkillSyncState()) {
             unitMoveSyncStates.remove(objGuid);
             return;
         }
+
 
 
         // 需要有发送能力

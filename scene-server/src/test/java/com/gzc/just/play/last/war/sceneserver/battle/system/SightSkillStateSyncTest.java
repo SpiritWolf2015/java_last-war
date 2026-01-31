@@ -1,0 +1,136 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("视野 Appear：技能态 SyncState 快照测试")
+class SightSkillStateSyncTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试实现
+        }
+    }
+
+    @Test
+    @DisplayName("对象进入视野时，如果处于 PREPARING，应补发 PrepareSkillState")
+    void shouldSendPrepareSkillStateSnapshotOnAppear() {
+        BattleSession session = new BattleSession(1L, "test");
+
+        long playerGuid = 101L;
+        long heroGuid = 1001L;
+        long casterGuid = 2001L;
+        long tarGuid = 3001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.PrepareSkillState>> received = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE) {
+                try {
+                    GSToGC.PrepareSkillState msg = GSToGC.PrepareSkillState.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        // observer hero
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        // caster unit
+        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+        caster.setPosX(10);
+        caster.setPosZ(0);
+
+        // 模拟技能准备态
+        caster.setSkillSyncState(SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(caster);
+
+        long t0 = 1_000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.PrepareSkillState> msgs = received.get(playerGuid);
+        assertNotNull(msgs);
+        assertTrue(msgs.stream().anyMatch(m -> m.getObjguid() == casterGuid && m.getSkillid() == 123 && m.getTarguid() == tarGuid),
+                "Expect PrepareSkillState sent on appear");
+    }
+
+    @Test
+    @DisplayName("技能态快照：Prepare/Releasing/Using/Lasting 四种消息都能按 watcher 定向下发")
+    void shouldSendAllSkillStateSnapshotsToWatcher() {
+        BattleSession session = new BattleSession(1L, "test");
+
+        long playerGuid = 101L;
+        long casterGuid = 2001L;
+        long tarGuid = 3001L;
+
+        java.util.ArrayList<Integer> msgIds = new java.util.ArrayList<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (guid == playerGuid) {
+                msgIds.add(otherMsgId);
+            }
+            return true;
+        });
+
+        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+        caster.setPosX(10);
+        caster.setPosZ(0);
+
+        session.registerUnit(caster);
+
+        caster.setSkillSyncState(SkillState.PREPARING, 123, tarGuid);
+        session.sendStateSnapshotToWatcher(playerGuid, caster);
+
+        caster.setSkillSyncState(SkillState.RELEASING, 123, tarGuid);
+        session.sendStateSnapshotToWatcher(playerGuid, caster);
+
+        caster.setSkillSyncState(SkillState.USING, 123, tarGuid);
+        session.sendStateSnapshotToWatcher(playerGuid, caster);
+
+        caster.setSkillSyncState(SkillState.LASTING, 123, tarGuid);
+        session.sendStateSnapshotToWatcher(playerGuid, caster);
+
+        assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE));
+        assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState_VALUE));
+        assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE));
+        assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState_VALUE));
+    }
+}
+

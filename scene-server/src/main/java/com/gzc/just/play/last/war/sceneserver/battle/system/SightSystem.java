@@ -382,6 +382,10 @@ public class SightSystem {
      * <p>
      * 兜底：若尚未建立视野索引（或 unicast 不可用），则回退为全战斗广播。
      */
+    public java.util.Set<Long> getWatchersForObject(long objGuid) {
+        return cssSightMgr.getWatchersForObject(objGuid);
+    }
+
     public void aoiSendToVisibleWatchers(long objGuid, int otherMsgId, Message msg) {
         if (objGuid <= 0 || msg == null) {
             return;

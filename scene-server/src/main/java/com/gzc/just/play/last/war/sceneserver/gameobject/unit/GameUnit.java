@@ -187,6 +187,19 @@ public abstract class GameUnit extends GameObject {
     private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastMpChangeReason =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
+    // ==================== 技能态 SyncState（Prepare/Releasing/Using/Lasting） ====================
+
+    /** 当前技能态（用于对齐 C++ `SyncState` 的四类技能动作状态消息）。 */
+    private transient volatile com.gzc.just.play.last.war.sceneserver.skill.SkillState skillSyncState =
+            com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
+
+    /** 当前技能态对应 skillId。 */
+    private transient volatile int skillSyncSkillId = 0;
+
+    /** 当前技能态对应 targuid（无目标时为 0）。 */
+    private transient volatile long skillSyncTargetGuid = 0;
+
+
 
     private int totalDamageDealt;       // 总伤害输出
     private int totalDamageReceived;    // 总伤害承受
@@ -932,6 +945,10 @@ public abstract class GameUnit extends GameObject {
         this.currentAttackerObjGuid = 0;
         this.currentEnemyObjGuid = 0;
 
+        // 对齐 C++：死亡态不应保留技能动作状态。
+        clearSkillSyncState();
+
+
         // 死亡时清理护盾与控制状态（避免复活后残留）。
         clearShield();
         this.underControl = false;
@@ -972,7 +989,10 @@ public abstract class GameUnit extends GameObject {
         this.currentAttackerObjGuid = 0;
         this.currentEnemyObjGuid = 0;
 
+        clearSkillSyncState();
+
         this.underControl = false;
+
         this.silent = false;
         this.stunned = false;
         this.silenced = false;
@@ -1017,7 +1037,10 @@ public abstract class GameUnit extends GameObject {
         this.currentAttackerObjGuid = 0;
         this.currentEnemyObjGuid = 0;
 
+        clearSkillSyncState();
+
         this.underControl = false;
+
         this.silent = false;
         this.stunned = false;
         this.silenced = false;
@@ -1455,6 +1478,42 @@ public abstract class GameUnit extends GameObject {
     public com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason getLastMpChangeReason() {
         return lastMpChangeReason;
     }
+
+    public com.gzc.just.play.last.war.sceneserver.skill.SkillState getSkillSyncState() {
+        return skillSyncState;
+    }
+
+    public int getSkillSyncSkillId() {
+        return skillSyncSkillId;
+    }
+
+    public long getSkillSyncTargetGuid() {
+        return skillSyncTargetGuid;
+    }
+
+    public boolean isInSkillSyncState() {
+        return skillSyncState != null && skillSyncState.isRunning();
+    }
+
+    /**
+     * 更新技能态快照：用于对齐 C++ `SyncState` 的 Prepare/Releasing/Using/Lasting 下行。
+     */
+    public void setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState state, int skillId, long targetGuid) {
+        if (state == null || !state.isRunning()) {
+            this.skillSyncState = com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
+            this.skillSyncSkillId = 0;
+            this.skillSyncTargetGuid = 0;
+            return;
+        }
+        this.skillSyncState = state;
+        this.skillSyncSkillId = Math.max(0, skillId);
+        this.skillSyncTargetGuid = Math.max(0, targetGuid);
+    }
+
+    public void clearSkillSyncState() {
+        setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE, 0, 0);
+    }
+
 
 
     /**

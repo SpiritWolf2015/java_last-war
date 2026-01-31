@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -152,8 +153,12 @@ public class BattleSession {
     /** 战斗内系统：动作状态同步（Dead/Reliving 等）。 */
     private final ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(this, sightSystem);
 
+    /** 战斗内系统：技能态同步（Prepare/Releasing/Using/Lasting）。 */
+    private final SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(this, sightSystem);
+
     /** 战斗内系统：移动同步。 */
     private final MovementSyncSystem movementSyncSystem = new MovementSyncSystem(this, sightSystem);
+
 
 
     // 战斗创建时间
@@ -670,13 +675,13 @@ public class BattleSession {
                     sm.heartBeat(nowMillis, (int) deltaMillis);
                 }
 
-
-
-
+                // 2.1) 技能态同步（Prepare/Releasing/Using/Lasting）：对齐 C++ SyncState。
+                skillStateSyncSystem.syncIfNeeded(unit);
 
 
                 // 3) 动作状态同步（Dead/Reliving 等）：补齐 C++ SyncState 的关键缺口。
                 actionStateSyncSystem.syncIfNeeded(unit);
+
 
                 // 4) 移动同步（RunningState/FreeState）
                 movementSyncSystem.syncIfNeeded(unit, nowMillis);
@@ -1413,7 +1418,9 @@ public class BattleSession {
      */
     public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
         actionStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
+        skillStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
     }
+
 
 
 
@@ -1560,6 +1567,8 @@ public class BattleSession {
 
         movementSyncSystem.onUnitRemoved(objGuid);
         actionStateSyncSystem.onUnitRemoved(objGuid);
+        skillStateSyncSystem.onUnitRemoved(objGuid);
+
 
 
 

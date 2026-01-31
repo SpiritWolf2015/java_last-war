@@ -278,9 +278,14 @@ public class Skill {
             this.state = SkillState.END;
             this.interrupted = false;
 
+            if (caster != null) {
+                caster.clearSkillSyncState();
+            }
+
             log.debug("技能 {} 强制结束", config.getSkillName());
         }
     }
+
 
     // ==================== 状态机处理方法 ====================
     
@@ -290,10 +295,17 @@ public class Skill {
     private void enterPreparing(long currentTime) {
         this.state = SkillState.PREPARING;
         this.stateStartTime = currentTime;
-        
+
+        // 对齐 C++ SyncState：进入技能准备态时需要下发 PrepareSkillState。
+        if (caster != null) {
+            long tarGuid = (target != null) ? target.getObjectId() : 0L;
+            caster.setSkillSyncState(SkillState.PREPARING, getSkillId(), tarGuid);
+        }
+
         // 触发准备阶段事件
         onEnterPreparing();
     }
+
     
     /**
      * 处理准备阶段
@@ -312,6 +324,12 @@ public class Skill {
     private void enterReleasing(long currentTime) {
         this.state = SkillState.RELEASING;
         this.stateStartTime = currentTime;
+
+        // 对齐 C++ SyncState：进入释放态时下发 ReleasingSkillState。
+        if (caster != null) {
+            long tarGuid = (target != null) ? target.getObjectId() : 0L;
+            caster.setSkillSyncState(SkillState.RELEASING, getSkillId(), tarGuid);
+        }
         
         // 创建技能效果
         createSkillEffects(currentTime);
@@ -319,6 +337,7 @@ public class Skill {
         // 触发释放阶段事件
         onEnterReleasing();
     }
+
     
     /**
      * 处理释放阶段
@@ -344,12 +363,19 @@ public class Skill {
         this.state = SkillState.USING;
         this.stateStartTime = currentTime;
 
+        // 对齐 C++ SyncState：进入使用态时下发 UsingSkillState。
+        if (caster != null) {
+            long tarGuid = (target != null) ? target.getObjectId() : 0L;
+            caster.setSkillSyncState(SkillState.USING, getSkillId(), tarGuid);
+        }
+
         // 引导技能：USING 阶段也允许按 intervalTime 触发 intervalEffects。
         this.lastIntervalTrigger = currentTime;
 
         // 触发使用阶段事件
         onEnterUsing();
     }
+
 
     /**
      * 处理使用阶段
@@ -381,10 +407,17 @@ public class Skill {
         this.state = SkillState.LASTING;
         this.stateStartTime = currentTime;
         this.lastIntervalTrigger = currentTime;
+
+        // 对齐 C++ SyncState：进入持续态时下发 LastingSkillState。
+        if (caster != null) {
+            long tarGuid = (target != null) ? target.getObjectId() : 0L;
+            caster.setSkillSyncState(SkillState.LASTING, getSkillId(), tarGuid);
+        }
         
         // 触发持续阶段事件
         onEnterLasting();
     }
+
     
     /**
      * 处理持续阶段
@@ -412,12 +445,17 @@ public class Skill {
     private void end() {
         this.running = false;
         this.state = SkillState.END;
+
+        if (caster != null) {
+            caster.clearSkillSyncState();
+        }
         
         // 触发结束事件
         onEnd();
         
         log.debug("技能 {} 正常结束", config.getSkillName());
     }
+
 
     // ==================== 效果处理方法 ====================
     
