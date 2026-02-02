@@ -169,9 +169,50 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getFinalDamage()).isEqualTo(101);
     }
 
+    @Test
+    void lifeSteal_permille_truncationMatchesCxx() {
+        // 对齐 C++：heal = (int)(hurtValue * suckBloodPermille / 1000)
+        // 例如：hurtValue=11, suckBlood=150(15%) => 11*0.15=1.65 => (int)1
+        int healed = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateLifeSteal(11, 150);
+        assertThat(healed).isEqualTo(1);
+
+        TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.RED);
+        u.setMaxHealth(1000);
+        u.setCurrentHealth(900);
+        u.restoreHealth(healed, GSToGC.HPMPChangeReason.SkillConsume);
+        assertThat(u.getCurrentHealth()).isEqualTo(901);
+        assertThat(u.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.SkillConsume);
+    }
+
+    @Test
+    void checkObjCanBeHurt_blocksDamageAsMiss() {
+        BattleSession session = new BattleSession(9998L, "test-check");
+
+        TestUnit atk = new TestUnit(910001, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit def = new TestUnit(910002, GameObjectType.HERO, GameObjectCamp.BLUE);
+
+        session.registerUnit(atk);
+        session.registerUnit(def);
+        session.setObjCanBeHurtChecker((beHurt, attacker) -> false);
+
+        try {
+            EffectConfig cfg = basePhysicalEffect(100);
+            DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+
+            // 对齐 C++：InvalidTarget 视为“未命中/不生效”，这里用 dodged 表示不结算后续命中链。
+            assertThat(r.isDodged()).isTrue();
+            assertThat(r.getFinalDamage()).isEqualTo(0);
+            assertThat(r.getDamageReason()).contains("无效目标");
+        } finally {
+            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+        }
+    }
+
 
     @Test
     void battleRng_seedReset_makesDodgeAndCritDeterministic() {
+
         BattleSession session = new BattleSession(9999L, "test");
 
         // 避免污染其他测试：使用独立 objGuid，并在 finally 清理 unit->session 绑定
@@ -216,6 +257,37 @@ public class CxxDamageConsistencyTest {
         assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
     }
 
+    @Test
+    void notifyBlastHurt_broadcastsToBattleWhenCriticalDamageApplied() {
+        BattleSession session = new BattleSession(9997L, "test-blast");
+
+        java.util.concurrent.atomic.AtomicReference<GSToGC.NotifyBlastHurt> ref = new java.util.concurrent.atomic.AtomicReference<>();
+        session.setBattleOutbound((battleId, msg, otherMsgId) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE) {
+                ref.set((GSToGC.NotifyBlastHurt) msg);
+            }
+        });
+
+        TestUnit atk = new TestUnit(920001, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit def = new TestUnit(920002, GameObjectType.HERO, GameObjectCamp.BLUE);
+        session.registerUnit(atk);
+        session.registerUnit(def);
+
+        try {
+            int actual = def.takeFinalDamageWithPassive(10, atk, true, true, 10, System.currentTimeMillis());
+            assertThat(actual).isEqualTo(10);
+
+            GSToGC.NotifyBlastHurt msg = ref.get();
+            assertThat(msg).isNotNull();
+            assertThat(msg.getGuid()).isEqualTo(def.getObjectId());
+            assertThat(msg.getBlasthp()).isEqualTo(10);
+        } finally {
+            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+        }
+    }
+
 
 }
+
 

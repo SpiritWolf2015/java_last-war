@@ -215,27 +215,24 @@ public class DamageEffect extends SkillEffect {
             return;
         }
 
-        // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准）
+        // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准；按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
-            float lifeSteal = caster.getLifeSteal();
-            if (lifeSteal > 0) {
-                int healAmount = Math.round(actualDamage * lifeSteal / 100.0f);
-                if (healAmount > 0) {
-                    caster.heal(healAmount);
-                }
+            float lifeStealPermille = caster.getLifeSteal();
+            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateLifeSteal(actualDamage, lifeStealPermille);
+            if (healAmount > 0) {
+                caster.restoreHealth(healAmount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
 
-        // 法术吸血
+        // 法术吸血（按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
-            float spellVamp = caster.getSpellVamp();
-            if (spellVamp > 0) {
-                int healAmount = Math.round(actualDamage * spellVamp / 100.0f);
-                if (healAmount > 0) {
-                    caster.heal(healAmount);
-                }
+            float spellVampPermille = caster.getSpellVamp();
+            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateSpellVamp(actualDamage, spellVampPermille);
+            if (healAmount > 0) {
+                caster.restoreHealth(healAmount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
+
     }
 
     

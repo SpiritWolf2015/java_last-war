@@ -418,13 +418,27 @@ public class DamageCalculator {
                     System.currentTimeMillis(), "无效效果");
         }
 
-        DamageCalculator instance = getInstance();
+        // 1) 转换伤害类型
+        DamageType damageType = convertDamageType(effectConfig.getDamageType());
 
+        // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
+        // Java 侧用 battle session 的可插拔 checker 复刻该语义。
         com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
                 com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(attacker.getObjectId());
+        if (session != null && !session.checkObjCanBeHurt(defender, attacker)) {
+            return new DamageResult(attackerId, defenderId,
+                    0, 0, 0, 0,
+                    damageType, false, 1.0f,
+                    false, true, false,
+                    System.currentTimeMillis(), "无效目标");
+        }
+
+        DamageCalculator instance = getInstance();
+
         java.util.Random rng = (session != null) ? session.getRandom() : instance.random;
 
-        // 1) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
+        // 2) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
+
 
         float raw;
         if (effectConfig.hasCaculateModifiers()) {
@@ -450,10 +464,10 @@ public class DamageCalculator {
         }
 
 
-        // 2) 转换伤害类型
-        DamageType damageType = convertDamageType(effectConfig.getDamageType());
 
-        // 3) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
+
+        // 2) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
+
         if (effectConfig.isCanDodge()) {
             boolean dodged = AttributeCalculator.calculateDodge(defender.getDodgeRate(), rng);
 
@@ -781,20 +795,21 @@ public class DamageCalculator {
             defender.takeFinalDamage(actualDamage, attacker);
         }
         
-        // 3. 计算生命偷取
+        // 3. 计算生命偷取（对齐 C++：千分比 + 向 0 截断；reason 走 SkillConsume）
         int lifeSteal = 0;
         if (actualDamage > 0 && !damageResult.isDodged()) {
-            if (damageResult.getDamageType() == DamageType.PHYSICAL || 
+            if (damageResult.getDamageType() == DamageType.PHYSICAL ||
                 damageResult.getDamageType() == DamageType.MIXED) {
                 lifeSteal = AttributeCalculator.calculateLifeSteal(actualDamage, attacker.getLifeSteal());
             } else if (damageResult.getDamageType() == DamageType.MAGICAL) {
                 lifeSteal = AttributeCalculator.calculateSpellVamp(actualDamage, attacker.getSpellVamp());
             }
-            
+
             if (lifeSteal > 0) {
-                attacker.heal(lifeSteal);
+                attacker.restoreHealth(lifeSteal, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
+
         
         return new CombatResult(damageResult, lifeSteal, defender.isDead());
     }

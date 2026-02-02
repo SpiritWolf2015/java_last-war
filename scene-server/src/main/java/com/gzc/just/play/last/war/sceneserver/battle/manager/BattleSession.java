@@ -38,6 +38,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Random;
+import java.util.function.BiPredicate;
+
 
 
 
@@ -96,11 +98,19 @@ public class BattleSession {
     /** 记录 seed 便于日志与回放。 */
     private volatile long randomSeed;
 
-    
+    /**
+     * 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：受击合法性检查（新手引导等特殊 battle 会用到）。
+     * <p>
+     * 默认为 null（允许受击）；若设置，则由该 checker 决定目标是否可受击。
+     */
+    private volatile BiPredicate<GameUnit, GameUnit> objCanBeHurtChecker;
+
+
     /**
      * Battle 输入箱：承接外部线程投递的消息与命令。
      * 真正执行发生在 battle 虚拟线程的 tick 中。
      */
+
     private final BattleInbox inbox = new BattleInbox();
     
     // 战斗参与者列表
@@ -1765,8 +1775,33 @@ public class BattleSession {
         }
     }
 
+    /**
+     * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
+     */
+    public void notifyBlastHurt(long objGuid, int blastHp) {
+        if (objGuid <= 0 || blastHp <= 0) {
+            return;
+        }
+        if (battleUnicastOutbound == null && battleOutbound == null) {
+            return;
+        }
+
+        GSToGC.NotifyBlastHurt msg = GSToGC.NotifyBlastHurt.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt)
+                .setGuid(objGuid)
+                .setBlasthp(blastHp)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE);
+        }
+    }
+
 
     private final class UnitBroadcastListener implements GameUnitListener {
+
         private final long objGuid;
 
         private UnitBroadcastListener(long objGuid) {
@@ -1850,6 +1885,33 @@ public class BattleSession {
         return randomSeed;
     }
 
+    /**
+     * 设置受击合法性检查器。
+     * <p>
+     * 用于对齐 C++ `CSSBattle::CheckObjCanBeHurt` 的可定制规则（例如新手引导限制建筑可受击阶段）。
+     */
+    public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
+        this.objCanBeHurtChecker = checker;
+    }
+
+    /**
+     * 检查对象是否允许被攻击/扣血。
+     * <p>
+     * 默认为 true；当存在 checker 时以 checker 为准。
+     */
+    public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
+        BiPredicate<GameUnit, GameUnit> checker = this.objCanBeHurtChecker;
+        if (checker == null) {
+            return true;
+        }
+        try {
+            return checker.test(beHurtObj, atkObj);
+        } catch (Exception e) {
+            logger.warn("checkObjCanBeHurt checker threw exception, fallback to allow. battleId={}", battleId, e);
+            return true;
+        }
+    }
+
 
     /**
      * 设置 battle 随机种子（测试/调试用）。
@@ -1857,6 +1919,7 @@ public class BattleSession {
      * 注意：应在 battle start 之前调用以避免“半程换 seed”导致随机序列突变。
      */
     public void setRandomSeed(long seed) {
+
 
         this.randomSeed = seed;
         this.rng.setSeed(seed);

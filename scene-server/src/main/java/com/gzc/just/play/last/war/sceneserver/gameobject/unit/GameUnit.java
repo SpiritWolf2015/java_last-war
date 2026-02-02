@@ -802,9 +802,20 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
+        // 对齐 C++：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
+        if (critical && actualDamage > 0) {
+            BattleSession s = BattleSession.getSessionByUnitId(getObjectId());
+            if (s == null && attacker != null) {
+                s = BattleSession.getSessionByUnitId(attacker.getObjectId());
+            }
+            if (s != null) {
+                s.notifyBlastHurt(getObjectId(), actualDamage);
+            }
+        }
 
 
         log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
+
 
         if (actualDamage > 0) {
             notifyDamageTaken(actualDamage);
@@ -926,6 +937,13 @@ public abstract class GameUnit extends GameObject {
      */
 
     public void restoreHealth(int amount) {
+        restoreHealth(amount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt);
+    }
+
+    /**
+     * 恢复生命值，并指定 reason（用于对齐 C++ ChangeCurHP 的表现语义，例如吸血用 SkillConsume）。
+     */
+    public void restoreHealth(int amount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
         if (!alive || dead) {
             return;
         }
@@ -939,12 +957,15 @@ public abstract class GameUnit extends GameObject {
         int actualRestore = currentHealth - oldHealth;
 
         if (actualRestore > 0) {
-            lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+            lastHpChangeReason = (reason != null)
+                    ? reason
+                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             log.debug("单位 {} 恢复生命值 {}, 当前血量 {}", getObjectId(), actualRestore, currentHealth);
             notifyHealthRestored(actualRestore);
         }
 
     }
+
 
     /**
      * 恢复魔力值
