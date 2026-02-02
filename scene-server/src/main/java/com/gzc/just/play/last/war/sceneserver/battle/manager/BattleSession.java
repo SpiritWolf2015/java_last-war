@@ -2065,53 +2065,7 @@ public class BattleSession {
         addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, null);
     }
 
-    /**
-     * 对齐 C++ `StopDependedEffect`：在一次 AddEffectsFromCfg/NextCfg 调用内，按配置挂接依赖关系。
-     * <p>
-     * 语义：若效果 A 配置了 `dependedArr=[B,C]`，则 A 结束时会强制停止 B/C。
-     */
-    private static void bindDependentEffects(java.util.List<SkillEffect> createdThisCall,
-                                             java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner) {
-        if (createdThisCall == null || createdThisCall.isEmpty() || dependedIdsByOwner == null || dependedIdsByOwner.isEmpty()) {
-            return;
-        }
 
-        java.util.Map<Integer, java.util.List<SkillEffect>> effectsById = new java.util.HashMap<>();
-        for (SkillEffect e : createdThisCall) {
-            if (e == null || e.getConfig() == null) {
-                continue;
-            }
-            int id = e.getConfig().getEffectId();
-            if (id <= 0) {
-                continue;
-            }
-            effectsById.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add(e);
-        }
-
-        for (java.util.Map.Entry<SkillEffect, java.util.List<Integer>> entry : dependedIdsByOwner.entrySet()) {
-            SkillEffect owner = entry.getKey();
-            java.util.List<Integer> dependedIds = entry.getValue();
-            if (owner == null || dependedIds == null || dependedIds.isEmpty()) {
-                continue;
-            }
-            for (Integer idObj : dependedIds) {
-                int depId = idObj != null ? idObj : 0;
-                if (depId <= 0) {
-                    continue;
-                }
-                java.util.List<SkillEffect> dependents = effectsById.get(depId);
-                if (dependents == null || dependents.isEmpty()) {
-                    continue;
-                }
-                for (SkillEffect dep : dependents) {
-                    if (dep == null || dep == owner) {
-                        continue;
-                    }
-                    owner.addDependentEffect(dep);
-                }
-            }
-        }
-    }
 
 
 
@@ -2174,8 +2128,10 @@ public class BattleSession {
             master = caster;
         }
 
-        // 对齐 C++ AddEffectsFromCfg：依赖效果（StopDependedEffect）仅在本次展开调用内生效。
-        // 这里用“两阶段绑定”消除创建顺序依赖：先创建/调度，再统一按 effectId 映射挂接依赖。
+        // 兼容字段：当链路层没有 NextEffectCfg 时，允许直接用 EffectConfig 级别的 dependedArr 兜底。
+        //
+        // 这里保持“顺序无关”（见单测 EffectDependentStopOrderTest）：先创建/调度，再统一按 effectId 映射挂接依赖，
+        // 避免因为创建顺序不同导致 StopDependedEffect 失效。
         java.util.List<SkillEffect> createdThisCall = new java.util.ArrayList<>();
         java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner = new java.util.HashMap<>();
 
@@ -2199,20 +2155,72 @@ public class BattleSession {
             effect.setSourceSkill(sourceSkill);
 
             createdThisCall.add(effect);
-            if (cfg.getDependentEffectIds() != null && !cfg.getDependentEffectIds().isEmpty()) {
-                dependedIdsByOwner.put(effect, cfg.getDependentEffectIds());
+
+            java.util.List<Integer> selfDependedArr = cfg.getDependentEffectIds();
+            if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
+                dependedIdsByOwner.put(effect, selfDependedArr);
             }
 
             // uniqueId 分配由 BattleEffectManager 统一完成。
             addEffect(effect, nowMillis);
         }
 
-        bindDependentEffects(createdThisCall, dependedIdsByOwner);
+        bindDependentEffectsOrderIndependent(createdThisCall, dependedIdsByOwner);
+
+
 
     }
 
 
 
+
+    /**
+     * 依赖效果挂接（顺序无关）：用于兼容 `EffectConfig.dependentEffectIds`（非 NextEffectCfg 链路层）。
+     * <p>
+     * 语义：若效果 A 配置了 dependedArr=[B,C]，则 A 结束时会强制停止 B/C；该挂接不应依赖创建顺序。
+     */
+    private static void bindDependentEffectsOrderIndependent(java.util.List<SkillEffect> createdThisCall,
+                                                            java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner) {
+        if (createdThisCall == null || createdThisCall.isEmpty() || dependedIdsByOwner == null || dependedIdsByOwner.isEmpty()) {
+            return;
+        }
+
+        java.util.Map<Integer, java.util.List<SkillEffect>> effectsById = new java.util.HashMap<>();
+        for (SkillEffect e : createdThisCall) {
+            if (e == null || e.getConfig() == null) {
+                continue;
+            }
+            int id = e.getConfig().getEffectId();
+            if (id <= 0) {
+                continue;
+            }
+            effectsById.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add(e);
+        }
+
+        for (java.util.Map.Entry<SkillEffect, java.util.List<Integer>> entry : dependedIdsByOwner.entrySet()) {
+            SkillEffect owner = entry.getKey();
+            java.util.List<Integer> dependedIds = entry.getValue();
+            if (owner == null || dependedIds == null || dependedIds.isEmpty()) {
+                continue;
+            }
+
+            for (Integer idObj : dependedIds) {
+                int depId = idObj != null ? idObj : 0;
+                if (depId <= 0) {
+                    continue;
+                }
+                java.util.List<SkillEffect> deps = effectsById.get(depId);
+                if (deps == null || deps.isEmpty()) {
+                    continue;
+                }
+                for (SkillEffect dep : deps) {
+                    if (dep != null && dep != owner) {
+                        owner.addDependentEffect(dep);
+                    }
+                }
+            }
+        }
+    }
 
     private void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
                                         GameUnit caster,
@@ -2221,6 +2229,7 @@ public class BattleSession {
                                         GameUnit startSkillUnit,
                                         Skill sourceSkill,
                                         int depth) {
+
 
         if (nextCfgs == null || nextCfgs.isEmpty()) {
             return;
@@ -2242,8 +2251,9 @@ public class BattleSession {
             master = caster;
         }
 
-        java.util.List<SkillEffect> createdThisCall = new java.util.ArrayList<>();
-        java.util.Map<SkillEffect, java.util.List<Integer>> dependedIdsByOwner = new java.util.HashMap<>();
+        // 对齐 C++ AddEffectsFromCfg(nextCfg)：依赖挂接按顺序生效（只认“最近一个被依赖者”）。
+        SkillEffect dependedOwner = null;
+        EffectConfig.NextEffectCfg dependedOwnerCfg = null;
 
         for (EffectConfig.NextEffectCfg n : nextCfgs) {
             if (n == null) {
@@ -2267,17 +2277,22 @@ public class BattleSession {
             effect.setStartSkillUnit(startSkillUnit);
             effect.setSourceSkill(sourceSkill);
 
-            createdThisCall.add(effect);
-            java.util.List<Integer> dependedArr = n.getDependedArr();
-            if (dependedArr != null && !dependedArr.isEmpty()) {
-                dependedIdsByOwner.put(effect, dependedArr);
+            // 若当前存在“被依赖者”，且本效果命中其 dependedArr，则挂接为依赖者。
+            if (dependedOwner != null && dependedOwnerCfg != null && dependedOwnerCfg.hasDepended(effectId)) {
+                dependedOwner.addDependentEffect(effect);
+            }
+
+            // 若当前条目声明了 dependedArr，则它成为新的“被依赖者”（覆盖此前的 owner）。
+            java.util.List<Integer> selfDependedArr = n.getDependedArr();
+            if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
+                dependedOwner = effect;
+                dependedOwnerCfg = n;
             }
 
             // uniqueId 分配由 BattleEffectManager 统一完成。
             addEffect(effect, nowMillis, n.getDelayMs());
         }
 
-        bindDependentEffects(createdThisCall, dependedIdsByOwner);
     }
 
     /**

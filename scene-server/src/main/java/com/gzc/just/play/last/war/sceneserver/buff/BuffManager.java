@@ -112,7 +112,31 @@ public class BuffManager {
             }
         }
 
-        // 2) 同 Buff（模型 ID 相同）：按 ReplaceType 处理（该分支优先于 ReplaceId）
+        // 2) 覆盖组：ReplaceId 相等 -> 旧 buff SetExpired（让旧 buff 在 Update 里尽快结束）
+        // 对齐 C++：ReplaceId 的覆盖优先级高于“同 Buff 的 ReplaceType”。
+        boolean hasReplaced = false;
+        int replaceId = effectConfig.getReplaceId();
+        if (replaceId > 0) {
+            BuffInstance replaceCandidate = null;
+            for (BuffInstance b : snapshot) {
+                if (b == null || b.getEffectConfig() == null) {
+                    continue;
+                }
+                if (b.getEffectConfig().getReplaceId() != replaceId) {
+                    continue;
+                }
+                // 对齐 C++：仅挑一个进行 SetExpired（通常应是“最近一个”）。
+                if (replaceCandidate == null || b.getStartTime() > replaceCandidate.getStartTime()) {
+                    replaceCandidate = b;
+                }
+            }
+            if (replaceCandidate != null) {
+                replaceCandidate.setExpired(currentTime);
+                hasReplaced = true;
+            }
+        }
+
+        // 3) 同 Buff（模型 ID 相同）：仅当“未发生覆盖”时，按 ReplaceType 处理
         BuffInstance existedSame = null;
         if (modelId > 0) {
             for (BuffInstance b : snapshot) {
@@ -122,7 +146,7 @@ public class BuffManager {
                 }
             }
         }
-        if (existedSame != null && modelId > 0) {
+        if (!hasReplaced && existedSame != null && modelId > 0) {
             EffectConfig.ReplaceType rt = effectConfig.getReplaceType();
 
             // 兼容旧字段：若 replaceType 未配置，则用 unique/stackable 推导最接近的语义。
@@ -180,22 +204,6 @@ public class BuffManager {
             }
         }
 
-        // 3) 覆盖组：ReplaceId 相等 -> 旧 buff SetExpired（让旧 buff 在 Update 里尽快结束）
-        int replaceId = effectConfig.getReplaceId();
-        if (replaceId > 0) {
-            for (BuffInstance b : snapshot) {
-                if (b == null || b.getEffectConfig() == null) {
-                    continue;
-                }
-                // 对齐 C++：同 Buff 由 ReplaceType 分支处理，这里不额外做覆盖。
-                if (modelId > 0 && b.getEffectConfig().getEffectId() == modelId) {
-                    continue;
-                }
-                if (b.getEffectConfig().getReplaceId() == replaceId) {
-                    b.setExpired(currentTime);
-                }
-            }
-        }
 
 
         // ==================== 创建新 Buff 实例 ====================

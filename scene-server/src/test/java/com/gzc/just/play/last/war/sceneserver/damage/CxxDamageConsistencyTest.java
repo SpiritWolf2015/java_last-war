@@ -287,7 +287,169 @@ public class CxxDamageConsistencyTest {
         }
     }
 
+    @Test
+    void effectMgr_dependentEffects_latestOwnerWins_matchesCxxOrdering() throws Exception {
+        // 对齐 C++ AddEffectsFromCfg：依赖关系只按“最近一个被依赖者”生效。
+        // cfg: A(depends X), B(depends X), X
+        // => X 只应挂到 B 上。
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr =
+                com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        EffectConfig a = new EffectConfig();
+        a.setEffectId(71001);
+        a.setEffectType(EffectConfig.EffectType.HEAL);
+        a.setEffectName("dep-owner-A");
+        a.setBaseValue(0);
+        a.setTriggerChance(1.0f);
+
+        EffectConfig b = new EffectConfig();
+        b.setEffectId(71002);
+        b.setEffectType(EffectConfig.EffectType.HEAL);
+        b.setEffectName("dep-owner-B");
+        b.setBaseValue(0);
+        b.setTriggerChance(1.0f);
+
+        EffectConfig x = new EffectConfig();
+        x.setEffectId(71003);
+        x.setEffectType(EffectConfig.EffectType.HEAL);
+        x.setEffectName("dep-X");
+        x.setBaseValue(0);
+        x.setTriggerChance(1.0f);
+
+        cfgMgr.registerEffectConfig(a);
+        cfgMgr.registerEffectConfig(b);
+        cfgMgr.registerEffectConfig(x);
+
+        BattleSession session = new BattleSession(9996L, "test-depend-order");
+        TestUnit caster = new TestUnit(930001, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit target = new TestUnit(930002, GameObjectType.HERO, GameObjectCamp.BLUE);
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        try {
+            java.util.List<EffectConfig.NextEffectCfg> list = java.util.Arrays.asList(
+                    new EffectConfig.NextEffectCfg(71001, 0, java.util.Arrays.asList(71003)),
+                    new EffectConfig.NextEffectCfg(71002, 0, java.util.Arrays.asList(71003)),
+                    new EffectConfig.NextEffectCfg(71003, 0, java.util.Collections.emptyList())
+            );
+
+            session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target), System.currentTimeMillis(), null, null);
+
+            com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager em = session.getEffectManager();
+            java.lang.reflect.Field f = em.getClass().getDeclaredField("activeEffects");
+            f.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> active =
+                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) f.get(em);
+
+            com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effA = null;
+            com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effB = null;
+            for (com.gzc.just.play.last.war.sceneserver.skill.SkillEffect e : active) {
+                if (e == null || e.getConfig() == null) {
+                    continue;
+                }
+                int id = e.getConfig().getEffectId();
+                if (id == 71001) {
+                    effA = e;
+                } else if (id == 71002) {
+                    effB = e;
+                }
+            }
+
+            assertThat(effA).isNotNull();
+            assertThat(effB).isNotNull();
+
+            java.lang.reflect.Field depF = com.gzc.just.play.last.war.sceneserver.skill.SkillEffect.class.getDeclaredField("dependentEffects");
+            depF.setAccessible(true);
+
+            @SuppressWarnings("unchecked")
+            java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> depsA =
+                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effA);
+            @SuppressWarnings("unchecked")
+            java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> depsB =
+                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effB);
+
+            assertThat(depsA).isEmpty();
+            assertThat(depsB).hasSize(1);
+            assertThat(depsB.get(0).getConfig().getEffectId()).isEqualTo(71003);
+        } finally {
+            session.unregisterUnit(caster.getObjectId(), "test-cleanup");
+            session.unregisterUnit(target.getObjectId(), "test-cleanup");
+        }
+    }
+
+    @Test
+    void effectMgr_dependentEffects_orderMatters_dependentBeforeOwnerNotLinked() throws Exception {
+        // 对齐 C++：依赖关系只会挂接“出现在被依赖者之后”的效果。
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr =
+                com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        EffectConfig owner = new EffectConfig();
+        owner.setEffectId(71011);
+        owner.setEffectType(EffectConfig.EffectType.HEAL);
+        owner.setEffectName("dep-owner");
+        owner.setBaseValue(0);
+        owner.setTriggerChance(1.0f);
+
+        EffectConfig dep = new EffectConfig();
+        dep.setEffectId(71012);
+        dep.setEffectType(EffectConfig.EffectType.HEAL);
+        dep.setEffectName("dep");
+        dep.setBaseValue(0);
+        dep.setTriggerChance(1.0f);
+
+        cfgMgr.registerEffectConfig(owner);
+        cfgMgr.registerEffectConfig(dep);
+
+        BattleSession session = new BattleSession(9995L, "test-depend-order2");
+        TestUnit caster = new TestUnit(940001, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit target = new TestUnit(940002, GameObjectType.HERO, GameObjectCamp.BLUE);
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        try {
+            java.util.List<EffectConfig.NextEffectCfg> list = java.util.Arrays.asList(
+                    new EffectConfig.NextEffectCfg(71012, 0, java.util.Collections.emptyList()),
+                    new EffectConfig.NextEffectCfg(71011, 0, java.util.Arrays.asList(71012))
+            );
+
+            session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target), System.currentTimeMillis(), null, null);
+
+            com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager em = session.getEffectManager();
+            java.lang.reflect.Field f = em.getClass().getDeclaredField("activeEffects");
+            f.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> active =
+                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) f.get(em);
+
+            com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effOwner = null;
+            for (com.gzc.just.play.last.war.sceneserver.skill.SkillEffect e : active) {
+                if (e == null || e.getConfig() == null) {
+                    continue;
+                }
+                if (e.getConfig().getEffectId() == 71011) {
+                    effOwner = e;
+                    break;
+                }
+            }
+
+            assertThat(effOwner).isNotNull();
+
+            java.lang.reflect.Field depF = com.gzc.just.play.last.war.sceneserver.skill.SkillEffect.class.getDeclaredField("dependentEffects");
+            depF.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> deps =
+                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effOwner);
+
+            assertThat(deps).isEmpty();
+        } finally {
+            session.unregisterUnit(caster.getObjectId(), "test-cleanup");
+            session.unregisterUnit(target.getObjectId(), "test-cleanup");
+        }
+    }
+
 
 }
+
 
 
