@@ -143,7 +143,80 @@ public abstract class GameUnit extends GameObject {
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
     /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与 MoveTar 侧保持一致）。 */
-    private static final double DEFAULT_UNIT_RADIUS = 0.40;
+    public static final double DEFAULT_UNIT_RADIUS = 0.40;
+
+    /**
+     * 对齐 C++ `SSMoveObjectImpactType`：动态碰撞的碰撞类型。
+     */
+    public enum ImpactType {
+        NO_IMPACT,
+        GROUP,
+        ALL
+    }
+
+    /**
+     * 对齐 C++ `SSImpactGruop`：动态碰撞分组。
+     */
+    public enum ImpactGroup {
+        NONE,
+        HERO,
+        SOLDIER,
+        ZHUZI,
+        WILD,
+        ALL
+    }
+
+    /**
+     * 默认碰撞类型：
+     * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
+     * - 其他：组碰撞
+     */
+    public ImpactType getImpactType() {
+        GameObjectType t = getObjectType();
+        if (t == GameObjectType.BUILDING) {
+            return ImpactType.ALL;
+        }
+        return ImpactType.GROUP;
+    }
+
+    /**
+     * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
+     */
+    public ImpactGroup getImpactGroupId() {
+        GameObjectType t = getObjectType();
+        if (t == GameObjectType.HERO) {
+            return ImpactGroup.HERO;
+        }
+        if (t == GameObjectType.SOLDIER) {
+            return ImpactGroup.SOLDIER;
+        }
+        if (t == GameObjectType.MONSTER) {
+            return ImpactGroup.WILD;
+        }
+        if (t == GameObjectType.BUILDING) {
+            return ImpactGroup.ALL;
+        }
+        if (t == GameObjectType.NPC) {
+            // 当前 Java 侧尚未细分 NPC 子类，先按士兵组近似。
+            return ImpactGroup.SOLDIER;
+        }
+        return ImpactGroup.NONE;
+    }
+
+    /**
+     * 对齐 C++ `GetColRadius`：动态碰撞半径（世界坐标）。
+     */
+    public double getCollisionRadius() {
+        return DEFAULT_UNIT_RADIUS;
+    }
+
+    /**
+     * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
+     */
+    public boolean ifCanImpact() {
+        return isActive() && !isDestroyed() && !isDead() && getCollisionRadius() > 0;
+    }
+
 
     /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
     private static final long REPATH_THROTTLE_MS = 200;

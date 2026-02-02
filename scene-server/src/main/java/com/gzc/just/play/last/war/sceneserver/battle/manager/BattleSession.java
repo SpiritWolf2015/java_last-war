@@ -833,6 +833,10 @@ public class BattleSession {
 
     /**
      * 动态阻挡判定：把“站立单位”当作圆形阻挡（对齐 C++ FindDynamicBlock）。
+     * <p>
+     * 注意：该 API 的第三个参数沿用历史命名 `ignoreObjGuid`，但同时也承担“移动者 objGuid”的语义：
+     * - 若该 objGuid 存在于 battle 中，则按其 `ImpactType/ImpactGroup/Radius` 决定碰撞规则（对齐 C++ IfPosImpact 的逻辑）。
+     * - 若不存在（例如测试探测），则回退为“全碰撞 + 默认半径”的近似。
      */
     public boolean isDynamicBlockedAt(double worldX, double worldZ, long ignoreObjGuid) {
         var units = unitRegistry.getUnitsMap();
@@ -840,8 +844,15 @@ public class BattleSession {
             return false;
         }
 
-        double rr = (DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS);
-        double rr2 = rr * rr;
+        GameUnit mover = (ignoreObjGuid > 0) ? unitRegistry.getUnit(ignoreObjGuid) : null;
+
+        GameUnit.ImpactType moverImpactType = mover != null ? mover.getImpactType() : GameUnit.ImpactType.ALL;
+        GameUnit.ImpactGroup moverGroup = mover != null ? mover.getImpactGroupId() : GameUnit.ImpactGroup.ALL;
+        double moverRadius = mover != null ? mover.getCollisionRadius() : DEFAULT_UNIT_RADIUS;
+
+        if (moverImpactType == GameUnit.ImpactType.NO_IMPACT) {
+            return false;
+        }
 
         for (GameUnit u : units.values()) {
             if (u == null) {
@@ -851,12 +862,20 @@ public class BattleSession {
             if (id <= 0 || id == ignoreObjGuid) {
                 continue;
             }
-            if (u.isDead()) {
+            if (u.isDead() || !u.ifCanImpact()) {
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
             if (u.isMoving()) {
                 continue;
+            }
+
+            // 对齐 C++：Group 碰撞只与“同组 + All组(建筑等)”碰撞；All 碰撞则与所有碰撞体碰撞。
+            if (moverImpactType == GameUnit.ImpactType.GROUP) {
+                GameUnit.ImpactGroup ug = u.getImpactGroupId();
+                if (ug != moverGroup && ug != GameUnit.ImpactGroup.ALL) {
+                    continue;
+                }
             }
 
             double dx = u.getPosX() - worldX;
@@ -865,6 +884,8 @@ public class BattleSession {
                 continue;
             }
 
+            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, u.getCollisionRadius());
+            double rr2 = rr * rr;
             if ((dx * dx + dz * dz) <= rr2) {
                 return true;
             }
@@ -872,6 +893,7 @@ public class BattleSession {
 
         return false;
     }
+
 
     /**
      * 统一入口：当前位置是否“会产生碰撞/不可落点”。
@@ -1252,6 +1274,30 @@ public class BattleSession {
                     msg);
         } else if (battleOutbound != null) {
             battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
+        }
+    }
+
+    /**
+     * 回旋镖飞行道具转向（对齐 C++ `NotifyTurnEmitObjectToGC` / `GSToGC.NotifySkillModelEmitTurn`）。
+     * <p>
+     * C++ 侧实际只填了 guid + progectid；这里补齐 effectid，便于客户端侧定位资源。
+     */
+    public void notifySkillModelEmitTurn(long guid, int effectId, int projectileId) {
+        if (guid <= 0 || effectId <= 0 || projectileId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelEmitTurn msg = GSToGC.NotifySkillModelEmitTurn.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setProgectid(projectileId)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
         }
     }
 

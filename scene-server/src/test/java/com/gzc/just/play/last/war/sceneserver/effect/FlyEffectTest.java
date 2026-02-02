@@ -124,8 +124,10 @@ class FlyEffectTest {
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
         session.addEffect(fly, 1000);
 
-        session.getEffectManager().tick(1500, 500);
-        session.getEffectManager().tick(2000, 500);
+        // 对齐 C++：碰撞检测发生在“移动前”，因此同一帧只能命中当前位置附近的目标。
+        session.getEffectManager().tick(1500, 500); // 0->5
+        session.getEffectManager().tick(2000, 500); // 在 x=5 命中 t1，再移动到 x=10
+        session.getEffectManager().tick(2500, 500); // 在 x=10 命中 t2
 
         assertEquals(2, session.triggeredTargets.size());
         Set<Long> got = new HashSet<>(session.triggeredTargets);
@@ -259,8 +261,12 @@ class FlyEffectTest {
         session.getEffectManager().tick(2500, 500);
         assertEquals(1, session.getEffectManager().getActiveEffectCount());
 
-        // 3000：回到 caster，效果结束被移除
+        // 3000：进入回旋后的第一帧（对齐 C++：转向帧不移动，因此此时仍未回到 caster）
         session.getEffectManager().tick(3000, 500);
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        // 3500：回到 caster，效果结束被移除
+        session.getEffectManager().tick(3500, 500);
         assertEquals(0, session.getEffectManager().getActiveEffectCount());
 
         session.unregisterUnit(caster.getObjectId(), "end");
@@ -310,9 +316,9 @@ class FlyEffectTest {
     }
 
     @Test
-    @DisplayName("DIRECT：单帧大步长也应命中路径上的目标（避免穿透）")
-    void directShouldHitTargetOnSegmentWhenTickIsLarge() {
-        RecordingSession session = new RecordingSession(55L, "fly-direct-segment");
+    @DisplayName("DIRECT：在 battle 的小步长 tick 下可稳定命中目标（对齐 C++：按当前位置碰撞）")
+    void directShouldHitTargetWithSmallTicks() {
+        RecordingSession session = new RecordingSession(55L, "fly-direct-small-tick");
 
         GameUnit caster = mockUnit(55001L, 0, 0);
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
@@ -328,7 +334,7 @@ class FlyEffectTest {
         cfg.setEffectType(EffectConfig.EffectType.FLY);
         cfg.setTargetType(EffectConfig.TargetType.ENEMY);
         cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
-        cfg.setProjectileSpeed(20f); // 0.5s 走 10 个单位
+        cfg.setProjectileSpeed(20f); // 每 50ms 走 1 个单位
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(false);
         cfg.setRange(100);
@@ -337,8 +343,11 @@ class FlyEffectTest {
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
         session.addEffect(fly, 1000);
 
-        // 单帧推进：从 x=0 到 x=10，目标在 x=5，应该命中
-        session.getEffectManager().tick(1500, 500);
+        // 对齐实际 battle：50ms 固定步长。碰撞检测发生在“移动前”，因此会在到达 x=5 后下一帧命中。
+        for (int i = 1; i <= 10; i++) {
+            session.getEffectManager().tick(1000L + i * 50L, 50);
+        }
+
         assertEquals(List.of(55002L), session.triggeredTargets);
 
         session.unregisterUnit(caster.getObjectId(), "end");

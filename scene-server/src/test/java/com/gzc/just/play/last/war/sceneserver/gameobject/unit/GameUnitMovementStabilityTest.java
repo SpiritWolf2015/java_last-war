@@ -2,11 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -228,6 +230,90 @@ class GameUnitMovementStabilityTest {
         AStarPathResult.Cell last = r.getPath().get(r.getPath().size() - 1);
         assertFalse(map.isStaticBlocked(last.x(), last.y()), "终止点应为可走格");
     }
+
+    @Test
+    @DisplayName("DynamicBlock：Group 仅与同组/ALL组碰撞")
+    void testDynamicBlockGroupOnlyCollidesWithSameGroupOrAll() {
+        GridNavMap map = createEmptySmallMap();
+        BattleSession session = new BattleSession(5, "grp");
+        session.setNavMap(map);
+
+        Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        mover.setPosition(new Position(2, 0, 2));
+        mover.setNavMap(map);
+
+        DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        soldier.setPosition(new Position(2.6, 0, 2));
+        soldier.setNavMap(map);
+
+        DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.BLUE);
+        building.setPosition(new Position(2.6, 0, 2));
+        building.setNavMap(map);
+
+        session.registerUnit(mover);
+        session.registerUnit(soldier);
+
+        // HERO(GROUP) 与 SOLDIER(GROUP) 不同组：不应认为阻挡。
+        assertFalse(session.isDynamicBlockedAt(soldier.getPosX(), soldier.getPosZ(), mover.getObjectId()));
+
+        // BUILDING(ALL) 属于 ALL 组：应始终作为阻挡。
+        session.registerUnit(building);
+        assertTrue(session.isDynamicBlockedAt(building.getPosX(), building.getPosZ(), mover.getObjectId()));
+    }
+
+    @Test
+    @DisplayName("DynamicBlock：NoImpact 不产生动态碰撞")
+    void testDynamicBlockNoImpactSkipsCollision() {
+        GridNavMap map = createEmptySmallMap();
+        BattleSession session = new BattleSession(6, "noimpact");
+        session.setNavMap(map);
+
+        NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.RED);
+        mover.setPosition(new Position(2, 0, 2));
+        mover.setNavMap(map);
+
+        Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.BLUE, 100, 0);
+        blocker.setPosition(new Position(2.2, 0, 2));
+        blocker.setNavMap(map);
+
+        session.registerUnit(mover);
+        session.registerUnit(blocker);
+
+        assertFalse(session.isDynamicBlockedAt(blocker.getPosX(), blocker.getPosZ(), mover.getObjectId()));
+    }
+
+    private static class DummyUnit extends GameUnit {
+        DummyUnit(long objectId, GameObjectType type, GameObjectCamp camp) {
+            super(objectId, type, camp, 100, 0, 0, 0, 0);
+        }
+
+        @Override
+        public void initialize() {
+            super.initialize();
+        }
+
+        @Override
+        public void destroy() {
+            super.destroy();
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试用：不处理死亡
+        }
+    }
+
+    private static final class NoImpactUnit extends DummyUnit {
+        NoImpactUnit(long objectId, GameObjectCamp camp) {
+            super(objectId, GameObjectType.HERO, camp);
+        }
+
+        @Override
+        public ImpactType getImpactType() {
+            return ImpactType.NO_IMPACT;
+        }
+    }
 }
+
 
 
