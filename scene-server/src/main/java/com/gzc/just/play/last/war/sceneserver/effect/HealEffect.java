@@ -85,6 +85,9 @@ public class HealEffect extends SkillEffect {
             return;
         }
 
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;
@@ -92,6 +95,11 @@ public class HealEffect extends SkillEffect {
 
             // 检查是否可以对该目标进行治疗
             if (!canHealTarget(target)) {
+                continue;
+            }
+
+            // 对齐 C++ `CheckObjCanBeHurt`：允许 battle 自定义“可受击/可被改血”规则。
+            if (session != null && caster != null && !session.checkObjCanBeHurt(target, caster)) {
                 continue;
             }
 
@@ -158,7 +166,8 @@ public class HealEffect extends SkillEffect {
             healAmount = maxHp * (healAmount / 100.0f);
         }
         
-        return Math.max(0, Math.round(healAmount));
+        // 对齐 C++ float->int：向 0 截断（避免 Math.round 带来的 0.5 上跳）。
+        return Math.max(0, com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(healAmount));
     }
     
     /**

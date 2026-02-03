@@ -797,7 +797,7 @@ public class DamageCalculator {
         
         // 3. 计算生命偷取（对齐 C++：千分比 + 向 0 截断；reason 走 SkillConsume）
         int lifeSteal = 0;
-        if (actualDamage > 0 && !damageResult.isDodged()) {
+        if (actualDamage > 0 && !damageResult.isDodged() && attacker != null && !attacker.isDead()) {
             if (damageResult.getDamageType() == DamageType.PHYSICAL ||
                 damageResult.getDamageType() == DamageType.MIXED) {
                 lifeSteal = AttributeCalculator.calculateLifeSteal(actualDamage, attacker.getLifeSteal());

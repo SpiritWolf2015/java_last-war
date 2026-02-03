@@ -2486,8 +2486,19 @@ public abstract class GameUnit extends GameObject {
     /** 冷却缩减（千分比 0..1000，对齐 C++ eEffectCate_CooldownReduce）。 */
     private int cooldownReducePermille = 0;
 
-    private float lifeSteal = 0.0f;         // 生命偷取
-    private float spellVamp = 0.0f;         // 法术吸血
+    /**
+     * 生命偷取（千分比，permille）。
+     * <p>
+     * 对齐 C++ `PhySuckBlood`：吸血量 = hurtValue * permille / 1000，并按 float->int 向 0 截断。
+     */
+    private float lifeSteal = 0.0f;
+
+    /**
+     * 法术吸血（千分比，permille）。
+     * <p>
+     * 对齐 C++ `MagicSuckBlood`。
+     */
+    private float spellVamp = 0.0f;
     private int critRate = 500;             // 暴击率（万分比）
     private int critDamage = 2000;          // 暴击伤害（万分比）
     private int dodgeRate = 0;              // 闪避率（万分比）
@@ -2572,17 +2583,25 @@ public abstract class GameUnit extends GameObject {
     }
     
     /**
-     * 获取生命偷取
+     * 获取生命偷取（千分比 permille；兼容旧接口）。
      */
     public float getLifeSteal() {
         return lifeSteal;
     }
+
+    public int getLifeStealPermilleInt() {
+        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(lifeSteal);
+    }
     
     /**
-     * 获取法术吸血
+     * 获取法术吸血（千分比 permille；兼容旧接口）。
      */
     public float getSpellVamp() {
         return spellVamp;
+    }
+
+    public int getSpellVampPermilleInt() {
+        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(spellVamp);
     }
     
     // 属性修改方法（用于Buff/Debuff）
@@ -2753,8 +2772,38 @@ public abstract class GameUnit extends GameObject {
     public void setPhysicalDefense(int physicalDefense) { this.physicalDefense = physicalDefense; }
     public void setMagicDefense(int magicDefense) { this.magicDefense = magicDefense; }
     public void setAttackSpeed(int attackSpeed) { this.attackSpeed = attackSpeed; }
-    public void setLifeSteal(float lifeSteal) { this.lifeSteal = lifeSteal; }
-    public void setSpellVamp(float spellVamp) { this.spellVamp = spellVamp; }
+
+    /**
+     * 设置生命偷取（千分比 permille）。
+     * <p>
+     * 兼容：若传入值在 [0,1]，则按“比例”自动转换为千分比（0.15 -> 150）。
+     */
+    public void setLifeSteal(float lifeSteal) {
+        this.lifeSteal = normalizePermille(lifeSteal);
+    }
+
+    /**
+     * 设置法术吸血（千分比 permille）。
+     * <p>
+     * 兼容：若传入值在 [0,1]，则按“比例”自动转换为千分比。
+     */
+    public void setSpellVamp(float spellVamp) {
+        this.spellVamp = normalizePermille(spellVamp);
+    }
+
+    private static float normalizePermille(float v) {
+        if (v <= 1.0f && v >= 0.0f) {
+            v = v * 1000.0f;
+        }
+        if (v < 0.0f) {
+            return 0.0f;
+        }
+        if (v > 1000.0f) {
+            return 1000.0f;
+        }
+        return v;
+    }
+
     public void setCritRate(int critRate) {
         this.critRate = Math.max(0, Math.min(10000, critRate));
         this.criticalRate = this.critRate / 10000.0;

@@ -107,6 +107,11 @@ public class DamageEffect extends SkillEffect {
                 continue;
             }
 
+            // 对齐 C++ `CheckObjCanBeHurt`：允许 battle 自定义“可受击”规则（新手引导等）。
+            if (session != null && caster != null && !session.checkObjCanBeHurt(target, caster)) {
+                continue;
+            }
+
             // 对齐 C++：普攻结算前/受击（Attacked）触发点在“伤害结算模块 Begin”阶段
             if (pm != null && caster != null && normalAttack) {
                 pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, target, 0, 0, 0, currentTime);
@@ -211,7 +216,7 @@ public class DamageEffect extends SkillEffect {
         // 子类可以重写此方法来处理特殊逻辑
         // 例如：生命偷取、法术吸血等
 
-        if (caster == null || actualDamage <= 0) {
+        if (caster == null || caster.isDead() || actualDamage <= 0) {
             return;
         }
 
