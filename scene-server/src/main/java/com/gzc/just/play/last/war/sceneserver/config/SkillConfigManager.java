@@ -1147,11 +1147,15 @@ public class SkillConfigManager {
         cfg.setDuration(Math.max(0, lifeTime));
         cfg.setIntervalTime(Math.max(0, rangeInterval));
         cfg.setReleaseDist((float) releaseDist);
+        cfg.setRangeTimes(rangeTimes);
 
-        // C++ 有 rangeTimes，但 Java 当前以 duration/interval 驱动；把 rangeTimes 写到 effectName 便于排查
-        if (rangeTimes > 0) {
-            cfg.setEffectName(cfg.getEffectName() + "#times" + rangeTimes);
+        // 对齐 C++：bIfHasEffect 控制 Range 是否作为“有表现的场域效果”对外同步。
+        boolean hasEffect = false;
+        int flagOff = rangeBase + 80;
+        if (flagOff >= 0 && flagOff < bytes.length) {
+            hasEffect = bytes[flagOff] != 0;
         }
+        cfg.setRangeHasEffect(hasEffect);
 
         if (intervalNext != null && intervalNext.ids != null && !intervalNext.ids.isEmpty()) {
             cfg.setIntervalNextEffectIds(intervalNext.ids);

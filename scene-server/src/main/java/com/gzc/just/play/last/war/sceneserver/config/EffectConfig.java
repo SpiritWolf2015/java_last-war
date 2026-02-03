@@ -69,6 +69,12 @@ public class EffectConfig {
     /** AOE 固定距离释放（对齐 C++ n32ReleaseDist）。 */
     private float releaseDist;
 
+    /** Range 触发次数（对齐 C++ n32RangeTimes；0 表示不限制）。 */
+    private int rangeTimes;
+
+    /** Range 是否有表现/作为视野对象（对齐 C++ bIfHasEffect）。 */
+    private boolean rangeHasEffect;
+
     // 投射物/飞行效果（对齐 C++ SSSkillEffect_Fly）
 
     private float projectileSpeed;          // 投射物速度（单位/秒），<=0 表示瞬时命中
@@ -355,6 +361,8 @@ public class EffectConfig {
         this.rangePar2 = 0.0f;
         this.skillAoeCate = SkillAOECate.SELF_CENTER;
         this.releaseDist = 0.0f;
+        this.rangeTimes = 0;
+        this.rangeHasEffect = true;
 
         // Fly 默认配置：保持最小闭环可用（Follow + 单投射物 + 不穿透）
 
@@ -1041,6 +1049,22 @@ public class EffectConfig {
 
     public void setReleaseDist(float releaseDist) {
         this.releaseDist = releaseDist;
+    }
+
+    public int getRangeTimes() {
+        return rangeTimes;
+    }
+
+    public void setRangeTimes(int rangeTimes) {
+        this.rangeTimes = Math.max(0, rangeTimes);
+    }
+
+    public boolean isRangeHasEffect() {
+        return rangeHasEffect;
+    }
+
+    public void setRangeHasEffect(boolean rangeHasEffect) {
+        this.rangeHasEffect = rangeHasEffect;
     }
 
 

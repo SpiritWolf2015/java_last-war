@@ -21,6 +21,8 @@ class RangeEffectTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
+        private final List<Integer> rangeModelEmits = new CopyOnWriteArrayList<>();
+        private final List<Integer> rangeModelEnds = new CopyOnWriteArrayList<>();
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -35,6 +37,18 @@ class RangeEffectTest {
                     }
                 }
             }
+        }
+
+        @Override
+        public void notifySkillModelRange(long guid, int effectId, int uniqueId,
+                                         com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3 dir,
+                                         Position pos) {
+            rangeModelEmits.add(uniqueId);
+        }
+
+        @Override
+        public void notifySkillModelRangeEnd(long guid, int uniqueId) {
+            rangeModelEnds.add(uniqueId);
         }
     }
 
@@ -92,5 +106,107 @@ class RangeEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
         session.unregisterUnit(outRange.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("rangeTimes：限制 interval 触发次数（对齐 C++ n32RangeTimes）")
+    void rangeTimesLimitsIntervalTriggers() {
+        RecordingSession session = new RecordingSession(3L, "range-times");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(30001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(30002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
+
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91002);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(5000);
+        cfg.setIntervalTime(1000);
+        cfg.setRangeTimes(1);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        // begin 触发 1 次
+        assertEquals(List.of(30002L), session.triggeredTargets);
+
+        // 再推进多个 interval：由于 rangeTimes=1，不应再触发
+        session.getEffectManager().tick(2000, 1000);
+        session.getEffectManager().tick(3000, 1000);
+        assertEquals(List.of(30002L), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("bIfHasEffect=false：不下行 RangeEffect/RangeEffectEnd，但仍可触发效果链")
+    void rangeHasEffectFalseSkipsDownlinkButKeepsLogic() {
+        RecordingSession session = new RecordingSession(4L, "range-has-effect");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(40001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(40002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91003);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(1000);
+        cfg.setRangeHasEffect(false);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        // 逻辑仍然生效（能触发链）
+        assertEquals(List.of(40002L), session.triggeredTargets);
+
+        // 但不应产生表现下行
+        assertEquals(List.of(), session.rangeModelEmits);
+
+        // 结束也不应下行
+        session.getEffectManager().tick(3000, 2000);
+        assertEquals(List.of(), session.rangeModelEnds);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
     }
 }

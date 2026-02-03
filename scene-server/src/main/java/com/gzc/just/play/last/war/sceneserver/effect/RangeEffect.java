@@ -38,6 +38,9 @@ public class RangeEffect extends SkillEffect {
 
     private long nextIntervalAt;
 
+    /** 已触发的次数（对齐 C++ `m_RangeTimes`）。 */
+    private int triggeredTimes;
+
     public RangeEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
         this.nextIntervalAt = startTime;
@@ -56,6 +59,7 @@ public class RangeEffect extends SkillEffect {
             return;
         }
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        this.triggeredTimes = 0;
 
         Position casterPos = caster.getPosition();
 
@@ -109,8 +113,8 @@ public class RangeEffect extends SkillEffect {
             }
         }
 
-        // 下行：范围效果模型（对齐 `GSToGC.RangeEffect` 的最小闭环）
-        if (session != null && config != null) {
+        // 下行：范围效果模型（对齐 C++：仅当 `bIfHasEffect` 时才作为“有表现的场域”对外同步）
+        if (session != null && config != null && config.isRangeHasEffect()) {
             int rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
             if (rangeUniqueId <= 0) {
                 rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
@@ -154,7 +158,7 @@ public class RangeEffect extends SkillEffect {
     @Override
     protected void onEnd() {
         // end 链由 SkillEffect 基类统一触发
-        if (session != null && caster != null) {
+        if (session != null && caster != null && config != null && config.isRangeHasEffect()) {
             int rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
             if (rangeUniqueId <= 0) {
                 rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
@@ -168,6 +172,13 @@ public class RangeEffect extends SkillEffect {
         if (session == null || caster == null || config == null) {
             return;
         }
+
+        int maxTimes = config.getRangeTimes();
+        if (maxTimes > 0 && triggeredTimes >= maxTimes) {
+            return;
+        }
+        // 对齐 C++：次数计数按“interval 触发次数”递增（与是否命中目标无关）。
+        triggeredTimes++;
 
         List<Integer> nextIds = config.getIntervalNextEffectIds();
         if (nextIds == null || nextIds.isEmpty()) {
