@@ -748,8 +748,8 @@ public class Skill {
 
     /**
      * 对齐 C++ `DoCoolDown()`：
-     * - 普攻：受攻速影响，并对“连点/短间隔”做稳定处理
-     * - 技能：当前 Java 侧暂未引入冷却缩减属性，先按基础 CD 处理
+     * - 普攻：受攻速影响，并对“连点/短间隔”做稳定处理（结合 releaseDuration 与 150ms 窗口）
+     * - 技能：支持冷却缩减（对齐 C++ eEffectCate_CooldownReduce，千分比）
      */
     private void doCooldown(long beginTimeMillis, long prevBeginTimeMillis) {
         if (config == null) {
@@ -768,19 +768,42 @@ public class Skill {
                 atkSpd = 1;
             }
 
-            long standCooldown = Math.round(baseCd * (100.0 / atkSpd));
+            // 对齐 C++：普攻 CD 以“整周期=(cooldown+release)”为基础，并按攻速缩放。
+            int releaseMs = Math.max(0, config.getReleaseDuration());
+            long scaledRelease = Math.round(releaseMs * (100.0 / atkSpd));
+            long standCooldown = Math.round((baseCd + releaseMs) * (100.0 / atkSpd));
+            if (scaledRelease < 0) {
+                scaledRelease = 0;
+            }
             if (standCooldown < 0) {
                 standCooldown = 0;
             }
 
-            // 若两次普攻间隔很短：在上一条冷却基础上累加；否则以本次 Begin 为基准重置。
-            if (prevBeginTimeMillis > 0 && (beginTimeMillis - prevBeginTimeMillis) < standCooldown) {
-                cooldownEndTimeMillis = Math.max(cooldownEndTimeMillis, beginTimeMillis) + standCooldown;
+            // 对齐 C++：若本次释放发生在“上一条冷却刚结束后的短窗口”，则在上一条冷却基础上累加整周期。
+            // C++ 条件：tCooldownMilsec + scaledRelease + 150 > now。
+            long prevCdEnd = cooldownEndTimeMillis;
+            if (prevCdEnd > 0 && (prevCdEnd + scaledRelease + 150) > beginTimeMillis) {
+                cooldownEndTimeMillis = prevCdEnd + standCooldown;
             } else {
+                // 兜底：顺序回退到旧实现的“按 beginTime 重置”语义。
                 cooldownEndTimeMillis = beginTimeMillis + standCooldown;
             }
         } else {
-            cooldownEndTimeMillis = beginTimeMillis + baseCd;
+            int reducePermille = 0;
+            if (caster != null) {
+                reducePermille = caster.getCooldownReducePermille();
+            }
+            if (reducePermille < 0) {
+                reducePermille = 0;
+            } else if (reducePermille > 1000) {
+                reducePermille = 1000;
+            }
+
+            long scaledCd = (long) (baseCd * (1.0 - reducePermille / 1000.0));
+            if (scaledCd < 0) {
+                scaledCd = 0;
+            }
+            cooldownEndTimeMillis = beginTimeMillis + scaledCd;
         }
     }
 

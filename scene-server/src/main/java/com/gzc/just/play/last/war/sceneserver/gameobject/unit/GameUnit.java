@@ -2482,6 +2482,10 @@ public abstract class GameUnit extends GameObject {
     private int physicalDefense = 20;       // 物理防御力
     private int magicDefense = 20;          // 魔法防御力
     private int attackSpeed = 100;          // 攻击速度
+
+    /** 冷却缩减（千分比 0..1000，对齐 C++ eEffectCate_CooldownReduce）。 */
+    private int cooldownReducePermille = 0;
+
     private float lifeSteal = 0.0f;         // 生命偷取
     private float spellVamp = 0.0f;         // 法术吸血
     private int critRate = 500;             // 暴击率（万分比）
@@ -2628,6 +2632,18 @@ public abstract class GameUnit extends GameObject {
     
     public void multiplyAttackSpeed(float multiplier) {
         this.attackSpeed = Math.round(this.attackSpeed * multiplier);
+    }
+
+    public int getCooldownReducePermille() {
+        return cooldownReducePermille;
+    }
+
+    public void setCooldownReducePermille(int cooldownReducePermille) {
+        this.cooldownReducePermille = Math.max(0, Math.min(1000, cooldownReducePermille));
+    }
+
+    public void addCooldownReducePermille(int deltaPermille) {
+        setCooldownReducePermille(this.cooldownReducePermille + deltaPermille);
     }
     
     // 控制效果应用方法

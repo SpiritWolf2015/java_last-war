@@ -182,4 +182,62 @@ class SkillManagerTest {
         assertEquals(1, skillsInCooldown.size());
         assertEquals(testSkill1, skillsInCooldown.get(0));
     }
+
+    @Test
+    @DisplayName("对齐 C++ DoCoolDown：非普攻技能支持冷却缩减（eEffectCate_CooldownReduce）")
+    void testSkillCooldownReducePermille() {
+        SkillConfig cfg = new SkillConfig(11, "减CD技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(1000);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        when(mockOwner.getCooldownReducePermille()).thenReturn(200); // 20% 冷却缩减
+
+        Skill s = new Skill(cfg, mockOwner);
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        // 1000ms * (1 - 0.2) = 800ms
+        assertEquals(800, s.getRemainingCooldown(1000));
+    }
+
+    @Test
+    @DisplayName("对齐 C++ DoCoolDown：普攻 CD 在短窗口内累加整周期")
+    void testNormalAttackCooldownAccumulateWithinWindow() {
+        SkillConfig cfg = new SkillConfig(12, "普攻");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(1000);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(200);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        when(mockOwner.getAttackSpeed()).thenReturn(200); // 攻速=200 -> 周期约缩短一半
+
+        Skill s = new Skill(cfg, mockOwner);
+
+        // 第一次：standCooldown=(1000+200)*100/200=600
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        s.forceEnd();
+        assertEquals(600, s.getRemainingCooldown(1000));
+
+        // 第二次：在 cdEnd(1600) 后很短窗口内（releaseScaled=100，+150），会累加整周期
+        assertTrue(s.startCast(1650, null, 0, 0, 0));
+        s.forceEnd();
+        assertEquals(550, s.getRemainingCooldown(1650)); // cdEnd=2200
+
+        // 第三次：如果离上一次 cdEnd 太久，则重置为 begin+standCooldown
+        assertTrue(s.startCast(2500, null, 0, 0, 0));
+        s.forceEnd();
+        assertEquals(600, s.getRemainingCooldown(2500));
+    }
 }
