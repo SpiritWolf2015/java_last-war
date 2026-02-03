@@ -49,9 +49,51 @@ public class DamageCalculator {
      * @param damageType 伤害类型
      * @return 伤害结果
      */
-    public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender, 
+    /**
+     * @deprecated 历史遗留入口：曾使用“工程化战斗公式”实现，容易与 C++ 口径分叉。
+     * 现在统一收口到 {@link #calculateEffectDamage(GameUnit, GameUnit, EffectConfig, boolean)}。
+     */
+    @Deprecated
+    public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
                                              int baseDamage, DamageType damageType) {
-        return getInstance().calculateDamageInternal(attacker, defender, baseDamage, damageType);
+        // 兼容：旧入口的 baseDamage 多数语义为“已计算出的基础伤害（未包含 C++ 统一的 value++ 细节）”。
+        // 对齐主链时，使用 baseValue=baseDamage-1 来抵消 calculateEffectDamage 的 raw+1 逻辑。
+        int baseValue = Math.max(0, baseDamage - 1);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setBaseValue(baseValue);
+        cfg.setEffectName("legacy-calculateDamage");
+
+        // 旧入口默认允许闪避，但是否允许暴击在 C++ 侧由 effectCfg 控制；这里默认不允许暴击，避免意外放大伤害。
+        cfg.setCanDodge(true);
+        cfg.setCanCrit(false);
+
+        if (damageType == null) {
+            cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        } else {
+            switch (damageType) {
+                case MAGICAL:
+                    cfg.setDamageType(EffectConfig.DamageType.MAGIC);
+                    break;
+                case TRUE_DAMAGE:
+                case PURE:
+                    cfg.setDamageType(EffectConfig.DamageType.TRUE);
+                    break;
+                case MIXED:
+                    cfg.setDamageType(EffectConfig.DamageType.MIXED);
+                    break;
+                case PHYSICAL:
+                default:
+                    cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+                    break;
+            }
+        }
+
+        DamageResult r = calculateEffectDamage(attacker, defender, cfg, false);
+        r.setDamageReason("legacy-calculateDamage");
+        return r;
     }
     
     /**

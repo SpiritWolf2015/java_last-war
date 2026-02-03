@@ -1166,6 +1166,16 @@ public abstract class GameUnit extends GameObject {
         this.currentHealth = Math.max(1, (int) (maxHealth * healthPercent / 100.0));
         this.currentMana = maxMana;
 
+        // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        if (session != null) {
+            Position desired = getPosition();
+            Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
+            if (fixed != null) {
+                setPosition(fixed);
+            }
+        }
+
         // 回生结束（若有）
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
@@ -1216,6 +1226,16 @@ public abstract class GameUnit extends GameObject {
 
         this.currentHealth = hp;
         this.currentMana = mp;
+
+        // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        if (session != null) {
+            Position desired = getPosition();
+            Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
+            if (fixed != null) {
+                setPosition(fixed);
+            }
+        }
 
         // 回生结束（若有）
         this.reliving = false;

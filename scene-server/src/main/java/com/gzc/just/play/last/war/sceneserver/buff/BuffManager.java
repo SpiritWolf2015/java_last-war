@@ -113,11 +113,11 @@ public class BuffManager {
         }
 
         // 2) 覆盖组：ReplaceId 相等 -> 旧 buff SetExpired（让旧 buff 在 Update 里尽快结束）
-        // 对齐 C++：ReplaceId 的覆盖优先级高于“同 Buff 的 ReplaceType”。
+        // 对齐 C++：遍历目标已有 Buff，命中覆盖组则对该组内的旧 buff 逐个 SetExpired。
+        // 说明：C++ 是对 GetBufArr() 做遍历，因此这里也不只“挑一个最近的”。
         boolean hasReplaced = false;
         int replaceId = effectConfig.getReplaceId();
         if (replaceId > 0) {
-            BuffInstance replaceCandidate = null;
             for (BuffInstance b : snapshot) {
                 if (b == null || b.getEffectConfig() == null) {
                     continue;
@@ -125,16 +125,11 @@ public class BuffManager {
                 if (b.getEffectConfig().getReplaceId() != replaceId) {
                     continue;
                 }
-                // 对齐 C++：仅挑一个进行 SetExpired（通常应是“最近一个”）。
-                if (replaceCandidate == null || b.getStartTime() > replaceCandidate.getStartTime()) {
-                    replaceCandidate = b;
-                }
-            }
-            if (replaceCandidate != null) {
-                replaceCandidate.setExpired(currentTime);
+                b.setExpired(currentTime);
                 hasReplaced = true;
             }
         }
+
 
         // 3) 同 Buff（模型 ID 相同）：仅当“未发生覆盖”时，按 ReplaceType 处理
         BuffInstance existedSame = null;

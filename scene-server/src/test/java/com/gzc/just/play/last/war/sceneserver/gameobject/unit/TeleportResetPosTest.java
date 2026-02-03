@@ -1,0 +1,71 @@
+package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("ResetPos：瞬移到阻挡点会修正到最近可走点")
+class TeleportResetPosTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId) {
+            super(objectId, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试实现
+        }
+    }
+
+    @Test
+    void teleportToBlockedPos_shouldResetToNearbyFreeCell() {
+        // 5x5 地图，阻挡 (2,2)
+        int w = 5;
+        int h = 5;
+        boolean[] blocked = new boolean[w * h];
+        blocked[2 + 2 * w] = true;
+
+        GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, null);
+
+        BattleSession session = new BattleSession(7001L, "teleport");
+        session.setNavMap(map);
+
+        TestGameUnit u = new TestGameUnit(7001001L);
+        u.initialize();
+        u.setVisible(true);
+        u.setActive(true);
+        u.setPosX(0.5);
+        u.setPosZ(0.5);
+
+        session.registerUnit(u);
+        try {
+            // 目标点落在阻挡格中心
+            Position desired = new Position(2.5, 0.0, 2.5);
+            assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+
+            u.teleportTo(desired);
+
+            Position actual = u.getPosition();
+            assertNotNull(actual);
+
+            // 不能仍在阻挡格
+            assertFalse(session.isStaticBlockedAt(actual.getX(), actual.getZ()));
+
+            int cx = (int) Math.floor((actual.getX() - map.getOriginX()) / map.getCellSize());
+            int cy = (int) Math.floor((actual.getZ() - map.getOriginZ()) / map.getCellSize());
+            assertFalse(cx == 2 && cy == 2, "should not stay in blocked cell");
+
+            // 应该确实发生了修正（多数情况下会移动到相邻格中心）
+            assertTrue(Math.abs(actual.getX() - desired.getX()) > 1e-6 || Math.abs(actual.getZ() - desired.getZ()) > 1e-6);
+        } finally {
+            session.unregisterUnit(u.getObjectId(), "test-cleanup");
+        }
+    }
+}

@@ -84,6 +84,38 @@ class BuffRuleTest {
 
     }
 
+    @Test
+    @DisplayName("ReplaceId：覆盖组命中时应对组内所有旧 buff SetExpired")
+    void replaceIdShouldExpireAllInSameGroup() {
+        int replaceId = 30;
+
+        EffectConfig old1 = newBuffCfg(5101, 10_000);
+        old1.setReplaceId(replaceId);
+
+        EffectConfig old2 = newBuffCfg(5102, 10_000);
+        old2.setReplaceId(replaceId);
+
+        EffectConfig newer = newBuffCfg(5103, 10_000);
+        newer.setReplaceId(replaceId);
+
+        long t0 = 1000;
+        assertTrue(target.getBuffManager().addBuff(old1, target, t0));
+        assertTrue(target.getBuffManager().addBuff(old2, target, t0));
+        assertEquals(2, target.getBuffManager().getTotalBuffCount());
+
+        assertTrue(target.getBuffManager().addBuff(newer, target, t0));
+        // addBuff 里只做 SetExpired，不会立刻移除旧 buff
+        assertEquals(3, target.getBuffManager().getTotalBuffCount());
+
+        // 下一次心跳：组内旧 buff 应全部结束，仅保留新 buff
+        target.getBuffManager().heartBeat(t0, 50);
+
+        List<BuffInstance> all = new java.util.ArrayList<>(target.getBuffManager().getAllBuffs());
+        assertEquals(1, all.size());
+        assertEquals(5103, all.get(0).getEffectConfig().getEffectId());
+    }
+
+
 
     @Test
     @DisplayName("ReplaceType_FORBID：同 Buff 不可堆叠，新 buff 失效")

@@ -1,0 +1,65 @@
+package com.gzc.just.play.last.war.sceneserver.damage;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class LegacyCalculateDamageDelegationTest {
+
+    private static class TestUnit extends GameUnit {
+        public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp) {
+            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试用
+        }
+    }
+
+    @Test
+    void legacyCalculateDamage_shouldDelegateToEffectDamage() {
+        BattleSession session = new BattleSession(9100L, "legacy");
+
+        TestUnit atk = new TestUnit(9100011, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.BLUE);
+
+        // 避免闪避/暴击干扰
+        atk.setCritRate(0);
+        atk.setCritDamage(0);
+        def.setDodgeRate(0);
+        def.setPhysicalDefense(0);
+
+        session.registerUnit(atk);
+        session.registerUnit(def);
+        session.setRandomSeed(12345L);
+
+        try {
+            // legacy 入口的 baseDamage 语义：这里使用 101，对齐主链的 raw+1 后 baseDamage=101
+            DamageResult legacy = DamageCalculator.calculateDamage(atk, def, 101, DamageType.PHYSICAL);
+
+            EffectConfig cfg = new EffectConfig();
+            cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+            cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+            cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+            cfg.setBaseValue(100);
+            cfg.setCanDodge(true);
+            cfg.setCanCrit(false);
+
+            DamageResult expected = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+
+            assertThat(legacy.getBaseDamage()).isEqualTo(expected.getBaseDamage());
+            assertThat(legacy.getFinalDamage()).isEqualTo(expected.getFinalDamage());
+            assertThat(legacy.isDodged()).isEqualTo(expected.isDodged());
+            assertThat(legacy.isCritical()).isEqualTo(expected.isCritical());
+        } finally {
+            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+        }
+    }
+}
