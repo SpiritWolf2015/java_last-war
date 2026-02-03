@@ -61,10 +61,12 @@ public class RangeEffect extends SkillEffect {
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
         this.triggeredTimes = 0;
 
-        Position casterPos = caster.getPosition();
+        // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。
+        Position casterPos = (getChainPos() != null) ? getChainPos() : caster.getPosition();
 
         // 扇形/矩形需要方向；圆形也可复用。
-        this.shapeDir = BattleMath.normalizeXZ(caster.getDirection());
+        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : caster.getDirection();
+        this.shapeDir = BattleMath.normalizeXZ(baseDir);
         if (this.shapeDir == null) {
             this.shapeDir = new Vector3(1, 0, 0);
         }
@@ -272,7 +274,16 @@ public class RangeEffect extends SkillEffect {
                 // 非伤害命中也应触发“命中类被动”（例如 SkillAttack/Attacked）。
                 triggerHitPassive(t, nowMillis);
 
-                session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill);
+                // 对齐 C++ Range->AddEffectsFromCfg：pos=命中目标位置，dir=从中心指向目标（用于扇形/矩形/飞行起点等）。
+                Position tp = t != null ? t.getPosition() : null;
+                Vector3 tarDir = null;
+                if (tp != null) {
+                    tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);
+                    tarDir = BattleMath.normalizeXZ(tarDir);
+                }
+                session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill,
+                        tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null,
+                        tarDir);
             } catch (Exception e) {
                 log.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
                         session.getBattleId(),

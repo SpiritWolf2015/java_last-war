@@ -59,7 +59,7 @@ public class LinkEffect extends SkillEffect {
         this.modelUniqueId = calcModelUniqueId();
 
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
-        this.beginPos = caster.getPosition();
+        this.beginPos = getChainPos() != null ? getChainPos() : caster.getPosition();
         this.state = LinkState.BEGIN;
 
         this.linkTarget = selectTarget();

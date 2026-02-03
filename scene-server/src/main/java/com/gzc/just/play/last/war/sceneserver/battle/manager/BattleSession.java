@@ -2077,7 +2077,26 @@ public class BattleSession {
             addEffectsFromCfg(effectIds, caster, targets, nowMillis);
             return;
         }
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, 8);
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null, 8);
+    }
+
+    /**
+     * 扩展入口：允许链路层显式传入 pos/dir（对齐 C++ AddEffectsFromCfg 的 m_cPos/m_cDir 快照语义）。
+     */
+    public void addEffectsFromCfg(List<Integer> effectIds,
+                                 GameUnit caster,
+                                 List<GameUnit> targets,
+                                 long nowMillis,
+                                 GameUnit startSkillUnit,
+                                 Skill sourceSkill,
+                                 Position chainPos,
+                                 Vector3 chainDir) {
+        // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
+        if (isAddEffectsFromCfg4ArgsOverridden()) {
+            addEffectsFromCfg(effectIds, caster, targets, nowMillis);
+            return;
+        }
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, 8);
     }
 
 
@@ -2101,7 +2120,21 @@ public class BattleSession {
                                        long nowMillis,
                                        GameUnit startSkillUnit,
                                        Skill sourceSkill) {
-        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, 8);
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null, 8);
+    }
+
+    /**
+     * 扩展入口：结构化 nextCfg + 源技能上下文 + pos/dir 快照透传。
+     */
+    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                       GameUnit caster,
+                                       List<GameUnit> targets,
+                                       long nowMillis,
+                                       GameUnit startSkillUnit,
+                                       Skill sourceSkill,
+                                       Position chainPos,
+                                       Vector3 chainDir) {
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, 8);
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -2150,6 +2183,8 @@ public class BattleSession {
                                    long nowMillis,
                                    GameUnit startSkillUnit,
                                    Skill sourceSkill,
+                                   Position chainPos,
+                                   Vector3 chainDir,
                                    int depth) {
 
         if (effectIds == null || effectIds.isEmpty()) {
@@ -2160,7 +2195,7 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, nextDepth));
+            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
 
@@ -2199,6 +2234,28 @@ public class BattleSession {
 
             effect.setStartSkillUnit(startSkillUnit);
             effect.setSourceSkill(sourceSkill);
+
+            // 对齐 C++ AddEffectsFromCfg：固化本次链路的 pos/dir（delay 触发时也必须使用该快照）。
+            Position pos = chainPos;
+            if (pos == null && startSkillUnit != null) {
+                pos = startSkillUnit.getPosition();
+            }
+            if (pos == null && master != null) {
+                pos = master.getPosition();
+            }
+            if (pos != null) {
+                effect.setChainPos(pos);
+            }
+
+            Vector3 dir = chainDir;
+            if (dir == null && master != null) {
+                dir = master.getDirection();
+            }
+            if (dir != null) {
+                // 统一归一化到 XZ 平面，避免数值噪声影响范围/扇形等判定。
+                Vector3 nd = BattleMath.normalizeXZ(dir);
+                effect.setChainDir(nd != null ? nd : dir);
+            }
 
             createdThisCall.add(effect);
 
@@ -2274,6 +2331,8 @@ public class BattleSession {
                                         long nowMillis,
                                         GameUnit startSkillUnit,
                                         Skill sourceSkill,
+                                        Position chainPos,
+                                        Vector3 chainDir,
                                         int depth) {
 
 
@@ -2285,7 +2344,7 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, nextDepth));
+            submitCommand(s -> s.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
 
             return;
         }
@@ -2322,6 +2381,27 @@ public class BattleSession {
 
             effect.setStartSkillUnit(startSkillUnit);
             effect.setSourceSkill(sourceSkill);
+
+            // 对齐 C++ AddEffectsFromCfg：固化本次链路的 pos/dir（delay 触发时也必须使用该快照）。
+            Position pos = chainPos;
+            if (pos == null && startSkillUnit != null) {
+                pos = startSkillUnit.getPosition();
+            }
+            if (pos == null && master != null) {
+                pos = master.getPosition();
+            }
+            if (pos != null) {
+                effect.setChainPos(pos);
+            }
+
+            Vector3 dir = chainDir;
+            if (dir == null && master != null) {
+                dir = master.getDirection();
+            }
+            if (dir != null) {
+                Vector3 nd = BattleMath.normalizeXZ(dir);
+                effect.setChainDir(nd != null ? nd : dir);
+            }
 
             // 若当前存在“被依赖者”，且本效果命中其 dependedArr，则挂接为依赖者。
             if (dependedOwner != null && dependedOwnerCfg != null && dependedOwnerCfg.hasDepended(effectId)) {

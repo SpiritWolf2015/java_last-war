@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -40,6 +42,15 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
      * 常用于投射物/回旋镖等效果决定起点。
      */
     protected transient GameUnit startSkillUnit;
+
+    /**
+     * 对齐 C++ `m_cPos/m_cDir`：本效果实例展开链路时使用的位置/方向快照。
+     * <p>
+     * 说明：C++ `AddEffectsFromCfg` 会把调用方传入的 pos/dir 固化到每个效果实例上，
+     * 即使该效果有 delay（waiting 队列），也应在 Begin 时使用“当时的 pos/dir”，而不是 Begin 时刻的单位当前位置。
+     */
+    protected transient Position chainPos;
+    protected transient Vector3 chainDir;
 
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
@@ -157,9 +168,35 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
         triggerHitPassive(hitTarget, nowMillis);
 
+        if (caster == null) {
+            return;
+        }
+
+        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        if (session == null) {
+            return;
+        }
+
+        // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
+        Position hp = hitTarget.getPosition();
+        Position hitPosSnap = (hp != null) ? new Position(hp.getX(), hp.getY(), hp.getZ()) : null;
+
+        Vector3 hitDirSnap = null;
+        Position cp = caster.getPosition();
+        if (cp != null && hp != null) {
+            Vector3 d = cp.directionTo(hp);
+            // 只保留 XZ 方向，避免 y 轴扰动。
+            hitDirSnap = new Vector3(d.getX(), 0.0, d.getZ());
+        }
+        if (hitDirSnap == null) {
+            hitDirSnap = chainDir != null ? new Vector3(chainDir.getX(), chainDir.getY(), chainDir.getZ()) : null;
+        }
+
         // 对齐 C++：命中后触发链时，把 startSkillUnit 视为本次命中的目标。
+        List<GameUnit> singleton = java.util.Collections.singletonList(hitTarget);
+
         if (config != null && config.getHitNextEffects() != null && !config.getHitNextEffects().isEmpty()) {
-            triggerNextEffectCfgs(config.getHitNextEffects(), java.util.Collections.singletonList(hitTarget), nowMillis, hitTarget);
+            session.addEffectsFromNextCfgs(config.getHitNextEffects(), caster, singleton, nowMillis, hitTarget, sourceSkill, hitPosSnap, hitDirSnap);
             return;
         }
 
@@ -167,7 +204,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        triggerNextEffects(ids, java.util.Collections.singletonList(hitTarget), nowMillis, hitTarget);
+        session.addEffectsFromCfg(ids, caster, singleton, nowMillis, hitTarget, sourceSkill, hitPosSnap, hitDirSnap);
     }
 
     /**
@@ -224,7 +261,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (session == null) {
             return;
         }
-        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill);
+        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill, chainPos, chainDir);
     }
 
     protected void triggerNextEffectCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -244,7 +281,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (session == null) {
             return;
         }
-        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill);
+        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill, chainPos, chainDir);
 
     }
 
@@ -271,7 +308,18 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
      * 将本效果标记为强制停止（由被依赖者结束触发）。
      */
     public void forceStop() {
+        if (this.forceStop) {
+            return;
+        }
+
+        // 对齐 C++ ForceStop：被依赖者结束时，依赖者应立即结束自身（不等待下一帧）。
         this.forceStop = true;
+        this.suppressEndNextEffects = true;
+
+        // 若已处于 active，则立刻执行 end()（end() 会因 forceStop=true 自动跳过 endNext 链）。
+        if (active) {
+            end();
+        }
     }
 
     public void addDependentEffect(SkillEffect dependent) {
@@ -336,6 +384,30 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
     public void setStartSkillUnit(GameUnit startSkillUnit) {
         this.startSkillUnit = startSkillUnit;
+    }
+
+    public Position getChainPos() {
+        return chainPos;
+    }
+
+    public void setChainPos(Position chainPos) {
+        if (chainPos == null) {
+            this.chainPos = null;
+            return;
+        }
+        this.chainPos = new Position(chainPos.getX(), chainPos.getY(), chainPos.getZ());
+    }
+
+    public Vector3 getChainDir() {
+        return chainDir;
+    }
+
+    public void setChainDir(Vector3 chainDir) {
+        if (chainDir == null) {
+            this.chainDir = null;
+            return;
+        }
+        this.chainDir = new Vector3(chainDir.getX(), chainDir.getY(), chainDir.getZ());
     }
 
     /**

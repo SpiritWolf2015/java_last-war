@@ -106,9 +106,10 @@ public class FlyEffect extends SkillEffect {
         // 追踪/弹跳类：主目标（对齐 C++ Begin 时 m_pcTarGU / AutoFind 的随机目标）。
         GameUnit primaryTarget = selectPrimaryTarget();
 
-        // 起点：默认 caster；Direct/Boomerang 可被 startSkillUnit 覆盖。
+        // 起点：默认使用链路层传入的 pos 快照；否则回退到 caster。
+        // Direct/Boomerang 可被 startSkillUnit 覆盖（对齐 C++ m_pcStartSkillGU 的常见用法）。
         GameUnit startUnit = caster;
-        Position startPos = caster.getPosition();
+        Position startPos = getChainPos() != null ? getChainPos() : caster.getPosition();
         if (startPos == null) {
             return;
         }
@@ -859,8 +860,17 @@ public class FlyEffect extends SkillEffect {
     }
 
     private Vector3 selectBaseDirection() {
-        // 1) 先用 caster 朝向
-        Vector3 d = caster != null ? caster.getDirection() : null;
+        // 0) 先用链路层传入的 dir 快照（对齐 C++ AddEffectsFromCfg 的 m_cDir）。
+        Vector3 d = getChainDir();
+        if (d != null) {
+            Vector3 nd = normalizeXZ(d);
+            if (nd != null) {
+                return nd;
+            }
+        }
+
+        // 1) 再用 caster 朝向
+        d = caster != null ? caster.getDirection() : null;
         if (d != null) {
             Vector3 nd = normalizeXZ(d);
             if (nd != null) {
