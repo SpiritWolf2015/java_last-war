@@ -2172,8 +2172,11 @@ public abstract class GameUnit extends GameObject {
             return false;
         }
 
-        double rr = (DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS);
-        double rr2 = rr * rr;
+
+        double moverRadius = getCollisionRadius();
+        if (moverRadius <= 0) {
+            moverRadius = DEFAULT_UNIT_RADIUS;
+        }
 
         for (GameUnit u : units.values()) {
             if (u == null) {
@@ -2197,11 +2200,18 @@ public abstract class GameUnit extends GameObject {
                 continue;
             }
 
+            double rr = moverRadius + u.getCollisionRadius();
+            if (rr <= 0) {
+                rr = moverRadius + DEFAULT_UNIT_RADIUS;
+            }
+            double rr2 = rr * rr;
+
             if ((dx * dx + dz * dz) <= rr2) {
                 return true;
             }
         }
         return false;
+
     }
 
 
@@ -2249,7 +2259,12 @@ public abstract class GameUnit extends GameObject {
                 if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
                     continue;
                 }
-                obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS));
+                double r = u.getCollisionRadius() + getCollisionRadius();
+                if (r <= 0) {
+                    r = DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS;
+                }
+                obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
+
             }
         }
 

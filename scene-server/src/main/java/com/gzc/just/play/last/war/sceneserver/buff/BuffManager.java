@@ -131,17 +131,25 @@ public class BuffManager {
         }
 
 
-        // 3) 同 Buff（模型 ID 相同）：仅当“未发生覆盖”时，按 ReplaceType 处理
-        BuffInstance existedSame = null;
+
+        // 3) 同 Buff（模型 ID 相同）：仅当“未发生覆盖”时，按 ReplaceType 处理。
+        // 注意：allBuffs 是 ConcurrentHashMap，遍历顺序不稳定；这里必须做确定性选择，避免随机刷新到某个实例。
+        java.util.List<BuffInstance> sameModel = new java.util.ArrayList<>();
         if (modelId > 0) {
             for (BuffInstance b : snapshot) {
                 if (b != null && b.getEffectConfig() != null && b.getEffectConfig().getEffectId() == modelId) {
-                    existedSame = b;
-                    break;
+                    sameModel.add(b);
                 }
             }
+        } else {
+            // modelId 不可用时，降级用类型+名称做匹配（仅用于本地默认配置/测试）。
+            BuffInstance b = findFirstSameEffect(effectConfig);
+            if (b != null) {
+                sameModel.add(b);
+            }
         }
-        if (!hasReplaced && existedSame != null && modelId > 0) {
+
+        if (!hasReplaced && modelId > 0 && !sameModel.isEmpty()) {
             EffectConfig.ReplaceType rt = effectConfig.getReplaceType();
 
             // 兼容旧字段：若 replaceType 未配置，则用 unique/stackable 推导最接近的语义。
@@ -164,40 +172,52 @@ public class BuffManager {
                     maxTimes = effectConfig.isStackable() ? Math.max(1, effectConfig.getMaxStacks()) : 1;
                 }
 
-                // 若层数未满：旧 buff AddRepeatEffect
-                existedSame.addRepeatEffect(maxTimes);
-
-                // 无论是否加层，都 ResetTime（刷新持续时间）
-                existedSame.refresh(currentTime);
-
-                // state=0 表示添加/刷新：直接用 remainMs 覆盖客户端倒计时
-                if (session != null && modelId > 0) {
-                    int remainMs = existedSame.getRemainingTimeMsInt(currentTime);
-                    session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, existedSame.getBuffId(), remainMs, 0);
+                // 选择“最新”的同 Buff 实例做叠层/刷新：更贴近 GetBufArr 的尾部追加语义，且可复现。
+                BuffInstance newest = null;
+                for (BuffInstance b : sameModel) {
+                    if (b == null) {
+                        continue;
+                    }
+                    if (newest == null) {
+                        newest = b;
+                        continue;
+                    }
+                    if (b.getStartTime() > newest.getStartTime()) {
+                        newest = b;
+                    } else if (b.getStartTime() == newest.getStartTime() && b.getBuffId() > newest.getBuffId()) {
+                        newest = b;
+                    }
                 }
 
-                log.debug("刷新单位 {} Buff: {} (effectId={}, stacks={})",
-                        owner.getObjectId(), effectConfig.getEffectName(), modelId, existedSame.getCurrentStacks());
+                if (newest != null) {
+                    // 若层数未满：旧 buff AddRepeatEffect
+                    newest.addRepeatEffect(maxTimes);
+
+                    // 无论是否加层，都 ResetTime（刷新持续时间）
+                    newest.refresh(currentTime);
+
+                    // state=0 表示添加/刷新：直接用 remainMs 覆盖客户端倒计时
+                    if (session != null) {
+                        int remainMs = newest.getRemainingTimeMsInt(currentTime);
+                        session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, newest.getBuffId(), remainMs, 0);
+                    }
+
+                    log.debug("刷新单位 {} Buff: {} (effectId={}, stacks={})",
+                            owner.getObjectId(), effectConfig.getEffectName(), modelId, newest.getCurrentStacks());
+                }
                 return true;
             }
 
             if (rt == EffectConfig.ReplaceType.SINGLE_CALCULATE) {
                 // 对齐 C++：允许多个同 Buff 并存，但超过次数上限则新 buff 失效；replaceTimes==0 表示不限制。
                 int maxTimes = effectConfig.getReplaceTimes();
-                if (maxTimes > 0) {
-                    int currentCount = 0;
-                    for (BuffInstance b : snapshot) {
-                        if (b != null && b.getEffectConfig() != null && b.getEffectConfig().getEffectId() == modelId) {
-                            currentCount++;
-                        }
-                    }
-                    if (currentCount >= maxTimes) {
-                        return false;
-                    }
+                if (maxTimes > 0 && sameModel.size() >= maxTimes) {
+                    return false;
                 }
                 // 允许并存：继续走“新建实例”流程
             }
         }
+
 
 
 

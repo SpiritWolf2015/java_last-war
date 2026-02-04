@@ -627,7 +627,10 @@ public class VirtualThreadBattleMessageHandler {
 
                 // 动态阻挡：把“站立单位”离散为阻挡圆，参与 A* 可走性判定。
                 List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
-                double moverRadius = DEFAULT_UNIT_RADIUS;
+                double moverRadius = unit.getCollisionRadius();
+                if (moverRadius <= 0) {
+                    moverRadius = DEFAULT_UNIT_RADIUS;
+                }
 
                 for (var u : s.getAllUnits()) {
                     if (u == null || u == unit) {
@@ -647,9 +650,13 @@ public class VirtualThreadBattleMessageHandler {
                         continue;
                     }
 
-                    double r = DEFAULT_UNIT_RADIUS + moverRadius;
+                    double r = u.getCollisionRadius() + moverRadius;
+                    if (r <= 0) {
+                        r = DEFAULT_UNIT_RADIUS + moverRadius;
+                    }
                     obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
                 }
+
 
                 boolean hasDynamicBlock = !obstacles.isEmpty();
                 long cacheKey = 0;
