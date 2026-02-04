@@ -4,7 +4,9 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -626,36 +628,44 @@ public class VirtualThreadBattleMessageHandler {
                 int ty = navMap.toCellY(fz);
 
                 // 动态阻挡：把“站立单位”离散为阻挡圆，参与 A* 可走性判定。
+                // 注意：这里必须与 BattleSession.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact）。
                 List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
-                double moverRadius = unit.getCollisionRadius();
-                if (moverRadius <= 0) {
-                    moverRadius = DEFAULT_UNIT_RADIUS;
+
+                if (unit.getImpactType() != GameUnit.ImpactType.NO_IMPACT) {
+                    double moverRadius = unit.getCollisionRadius();
+                    if (moverRadius <= 0) {
+                        moverRadius = DEFAULT_UNIT_RADIUS;
+                    }
+
+                    for (var u : s.getAllUnits()) {
+                        if (u == null || u == unit) {
+                            continue;
+                        }
+                        // 对齐 C++：只把 Stand 的对象当阻挡（移动中的不当阻挡，避免互卡）。
+                        if (u.isMoving()) {
+                            continue;
+                        }
+                        if (!u.ifCanImpact() || u.isDead() || u.isDestroyed() || !u.isActive()) {
+                            continue;
+                        }
+                        if (!unit.canCollideWith(u)) {
+                            continue;
+                        }
+
+                        double dx = u.getPosX() - unit.getPosX();
+                        double dz = u.getPosZ() - unit.getPosZ();
+                        if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                            continue;
+                        }
+
+                        double r = Math.max(0.0, u.getCollisionRadius()) + moverRadius;
+                        if (r <= 0) {
+                            r = DEFAULT_UNIT_RADIUS + moverRadius;
+                        }
+                        obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
+                    }
                 }
 
-                for (var u : s.getAllUnits()) {
-                    if (u == null || u == unit) {
-                        continue;
-                    }
-                    // 对齐 C++：只把 Stand 的对象当阻挡（移动中的不当阻挡，避免互卡）。
-                    if (u.isMoving()) {
-                        continue;
-                    }
-                    if (u.isDead() || u.isDestroyed() || !u.isActive()) {
-                        continue;
-                    }
-
-                    double dx = u.getPosX() - unit.getPosX();
-                    double dz = u.getPosZ() - unit.getPosZ();
-                    if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
-                        continue;
-                    }
-
-                    double r = u.getCollisionRadius() + moverRadius;
-                    if (r <= 0) {
-                        r = DEFAULT_UNIT_RADIUS + moverRadius;
-                    }
-                    obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
-                }
 
 
                 boolean hasDynamicBlock = !obstacles.isEmpty();

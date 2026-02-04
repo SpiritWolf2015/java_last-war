@@ -526,11 +526,14 @@ public class EffectConfig {
     }
     
     /**
-     * 是否为Debuff效果
+     * 是否为Debuff效果。
+     * <p>
+     * 对齐 C++：CONTROL 本质上也是“负面状态/控制类 Debuff”，因此在 BuffManager/BuffInstance 层统一按 Debuff 处理。
      */
     public boolean isDebuffEffect() {
-        return effectType == EffectType.DEBUFF;
+        return effectType == EffectType.DEBUFF || effectType == EffectType.CONTROL;
     }
+
     
     /**
      * 是否为持续效果

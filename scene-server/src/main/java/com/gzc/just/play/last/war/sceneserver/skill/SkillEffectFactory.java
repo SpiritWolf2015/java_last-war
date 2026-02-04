@@ -79,6 +79,8 @@ public class SkillEffectFactory {
 
             case BUFF:
             case DEBUFF:
+            case CONTROL:
+
                 // 统一走 BuffManager，确保：叠层/唯一性/驱散(PURIFY) 等语义在同一套实现里闭环。
                 // 注意：BuffManager 的心跳由 BattleSession tick 驱动（见 BattleSession.updateBattleState）。
                 //
@@ -180,10 +182,9 @@ public class SkillEffectFactory {
 
 
 
-            case CONTROL:
-                // 当前阶段控制统一走 DebuffEffect 的 applyControlEffects；这里保持占位。
-                log.warn("控制效果暂未实现(请使用 DEBUFF + effectName 关键字匹配): {}", config.getEffectName());
-                return null;
+
+
+
 
             case RANGE:
                 // 范围/场域：统一由 RangeEffect 扫描目标并触发 intervalNextEffectIds（最小闭环）。

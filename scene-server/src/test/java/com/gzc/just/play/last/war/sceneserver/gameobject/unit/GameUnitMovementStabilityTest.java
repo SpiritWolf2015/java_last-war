@@ -282,6 +282,37 @@ class GameUnitMovementStabilityTest {
         assertFalse(session.isDynamicBlockedAt(blocker.getPosX(), blocker.getPosZ(), mover.getObjectId()));
     }
 
+    @Test
+    @DisplayName("DIR：不同碰撞组的单位不应阻挡移动")
+    void testDirMoveIgnoresDifferentImpactGroup() {
+        GridNavMap map = createEmptySmallMap();
+        BattleSession session = new BattleSession(7, "grp-move");
+        session.setNavMap(map);
+
+        Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        mover.setPosition(new Position(2, 0, 2));
+        mover.setNavMap(map);
+
+        // SOLDIER 与 HERO 不同 ImpactGroup（默认都是 GROUP 碰撞，但组不同）
+        DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        soldier.setPosition(new Position(4, 0, 2));
+        soldier.setNavMap(map);
+
+        session.registerUnit(mover);
+        session.registerUnit(soldier);
+
+        mover.startMove(new Vector3(1, 0, 0), 2.0);
+
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 30 && mover.isMoving(); i++) {
+            now += 100;
+            mover.processHeartbeat(now, 100);
+        }
+
+        assertTrue(mover.getPosX() > 4.5, "不同碰撞组不应导致 mover 在 soldier 前停住");
+    }
+
+
     private static class DummyUnit extends GameUnit {
         DummyUnit(long objectId, GameObjectType type, GameObjectCamp camp) {
             super(objectId, type, camp, 100, 0, 0, 0, 0);

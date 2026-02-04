@@ -48,6 +48,17 @@ class BuffRuleTest {
         return cfg;
     }
 
+    private static EffectConfig newControlCfg(int effectId, int durationMs, EffectConfig.DebuffType debuffType) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("control#" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.CONTROL);
+        cfg.setDuration(durationMs);
+        cfg.setDebuffType(debuffType);
+        return cfg;
+    }
+
+
     @Test
     @DisplayName("RejectId：互斥组相同则新 buff 失效")
     void rejectIdShouldRejectNewBuff() {
@@ -166,4 +177,26 @@ class BuffRuleTest {
 
         assertEquals(2, target.getBuffManager().getTotalBuffCount());
     }
+
+    @Test
+    @DisplayName("CONTROL：应按 Debuff 处理并应用控制状态")
+    void controlEffectShouldApplyAsDebuff() {
+        TestGameUnit caster = new TestGameUnit(2002L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+
+        EffectConfig ctrl = newControlCfg(6001, 1000, EffectConfig.DebuffType.STUN);
+
+        long now = System.currentTimeMillis();
+        assertTrue(target.getBuffManager().addBuff(ctrl, caster, now));
+        assertTrue(target.isStunned(), "CONTROL(STUN) 应使目标进入眩晕状态");
+
+        // 不在单测中 sleep，直接移除 buff 验证卸载对称性。
+        BuffInstance only = target.getBuffManager().getAllBuffs().iterator().next();
+        assertTrue(target.getBuffManager().removeBuff(only.getBuffId(), now));
+        assertFalse(target.isStunned(), "控制 debuff 被移除后应解除");
+    }
+
 }
+

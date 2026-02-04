@@ -176,8 +176,17 @@
                         <additionalClasspathElement>${project.basedir}/../common/target/classes</additionalClasspathElement>
                         <additionalClasspathElement>${project.basedir}/../common/target/generated-sources/protobuf/java</additionalClasspathElement>
                     </additionalClasspathElements>
+
+                    <!--
+                      Windows 下 Spring Boot 默认 Log4j2 配置会引用 ${sys:LOG_PATH}。
+                      若未注入该系统属性，Log4j2 会把未解析的 ${sys:...} 当作路径解析，触发 InvalidPathException。
+                    -->
+                    <systemPropertyVariables>
+                        <LOG_PATH>${project.build.directory}/logs</LOG_PATH>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
+
 
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>

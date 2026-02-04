@@ -214,8 +214,44 @@ public abstract class GameUnit extends GameObject {
      * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
      */
     public boolean ifCanImpact() {
-        return isActive() && !isDestroyed() && !isDead() && getCollisionRadius() > 0;
+        return isActive()
+                && !isDestroyed()
+                && !isDead()
+                && getCollisionRadius() > 0
+                && getImpactType() != ImpactType.NO_IMPACT;
     }
+
+    /**
+     * 对齐 C++ `IfPosImpact`：碰撞规则（Group/All/NoImpact）。
+     * <p>
+     * 说明：
+     * - mover=GROUP：仅与“同组 + ALL组(建筑等)”碰撞
+     * - mover=ALL：与所有可碰撞体碰撞
+     * - mover=NO_IMPACT：不与任何对象碰撞
+     */
+    public boolean canCollideWith(GameUnit obstacle) {
+        if (obstacle == null) {
+            return false;
+        }
+
+        ImpactType moverType = getImpactType();
+        if (moverType == ImpactType.NO_IMPACT) {
+            return false;
+        }
+        if (obstacle.getImpactType() == ImpactType.NO_IMPACT) {
+            return false;
+        }
+
+        if (moverType == ImpactType.GROUP) {
+            ImpactGroup mg = getImpactGroupId();
+            ImpactGroup og = obstacle.getImpactGroupId();
+            return og == mg || og == ImpactGroup.ALL;
+        }
+
+        // mover=ALL
+        return true;
+    }
+
 
 
     /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
@@ -2167,11 +2203,14 @@ public abstract class GameUnit extends GameObject {
         if (session == null) {
             return false;
         }
+        if (getImpactType() == ImpactType.NO_IMPACT) {
+            return false;
+        }
+
         var units = session.getUnitRegistry().getUnitsMap();
         if (units == null || units.isEmpty()) {
             return false;
         }
-
 
         double moverRadius = getCollisionRadius();
         if (moverRadius <= 0) {
@@ -2186,11 +2225,15 @@ public abstract class GameUnit extends GameObject {
             if (id <= 0 || id == this.getObjectId()) {
                 continue;
             }
-            if (u.isDead()) {
+            if (!u.ifCanImpact()) {
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
             if (u.isMoving()) {
+                continue;
+            }
+            // 对齐 C++：Group/All/NoImpact 碰撞规则
+            if (!canCollideWith(u)) {
                 continue;
             }
 
@@ -2200,7 +2243,7 @@ public abstract class GameUnit extends GameObject {
                 continue;
             }
 
-            double rr = moverRadius + u.getCollisionRadius();
+            double rr = moverRadius + Math.max(0.0, u.getCollisionRadius());
             if (rr <= 0) {
                 rr = moverRadius + DEFAULT_UNIT_RADIUS;
             }
@@ -2213,6 +2256,7 @@ public abstract class GameUnit extends GameObject {
         return false;
 
     }
+
 
 
 
@@ -2240,9 +2284,15 @@ public abstract class GameUnit extends GameObject {
         int ty = map.toCellY(moveTargetZ);
 
         // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
+        // 注意：这里必须与 BattleSession.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
         ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getUnitRegistry().getUnitsMap();
-        if (units != null && !units.isEmpty()) {
+        if (units != null && !units.isEmpty() && getImpactType() != ImpactType.NO_IMPACT) {
+            double moverRadius = getCollisionRadius();
+            if (moverRadius <= 0) {
+                moverRadius = DEFAULT_UNIT_RADIUS;
+            }
+
             for (GameUnit u : units.values()) {
                 if (u == null) {
                     continue;
@@ -2251,15 +2301,20 @@ public abstract class GameUnit extends GameObject {
                 if (id <= 0 || id == this.getObjectId()) {
                     continue;
                 }
-                if (u.isDead() || u.isMoving()) {
+                if (!u.ifCanImpact() || u.isMoving()) {
                     continue;
                 }
+                if (!canCollideWith(u)) {
+                    continue;
+                }
+
                 double dx = u.getPosX() - getPosX();
                 double dz = u.getPosZ() - getPosZ();
                 if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
                     continue;
                 }
-                double r = u.getCollisionRadius() + getCollisionRadius();
+
+                double r = moverRadius + Math.max(0.0, u.getCollisionRadius());
                 if (r <= 0) {
                     r = DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS;
                 }
@@ -2267,6 +2322,7 @@ public abstract class GameUnit extends GameObject {
 
             }
         }
+
 
         AStarPathFinder.DynamicBlockProvider dynamic = new AStarPathFinder.CircleDynamicBlockProvider(map, obstacles);
 
