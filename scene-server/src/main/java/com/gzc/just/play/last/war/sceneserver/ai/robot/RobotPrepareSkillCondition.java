@@ -1,20 +1,22 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 对齐 C++ `PrepareSkill`：准备本帧候选技能表。
  * <p>
- * 当前 Java 最小语义：从 {@link SkillConfigManager} 取“可对敌释放”的非普攻技能作为候选。
+ * C++ 语义：从“该英雄当前帧可用的技能集合”构造候选，再交给后续节点做 CD/距离过滤。
+ * Java 侧的最小对齐落点：从 battle 内该单位的 {@link SkillManager} 中取已加载的技能（而不是扫全局配置表）。
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
@@ -26,7 +28,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        if (unit == null || unit.isDead()) {
+        BattleSession session = RobotBtUtil.sessionOf(unit);
+        if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -37,27 +40,28 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 节流：避免每 tick 全量扫描配置
+        // 节流：避免每 tick 反复构建（对齐 C++：prepare 列表通常按心跳节奏更新）
         if (now - mem.getLastPrepareAtMillis() < PREPARE_REFRESH_MS && !mem.getCandidates().isEmpty()) {
             return Result.SUCCESS;
         }
 
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
-        Map<Integer, SkillConfig> all = cfgMgr.getAllSkillConfigs();
-        if (all == null || all.isEmpty()) {
+        SkillManager sm = session.getSkillManager(unit.getObjectId());
+        if (sm == null) {
             mem.setCandidates(List.of(), now);
             mem.clearSelected();
             return Result.FAILURE;
         }
 
         ArrayList<SkillConfig> tmp = new ArrayList<>();
-        for (SkillConfig cfg : all.values()) {
-            if (cfg == null) {
+        for (Skill s : sm.getAllSkills()) {
+            if (s == null) {
                 continue;
             }
-            if (cfg.getSkillId() <= 0) {
+            SkillConfig cfg = s.getConfig();
+            if (cfg == null || cfg.getSkillId() <= 0) {
                 continue;
             }
+            // 跳过普攻：普攻由其他节点（InAttackRange/AutoAttack）处理
             if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
                 continue;
             }
@@ -74,7 +78,6 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 .thenComparing(Comparator.comparingDouble((SkillConfig c) -> c.getCastRange()).reversed())
                 .thenComparingInt(SkillConfig::getSkillId));
 
-
         ArrayList<Integer> ids = new ArrayList<>();
         for (SkillConfig cfg : tmp) {
             ids.add(cfg.getSkillId());
@@ -86,3 +89,4 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         return ids.isEmpty() ? Result.FAILURE : Result.SUCCESS;
     }
 }
+

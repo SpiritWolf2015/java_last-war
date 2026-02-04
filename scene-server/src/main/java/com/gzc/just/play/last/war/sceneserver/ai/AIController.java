@@ -190,12 +190,17 @@ public class AIController {
         float highestThreat = 0;
         
         // 从威胁表中选择威胁值最高的目标
+        //
+        // 对齐 C++：目标选择不应被 attackRange 限制，否则 AI 永远无法产生“追击 -> 进入攻击距离”的闭环。
+        // 这里以 chaseRange 作为“可被锁定的最远距离”（超过则清目标并返回/脱战）。
         for (Map.Entry<GameUnit, Float> entry : threatTable.entrySet()) {
             GameUnit enemy = entry.getKey();
             float threat = entry.getValue();
-            
-            if (threat > highestThreat && !enemy.isDead() && 
-                getDistance(owner, enemy) <= config.getAttackRange()) {
+
+            if (threat > highestThreat
+                    && enemy != null
+                    && !enemy.isDead()
+                    && getDistance(owner, enemy) <= config.getChaseRange()) {
                 highestThreat = threat;
                 bestTarget = enemy;
             }

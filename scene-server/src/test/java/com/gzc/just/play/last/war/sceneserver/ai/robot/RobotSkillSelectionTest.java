@@ -60,6 +60,25 @@ class RobotSkillSelectionTest {
         session.registerUnit(hero);
         session.registerUnit(enemy);
 
+        // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 SkillManager（对齐 C++）。
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        var all = cfgMgr.getAllSkillConfigs();
+        assertTrue(all != null && !all.isEmpty(), "测试前置：SkillConfigManager 应已加载技能配置");
+
+        int injectedSkillId = all.values().stream()
+                .filter(c -> c != null)
+                .filter(c -> c.getSkillId() > 0)
+                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+                .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
+                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置（需能对敌释放且 castRange>=10 或无限制）"));
+
+        var sm = session.getSkillManager(heroGuid);
+        assertTrue(sm != null, "SkillManager 应存在");
+        sm.ensureSkill(injectedSkillId);
+
         session.setLockedTarget(playerGuid, enemyGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
@@ -67,7 +86,7 @@ class RobotSkillSelectionTest {
 
         boolean sent = session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
         assertTrue(sent, "应发送 AskUseSkill 输入消息");
-        assertTrue(session.useSkillIds.stream().anyMatch(id -> id > 0), "UseSkill.skillid 应为有效值");
+        assertTrue(session.useSkillIds.stream().anyMatch(id -> id == injectedSkillId), "UseSkill.skillid 应等于注入的技能 ID");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");

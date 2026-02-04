@@ -1,20 +1,78 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
+import org.junit.jupiter.api.Test;
 
-/**
- * AIManager类的单元测试
- * 
- * @author AI Assistant
- * @version 1.0.0
- * @since 2025-11-25
- */
-@ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
+import static org.junit.jupiter.api.Assertions.*;
+
 @DisplayName("AI管理器测试")
 class AIManagerTest {
+
+    @Test
+    @DisplayName("AIController：同一 BattleSession 内能发现敌人并发起追击移动")
+    void testAiControllerDetectEnemyAndChase() {
+        BattleSession session = new BattleSession(1L, "ai-test");
+
+        NPC owner = new NPC(
+                1001L,
+                1,
+                "owner",
+                GameObjectCamp.MONSTER,
+                200,
+                0,
+                20,
+                5,
+                4
+        ) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+                // legacy NPC AI（本用例不使用）
+            }
+        };
+
+        NPC enemy = new NPC(
+                1002L,
+                2,
+                "enemy",
+                GameObjectCamp.RED,
+                200,
+                0,
+                20,
+                5,
+                4
+        ) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+                // no-op
+            }
+        };
+
+        owner.setPosition(new Position(0, 0, 0));
+        enemy.setPosition(new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setDetectionRange(300.0f);
+        cfg.setAttackRange(50.0f);
+        cfg.setChaseRange(400.0f);
+        cfg.setMoveInterval(0);
+        cfg.setCanUseSkills(false);
+        cfg.setCanPatrol(false);
+
+        AIController controller = new AIController(owner, cfg);
+        owner.setAiController(controller);
+
+        session.registerUnit(owner);
+        session.registerUnit(enemy);
+
+        long now = System.currentTimeMillis();
+        owner.processHeartbeat(now, 50);
+
+        assertTrue(controller.getEnemiesInRange().contains(enemy), "enemy 应出现在 enemiesInRange 中");
+        assertEquals(enemy, controller.getCurrentTarget(), "应锁定 enemy 作为当前目标（用于追击/战斗）");
+        assertTrue(owner.isMoving(), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
+    }
 }
