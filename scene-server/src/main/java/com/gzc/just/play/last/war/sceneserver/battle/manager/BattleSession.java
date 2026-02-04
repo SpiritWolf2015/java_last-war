@@ -1345,6 +1345,22 @@ public class BattleSession {
 
         GSToGC.RangeEffect msg = b.build();
 
+        if (sightSystem != null && getBattleUnicastOutboundInternal() != null && pos != null) {
+            // 对齐 C++：Range/场域的可见性应按“场域位置”判定，而非仅锚定施法者。
+            // 否则会出现“看得见场域但看不见施法者 -> 收不到 RangeEffect”的问题。
+            java.util.Set<Long> watchers = sightSystem.getWatchersForPosition(pos);
+            if (!watchers.isEmpty()) {
+                byte[] payload = msg.toByteArray();
+                for (Long w : watchers) {
+                    if (w == null || w <= 0) {
+                        continue;
+                    }
+                    getBattleUnicastOutboundInternal().sendToUser(w, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, payload);
+                }
+                return;
+            }
+        }
+
         if (sightSystem != null) {
             sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, msg);
         } else if (battleOutbound != null) {
@@ -1353,6 +1369,10 @@ public class BattleSession {
     }
 
     public void notifySkillModelRangeEnd(long guid, int uniqueId) {
+        notifySkillModelRangeEnd(guid, uniqueId, null);
+    }
+
+    public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
         if (guid <= 0 || uniqueId <= 0) {
             return;
         }
@@ -1362,6 +1382,22 @@ public class BattleSession {
                 .setGuid(guid)
                 .setUniqueid(uniqueId)
                 .build();
+
+        if (getBattleUnicastOutboundInternal() != null) {
+            // 兜底策略：RangeEnd 发送给全体 watcher，避免客户端出现“离开视野但没收到 Disappear/End 导致特效残留”。
+            // 这比锚定 guid 更安全；后续若引入 Range 作为真实 SightObject，再用 Disappear 做精确回收。
+            var playerToHero = getPlayerRegistry() != null ? getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+            if (playerToHero != null && !playerToHero.isEmpty()) {
+                byte[] payload = msg.toByteArray();
+                for (Long w : playerToHero.keySet()) {
+                    if (w == null || w <= 0) {
+                        continue;
+                    }
+                    getBattleUnicastOutboundInternal().sendToUser(w, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, payload);
+                }
+                return;
+            }
+        }
 
         if (sightSystem != null) {
             sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, msg);

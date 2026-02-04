@@ -165,7 +165,8 @@ public class RangeEffect extends SkillEffect {
             if (rangeUniqueId <= 0) {
                 rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
             }
-            session.notifySkillModelRangeEnd(caster.getObjectId(), rangeUniqueId);
+            Position cp = new Position(centerX, 0, centerZ);
+            session.notifySkillModelRangeEnd(caster.getObjectId(), rangeUniqueId, cp);
         }
     }
 

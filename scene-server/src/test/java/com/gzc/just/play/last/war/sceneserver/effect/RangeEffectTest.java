@@ -48,6 +48,12 @@ class RangeEffectTest {
 
         @Override
         public void notifySkillModelRangeEnd(long guid, int uniqueId) {
+            // 兼容老签名：走重载
+            notifySkillModelRangeEnd(guid, uniqueId, null);
+        }
+
+        @Override
+        public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
             rangeModelEnds.add(uniqueId);
         }
     }

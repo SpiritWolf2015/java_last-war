@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.google.protobuf.Message;
@@ -12,10 +13,14 @@ import com.google.protobuf.Message;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 /**
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按“可见 watcher”定向发送。
@@ -471,6 +476,110 @@ public class SightSystem {
             }
             session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, otherMsgId, payload);
         }
+    }
+
+    /**
+     * 计算“能看见某个坐标点”的 watcher 列表。
+     * <p>
+     * 用于对齐 C++：某些非单位对象（例如场域/范围特效）并不一定与施法者可见性绑定，
+     * 应按其自身空间位置决定是否对 watcher 可见。
+     */
+    public Set<Long> getWatchersForPosition(Position pos) {
+        if (pos == null) {
+            return Collections.emptySet();
+        }
+
+        var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+        var units = session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null;
+        if (playerToHero == null || playerToHero.isEmpty() || units == null || units.isEmpty()) {
+            return Collections.emptySet();
+        }
+
+        // 预构建 camp -> lights（对齐 CAMP sight 的“多 light 并集”语义：同阵营 watcher 共享所有友方英雄视野）。
+        Map<GameObjectCamp, List<Long>> campToLights = new HashMap<>();
+        for (var e : playerToHero.entrySet()) {
+            Long heroGuid = e.getValue();
+            if (heroGuid == null || heroGuid <= 0) {
+                continue;
+            }
+            GameUnit hero = units.get(heroGuid);
+            if (hero == null || hero.isDead() || !hero.isVisible()) {
+                continue;
+            }
+            GameObjectCamp camp = hero.getCamp();
+            if (camp == null || camp == GameObjectCamp.NEUTRAL) {
+                continue;
+            }
+            campToLights.computeIfAbsent(camp, k -> new ArrayList<>()).add(heroGuid);
+        }
+
+        double px = pos.getX();
+        double pz = pos.getZ();
+
+        HashSet<Long> out = new HashSet<>();
+        for (var e : playerToHero.entrySet()) {
+            long playerGuid = e.getKey() != null ? e.getKey() : 0L;
+            if (playerGuid <= 0) {
+                continue;
+            }
+
+            // OB：上帝视角全图可见
+            if (session.isPlayerObserver(playerGuid)) {
+                out.add(playerGuid);
+                continue;
+            }
+
+            Long heroGuid = e.getValue();
+            if (heroGuid == null || heroGuid <= 0) {
+                continue;
+            }
+
+            GameUnit observer = units.get(heroGuid);
+            if (observer == null || observer.isDead() || !observer.isVisible()) {
+                continue;
+            }
+
+            GameObjectCamp camp = observer.getCamp();
+
+            boolean ok = false;
+            if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+                List<Long> lights = campToLights.get(camp);
+                if (lights != null && !lights.isEmpty()) {
+                    for (Long lightGuid : lights) {
+                        if (lightGuid == null || lightGuid <= 0) {
+                            continue;
+                        }
+                        GameUnit light = units.get(lightGuid);
+                        if (light == null) {
+                            continue;
+                        }
+                        double r = getSightRange(light);
+                        if (r <= 0) {
+                            continue;
+                        }
+                        double dx = px - light.getPosX();
+                        double dz = pz - light.getPosZ();
+                        if ((dx * dx + dz * dz) <= (r * r)) {
+                            ok = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!ok) {
+                double r = getSightRange(observer);
+                double dx = px - observer.getPosX();
+                double dz = pz - observer.getPosZ();
+                ok = (dx * dx + dz * dz) <= (r * r);
+            }
+
+            if (ok) {
+                out.add(playerGuid);
+            }
+        }
+
+        return out.isEmpty() ? Collections.emptySet() : out;
     }
 
     private double getSightRange(GameUnit observer) {
