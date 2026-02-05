@@ -1189,16 +1189,30 @@ public class SkillConfigManager {
         int releaseDelayMs = buf.getInt(32);
 
         int summonBase = C_BASE_CFG_BYTES;
-        // 跳过类型/方式，优先取第一个召唤物类型与数量
-        int npcId0 = buf.getInt(summonBase + 20);
+
+        int summonType = buf.getInt(summonBase + 12);
+        int summonWayType = buf.getInt(summonBase + 16);
+
+        List<Integer> npcIds = new ArrayList<>();
+        List<Integer> npcNums = new ArrayList<>();
+
         int totalNum = 0;
         for (int i = 0; i < 5; i++) {
+            int npcId = buf.getInt(summonBase + 20 + i * 4);
             int n = buf.getInt(summonBase + 40 + i * 4);
-            if (n > 0) {
+            if (npcId > 0 && n > 0) {
+                npcIds.add(npcId);
+                npcNums.add(n);
                 totalNum += n;
             }
         }
+
+        int distance = buf.getInt(summonBase + 60);
         int lifeTime = buf.getInt(summonBase + 64);
+
+        // 兼容旧实现：仍保留 baseValue/maxTargets 的粗粒度映射
+        int npcId0 = !npcIds.isEmpty() ? npcIds.get(0) : buf.getInt(summonBase + 20);
+
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
@@ -1211,7 +1225,15 @@ public class SkillConfigManager {
         cfg.setMaxTargets(Math.max(1, totalNum));
         cfg.setDuration(Math.max(0, lifeTime));
 
+        // 对齐 C++ SSkillModuleSummonCfg：type/way/npcIds/nums/distance
+        cfg.setSummonType(summonType);
+        cfg.setSummonWayType(summonWayType);
+        cfg.setSummonNpcTypeIds(npcIds);
+        cfg.setSummonNums(npcNums);
+        cfg.setSummonDistance(distance);
+
         return cfg;
+
     }
 
     private EffectConfig parseSkillModelSwitchCfg(ByteString raw) {

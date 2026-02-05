@@ -264,53 +264,123 @@ public class SkillEffectFactory {
                             return;
                         }
 
-                        int npcTypeId = Math.max(1, Math.round(config.getBaseValue()));
-                        int count = Math.max(1, config.getMaxTargets());
+                        int lifeTimeMs = Math.max(0, config.getDuration());
 
-                        Position cpos = caster.getPosition();
+                        java.util.List<Integer> npcTypeIds = (config.getSummonNpcTypeIds() != null)
+                                ? config.getSummonNpcTypeIds()
+                                : java.util.Collections.emptyList();
+                        java.util.List<Integer> npcNums = (config.getSummonNums() != null)
+                                ? config.getSummonNums()
+                                : java.util.Collections.emptyList();
+
+                        // 兼容旧映射：若未解析到结构化数组，则回退 baseValue/maxTargets。
+                        if (npcTypeIds.isEmpty() || npcNums.isEmpty()) {
+                            npcTypeIds = java.util.Collections.singletonList(Math.max(1, Math.round(config.getBaseValue())));
+                            npcNums = java.util.Collections.singletonList(Math.max(1, config.getMaxTargets()));
+                        }
+
+                        Position masterPos = caster.getPosition();
+                        Vector3 dirSnap = (this.chainDir != null) ? this.chainDir : caster.getDirection();
+
+                        Position tarPos = masterPos;
+                        int wayType = config.getSummonWayType();
+                        if (wayType == 1) {
+                            // DistDir：施法距离 + 朝向（对齐 C++ eSummonType_DistDir）
+                            int distCfg = config.getSummonDistance();
+                            if (masterPos != null && dirSnap != null && distCfg != 0) {
+                                Vector3 nd = new Vector3(dirSnap.x, dirSnap.y, dirSnap.z);
+                                nd.normalize();
+                                tarPos = new Position(
+                                        masterPos.getX() + nd.getX() * distCfg,
+                                        masterPos.getY(),
+                                        masterPos.getZ() + nd.getZ() * distCfg
+                                );
+                            }
+                        } else if (wayType == 2) {
+                            // Tarpos：目标位置（对齐 C++ eSummonType_Tarpos）
+                            if (this.chainPos != null) {
+                                tarPos = new Position(this.chainPos.getX(), this.chainPos.getY(), this.chainPos.getZ());
+                            }
+                        }
+
                         Vector3 cdir = caster.getDirection();
 
-                        for (int i = 0; i < count; i++) {
-                            long objGuid = session.nextSummonObjGuid();
-                            if (objGuid <= 0) {
+                        int spawnIndex = 0;
+                        for (int i = 0; i < npcTypeIds.size() && i < npcNums.size(); i++) {
+                            Integer idObj = npcTypeIds.get(i);
+                            Integer numObj = npcNums.get(i);
+
+                            int npcTypeId = (idObj != null) ? idObj : 0;
+                            int num = (numObj != null) ? numObj : 0;
+                            if (npcTypeId <= 0 || num <= 0) {
                                 continue;
                             }
 
-                            NPC npc = new NPC(
-                                    objGuid,
-                                    npcTypeId,
-                                    (config.getEffectName() != null ? config.getEffectName() : "Summon") + "_" + npcTypeId,
-                                    caster.getCamp(),
-                                    200,
-                                    0,
-                                    20,
-                                    5,
-                                    4
-                            ) {
-                                @Override
-                                protected void processAI(long currentTime, long deltaTime) {
-                                    // 当前阶段：召唤物只需要作为可被选中的单位存在（后续接入 AI/技能）。
+                            for (int j = 0; j < num; j++) {
+                                long objGuid = session.nextSummonObjGuid();
+                                if (objGuid <= 0) {
+                                    continue;
                                 }
-                            };
 
-                            npc.setMasterGuid(caster.getObjectId());
-                            if (cdir != null) {
-                                npc.setDirection(cdir);
+                                NPC npc = new NPC(
+                                        objGuid,
+                                        npcTypeId,
+                                        (config.getEffectName() != null ? config.getEffectName() : "Summon") + "_" + npcTypeId,
+                                        caster.getCamp(),
+                                        200,
+                                        0,
+                                        20,
+                                        5,
+                                        4
+                                ) {
+                                    @Override
+                                    protected void processAI(long currentTime, long deltaTime) {
+                                        // 当前阶段：召唤物只需要作为可被选中的单位存在（后续接入 AI/技能）。
+                                    }
+                                };
+
+                                npc.setMasterGuid(caster.getObjectId());
+                                if (cdir != null) {
+                                    npc.setDirection(cdir);
+                                }
+
+                                // 对齐 C++ ResetPos/GetAroundFreePos：召唤出生点要可落。
+                                Position base = tarPos != null ? tarPos : masterPos;
+                                double bx = base != null ? base.getX() : caster.getPosX();
+                                double by = base != null ? base.getY() : caster.getPosY();
+                                double bz = base != null ? base.getZ() : caster.getPosZ();
+
+                                // 简单环形散开，避免重叠（距离单位同 GameUnit 的坐标系）。
+                                double angle = session.getRandom().nextDouble() * Math.PI * 2.0;
+                                double dist = 0.8 + (spawnIndex * 0.35);
+                                Position desired = new Position(
+                                        bx + Math.cos(angle) * dist,
+                                        by,
+                                        bz + Math.sin(angle) * dist
+                                );
+
+                                Position fixed = session.resetPos(desired, objGuid, true, true, 8);
+                                npc.setPosition(fixed != null ? fixed : desired);
+
+                                // 对齐 C++ SetObjTotalLife
+                                npc.setSummonTotalLife(lifeTimeMs, startTime);
+
+                                session.registerUnit(npc);
+
+                                // 对齐 C++ SendSummonMsg：SummonEffect + SummonLife
+                                session.notifySkillModelSummonEffect(caster.getObjectId(), config.getEffectId(), objGuid);
+                                session.notifySummonLifeTime(
+                                        caster.getObjectId(),
+                                        objGuid,
+                                        lifeTimeMs,
+                                        lifeTimeMs,
+                                        npc.getPosition(),
+                                        npc.getDirection());
+
+                                spawnIndex++;
                             }
-
-                            // 简单环形散开，避免重叠（距离单位同 GameUnit 的坐标系）。
-                            double angle = session.getRandom().nextDouble() * Math.PI * 2.0;
-
-                            double dist = 1.2 + (i * 0.4);
-                            Position npos = new Position(
-                                    cpos.getX() + Math.cos(angle) * dist,
-                                    cpos.getY(),
-                                    cpos.getZ() + Math.sin(angle) * dist
-                            );
-                            npc.setPosition(npos);
-
-                            session.registerUnit(npc);
                         }
+
                     }
 
                     @Override

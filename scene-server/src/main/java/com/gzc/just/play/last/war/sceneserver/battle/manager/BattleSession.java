@@ -1431,6 +1431,67 @@ public class BattleSession {
         }
     }
 
+    public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
+        if (casterGuid <= 0 || effectId <= 0 || npcGuid <= 0) {
+            return;
+        }
+
+        GSToGC.SummonEffect msg = GSToGC.SummonEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setNpcguid(npcGuid)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(casterGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
+        }
+    }
+
+    public void notifySummonLifeTime(long anchorGuid,
+                                    long npcGuid,
+                                    int lifeTimeMs,
+                                    int restTimeMs,
+                                    Position pos,
+                                    Vector3 dir) {
+        if (npcGuid <= 0) {
+            return;
+        }
+        if (lifeTimeMs <= 0) {
+            return;
+        }
+        if (pos == null) {
+            return;
+        }
+
+        int x = (int) Math.round(pos.getX());
+        int z = (int) Math.round(pos.getZ());
+        int angle = (dir != null) ? BattleMath.calcAngleDeg(dir) : 0;
+
+        GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
+                .setGuid(npcGuid)
+                .setLifetime(lifeTimeMs)
+                .setResttime(Math.max(0, restTimeMs))
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
+
+        long anchor = anchorGuid > 0 ? anchorGuid : npcGuid;
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(anchor,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE);
+        }
+    }
+
     public void notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
         if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
             return;
@@ -1792,6 +1853,12 @@ public class BattleSession {
         // 当前阶段：只自动移除召唤物（英雄死亡不消失）
         if (!isSummonUnit(unit)) {
             return false;
+        }
+
+        // 对齐 C++：召唤物寿命到期则自动消失。
+        long expireAt = unit.getSummonExpireAtMillis();
+        if (expireAt > 0 && nowMillis >= expireAt) {
+            return true;
         }
 
         if (unit.isDead()) {

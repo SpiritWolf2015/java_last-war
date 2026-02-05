@@ -66,8 +66,20 @@ public abstract class GameUnit extends GameObject {
 
     /** 回生预计结束时间（ms）。 */
     private long reliveEndTimeMillis;
+
+    /**
+     * 召唤物总寿命（ms）。
+     * <p>
+     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleSession 统一回收）。
+     * 0 表示不限制寿命。
+     */
+    private volatile int summonTotalLifeTimeMs = 0;
+
+    /** 召唤物到期时间戳（ms；0 表示未设置/不限制）。 */
+    private volatile long summonExpireAtMillis = 0;
     
     // 移动
+
 
     private boolean moving;             // 是否正在移动
     private double moveSpeed;           // 移动速度
@@ -484,10 +496,47 @@ public abstract class GameUnit extends GameObject {
     public void setDeathTime(long deathTime) {
         this.deathTime = deathTime;
     }
+
+    public int getSummonTotalLifeTimeMs() {
+        return summonTotalLifeTimeMs;
+    }
+
+    public long getSummonExpireAtMillis() {
+        return summonExpireAtMillis;
+    }
+
+    /**
+     * 设置召唤物寿命（对齐 C++ SetObjTotalLife）。
+     */
+    public void setSummonTotalLife(int totalLifeTimeMs, long nowMillis) {
+        int life = Math.max(0, totalLifeTimeMs);
+        this.summonTotalLifeTimeMs = life;
+
+        if (life <= 0) {
+            this.summonExpireAtMillis = 0;
+            return;
+        }
+
+        long now = (nowMillis > 0) ? nowMillis : System.currentTimeMillis();
+        this.summonExpireAtMillis = now + (long) life;
+    }
+
+    public int getSummonRestLifeTimeMs(long nowMillis) {
+        if (summonExpireAtMillis <= 0) {
+            return 0;
+        }
+        long now = (nowMillis > 0) ? nowMillis : System.currentTimeMillis();
+        long rest = summonExpireAtMillis - now;
+        if (rest <= 0) {
+            return 0;
+        }
+        return rest > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) rest;
+    }
     
     public boolean isMoving() {
         return moving;
     }
+
     
     public void setMoving(boolean moving) {
         this.moving = moving;

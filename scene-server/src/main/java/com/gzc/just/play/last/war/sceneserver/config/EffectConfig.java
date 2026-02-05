@@ -139,9 +139,27 @@ public class EffectConfig {
     /** n32Speed（世界坐标单位/秒；对齐 C++：MoveMgr 用 speed/1000 * dt(ms) 推进）。 */
     private int moveSpeed;
 
+    // ==================== 召唤效果（对齐 C++ SSkillModuleSummonCfg） ====================
+
+    /** eSummonType（对齐 C++ ESummonType）。 */
+    private int summonType;
+
+    /** eSummonWayType（对齐 C++ ESummonWayType）。 */
+    private int summonWayType;
+
+    /** nNPCId[n_c32NPCNum]：召唤物类型ID列表（长度与 summonNums 一致）。 */
+    private List<Integer> summonNpcTypeIds;
+
+    /** n32SummonNum[n_c32NPCNum]：召唤物数量列表（长度与 summonNpcTypeIds 一致）。 */
+    private List<Integer> summonNums;
+
+    /** n32Distance：DistDir 方式的前向距离。 */
+    private int summonDistance;
+
 
     // Switch效果（对齐 C++ SSSkillEffect_Switch）：开关挂载的被动技能ID列表
     private List<Integer> switchPassiveSkillIds;
+
 
     // Purify/净化配置（对齐 C++ SSkillModelPurificationCfg）
     private PurificationType purificationType;
@@ -424,7 +442,15 @@ public class EffectConfig {
         this.moveDistance = 0;
         this.moveSpeed = 0;
 
+        // Summon 默认配置：0/空表示“未配置”（仅当 effectType=SUMMON 时才会使用）。
+        this.summonType = 0;
+        this.summonWayType = 0;
+        this.summonDistance = 0;
+        this.summonNpcTypeIds = new ArrayList<>();
+        this.summonNums = new ArrayList<>();
+
         this.switchPassiveSkillIds = new ArrayList<>();
+
 
         this.purificationType = PurificationType.NONE;
         this.purificationParameters = new ArrayList<>();
@@ -1218,9 +1244,54 @@ public class EffectConfig {
         this.moveSpeed = moveSpeed;
     }
 
+
+    // ==================== SummonCfg（对齐 C++ SSkillModuleSummonCfg） ====================
+
+    public int getSummonType() {
+        return summonType;
+    }
+
+    public void setSummonType(int summonType) {
+        this.summonType = summonType;
+    }
+
+    public int getSummonWayType() {
+        return summonWayType;
+    }
+
+    public void setSummonWayType(int summonWayType) {
+        this.summonWayType = summonWayType;
+    }
+
+    public List<Integer> getSummonNpcTypeIds() {
+        return summonNpcTypeIds;
+    }
+
+    public void setSummonNpcTypeIds(List<Integer> summonNpcTypeIds) {
+        this.summonNpcTypeIds = summonNpcTypeIds != null ? summonNpcTypeIds : new ArrayList<>();
+    }
+
+    public List<Integer> getSummonNums() {
+        return summonNums;
+    }
+
+    public void setSummonNums(List<Integer> summonNums) {
+        this.summonNums = summonNums != null ? summonNums : new ArrayList<>();
+    }
+
+    public int getSummonDistance() {
+        return summonDistance;
+    }
+
+    public void setSummonDistance(int summonDistance) {
+        this.summonDistance = summonDistance;
+    }
+
+
     public List<Integer> getSwitchPassiveSkillIds() {
         return switchPassiveSkillIds;
     }
+
 
     public void setSwitchPassiveSkillIds(List<Integer> switchPassiveSkillIds) {
         this.switchPassiveSkillIds = switchPassiveSkillIds != null ? switchPassiveSkillIds : new ArrayList<>();
