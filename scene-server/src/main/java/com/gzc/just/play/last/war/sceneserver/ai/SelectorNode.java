@@ -33,9 +33,40 @@ public class SelectorNode extends BehaviorNode {
      * @param child 子节点
      */
     public void addChild(BehaviorNode child) {
-        if (child != null) {
-            children.add(child);
+        if (child == null) {
+            return;
         }
+
+        // 对齐 C++ `CSSBTreeNode::AddChild`：Condition 尽量靠前，Action 永远靠后。
+        // 这样遍历子节点时，会先判条件，再执行动作，避免“动作抢跑”。
+        if (child.getNodeType() == NodeType.ACTION) {
+            children.add(child);
+            return;
+        }
+
+        for (int i = 0; i < children.size(); i++) {
+            BehaviorNode existing = children.get(i);
+            if (existing == null) {
+                continue;
+            }
+
+            // Condition 插到第一个非 Condition 前
+            if (child.getNodeType() == NodeType.CONDITION && existing.getNodeType() != NodeType.CONDITION) {
+                children.add(i, child);
+                return;
+            }
+
+            // 复合节点（Selector/Sequence/Parallel）插到第一个 Action 前
+            if (existing.getNodeType() == NodeType.ACTION
+                    && (child.getNodeType() == NodeType.SELECTOR
+                    || child.getNodeType() == NodeType.SEQUENCE
+                    || child.getNodeType() == NodeType.PARALLEL)) {
+                children.add(i, child);
+                return;
+            }
+        }
+
+        children.add(child);
     }
     
     /**

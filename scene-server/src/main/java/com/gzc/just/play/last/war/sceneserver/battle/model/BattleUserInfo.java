@@ -30,6 +30,10 @@ public class BattleUserInfo {
     private boolean heroChoosed;
     private boolean loadComplete;
 
+    /** 选符文页（对齐 GCToSS.SelectRunePage.pageindex）。null 表示尚未选择。 */
+    private Integer runePage;
+
+
     private int currentHealth;
     private int maxHealth;
 
@@ -241,6 +245,15 @@ public class BattleUserInfo {
     public void setLoadComplete(boolean loadComplete) {
         this.loadComplete = loadComplete;
     }
+
+    public Integer getRunePage() {
+        return runePage;
+    }
+
+    public void setRunePage(Integer runePage) {
+        this.runePage = runePage;
+    }
+
 
     public int getCurrentHealth() {
         return currentHealth;

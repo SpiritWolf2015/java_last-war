@@ -115,7 +115,9 @@ public class VirtualThreadBattleMessageHandler {
             battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
             battle.setStateStartTime(now);
             battle.setSelectHeroDeadline(now + BattleService.SELECT_HERO_DURATION_MS);
-            battle.setSelectRuneDeadline(now + BattleService.SELECT_HERO_DURATION_MS + BattleService.SELECT_RUNE_DURATION_MS);
+            // SelectRune 阶段尚未开始，deadline 先置 0；进入 SELECTING_RUNE 时再写入。
+            battle.setSelectRuneDeadline(0L);
+
             log.info("Auto-switch battle {} status from WAITING to SELECTING_HERO on player enter", battleId);
         }
 
@@ -370,6 +372,33 @@ public class VirtualThreadBattleMessageHandler {
             }
         });
     }
+
+    public void handleSelectRunePage(Long userId, Integer runePageIndex) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int page = (runePageIndex != null) ? runePageIndex : 0;
+
+        // 强 A 形态：只投递 command。
+        session.submitCommand(s -> {
+            try {
+                battleService.selectRunePage(uid, page);
+            } catch (Exception e) {
+                log.error("处理选择符文页异常", e);
+            }
+        });
+    }
+
 
     public void handleLoadBattleComplete(Long userId) {
         if (userId == null || userId <= 0) {
@@ -938,10 +967,12 @@ public class VirtualThreadBattleMessageHandler {
         return switch (status) {
             case WAITING -> 1;      // 预留，未使用
             case SELECTING_HERO -> 2; // 选英雄
+            case SELECTING_RUNE -> 4; // 选符文（对齐 C++）
             case LOADING -> 3;      // 加载中
             case IN_PROGRESS -> 5;  // 战斗中
             case FINISHED, CANCELLED -> 7; // 已结束
         };
+
     }
 
     private int estimateStateTimeLeft(BattleInfo battle) {
@@ -951,9 +982,11 @@ public class VirtualThreadBattleMessageHandler {
         long now = System.currentTimeMillis();
         return switch (battle.getStatus()) {
             case SELECTING_HERO -> calcTimeLeft(battle.getSelectHeroDeadline(), now);
+            case SELECTING_RUNE -> calcTimeLeft(battle.getSelectRuneDeadline(), now);
             case LOADING -> calcTimeLeft(battle.getLoadingDeadline(), now);
             default -> 0;
         };
+
     }
 
     private int calcTimeLeft(Long deadline, long now) {

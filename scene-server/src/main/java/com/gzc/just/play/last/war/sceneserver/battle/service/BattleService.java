@@ -108,9 +108,11 @@ public class BattleService {
         battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
         battle.setStateStartTime(now);
         battle.setSelectHeroDeadline(now + SELECT_HERO_DURATION_MS);
-        battle.setSelectRuneDeadline(now + SELECT_HERO_DURATION_MS + SELECT_RUNE_DURATION_MS);
+        // SelectRune 阶段尚未开始，deadline 先置 0；进入 SELECTING_RUNE 时再写入。
+        battle.setSelectRuneDeadline(0L);
         battle.setLoadingDeadline(null);
         battle.setStartTime(now);
+
 
         // 将当前用户加入战斗，保证后续路由可用
         if (userId != null) {
@@ -230,21 +232,22 @@ public class BattleService {
         
         broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
 
-        // 如果所有玩家均已锁定英雄，立即进入加载阶段并广播状态 3
+        // 如果所有玩家均已锁定英雄，进入“选符文”阶段（对齐 C++ 状态机：SelectHero -> SelectRune -> Loading）。
         boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
 
         if (allChosen && battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
             long now = System.currentTimeMillis();
-            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStatus(BattleInfo.BattleStatus.SELECTING_RUNE);
             battle.setStateStartTime(now);
-            battle.setLoadingDeadline(now + LOADING_DURATION_MS);
-            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+            battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
+            broadcastBattleStateChange(battle, 4, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         } else {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
             if (log.isDebugEnabled()) {
                 log.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
             }
         }
+
 
         return true;
     }
@@ -290,18 +293,94 @@ public class BattleService {
             if (battle == null) continue;
             switch (battle.getStatus()) {
                 case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
+                case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
                 case LOADING -> handleLoadingPhase(battle, now);
                 case IN_PROGRESS -> handleInProgressPhase(battle, now);
                 default -> {
                 }
             }
+
         }
     }
+
+    /**
+     * 选符文页（对齐 GCToSS.SelectRunePage）。
+     */
+    public boolean selectRunePage(Long userId, int pageIndex) {
+        if (userId == null || userId <= 0) {
+            return false;
+        }
+        BattleUserInfo userInfo = getPlayerBattleStats(userId);
+        if (userInfo == null) {
+            return false;
+        }
+
+        BattleInfo battle = getUserBattle(userId);
+        if (battle == null) {
+            return false;
+        }
+
+        if (battle.getStatus() != BattleInfo.BattleStatus.SELECTING_RUNE) {
+            // 迟到包：状态已推进，忽略即可
+            return false;
+        }
+
+        // 旁观者不参与符文选择
+        if (Boolean.TRUE.equals(userInfo.getIsObserver())) {
+            return true;
+        }
+
+        // 最小校验：pageIndex 允许为 0（部分客户端可能用 0 表示默认页）
+        if (pageIndex < 0) {
+            return false;
+        }
+
+        userInfo.setRunePage(pageIndex);
+
+        if (log.isDebugEnabled()) {
+            log.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}", battle.getBattleId(), userId, pageIndex);
+        }
+
+        // 若全员已选完，允许提前推进到 Loading（对齐 C++ 收敛逻辑）
+        boolean allSelected = battle.getBattleUsers().values().stream()
+                .filter(u -> u != null)
+                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+                .allMatch(u -> u.getRunePage() != null);
+
+        if (allSelected) {
+            long now = System.currentTimeMillis();
+            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStateStartTime(now);
+            battle.setLoadingDeadline(now + LOADING_DURATION_MS);
+            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+        }
+
+        return true;
+    }
+
     
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
         Long deadline = battle.getSelectHeroDeadline();
         boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
         if ((deadline != null && now >= deadline) || allChosen) {
+            // 进入选符文阶段（对齐 C++）
+            battle.setStatus(BattleInfo.BattleStatus.SELECTING_RUNE);
+            battle.setStateStartTime(now);
+            battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
+            broadcastBattleStateChange(battle, 4, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+        }
+    }
+
+    private void handleSelectRunePhase(BattleInfo battle, long now) {
+        long deadline = battle.getSelectRuneDeadline();
+        boolean timeout = deadline > 0 && now >= deadline;
+
+        boolean allSelected = battle.getBattleUsers().values().stream()
+                .filter(u -> u != null)
+                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+                .allMatch(u -> u.getRunePage() != null);
+
+        if (timeout || allSelected) {
             // 进入加载阶段
             battle.setStatus(BattleInfo.BattleStatus.LOADING);
             battle.setStateStartTime(now);
@@ -309,6 +388,8 @@ public class BattleService {
             broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
     }
+
+
 
     private void handleLoadingPhase(BattleInfo battle, long now) {
         boolean allLoaded = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));

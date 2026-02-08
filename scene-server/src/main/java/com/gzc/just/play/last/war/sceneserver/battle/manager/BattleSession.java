@@ -1838,6 +1838,16 @@ public class BattleSession {
         // Hero 机器人：如果该 player 标记为 AI，则为其创建行为树并在 tick 内驱动输入。
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
+        // 通用 NPC AI：默认挂载 AIController（仅当外部未显式注入）。
+        // 对齐 `06-C++AI系统`：避免出现“AIController 写战斗状态的旁路”，统一由 battle tick 驱动。
+        if (unit.isNPC() && unit.getAiController() == null) {
+            unit.setAiController(new com.gzc.just.play.last.war.sceneserver.ai.AIController(
+                    unit,
+                    com.gzc.just.play.last.war.sceneserver.ai.AIConfig.createDefault()
+            ));
+        }
+
+
 
         // 客户端 GOAppear：召唤物出生后，立即向“当前在视野内”的玩家定向发送 Appear。
         if (isSummon) {

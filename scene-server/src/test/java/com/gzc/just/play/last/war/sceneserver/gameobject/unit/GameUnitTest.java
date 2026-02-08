@@ -434,7 +434,8 @@ class GameUnitTest {
         ai.setPosY(0);
         ai.setPosZ(0);
 
-        target.setPosX(10);
+        // 普攻技能本身也有 castRange 限制；把目标放近一点避免因距离校验导致无法出手。
+        target.setPosX(1);
         target.setPosY(0);
         target.setPosZ(0);
 
@@ -457,6 +458,15 @@ class GameUnitTest {
 
         long t0 = 1000;
         ai.processHeartbeat(t0, 50);
+
+        // AI 普攻现在走技能/效果系统：需要驱动 SkillMgr（推进到 Releasing）+ EffectMgr 才会结算伤害。
+        // 注意：默认普攻技能有 prepareDuration（默认配置 200ms），因此这里要模拟时间推进。
+        var sm = session.getSkillManager(ai.getObjectId());
+        long t1 = t0 + 250;
+        if (sm != null) {
+            sm.heartBeat(t1, 250);
+        }
+        session.getEffectManager().tick(t1, 250);
 
         assertTrue(target.getCurrentHealth() < before, "期望 AI 普攻造成伤害");
     }

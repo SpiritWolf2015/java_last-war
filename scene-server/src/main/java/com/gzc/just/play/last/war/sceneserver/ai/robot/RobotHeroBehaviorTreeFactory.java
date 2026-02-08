@@ -19,6 +19,12 @@ public final class RobotHeroBehaviorTreeFactory {
             throw new IllegalArgumentException("heroUnit is null");
         }
 
+        // 优先配置驱动（对齐 C++ HeroRobot：由 RobotAICfg 配置构建行为树）。
+        BehaviorTree cfgTree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(heroUnit);
+        if (cfgTree != null) {
+            return cfgTree;
+        }
+
         // Root: Selector( CombatSequence, Idle )
         SelectorNode root = new SelectorNode("HeroRobotRoot");
 

@@ -1,0 +1,307 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
+import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.google.protobuf.ByteString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 机器人 AI 配置管理器。
+ * <p>
+ * 对齐 C++：CS 下发 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList`，cfg[i] 为二进制 struct：
+ * - {@code SRobotAICfg}: (aiType,id,modelId,nodeType,parentId,params[16])
+ * - {@code SRobotAIPathCfg}: (id,mapId,campId,pathId,x,y,z)
+ * <p>
+ * Java 侧优先用该配置构建 Hero 机器人行为树；若配置不完整/包含未支持节点，则回退到硬编码行为树。
+ */
+public final class RobotAiConfigManager {
+
+    private static final Logger log = LoggerFactory.getLogger(RobotAiConfigManager.class);
+
+    /** 对齐 C++ `ERobotAIType::eRobotAIType_Match`。 */
+    public static final int AI_TYPE_MATCH = 2;
+
+    private static volatile RobotAiConfigManager instance;
+
+    public static RobotAiConfigManager getInstance() {
+        if (instance == null) {
+            synchronized (RobotAiConfigManager.class) {
+                if (instance == null) {
+                    instance = new RobotAiConfigManager();
+                }
+            }
+        }
+        return instance;
+    }
+
+    private RobotAiConfigManager() {
+    }
+
+    private final Map<Integer, List<RobotAICfg>> cfgByAiType = new ConcurrentHashMap<>();
+
+    private final Map<Integer, Map<Integer, List<RobotAIPathCfg>>> pathByMapIdAndCamp = new ConcurrentHashMap<>();
+
+    public void clear() {
+        cfgByAiType.clear();
+        pathByMapIdAndCamp.clear();
+    }
+
+    public void loadRobotAICfgList(CSToSS.NotifyRobotAICfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        int ok = 0;
+        int bad = 0;
+
+        Map<Integer, List<RobotAICfg>> local = new HashMap<>();
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            RobotAICfg parsed = parseRobotAICfg(raw);
+            if (parsed == null) {
+                bad++;
+                continue;
+            }
+            local.computeIfAbsent(parsed.aiType, k -> new ArrayList<>()).add(parsed);
+            ok++;
+        }
+
+        // 使用新配置替换旧配置（避免部分覆盖造成行为树构建不一致）。
+        cfgByAiType.clear();
+        cfgByAiType.putAll(local);
+
+        log.info("Load RobotAICfg: ok={} bad={} total={} aiTypes={}", ok, bad, msg.getCfgCount(), cfgByAiType.keySet());
+    }
+
+    public void loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        int ok = 0;
+        int bad = 0;
+
+        Map<Integer, Map<Integer, List<RobotAIPathCfg>>> local = new HashMap<>();
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            RobotAIPathCfg parsed = parseRobotAIPathCfg(raw);
+            if (parsed == null) {
+                bad++;
+                continue;
+            }
+            local
+                    .computeIfAbsent(parsed.mapId, k -> new HashMap<>())
+                    .computeIfAbsent(parsed.campId, k -> new ArrayList<>())
+                    .add(parsed);
+            ok++;
+        }
+
+        pathByMapIdAndCamp.clear();
+        pathByMapIdAndCamp.putAll(local);
+
+        log.info("Load RobotAIPathCfg: ok={} bad={} total={} mapIds={}", ok, bad, msg.getCfgCount(), pathByMapIdAndCamp.keySet());
+    }
+
+    /**
+     * 尝试为 Hero 构建配置驱动行为树；若配置不可用/不完整返回 null。
+     */
+    public BehaviorTree tryBuildBehaviorTreeForHero(GameUnit heroUnit) {
+        return tryBuildBehaviorTreeForHero(heroUnit, AI_TYPE_MATCH);
+    }
+
+    /**
+     * 尝试为 Hero 构建配置驱动行为树；若配置不可用/不完整返回 null。
+     */
+    public BehaviorTree tryBuildBehaviorTreeForHero(GameUnit heroUnit, int aiType) {
+        if (heroUnit == null) {
+            return null;
+        }
+
+        List<RobotAICfg> cfgs = cfgByAiType.get(aiType);
+        if (cfgs == null || cfgs.isEmpty()) {
+            return null;
+        }
+
+        // 1) 找 root
+        RobotAICfg rootCfg = cfgs.stream()
+                .filter(c -> c != null && c.parentId == 0)
+                .min(Comparator.comparingInt(c -> c.id))
+                .orElse(null);
+        if (rootCfg == null) {
+            return null;
+        }
+
+        // 2) 先创建所有节点（要求全部可创建，否则回退硬编码）
+        Map<Integer, BehaviorNode> idToNode = new HashMap<>();
+        for (RobotAICfg c : cfgs) {
+            if (c == null) {
+                continue;
+            }
+            BehaviorNode node = createNodeFromCfg(c);
+            if (node == null) {
+                log.warn("Robot BT cfg unsupported: aiType={} id={} parent={} nodeType={} modelId={}",
+                        c.aiType, c.id, c.parentId, c.nodeType, c.modelId);
+                return null;
+            }
+            idToNode.put(c.id, node);
+        }
+
+        BehaviorNode root = idToNode.get(rootCfg.id);
+        if (root == null) {
+            return null;
+        }
+
+        // 3) 建立父子关系（按 id 排序，保证树结构稳定）
+        cfgs.stream()
+                .filter(c -> c != null)
+                .sorted(Comparator.comparingInt(c -> c.id))
+                .forEach(c -> {
+                    if (c.parentId == 0) {
+                        return;
+                    }
+                    BehaviorNode parent = idToNode.get(c.parentId);
+                    BehaviorNode child = idToNode.get(c.id);
+                    if (parent == null || child == null) {
+                        return;
+                    }
+
+                    if (parent instanceof SelectorNode s) {
+                        s.addChild(child);
+                    } else if (parent instanceof SequenceNode s) {
+                        s.addChild(child);
+                    } else {
+                        // leaf 节点不应有子节点，忽略。
+                    }
+                });
+
+        BehaviorTree tree = new BehaviorTree("HeroRobotBT-Cfg", heroUnit, root);
+        tree.initialize();
+        return tree;
+    }
+
+    private static RobotAICfg parseRobotAICfg(ByteString raw) {
+        if (raw == null) {
+            return null;
+        }
+        byte[] bytes = raw.toByteArray();
+        // C++ struct: 5 * int32 + 16 * int32 = 84 bytes（不含额外 padding）。
+        if (bytes.length < 84) {
+            return null;
+        }
+
+        ByteBuffer bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        RobotAICfg cfg = new RobotAICfg();
+        cfg.aiType = bb.getInt();
+        cfg.id = bb.getInt();
+        cfg.modelId = bb.getInt();
+        cfg.nodeType = bb.getInt();
+        cfg.parentId = bb.getInt();
+        cfg.params = new int[16];
+        for (int i = 0; i < 16; i++) {
+            cfg.params[i] = bb.getInt();
+        }
+        return cfg;
+    }
+
+    private static RobotAIPathCfg parseRobotAIPathCfg(ByteString raw) {
+        if (raw == null) {
+            return null;
+        }
+        byte[] bytes = raw.toByteArray();
+        // C++ struct: 4 * int32 + 3 * float32 = 28 bytes。
+        if (bytes.length < 28) {
+            return null;
+        }
+
+        ByteBuffer bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        RobotAIPathCfg cfg = new RobotAIPathCfg();
+        cfg.id = bb.getInt();
+        cfg.mapId = bb.getInt();
+        cfg.campId = bb.getInt();
+        cfg.pathId = bb.getInt();
+        cfg.x = bb.getFloat();
+        cfg.y = bb.getFloat();
+        cfg.z = bb.getFloat();
+        return cfg;
+    }
+
+    private static BehaviorNode createNodeFromCfg(RobotAICfg cfg) {
+        if (cfg == null) {
+            return null;
+        }
+
+        // 对齐 C++ EBTreeNodeType:
+        // 0 selector, 1 sequence, 2 condition, 3 action
+        return switch (cfg.nodeType) {
+            case 0 -> new SelectorNode("Selector#" + cfg.id);
+            case 1 -> new SequenceNode("Sequence#" + cfg.id);
+            case 2 -> createCondition(cfg);
+            case 3 -> createAction(cfg);
+            default -> null;
+        };
+    }
+
+    private static BehaviorNode createCondition(RobotAICfg cfg) {
+        if (cfg == null) {
+            return null;
+        }
+
+        int[] p = cfg.params;
+        int p0 = (p != null && p.length > 0) ? p[0] : 0;
+
+        return switch (cfg.modelId) {
+            case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
+            case 80015 -> new RobotSkillNotCdCondition("SkillNotCD");
+            case 80018 -> (p0 == 1)
+                    ? new RobotInAttackRangeCondition("InAttackRange")
+                    : new RobotSkillInDistCondition("SkillInDist");
+            case 80023 -> new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
+            default -> null;
+        };
+    }
+
+    private static BehaviorNode createAction(RobotAICfg cfg) {
+        return switch (cfg.modelId) {
+            case 90003 -> new RobotUseSkillAction("UseSkill");
+            case 90006 -> new RobotAutoAttackAction("NormalAttack");
+            case 90005 -> new RobotMoveToLockedTargetAction("MoveToTarget");
+            case 90001 -> new RobotIdleAction("Idle");
+            default -> null;
+        };
+    }
+
+    static final class RobotAICfg {
+        int aiType;
+        int id;
+        int modelId;
+        int nodeType;
+        int parentId;
+        int[] params;
+    }
+
+    static final class RobotAIPathCfg {
+        int id;
+        int mapId;
+        int campId;
+        int pathId;
+        float x;
+        float y;
+        float z;
+    }
+}

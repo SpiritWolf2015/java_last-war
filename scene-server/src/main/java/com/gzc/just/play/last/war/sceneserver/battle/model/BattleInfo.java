@@ -79,11 +79,13 @@ public class BattleInfo {
     public enum BattleStatus {
         WAITING(1),          // 等待中
         SELECTING_HERO(2),   // 选择英雄
+        SELECTING_RUNE(7),   // 选择符文（新增：对齐 C++ battle 状态机）
         LOADING(3),          // 加载中
         IN_PROGRESS(4),      // 进行中
         FINISHED(5),         // 已结束
         CANCELLED(6)         // 已取消
         ;
+
 
         private final int code;
 

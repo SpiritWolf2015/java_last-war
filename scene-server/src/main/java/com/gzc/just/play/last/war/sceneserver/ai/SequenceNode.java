@@ -33,9 +33,37 @@ public class SequenceNode extends BehaviorNode {
      * @param child 子节点
      */
     public void addChild(BehaviorNode child) {
-        if (child != null) {
-            children.add(child);
+        if (child == null) {
+            return;
         }
+
+        // 对齐 C++ `CSSBTreeNode::AddChild`：Condition 尽量靠前，Action 永远靠后。
+        if (child.getNodeType() == NodeType.ACTION) {
+            children.add(child);
+            return;
+        }
+
+        for (int i = 0; i < children.size(); i++) {
+            BehaviorNode existing = children.get(i);
+            if (existing == null) {
+                continue;
+            }
+
+            if (child.getNodeType() == NodeType.CONDITION && existing.getNodeType() != NodeType.CONDITION) {
+                children.add(i, child);
+                return;
+            }
+
+            if (existing.getNodeType() == NodeType.ACTION
+                    && (child.getNodeType() == NodeType.SELECTOR
+                    || child.getNodeType() == NodeType.SEQUENCE
+                    || child.getNodeType() == NodeType.PARALLEL)) {
+                children.add(i, child);
+                return;
+            }
+        }
+
+        children.add(child);
     }
     
     /**

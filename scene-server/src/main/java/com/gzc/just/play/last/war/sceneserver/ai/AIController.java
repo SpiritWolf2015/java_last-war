@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 
 import java.util.*;
 
@@ -433,18 +434,27 @@ public class AIController {
         if (currentTarget == null || currentTarget.isDead()) {
             return;
         }
-        
+
+        // 对齐 C++：被控/眩晕时不执行主动行为。
+        if (owner.isUnderControl() || owner.isStunned()) {
+            return;
+        }
+
         float distance = getDistance(owner, currentTarget);
-        
-        // 如果距离太远，移动接近目标
+
+        // 如果距离太远，移动接近目标。
+        // 对齐 C++：定身/禁锢时不能追击移动，但若已在攻击距离内仍可攻击。
         if (distance > config.getAttackRange()) {
+            if (owner.isRooted()) {
+                return;
+            }
             if (currentTime - lastMoveTime >= config.getMoveInterval()) {
                 moveToTarget(currentTarget);
                 lastMoveTime = currentTime;
             }
             return;
         }
-        
+
         // 尝试释放技能
         if (currentTime - lastSkillTime >= config.getSkillInterval()) {
             if (tryUseSkill(currentTime)) {
@@ -452,13 +462,14 @@ public class AIController {
                 return;
             }
         }
-        
+
         // 普通攻击
         if (currentTime - lastActionTime >= config.getAttackInterval()) {
-            attack(currentTarget);
+            attack(currentTarget, currentTime);
             lastActionTime = currentTime;
         }
     }
+
     
     /**
      * 执行返回行为
@@ -525,6 +536,11 @@ public class AIController {
             return false;
         }
 
+        // 对齐 C++：沉默时不能释放技能（但可能仍可普攻）。
+        if (owner.isSilenced()) {
+            return false;
+        }
+
         // 概率门槛（与原实现一致）
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
@@ -536,13 +552,28 @@ public class AIController {
             return false;
         }
 
-        // 最小闭环：遍历已学习技能，找到第一个能成功 startCast 的即可。
+        long now = currentTime > 0 ? currentTime : System.currentTimeMillis();
+
+        // 对齐 C++：技能释放走 SkillManager/startCastSkill，避免旁路写战斗状态。
         for (Skill s : sm.getAllSkills()) {
             if (s == null) {
                 continue;
             }
             int skillId = s.getSkillId();
             if (skillId <= 0) {
+                continue;
+            }
+
+            var cfg = s.getConfig();
+            if (cfg == null) {
+                continue;
+            }
+            // 跳过普攻
+            if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
+                continue;
+            }
+            // 只对敌
+            if (!cfg.isCanTargetEnemy()) {
                 continue;
             }
 
@@ -554,7 +585,7 @@ public class AIController {
                         currentTarget.getX(),
                         currentTarget.getY(),
                         currentTarget.getZ(),
-                        currentTime > 0 ? currentTime : System.currentTimeMillis()
+                        now
                 );
             } catch (Exception e) {
                 ok = false;
@@ -571,12 +602,20 @@ public class AIController {
         return false;
     }
 
+
     
     /**
      * 攻击目标
      */
-    private void attack(GameUnit target) {
+    private static final int NORMAL_ATTACK_SKILL_ID = 1001;
+
+    private void attack(GameUnit target, long currentTime) {
         if (owner == null || owner.isDead() || target == null || target.isDead()) {
+            return;
+        }
+
+        // 对齐 C++：缴械时不能普攻。
+        if (owner.isDisarmed()) {
             return;
         }
 
@@ -584,19 +623,34 @@ public class AIController {
             return;
         }
 
-        // 最小闭环：复用战斗内的普攻伤害口径
-        var dmg = DamageCalculator.calculateNormalAttackDamage(owner, target);
-        int finalDamage = Math.max(0, dmg != null ? dmg.getFinalDamage() : 0);
-        int rawDamage = Math.max(0, dmg != null ? dmg.getBaseDamage() : 0);
-
-        if (finalDamage > 0) {
-            boolean critical = dmg != null && dmg.isCritical();
-            target.takeFinalDamageWithPassive(finalDamage, owner, true, critical, rawDamage, System.currentTimeMillis());
+        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
+        if (sm == null) {
+            return;
         }
 
+        // 对齐 AskAttack：走“普攻技能”入口，避免旁路写伤害。
+        sm.ensureSkill(NORMAL_ATTACK_SKILL_ID);
+        boolean ok;
+        try {
+            ok = sm.startCastSkill(
+                    NORMAL_ATTACK_SKILL_ID,
+                    target,
+                    target.getX(),
+                    target.getY(),
+                    target.getZ(),
+                    currentTime > 0 ? currentTime : System.currentTimeMillis()
+            );
+        } catch (Exception e) {
+            ok = false;
+        }
+
+        if (!ok) {
+            return;
+        }
 
         if (log.isDebugEnabled()) {
-            log.debug("AI {} normalAttack target={} dmg={}", owner.getObjectId(), target.getObjectId(), finalDamage);
+            log.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), NORMAL_ATTACK_SKILL_ID, target.getObjectId());
         }
 
         // 增加威胁值（被攻击的目标威胁值增加）
@@ -604,12 +658,18 @@ public class AIController {
         threatTable.put(target, currentThreat + config.getAttackThreatIncrease());
     }
 
+
     
     /**
      * 移动到指定位置
      */
     private void moveToPosition(float x, float z) {
         if (owner == null || owner.isDead()) {
+            return;
+        }
+
+        // 对齐 C++：被控/眩晕/定身时不允许自主移动。
+        if (owner.isUnderControl() || owner.isStunned() || owner.isRooted()) {
             return;
         }
 
@@ -621,6 +681,7 @@ public class AIController {
             log.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);
         }
     }
+
 
     
     /**

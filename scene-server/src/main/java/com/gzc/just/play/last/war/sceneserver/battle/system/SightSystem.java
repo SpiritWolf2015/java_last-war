@@ -405,13 +405,9 @@ public class SightSystem {
                     continue;
                 }
 
-                // 隐身：对敌方不可见
+                // 对齐 C++ `ISSightObject::IfInvisible`：隐身目标对所有非 OB watcher 不可见。
                 if (hasStealthBuff(unit)) {
-                    GameObjectCamp oc = observer.getCamp();
-                    GameObjectCamp tc = unit.getCamp();
-                    if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)) {
-                        continue;
-                    }
+                    continue;
                 }
 
                 double range = getSightRange(observer);

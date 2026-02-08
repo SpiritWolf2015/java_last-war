@@ -49,7 +49,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE -> virtualThreadBattleMessageHandler.handleStopMove(playerId);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE -> handleTrySelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE -> handleSelectHero(playerId, messageBytes, ctx);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE -> handleSelectRunePage(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE -> handleLoadComplete(playerId, messageBytes, ctx);
+
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE -> handleMovePos(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE -> handleLockTarget(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
@@ -120,6 +122,16 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             log.error("handleSelectHero failed", e);
         }
     }
+
+    private void handleSelectRunePage(long playerId, byte[] bytes) {
+        try {
+            GCToSS.SelectRunePage msg = GCToSS.SelectRunePage.parseFrom(bytes);
+            virtualThreadBattleMessageHandler.handleSelectRunePage(playerId, msg.getPageindex());
+        } catch (Exception e) {
+            log.error("handleSelectRunePage failed", e);
+        }
+    }
+
 
 
     private void handleLoadComplete(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
