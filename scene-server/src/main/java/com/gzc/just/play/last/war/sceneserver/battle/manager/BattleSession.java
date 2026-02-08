@@ -825,11 +825,9 @@ public class BattleSession {
      */
     public boolean isStaticBlockedAt(double worldX, double worldZ) {
         GridNavMap map = getNavMap();
-        double cell = Math.max(1e-6, map.getCellSize());
-        int cx = (int) Math.floor((worldX - map.getOriginX()) / cell);
-        int cy = (int) Math.floor((worldZ - map.getOriginZ()) / cell);
-        return map.isStaticBlocked(cx, cy);
+        return map.isStaticBlockedAt(worldX, worldZ);
     }
+
 
     /**
      * 动态阻挡判定：把“站立单位”当作圆形阻挡（对齐 C++ FindDynamicBlock）。
@@ -1081,22 +1079,22 @@ public class BattleSession {
         int baseX = Math.max(0, Math.min(map.getWidth() - 1, tx));
         int baseY = Math.max(0, Math.min(map.getHeight() - 1, ty));
 
-        double baseWX = map.cellCenterX(baseX);
-        double baseWZ = map.cellCenterZ(baseY);
-        if (!map.isStaticBlocked(baseX, baseY) && (!checkDynamic || !isDynamicBlockedAt(baseWX, baseWZ, ignoreObjGuid))) {
-            return new Position(baseWX, desired.getY(), baseWZ);
+        // 先尝试“同格内找可落点”（对齐 C++ tri-block 半格精确性：可能只需要在同一格内挪一点）。
+        Position baseCandidate = pickFreePosInCell(map, baseX, baseY, desired, ignoreObjGuid, checkDynamic);
+        if (baseCandidate != null) {
+            return baseCandidate;
         }
 
         if (maxRadiusCells < 0) {
             maxRadiusCells = 0;
         }
 
+        Position best = null;
         double bestD2 = Double.MAX_VALUE;
-        int bestX = -1;
-        int bestY = -1;
 
         for (int r = 1; r <= maxRadiusCells; r++) {
             boolean foundInRing = false;
+
             for (int dx = -r; dx <= r; dx++) {
                 for (int dy = -r; dy <= r; dy++) {
                     if (Math.abs(dx) != r && Math.abs(dy) != r) {
@@ -1107,37 +1105,140 @@ public class BattleSession {
                     if (!map.isInside(cx, cy)) {
                         continue;
                     }
-                    if (map.isStaticBlocked(cx, cy)) {
+                    // 整格静态阻挡直接跳过；tri-block 不跳过（半格可能可走）。
+                    if (map.isSquareBlocked(cx, cy)) {
                         continue;
                     }
-                    double wx = map.cellCenterX(cx);
-                    double wz = map.cellCenterZ(cy);
-                    if (checkDynamic && isDynamicBlockedAt(wx, wz, ignoreObjGuid)) {
+
+                    Position cand = pickFreePosInCell(map, cx, cy, desired, ignoreObjGuid, checkDynamic);
+                    if (cand == null) {
                         continue;
                     }
 
                     foundInRing = true;
-                    double ddx = wx - desired.getX();
-                    double ddz = wz - desired.getZ();
+                    double ddx = cand.getX() - desired.getX();
+                    double ddz = cand.getZ() - desired.getZ();
                     double d2 = ddx * ddx + ddz * ddz;
                     if (d2 < bestD2) {
                         bestD2 = d2;
-                        bestX = cx;
-                        bestY = cy;
+                        best = cand;
                     }
                 }
             }
-            if (foundInRing && bestX >= 0) {
+
+            if (foundInRing && best != null) {
                 break;
             }
         }
 
-        if (bestX >= 0) {
-            return new Position(map.cellCenterX(bestX), desired.getY(), map.cellCenterZ(bestY));
+        return best != null ? best : desired;
+    }
+
+    /**
+     * 在指定 cell 内挑一个“尽量接近 desired 的可落点”。
+     * <p>
+     * 用于对齐 C++ tri-block 精确性：同一格内可能只有半格被阻挡。
+     */
+    private Position pickFreePosInCell(GridNavMap map,
+                                      int cellX,
+                                      int cellY,
+                                      Position desired,
+                                      long ignoreObjGuid,
+                                      boolean checkDynamic) {
+        if (map == null || desired == null) {
+            return null;
+        }
+        if (!map.isInside(cellX, cellY)) {
+            return null;
+        }
+        if (map.isSquareBlocked(cellX, cellY)) {
+            return null;
         }
 
-        return desired;
+        double cellSize = map.getCellSize();
+        double left = map.getOriginX() + cellX * cellSize;
+        double bottom = map.getOriginZ() + cellY * cellSize;
+        double eps = Math.max(1e-6, cellSize * 0.02);
+
+        // 优先考虑：desired 投影到该格范围内的点（越界时 clamp）。
+        double desiredX = desired.getX();
+        double desiredZ = desired.getZ();
+        double projX = clamp(desiredX, left + eps, left + cellSize - eps);
+        double projZ = clamp(desiredZ, bottom + eps, bottom + cellSize - eps);
+
+        // 采样点（比例落点）：
+        // - 0.5：中心点
+        // - 0.25/0.75：规避 tri-block 的半格斜角阻挡
+        double[] sampleRatios = new double[] {0.5, 0.25, 0.75};
+
+        Position best = null;
+        double bestD2 = Double.MAX_VALUE;
+
+        // 1) desired 投影点
+        best = tryPickCandidate(projX, projZ, desired, ignoreObjGuid, checkDynamic, best, bestD2);
+        if (best != null) {
+            double ddx = best.getX() - desiredX;
+            double ddz = best.getZ() - desiredZ;
+            bestD2 = ddx * ddx + ddz * ddz;
+            if (bestD2 <= 1e-12) {
+                return best;
+            }
+        }
+
+        // 2) 采样网格点
+        for (double rx : sampleRatios) {
+            for (double rz : sampleRatios) {
+                double wx = left + rx * cellSize;
+                double wz = bottom + rz * cellSize;
+                Position next = tryPickCandidate(wx, wz, desired, ignoreObjGuid, checkDynamic, best, bestD2);
+                if (next != null) {
+                    double ddx = next.getX() - desiredX;
+                    double ddz = next.getZ() - desiredZ;
+                    double d2 = ddx * ddx + ddz * ddz;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        best = next;
+                    }
+                }
+            }
+        }
+
+        return best;
     }
+
+    private Position tryPickCandidate(double wx,
+                                     double wz,
+                                     Position desired,
+                                     long ignoreObjGuid,
+                                     boolean checkDynamic,
+                                     Position currentBest,
+                                     double currentBestD2) {
+        // 统一用 ifPosImpact 做判定（静态：含 tri-block；动态：含碰撞组规则）。
+        if (ifPosImpact(wx, wz, ignoreObjGuid, true, checkDynamic)) {
+            return null;
+        }
+
+        Position cand = new Position(wx, desired.getY(), wz);
+        if (currentBest == null) {
+            return cand;
+        }
+
+        double ddx = wx - desired.getX();
+        double ddz = wz - desired.getZ();
+        double d2 = ddx * ddx + ddz * ddz;
+        return (d2 < currentBestD2) ? cand : null;
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        if (v < lo) {
+            return lo;
+        }
+        if (v > hi) {
+            return hi;
+        }
+        return v;
+    }
+
 
     // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================
 

@@ -131,6 +131,49 @@ public final class GridNavMap {
         return false;
     }
 
+    /**
+     * 判断该格子是否为“整格静态阻挡”（只看方块阻挡，不包含 tri-block）。
+     * <p>
+     * 用途：GetAroundFreePos/ResetPos 在 tri-block 精确判定时，需要区分“整格不可走”与“半格不可走”。
+     */
+    public boolean isSquareBlocked(int x, int y) {
+        if (!isInside(x, y)) {
+            return true;
+        }
+        if (staticBlocked == null) {
+            return false;
+        }
+        return staticBlocked[y * width + x];
+    }
+
+    /**
+     * 静态阻挡判定（世界坐标点）：
+     * - 整格静态阻挡：直接阻挡
+     * - tri-block：按点是否落在阻挡三角内判定（用于移动/ResetPos 的精确性）
+     * <p>
+     * 注意：该方法不做 clamp；越界点视为阻挡（与 C++ IfStaticImpact 的边界语义一致）。
+     */
+    public boolean isStaticBlockedAt(double worldX, double worldZ) {
+        int cx = (int) Math.floor((worldX - originX) / cellSize);
+        int cy = (int) Math.floor((worldZ - originZ) / cellSize);
+        if (!isInside(cx, cy)) {
+            return true;
+        }
+
+        int idx = cy * width + cx;
+        if (staticBlocked != null && staticBlocked[idx]) {
+            return true;
+        }
+
+        if (staticTriBlocks != null) {
+            TriBlockDir dir = staticTriBlocks[idx];
+            if (dir != null && dir != TriBlockDir.NONE) {
+                return isPointInTriBlockedTriangle(cx, cy, dir, worldX, worldZ);
+            }
+        }
+        return false;
+    }
+
     public TriBlockDir getStaticTriBlockDir(int x, int y) {
         if (!isInside(x, y)) {
             return TriBlockDir.NONE;
@@ -141,6 +184,7 @@ public final class GridNavMap {
         TriBlockDir d = staticTriBlocks[y * width + x];
         return d == null ? TriBlockDir.NONE : d;
     }
+
 
     public int toCellX(double worldX) {
         int x = (int) Math.floor((worldX - originX) / cellSize);

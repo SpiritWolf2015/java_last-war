@@ -1637,20 +1637,26 @@ public abstract class GameUnit extends GameObject {
         this.moving = false;
         this.moveMode = MoveMode.NONE;
         this.hasMoveTarget = false;
+        boolean prevForceImpact = this.forceMoveImpact;
+
         this.forceMoveEndTimeMillis = 0;
         this.forceMoveSpeed = 0;
         this.forceMoveImpact = true;
         this.movePath = null;
         this.movePathIndex = 0;
 
-        // 对齐 C++：FORCE 位移“正常结束”时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
-        if (prevMode == MoveMode.FORCE && finished) {
+
+        // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
+        if (prevMode == MoveMode.FORCE) {
             BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
             if (session != null) {
                 com.gzc.just.play.last.war.sceneserver.gameobject.base.Position desired =
                         new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ());
+
+                // ifImpact=false：允许穿过动态阻挡，但仍需避免落在静态阻挡（墙/不可走格）。
+                boolean checkDynamic = prevForceImpact;
                 com.gzc.just.play.last.war.sceneserver.gameobject.base.Position fixed =
-                        session.resetPos(desired, getObjectId(), true, true, 8);
+                        session.resetPos(desired, getObjectId(), true, checkDynamic, 8);
                 if (fixed != null) {
                     setPosX(fixed.getX());
                     setPosY(fixed.getY());
@@ -1659,20 +1665,22 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
+
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态
         if (prevMode == MoveMode.FORCE && forceMoveAppliedControl) {
             this.underControl = false;
             this.forceMoveAppliedControl = false;
         }
 
-        // 下行 stop：仅对“正常结束的 FORCE 位移”发送（对齐 C++：被打断/遇阻时通常不发 Stop 协议）。
-        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
+        // 下行 stop：FORCE 位移结束时必须下发（包含遇阻/被打断），否则客户端可能残留位移表现。
+        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0) {
             BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
                         new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ()));
             }
         }
+
 
         // MoveHolder 回调
         if (wasMoving && prevMode == MoveMode.FORCE && holder != null) {
@@ -2440,16 +2448,12 @@ public abstract class GameUnit extends GameObject {
     }
 
     private boolean isStaticBlockedAt(double worldX, double worldZ) {
-
         if (navMap == null) {
             return false;
         }
-        // 注意：这里不能使用 toCellX/toCellY 的 clamp（否则越界点会被夹到边界格，导致误判为可走）。
-        double cell = Math.max(1e-6, navMap.getCellSize());
-        int cx = (int) Math.floor((worldX - navMap.getOriginX()) / cell);
-        int cy = (int) Math.floor((worldZ - navMap.getOriginZ()) / cell);
-        return navMap.isStaticBlocked(cx, cy);
+        return navMap.isStaticBlockedAt(worldX, worldZ);
     }
+
 
 
 
