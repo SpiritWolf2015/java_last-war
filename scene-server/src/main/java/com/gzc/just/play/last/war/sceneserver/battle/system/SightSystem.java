@@ -441,6 +441,13 @@ public class SightSystem {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {
             return;
         }
+
+        // 若 child 已绑定到其他 parent：先做一次“解绑+消失”，避免旧 watcher 残留。
+        Long oldParent = cssSightMgr.getParentForChild(childObjGuid);
+        if (oldParent != null && oldParent > 0 && oldParent != parentObjGuid) {
+            unbindChildSightObject(oldParent, childObjGuid, units);
+        }
+
         cssSightMgr.bindChild(parentObjGuid, childObjGuid);
 
         // 对齐 C++ AddChildSightObject：如果 parent 已在某些 watcher 视野内，则 child 立即对这些 watcher Appear。
@@ -464,6 +471,40 @@ public class SightSystem {
             }
         }
     }
+
+    public void unbindChildSightObject(long parentObjGuid, long childObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+        if (parentObjGuid <= 0 || childObjGuid <= 0) {
+            return;
+        }
+
+        // 先解绑关系，避免下一帧又被 expandAppearWithChildren 补回。
+        cssSightMgr.unbindChild(childObjGuid);
+
+        // 对齐 C++ RemoveChildSightObject：若 parent 当前在某些 watcher 视野内，则 child 立即对这些 watcher Disappear。
+        Set<Long> watchers = cssSightMgr.getWatchersForObject(parentObjGuid);
+        if (watchers == null || watchers.isEmpty()) {
+            return;
+        }
+
+        ArrayList<Long> single = new ArrayList<>(1);
+        single.add(childObjGuid);
+
+        for (Long w : watchers) {
+            long watcherGuid = (w != null) ? w : 0L;
+            if (watcherGuid <= 0) {
+                continue;
+            }
+
+            Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+            if (visible != null && visible.remove(childObjGuid)) {
+                cssSightMgr.onExternalVisibilityRemoved(watcherGuid, childObjGuid);
+                if (session.getBattleUnicastOutboundInternal() != null) {
+                    sendDisappear(watcherGuid, single, units);
+                }
+            }
+        }
+    }
+
 
     /**
      * AOI 定向发送：把消息仅发送给“当前能看见该对象”的 watcher（对齐 C++ SendMsgToAllWatcher）。

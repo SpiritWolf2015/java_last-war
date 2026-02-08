@@ -194,6 +194,18 @@ public final class CssSightMgr {
         }
     }
 
+    /**
+     * 查询 child 当前绑定的 parent（若无则返回 null）。
+     */
+    public Long getParentForChild(long childObjGuid) {
+        if (childObjGuid <= 0) {
+            return null;
+        }
+        Long p = childToParent.get(childObjGuid);
+        return (p != null && p > 0) ? p : null;
+    }
+
+
     public Set<Long> getChildrenSnapshot(long parentObjGuid) {
         Set<Long> s = parentToChildren.get(parentObjGuid);
         if (s == null || s.isEmpty()) {
@@ -379,6 +391,32 @@ public final class CssSightMgr {
 
 
 
+            // 预清理：ChildSightObject 不允许“父不可见、子仍可见”的孤儿状态。
+            // 这通常来自：外部强行 add 可见集合、或历史逻辑遗留。
+            if (!st.visible.isEmpty() && !childToParent.isEmpty()) {
+                java.util.ArrayList<Long> orphans = null;
+                for (Long vid : new java.util.ArrayList<>(st.visible)) {
+                    if (vid == null || vid <= 0) {
+                        continue;
+                    }
+                    Long parent = childToParent.get(vid);
+                    if (parent != null && parent > 0 && !st.visible.contains(parent)) {
+                        if (orphans == null) {
+                            orphans = new java.util.ArrayList<>();
+                        }
+                        orphans.add(vid);
+                    }
+                }
+                if (orphans != null && !orphans.isEmpty()) {
+                    for (Long c : orphans) {
+                        if (c != null && st.visible.remove(c)) {
+                            removeWatcherFromObjIndex(c, watcherGuid);
+                        }
+                    }
+                    sink.onDisappear(watcherGuid, orphans);
+                }
+            }
+
             // 针对 iterObjects 做 diff（全量 or 敏感）
             ArrayList<Long> toRemove = new ArrayList<>();
             ArrayList<Long> toAdd = new ArrayList<>();
@@ -389,10 +427,16 @@ public final class CssSightMgr {
                 }
                 long objGuid = idBoxed;
 
+                // ChildSightObject：子对象不独立做可见性判定（对齐 C++ AddChildSightObject 语义）。
+                if (childToParent.containsKey(objGuid)) {
+                    continue;
+                }
+
                 // observer 自己跳过（已强制可见）
                 if (objGuid == observerObjGuid) {
                     continue;
                 }
+
 
                 boolean shouldBeVisible;
                 if (!objectSource.isVisible(objGuid)) {

@@ -1825,6 +1825,19 @@ public class BattleSession {
         sightSystem.bindChildSightObject(parentObjGuid, childObjGuid, unitRegistry.getUnitsMap());
     }
 
+    public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
+        if (parentObjGuid <= 0 || childObjGuid <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.unbindChildSightObject(parentObjGuid, childObjGuid));
+            return;
+        }
+
+        sightSystem.unbindChildSightObject(parentObjGuid, childObjGuid, unitRegistry.getUnitsMap());
+    }
+
+
     /**
      * 同步 BuffEffect（对齐 `GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect`）。
      * <p>
