@@ -1145,9 +1145,10 @@ public class BattleSession {
         if (guid <= 0 || effectId <= 0 || beginPos == null || dir == null) {
             return;
         }
-        if (battleUnicastOutbound == null) {
+        if (battleUnicastOutbound == null && battleOutbound == null) {
             return;
         }
+
 
         int x = (int) Math.round(beginPos.getX());
         int z = (int) Math.round(beginPos.getZ());
@@ -1162,14 +1163,19 @@ public class BattleSession {
                 .setSpeed(speed)
                 .build();
 
-        sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE, msg);
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE);
+        }
+
     }
 
     public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
         if (guid <= 0 || effectId <= 0 || pos == null) {
             return;
         }
-        if (battleUnicastOutbound == null) {
+        if (battleUnicastOutbound == null && battleOutbound == null) {
             return;
         }
 
@@ -1183,7 +1189,12 @@ public class BattleSession {
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .build();
 
-        sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE, msg);
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE);
+        }
+
     }
 
     public void notifySkillModelStartForceMoveTeleport(long guid,
@@ -1194,9 +1205,10 @@ public class BattleSession {
         if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null) {
             return;
         }
-        if (battleUnicastOutbound == null) {
+        if (battleUnicastOutbound == null && battleOutbound == null) {
             return;
         }
+
 
         int bx = (int) Math.round(beginPos.getX());
         int bz = (int) Math.round(beginPos.getZ());
@@ -1213,7 +1225,12 @@ public class BattleSession {
                 .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
                 .build();
 
-        sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE);
+        }
+
     }
 
     // ==================== 技能效果模型同步（对齐 GSToGC SkillModel* 协议） ====================
