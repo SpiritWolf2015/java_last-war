@@ -718,15 +718,20 @@ public class Skill {
             return false;
         }
 
-        // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默时的释放限制
+        // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默/缴械时的释放限制
         // - 眩晕/被控：任何技能都不可释放
         // - 沉默：非普攻技能不可释放
+        // - 缴械：普攻不可释放
         if (caster.isUnderControl() || caster.isStunned()) {
             return false;
         }
         if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
             return false;
         }
+        if (caster.isDisarmed() && getSkillType() == SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+
 
         // 检查冷却
         if (isInCooldown(currentTime)) {
@@ -748,64 +753,80 @@ public class Skill {
 
     /**
      * 对齐 C++ `DoCoolDown()`：
-     * - 普攻：受攻速影响，并对“连点/短间隔”做稳定处理（结合 releaseDuration 与 150ms 窗口）
-     * - 技能：支持冷却缩减（对齐 C++ eEffectCate_CooldownReduce，千分比）
+     * - 普攻：受攻速影响（C++ eEffectCate_AttackSpeed，千分比/permille），并对“连点/短间隔”做稳定处理（release + 150ms 窗口）
+     * - 技能：支持冷却缩减（C++ eEffectCate_CooldownReduce，千分比/permille）
      */
     private void doCooldown(long beginTimeMillis, long prevBeginTimeMillis) {
         if (config == null) {
             return;
         }
 
-        int baseCd = Math.max(0, config.getCooldownTime());
-        if (baseCd <= 0) {
+        // C++：tStateMilsec = now；tBeginMilsec 为本次 Begin 时间。
+        // Java：beginTimeMillis 由调用方传入，语义等价。
+
+        int cd = Math.max(0, config.getCooldownTime());
+        int releaseMs = Math.max(0, config.getReleaseDuration());
+
+        if (getSkillType() == SkillType.NORMAL_ATTACK) {
+            // C++：attackSpeed 为千分比（1000=基准）。历史 Java 配置里可能用百分比（100=基准），这里做兼容。
+            int raw = (caster != null) ? caster.getAttackSpeed() : 1000;
+            int atkSpeedPermille = normalizeAttackSpeedPermille(raw);
+
+            // C++：INT32 n32ReleaseMilsec = release * attackSpeed / 1000;
+            //      INT32 n32StandCoolDownMilsec = (cooldown + release) * attackSpeed / 1000;
+            long scaledRelease = (long) releaseMs * (long) atkSpeedPermille / 1000L;
+            long standCooldown = (long) (cd + releaseMs) * (long) atkSpeedPermille / 1000L;
+
+            // C++：if(tCooldown + n32Release + 150 > now) tCooldown += standCooldown; else tCooldown = tBegin + standCooldown;
+            long prevCdEnd = cooldownEndTimeMillis;
+            if (prevCdEnd > 0 && (prevCdEnd + scaledRelease + 150L) > beginTimeMillis) {
+                cooldownEndTimeMillis = prevCdEnd + standCooldown;
+            } else {
+                cooldownEndTimeMillis = beginTimeMillis + standCooldown;
+            }
+
+            if (cooldownEndTimeMillis < 0) {
+                cooldownEndTimeMillis = 0;
+            }
+            return;
+        }
+
+        if (cd <= 0) {
             cooldownEndTimeMillis = 0;
             return;
         }
 
-        if (getSkillType() == SkillType.NORMAL_ATTACK) {
-            int atkSpd = caster != null ? caster.getAttackSpeed() : 100;
-            if (atkSpd <= 0) {
-                atkSpd = 1;
-            }
-
-            // 对齐 C++：普攻 CD 以“整周期=(cooldown+release)”为基础，并按攻速缩放。
-            int releaseMs = Math.max(0, config.getReleaseDuration());
-            long scaledRelease = Math.round(releaseMs * (100.0 / atkSpd));
-            long standCooldown = Math.round((baseCd + releaseMs) * (100.0 / atkSpd));
-            if (scaledRelease < 0) {
-                scaledRelease = 0;
-            }
-            if (standCooldown < 0) {
-                standCooldown = 0;
-            }
-
-            // 对齐 C++：若本次释放发生在“上一条冷却刚结束后的短窗口”，则在上一条冷却基础上累加整周期。
-            // C++ 条件：tCooldownMilsec + scaledRelease + 150 > now。
-            long prevCdEnd = cooldownEndTimeMillis;
-            if (prevCdEnd > 0 && (prevCdEnd + scaledRelease + 150) > beginTimeMillis) {
-                cooldownEndTimeMillis = prevCdEnd + standCooldown;
-            } else {
-                // 兜底：顺序回退到旧实现的“按 beginTime 重置”语义。
-                cooldownEndTimeMillis = beginTimeMillis + standCooldown;
-            }
-        } else {
-            int reducePermille = 0;
-            if (caster != null) {
-                reducePermille = caster.getCooldownReducePermille();
-            }
-            if (reducePermille < 0) {
-                reducePermille = 0;
-            } else if (reducePermille > 1000) {
-                reducePermille = 1000;
-            }
-
-            long scaledCd = (long) (baseCd * (1.0 - reducePermille / 1000.0));
-            if (scaledCd < 0) {
-                scaledCd = 0;
-            }
-            cooldownEndTimeMillis = beginTimeMillis + scaledCd;
+        int reducePermille = 0;
+        if (caster != null) {
+            reducePermille = caster.getCooldownReducePermille();
         }
+        if (reducePermille < 0) {
+            reducePermille = 0;
+        } else if (reducePermille > 1000) {
+            reducePermille = 1000;
+        }
+
+        long scaledCd = (long) (cd * (1.0 - reducePermille / 1000.0));
+        if (scaledCd < 0) {
+            scaledCd = 0;
+        }
+        cooldownEndTimeMillis = beginTimeMillis + scaledCd;
     }
+
+    /**
+     * 兼容：把 Java 历史的“百分比攻速（100=基准）”统一成“千分比攻速（1000=基准）”。
+     */
+    private static int normalizeAttackSpeedPermille(int raw) {
+        if (raw <= 0) {
+            return 1000;
+        }
+        // 约定：0..300 视为百分比（100 => 1000），更大的值视为已是千分比。
+        if (raw <= 300) {
+            return raw * 10;
+        }
+        return raw;
+    }
+
 
     /**
      * 获取剩余冷却时间

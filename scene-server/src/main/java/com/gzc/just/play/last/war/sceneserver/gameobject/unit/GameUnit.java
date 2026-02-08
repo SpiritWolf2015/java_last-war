@@ -2670,10 +2670,13 @@ public abstract class GameUnit extends GameObject {
     private boolean silenced = false;       // 沉默
     private boolean rooted = false;         // 定身
     private boolean blinded = false;        // 致盲
+    private boolean disarmed = false;       // 缴械（禁止普攻）
     private long stunEndTime = 0;
     private long silenceEndTime = 0;
     private long rootEndTime = 0;
     private long blindEndTime = 0;
+    private long disarmEndTime = 0;
+
     
     /**
      * 检查是否为敌人
@@ -2831,6 +2834,12 @@ public abstract class GameUnit extends GameObject {
         this.blinded = true;
         this.blindEndTime = System.currentTimeMillis() + duration;
     }
+
+    public void applyDisarm(int duration) {
+        this.disarmed = true;
+        this.disarmEndTime = System.currentTimeMillis() + duration;
+    }
+
     
     // 控制状态检查方法
     public boolean isStunned() {
@@ -2860,6 +2869,14 @@ public abstract class GameUnit extends GameObject {
         }
         return blinded;
     }
+
+    public boolean isDisarmed() {
+        if (disarmed && System.currentTimeMillis() >= disarmEndTime) {
+            disarmed = false;
+        }
+        return disarmed;
+    }
+
     
     // 设置控制状态的方法
     public void setStunned(boolean stunned, long endTime) {
@@ -2881,6 +2898,12 @@ public abstract class GameUnit extends GameObject {
         this.blinded = blinded;
         this.blindEndTime = endTime;
     }
+
+    public void setDisarmed(boolean disarmed, long endTime) {
+        this.disarmed = disarmed;
+        this.disarmEndTime = endTime;
+    }
+
     
     // Getter方法
     public int getPhysicalDefense() { return physicalDefense; }

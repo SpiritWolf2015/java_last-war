@@ -178,6 +178,12 @@
                     </additionalClasspathElements>
 
                     <!--
+                      Windows + JDK21：Surefire 的 booter manifest classpath 可能包含不同盘符的绝对路径，触发 URLClassPath root check。
+                      该系统属性用于禁用该检查（Surefire dumpstream 会给出相同提示）。
+                    -->
+                    <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+
+                    <!--
                       Windows 下 Spring Boot 默认 Log4j2 配置会引用 ${sys:LOG_PATH}。
                       若未注入该系统属性，Log4j2 会把未解析的 ${sys:...} 当作路径解析，触发 InvalidPathException。
                     -->

@@ -221,11 +221,14 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        when(mockOwner.getAttackSpeed()).thenReturn(200); // 攻速=200 -> 周期约缩短一半
+        // 对齐 C++：DoCoolDown 使用“时间系数”=attackSpeed（越小越快）。
+        // 这里 mock 仍沿用历史 Java 单位：100=基准（百分比），内部会归一化成 1000=基准（千分比）。
+        // 50 -> 500permille：意味着 (cooldown+release) 缩短为一半。
+        when(mockOwner.getAttackSpeed()).thenReturn(50);
 
         Skill s = new Skill(cfg, mockOwner);
 
-        // 第一次：standCooldown=(1000+200)*100/200=600
+        // 第一次：standCooldown=(1000+200)*500/1000=600
         assertTrue(s.startCast(1000, null, 0, 0, 0));
         s.forceEnd();
         assertEquals(600, s.getRemainingCooldown(1000));

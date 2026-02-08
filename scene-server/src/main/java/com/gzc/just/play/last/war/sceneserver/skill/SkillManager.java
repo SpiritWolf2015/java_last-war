@@ -316,7 +316,7 @@ public class SkillManager {
             return false;
         }
 
-        // 控制类限制：眩晕禁止所有技能；沉默禁止非普攻；致盲禁止普攻
+        // 控制类限制：眩晕禁止所有技能；沉默禁止非普攻；致盲禁止普攻；缴械禁止普攻
         if (owner.isStunned()) {
             return false;
         }
@@ -326,6 +326,10 @@ public class SkillManager {
         if (owner.isBlinded() && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
+        if (owner.isDisarmed() && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+
 
         // 同时只允许一个技能处于 running（对齐 C++：读条/释放互斥）
         if (isAnySkillRunning() && !skill.isRunning()) {
@@ -580,9 +584,9 @@ public class SkillManager {
      * 获取上一个释放的技能
      */
     public Skill getLastCastedSkill() {
-        long currentTime = System.currentTimeMillis();
         Skill lastSkill = null;
         long lastTime = 0;
+
         
         for (Skill skill : skills.values()) {
             if (skill.getLastCastTime() > lastTime) {
