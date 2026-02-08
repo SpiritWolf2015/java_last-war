@@ -503,6 +503,16 @@ public class BattleService {
                 long playerGuid = u.getUserId();
                 long objGuid = calcHeroObjGuid(battleId, idx++);
 
+                // 对齐 C++：OB/旁观者可以进入 battle，但不一定拥有“可控英雄”。
+                // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
+                if (Boolean.TRUE.equals(u.getIsObserver())) {
+                    if (session != null) {
+                        session.bindPlayerHeroObjGuid(playerGuid, 0L);
+                        session.setPlayerObserver(playerGuid, true);
+                    }
+                    continue;
+                }
+
                 int teamId = u.getTeamId() != null ? u.getTeamId() : 1;
                 int camp = teamId; // 先用 teamId 作为 camp（后续可对齐 C++ camp 规则）
 
@@ -569,7 +579,7 @@ public class BattleService {
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
                 if (session != null) {
                     session.bindPlayerHeroObjGuid(playerGuid, objGuid);
-                    session.setPlayerObserver(playerGuid, u.getIsObserver());
+                    session.setPlayerObserver(playerGuid, false);
                     session.initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
 
 

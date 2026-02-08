@@ -236,7 +236,7 @@ public class VirtualThreadBattleMessageHandler {
 
                     // 若已进入 battle session 世界，驱动单位持续移动（由 BattleSession tick 推进）
                     Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-                    if (heroObjGuid != null) {
+                    if (heroObjGuid != null && heroObjGuid > 0) {
                         var unit = s.getUnit(heroObjGuid);
                         if (unit != null) {
                             // 对齐 C++：被控/眩晕/定身时不记录持续移动意图，避免控制结束后“自动续走”。
@@ -254,7 +254,7 @@ public class VirtualThreadBattleMessageHandler {
                     state.setSpeed(DEFAULT_MOVE_SPEED);
                     state.setLastUpdateMillis(System.currentTimeMillis());
 
-                    if (heroObjGuid != null) {
+                    if (heroObjGuid != null && heroObjGuid > 0) {
                         var unit = s.getUnit(heroObjGuid);
                         if (unit != null) {
                             unit.startMove(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3((float) fNx, 0f, (float) fNz), DEFAULT_MOVE_SPEED);
@@ -436,7 +436,7 @@ public class VirtualThreadBattleMessageHandler {
             }
 
             Long attackerObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (attackerObjGuid == null) {
+            if (attackerObjGuid == null || attackerObjGuid <= 0) {
                 return;
             }
 
@@ -588,7 +588,7 @@ public class VirtualThreadBattleMessageHandler {
         // 强 A 形态：消息处理层只做解析与投递，移动/寻路/heroRuntime 写入统一收口到 battle command。
         session.submitCommand(s -> {
             Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null) {
+            if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
             }
 
@@ -859,7 +859,7 @@ public class VirtualThreadBattleMessageHandler {
             moveStates.remove(uid);
 
             Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null) {
+            if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
             }
 

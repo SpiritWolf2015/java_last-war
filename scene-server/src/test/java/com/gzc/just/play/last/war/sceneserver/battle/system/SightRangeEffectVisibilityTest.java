@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("视野 AOI：RangeEffect 按位置可见性发送")
+@DisplayName("视野 AOI：可见性策略测试")
 class SightRangeEffectVisibilityTest {
 
     static class TestGameUnit extends GameUnit {
@@ -82,5 +82,279 @@ class SightRangeEffectVisibilityTest {
         List<GSToGC.RangeEffect> msgs = received.get(playerGuid);
         assertNotNull(msgs, "应收到 RangeEffect");
         assertTrue(msgs.stream().anyMatch(m -> m.getUniqueid() == 12345 && m.getEffectid() == 91001));
+    }
+
+    @Test
+    @DisplayName("RangeEffect：后来进入视野也应补发 RangeEffect（Range 作为 SightObject）")
+    void rangeEffectShouldAppearForLateJoinWatcherBySightTick() throws Exception {
+        BattleSession session = new BattleSession(14L, "range-aoi-late");
+
+        long playerGuid = 101L;
+        long watcherHeroGuid = 1001L;
+
+        long casterGuid = 2001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.RangeEffect>> received = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
+                try {
+                    GSToGC.RangeEffect msg = GSToGC.RangeEffect.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        watcherHero.initialize();
+        watcherHero.setVisible(true);
+        watcherHero.setActive(true);
+        watcherHero.setPosX(1000);
+        watcherHero.setPosZ(0);
+
+        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+        caster.setPosX(10000);
+        caster.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
+        session.registerUnit(watcherHero);
+        session.registerUnit(caster);
+
+        received.clear();
+
+        // 场域一开始不在 watcher 视野内
+        session.notifySkillModelRange(casterGuid, 91002, 22345, new Vector3(1, 0, 0), new Position(0, 0, 0));
+        assertNull(received.get(playerGuid), "初始不在视野内不应收到 RangeEffect");
+
+        // watcher 后来走到场域附近，tick 后应补发 RangeEffect
+        watcherHero.setPosX(0);
+        watcherHero.setPosZ(0);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.RangeEffect> msgs = received.get(playerGuid);
+        assertNotNull(msgs, "进入视野后应补发 RangeEffect");
+        assertTrue(msgs.stream().anyMatch(m -> m.getUniqueid() == 22345 && m.getEffectid() == 91002));
+    }
+
+    @Test
+    @DisplayName("RangeEffectEnd：仅对当前可见 watcher 发送（不再全战斗兜底）")
+    void rangeEffectEndShouldOnlyBeSentToVisibleWatchers() throws Exception {
+        BattleSession session = new BattleSession(15L, "range-aoi-end");
+
+        long nearPlayer = 101L;
+        long nearHeroGuid = 1001L;
+
+        long farPlayer = 102L;
+        long farHeroGuid = 1002L;
+
+        long casterGuid = 2001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.RangeEffectEnd>> ends = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE) {
+                try {
+                    GSToGC.RangeEffectEnd msg = GSToGC.RangeEffectEnd.parseFrom(payload);
+                    ends.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit nearHero = new TestGameUnit(nearHeroGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        nearHero.initialize();
+        nearHero.setVisible(true);
+        nearHero.setActive(true);
+        nearHero.setPosX(0);
+        nearHero.setPosZ(0);
+
+        TestGameUnit farHero = new TestGameUnit(farHeroGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        farHero.initialize();
+        farHero.setVisible(true);
+        farHero.setActive(true);
+        farHero.setPosX(1000);
+        farHero.setPosZ(0);
+
+        // caster 放远一点，不影响 range 的可见性（range 以位置判定）
+        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+        caster.setPosX(10000);
+        caster.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(nearPlayer, nearHeroGuid);
+        session.bindPlayerHeroObjGuid(farPlayer, farHeroGuid);
+
+        session.registerUnit(nearHero);
+        session.registerUnit(farHero);
+        session.registerUnit(caster);
+
+        ends.clear();
+
+        // 仅 nearPlayer 在场域视野内
+        session.notifySkillModelRange(casterGuid, 91003, 32345, new Vector3(1, 0, 0), new Position(0, 0, 0));
+
+        session.notifySkillModelRangeEnd(casterGuid, 32345, new Position(0, 0, 0));
+
+        List<GSToGC.RangeEffectEnd> nearEnds = ends.get(nearPlayer);
+        assertNotNull(nearEnds, "nearPlayer 应收到 RangeEnd");
+        assertTrue(nearEnds.stream().anyMatch(m -> m.getUniqueid() == 32345));
+
+        assertNull(ends.get(farPlayer), "farPlayer 不在视野内不应收到 RangeEnd");
+    }
+
+
+    @Test
+    @DisplayName("OB：无可控英雄也应具备全图视野")
+    void obWatcherShouldSeeAllObjectsEvenWithoutHero() throws Exception {
+        BattleSession session = new BattleSession(12L, "ob-aoi");
+
+        long normalPlayer = 101L;
+        long normalHeroGuid = 1001L;
+
+        long obPlayer = 102L;
+
+        long enemyGuid = 2001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appearMsgs = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                try {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appearMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit normalHero = new TestGameUnit(normalHeroGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        normalHero.initialize();
+        normalHero.setVisible(true);
+        normalHero.setActive(true);
+        normalHero.setPosX(0);
+        normalHero.setPosZ(0);
+
+        // 敌人放很远：普通玩家默认看不到，但 OB 应该能看到
+        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(10000);
+        enemy.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(normalPlayer, normalHeroGuid);
+        session.bindPlayerHeroObjGuid(obPlayer, 0L);
+        session.setPlayerObserver(obPlayer, true);
+
+        session.registerUnit(normalHero);
+        session.registerUnit(enemy);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.GOAppear> obAppears = appearMsgs.get(obPlayer);
+        assertNotNull(obAppears, "OB 应收到 GOAppear");
+
+        java.util.HashSet<Long> appeared = new java.util.HashSet<>();
+        for (GSToGC.GOAppear a : obAppears) {
+            for (GSToGC.GOAppear.AppearInfo info : a.getInfoList()) {
+                appeared.add(info.getObjguid());
+            }
+        }
+
+        assertTrue(appeared.contains(normalHeroGuid), "OB 应看到普通玩家英雄");
+        assertTrue(appeared.contains(enemyGuid), "OB 应看到远处敌方英雄");
+    }
+
+    @Test
+    @DisplayName("CAMP sight：同阵营多 light 并集应扩展可见敌人")
+    void campSightUnionLightsShouldWork() throws Exception {
+        BattleSession session = new BattleSession(13L, "camp-aoi");
+
+        long p1 = 101L;
+        long hero1Guid = 1001L;
+        long p2 = 102L;
+        long hero2Guid = 1002L;
+
+        long enemyGuid = 2001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appearMsgs = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                try {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appearMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        // 两个同阵营英雄相距很远
+        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(100);
+        hero2.setPosZ(0);
+
+        // 敌人在 hero2 附近：hero1 自己的视野看不到，但 CAMP sight 的 light 并集应让 p1 也能看到
+        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(100);
+        enemy.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(p1, hero1Guid);
+        session.bindPlayerHeroObjGuid(p2, hero2Guid);
+
+        session.registerUnit(hero1);
+        session.registerUnit(hero2);
+        session.registerUnit(enemy);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.GOAppear> p1Appears = appearMsgs.get(p1);
+        assertNotNull(p1Appears, "p1 应收到 GOAppear");
+
+        java.util.HashSet<Long> appeared = new java.util.HashSet<>();
+        for (GSToGC.GOAppear a : p1Appears) {
+            for (GSToGC.GOAppear.AppearInfo info : a.getInfoList()) {
+                appeared.add(info.getObjguid());
+            }
+        }
+
+        assertTrue(appeared.contains(enemyGuid), "p1 应通过同阵营 light 并集看到敌人");
     }
 }

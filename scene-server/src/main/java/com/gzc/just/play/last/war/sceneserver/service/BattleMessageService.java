@@ -93,8 +93,9 @@ public class BattleMessageService {
                 bu.setIsGM(u.hasIfGM() && u.getIfGM());
                 bu.setIsAI(u.hasIfAiRobot() && u.getIfAiRobot());
 
-                // AI 直接视为已选英雄且已加载，避免阻塞状态推进
-                if (Boolean.TRUE.equals(bu.getIsAI())) {
+                // AI/OB：直接视为已选英雄且已加载，避免阻塞状态推进。
+                // 对齐 C++：旁观者不参与选人/加载流程，但需要能进入战斗并接收同步。
+                if (Boolean.TRUE.equals(bu.getIsAI()) || Boolean.TRUE.equals(bu.getIsObserver())) {
                     bu.setHeroChoosed(true);
                     bu.setLoadComplete(true);
                 }

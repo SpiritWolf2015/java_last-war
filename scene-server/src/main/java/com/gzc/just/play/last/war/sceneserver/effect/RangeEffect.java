@@ -41,6 +41,10 @@ public class RangeEffect extends SkillEffect {
     /** 已触发的次数（对齐 C++ `m_RangeTimes`）。 */
     private int triggeredTimes;
 
+    /** RangeEffect 下行用的 uniqueId（必须在 Begin/End 保持一致）。 */
+    private int rangeUniqueId;
+
+
     public RangeEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
         this.nextIntervalAt = startTime;
@@ -117,13 +121,14 @@ public class RangeEffect extends SkillEffect {
 
         // 下行：范围效果模型（对齐 C++：仅当 `bIfHasEffect` 时才作为“有表现的场域”对外同步）
         if (session != null && config != null && config.isRangeHasEffect()) {
-            int rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
-            if (rangeUniqueId <= 0) {
-                rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
+            this.rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
+            if (this.rangeUniqueId <= 0) {
+                this.rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
             }
             Position cp = new Position(centerX, 0, centerZ);
-            session.notifySkillModelRange(caster.getObjectId(), config.getEffectId(), rangeUniqueId, shapeDir, cp);
+            session.notifySkillModelRange(caster.getObjectId(), config.getEffectId(), this.rangeUniqueId, shapeDir, cp);
         }
+
 
         // 立即触发一次（对齐 C++：range 可以在 begin 即生效）
         tryTriggerInterval(startTime);
@@ -161,13 +166,17 @@ public class RangeEffect extends SkillEffect {
     protected void onEnd() {
         // end 链由 SkillEffect 基类统一触发
         if (session != null && caster != null && config != null && config.isRangeHasEffect()) {
-            int rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
-            if (rangeUniqueId <= 0) {
-                rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
+            int uid = this.rangeUniqueId;
+            if (uid <= 0) {
+                uid = (int) (getUniqueId() & 0x7fffffffL);
+                if (uid <= 0) {
+                    uid = (int) (System.nanoTime() & 0x7fffffffL);
+                }
             }
             Position cp = new Position(centerX, 0, centerZ);
-            session.notifySkillModelRangeEnd(caster.getObjectId(), rangeUniqueId, cp);
+            session.notifySkillModelRangeEnd(caster.getObjectId(), uid, cp);
         }
+
     }
 
 

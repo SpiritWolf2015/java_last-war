@@ -1343,6 +1343,14 @@ public class BattleSession {
             return;
         }
 
+        // 对齐 C++：Range/场域若有表现，应作为“真实可见对象”进入 SightSystem，
+        // 这样后来进入视野的 watcher 也能收到 RangeEffect，离开视野也能收到 RangeEnd（不再依赖全体兜底）。
+        if (sightSystem != null && pos != null) {
+            sightSystem.registerOrUpdateRangeModel(guid, effectId, uniqueId, dir, pos);
+            return;
+        }
+
+        // fallback：未接入 SightSystem 时，仍按“场域位置”计算 watchers。
         GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
                 .setGuid(guid)
@@ -1363,8 +1371,6 @@ public class BattleSession {
         GSToGC.RangeEffect msg = b.build();
 
         if (sightSystem != null && getBattleUnicastOutboundInternal() != null && pos != null) {
-            // 对齐 C++：Range/场域的可见性应按“场域位置”判定，而非仅锚定施法者。
-            // 否则会出现“看得见场域但看不见施法者 -> 收不到 RangeEffect”的问题。
             java.util.Set<Long> watchers = sightSystem.getWatchersForPosition(pos);
             if (!watchers.isEmpty()) {
                 byte[] payload = msg.toByteArray();
@@ -1394,6 +1400,15 @@ public class BattleSession {
             return;
         }
 
+        // 优先走 SightSystem 的精确回收（当前可见 watcher 才收到 RangeEnd）。
+        if (sightSystem != null) {
+            boolean removed = sightSystem.unregisterRangeModel(guid, uniqueId);
+            if (removed) {
+                return;
+            }
+        }
+
+        // fallback：仍保留原有兜底逻辑，避免客户端残留特效。
         GSToGC.RangeEffectEnd msg = GSToGC.RangeEffectEnd.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
                 .setGuid(guid)
@@ -1401,8 +1416,6 @@ public class BattleSession {
                 .build();
 
         if (getBattleUnicastOutboundInternal() != null) {
-            // 兜底策略：RangeEnd 发送给全体 watcher，避免客户端出现“离开视野但没收到 Disappear/End 导致特效残留”。
-            // 这比锚定 guid 更安全；后续若引入 Range 作为真实 SightObject，再用 Disappear 做精确回收。
             var playerToHero = getPlayerRegistry() != null ? getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
                 byte[] payload = msg.toByteArray();
@@ -1422,6 +1435,7 @@ public class BattleSession {
             battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE);
         }
     }
+
 
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
         if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
