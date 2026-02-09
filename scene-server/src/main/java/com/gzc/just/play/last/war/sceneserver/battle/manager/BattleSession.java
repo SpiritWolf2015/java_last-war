@@ -80,7 +80,12 @@ public class BattleSession {
     
     private final long battleId;
     private final String battleName;
+
+    /** battle 地图 ID（用于导航网格/机器人路径等按地图配置的逻辑）。 */
+    private volatile Integer mapId;
+
     private volatile Thread processingThread;
+
     private final AtomicBoolean running;
     private final AtomicBoolean started;
 
@@ -802,6 +807,14 @@ public class BattleSession {
         return battleState;
     }
 
+    public Integer getMapId() {
+        return mapId;
+    }
+
+    public void setMapId(Integer mapId) {
+        this.mapId = mapId;
+    }
+
     public GridNavMap getNavMap() {
         return navMap != null ? navMap : DEFAULT_NAV_MAP;
     }
@@ -809,6 +822,7 @@ public class BattleSession {
     public void setNavMap(GridNavMap navMap) {
         this.navMap = navMap;
     }
+
 
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
 

@@ -26,6 +26,8 @@ class RobotConfigDrivenBehaviorTreeTest {
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
 
+        private byte[] lastMovePosPayload;
+
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
         }
@@ -33,9 +35,17 @@ class RobotConfigDrivenBehaviorTreeTest {
         @Override
         public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
             msgIds.add(messageId);
+            if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE) {
+                lastMovePosPayload = messageBytes;
+            }
             return true;
         }
+
+        public byte[] getLastMovePosPayload() {
+            return lastMovePosPayload;
+        }
     }
+
 
     @Test
     @DisplayName("配置树生效：满足技能链时发 AskUseSkill，且不会额外发 AskStopMove")
@@ -99,6 +109,52 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.unregisterUnit(enemyGuid, "end");
     }
 
+    @Test
+    @DisplayName("配置树 MoveByPath：modelId=90005 应消费 PathCfg 并发送 AskMovePos")
+    void configDrivenTreeMoveByPathShouldSendMovePos() throws Exception {
+        // 1) 配置树：Root(Selector) -> MoveByPath(mode=1)
+        CSToSS.NotifyRobotAICfgList aiCfg = CSToSS.NotifyRobotAICfgList.newBuilder()
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90005, 3, 1, 1))
+                .build();
+        RobotAiConfigManager.getInstance().loadRobotAICfgList(aiCfg);
+
+        // 2) 路径点：mapId=1, camp=RED(1), pathId=1, 两个节点 (10,0,0) -> (20,0,0)
+        CSToSS.NotifyRobotAIPathCfgList pathCfg = CSToSS.NotifyRobotAIPathCfgList.newBuilder()
+                .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
+                .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
+                .build();
+        RobotAiConfigManager.getInstance().loadRobotAIPathCfgList(pathCfg);
+
+        RecordingSession session = new RecordingSession(993L, "robot-path");
+        session.setMapId(1);
+
+        long playerGuid = 111L;
+        long heroGuid = 1111L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        // 对齐线上：HeroRuntime 通常由 EnterBattle/初始化阶段注入；测试里手动初始化出生点。
+        session.initHeroRuntime(heroGuid, GameObjectCamp.RED.getCode(), 1, 0, 0, 0);
+
+        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+
+        tree.tick(System.currentTimeMillis());
+
+        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "应发送 AskMovePos");
+
+        byte[] payload = session.getLastMovePosPayload();
+        assertTrue(payload != null && payload.length > 0, "AskMovePos payload 应存在");
+
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(payload);
+        assertTrue(Math.abs(move.getPos().getX() - 10f) < 1e-3, "应朝第一个路径点移动");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
     private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {
         ByteBuffer bb = ByteBuffer.allocate(84).order(ByteOrder.LITTLE_ENDIAN);
         bb.putInt(aiType);
@@ -111,4 +167,17 @@ class RobotConfigDrivenBehaviorTreeTest {
         }
         return ByteString.copyFrom(bb.array());
     }
+
+    private static ByteString pathBytes(int id, int mapId, int campId, int pathId, float x, float y, float z) {
+        ByteBuffer bb = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(id);
+        bb.putInt(mapId);
+        bb.putInt(campId);
+        bb.putInt(pathId);
+        bb.putFloat(x);
+        bb.putFloat(y);
+        bb.putFloat(z);
+        return ByteString.copyFrom(bb.array());
+    }
 }
+

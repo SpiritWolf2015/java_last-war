@@ -55,6 +55,57 @@ public final class RobotAiConfigManager {
 
     private final Map<Integer, Map<Integer, List<RobotAIPathCfg>>> pathByMapIdAndCamp = new ConcurrentHashMap<>();
 
+    /**
+     * 获取某张地图/阵营的路径点集合（对齐 C++ `CSSAI_HeroRobot::m_path`）。
+     * <p>
+     * 返回：paths[pathIndex][nodeIndex]。
+     */
+    public List<List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> getPathVec(int mapId, int campId) {
+        Map<Integer, List<RobotAIPathCfg>> byCamp = pathByMapIdAndCamp.get(mapId);
+        if (byCamp == null) {
+            return java.util.Collections.emptyList();
+        }
+        List<RobotAIPathCfg> rows = byCamp.get(campId);
+        if (rows == null || rows.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        // group by pathId
+        java.util.Map<Integer, java.util.List<RobotAIPathCfg>> byPath = new java.util.HashMap<>();
+        for (RobotAIPathCfg r : rows) {
+            if (r == null) {
+                continue;
+            }
+            byPath.computeIfAbsent(r.pathId, k -> new java.util.ArrayList<>()).add(r);
+        }
+
+        java.util.ArrayList<Integer> pathIds = new java.util.ArrayList<>(byPath.keySet());
+        java.util.Collections.sort(pathIds);
+
+        java.util.ArrayList<java.util.List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> out = new java.util.ArrayList<>();
+        for (Integer pidObj : pathIds) {
+            int pid = pidObj != null ? pidObj : 0;
+            java.util.List<RobotAIPathCfg> list = byPath.get(pid);
+            if (list == null || list.isEmpty()) {
+                continue;
+            }
+            list.sort(java.util.Comparator.comparingInt(a -> a != null ? a.id : 0));
+
+            java.util.ArrayList<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position> path = new java.util.ArrayList<>();
+            for (RobotAIPathCfg p : list) {
+                if (p == null) {
+                    continue;
+                }
+                path.add(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(p.x, p.y, p.z));
+            }
+            if (!path.isEmpty()) {
+                out.add(path);
+            }
+        }
+        return out;
+    }
+
+
     public void clear() {
         cfgByAiType.clear();
         pathByMapIdAndCamp.clear();
@@ -277,14 +328,24 @@ public final class RobotAiConfigManager {
     }
 
     private static BehaviorNode createAction(RobotAICfg cfg) {
+        if (cfg == null) {
+            return null;
+        }
+
+        int[] p = cfg.params;
+        int p0 = (p != null && p.length > 0) ? p[0] : 0;
+
         return switch (cfg.modelId) {
             case 90003 -> new RobotUseSkillAction("UseSkill");
             case 90006 -> new RobotAutoAttackAction("NormalAttack");
-            case 90005 -> new RobotMoveToLockedTargetAction("MoveToTarget");
+            // 对齐 C++ `CSSBTreeAct_MoveByPath`
+            case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
+            // 对齐 C++ `CSSBTreeAct_Wait`
             case 90001 -> new RobotIdleAction("Idle");
             default -> null;
         };
     }
+
 
     static final class RobotAICfg {
         int aiType;

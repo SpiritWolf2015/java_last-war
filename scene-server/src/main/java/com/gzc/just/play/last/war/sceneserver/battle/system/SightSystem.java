@@ -267,22 +267,11 @@ public class SightSystem {
 
             @Override
             public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
-                long observerObjGuid = playerToHeroObjGuid.getOrDefault(watcherGuid, 0L);
-                if (observerObjGuid <= 0) {
-                    return false;
-                }
-                GameUnit observer = units.get(observerObjGuid);
-                GameUnit target = units.get(objGuid);
-                if (observer == null || target == null) {
-                    // Range/场域不享受“友军永远可见”规则。
-                    return false;
-                }
-
-
-                GameObjectCamp oc = observer.getCamp();
-                GameObjectCamp tc = target.getCamp();
-                return GameObjectCamp.isAlly(oc, tc);
+                // 对齐 C++：这里不额外引入 watcher 维度的“强制可见”，
+                // 友军/阵营“恒可见”通过 CAMP sight 的 owner/sight 容器语义实现（见 isInSightContainer）。
+                return false;
             }
+
 
 
 
@@ -405,10 +394,17 @@ public class SightSystem {
                     continue;
                 }
 
-                // 对齐 C++ `ISSightObject::IfInvisible`：隐身目标对所有非 OB watcher 不可见。
+                // 对齐 C++ `ISSightObject::IfInvisible` + owner/sight：
+                // - 对敌方：不可见
+                // - 对同阵营 sight：可见（由 CAMP 容器语义兜底）
                 if (hasStealthBuff(unit)) {
-                    continue;
+                    GameObjectCamp oc = observer.getCamp();
+                    GameObjectCamp tc = unit.getCamp();
+                    if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)) {
+                        continue;
+                    }
                 }
+
 
                 double range = getSightRange(observer);
                 double r2 = range * range;

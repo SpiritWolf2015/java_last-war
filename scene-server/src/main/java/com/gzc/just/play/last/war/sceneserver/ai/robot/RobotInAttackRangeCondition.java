@@ -2,14 +2,19 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 判断锁定目标是否在攻击距离内。
+ * 对齐 C++ `SkillInDist(parameters[0]==1)`：判断锁定目标是否在“普攻距离”内。
  */
 public class RobotInAttackRangeCondition extends ConditionNode {
 
-    private static final double ATTACK_RANGE = 4.5;
+    private static final int NORMAL_ATTACK_SKILL_ID = 1001;
+
+    private static final double FALLBACK_ATTACK_RANGE = 4.5;
+
 
     public RobotInAttackRangeCondition(String name) {
         super(name);
@@ -37,7 +42,14 @@ public class RobotInAttackRangeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
+        double range = FALLBACK_ATTACK_RANGE;
+        SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+        if (cfg != null && cfg.getCastRange() > 0f) {
+            range = cfg.getCastRange();
+        }
+
         double d2 = RobotBtUtil.dist2(unit, target);
-        return d2 <= (ATTACK_RANGE * ATTACK_RANGE) ? Result.SUCCESS : Result.FAILURE;
+        return d2 <= (range * range) ? Result.SUCCESS : Result.FAILURE;
+
     }
 }

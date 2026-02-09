@@ -1,0 +1,53 @@
+package com.gzc.just.play.last.war.sceneserver.ai;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+@DisplayName("AIController：目标选择/追击边界")
+class AIControllerChaseBoundaryTest {
+
+    @Test
+    @DisplayName("canChase=false 时，不应锁定 attackRange 外目标，也不应追击移动")
+    void shouldNotSelectOrChaseWhenCanChaseFalse() {
+        BattleSession session = new BattleSession(1999L, "ai-chase-boundary");
+
+        long ownerGuid = 3001L;
+        long enemyGuid = 3002L;
+
+        Hero owner = new Hero(ownerGuid, 901L, 1, "O", "o", GameObjectCamp.RED, 1000, 500);
+        owner.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 902L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 500);
+        // 距离=8（attackRange=5 之外，但在 detectionRange 内）
+        enemy.setPosition(new Position(8, 0, 0));
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setCanPatrol(false);
+        cfg.setCanChase(false);
+        cfg.setDetectionRange(100f);
+        cfg.setAttackRange(5f);
+        cfg.setChaseRange(10f);
+
+        AIController ai = new AIController(owner, cfg);
+        owner.setAiController(ai);
+
+        session.registerUnit(owner);
+        session.registerUnit(enemy);
+
+        long now = 1000L;
+        ai.heartBeat(now, 50);
+
+        assertNull(ai.getCurrentTarget(), "canChase=false 时不应锁定 attackRange 外目标");
+        assertFalse(owner.isMoving(), "canChase=false 时不应追击移动");
+
+        session.unregisterUnit(ownerGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+}

@@ -192,8 +192,11 @@ public class AIController {
         
         // 从威胁表中选择威胁值最高的目标
         //
-        // 对齐 C++：目标选择不应被 attackRange 限制，否则 AI 永远无法产生“追击 -> 进入攻击距离”的闭环。
-        // 这里以 chaseRange 作为“可被锁定的最远距离”（超过则清目标并返回/脱战）。
+        // 对齐 C++：
+        // - 允许追击时：用 chaseRange 作为“可锁定的最远距离”（形成追击闭环）
+        // - 禁止追击时：只能锁定 attackRange 内的目标（避免站桩怪去追远处目标）
+        float maxLockRange = config.isCanChase() ? config.getChaseRange() : config.getAttackRange();
+
         for (Map.Entry<GameUnit, Float> entry : threatTable.entrySet()) {
             GameUnit enemy = entry.getKey();
             float threat = entry.getValue();
@@ -201,7 +204,7 @@ public class AIController {
             if (threat > highestThreat
                     && enemy != null
                     && !enemy.isDead()
-                    && getDistance(owner, enemy) <= config.getChaseRange()) {
+                    && getDistance(owner, enemy) <= maxLockRange) {
                 highestThreat = threat;
                 bestTarget = enemy;
             }
@@ -209,9 +212,10 @@ public class AIController {
         
         // 如果当前目标已死亡或超出范围，清除目标
         if (currentTarget != null && 
-            (currentTarget.isDead() || getDistance(owner, currentTarget) > config.getChaseRange())) {
+            (currentTarget.isDead() || getDistance(owner, currentTarget) > maxLockRange)) {
             currentTarget = null;
         }
+
         
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
@@ -246,10 +250,14 @@ public class AIController {
             case COMBAT:
                 if (currentTarget == null || currentTarget.isDead()) {
                     newState = AIState.IDLE;
-                } else if (getDistance(owner, currentTarget) > config.getChaseRange()) {
-                    newState = AIState.RETURN;
+                } else {
+                    float maxLockRange = config.isCanChase() ? config.getChaseRange() : config.getAttackRange();
+                    if (getDistance(owner, currentTarget) > maxLockRange) {
+                        newState = AIState.RETURN;
+                    }
                 }
                 break;
+
                 
             case RETURN:
                 if (currentTarget != null && getDistance(owner, currentTarget) <= config.getAttackRange()) {
@@ -443,8 +451,13 @@ public class AIController {
         float distance = getDistance(owner, currentTarget);
 
         // 如果距离太远，移动接近目标。
-        // 对齐 C++：定身/禁锢时不能追击移动，但若已在攻击距离内仍可攻击。
+        // 对齐 C++：
+        // - 禁止追击（站桩/守卫怪）时：不主动靠近
+        // - 定身/禁锢时：不能追击移动，但若已在攻击距离内仍可攻击
         if (distance > config.getAttackRange()) {
+            if (!config.isCanChase()) {
+                return;
+            }
             if (owner.isRooted()) {
                 return;
             }
@@ -454,6 +467,7 @@ public class AIController {
             }
             return;
         }
+
 
         // 尝试释放技能
         if (currentTime - lastSkillTime >= config.getSkillInterval()) {

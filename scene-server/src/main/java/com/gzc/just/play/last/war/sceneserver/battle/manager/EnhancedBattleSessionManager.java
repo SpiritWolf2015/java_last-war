@@ -88,6 +88,8 @@ public class EnhancedBattleSessionManager {
         // 创建BattleSession，为每个战斗分配独立的虚拟线程
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = new BattleSession(battleId, battleName);
+        battleSession.setMapId(mapId);
+
 
         // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
         long seed = System.currentTimeMillis() / 1000L;

@@ -323,7 +323,10 @@ public final class CssSightMgr {
             long watcherGuid = wgBoxed;
 
             WatcherState st = sight.watchers.get(watcherGuid);
+            boolean newWatcher = false;
             if (st == null) {
+                newWatcher = true;
+
                 Collection<Long> seedAll = watcherSource.shouldSeedAllVisible(watcherGuid) ? objectsAll : null;
                 Set<Long> external = watcherSource.getOrCreateVisibleSet(watcherGuid, seedAll);
                 st = new WatcherState(watcherGuid, external);
@@ -346,6 +349,7 @@ public final class CssSightMgr {
                     }
                 }
             }
+
 
             boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.key.getType() == SightType.OB;
 
@@ -418,10 +422,14 @@ public final class CssSightMgr {
             }
 
             // 针对 iterObjects 做 diff（全量 or 敏感）
+            // 对齐 C++ AddWatcherAndCheck：新 watcher 第一次进入时必须做一次“全量检查”，不受敏感对象节流影响。
+            List<Long> iterObjectsForWatcher = newWatcher ? new ArrayList<>(objectsAll) : iterObjects;
+
             ArrayList<Long> toRemove = new ArrayList<>();
             ArrayList<Long> toAdd = new ArrayList<>();
 
-            for (Long idBoxed : iterObjects) {
+            for (Long idBoxed : iterObjectsForWatcher) {
+
                 if (idBoxed == null || idBoxed <= 0) {
                     continue;
                 }
