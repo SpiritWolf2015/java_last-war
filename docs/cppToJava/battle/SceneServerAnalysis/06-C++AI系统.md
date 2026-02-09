@@ -168,40 +168,39 @@ C++ 机器人行为树是“配置驱动”的：配置里 `nodeType` 决定 Sel
 
 ## 7. Java 对照与差异（AI）
 
-### 7.1 最新进度（截至 2026-01-30）
+### 7.1 最新进度（截至 2026-02-09）
 
-Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”已经能跑通最小闭环：
+Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”已经从“硬编码最小闭环”推进到“支持配置驱动树 + 子集节点对齐”：
 
 - **机器人战斗 AI（已接入 battle tick）**
   - 承载点：`battle/system/RobotAiSystem`
-  - 决策框架：`ai/BehaviorTree` + `ai/robot/RobotHeroBehaviorTreeFactory`
-  - 关键节点语义（硬编码装配）：
-    - `RobotAcquireTargetAction`（选目标）
-    - `RobotInAttackRangeCondition`（距离判定）
-    - `RobotMoveToLockedTargetAction`（追击/MoveTar）
-    - `RobotAutoAttackAction`（触发 `AskAttack/UseSkill` 走同一消息链路）
-    - `RobotStopMoveAction` / `RobotIdleAction`
-
+  - 决策框架：`ai/BehaviorTree` + `ai/robot/*`
+  - **配置驱动（已落地）**：
+    - 配置入口：`RobotAiConfigManager.loadRobotAICfgList(...)` / `loadRobotAIPathCfgList(...)`
+    - 构建入口：`RobotAiConfigManager.tryBuildBehaviorTreeForHero(...)`
+    - 行为树工厂：`RobotHeroBehaviorTreeFactory.createForHero(...)`
+    - 关键门禁：仅当 `BattleSession.isPlayerAi(playerGuid)==true` 时才启用配置树（避免非 AI 玩家/单测被 RobotAICfg 影响）。
+  - **已补齐的常用 `modelId` 子集**（对应 C++ `SSAI_HeroRobot::CreateCondition/CreateAction` 的高频节点）：
+    - Condition：`80005(Control)`、`80006(Dead)`、`80007(Moving)`、`80010(TransHome)`、`80017(NotSilence)`、`80022(SkillOutDist)`、`80025(HasTarget)`、`80034(PrepareSkill)`、`80015(SkillNotCD)`、`80018(SkillInDist)`、`80023(HasEnemyHero)`、`80037(AutoAttacking)`、`80038(UsingSkill)`
+    - Action：`90003(UseSkill)`、`90005(MoveByPath)`、`90006(NormalAttack)`、`90004(TransHome)`、`90001(Wait/Idle)`
+  - **回归用例**：已补齐/修复 `RobotSkillSelectionTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotConfigDrivenModelIdMappingTest`，确保“配置树能构建 + 能发出关键 Ask 输入消息”。
   - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
-    - **锁定目标优先**：锁定目标可用则直接作为攻击目标。
-    - **无锁定目标兜底**：按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近（用于修复“无锁定目标时仅按最近导致目标飘”的差异）。
-
-  - **运行时攻击关系已补齐（对齐 C++ `CurAtkGUID/CurEnemyGUID`）**：
-    - `GameUnit.currentAttackerObjGuid/currentEnemyObjGuid` 在发生“有效扣血”时更新（护盾完全吸收不更新）。
-    - 上述字段用于 `GetHateLevel` 兜底策略中识别“正在攻击我方英雄的敌人”。
+    - 锁定目标优先；无锁定目标时按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近。
 
 - **通用 NPC AI（未形成闭环）**
   - 承载点：`ai/AIController`
-  - 现状：仍有明显 TODO（例如 `updateEnemiesInRange()` 依赖“场景单位查询”尚未接入），并且它还没明确收口到 battle 的“消息/命令入口”，更像独立的 NPC AI 原型。
+  - 现状：仍有明显 TODO（例如 `updateEnemiesInRange()` 依赖“场景单位查询”尚未接入），并且还没明确收口到 battle 的“消息/命令入口”，更像独立的 NPC AI 原型。
 
 
-### 7.2 与 C++ 的关键差异
+### 7.2 与 C++ 的关键差异（仍需对齐）
 
-- C++ 的 `CSSAI_HeroRobot` 是“**配置驱动**行为树 + 复用 Hero AI 的 Ask 执行层”，包含技能候选构造、CD/距离过滤、物品技能/吸附技能、回城等完整语义。
-- Java 当前的机器人行为树是“**代码装配**的最小集合”，能验证战斗闭环，但还没有复刻 C++ 的 node `modelId` 映射与配置加载。
+- **PrepareSkill 候选集不完整**：C++ `PrepareSkill` 会把“物品技能/英雄技能（含怒气槽位过滤）/吸附技能”都纳入候选；Java 当前主要从 `SkillManager` 收集“可对敌释放的非普攻技能”，尚未覆盖物品/吸附/怒气槽位等完整语义。
+- **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前仅覆盖了“战斗最小闭环 + 常用子集”。
 
-### 7.3 建议的对齐优先级
+### 7.3 建议的对齐优先级（下一步）
 
-- 先把 Java 机器人树补齐到 C++ 的关键节点语义（`PrepareSkill/SkillNotCD/SkillInDist/UseSkill`），并让最终动作严格走 Java 的 `Skill` 状态机与移动系统。
-- 再考虑把“通用 NPC AI”收口到 battle 的 command/消息入口，避免出现两套写战斗状态的旁路。
+- **优先补齐机器人高频节点**：`BuyItem/Absorb/BeHurted/Attacking/EnemyHeroHPLower` 等（以线上 `RobotAICfg.xml` 的出现频次为依据）。
+- **把 PrepareSkill 候选语义补齐**：物品技能/吸附技能/怒气槽位/回城技能过滤，并统一与 `Skill` 状态机的“可用性校验（状态/距离/目标类型/消耗/CD）”闭环。
+- **通用 NPC AI 收口**：把 `AIController` 的写战斗状态路径收口到 battle 的 command/消息入口，避免出现两套旁路。
+
 

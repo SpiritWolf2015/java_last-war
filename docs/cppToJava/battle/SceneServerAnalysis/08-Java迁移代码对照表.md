@@ -14,7 +14,7 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-01-31**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-02-09**。
 
 
 ---
@@ -97,12 +97,13 @@
   - `ResetPos`（防穿模修正）
 
 - **Java（当前实现落点）**：
-  - `skill/SkillEffectFactory` 的 `TELEPORT`：
-    - `duration>0` 走 `GameUnit.startForceMove(..., ifImpact)`
-    - `duration<=0` 走 `GameUnit.teleportTo(...)`，并做静态阻挡附近落点修正
+  - `skill/SkillEffectFactory` 的 `TELEPORT`/`SUMMON`/复活等入口统一收口到 `BattleSession.resetPos(...)`：
+    - `duration>0`：`GameUnit.startForceMove(..., ifImpact)`（移动阶段会做防穿模回退；结束时再 `resetPos`）
+    - `duration<=0`：`GameUnit.teleportTo(...)`（最终落点走 `resetPos`；TELEPORT 默认仅修正静态阻挡以避免“贴身瞬移”被推开）
 
 - **对齐程度**：部分对齐
-  - 已具备 ForceMove 碰撞开关与移动阶段防穿模；但“进入 Controlled/OAS、MoveHolder 语义、Start/Stop/Teleport 的协议广播与中断边界”仍需继续对齐。
+  - 已具备 ForceMove 碰撞开关、移动阶段防穿模、以及 battle 级落点修正；但“进入 Controlled/OAS、MoveHolder 语义、Start/Stop/Teleport 的协议广播与中断边界”仍需继续对齐。
+
 
 ---
 
@@ -203,15 +204,17 @@
 - **C++**：`CSSAI_HeroRobot`（配置驱动行为树） + `SSBTree*`（大量 Condition/Action 节点）
 
 - **Java**：
-  - `battle/system/RobotAiSystem`（已接入 battle tick）
-  - `ai/BehaviorTree` + `ai/robot/*`（代码装配的最小节点集）
+  - `battle/system/RobotAiSystem`（已接入 battle tick，仅对 AI 玩家驱动）
+  - `ai/robot/RobotAiConfigManager`：支持 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList` 配置驱动构建行为树
+  - `ai/BehaviorTree` + `ai/robot/*`：配置树节点实现 + 硬编码兜底树
   - `ai/AIController`（通用 NPC AI 原型，尚未形成完整闭环）
 
-- **进度补充（目标选择差异已补齐）**：
-  - 锁定目标可用则优先锁定目标。
-  - 无锁定目标时：按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近；并已补齐 `CurAtkGUID/CurEnemyGUID` 运行时字段用于该策略判断。
+- **进度补充（配置树 + 关键 modelId 子集已补齐）**：
+  - 已支持配置驱动树构建，并补齐常用 `modelId`：`80005/80006/80007/80010/80017/80022/80025/80034/80015/80018/80023/80037/80038` 与 `90004/90005/90003/90006/90001`。
+  - 目标选择：锁定目标优先；无锁定目标时按 C++ `GetHateLevel` 类型优先级选敌，同优先级取最近。
 
-- **对齐程度**：部分对齐（闭环可跑，但距离 C++ 的配置驱动节点模型仍有差距）
+- **对齐程度**：部分对齐（已能配置驱动跑通闭环，但节点覆盖面与 PrepareSkill 候选语义仍不完整）
+
 
 ---
 
