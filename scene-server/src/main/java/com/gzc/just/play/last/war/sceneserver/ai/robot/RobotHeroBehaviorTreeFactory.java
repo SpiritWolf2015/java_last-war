@@ -19,11 +19,19 @@ public final class RobotHeroBehaviorTreeFactory {
             throw new IllegalArgumentException("heroUnit is null");
         }
 
-        // 优先配置驱动（对齐 C++ HeroRobot：由 RobotAICfg 配置构建行为树）。
-        BehaviorTree cfgTree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(heroUnit);
-        if (cfgTree != null) {
-            return cfgTree;
+        // 配置驱动只对“AI 玩家”生效：避免非 AI（尤其是单测）被外部 RobotAICfg 影响。
+        // 对齐 RobotAiSystem：仅当 player 被标记为 AI 才会在 battle tick 内驱动该行为树。
+        var session = RobotBtUtil.sessionOf(heroUnit);
+        if (session != null) {
+            Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(heroUnit.getObjectId());
+            if (playerGuid != null && playerGuid > 0 && session.isPlayerAi(playerGuid)) {
+                BehaviorTree cfgTree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(heroUnit);
+                if (cfgTree != null) {
+                    return cfgTree;
+                }
+            }
         }
+
 
         // Root: Selector( CombatSequence, Idle )
         SelectorNode root = new SelectorNode("HeroRobotRoot");

@@ -792,6 +792,11 @@ public class BattleSession {
 
     }
 
+    public boolean isPlayerAi(long playerGuid) {
+        return robotAiSystem.isPlayerAi(playerGuid);
+    }
+
+
 
 
     // Getters

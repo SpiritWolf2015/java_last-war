@@ -77,8 +77,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         enemy.setPosition(new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
         session.registerUnit(enemy);
+
 
         // 注入一个可对敌释放且距离足够的技能（复用已有测试筛选逻辑）
         var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
@@ -136,8 +138,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         hero.setPosition(new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
         // 对齐线上：HeroRuntime 通常由 EnterBattle/初始化阶段注入；测试里手动初始化出生点。
+
         session.initHeroRuntime(heroGuid, GameObjectCamp.RED.getCode(), 1, 0, 0, 0);
 
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);

@@ -317,14 +317,32 @@ public final class RobotAiConfigManager {
         int p0 = (p != null && p.length > 0) ? p[0] : 0;
 
         return switch (cfg.modelId) {
+            // ===== 常用条件（对齐 C++ SSAI_HeroRobot::CreateCondition） =====
+            case 80005 -> new RobotControlCondition("Control");
+            case 80006 -> new RobotDeadCondition("Dead");
+            case 80007 -> new RobotMovingCondition("Moving");
+            case 80010 -> new RobotTransHomeCondition("TransHome", p0);
+            case 80017 -> new RobotNotSilenceCondition("NotSilence");
+
+            // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillInDist
             case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
             case 80015 -> new RobotSkillNotCdCondition("SkillNotCD");
             case 80018 -> (p0 == 1)
                     ? new RobotInAttackRangeCondition("InAttackRange")
                     : new RobotSkillInDistCondition("SkillInDist");
+            case 80022 -> new RobotSkillOutDistCondition("SkillOutDist", p0);
+
+            // 目标相关
             case 80023 -> new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
+            case 80025 -> new RobotHasTargetCondition("HasTarget");
+
+            // 行为阶段（近似）
+            case 80037 -> new RobotAutoAttackingCondition("AutoAttacking");
+            case 80038 -> new RobotUsingSkillCondition("UsingSkill");
+
             default -> null;
         };
+
     }
 
     private static BehaviorNode createAction(RobotAICfg cfg) {
@@ -340,10 +358,13 @@ public final class RobotAiConfigManager {
             case 90006 -> new RobotAutoAttackAction("NormalAttack");
             // 对齐 C++ `CSSBTreeAct_MoveByPath`
             case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
+            // 对齐 C++ `CSSBTreeAct_TransHome`：优先使用参数传入 skillId（部分配置会把技能号放在 parameters[0]）
+            case 90004 -> new RobotTransHomeAction("TransHome", p0);
             // 对齐 C++ `CSSBTreeAct_Wait`
             case 90001 -> new RobotIdleAction("Idle");
             default -> null;
         };
+
     }
 
 

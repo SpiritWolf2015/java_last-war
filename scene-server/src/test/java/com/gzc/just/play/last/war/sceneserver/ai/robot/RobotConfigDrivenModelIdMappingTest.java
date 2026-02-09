@@ -1,0 +1,63 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.google.protobuf.ByteString;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 覆盖：配置驱动行为树中“常见 modelId”映射可用（避免因为某个 modelId 未实现导致整棵树回退硬编码）。
+ */
+public class RobotConfigDrivenModelIdMappingTest {
+
+    @Test
+    @DisplayName("RobotAICfg 常见 modelId 映射：配置树可构建")
+    void configDrivenTreeShouldBuildWithExtendedModelIds() {
+        // Root(Selector) -> Seq -> [conditions...] -> [actions...]
+        CSToSS.NotifyRobotAICfgList cfg = CSToSS.NotifyRobotAICfgList.newBuilder()
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
+
+                // 条件：800xx
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80005, 2, 2)) // Control
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80017, 2, 2)) // NotSilence
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80034, 2, 2)) // PrepareSkill
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 80022, 2, 2, 1)) // SkillOutDist(mode=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 80038, 2, 2)) // UsingSkill
+
+                // 动作：900xx
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 100, 90001, 3, 2)) // Wait
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 101, 90004, 3, 2, 1001)) // TransHome(skillId as param0, mapping only)
+                .build();
+
+        RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);
+
+        long playerGuid = 201L;
+        long heroGuid = 2001L;
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+
+        BehaviorTree tree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(hero);
+        assertNotNull(tree, "包含常见 modelId 的配置树应可构建（不应回退为 null）");
+    }
+
+    private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {
+        ByteBuffer bb = ByteBuffer.allocate(84).order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(aiType);
+        bb.putInt(id);
+        bb.putInt(modelId);
+        bb.putInt(nodeType);
+        bb.putInt(parentId);
+        for (int i = 0; i < 16; i++) {
+            bb.putInt(params != null && i < params.length ? params[i] : 0);
+        }
+        return ByteString.copyFrom(bb.array());
+    }
+}
