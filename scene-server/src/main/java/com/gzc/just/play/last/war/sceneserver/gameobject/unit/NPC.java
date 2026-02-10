@@ -23,22 +23,37 @@ public abstract class NPC extends GameUnit {
     // NPC属性
     private int npcTypeId;              // NPC类型ID
     private String npcName;             // NPC名称
-    
+
+    /**
+     * 对齐 C++ CSSNPC::m_n32BelongAltar / GetBelongAltar：
+     * - 0 表示“非祭坛归属”
+     * - >0 表示归属到某个祭坛（用于“祭坛兵”特殊规则）
+     */
+    private int belongAltar;
+
     // Getter和Setter方法
     public int getNpcTypeId() {
         return npcTypeId;
     }
-    
+
     public void setNpcTypeId(int npcTypeId) {
         this.npcTypeId = npcTypeId;
     }
-    
+
     public String getNpcName() {
         return npcName;
     }
-    
+
     public void setNpcName(String npcName) {
         this.npcName = npcName;
+    }
+
+    public int getBelongAltar() {
+        return belongAltar;
+    }
+
+    public void setBelongAltar(int belongAltar) {
+        this.belongAltar = belongAltar;
     }
     
     // AI相关

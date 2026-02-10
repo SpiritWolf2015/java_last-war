@@ -1,0 +1,53 @@
+package com.gzc.just.play.last.war.sceneserver.handler;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * CS -> SS: NotifyHeroCfgList
+ * <p>
+ * 对齐 C++：cfg[i] 为二进制 struct `SHeroCfg`，用于英雄体型/碰撞参数（collideRadius）。
+ */
+@Component
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(NotifyHeroCfgListHandler.class);
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        CSToSS.NotifyHeroCfgList msg;
+        if (message instanceof byte[] bytes) {
+            msg = CSToSS.NotifyHeroCfgList.parseFrom(bytes);
+        } else if (message instanceof CSToSS.NotifyHeroCfgList m) {
+            msg = m;
+        } else {
+            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            return;
+        }
+
+        UnitConfigManager.getInstance().loadHeroCfgList(msg);
+        log.info("Load HeroCfg: total={}", msg.getCfgCount());
+    }
+
+    @Override
+    public int getMessageId() {
+        return CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE;
+    }
+
+    @Override
+    public String getName() {
+        return "NotifyHeroCfgListHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

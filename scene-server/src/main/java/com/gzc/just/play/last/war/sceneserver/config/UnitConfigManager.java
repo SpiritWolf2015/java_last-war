@@ -1,12 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.google.protobuf.ByteString;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 /**
  * 单位配置管理器（迁移中间态）：承载单位体型/碰撞/视野等“非技能类”配置。
@@ -115,4 +120,150 @@ public class UnitConfigManager {
             unit.setVisibilityRange(cfg.visibilityRange);
         }
     }
+
+    // ==================== CS->SS 表下发：HeroCfg/NPCCfg（proto string 里装 struct bytes） ====================
+
+    /**
+     * 对齐 C++：CS 下发 `NotifyHeroCfgList`，cfg[i] 为二进制 struct `SHeroCfg` 的内存镜像。
+     * <p>
+     * 当前只落地“碰撞参数”：heroTypeId + collideRadius。
+     */
+    public void loadHeroCfgList(CSToSS.NotifyHeroCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        // C++ 下发通常是全量表：这里按“全量覆盖”更新。
+        heroCfgByTypeId.clear();
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            UnitConfig cfg = parseHeroCfg(raw);
+            if (cfg == null) {
+                continue;
+            }
+
+            int heroTypeId = parseIntLE(raw, 0);
+            if (heroTypeId <= 0) {
+                continue;
+            }
+
+            registerHeroConfig(heroTypeId, cfg);
+        }
+
+
+        // 这里不打日志也可以；保持和其它 cfg manager 一致
+        // log 由 handler/外层统一处理。
+    }
+
+    /**
+     * 对齐 C++：CS 下发 `NotifyNPCCfgList`，cfg[i] 为二进制 struct `SNPCCfg` 的内存镜像。
+     * <p>
+     * 当前只落地“碰撞参数”：npcTypeId + collideRadius + eNPCCate 映射（ImpactType/ImpactGroup）。
+     */
+    public void loadNpcCfgList(CSToSS.NotifyNPCCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        npcCfgByTypeId.clear();
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            ParsedNpcCfg parsed = parseNpcCfg(raw);
+            if (parsed == null || parsed.npcTypeId <= 0) {
+                continue;
+            }
+
+            registerNpcConfig(parsed.npcTypeId, parsed.unitCfg);
+        }
+
+
+        // 同上：日志由 handler/外层统一处理。
+    }
+
+    private static UnitConfig parseHeroCfg(ByteString raw) {
+        if (raw == null) {
+            return null;
+        }
+        // SHeroCfg: n32CollideRadius offset=196 (see C++ FBAll_Const.h)
+        if (raw.size() < 200) {
+            return null;
+        }
+
+        int collideRadiusRaw = parseIntLE(raw, 196);
+        double radius = toWorldRadius(collideRadiusRaw);
+
+        UnitConfig cfg = new UnitConfig();
+        cfg.collisionRadius = radius;
+        // 对齐 C++：英雄默认 GROUP + HERO 组
+        cfg.impactType = GameUnit.ImpactType.GROUP;
+        cfg.impactGroup = GameUnit.ImpactGroup.HERO;
+        return cfg;
+    }
+
+    private static final class ParsedNpcCfg {
+        final int npcTypeId;
+        final UnitConfig unitCfg;
+
+        private ParsedNpcCfg(int npcTypeId, UnitConfig unitCfg) {
+            this.npcTypeId = npcTypeId;
+            this.unitCfg = unitCfg;
+        }
+    }
+
+    private static ParsedNpcCfg parseNpcCfg(ByteString raw) {
+        if (raw == null) {
+            return null;
+        }
+        // SNPCCfg: eOT offset=0, eNPCCate offset=16, n32CollideRadius offset=148
+        if (raw.size() < 152) {
+            return null;
+        }
+
+        int npcTypeId = parseIntLE(raw, 0);
+        int npcCate = parseIntLE(raw, 16);
+        int collideRadiusRaw = parseIntLE(raw, 148);
+
+        UnitConfig cfg = new UnitConfig();
+        cfg.collisionRadius = toWorldRadius(collideRadiusRaw);
+
+        // ENPCCate: 1=WideAnimal, 2=Solider, 3=Building
+        // 对齐 C++ SSNPC::GetImpactType/GetDefalutImpactGruopID 的主干。
+        if (npcCate == 3) {
+            cfg.impactType = GameUnit.ImpactType.ALL;
+            cfg.impactGroup = GameUnit.ImpactGroup.ALL;
+        } else {
+            cfg.impactType = GameUnit.ImpactType.GROUP;
+
+            // 特判：柱子
+            if (npcTypeId == 21016) {
+                cfg.impactGroup = GameUnit.ImpactGroup.ZHUZI;
+            } else if (npcCate == 2) {
+                cfg.impactGroup = GameUnit.ImpactGroup.SOLDIER;
+            } else if (npcCate == 1) {
+                cfg.impactGroup = GameUnit.ImpactGroup.WILD;
+            } else {
+                cfg.impactGroup = GameUnit.ImpactGroup.NONE;
+            }
+        }
+
+        return new ParsedNpcCfg(npcTypeId, cfg);
+    }
+
+    private static int parseIntLE(ByteString raw, int offset) {
+        ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
+        return buf.getInt(offset);
+    }
+
+    /**
+     * C++ 配置表中的 collideRadius 多为 50/70/150... 更像“厘米”；Java 坐标系当前按 1.0=1m 验收。
+     */
+    private static double toWorldRadius(int collideRadiusRaw) {
+        if (collideRadiusRaw <= 0) {
+            return 0.0;
+        }
+        return collideRadiusRaw / 100.0;
+    }
 }
+

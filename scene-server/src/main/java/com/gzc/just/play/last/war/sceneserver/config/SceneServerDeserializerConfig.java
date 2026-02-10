@@ -76,11 +76,24 @@ import org.springframework.stereotype.Component;
     name = "UserNetInfoChangeDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, // 16393
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyNPCCfgList.class,
+    module = "scene-server",
+    name = "NotifyNPCCfgListDeserializer"
+)
+@MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, // 16394
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyHeroCfgList.class,
+    module = "scene-server",
+    name = "NotifyHeroCfgListDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, // 16405
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelAccountCfgCfgList.class,
     module = "scene-server",
     name = "NotifySkillModelAccountCfgCfgListDeserializer"
 )
+
 @MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList_VALUE, // 16406
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelEmitCfgList.class,

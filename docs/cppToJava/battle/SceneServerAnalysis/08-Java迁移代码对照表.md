@@ -81,6 +81,8 @@
   - A* 核心语义已对齐：8 邻接代价、对角启发式、`ifToTarget`/`nearTargetManhattanDist=2`、二叉堆 open 表、路径压缩。
   - 动态阻挡（寻路阶段）已对齐：站立单位作为“阻挡圆”参与寻路，并保留“远距离不计入动态阻挡”。
   - **碰撞参数配置覆盖（2026-02-10）**：`BattleSession.registerUnit` 会通过 `UnitConfigManager` 把 `Radius/ImpactType/ImpactGroup` 写入 `GameUnit`（不覆盖则走默认推导/常量 fallback）。
+  - **碰撞参数数据源接入（2026-02-10）**：新增 CS->SS `NotifyHeroCfgList/NotifyNPCCfgList` 处理器，把 `SHeroCfg/SNPCCfg` 的 collideRadius/eNPCCate 解析写入 `UnitConfigManager`。
+
   - **稳定性语义已补齐（2026-01-25）**：
 
     - 100ms 预测步进预检（静态+动态）
@@ -99,12 +101,16 @@
   - `ResetPos`（防穿模修正）
 
 - **Java（当前实现落点）**：
-  - `skill/SkillEffectFactory` 的 `TELEPORT`/`SUMMON`/复活等入口统一收口到 `BattleSession.resetPos(...)`：
-    - `duration>0`：`GameUnit.startForceMove(..., ifImpact)`（移动阶段会做防穿模回退；结束时再 `resetPos`）
-    - `duration<=0`：`GameUnit.teleportTo(...)`（最终落点走 `resetPos`；TELEPORT 默认仅修正静态阻挡以避免“贴身瞬移”被推开）
+  - `GameUnit.tryStartForceMove/stopMove/teleportTo`：提供 FORCE 位移 + ResetPos 收口 + Controlled/MoveHolder 边界。
+  - `BattleSession.notifySkillModelStartForceMove/Stop/Teleport`：按 watcher 可见性广播 ForceMove 三类下行协议。
+  - `skill/SkillEffectFactory` 的 MOVE 分支：
+    - `speed<=0`：瞬移（先 `resetPos` 再 `teleportTo` 并发 `Teleport` 协议）
+    - `speed>0`：ForceMove（先 `tryStartForceMove`，成功后发 `Start` 协议；正常结束才发 `Stop` 协议）
 
-- **对齐程度**：部分对齐
-  - 已具备 ForceMove 碰撞开关、移动阶段防穿模、以及 battle 级落点修正；但“进入 Controlled/OAS、MoveHolder 语义、Start/Stop/Teleport 的协议广播与中断边界”仍需继续对齐。
+- **对齐程度**：已对齐（2026-02-10）
+  - Controlled/MoveHolder 与 Start/Stop/Teleport 的协议广播、起步遇阻不发 Stop、以及 ForceMove 结束落点 ResetPos 的核心边界均已补齐。
+  - 回归用例：`ForceMoveNotifyFallbackTest`、`ForceMoveStopOnBlockedTest`。
+
 
 
 ---

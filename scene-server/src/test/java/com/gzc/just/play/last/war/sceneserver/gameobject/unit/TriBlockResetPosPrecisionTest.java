@@ -36,6 +36,11 @@ class TriBlockResetPosPrecisionTest {
 
         GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, tri);
 
+        // 对齐 C++：A* 寻路阶段不使用 tri-block（tri-block 主要用于移动/ResetPos 的精确判定）。
+        // Java 的 GridNavMap.isStaticBlocked(x,y) 当前同样不会因为 tri-block 把整格判为不可走。
+        assertFalse(map.isStaticBlocked(0, 0));
+
+
         BattleSession session = new BattleSession(7002L, "tri-block-reset");
         session.setNavMap(map);
 

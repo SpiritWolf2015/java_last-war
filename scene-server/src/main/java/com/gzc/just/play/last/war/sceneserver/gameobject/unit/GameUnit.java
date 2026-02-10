@@ -233,28 +233,36 @@ public abstract class GameUnit extends GameObject {
      * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
      */
     public ImpactGroup getImpactGroupId() {
-        ImpactGroup override = impactGroupOverride;
-        if (override != null) {
-            return override;
+        ImpactGroup g = impactGroupOverride;
+
+        if (g == null) {
+            GameObjectType t = getObjectType();
+            if (t == GameObjectType.HERO) {
+                g = ImpactGroup.HERO;
+            } else if (t == GameObjectType.SOLDIER) {
+                g = ImpactGroup.SOLDIER;
+            } else if (t == GameObjectType.MONSTER) {
+                g = ImpactGroup.WILD;
+            } else if (t == GameObjectType.BUILDING) {
+                g = ImpactGroup.ALL;
+            } else if (t == GameObjectType.NPC) {
+                // 当前 Java 侧尚未细分 NPC 子类，先按士兵组近似。
+                g = ImpactGroup.SOLDIER;
+            } else {
+                g = ImpactGroup.NONE;
+            }
         }
-        GameObjectType t = getObjectType();
-        if (t == GameObjectType.HERO) {
-            return ImpactGroup.HERO;
+
+        // 对齐 C++ SSNPC::GetDefalutImpactGruopID：
+        // - 野怪（WideAnimal）若 belongAltar>0，则“祭坛兵”碰撞组按 SOLDIER 处理。
+        // 说明：impactGroupOverride 通常来自 NPCCfg（npcCate=WideAnimal => WILD），这里在其基础上做运行时覆盖。
+        if (this instanceof NPC npc && npc.getBelongAltar() > 0) {
+            if (g == ImpactGroup.WILD) {
+                return ImpactGroup.SOLDIER;
+            }
         }
-        if (t == GameObjectType.SOLDIER) {
-            return ImpactGroup.SOLDIER;
-        }
-        if (t == GameObjectType.MONSTER) {
-            return ImpactGroup.WILD;
-        }
-        if (t == GameObjectType.BUILDING) {
-            return ImpactGroup.ALL;
-        }
-        if (t == GameObjectType.NPC) {
-            // 当前 Java 侧尚未细分 NPC 子类，先按士兵组近似。
-            return ImpactGroup.SOLDIER;
-        }
-        return ImpactGroup.NONE;
+
+        return g;
     }
 
     /**
