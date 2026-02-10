@@ -575,11 +575,18 @@ public class SkillEffectFactory {
 
                             boolean ifImpact = (moveType == MOVE_TYPE_OPPOSITE);
 
+                            boolean started = movedUnit.tryStartForceMove(effectId, forceDir, forceSpeed, durationMs, ifImpact, this);
+                            if (!started) {
+                                // 起步即遇阻：视为中断，不触发结束链。
+                                interrupted = true;
+                                suppressEndNextEffects = true;
+                                return;
+                            }
+
                             if (session != null && effectId > 0 && beginCopy != null) {
                                 session.notifySkillModelStartForceMove(movedUnit.getObjectId(), effectId, beginCopy, forceDir, speed);
                             }
 
-                            movedUnit.startForceMove(effectId, forceDir, forceSpeed, durationMs, ifImpact, this);
 
                         } catch (Exception e) {
                             log.error("MOVE effect begin failed: effectId={}, effectName={}, caster={} moved={}",
@@ -798,10 +805,11 @@ public class SkillEffectFactory {
                                     }
                                     d.normalize();
                                     BattleSession s = BattleSession.getSessionByUnitId(caster.getObjectId());
-                                    if (s != null) {
+                                    boolean started = caster.tryStartForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+                                    if (started && s != null) {
                                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(), caster.getPosition(), d, (int) Math.round(speed));
                                     }
-                                    caster.startForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+
 
                                 } else {
                                     Position casterPos = caster.getPosition();
@@ -820,10 +828,11 @@ public class SkillEffectFactory {
                                         }
                                         d.normalize();
                                         BattleSession s = BattleSession.getSessionByUnitId(target.getObjectId());
-                                        if (s != null) {
+                                        boolean started = target.tryStartForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+                                        if (started && s != null) {
                                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(), target.getPosition(), d, (int) Math.round(speed));
                                         }
-                                        target.startForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+
 
                                     }
                                 }

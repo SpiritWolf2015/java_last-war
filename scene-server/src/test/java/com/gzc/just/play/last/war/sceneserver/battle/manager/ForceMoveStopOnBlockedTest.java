@@ -13,9 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
-@DisplayName("ForceMove 协议边界：遇阻停止也要下发 Stop")
+
+@DisplayName("ForceMove 协议边界：起步遇阻不发 Stop（对齐 C++）")
 class ForceMoveStopOnBlockedTest {
+
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId) {
@@ -29,7 +32,8 @@ class ForceMoveStopOnBlockedTest {
     }
 
     @Test
-    void forceMove_shouldSendStopWhenBlockedImmediately() {
+    void forceMove_shouldNotSendStopWhenBlockedImmediately() {
+
         // 3x1 地图：阻挡中间格 (1,0)
         int w = 3;
         int h = 1;
@@ -61,10 +65,10 @@ class ForceMoveStopOnBlockedTest {
             int effectId = 91002;
             u.startForceMove(effectId, new Vector3(1, 0, 0), 10.0, 1000, true, null);
 
-            // 起步 100ms 预测就会进入阻挡格，因此应立即 stop
-            assertEquals(1, stopMsgs.size());
-            assertEquals(u.getObjectId(), stopMsgs.get(0).getGuid());
-            assertEquals(effectId, stopMsgs.get(0).getEffectid());
+            // 起步 100ms 预测就会进入阻挡格：对齐 C++，视为未启动成功，不下发 StopForceMove。
+            assertEquals(0, stopMsgs.size());
+            assertFalse(u.isMoving());
+
         } finally {
             session.unregisterUnit(u.getObjectId(), "test-cleanup");
         }

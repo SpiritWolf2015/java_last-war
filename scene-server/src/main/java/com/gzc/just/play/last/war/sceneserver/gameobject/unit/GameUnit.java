@@ -158,6 +158,19 @@ public abstract class GameUnit extends GameObject {
     public static final double DEFAULT_UNIT_RADIUS = 0.40;
 
     /**
+     * 可选覆盖：由 {@link com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager} 等在创建时写入。
+     * <p>
+     * 默认值为 NaN 表示“未覆盖，走原有默认逻辑”。
+     */
+    private volatile double collisionRadiusOverride = Double.NaN;
+
+    /** 可选覆盖：碰撞类型（null 表示未覆盖）。 */
+    private volatile ImpactType impactTypeOverride;
+
+    /** 可选覆盖：碰撞组（null 表示未覆盖）。 */
+    private volatile ImpactGroup impactGroupOverride;
+
+    /**
      * 对齐 C++ `SSMoveObjectImpactType`：动态碰撞的碰撞类型。
      */
     public enum ImpactType {
@@ -179,11 +192,36 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
+     * 允许配置覆盖碰撞半径（对齐 C++ `GetColRadius`）。
+     */
+    public void setCollisionRadius(double collisionRadius) {
+        this.collisionRadiusOverride = collisionRadius;
+    }
+
+    /**
+     * 允许配置覆盖碰撞类型（对齐 C++ `SSMoveObjectImpactType`）。
+     */
+    public void setImpactType(ImpactType impactType) {
+        this.impactTypeOverride = impactType;
+    }
+
+    /**
+     * 允许配置覆盖碰撞组（对齐 C++ `SSImpactGruop`）。
+     */
+    public void setImpactGroupId(ImpactGroup impactGroup) {
+        this.impactGroupOverride = impactGroup;
+    }
+
+    /**
      * 默认碰撞类型：
      * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
      * - 其他：组碰撞
      */
     public ImpactType getImpactType() {
+        ImpactType override = impactTypeOverride;
+        if (override != null) {
+            return override;
+        }
         GameObjectType t = getObjectType();
         if (t == GameObjectType.BUILDING) {
             return ImpactType.ALL;
@@ -195,6 +233,10 @@ public abstract class GameUnit extends GameObject {
      * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
      */
     public ImpactGroup getImpactGroupId() {
+        ImpactGroup override = impactGroupOverride;
+        if (override != null) {
+            return override;
+        }
         GameObjectType t = getObjectType();
         if (t == GameObjectType.HERO) {
             return ImpactGroup.HERO;
@@ -219,8 +261,10 @@ public abstract class GameUnit extends GameObject {
      * 对齐 C++ `GetColRadius`：动态碰撞半径（世界坐标）。
      */
     public double getCollisionRadius() {
-        return DEFAULT_UNIT_RADIUS;
+        double v = collisionRadiusOverride;
+        return Double.isNaN(v) ? DEFAULT_UNIT_RADIUS : v;
     }
+
 
     /**
      * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
@@ -1562,14 +1606,31 @@ public abstract class GameUnit extends GameObject {
                               long durationMillis,
                               boolean ifImpact,
                               MoveHolder holder) {
+        // 兼容旧调用点：忽略返回值。
+        tryStartForceMove(effectId, direction, speed, durationMillis, ifImpact, holder);
+    }
+
+    /**
+     * 尝试开始 ForceMove。
+     * <p>
+     * 对齐 C++ `CSSSkillEffect_Move::StartMove`：只有在确实启动成功后，外层才应发送 StartForceMove 协议。
+     *
+     * @return true=成功进入 FORCE；false=未能启动（例如起步就会撞墙/撞人）
+     */
+    public boolean tryStartForceMove(int effectId,
+                                   Vector3 direction,
+                                   double speed,
+                                   long durationMillis,
+                                   boolean ifImpact,
+                                   MoveHolder holder) {
         if (!alive || dead) {
-            return;
+            return false;
         }
         if (direction == null) {
-            return;
+            return false;
         }
         if (durationMillis <= 0) {
-            return;
+            return false;
         }
 
         // FORCE 打断目标点移动，清理路径。
@@ -1596,11 +1657,13 @@ public abstract class GameUnit extends GameObject {
 
         this.setDirection(dir);
 
-        // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveDir/AskStartMoveToTar 的 TestNextStepMove 思路）。
+        // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && navMap != null) {
             BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
             if (predictStepBlocked(dir, forceMoveSpeed, session, true, true)) {
-                stopMove();
+                // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
+                stopMove(false);
+                return false;
             }
         }
 
@@ -1608,7 +1671,9 @@ public abstract class GameUnit extends GameObject {
 
         log.debug("单位 {} 开始强制位移(FORCE)，effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
                 getObjectId(), effectId, dir, forceMoveSpeed, durationMillis, ifImpact);
+        return true;
     }
+
 
 
 
@@ -1672,14 +1737,15 @@ public abstract class GameUnit extends GameObject {
             this.forceMoveAppliedControl = false;
         }
 
-        // 下行 stop：FORCE 位移结束时必须下发（包含遇阻/被打断），否则客户端可能残留位移表现。
-        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0) {
+        // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
+        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
             BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
                         new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ()));
             }
         }
+
 
 
         // MoveHolder 回调
