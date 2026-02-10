@@ -136,9 +136,14 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             active = false;
             long nowMillis = lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime;
 
-            // 对齐 C++：被依赖者结束时，先停止依赖者。
-            stopDependentEffects();
+            // 对齐 C++ StopDependedEffect：
+            // - 正常结束：先停止依赖者（只停一层）。
+            // - ForceStop：不联动停止依赖者（避免级联停链）。
+            if (!forceStop) {
+                stopDependentEffects();
+            }
             onEnd();
+
 
             // 被依赖强停/主动抑制：不触发 endModelList，避免“被动中断仍链式触发”。
             if (!forceStop && !suppressEndNextEffects) {
@@ -315,6 +320,9 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         // 对齐 C++ ForceStop：被依赖者结束时，依赖者应立即结束自身（不等待下一帧）。
         this.forceStop = true;
         this.suppressEndNextEffects = true;
+        // 对齐 C++：ForceStop 后 uniqueId 置 0，用于标记实例已失效。
+        this.uniqueId = 0;
+
 
         // 若已处于 active，则立刻执行 end()（end() 会因 forceStop=true 自动跳过 endNext 链）。
         if (active) {
@@ -333,10 +341,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
         for (SkillEffect e : new ArrayList<>(dependentEffects)) {
-            if (e != null) {
+            // 对齐 C++ StopDependedEffect：只处理仍“存活”的依赖者（ForceStop 会把 uniqueId 置 0）。
+            if (e != null && e.getUniqueId() != 0) {
                 e.forceStop();
             }
         }
+
         dependentEffects.clear();
     }
 

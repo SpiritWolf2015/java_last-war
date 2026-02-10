@@ -505,45 +505,34 @@ public class Skill {
             createdThisCast.add(effect);
         }
 
-        // 依赖效果：对齐 C++ StopDependedEffect（消除创建顺序依赖）。
+        // 依赖效果：对齐 C++ AddEffectsFromCfg：
+        // - 依赖挂接按“配置顺序”生效（依赖者必须出现在被依赖者之后）
+        // - 只认“最近一个被依赖者”（后续声明会覆盖此前 owner）
         if (!createdThisCast.isEmpty()) {
-            java.util.Map<Integer, java.util.List<SkillEffect>> byId = new java.util.HashMap<>();
+            SkillEffect dependedOwner = null;
+            java.util.List<Integer> dependedArr = null;
+
             for (SkillEffect e : createdThisCast) {
                 if (e == null || e.getConfig() == null) {
                     continue;
                 }
-                int id = e.getConfig().getEffectId();
-                if (id <= 0) {
+                int effectId = e.getConfig().getEffectId();
+                if (effectId <= 0) {
                     continue;
                 }
-                byId.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add(e);
-            }
 
-            for (SkillEffect owner : createdThisCast) {
-                if (owner == null || owner.getConfig() == null) {
-                    continue;
+                if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty() && dependedArr.contains(effectId)) {
+                    dependedOwner.addDependentEffect(e);
                 }
-                java.util.List<Integer> dependedIds = owner.getConfig().getDependentEffectIds();
-                if (dependedIds == null || dependedIds.isEmpty()) {
-                    continue;
-                }
-                for (Integer idObj : dependedIds) {
-                    int depId = idObj != null ? idObj : 0;
-                    if (depId <= 0) {
-                        continue;
-                    }
-                    java.util.List<SkillEffect> deps = byId.get(depId);
-                    if (deps == null || deps.isEmpty()) {
-                        continue;
-                    }
-                    for (SkillEffect dep : deps) {
-                        if (dep != null && dep != owner) {
-                            owner.addDependentEffect(dep);
-                        }
-                    }
+
+                java.util.List<Integer> selfDependedArr = e.getConfig().getDependentEffectIds();
+                if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
+                    dependedOwner = e;
+                    dependedArr = selfDependedArr;
                 }
             }
         }
+
 
         // 交由 battle 级 EffectMgr 统一调度（技能结束后效果仍可继续）。
         for (SkillEffect effect : createdThisCast) {

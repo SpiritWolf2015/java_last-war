@@ -1,0 +1,95 @@
+package com.gzc.just.play.last.war.sceneserver.battle.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("依赖强停(StopDependedEffect)不级联测试")
+class EffectDependentStopNoCascadeTest {
+
+    @Test
+    @DisplayName("只停一层：A 结束强停 B，但 B 的依赖者 C 不应被联动强停")
+    void stopDependentEffects_shouldNotCascade() throws Exception {
+        BattleSession session = new BattleSession(1L, "dep-no-cascade");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(30001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        doNothing().when(caster).initialize();
+
+        session.registerUnit(caster);
+
+        SkillConfigManager mgr = SkillConfigManager.getInstance();
+
+        // A(SWITCH) 结束强停 B
+        EffectConfig a = new EffectConfig();
+        a.setEffectId(92001);
+        a.setEffectType(EffectConfig.EffectType.SWITCH);
+        a.setEffectName("A-owner");
+        a.setDependentEffectIds(List.of(92002));
+        mgr.registerEffectConfig(a);
+
+        // B(LEADING) 自己还声明依赖 C
+        EffectConfig b = new EffectConfig();
+        b.setEffectId(92002);
+        b.setEffectType(EffectConfig.EffectType.LEADING);
+        b.setEffectName("B-dependent-and-owner");
+        b.setDuration(10_000);
+        b.setDependentEffectIds(List.of(92003));
+        mgr.registerEffectConfig(b);
+
+        // C(LEADING) 应在 A->B 强停后继续存在
+        EffectConfig c = new EffectConfig();
+        c.setEffectId(92003);
+        c.setEffectType(EffectConfig.EffectType.LEADING);
+        c.setEffectName("C-dependent");
+        c.setDuration(10_000);
+        mgr.registerEffectConfig(c);
+
+        long now = 1000;
+        session.addEffectsFromCfg(List.of(92001, 92002, 92003), caster, Collections.emptyList(), now);
+        assertEquals(3, session.getEffectManager().getActiveEffectCount());
+
+        // tick 两次：保证 A/B 都被回收，观察 C 是否仍活跃
+        session.getEffectManager().tick(now + 50, 50);
+        session.getEffectManager().tick(now + 100, 50);
+
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        // 断言剩下的是 C，且未被强停
+        Field f = BattleEffectManager.class.getDeclaredField("activeEffects");
+        f.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<SkillEffect> active = (List<SkillEffect>) f.get(session.getEffectManager());
+        SkillEffect last = active.get(0);
+        assertEquals(92003, last.getConfig().getEffectId());
+        assertFalse(last.isForceStop());
+
+        session.unregisterUnit(caster.getObjectId(), "test-end");
+    }
+}

@@ -48,14 +48,19 @@ class SkillEffectForceStopTest {
             }
         };
 
+        e.setUniqueId(123L);
+
         e.begin();
         assertEquals(1, beginCalled.get());
         assertFalse(e.isForceStop());
+        assertEquals(123L, e.getUniqueId());
 
-        // 对齐 C++：强停应立刻结束自身（不等待下一帧由 EffectMgr 回收）。
+        // 对齐 C++：强停应立刻结束自身（不等待下一帧由 EffectMgr 回收），并把 uniqueId 清零。
         e.forceStop();
         assertTrue(endCalled.get() >= 1);
         assertFalse(e.isActive());
+        assertEquals(0L, e.getUniqueId());
+
 
         // 再次 forceStop 不应重复 end。
         e.forceStop();

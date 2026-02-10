@@ -15,13 +15,13 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("依赖效果(StopDependedEffect)顺序无关测试")
+@DisplayName("依赖效果(StopDependedEffect)顺序对齐测试")
 class EffectDependentStopOrderTest {
 
     @Test
-    @DisplayName("依赖者先创建也能被挂接：被依赖者结束会强停依赖者")
-    void dependentBindingShouldNotRelyOnCreationOrder() {
-        BattleSession session = new BattleSession(1L, "dep-test");
+    @DisplayName("依赖关系按顺序：依赖者在被依赖者之后才会被挂接并随 owner 结束强停")
+    void dependentAfterOwner_shouldBeStoppedWhenOwnerEnds() {
+        BattleSession session = new BattleSession(1L, "dep-order-test-1");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(20001L);
@@ -53,13 +53,63 @@ class EffectDependentStopOrderTest {
 
         long now = 1000;
 
-        // 刻意让依赖者先创建：旧实现会因顺序导致挂不上依赖关系
-        session.addEffectsFromCfg(List.of(91002, 91001), caster, Collections.emptyList(), now);
+        // 对齐 C++ AddEffectsFromCfg：依赖者必须出现在被依赖者之后才会被挂接
+        session.addEffectsFromCfg(List.of(91001, 91002), caster, Collections.emptyList(), now);
         assertEquals(2, session.getEffectManager().getActiveEffectCount());
 
-        // tick 一次：SWITCH 会结束并触发 stopDependentEffects -> LEADING 被强停
+        // tick 两次：
+        // - 第一次：SWITCH 结束 -> ForceStop 依赖者（依赖者可能本帧已 Update，下一帧才会被 EffectMgr 回收）
+        // - 第二次：依赖者被回收
         session.getEffectManager().tick(now + 50, 50);
+        session.getEffectManager().tick(now + 100, 50);
         assertEquals(0, session.getEffectManager().getActiveEffectCount());
+
+        session.unregisterUnit(caster.getObjectId(), "test-end");
+    }
+
+    @Test
+    @DisplayName("依赖关系按顺序：依赖者在前不会被挂接（owner 结束不联动停止依赖者）")
+    void dependentBeforeOwner_shouldNotBeLinked() {
+        BattleSession session = new BattleSession(1L, "dep-order-test-2");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(20002L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+
+        session.registerUnit(caster);
+
+        SkillConfigManager mgr = SkillConfigManager.getInstance();
+
+        EffectConfig owner = new EffectConfig();
+        owner.setEffectId(91011);
+        owner.setEffectType(EffectConfig.EffectType.SWITCH);
+        owner.setEffectName("DepOwnerSwitch");
+        owner.setDependentEffectIds(List.of(91012));
+        mgr.registerEffectConfig(owner);
+
+        EffectConfig dependent = new EffectConfig();
+        dependent.setEffectId(91012);
+        dependent.setEffectType(EffectConfig.EffectType.LEADING);
+        dependent.setEffectName("DependentLeading");
+        dependent.setDuration(10_000);
+        mgr.registerEffectConfig(dependent);
+
+        long now = 1000;
+
+        // 刻意让依赖者先出现：对齐 C++，不会被挂接
+        session.addEffectsFromCfg(List.of(91012, 91011), caster, Collections.emptyList(), now);
+        assertEquals(2, session.getEffectManager().getActiveEffectCount());
+
+        session.getEffectManager().tick(now + 50, 50);
+        session.getEffectManager().tick(now + 100, 50);
+
+        // owner(SWITCH) 应结束并被回收；dependent(LEADING) 应继续存在
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
 
         session.unregisterUnit(caster.getObjectId(), "test-end");
     }
