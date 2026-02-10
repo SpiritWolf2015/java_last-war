@@ -831,8 +831,14 @@ public class BattleSession {
 
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
 
-    /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与移动侧保持一致）。 */
-    private static final double DEFAULT_UNIT_RADIUS = 0.40;
+    /**
+     * 动态碰撞默认半径（fallback）。
+     * <p>
+     * 优先走 {@link com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit#getCollisionRadius()} 的配置覆盖；
+     * 仅当探测 objGuid 不存在于 battle（例如测试探测）时才回退该常量。
+     */
+    private static final double DEFAULT_UNIT_RADIUS = com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.DEFAULT_UNIT_RADIUS;
+
 
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
@@ -1846,12 +1852,21 @@ public class BattleSession {
 
 
 
-        // 召唤物需要“即时入场”：用添加前的快照作为视野初始化种子，避免误判为已可见。
+
+
+
+
+        // 1) 应用单位配置（碰撞半径/分组/视野等）：用于把硬编码近似升级为配置驱动。
+        // 说明：该步骤应发生在 initialize() 之前，以便初始化阶段就拿到正确的碰撞参数。
+        com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager.getInstance().applyTo(unit);
+
+        // 2) 召唤物需要“即时入场”：用添加前的快照作为视野初始化种子，避免误判为已可见。
         boolean isSummon = isSummonUnit(unit);
         java.util.Set<Long> visibleSeedSnapshot = isSummon ? unitRegistry.snapshotUnitIds() : null;
 
-        // 注册到战斗世界（附带技能/状态管理器初始化 + unit->session 反查绑定）
+        // 3) 注册到战斗世界（附带技能/状态管理器初始化 + unit->session 反查绑定）
         unitRegistry.registerUnit(unit, new UnitBroadcastListener(objGuid));
+
 
 
         // Hero 机器人：如果该 player 标记为 AI，则为其创建行为树并在 tick 内驱动输入。

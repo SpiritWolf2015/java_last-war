@@ -85,7 +85,12 @@ public class UnitConfigManager {
             }
         }
 
-        return defaultCfgByObjType.get(unit.getObjectType());
+        GameObjectType t = unit.getObjectType();
+        if (t == null) {
+            return null;
+        }
+        return defaultCfgByObjType.get(t);
+
     }
 
     /**
