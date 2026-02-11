@@ -1,0 +1,77 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
+/**
+ * 对齐 C++ `SSBTreeAct_BuyItem(90002)`：按英雄配置的购买序列购买装备。
+ * <p>
+ * C++ 逻辑：
+ * - itemId = HeroCfg.aun32BuyItemList[AI.GetNextBuyItemIndex()]
+ * - Hero.AskBuyGoods(itemId)
+ * - AI.OnBoughtOneItem()（无论成功失败都推进 index）
+ */
+public class RobotBuyItemAction extends ActionNode {
+
+    private static final long BUY_COOLDOWN_MS = 450;
+
+    public RobotBuyItemAction(String name) {
+        super(name);
+    }
+
+    @Override
+    public Result tick(GameUnit unit, long deltaTime) {
+        BattleSession session = RobotBtUtil.sessionOf(unit);
+        if (session == null || unit == null || unit.isDead()) {
+            return Result.FAILURE;
+        }
+
+        if (!(unit instanceof Hero hero)) {
+            return Result.FAILURE;
+        }
+
+        Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
+        if (playerGuid == null || playerGuid <= 0) {
+            return Result.FAILURE;
+        }
+
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
+        if (mem == null) {
+            return Result.FAILURE;
+        }
+
+        long now = System.currentTimeMillis();
+        if (now - mem.getLastBuyAtMillis() < BUY_COOLDOWN_MS) {
+            return Result.RUNNING;
+        }
+
+        int[] buyList = UnitConfigManager.getInstance().getHeroBuyItemList(hero.getHeroTypeId());
+        if (buyList == null || buyList.length == 0) {
+            return Result.FAILURE;
+        }
+
+        int idx = mem.getNextBuyItemIndex();
+        if (idx < 0) {
+            idx = 0;
+        }
+        idx = idx % buyList.length;
+
+        int itemId = buyList[idx];
+        // C++ 约定：0 表示“购买序列结束/无物品”
+        if (itemId <= 0) {
+            return Result.FAILURE;
+        }
+
+        // 对齐 C++：推进 index 不依赖购买是否成功
+        mem.advanceBuyItemIndex();
+        mem.setLastBuyAtMillis(now);
+
+        GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder().setTypeid(itemId).build();
+        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE, msg.toByteArray());
+        return Result.RUNNING;
+    }
+}

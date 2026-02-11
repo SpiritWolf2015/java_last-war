@@ -20,6 +20,10 @@ final class RobotSkillMemory {
         private volatile int selectedSkillId;
         private volatile List<Integer> candidateSkillIds = Collections.emptyList();
 
+        // ==================== BuyItem(90002) 状态（对齐 C++ AI::GetNextBuyItemIndex/OnBoughtOneItem） ====================
+        private volatile int nextBuyItemIndex;
+        private volatile long lastBuyAtMillis;
+
         void setCandidates(List<Integer> ids, long nowMillis) {
             this.candidateSkillIds = (ids == null) ? Collections.emptyList() : new ArrayList<>(ids);
             this.lastPrepareAtMillis = nowMillis;
@@ -43,6 +47,22 @@ final class RobotSkillMemory {
 
         void clearSelected() {
             this.selectedSkillId = 0;
+        }
+
+        int getNextBuyItemIndex() {
+            return nextBuyItemIndex;
+        }
+
+        void advanceBuyItemIndex() {
+            this.nextBuyItemIndex++;
+        }
+
+        long getLastBuyAtMillis() {
+            return lastBuyAtMillis;
+        }
+
+        void setLastBuyAtMillis(long lastBuyAtMillis) {
+            this.lastBuyAtMillis = lastBuyAtMillis;
         }
     }
 

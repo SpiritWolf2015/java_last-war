@@ -168,7 +168,7 @@ C++ 机器人行为树是“配置驱动”的：配置里 `nodeType` 决定 Sel
 
 ## 7. Java 对照与差异（AI）
 
-### 7.1 最新进度（截至 2026-02-09）
+### 7.1 最新进度（截至 2026-02-11）
 
 Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”已经从“硬编码最小闭环”推进到“支持配置驱动树 + 子集节点对齐”：
 
@@ -180,10 +180,10 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
     - 构建入口：`RobotAiConfigManager.tryBuildBehaviorTreeForHero(...)`
     - 行为树工厂：`RobotHeroBehaviorTreeFactory.createForHero(...)`
     - 关键门禁：仅当 `BattleSession.isPlayerAi(playerGuid)==true` 时才启用配置树（避免非 AI 玩家/单测被 RobotAICfg 影响）。
-  - **已补齐的常用 `modelId` 子集**（对应 C++ `SSAI_HeroRobot::CreateCondition/CreateAction` 的高频节点）：
-    - Condition：`80005(Control)`、`80006(Dead)`、`80007(Moving)`、`80010(TransHome)`、`80017(NotSilence)`、`80022(SkillOutDist)`、`80025(HasTarget)`、`80034(PrepareSkill)`、`80015(SkillNotCD)`、`80018(SkillInDist)`、`80023(HasEnemyHero)`、`80037(AutoAttacking)`、`80038(UsingSkill)`
-    - Action：`90003(UseSkill)`、`90005(MoveByPath)`、`90006(NormalAttack)`、`90004(TransHome)`、`90001(Wait/Idle)`
-  - **回归用例**：已补齐/修复 `RobotSkillSelectionTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotConfigDrivenModelIdMappingTest`，确保“配置树能构建 + 能发出关键 Ask 输入消息”。
+  - **已补齐的常用 `modelId` 子集**（对应 C++ `SSAI_HeroRobot::CreateCondition/CreateAction` 的高频节点，截至 2026-02-11）：
+    - Condition：`80005(Control)`、`80006(Dead)`、`80007(Moving)`、`80009(Attacking)`、`80010(TransHome)`、`80013(BeHurted)`、`80017(NotSilence)`、`80022(SkillOutDist)`、`80023(HasEnemyHero)`、`80024(EnemyHeroHPLower)`、`80025(HasTarget)`、`80034(PrepareSkill)`、`80015(SkillNotCD)`、`80018(SkillInDist)`、`80037(AutoAttacking)`、`80038(UsingSkill)`
+    - Action：`90001(Wait/Idle)`、`90002(BuyItem)`、`90003(UseSkill)`、`90004(TransHome)`、`90005(MoveByPath)`、`90006(NormalAttack)`、`90009(Absorb)`
+  - **回归用例**：已补齐/修复 `RobotSkillSelectionTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotConfigDrivenModelIdMappingTest`，并新增 `RobotBuyItemAbsorbPrepareSkillTest`，确保“配置树能构建 + 能发出关键 Ask 输入消息”。
   - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
     - 锁定目标优先；无锁定目标时按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近。
 
@@ -194,13 +194,12 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 
 ### 7.2 与 C++ 的关键差异（仍需对齐）
 
-- **PrepareSkill 候选集不完整**：C++ `PrepareSkill` 会把“物品技能/英雄技能（含怒气槽位过滤）/吸附技能”都纳入候选；Java 当前主要从 `SkillManager` 收集“可对敌释放的非普攻技能”，尚未覆盖物品/吸附/怒气槽位等完整语义。
-- **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前仅覆盖了“战斗最小闭环 + 常用子集”。
+- **PrepareSkill 候选集（已部分补齐）**：已把候选来源扩展为：HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽；同时为避免 Java 当前 `SkillInDist/UseSkill` 仍强依赖“锁定敌方目标”，候选集仍保留 `canTargetEnemy` 过滤（后续若补齐 `UseSkill(parameters[0])` 的目标语义，可放开自施法/回城类候选）。
+- **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前已覆盖“最小闭环 + 常用高频子集”，但仍有大量长尾节点待按频次补齐。
 
 ### 7.3 建议的对齐优先级（下一步）
 
-- **优先补齐机器人高频节点**：已补齐 `BeHurted/Attacking/EnemyHeroHPLower`，并修正 `HasTarget` 语义；剩余优先项：`BuyItem/Absorb`（需要补齐英雄购买列表/吸附能力的运行时落点）。
-- **把 PrepareSkill 候选语义补齐**：物品技能/吸附技能/怒气槽位/回城技能过滤，并统一与 `Skill` 状态机的“可用性校验（状态/距离/目标类型/消耗/CD）”闭环。
+- **继续扩展 `UseSkill(90003)` 的参数语义**：对齐 C++ `parameters[0]` 的目标语义（对自己/敌方等），并接入 `AskUseGoods(16390)` 分支（当前 proto 已有）。
 - **通用 NPC AI 收口**：把 `AIController` 的写战斗状态路径收口到 battle 的 command/消息入口，避免出现两套旁路。
 
 

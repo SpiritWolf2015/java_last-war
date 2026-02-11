@@ -42,6 +42,8 @@ public class RobotConfigDrivenModelIdMappingTest {
                 // 动作：900xx
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 100, 90001, 3, 2)) // Wait
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 101, 90004, 3, 2, 1001)) // TransHome(skillId as param0, mapping only)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 102, 90002, 3, 2)) // BuyItem
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 103, 90009, 3, 2)) // Absorb
                 .build();
 
         RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);

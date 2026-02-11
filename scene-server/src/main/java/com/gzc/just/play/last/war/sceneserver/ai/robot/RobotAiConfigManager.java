@@ -363,6 +363,10 @@ public final class RobotAiConfigManager {
         return switch (cfg.modelId) {
             case 90003 -> new RobotUseSkillAction("UseSkill");
             case 90006 -> new RobotAutoAttackAction("NormalAttack");
+            // 对齐 C++ `CSSBTreeAct_BuyItem`
+            case 90002 -> new RobotBuyItemAction("BuyItem");
+            // 对齐 C++ `CSSBTreeAct_Absorb`
+            case 90009 -> new RobotAbsorbAction("Absorb");
             // 对齐 C++ `CSSBTreeAct_MoveByPath`
             case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
             // 对齐 C++ `CSSBTreeAct_TransHome`：优先使用参数传入 skillId（部分配置会把技能号放在 parameters[0]）

@@ -29,6 +29,13 @@ public class UnitConfigManager {
         public GameUnit.ImpactGroup impactGroup;
         public long visibilityRange;
 
+        // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
+        // 对齐 C++ `SHeroCfg`：仅解析“机器人需要的子集”。
+        // - heroSkillList：aun32SkillList[c_n32MaxHeroSkillNum]（C++ 为 7）
+        // - buyItemList：aun32BuyItemList[32]
+        public int[] heroSkillList;
+        public int[] buyItemList;
+
         public UnitConfig() {
         }
 
@@ -96,6 +103,22 @@ public class UnitConfigManager {
         }
         return defaultCfgByObjType.get(t);
 
+    }
+
+    /**
+     * 获取英雄购买序列（对齐 C++ SHeroCfg::aun32BuyItemList[32]）。
+     */
+    public int[] getHeroBuyItemList(int heroTypeId) {
+        UnitConfig cfg = heroCfgByTypeId.get(heroTypeId);
+        return (cfg != null) ? cfg.buyItemList : null;
+    }
+
+    /**
+     * 获取英雄技能槽列表（对齐 C++ SHeroCfg::aun32SkillList[7]）。
+     */
+    public int[] getHeroSkillList(int heroTypeId) {
+        UnitConfig cfg = heroCfgByTypeId.get(heroTypeId);
+        return (cfg != null) ? cfg.heroSkillList : null;
     }
 
     /**
@@ -186,7 +209,10 @@ public class UnitConfigManager {
         if (raw == null) {
             return null;
         }
-        // SHeroCfg: n32CollideRadius offset=196 (see C++ FBAll_Const.h)
+        // SHeroCfg:
+        // - n32CollideRadius offset=196
+        // - aun32SkillList offset=200 (7*4 bytes)
+        // - aun32BuyItemList[32] 是结构体尾部字段（用于机器人 AI BuyItem）
         if (raw.size() < 200) {
             return null;
         }
@@ -199,6 +225,26 @@ public class UnitConfigManager {
         // 对齐 C++：英雄默认 GROUP + HERO 组
         cfg.impactType = GameUnit.ImpactType.GROUP;
         cfg.impactGroup = GameUnit.ImpactGroup.HERO;
+
+        // 解析英雄技能槽（C++ c_n32MaxHeroSkillNum = 7）
+        if (raw.size() >= 200 + 7 * 4) {
+            int[] skills = new int[7];
+            for (int i = 0; i < skills.length; i++) {
+                skills[i] = parseIntLE(raw, 200 + i * 4);
+            }
+            cfg.heroSkillList = skills;
+        }
+
+        // 解析购买序列（结构体尾部，避免硬编码 offset）
+        if (raw.size() >= 32 * 4) {
+            int buyOffset = raw.size() - 32 * 4;
+            int[] buy = new int[32];
+            for (int i = 0; i < buy.length; i++) {
+                buy[i] = parseIntLE(raw, buyOffset + i * 4);
+            }
+            cfg.buyItemList = buy;
+        }
+
         return cfg;
     }
 

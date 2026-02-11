@@ -56,6 +56,23 @@ public class Hero extends GameUnit {
     // 战斗能力值
     private double battlePower;         // 战斗力
 
+    // ==================== 机器人 AI 扩展运行时（P1：BuyItem/Absorb/PrepareSkill） ====================
+
+    /** 对齐 C++ GetFuryState()/eFuryRunState：是否处于“怒气状态运行中”。当前由外部系统驱动/测试注入。 */
+    private volatile boolean furyRunState;
+
+    /** 对齐 C++ GetAbsorbMonsterID(i)：吸附槽位（0/1）里当前怪物类型（0 表示空）。 */
+    private volatile int absorbMonsterTypeId1;
+    private volatile int absorbMonsterTypeId2;
+
+    /** 对齐 C++ AbsorbRuntimeInfo::pSkill：吸附槽位对应的技能ID（0 表示无）。 */
+    private volatile int absorbSkillId1;
+    private volatile int absorbSkillId2;
+
+    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->skillId + count）。当前仅用于 PrepareSkill 候选。 */
+    private final int[] goodsSkillIds = new int[16];
+    private final int[] goodsCounts = new int[16];
+
     /**
      * 构造函数
      */
@@ -215,6 +232,62 @@ public class Hero extends GameUnit {
             log.debug("英雄 {} 连杀重置，最终连杀数 {}", userId, killStreak);
         }
         killStreak = 0;
+    }
+
+    // ==================== AI 扩展：工具方法 ====================
+
+    public int getGoodsSlotSize() {
+        return goodsSkillIds.length;
+    }
+
+    public int getGoodsSkillIdAt(int pos) {
+        if (pos < 0 || pos >= goodsSkillIds.length) {
+            return 0;
+        }
+        return goodsSkillIds[pos];
+    }
+
+    public int getGoodsCountAt(int pos) {
+        if (pos < 0 || pos >= goodsCounts.length) {
+            return 0;
+        }
+        return goodsCounts[pos];
+    }
+
+    public void setGoodsSlot(int pos, int skillId, int count) {
+        if (pos < 0 || pos >= goodsSkillIds.length) {
+            return;
+        }
+        goodsSkillIds[pos] = Math.max(0, skillId);
+        goodsCounts[pos] = Math.max(0, count);
+    }
+
+    public int getAbsorbMonsterTypeId(int slot) {
+        return switch (slot) {
+            case 0 -> absorbMonsterTypeId1;
+            case 1 -> absorbMonsterTypeId2;
+            default -> 0;
+        };
+    }
+
+    public int getAbsorbSkillId(int slot) {
+        return switch (slot) {
+            case 0 -> absorbSkillId1;
+            case 1 -> absorbSkillId2;
+            default -> 0;
+        };
+    }
+
+    public void setAbsorbSlot(int slot, int monsterTypeId, int skillId) {
+        monsterTypeId = Math.max(0, monsterTypeId);
+        skillId = Math.max(0, skillId);
+        if (slot == 0) {
+            absorbMonsterTypeId1 = monsterTypeId;
+            absorbSkillId1 = skillId;
+        } else if (slot == 1) {
+            absorbMonsterTypeId2 = monsterTypeId;
+            absorbSkillId2 = skillId;
+        }
     }
 
     /**
