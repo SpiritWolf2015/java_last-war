@@ -315,6 +315,8 @@ public final class RobotAiConfigManager {
 
         int[] p = cfg.params;
         int p0 = (p != null && p.length > 0) ? p[0] : 0;
+        int p1 = (p != null && p.length > 1) ? p[1] : 0;
+        int p2 = (p != null && p.length > 2) ? p[2] : 0;
 
         return switch (cfg.modelId) {
             // ===== 常用条件（对齐 C++ SSAI_HeroRobot::CreateCondition） =====
@@ -323,6 +325,10 @@ public final class RobotAiConfigManager {
             case 80007 -> new RobotMovingCondition("Moving");
             case 80010 -> new RobotTransHomeCondition("TransHome", p0);
             case 80017 -> new RobotNotSilenceCondition("NotSilence");
+
+            // 受击/攻击状态
+            case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
+            case 80009 -> new RobotAttackingCondition("Attacking");
 
             // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillInDist
             case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
@@ -334,7 +340,8 @@ public final class RobotAiConfigManager {
 
             // 目标相关
             case 80023 -> new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
-            case 80025 -> new RobotHasTargetCondition("HasTarget");
+            case 80025 -> new RobotHasTargetCondition("HasTarget", p0, p1);
+            case 80024 -> new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", p0);
 
             // 行为阶段（近似）
             case 80037 -> new RobotAutoAttackingCondition("AutoAttacking");

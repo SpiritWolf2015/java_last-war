@@ -1,0 +1,180 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("RobotAi：高频节点语义对齐")
+class RobotHighFreqNodesSemanticTest {
+
+    private static final class TestSession extends BattleSession {
+        private TestSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+    }
+
+    private static final class TestUnit extends GameUnit {
+
+        private final boolean hero;
+        private final boolean soldier;
+        private final boolean npc;
+
+        private TestUnit(long objectId,
+                         GameObjectType type,
+                         GameObjectCamp camp,
+                         int maxHealth,
+                         boolean hero,
+                         boolean soldier,
+                         boolean npc) {
+            super(objectId, type, camp, maxHealth, 0, 0, 0, 0);
+            this.hero = hero;
+            this.soldier = soldier;
+            this.npc = npc;
+        }
+
+        @Override
+        protected void checkDeadState() {
+            if (getCurrentHealth() <= 0 && !isDead()) {
+                die();
+            }
+        }
+
+        @Override
+        public boolean isHero() {
+            return hero;
+        }
+
+        @Override
+        public boolean isSoldier() {
+            return soldier;
+        }
+
+        @Override
+        public boolean isNPC() {
+            return npc;
+        }
+    }
+
+    @Test
+    @DisplayName("HasTarget(80025)：应在范围内按类型选最近并写入 LockedTarget")
+    void hasTargetShouldLockNearestEnemyHero() {
+        TestSession session = new TestSession(20001L, "robot-has-target");
+
+        long playerGuid = 501L;
+        long heroGuid = 1501L;
+        long enemyHeroNear = 2601L;
+        long enemyHeroFar = 2602L;
+        long enemyBuilding = 2701L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero e1 = new Hero(enemyHeroNear, 999L, 2, "E1", "e", GameObjectCamp.BLUE, 1000, 0);
+        e1.setPosition(new Position(10, 0, 0));
+
+        Hero e2 = new Hero(enemyHeroFar, 998L, 2, "E2", "e", GameObjectCamp.BLUE, 1000, 0);
+        e2.setPosition(new Position(30, 0, 0));
+
+        TestUnit b = new TestUnit(enemyBuilding, GameObjectType.BUILDING, GameObjectCamp.BLUE, 2000, false, false, true);
+        b.setPosition(new Position(5, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(e1);
+        session.registerUnit(e2);
+        session.registerUnit(b);
+
+        // radiusFactor=1 => 100；targetType=2 => 敌方英雄
+        RobotHasTargetCondition cond = new RobotHasTargetCondition("HasTarget", 1, 2);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "应能找到敌方英雄");
+
+        Long locked = session.getLockedTarget(playerGuid);
+        assertNotNull(locked);
+        assertEquals(enemyHeroNear, locked.longValue(), "应锁定最近的敌方英雄");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyHeroNear, "end");
+        session.unregisterUnit(enemyHeroFar, "end");
+        session.unregisterUnit(enemyBuilding, "end");
+    }
+
+    @Test
+    @DisplayName("EnemyHeroHPLower(80024)：应按 LockedTarget 的 HP% 判定")
+    void enemyHeroHpLowerShouldCheckPercent() {
+        TestSession session = new TestSession(20002L, "robot-hp-lower");
+
+        long playerGuid = 601L;
+        long heroGuid = 1601L;
+        long enemyGuid = 2601L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 999L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        // 注意：registerUnit 会触发 initialize()，会把 currentHealth 重置为 maxHealth；测试里要在注册后再改血量。
+        enemy.setCurrentHealth(200);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        RobotEnemyHeroHPLowerCondition cond = new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", 30);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "20% < 30% 应成功");
+
+        enemy.setCurrentHealth(500);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "50% 不应满足 <30%");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("Attacking(80009)：应等价于“普攻技能处于技能态”")
+    void attackingShouldFollowNormalAttackSkillState() {
+        Hero hero = new Hero(1701L, 701L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        RobotAttackingCondition cond = new RobotAttackingCondition("Attacking");
+
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        hero.setSkillSyncState(SkillState.USING, 1001, 0);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+
+        hero.setSkillSyncState(SkillState.USING, 2002, 0);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+    }
+
+    @Test
+    @DisplayName("BeHurted(80013)：应按时间窗与来源过滤统计受击百分比")
+    void beHurtedShouldSumDamageInWindowWithSourceFilter() {
+        Hero victim = new Hero(1801L, 801L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        // 伪造一个“士兵”攻击者
+        TestUnit soldier = new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.BLUE, 1000, false, true, false);
+
+        long now = System.currentTimeMillis();
+
+        // 2 秒窗内：累积 60 点伤害 => 6% >= 5%
+        victim.takeFinalDamageWithPassive(60, soldier, false, false, 60, now - 500);
+
+        RobotBeHurtedCondition anySrc = new RobotBeHurtedCondition("BeHurted", 2, 1, 5);
+        assertEquals(ConditionNode.Result.SUCCESS, anySrc.tick(victim, 16));
+
+        // 仅英雄来源：应失败（伤害来自 soldier）
+        RobotBeHurtedCondition heroSrc = new RobotBeHurtedCondition("BeHurted", 2, 3, 5);
+        assertEquals(ConditionNode.Result.FAILURE, heroSrc.tick(victim, 16));
+
+        // 1 秒窗：把一笔旧伤害放在窗外，不应计入
+        victim.takeFinalDamageWithPassive(60, soldier, false, false, 60, now - 2000);
+        RobotBeHurtedCondition oneSec = new RobotBeHurtedCondition("BeHurted", 1, 1, 10);
+        assertEquals(ConditionNode.Result.FAILURE, oneSec.tick(victim, 16), "1 秒窗内仅剩 60 点 => 6% < 10% 应失败");
+    }
+}

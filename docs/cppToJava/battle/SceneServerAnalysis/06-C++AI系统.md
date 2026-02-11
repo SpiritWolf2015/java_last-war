@@ -199,7 +199,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 
 ### 7.3 建议的对齐优先级（下一步）
 
-- **优先补齐机器人高频节点**：`BuyItem/Absorb/BeHurted/Attacking/EnemyHeroHPLower` 等（以线上 `RobotAICfg.xml` 的出现频次为依据）。
+- **优先补齐机器人高频节点**：已补齐 `BeHurted/Attacking/EnemyHeroHPLower`，并修正 `HasTarget` 语义；剩余优先项：`BuyItem/Absorb`（需要补齐英雄购买列表/吸附能力的运行时落点）。
 - **把 PrepareSkill 候选语义补齐**：物品技能/吸附技能/怒气槽位/回城技能过滤，并统一与 `Skill` 状态机的“可用性校验（状态/距离/目标类型/消耗/CD）”闭环。
 - **通用 NPC AI 收口**：把 `AIController` 的写战斗状态路径收口到 battle 的 command/消息入口，避免出现两套旁路。
 
