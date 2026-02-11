@@ -229,9 +229,24 @@ public class SightSystem {
                     return false;
                 }
 
-                // 对齐 C++ `CSSight::IsInSight`：IfInvisible() 语义是“对象本身不可见”，
-                // 只要不是 owner-sight/always-visible 规则兜底，就应判为不可见。
-                return true;
+                // 对齐 C++ `ISSightObject::IfInvisible` + owner/sight：
+                // - OB/上帝视角：默认可见
+                // - 对敌方 watcher：不可见
+                // - 对同阵营 watcher：可见（由 CAMP sight 容器语义兜底）
+                if (session.isPlayerObserver(watcherGuid)) {
+                    return false;
+                }
+
+                Long heroObjGuid = playerToHeroObjGuid.get(watcherGuid);
+                GameUnit observer = (heroObjGuid != null && heroObjGuid > 0) ? units.get(heroObjGuid) : null;
+                if (observer == null) {
+                    // 非 OB watcher 但没有 observer：按不可见兜底，避免泄露。
+                    return true;
+                }
+
+                GameObjectCamp oc = observer.getCamp();
+                GameObjectCamp tc = target.getCamp();
+                return oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc);
             }
 
             @Override

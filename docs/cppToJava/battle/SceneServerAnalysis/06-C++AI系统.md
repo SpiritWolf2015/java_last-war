@@ -187,9 +187,12 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
   - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
     - 锁定目标优先；无锁定目标时按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近。
 
-- **通用 NPC AI（未形成闭环）**
-  - 承载点：`ai/AIController`
-  - 现状：仍有明显 TODO（例如 `updateEnemiesInRange()` 依赖“场景单位查询”尚未接入），并且还没明确收口到 battle 的“消息/命令入口”，更像独立的 NPC AI 原型。
+- **通用 NPC AI（已形成最小闭环，2026-02-11）**
+  - 承载点：`ai/AIController` + `gameobject/unit/GameUnit.aiController`
+  - 驱动收口：由 `GameUnit.processHeartbeat(...)` 在 battle tick 内驱动（避免旁路线程/定时器）。
+  - 场景单位查询：`AIController.updateEnemiesInRange()` 已基于 `UnitRegistry` 做“同 battle 容器内单位集合”的范围扫描（不再依赖全局单例）。
+  - 行为落点：移动走 `GameUnit.moveToPosition(...)`，技能/普攻走 `SkillManager.startCastSkill(...)`，避免旁路直接写伤害。
+
 
 
 ### 7.2 与 C++ 的关键差异（仍需对齐）
@@ -201,7 +204,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 ### 7.3 建议的对齐优先级（下一步）
 
 - **补齐 self/no-target 技能的距离与目标链路（已补齐）**：`SkillInDist` 已支持“无锁定目标时仅保留 no-target/self 候选”，`SkillOutDist` 在无锁定目标时不再驱动追击；并在 `UseSkill` 增加了与 `SkillConfig(canTargetSelf/requiresTarget)` 的兼容性校验，新增回归 `RobotSelfNoTargetSkillChainTest`。
-- **通用 NPC AI 收口**：把 `AIController` 的写战斗状态路径收口到 battle 的 command/消息入口，避免出现两套旁路。
+- **通用 NPC AI 进一步对齐**：按 C++ 不同 NPC 类型（Soldier/Wild/Building…）拆分策略与配置入口，逐步补齐“巡逻/仇恨/归位/特殊技能”等差异语义。
 
 
 
