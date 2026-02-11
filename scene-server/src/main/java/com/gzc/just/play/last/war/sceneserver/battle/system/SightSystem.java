@@ -282,8 +282,30 @@ public class SightSystem {
 
             @Override
             public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
-                // 对齐 C++：这里不额外引入 watcher 维度的“强制可见”，
-                // 友军/阵营“恒可见”通过 CAMP sight 的 owner/sight 容器语义实现（见 isInSightContainer）。
+                if (watcherGuid <= 0 || objGuid <= 0) {
+                    return false;
+                }
+
+                Long heroObjGuid = playerToHeroObjGuid.get(watcherGuid);
+                long observerObjGuid = (heroObjGuid != null) ? heroObjGuid : 0L;
+                if (observerObjGuid <= 0) {
+                    return false;
+                }
+
+                // 对齐 C++ owner-sight：某些对象应对“拥有者”强制可见（不受距离/隐身影响）。
+                // 目前先落地最小可测闭环：Range/场域对象对施法者恒可见。
+                RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
+                if (rm != null) {
+                    return rm.casterGuid == observerObjGuid;
+                }
+
+                GameUnit target = units.get(objGuid);
+                if (target != null) {
+                    // 一般单位的“友军恒可见”由 CAMP sight 容器兜底；
+                    // 这里补 owner 语义：masterGuid（owner objGuid）匹配当前 observer 时强制可见。
+                    return target.getMasterGuid() == observerObjGuid;
+                }
+
                 return false;
             }
 
