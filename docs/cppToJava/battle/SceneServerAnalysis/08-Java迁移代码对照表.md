@@ -173,7 +173,7 @@
 
 - **对齐程度**：部分对齐（P0 主链已对齐）
   - **已对齐（主链）**：`effect/DamageEffect` + `DamageCalculator.calculateEffectDamage(...)` 已按 C++ `CSSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 对齐（Add/Mult + 正数 `value++`、暴击口径与建筑不暴击、护甲/穿透/减伤曲线、关键截断点、被动触发参数、普攻暴击 `HPMPChangeReason.BloastHurt`、battle RNG 注入与可复现）。
-  - **仍有差异/待收口**：历史遗留的 `DamageCalculator.calculateDamage(...)`/`calculateDamageInternal(...)` 仍偏“工程化战斗公式”，与 C++ 数值口径不等价；另外吸血/法术吸血的单位与取整、以及 C++ 暴击表现消息 `NotifyBlastHurt` 仍需补齐。
+  - **仍有差异/待收口**：历史遗留的 `DamageCalculator.calculateDamage(...)`/`calculateDamageInternal(...)` 入口仍存在（尽管已尽量转委托/做兼容），建议继续收口并逐步淘汰，避免未来出现与 C++ 口径分叉的旁路。
 
 
 ### 6.4 Buff/Debuff

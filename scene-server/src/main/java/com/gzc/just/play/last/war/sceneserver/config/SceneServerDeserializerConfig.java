@@ -174,6 +174,12 @@ import org.springframework.stereotype.Component;
     name = "NotifyPassitiveEffectReliveCfgListDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyOBUser_VALUE, // 16429
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyOBUser.class,
+    module = "scene-server",
+    name = "NotifyOBUserDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, // 16388
     messageType = com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.UserOffLine.class,
     module = "scene-server",
