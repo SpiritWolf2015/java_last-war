@@ -195,12 +195,12 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 ### 7.2 与 C++ 的关键差异（仍需对齐）
 
 - **UseSkill 参数语义（已补齐）**：`UseSkill(90003)` 已对齐 C++ `parameters[0]` 的目标语义（1=对自己、2=敌方、3=友方、4=不校验），并在技能来自物品槽时改走 `AskUseGoods(16390)`。
-- **PrepareSkill 候选集（已部分补齐）**：候选来源已扩展为：HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽；但 Java 当前 `SkillInDist/OutDist` 仍强依赖 `lockedTarget` 做“距离过滤”，因此候选集仍保留 `canTargetEnemy` 过滤，避免自施法/无目标技能进入链路后因“无锁/无距离语义”而失败。
+- **PrepareSkill 候选集（已补齐 self/no-target）**：候选来源已扩展为：HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽，并放开了 `canTargetEnemy` 限制（允许 enemy/ally/self/no-target）。配合 `SkillInDist` 的“无锁定目标时仅保留 no-target/self 技能”过滤，避免自施法/无目标技能在战斗分支里误抢占优先级。
 - **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前已覆盖“最小闭环 + 常用高频子集”，但仍有大量长尾节点待按频次补齐。
 
 ### 7.3 建议的对齐优先级（下一步）
 
-- **补齐 self/no-target 技能的距离与目标链路**：扩展 `SkillInDist/OutDist` 与 `UseSkill` 的协作语义，使 `parameters[0]=1/4` 的自施法/无目标技能不再依赖敌方锁定目标即可跑通（并同步放开 `PrepareSkill` 的 `canTargetEnemy` 过滤）。
+- **补齐 self/no-target 技能的距离与目标链路（已补齐）**：`SkillInDist` 已支持“无锁定目标时仅保留 no-target/self 候选”，`SkillOutDist` 在无锁定目标时不再驱动追击；并在 `UseSkill` 增加了与 `SkillConfig(canTargetSelf/requiresTarget)` 的兼容性校验，新增回归 `RobotSelfNoTargetSkillChainTest`。
 - **通用 NPC AI 收口**：把 `AIController` 的写战斗状态路径收口到 battle 的 command/消息入口，避免出现两套旁路。
 
 

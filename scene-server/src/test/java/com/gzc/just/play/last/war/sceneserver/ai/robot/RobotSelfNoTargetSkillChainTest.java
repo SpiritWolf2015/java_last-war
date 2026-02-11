@@ -1,0 +1,97 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import io.netty.channel.ChannelHandlerContext;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("RobotAi：self/no-target 技能链路")
+class RobotSelfNoTargetSkillChainTest {
+
+    private static final class RecordingSession extends BattleSession {
+        private final List<Integer> msgIds = new ArrayList<>();
+        private byte[] lastUseGoodsPayload;
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
+            msgIds.add(messageId);
+            if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE) {
+                lastUseGoodsPayload = messageBytes;
+            }
+            return true;
+        }
+
+        public byte[] getLastUseGoodsPayload() {
+            return lastUseGoodsPayload;
+        }
+    }
+
+    @Test
+    @DisplayName("无锁定目标时：PrepareSkill+SkillInDist+UseSkill(参数4) 可释放 no-target 物品技能")
+    void shouldUseNoTargetGoodsSkillWithoutLockedTarget() throws Exception {
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        int noTargetSkillId = cfgMgr.getAllSkillConfigs().values().stream()
+                .filter(c -> c != null)
+                .filter(c -> c.getSkillId() > 0)
+                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .filter(c -> !c.isRequiresTarget())
+                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .findFirst()
+                .orElse(0);
+
+        Assumptions.assumeTrue(noTargetSkillId > 0, "未找到 requiresTarget=false 的技能配置，跳过该用例");
+
+        RecordingSession session = new RecordingSession(21001L, "self-no-target");
+
+        long playerGuid = 901L;
+        long heroGuid = 9101L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+
+        // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
+        int goodsPos = 2;
+        hero.setGoodsSlot(goodsPos, noTargetSkillId, 1);
+
+        RobotSkillMemory.clear(heroGuid);
+
+        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
+        assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0), "PrepareSkill 应构造候选");
+
+        RobotSkillInDistCondition inDist = new RobotSkillInDistCondition("SkillInDist");
+        assertEquals(ConditionNode.Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
+
+        assertEquals(noTargetSkillId, RobotSkillMemory.of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
+
+        RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
+        assertEquals(ActionNode.Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");
+
+        byte[] payload = session.getLastUseGoodsPayload();
+        assertNotNull(payload, "AskUseGoods payload 应存在");
+        GCToSS.UseGoods ug = GCToSS.UseGoods.parseFrom(payload);
+        assertEquals(goodsPos, ug.getGoodspos(), "goodspos 应等于物品槽位");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+}

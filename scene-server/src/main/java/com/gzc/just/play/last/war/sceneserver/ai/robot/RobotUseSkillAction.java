@@ -3,9 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
 
 /**
  * 对齐 C++ `SSBTreeAct_UseSkill(90003)`：根据 PrepareSkill 选择的技能发起输入 Ask。
@@ -65,26 +68,43 @@ public class RobotUseSkillAction extends ActionNode {
 
         Long oldLocked = session.getLockedTarget(playerGuid);
 
+        SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(skillId);
+        if (cfg == null) {
+            return Result.FAILURE;
+        }
+
         boolean okToUse;
         switch (targetMode) {
             case 1 -> {
                 // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
                 session.setLockedTarget(playerGuid, unit.getObjectId());
-                okToUse = true;
+                okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
             }
-            case 4 -> okToUse = true;
+            case 4 -> {
+                // "无条件"：不做阵营校验，但若技能需要目标，至少要求当前有锁定目标。
+                if (!cfg.isRequiresTarget()) {
+                    okToUse = true;
+                } else {
+                    Long locked = session.getLockedTarget(playerGuid);
+                    GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+                    okToUse = t != null && !t.isDead();
+                }
+            }
             case 2 -> {
                 Long locked = session.getLockedTarget(playerGuid);
                 GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
-                okToUse = t != null && !t.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp());
+                okToUse = (t != null && !t.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
+                        && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
             }
             case 3 -> {
                 Long locked = session.getLockedTarget(playerGuid);
                 GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
-                okToUse = t != null && !t.isDead() && !GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp());
+                okToUse = (t != null && !t.isDead() && !GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
+                        && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
             }
             default -> okToUse = false;
         }
+
 
         if (!okToUse) {
             return Result.FAILURE;
@@ -124,4 +144,3 @@ public class RobotUseSkillAction extends ActionNode {
         return -1;
     }
 }
-

@@ -31,14 +31,9 @@ public class RobotSkillInDistCondition extends ConditionNode {
         }
 
         Long locked = session.getLockedTarget(playerGuid);
-        if (locked == null || locked <= 0) {
-            return Result.FAILURE;
-        }
+        GameUnit target = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        boolean hasValidTarget = target != null && !target.isDead();
 
-        GameUnit target = session.getUnit(locked);
-        if (target == null || target.isDead()) {
-            return Result.FAILURE;
-        }
 
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
         if (mem == null) {
@@ -52,7 +47,7 @@ public class RobotSkillInDistCondition extends ConditionNode {
         }
 
         SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
-        double d2 = RobotBtUtil.dist2(unit, target);
+        double d2 = hasValidTarget ? RobotBtUtil.dist2(unit, target) : 0.0;
 
         ArrayList<Integer> ok = new ArrayList<>();
         for (Integer idObj : candidates) {
@@ -64,6 +59,19 @@ public class RobotSkillInDistCondition extends ConditionNode {
             if (cfg == null) {
                 continue;
             }
+
+            // ===== self/no-target 补齐 =====
+            // 当没有锁定目标时：
+            // - 不需要目标的技能：可直接释放
+            // - 可对自己释放的技能：以 self 作为目标（距离=0）通过距离过滤
+            // 其余需要目标且不能对自己释放的技能：本节点直接过滤掉。
+            if (!hasValidTarget) {
+                if (!cfg.isRequiresTarget() || cfg.isCanTargetSelf()) {
+                    ok.add(id);
+                }
+                continue;
+            }
+
             float r = cfg.getCastRange();
             if (r <= 0f) {
                 ok.add(id);
@@ -74,6 +82,7 @@ public class RobotSkillInDistCondition extends ConditionNode {
                 ok.add(id);
             }
         }
+
 
         mem.setCandidates(ok, mem.getLastPrepareAtMillis());
         mem.setSelectedSkillId(ok.isEmpty() ? 0 : ok.get(0));

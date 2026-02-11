@@ -199,15 +199,19 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         session.setLockedTarget(playerGuid, enemyGuid);
 
-        // 选一个任意可用技能ID（测试 action 语义，不走 PrepareSkill）
+        // 选一个“可对自己释放/或不需要目标”的技能ID（UseSkill(parameters[0]=1) 需要该前置）
         var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
         int skillId = cfgMgr.getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)
                 .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .filter(c -> !c.isRequiresTarget() || c.isCanTargetSelf())
                 .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
                 .findFirst()
-                .orElseThrow();
+                .orElse(0);
+
+        org.junit.jupiter.api.Assumptions.assumeTrue(skillId > 0, "未找到 canTargetSelf/requiresTarget=false 的技能配置，跳过该用例");
+
 
         RobotSkillMemory.clear(heroGuid);
         RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);

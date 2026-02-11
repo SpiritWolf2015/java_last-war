@@ -59,8 +59,37 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         ArrayList<SkillConfig> tmp = new ArrayList<>();
 
-        // ===== P1：对齐 C++ PrepareSkill 候选来源 =====
-        // 说明：Java 当前的 SkillInDist/UseSkill 链路仍依赖“锁定敌方目标”，因此候选集保持 canTargetEnemy 过滤，避免自施法/回城技能误入链路。
+        // ===== self/no-target 补齐：放开候选集的目标类型过滤 =====
+        // 说明：
+        // - C++ 的 UseSkill(parameters[0]) 支持对自己/无条件释放。
+        // - Java 之前为避免链路不完整，强制只保留 canTargetEnemy。
+        // - 现在 SkillInDist/UseSkill 已补齐 self/no-target 的最小链路，因此这里放开过滤：允许 enemy/ally/self/no-target。
+
+
+        // 选择偏好：根据当前 lockedTarget 的阵营关系做弱排序偏好，避免“无意义候选”抢占优先级。
+        final Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
+        final Long locked = (playerGuid != null && playerGuid > 0) ? session.getLockedTarget(playerGuid) : null;
+        final GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+
+        final boolean hasTarget;
+        final long lockedObjGuid;
+        final com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp lockedCamp;
+        if (lockedUnit != null && !lockedUnit.isDead()) {
+            hasTarget = true;
+            lockedObjGuid = lockedUnit.getObjectId();
+            lockedCamp = lockedUnit.getCamp();
+        } else {
+            hasTarget = false;
+            lockedObjGuid = 0L;
+            lockedCamp = null;
+        }
+
+        final boolean targetIsSelf = hasTarget && lockedObjGuid == unit.getObjectId();
+        final boolean targetIsEnemy = hasTarget
+                && com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(unit.getCamp(), lockedCamp);
+
+
+
 
         if (unit instanceof Hero hero) {
             // 1) 物品技能：来自 Hero 运行时物品格（pos->skillId + count）
@@ -77,11 +106,9 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
                     continue;
                 }
-                if (!cfg.isCanTargetEnemy()) {
-                    continue;
-                }
                 tmp.add(cfg);
             }
+
 
             // 2) 英雄技能：按 HeroCfg 的 skillList 槽位选取（对齐 C++ fury 槽位过滤）
             int[] heroSkills = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
@@ -103,10 +130,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                     if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
                         continue;
                     }
-                    if (!cfg.isCanTargetEnemy()) {
-                        continue;
-                    }
                     tmp.add(cfg);
+
                 }
             }
 
@@ -122,9 +147,6 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                     continue;
                 }
                 if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                    continue;
-                }
-                if (!cfg.isCanTargetEnemy()) {
                     continue;
                 }
                 tmp.add(cfg);
@@ -145,19 +167,52 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
                     continue;
                 }
-                // 机器人战斗：只准备“能对敌释放”的技能
-                if (!cfg.isCanTargetEnemy()) {
-                    continue;
-                }
                 tmp.add(cfg);
+
             }
         }
 
-        // 排序策略：更短 CD 的优先；同 CD 取更远施法距离；最后按 skillId 稳定。
+        // 排序策略：
+        // 1) 优先“更匹配当前锁定目标语义”的技能（敌方锁定优先 enemy；无锁定优先 no-target/self）
+        // 2) 更短 CD 优先
+        // 3) 同 CD：更远施法距离优先
+        // 4) 最后按 skillId 稳定
         tmp.sort(Comparator
-                .comparingInt(SkillConfig::getCooldownTime)
+                .comparingInt((SkillConfig c) -> {
+                    if (!hasTarget) {
+                        if (!c.isRequiresTarget()) {
+                            return 0;
+                        }
+                        if (c.isCanTargetSelf()) {
+                            return 1;
+                        }
+                        return 2;
+                    }
+                    if (targetIsSelf) {
+                        return c.isCanTargetSelf() ? 0 : 1;
+                    }
+                    if (targetIsEnemy) {
+                        if (c.isCanTargetEnemy()) {
+                            return 0;
+                        }
+                        if (!c.isRequiresTarget()) {
+                            return 1;
+                        }
+                        return 2;
+                    }
+                    // 非敌方（友方/中立）：优先 ally/self
+                    if (c.isCanTargetAlly() || c.isCanTargetSelf()) {
+                        return 0;
+                    }
+                    if (!c.isRequiresTarget()) {
+                        return 1;
+                    }
+                    return 2;
+                })
+                .thenComparingInt(SkillConfig::getCooldownTime)
                 .thenComparing(Comparator.comparingDouble((SkillConfig c) -> c.getCastRange()).reversed())
                 .thenComparingInt(SkillConfig::getSkillId));
+
 
         ArrayList<Integer> ids = new ArrayList<>();
         for (SkillConfig cfg : tmp) {
