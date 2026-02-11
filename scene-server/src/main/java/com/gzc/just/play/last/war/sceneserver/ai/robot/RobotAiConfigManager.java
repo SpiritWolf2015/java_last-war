@@ -361,7 +361,7 @@ public final class RobotAiConfigManager {
         int p0 = (p != null && p.length > 0) ? p[0] : 0;
 
         return switch (cfg.modelId) {
-            case 90003 -> new RobotUseSkillAction("UseSkill");
+            case 90003 -> new RobotUseSkillAction("UseSkill", p0);
             case 90006 -> new RobotAutoAttackAction("NormalAttack");
             // 对齐 C++ `CSSBTreeAct_BuyItem`
             case 90002 -> new RobotBuyItemAction("BuyItem");

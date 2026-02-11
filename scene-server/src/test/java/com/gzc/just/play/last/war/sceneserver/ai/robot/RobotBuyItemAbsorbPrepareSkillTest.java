@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -27,8 +28,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
+
         private byte[] lastBuyGoodsPayload;
         private byte[] lastAbsorbPayload;
+        private byte[] lastUseSkillPayload;
+        private byte[] lastUseGoodsPayload;
+
+        private Long lockedTargetAtUseSkill;
+        private Long lockedTargetAtUseGoods;
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -43,6 +50,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE) {
                 lastAbsorbPayload = messageBytes;
             }
+            if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE) {
+                lastUseSkillPayload = messageBytes;
+                lockedTargetAtUseSkill = getLockedTarget(playerId);
+            }
+            if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE) {
+                lastUseGoodsPayload = messageBytes;
+                lockedTargetAtUseGoods = getLockedTarget(playerId);
+            }
             return true;
         }
 
@@ -53,7 +68,24 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         public byte[] getLastAbsorbPayload() {
             return lastAbsorbPayload;
         }
+
+        public byte[] getLastUseSkillPayload() {
+            return lastUseSkillPayload;
+        }
+
+        public byte[] getLastUseGoodsPayload() {
+            return lastUseGoodsPayload;
+        }
+
+        public Long getLockedTargetAtUseSkill() {
+            return lockedTargetAtUseSkill;
+        }
+
+        public Long getLockedTargetAtUseGoods() {
+            return lockedTargetAtUseGoods;
+        }
     }
+
 
     @Test
     @DisplayName("BuyItem(90002)：按 HeroCfg 购买序列发送 AskBuyGoods(typeid)")
@@ -146,9 +178,106 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     @Test
+    @DisplayName("UseSkill(90003)：parameters[0]=1 时临时锁定自己，释放后恢复旧锁定目标")
+    void useSkillShouldTemporarilyLockSelfWhenParam0Is1() throws Exception {
+        RecordingSession session = new RecordingSession(20004L, "use-skill-self");
+
+        long playerGuid = 401L;
+        long heroGuid = 4101L;
+        long enemyGuid = 4201L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 402L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(10, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        // 选一个任意可用技能ID（测试 action 语义，不走 PrepareSkill）
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        int skillId = cfgMgr.getAllSkillConfigs().values().stream()
+                .filter(c -> c != null)
+                .filter(c -> c.getSkillId() > 0)
+                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .findFirst()
+                .orElseThrow();
+
+        RobotSkillMemory.clear(heroGuid);
+        RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
+
+        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
+        assertEquals(ActionNode.Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
+
+        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
+        assertEquals(heroGuid, session.getLockedTargetAtUseSkill(), "释放瞬间锁定目标应为自己（对齐 C++）");
+        assertEquals(enemyGuid, session.getLockedTarget(playerGuid), "释放后应恢复旧锁定目标（对齐 C++）");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("UseSkill(90003)：物品技能应走 AskUseGoods(16390)")
+    void useSkillShouldSendAskUseGoodsWhenSkillIsFromGoodsSlot() throws Exception {
+        RecordingSession session = new RecordingSession(20005L, "use-goods");
+
+        long playerGuid = 501L;
+        long heroGuid = 5101L;
+        long enemyGuid = 5201L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 502L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(10, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        int goodsSkillId = cfgMgr.getAllSkillConfigs().values().stream()
+                .filter(c -> c != null)
+                .filter(c -> c.getSkillId() > 0)
+                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .findFirst()
+                .orElseThrow();
+
+        int goodsPos = 3;
+        hero.setGoodsSlot(goodsPos, goodsSkillId, 1);
+
+        RobotSkillMemory.clear(heroGuid);
+        RobotSkillMemory.of(heroGuid).setSelectedSkillId(goodsSkillId);
+
+        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 2);
+        assertEquals(ActionNode.Result.RUNNING, act.tick(hero, 0));
+
+        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE), "应发送 AskUseGoods");
+        byte[] payload = session.getLastUseGoodsPayload();
+        assertNotNull(payload, "AskUseGoods payload 应存在");
+        GCToSS.UseGoods ug = GCToSS.UseGoods.parseFrom(payload);
+        assertEquals(goodsPos, ug.getGoodspos(), "goodspos 应等于技能所在的物品槽位");
+        assertEquals(enemyGuid, session.getLockedTargetAtUseGoods(), "物品技能对敌释放时应保留敌方锁定目标");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
     @DisplayName("PrepareSkill(80034)：按 Fury 槽位过滤英雄技能")
     void prepareSkillShouldRespectFurySlotsFromHeroCfg() {
         var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
 
         int skillA = cfgMgr.getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)

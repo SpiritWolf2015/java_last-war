@@ -58,7 +58,8 @@ class RobotConfigDrivenBehaviorTreeTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80034, 2, 2))
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80015, 2, 2))
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80018, 2, 2, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 90003, 3, 2))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 90003, 3, 2, 2))
+
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 90001, 3, 1))
                 .build();
 

@@ -47,7 +47,8 @@ public final class RobotHeroBehaviorTreeFactory {
         useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCD"));
         useSkill.addChild(new RobotSkillInDistCondition("SkillInDist"));
         useSkill.addChild(new RobotStopMoveAction("StopMoveBeforeSkill"));
-        useSkill.addChild(new RobotUseSkillAction("UseSkill"));
+        // hardcoded 树默认对敌（对齐 C++ 大多数战斗配置）
+        useSkill.addChild(new RobotUseSkillAction("UseSkill", 2));
 
         SequenceNode inRange = new SequenceNode("InRange");
         inRange.addChild(new RobotInAttackRangeCondition("InAttackRange"));
