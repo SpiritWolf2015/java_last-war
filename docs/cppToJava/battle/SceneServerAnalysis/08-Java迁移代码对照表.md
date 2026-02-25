@@ -240,6 +240,8 @@
   - ChildSightObject（bind/unbind + 立即补发）
   - 500ms 全量 + 非全量仅敏感对象
   - 支持最小隐身：通过 `BuffType.STEALTH` 过滤不可见对象
+  - 虚拟 SightObject（trap/私人特效/关卡物件）：按 owner-sight/强制可见策略纳入 AOI（`registerOrUpdateTrapModel/registerOrUpdatePrivateEffectModel/registerOrUpdateLevelObjectModel`），回归：`SightCategoryPolicyTest`
+
 
 - **对齐程度**：部分对齐（OB/CAMP 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”的最小语义；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
 

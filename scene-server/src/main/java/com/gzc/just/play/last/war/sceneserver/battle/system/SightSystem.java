@@ -63,6 +63,19 @@ public class SightSystem {
     private final ConcurrentHashMap<RangeKey, Long> rangeKeyToObjGuid = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, RangeSightModel> rangeObjGuidToModel = new ConcurrentHashMap<>();
 
+    // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
+
+    /**
+     * 虚拟对象的 objGuid 分配器（必须为正数且与单位/Range 尽量区分）。
+     * <p>
+     * Range 使用 Long.MAX_VALUE 递减；这里从更低的高位段开始，避免长期运行时发生碰撞。
+     */
+    private final AtomicLong virtualObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_000_000_000L);
+
+    private final ConcurrentHashMap<VirtualKey, Long> virtualKeyToObjGuid = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, VirtualSightModel> virtualObjGuidToModel = new ConcurrentHashMap<>();
+
+
     private volatile long lastSightSyncMillis = 0;
     private volatile long lastSightFullUpdateMillis = 0;
 
@@ -192,7 +205,12 @@ public class SightSystem {
                 }
                 RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
                 Position p = rm != null ? rm.pos : null;
-                return p != null ? p.getX() : 0.0;
+                if (p != null) {
+                    return p.getX();
+                }
+                VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
+                Position vp = vm != null ? vm.pos : null;
+                return vp != null ? vp.getX() : 0.0;
             }
 
             @Override
@@ -203,8 +221,14 @@ public class SightSystem {
                 }
                 RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
                 Position p = rm != null ? rm.pos : null;
-                return p != null ? p.getZ() : 0.0;
+                if (p != null) {
+                    return p.getZ();
+                }
+                VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
+                Position vp = vm != null ? vm.pos : null;
+                return vp != null ? vp.getZ() : 0.0;
             }
+
 
             @Override
             public boolean isVisible(long objGuid) {
@@ -220,7 +244,26 @@ public class SightSystem {
             @Override
             public boolean isInvisible(long watcherGuid, long objGuid) {
                 GameUnit target = units.get(objGuid);
+
+                // 虚拟对象：按类别做“仅 owner 可见”的过滤。
                 if (target == null) {
+                    VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
+                    if (vm != null) {
+                        // OB/上帝视角：默认可见（便于观战/调试）。
+                        if (session.isPlayerObserver(watcherGuid)) {
+                            return false;
+                        }
+
+                        if (vm.category == VirtualCategory.LEVEL_OBJECT) {
+                            return false;
+                        }
+
+                        // TRAP/PRIVATE_EFFECT：仅 owner 可见。
+                        Long heroObjGuid = playerToHeroObjGuid.get(watcherGuid);
+                        long observerObjGuid = (heroObjGuid != null) ? heroObjGuid : 0L;
+                        return observerObjGuid <= 0 || observerObjGuid != vm.ownerObjGuid;
+                    }
+
                     // Range/场域目前不支持隐身。
                     return false;
                 }
@@ -248,6 +291,7 @@ public class SightSystem {
                 GameObjectCamp tc = target.getCamp();
                 return oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc);
             }
+
 
             @Override
             public boolean isInSightContainer(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey sightKey, long objGuid) {
@@ -318,12 +362,17 @@ public class SightSystem {
                 GameUnit u = units.get(objGuid);
                 if (u == null) {
                     // Range/场域对象数量通常很少，把它们标为 Sensitive 可以保证进入/离开视野更快收敛。
-                    return rangeObjGuidToModel.containsKey(objGuid);
+                    if (rangeObjGuidToModel.containsKey(objGuid)) {
+                        return true;
+                    }
+                    // 虚拟对象通常静态/数量可控：默认不按 Sensitive 高频刷新。
+                    return false;
                 }
                 // 对齐 C++：Hero 等“需要高频刷位置/状态”的对象先归为 Sensitive。
                 // 额外：隐身状态变化也需要更快生效，避免等到 500ms fullUpdate。
                 return u.isHero() || u.isMoving() || hasStealthBuff(u);
             }
+
 
 
         };
@@ -857,7 +906,151 @@ public class SightSystem {
                 .build();
     }
 
+    // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
+
+    private enum VirtualCategory {
+        /** 典型：陷阱/地雷/机关（只对 owner 可见，且对 owner 恒可见）。 */
+        TRAP,
+        /** 典型：仅自己可见的特效/提示（只对 owner 可见，且对 owner 恒可见）。 */
+        PRIVATE_EFFECT,
+        /** 典型：关卡物件/地图机关（对所有 watcher 恒可见）。 */
+        LEVEL_OBJECT
+    }
+
+    private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId) {
+    }
+
+    private static final class VirtualSightModel {
+        final long objGuid;
+        final VirtualCategory category;
+        final long ownerObjGuid;
+        final int typeId;
+        final int uniqueId;
+        final Position pos;
+
+        private VirtualSightModel(long objGuid, VirtualCategory category, long ownerObjGuid, int typeId, int uniqueId, Position pos) {
+            this.objGuid = objGuid;
+            this.category = category;
+            this.ownerObjGuid = ownerObjGuid;
+            this.typeId = typeId;
+            this.uniqueId = uniqueId;
+            this.pos = pos;
+        }
+    }
+
+    public long registerOrUpdateTrapModel(long ownerObjGuid, int trapId, int uniqueId, Position pos) {
+        return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos);
+    }
+
+    public boolean unregisterTrapModel(long ownerObjGuid, int uniqueId) {
+        return unregisterVirtualModel(VirtualCategory.TRAP, ownerObjGuid, uniqueId);
+    }
+
+    public long registerOrUpdatePrivateEffectModel(long ownerObjGuid, int effectId, int uniqueId, Position pos) {
+        return registerOrUpdateVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, effectId, uniqueId, pos);
+    }
+
+    public boolean unregisterPrivateEffectModel(long ownerObjGuid, int uniqueId) {
+        return unregisterVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, uniqueId);
+    }
+
+    public long registerOrUpdateLevelObjectModel(int objectId, int uniqueId, Position pos) {
+        // LEVEL_OBJECT 不强制要求 owner。
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos);
+    }
+
+    public boolean unregisterLevelObjectModel(int uniqueId) {
+        return unregisterVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, uniqueId);
+    }
+
+    private long registerOrUpdateVirtualModel(VirtualCategory category, long ownerObjGuid, int typeId, int uniqueId, Position pos) {
+        if (category == null || uniqueId <= 0 || pos == null) {
+            return 0L;
+        }
+        if ((category == VirtualCategory.TRAP || category == VirtualCategory.PRIVATE_EFFECT) && ownerObjGuid <= 0) {
+            return 0L;
+        }
+
+        VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId);
+        long objGuid = virtualKeyToObjGuid.computeIfAbsent(key, k -> virtualObjGuidSeq.getAndDecrement());
+
+        VirtualSightModel model = new VirtualSightModel(objGuid, category, ownerObjGuid, typeId, uniqueId, pos);
+        VirtualSightModel prev = virtualObjGuidToModel.put(objGuid, model);
+
+        // 对齐 C++ AddSightObject：新对象加入时尽量让 owner 能立即定向发送（不等下一次 tick）。
+        if (prev == null) {
+            seedVirtualVisibility(model);
+        }
+
+        return objGuid;
+    }
+
+    private void seedVirtualVisibility(VirtualSightModel model) {
+        if (model == null || model.objGuid <= 0) {
+            return;
+        }
+
+        // LEVEL_OBJECT：对所有 watcher 恒可见，因此可以直接 seed 到当前 watcher 集合（仅影响 AOI 定向发送，不主动发 Appear 协议）。
+        if (model.category == VirtualCategory.LEVEL_OBJECT) {
+            var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+            if (playerToHero != null && !playerToHero.isEmpty()) {
+                for (Long wg : playerToHero.keySet()) {
+                    long watcherGuid = (wg != null) ? wg : 0L;
+                    if (watcherGuid <= 0) {
+                        continue;
+                    }
+                    Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+                    if (visible.add(model.objGuid)) {
+                        cssSightMgr.onExternalVisibilityAdded(watcherGuid, model.objGuid);
+                    }
+                }
+            }
+            return;
+        }
+
+        // owner-only：把对象先 seed 到 owner 的 visible 集合里。
+        if (model.category == VirtualCategory.TRAP || model.category == VirtualCategory.PRIVATE_EFFECT) {
+            Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(model.ownerObjGuid);
+            if (playerGuid != null && playerGuid > 0) {
+                Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new HashSet<>());
+                if (visible.add(model.objGuid)) {
+                    cssSightMgr.onExternalVisibilityAdded(playerGuid, model.objGuid);
+                }
+            }
+        }
+    }
+
+
+    private boolean unregisterVirtualModel(VirtualCategory category, long ownerObjGuid, int uniqueId) {
+        if (category == null || uniqueId <= 0) {
+            return false;
+        }
+
+        VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId);
+        Long objGuid = virtualKeyToObjGuid.remove(key);
+        if (objGuid == null) {
+            return false;
+        }
+
+        virtualObjGuidToModel.remove(objGuid);
+
+        // 清理所有 watcher 的可见集合（对齐 Range 的清理方式，但不发协议）。
+        for (var e : playerVisibleObjGuids.entrySet()) {
+            long watcherGuid = e.getKey();
+            Set<Long> visible = e.getValue();
+            if (watcherGuid <= 0 || visible == null) {
+                continue;
+            }
+            if (visible.remove(objGuid)) {
+                cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid);
+            }
+        }
+
+        return true;
+    }
+
     private void sendDisappear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
+
 
         if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
             return;
