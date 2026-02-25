@@ -63,7 +63,15 @@ public class SightSystem {
     private final ConcurrentHashMap<RangeKey, Long> rangeKeyToObjGuid = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, RangeSightModel> rangeObjGuidToModel = new ConcurrentHashMap<>();
 
+    /**
+     * 对齐 C++ `CSSight::m_sightLishtMap`：每个 sight 的额外 Light（除了 watcher 的 observer 之外）。
+     * <p>
+     * 典型：Range/场域效果 `AddSightLight(effect, effect, camp)`。
+     */
+    private final ConcurrentHashMap<com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey, Set<Long>> sightExtraLights = new ConcurrentHashMap<>();
+
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
+
 
     /**
      * 虚拟对象的 objGuid 分配器（必须为正数且与单位/Range 尽量区分）。
@@ -118,6 +126,10 @@ public class SightSystem {
         if (!rangeObjGuidToModel.isEmpty()) {
             objSnapshot.addAll(new ArrayList<>(rangeObjGuidToModel.keySet()));
         }
+        if (!virtualObjGuidToModel.isEmpty()) {
+            objSnapshot.addAll(new ArrayList<>(virtualObjGuidToModel.keySet()));
+        }
+
 
 
         CssSightMgr.WatcherSource watcherSource = new CssSightMgr.WatcherSource() {
@@ -237,8 +249,13 @@ public class SightSystem {
                     return u.isVisible();
                 }
                 // Range/场域只要仍存活，就允许作为“可见对象”参与 diff。
-                return rangeObjGuidToModel.containsKey(objGuid);
+                if (rangeObjGuidToModel.containsKey(objGuid)) {
+                    return true;
+                }
+                // 虚拟对象：只要仍在注册表里，就允许参与 diff。
+                return virtualObjGuidToModel.containsKey(objGuid);
             }
+
 
 
             @Override
@@ -314,15 +331,47 @@ public class SightSystem {
             @Override
             public double getLightRange(long lightObjGuid) {
                 GameUnit u = units.get(lightObjGuid);
-                if (u == null) {
-                    return 0.0;
+                if (u != null) {
+                    // 对齐 C++：死亡/不可见的单位不再提供视野。
+                    if (u.isDead() || !u.isVisible()) {
+                        return 0.0;
+                    }
+                    return SightSystem.this.getSightRange(u);
                 }
-                // 对齐 C++：死亡/不可见的单位不再提供视野。
-                if (u.isDead() || !u.isVisible()) {
-                    return 0.0;
+
+                // Range/场域也可能作为 Light（对齐 C++ AddSightLight(effect, effect, camp)）。
+                RangeSightModel rm = rangeObjGuidToModel.get(lightObjGuid);
+                if (rm != null) {
+                    EffectConfig cfg = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance().getEffectConfig(rm.effectId);
+                    if (cfg == null) {
+                        return 0.0;
+                    }
+                    float r = Math.max(0f, cfg.getRangePar1());
+                    if (r <= 0f) {
+                        r = Math.max(0f, cfg.getRange());
+                    }
+                    if (r <= 0f) {
+                        return 0.0;
+                    }
+                    // 与单位视野一样做一个上限，避免异常配置导致 O(N*M) 大面积可见。
+                    return Math.min((double) r, 200.0);
                 }
-                return SightSystem.this.getSightRange(u);
+
+                return 0.0;
             }
+
+            @Override
+            public Collection<Long> getExtraLights(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey sightKey) {
+                if (sightKey == null) {
+                    return Collections.emptyList();
+                }
+                Set<Long> s = sightExtraLights.get(sightKey);
+                if (s == null || s.isEmpty()) {
+                    return Collections.emptyList();
+                }
+                return s;
+            }
+
 
             @Override
             public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
@@ -337,16 +386,27 @@ public class SightSystem {
                 }
 
                 // 对齐 C++ owner-sight：某些对象应对“拥有者”强制可见（不受距离/隐身影响）。
-                // 目前先落地最小可测闭环：Range/场域对象对施法者恒可见。
+                // 1) Range/场域对象对施法者恒可见。
                 RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
                 if (rm != null) {
                     return rm.casterGuid == observerObjGuid;
                 }
 
+                // 2) 虚拟对象：
+                // - LEVEL_OBJECT：对所有 watcher 恒可见（用于关卡物件/地图机关等“全局可见”对象）。
+                // - TRAP/PRIVATE_EFFECT：对 owner 恒可见。
+                VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
+                if (vm != null) {
+                    if (vm.category == VirtualCategory.LEVEL_OBJECT) {
+                        return true;
+                    }
+                    return vm.ownerObjGuid > 0 && vm.ownerObjGuid == observerObjGuid;
+                }
+
+                // 3) Unit owner：masterGuid（owner objGuid）匹配当前 observer 时强制可见。
                 GameUnit target = units.get(objGuid);
                 if (target != null) {
-                    // 一般单位的“友军恒可见”由 CAMP sight 容器兜底；
-                    // 这里补 owner 语义：masterGuid（owner objGuid）匹配当前 observer 时强制可见。
+                    // 一般单位的“友军恒可见”由 CAMP sight 容器兜底。
                     return target.getMasterGuid() == observerObjGuid;
                 }
 
@@ -759,15 +819,55 @@ public class SightSystem {
         final Vector3 dir;
         final Position pos;
 
-        private RangeSightModel(long rangeObjGuid, long casterGuid, int effectId, int uniqueId, Vector3 dir, Position pos) {
+        /** Range 作为 SightLight 时挂载到哪个 CAMP sight（0 表示不挂载）。 */
+        final int campGroup;
+
+        private RangeSightModel(long rangeObjGuid, long casterGuid, int effectId, int uniqueId, Vector3 dir, Position pos, int campGroup) {
             this.rangeObjGuid = rangeObjGuid;
             this.casterGuid = casterGuid;
             this.effectId = effectId;
             this.uniqueId = uniqueId;
             this.dir = dir;
             this.pos = pos;
+            this.campGroup = campGroup;
         }
     }
+
+    private void addSightLightToCamp(int campGroup, long lightObjGuid) {
+        if (campGroup <= 0 || lightObjGuid <= 0) {
+            return;
+        }
+        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key = new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP,
+                campGroup);
+        sightExtraLights.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet()).add(lightObjGuid);
+
+        // Light 变化会影响大量对象的可见性：强制下一次 tick 做全量更新，避免等到 500ms。
+        lastSightFullUpdateMillis = 0;
+    }
+
+    private void removeSightLightFromCamp(int campGroup, long lightObjGuid) {
+
+        if (campGroup <= 0 || lightObjGuid <= 0) {
+            return;
+        }
+        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key = new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP,
+                campGroup);
+        Set<Long> s = sightExtraLights.get(key);
+        if (s == null || s.isEmpty()) {
+            return;
+        }
+        s.remove(lightObjGuid);
+        if (s.isEmpty()) {
+            sightExtraLights.remove(key);
+        }
+
+        // Light 变化会影响大量对象的可见性：强制下一次 tick 做全量更新，避免等到 500ms。
+        lastSightFullUpdateMillis = 0;
+    }
+
+
 
     /**
      * 注册/更新一个 Range 作为“真实可见对象”。
@@ -783,12 +883,26 @@ public class SightSystem {
         RangeKey key = new RangeKey(casterGuid, uniqueId);
         long rangeObjGuid = rangeKeyToObjGuid.computeIfAbsent(key, k -> rangeObjGuidSeq.getAndDecrement());
 
-        RangeSightModel model = new RangeSightModel(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos);
+        // 对齐 C++ AddSightLight(effect, effect, camp)：Range 自身可作为 camp sight 的 Light。
+        int campGroup = 0;
+        if (session != null && session.getUnitRegistry() != null) {
+            GameUnit caster = session.getUnitRegistry().getUnitsMap().get(casterGuid);
+            GameObjectCamp camp = caster != null ? caster.getCamp() : null;
+            if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+                campGroup = camp.getCode();
+            }
+        }
+
+        RangeSightModel model = new RangeSightModel(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos, campGroup);
         RangeSightModel prev = rangeObjGuidToModel.put(rangeObjGuid, model);
 
         if (prev == null) {
+            if (campGroup > 0) {
+                addSightLightToCamp(campGroup, rangeObjGuid);
+            }
             seedRangeToCurrentWatchers(model);
         }
+
     }
 
     /**
@@ -817,8 +931,22 @@ public class SightSystem {
                     cssSightMgr.onExternalVisibilityRemoved(watcherGuid, rangeObjGuid);
                 }
             }
+            // 以及额外 light 的残留（保险）。
+            // 由于缺少 campGroup，这里只能全量扫一遍并移除。
+            for (var e : sightExtraLights.entrySet()) {
+                Set<Long> s = e.getValue();
+                if (s != null) {
+                    s.remove(rangeObjGuid);
+                }
+            }
             return true;
         }
+
+        // 回收 SightLight（对齐 C++ RemoveSightLight）。
+        if (model.campGroup > 0) {
+            removeSightLightFromCamp(model.campGroup, rangeObjGuid);
+        }
+
 
         // 逐玩家清理可见集合并发送 RangeEnd（对齐之前的“兜底全体发送”目的，但改为精确可见集合）。
         if (session.getBattleUnicastOutboundInternal() != null) {

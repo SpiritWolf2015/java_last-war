@@ -93,6 +93,16 @@ public final class CssSightMgr {
         }
 
         /**
+         * 对齐 C++ `CSSight::m_sightLishtMap`：某个 sight 的“额外 light”。
+         * <p>
+         * 典型用法：Range/场域效果自身提供视野（C++ `AddSightLight(effect, effect, camp)`），
+         * 这些 light 不一定是 watcher 的 observer（英雄）。
+         */
+        default Collection<Long> getExtraLights(SightKey sightKey) {
+            return Collections.emptyList();
+        }
+
+        /**
          * 对齐 C++ owner/sight 规则：即使不在距离内，也应当强制可见（按 watcher 维度）。
          * <p>
          * 说明：这是 {@link #isInSightContainer(SightKey, long)} 的 watcher 版本，便于平滑迁移。
@@ -100,6 +110,7 @@ public final class CssSightMgr {
         default boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
             return false;
         }
+
 
         /** 是否敏感对象（对齐 C++ ESSSightObjectType_Sensitive）。 */
         boolean isSensitive(long objGuid);
@@ -373,8 +384,15 @@ public final class CssSightMgr {
                         tmp.add(o2);
                     }
                 }
+
+                Collection<Long> extra = objectSource.getExtraLights(sight.key);
+                if (extra != null && !extra.isEmpty()) {
+                    tmp.addAll(extra);
+                }
+
                 campLights = new java.util.ArrayList<>(tmp);
             }
+
 
             double ox = 0.0;
             double oz = 0.0;
