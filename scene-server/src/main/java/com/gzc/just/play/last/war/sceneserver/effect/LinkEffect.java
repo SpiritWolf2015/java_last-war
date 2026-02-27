@@ -69,9 +69,15 @@ public class LinkEffect extends SkillEffect {
         }
 
         if (session != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
-            session.notifySkillModelStartLink(casterGuid, beginPos, linkTarget.getObjectId(), effectId, modelUniqueId);
+            session.notifySkillModelStartLink(casterGuid,
+                    beginPos,
+                    linkTarget.getObjectId(),
+                    effectId,
+                    modelUniqueId,
+                    config.isLinkUseCasterPosAsStartPoint());
             startNotified = true;
         }
+
     }
 
     @Override

@@ -243,13 +243,16 @@
   - 支持最小隐身：通过 `BuffType.STEALTH` 过滤不可见对象
   - 虚拟 SightObject（trap/私人特效/关卡物件）：按 owner-sight/强制可见策略纳入 AOI（`registerOrUpdateTrapModel/registerOrUpdatePrivateEffectModel/registerOrUpdateLevelObjectModel/registerOrUpdateSpecialLevelObjectModel`），并纳入 tick 对象快照保证“新 watcher”可见索引补齐；回归：`SightCategoryPolicyTest` + `SightVirtualObjectNewWatcherTest` + `SightSpecialKeyScopedVisibilityTest`
   - SPECIAL 可广播效果对象（Range）路由：`notifySkillModelRangeInSpecialSight/notifySkillModelRangeEndInSpecialSight` + `registerOrUpdateSpecialRangeModel/unregisterSpecialRangeModel`，并补齐 `notifySkillModelLeadingByAnchor`（按锚点对象路由 Leading 广播），支持专用 sightKey 容器可见；回归：`SightSpecialRangeRoutingTest`
+  - Link 对象按 target child-sight 可见性路由：`registerOrUpdateLinkModel/unregisterLinkModel` + `notifySkillModelStartLink/notifySkillModelStopLink`，支持目标进入/离开视野时自动 Start/StopLink；回归：`LinkSightCouplingTest`
 
 
 
 
 
 
-- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”+“Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）”+“SPECIAL sightKey 分组可见”+“SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播”的最小语义，回归：`SightOwnerRangeVisibilityTest`、`SightRangeLightLifecycleTest`、`SightSpecialKeyScopedVisibilityTest`、`SightSpecialRangeRoutingTest`；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+
+- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”+“Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）”+“SPECIAL sightKey 分组可见”+“SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播”+“Link 按 target child-sight 可见性自动 Start/Stop 广播”的最小语义，回归：`SightOwnerRangeVisibilityTest`、`SightRangeLightLifecycleTest`、`SightSpecialKeyScopedVisibilityTest`、`SightSpecialRangeRoutingTest`、`LinkSightCouplingTest`；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+
 
 
 

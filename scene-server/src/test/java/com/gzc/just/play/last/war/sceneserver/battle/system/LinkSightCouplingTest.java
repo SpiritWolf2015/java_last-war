@@ -1,0 +1,120 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("Link 与 Sight 耦合：target 可见性变化触发 Start/Stop")
+class LinkSightCouplingTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // test stub
+        }
+    }
+
+    @Test
+    @DisplayName("Link 作为 child-sight 对象：目标进入/离开 watcher 视野时应触发 StartLink/StopLink")
+    void linkShouldAppearAndDisappearWithTargetVisibility() {
+        BattleSession session = new BattleSession(63L, "link-sight-coupling");
+
+        long p1 = 701L;
+        long h1 = 7001L;
+
+        long p2 = 702L;
+        long h2 = 7002L;
+
+        Set<Long> startReceivers = new HashSet<>();
+        Set<Long> stopReceivers = new HashSet<>();
+
+        session.setBattleUnicastOutbound((guid, msgId, payload) -> {
+            if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE) {
+                startReceivers.add(guid);
+            } else if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE) {
+                stopReceivers.add(guid);
+            }
+            return true;
+        });
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.bindPlayerHeroObjGuid(p2, h2);
+
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(500);
+        hero2.setPosZ(0);
+
+        session.registerUnit(hero1);
+        session.registerUnit(hero2);
+
+        // 先跑一次 sight tick，建立“p1 看不到 h2”的基线。
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(95001);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(10_000);
+        cfg.setRange(100_000);
+        cfg.setLinkCanBeBreak(true);
+        cfg.setLinkUseCasterPosAsStartPoint(true);
+
+        LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000);
+        session.addEffect(link, 1000);
+        session.getEffectManager().tick(1000, 100);
+
+        assertFalse(startReceivers.contains(p1), "目标不可见时，不应给 watcher 下发 StartLink");
+
+        // 让 p1 进入可见范围：应补发 StartLink（对齐 C++ Link.OnAppearInSight）。
+        hero2.setPosX(10);
+        hero2.setPosZ(0);
+        session.getSightSystem().tick(1600,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        assertTrue(startReceivers.contains(p1), "目标进入视野后应给 watcher 下发 StartLink");
+
+        // 再离开可见范围：应收到 StopLink（对齐 C++ Link.OnDisappearInSight）。
+        hero2.setPosX(500);
+        hero2.setPosZ(0);
+        session.getSightSystem().tick(2200,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        assertTrue(stopReceivers.contains(p1), "目标离开视野后应给 watcher 下发 StopLink");
+
+        session.unregisterUnit(h1, "end");
+        session.unregisterUnit(h2, "end");
+    }
+}

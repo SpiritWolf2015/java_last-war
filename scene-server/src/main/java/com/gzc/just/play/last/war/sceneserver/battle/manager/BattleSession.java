@@ -1695,39 +1695,69 @@ public class BattleSession {
         }
     }
 
-    public void notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
-        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
-            return;
+    public long notifySkillModelStartLink(long guid,
+                                          Position beginPos,
+                                          long targetGuid,
+                                          int effectId,
+                                          int uniqueId,
+                                          boolean useCasterPosAsStartPoint) {
+        if (guid <= 0 || targetGuid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return 0L;
         }
 
+        // 优先走 SightSystem：Link 作为 target 的 child-sight 对象，支持新 watcher 补发 StartLink 与离开视野 StopLink。
+        if (sightSystem != null) {
+            return sightSystem.registerOrUpdateLinkModel(guid,
+                    beginPos,
+                    targetGuid,
+                    effectId,
+                    uniqueId,
+                    useCasterPosAsStartPoint);
+        }
+
+        // fallback：未接入 SightSystem 时保持旧路由。
         GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
                 .setGuid(guid)
                 .setEffectid(effectId)
-                .setUniqueid(uniqueId);
+                .setUniqueid(uniqueId)
+                .setTargetguid(targetGuid);
 
-        if (beginPos != null) {
+        if (!useCasterPosAsStartPoint && beginPos != null) {
             b.setBeginpos(GSToGC.Pos.newBuilder()
                     .setX((int) Math.round(beginPos.getX()))
                     .setZ((int) Math.round(beginPos.getZ()))
                     .build());
         }
-        if (targetGuid > 0) {
-            b.setTargetguid(targetGuid);
-        }
 
         GSToGC.NotifySkillModelStartLink msg = b.build();
 
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE, msg);
-        } else if (battleOutbound != null) {
+        if (battleOutbound != null) {
             battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE);
         }
+        return 0L;
+    }
+
+    public long notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
+        return notifySkillModelStartLink(guid,
+                beginPos,
+                targetGuid,
+                effectId,
+                uniqueId,
+                /*useCasterPosAsStartPoint=*/true);
     }
 
     public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
         if (anchorGuid <= 0 || uniqueId <= 0) {
             return;
+        }
+
+        // 优先走 SightSystem 的精确回收（当前可见 watcher 才收到 StopLink）。
+        if (sightSystem != null) {
+            boolean removed = sightSystem.unregisterLinkModel(anchorGuid, uniqueId);
+            if (removed) {
+                return;
+            }
         }
 
         GSToGC.NotifySkillModelStopLink msg = GSToGC.NotifySkillModelStopLink.newBuilder()
@@ -1741,6 +1771,7 @@ public class BattleSession {
             battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE);
         }
     }
+
 
     public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
         if (guid <= 0 || effectId <= 0) {

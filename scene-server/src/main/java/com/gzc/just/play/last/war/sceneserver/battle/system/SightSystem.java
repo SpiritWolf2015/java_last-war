@@ -63,8 +63,14 @@ public class SightSystem {
     private final ConcurrentHashMap<RangeKey, Long> rangeKeyToObjGuid = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, RangeSightModel> rangeObjGuidToModel = new ConcurrentHashMap<>();
 
+    /** Link 作为 SightObject（对齐 C++ `CSSSkillEffect_Link`）的注册表。 */
+    private final AtomicLong linkObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 500_000_000L);
+    private final ConcurrentHashMap<LinkKey, Long> linkKeyToObjGuid = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, LinkSightModel> linkObjGuidToModel = new ConcurrentHashMap<>();
+
     /**
      * 对齐 C++ `CSSight::m_sightLishtMap`：每个 sight 的额外 Light（除了 watcher 的 observer 之外）。
+
      * <p>
      * 典型：Range/场域效果 `AddSightLight(effect, effect, camp)`。
      */
@@ -159,9 +165,13 @@ public class SightSystem {
         if (!rangeObjGuidToModel.isEmpty()) {
             objSnapshot.addAll(new ArrayList<>(rangeObjGuidToModel.keySet()));
         }
+        if (!linkObjGuidToModel.isEmpty()) {
+            objSnapshot.addAll(new ArrayList<>(linkObjGuidToModel.keySet()));
+        }
         if (!virtualObjGuidToModel.isEmpty()) {
             objSnapshot.addAll(new ArrayList<>(virtualObjGuidToModel.keySet()));
         }
+
 
 
 
@@ -260,9 +270,18 @@ public class SightSystem {
                 if (p != null) {
                     return p.getX();
                 }
+                LinkSightModel lm = linkObjGuidToModel.get(objGuid);
+                if (lm != null) {
+                    GameUnit linkTarget = units.get(lm.targetGuid);
+                    if (linkTarget != null) {
+                        return linkTarget.getPosX();
+                    }
+                    return lm.beginPos != null ? lm.beginPos.getX() : 0.0;
+                }
                 VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
                 Position vp = vm != null ? vm.pos : null;
                 return vp != null ? vp.getX() : 0.0;
+
             }
 
             @Override
@@ -276,9 +295,18 @@ public class SightSystem {
                 if (p != null) {
                     return p.getZ();
                 }
+                LinkSightModel lm = linkObjGuidToModel.get(objGuid);
+                if (lm != null) {
+                    GameUnit linkTarget = units.get(lm.targetGuid);
+                    if (linkTarget != null) {
+                        return linkTarget.getPosZ();
+                    }
+                    return lm.beginPos != null ? lm.beginPos.getZ() : 0.0;
+                }
                 VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
                 Position vp = vm != null ? vm.pos : null;
                 return vp != null ? vp.getZ() : 0.0;
+
             }
 
 
@@ -292,8 +320,14 @@ public class SightSystem {
                 if (rangeObjGuidToModel.containsKey(objGuid)) {
                     return true;
                 }
+                // Link：目标仍存在时允许参与 diff（对齐 C++ Link 绑定到 target 的 SightObject）。
+                LinkSightModel lm = linkObjGuidToModel.get(objGuid);
+                if (lm != null) {
+                    return units.containsKey(lm.targetGuid);
+                }
                 // 虚拟对象：只要仍在注册表里，就允许参与 diff。
                 return virtualObjGuidToModel.containsKey(objGuid);
+
             }
 
 
@@ -301,6 +335,12 @@ public class SightSystem {
             @Override
             public boolean isInvisible(long watcherGuid, long objGuid) {
                 GameUnit target = units.get(objGuid);
+                if (target == null) {
+                    LinkSightModel lm = linkObjGuidToModel.get(objGuid);
+                    if (lm != null) {
+                        target = units.get(lm.targetGuid);
+                    }
+                }
 
                 // 虚拟对象：按类别做“仅 owner 可见”的过滤。
                 if (target == null) {
@@ -321,9 +361,10 @@ public class SightSystem {
                         return observerObjGuid <= 0 || observerObjGuid != vm.ownerObjGuid;
                     }
 
-                    // Range/场域目前不支持隐身。
+                    // Range/场域/Link 目前不支持隐身。
                     return false;
                 }
+
 
                 if (!hasStealthBuff(target)) {
                     return false;
@@ -541,7 +582,34 @@ public class SightSystem {
             }
         }
 
+        // Link 绑定到 caster/target 之一被移除时，链路对象也应回收。
+        ArrayList<Long> linkSnapshot = new ArrayList<>();
+        for (var e : linkObjGuidToModel.entrySet()) {
+            LinkSightModel lm = e.getValue();
+            if (lm == null) {
+                continue;
+            }
+            if (lm.casterGuid == objGuid || lm.targetGuid == objGuid) {
+                long linkObjGuid = e.getKey();
+                if (linkObjGuid > 0) {
+                    linkSnapshot.add(linkObjGuid);
+                }
+            }
+        }
+        if (!linkSnapshot.isEmpty()) {
+            for (Long lid : linkSnapshot) {
+                if (lid == null || lid <= 0) {
+                    continue;
+                }
+                LinkSightModel lm = linkObjGuidToModel.remove(lid);
+                if (lm != null) {
+                    linkKeyToObjGuid.remove(new LinkKey(lm.casterGuid, lm.uniqueId));
+                }
+            }
+        }
+
         for (var e : playerVisibleObjGuids.entrySet()) {
+
             long playerGuid = e.getKey();
             Set<Long> visible = e.getValue();
             if (visible == null) {
@@ -563,10 +631,23 @@ public class SightSystem {
                 toSend.add(objGuid);
             }
 
+            if (!linkSnapshot.isEmpty()) {
+                for (Long lid : linkSnapshot) {
+                    if (lid == null || lid <= 0) {
+                        continue;
+                    }
+                    if (visible.remove(lid)) {
+                        cssSightMgr.onExternalVisibilityRemoved(playerGuid, lid);
+                        toSend.add(lid);
+                    }
+                }
+            }
+
             if (!toSend.isEmpty()) {
                 sendDisappear(playerGuid, toSend, null);
 
             }
+
         }
     }
 
@@ -914,7 +995,37 @@ public class SightSystem {
 
     }
 
+    private record LinkKey(long casterGuid, int uniqueId) {
+    }
+
+    private static final class LinkSightModel {
+        final long linkObjGuid;
+        final long casterGuid;
+        final long targetGuid;
+        final int effectId;
+        final int uniqueId;
+        final Position beginPos;
+        final boolean useCasterPosAsStartPoint;
+
+        private LinkSightModel(long linkObjGuid,
+                               long casterGuid,
+                               long targetGuid,
+                               int effectId,
+                               int uniqueId,
+                               Position beginPos,
+                               boolean useCasterPosAsStartPoint) {
+            this.linkObjGuid = linkObjGuid;
+            this.casterGuid = casterGuid;
+            this.targetGuid = targetGuid;
+            this.effectId = effectId;
+            this.uniqueId = uniqueId;
+            this.beginPos = beginPos;
+            this.useCasterPosAsStartPoint = useCasterPosAsStartPoint;
+        }
+    }
+
     private void addSightLightToCamp(int campGroup, long lightObjGuid) {
+
         if (campGroup <= 0 || lightObjGuid <= 0) {
             return;
         }
@@ -1176,7 +1287,156 @@ public class SightSystem {
                 .build();
     }
 
+    public long registerOrUpdateLinkModel(long casterGuid,
+                                          Position beginPos,
+                                          long targetGuid,
+                                          int effectId,
+                                          int uniqueId,
+                                          boolean useCasterPosAsStartPoint) {
+        if (casterGuid <= 0 || targetGuid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return 0L;
+        }
+
+        LinkKey key = new LinkKey(casterGuid, uniqueId);
+        long linkObjGuid = linkKeyToObjGuid.computeIfAbsent(key, k -> linkObjGuidSeq.getAndDecrement());
+        LinkSightModel model = new LinkSightModel(linkObjGuid,
+                casterGuid,
+                targetGuid,
+                effectId,
+                uniqueId,
+                beginPos,
+                useCasterPosAsStartPoint);
+        LinkSightModel prev = linkObjGuidToModel.put(linkObjGuid, model);
+        if (prev == null) {
+            seedLinkToCurrentWatchers(model);
+        }
+        return linkObjGuid;
+    }
+
+    public boolean unregisterLinkModel(long casterGuid, int uniqueId) {
+        if (casterGuid <= 0 || uniqueId <= 0) {
+            return false;
+        }
+
+        LinkKey key = new LinkKey(casterGuid, uniqueId);
+        Long linkObjGuid = linkKeyToObjGuid.remove(key);
+        if (linkObjGuid == null) {
+            return false;
+        }
+
+        LinkSightModel model = linkObjGuidToModel.remove(linkObjGuid);
+        if (model == null) {
+            for (var e : playerVisibleObjGuids.entrySet()) {
+                long watcherGuid = e.getKey();
+                Set<Long> visible = e.getValue();
+                if (visible != null && visible.remove(linkObjGuid)) {
+                    cssSightMgr.onExternalVisibilityRemoved(watcherGuid, linkObjGuid);
+                }
+            }
+            return true;
+        }
+
+        if (session.getBattleUnicastOutboundInternal() != null) {
+            GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(model.uniqueId);
+            byte[] payload = stopMsg.toByteArray();
+            for (var e : playerVisibleObjGuids.entrySet()) {
+                long watcherGuid = e.getKey();
+                Set<Long> visible = e.getValue();
+                if (watcherGuid <= 0 || visible == null) {
+                    continue;
+                }
+                if (visible.remove(linkObjGuid)) {
+                    cssSightMgr.onExternalVisibilityRemoved(watcherGuid, linkObjGuid);
+                    session.getBattleUnicastOutboundInternal().sendToUser(
+                            watcherGuid,
+                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
+                            payload);
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private void seedLinkToCurrentWatchers(LinkSightModel model) {
+        if (model == null || model.targetGuid <= 0) {
+            return;
+        }
+        if (session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        Set<Long> watchers = getWatchersByVisibleObject(model.targetGuid);
+        if (watchers.isEmpty()) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelStartLink msg = buildLinkStartMsg(model);
+        byte[] payload = msg.toByteArray();
+        for (Long w : watchers) {
+            long watcherGuid = w != null ? w : 0L;
+            if (watcherGuid <= 0) {
+                continue;
+            }
+            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+            if (visible.add(model.linkObjGuid)) {
+                cssSightMgr.onExternalVisibilityAdded(watcherGuid, model.linkObjGuid);
+                session.getBattleUnicastOutboundInternal().sendToUser(
+                        watcherGuid,
+                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE,
+                        payload);
+            }
+        }
+    }
+
+    private Set<Long> getWatchersByVisibleObject(long objGuid) {
+        if (objGuid <= 0) {
+            return Collections.emptySet();
+        }
+        HashSet<Long> out = new HashSet<>();
+        for (var e : playerVisibleObjGuids.entrySet()) {
+            long watcherGuid = e.getKey();
+            Set<Long> visible = e.getValue();
+            if (watcherGuid <= 0 || visible == null) {
+                continue;
+            }
+            if (visible.contains(objGuid)) {
+                out.add(watcherGuid);
+            }
+        }
+        return out.isEmpty() ? Collections.emptySet() : out;
+    }
+
+    private GSToGC.NotifySkillModelStartLink buildLinkStartMsg(LinkSightModel m) {
+        GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
+                .setEffectid(m.effectId)
+                .setUniqueid(m.uniqueId)
+                .setTargetguid(m.targetGuid);
+
+        if (m.useCasterPosAsStartPoint) {
+            b.setGuid(m.casterGuid);
+        } else if (m.beginPos != null) {
+            b.setBeginpos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(m.beginPos.getX()))
+                    .setZ((int) Math.round(m.beginPos.getZ()))
+                    .build());
+        } else {
+            b.setGuid(m.casterGuid);
+        }
+
+        return b.build();
+    }
+
+    private GSToGC.NotifySkillModelStopLink buildLinkStopMsg(int uniqueId) {
+        return GSToGC.NotifySkillModelStopLink.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
+                .setUniqueid(uniqueId)
+                .build();
+    }
+
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
+
 
     private enum VirtualCategory {
         /** 典型：陷阱/地雷/机关（只对 owner 可见，且对 owner 恒可见）。 */
@@ -1383,12 +1643,15 @@ public class SightSystem {
 
         ArrayList<Long> unitIds = new ArrayList<>();
         ArrayList<Long> rangeIds = new ArrayList<>();
+        ArrayList<Long> linkIds = new ArrayList<>();
         for (Long id : objGuids) {
             if (id == null || id <= 0) {
                 continue;
             }
             if (rangeObjGuidToModel.containsKey(id)) {
                 rangeIds.add(id);
+            } else if (linkObjGuidToModel.containsKey(id)) {
+                linkIds.add(id);
             } else {
                 unitIds.add(id);
             }
@@ -1413,10 +1676,29 @@ public class SightSystem {
             }
         }
 
+        // Link：离开视野时发送 StopLink（对齐 C++ Link.OnDisappearInSight）。
+        if (!linkIds.isEmpty()) {
+            for (Long lid : linkIds) {
+                long linkObjGuid = lid != null ? lid : 0L;
+                if (linkObjGuid <= 0) {
+                    continue;
+                }
+                LinkSightModel m = linkObjGuidToModel.get(linkObjGuid);
+                if (m == null) {
+                    continue;
+                }
+                GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(m.uniqueId);
+                session.getBattleUnicastOutboundInternal().sendToUser(
+                        playerGuid,
+                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
+                        stopMsg.toByteArray());
+            }
+        }
 
         if (unitIds.isEmpty()) {
             return;
         }
+
 
         // 对齐 C++：childSightObject（buff 等）在父对象 Disappear 前先 Disappear。
         if (units != null) {
@@ -1458,12 +1740,15 @@ public class SightSystem {
 
         ArrayList<Long> unitIds = new ArrayList<>();
         ArrayList<Long> rangeIds = new ArrayList<>();
+        ArrayList<Long> linkIds = new ArrayList<>();
         for (Long id : objGuids) {
             if (id == null || id <= 0) {
                 continue;
             }
             if (rangeObjGuidToModel.containsKey(id)) {
                 rangeIds.add(id);
+            } else if (linkObjGuidToModel.containsKey(id)) {
+                linkIds.add(id);
             } else {
                 unitIds.add(id);
             }
@@ -1488,10 +1773,29 @@ public class SightSystem {
             }
         }
 
+        // Link：进入视野时发送 StartLink（对齐 C++ Link.OnAppearInSight）。
+        if (!linkIds.isEmpty()) {
+            for (Long lid : linkIds) {
+                long linkObjGuid = lid != null ? lid : 0L;
+                if (linkObjGuid <= 0) {
+                    continue;
+                }
+                LinkSightModel m = linkObjGuidToModel.get(linkObjGuid);
+                if (m == null) {
+                    continue;
+                }
+                GSToGC.NotifySkillModelStartLink msg = buildLinkStartMsg(m);
+                session.getBattleUnicastOutboundInternal().sendToUser(
+                        playerGuid,
+                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE,
+                        msg.toByteArray());
+            }
+        }
 
         if (unitIds.isEmpty()) {
             return;
         }
+
 
         GSToGC.GOAppear.Builder b = GSToGC.GOAppear.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
