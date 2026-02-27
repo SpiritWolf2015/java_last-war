@@ -55,6 +55,19 @@ class SightRangeLightLifecycleTest {
         return msgs.stream().anyMatch(m -> m.getGuidList().contains(objGuid));
     }
 
+    private static boolean containsRangeEffect(List<GSToGC.RangeEffect> msgs, long casterGuid, int uniqueId) {
+        if (msgs == null || msgs.isEmpty()) {
+            return false;
+        }
+        for (GSToGC.RangeEffect m : msgs) {
+            if (m.getGuid() == casterGuid && m.getUniqueid() == uniqueId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
     @Test
     @DisplayName("Range：作为 camp sight 的 Light，能让同阵营看到远处敌人；RangeEnd 后敌人应消失")
     void rangeLightShouldRevealEnemyAndBeRemovedOnEnd() throws Exception {
@@ -71,6 +84,7 @@ class SightRangeLightLifecycleTest {
 
         ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
         ConcurrentHashMap<Long, List<GSToGC.DisappearInfo>> disappears = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.RangeEffect>> ranges = new ConcurrentHashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
@@ -87,9 +101,17 @@ class SightRangeLightLifecycleTest {
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
+            } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
+                try {
+                    GSToGC.RangeEffect msg = GSToGC.RangeEffect.parseFrom(payload);
+                    ranges.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
             }
             return true;
         });
+
 
         // 注册一个带范围参数的 effectId，供 Range 作为 Light 取 radius。
         int effectId = 99001;
@@ -149,8 +171,10 @@ class SightRangeLightLifecycleTest {
 
         appears.clear();
         disappears.clear();
+        ranges.clear();
 
         // Range 放在敌人附近：作为 Light 应让同阵营看到敌人。
+
         int uniqueId = 777;
         session.notifySkillModelRange(hero1Guid, effectId, uniqueId, new Vector3(1, 0, 0), new Position(10_000, 0, 0));
 
@@ -162,12 +186,20 @@ class SightRangeLightLifecycleTest {
 
 
 
+
+
         assertTrue(containsAppear(appears.get(p1), enemyGuid), "Range Light：p1 应看到远处敌人");
         assertTrue(containsAppear(appears.get(p2), enemyGuid), "Range Light：p2 应看到远处敌人");
+
+        // 对齐 C++ owner==sight 语义：Range 作为 AddSightLight(effect,effect,camp) 后，
+        // 应视为“属于该 CAMP sight 容器”，同阵营 watcher（含远端）都应收到 RangeEffect。
+        assertTrue(containsRangeEffect(ranges.get(p1), hero1Guid, uniqueId), "Range 对同阵营 watcher p1 应可见");
+        assertTrue(containsRangeEffect(ranges.get(p2), hero1Guid, uniqueId), "Range 对同阵营 watcher p2 应可见");
 
 
         appears.clear();
         disappears.clear();
+
 
         // RangeEnd：回收 Light 后，敌人应对该阵营 watcher 消失。
         session.notifySkillModelRangeEnd(hero1Guid, uniqueId, new Position(10_000, 0, 0));

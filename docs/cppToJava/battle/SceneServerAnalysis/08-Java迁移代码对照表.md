@@ -245,7 +245,8 @@
 
 
 
-- **对齐程度**：部分对齐（OB/CAMP 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”的最小语义；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+- **对齐程度**：部分对齐（OB/CAMP 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”+“Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）”的最小语义，回归：`SightOwnerRangeVisibilityTest`、`SightRangeLightLifecycleTest`；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+
 
 ---
 

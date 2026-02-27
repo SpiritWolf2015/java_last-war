@@ -318,15 +318,20 @@ public class SightSystem {
                 if (sightKey.getType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP) {
                     return false;
                 }
+
+                // Unit：同阵营对象属于 CAMP 容器（不受距离/隐身影响）。
                 GameUnit target = units.get(objGuid);
-                if (target == null) {
-                    // Range/场域不属于 CAMP 容器。
-                    return false;
+                if (target != null) {
+                    GameObjectCamp tc = target.getCamp();
+                    return tc != null && tc.getCode() == sightKey.getGroup();
                 }
 
-                GameObjectCamp tc = target.getCamp();
-                return tc != null && tc.getCode() == sightKey.getGroup();
+                // Range/场域：对齐 C++ AddSightLight(effect, effect, camp) + AddSightObject 语义，
+                // 当 Range 挂载到某个 CAMP sight 时，应视为“属于该 sight 容器”。
+                RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
+                return rm != null && rm.campGroup > 0 && rm.campGroup == sightKey.getGroup();
             }
+
 
             @Override
             public double getLightRange(long lightObjGuid) {
