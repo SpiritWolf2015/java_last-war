@@ -1,0 +1,148 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("视野 AOI：非 CAMP/OB 的专用 sightKey 最小闭环")
+class SightSpecialKeyScopedVisibilityTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // 测试实现
+        }
+    }
+
+    private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
+        return GSToGC.NotifySkillModelLeading.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+                .setGuid(guid)
+                .setEffectid(1)
+                .setUniqueid(1)
+                .setState(0)
+                .build();
+    }
+
+    @Test
+    @DisplayName("SPECIAL sightKey：仅分组 watcher 可见，动态绑定/解绑后可见性应立即收敛")
+    void specialSightKeyShouldControlScopedLevelObjectVisibility() {
+        BattleSession session = new BattleSession(61L, "sight-special-key-scoped");
+
+        long p1 = 501L;
+        long h1 = 5001L;
+
+        long p2 = 502L;
+        long h2 = 5002L;
+
+        int specialGroup = 9001;
+        int uniqueId = 9901;
+
+        Set<Long> received = new HashSet<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE) {
+                received.add(guid);
+            }
+            return true;
+        });
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.bindPlayerHeroObjGuid(p2, h2);
+
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(0);
+        hero2.setPosZ(0);
+
+        session.registerUnit(hero1);
+        session.registerUnit(hero2);
+
+        // 仅 p1 绑定到 SPECIAL 分组。
+        session.getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
+
+        long specialObjGuid = session.getSightSystem().registerOrUpdateSpecialLevelObjectModel(
+                specialGroup,
+                /*objectId=*/70001,
+                uniqueId,
+                new Position(10_000, 0, 0));
+        assertTrue(specialObjGuid > 0);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.getSightSystem().aoiSendToVisibleWatchers(
+                specialObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(specialObjGuid));
+
+        assertTrue(received.contains(p1), "SPECIAL 分组 watcher 应可见");
+        assertFalse(received.contains(p2), "未绑定 SPECIAL 分组 watcher 不可见");
+
+        // p2 加入同分组后，应立即可见。
+        received.clear();
+        session.getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
+
+        long t1 = 1200;
+        session.getSightSystem().tick(t1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.getSightSystem().aoiSendToVisibleWatchers(
+                specialObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(specialObjGuid));
+
+        assertTrue(received.contains(p1));
+        assertTrue(received.contains(p2));
+
+        // p1 解绑后，应只剩 p2 可见。
+        received.clear();
+        session.getSightSystem().clearWatcherSpecialSight(p1);
+        session.getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
+
+        long t2 = 1400;
+
+        session.getSightSystem().tick(t2,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.getSightSystem().aoiSendToVisibleWatchers(
+                specialObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(specialObjGuid));
+
+        assertFalse(received.contains(p1), "解绑后 watcher 不应继续可见");
+
+
+        session.getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
+        session.unregisterUnit(h1, "end");
+        session.unregisterUnit(h2, "end");
+    }
+}

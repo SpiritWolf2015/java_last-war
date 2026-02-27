@@ -70,7 +70,11 @@ public class SightSystem {
      */
     private final ConcurrentHashMap<com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey, Set<Long>> sightExtraLights = new ConcurrentHashMap<>();
 
+    /** 非 CAMP/OB 的专用 watcher sightKey 绑定（例如关卡脚本分组）。 */
+    private final ConcurrentHashMap<Long, com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey> watcherSightOverrides = new ConcurrentHashMap<>();
+
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
+
 
 
     /**
@@ -99,8 +103,37 @@ public class SightSystem {
     public void onPlayerRemoved(long playerGuid) {
         if (playerGuid > 0) {
             playerVisibleObjGuids.remove(playerGuid);
+            watcherSightOverrides.remove(playerGuid);
         }
     }
+
+    /**
+     * 绑定 watcher 到专用 sightKey（非 CAMP/OB）。
+     */
+    public void bindWatcherToSpecialSight(long watcherGuid, int specialGroup) {
+        if (watcherGuid <= 0 || specialGroup <= 0) {
+            return;
+        }
+        watcherSightOverrides.put(
+                watcherGuid,
+                new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.SPECIAL,
+                        specialGroup));
+
+        // watcher 所属 sight 容器变化会影响可见性：强制下一次 tick 全量更新。
+        lastSightFullUpdateMillis = 0;
+    }
+
+    public void clearWatcherSpecialSight(long watcherGuid) {
+        if (watcherGuid <= 0) {
+            return;
+        }
+        watcherSightOverrides.remove(watcherGuid);
+
+        // watcher 所属 sight 容器变化会影响可见性：强制下一次 tick 全量更新。
+        lastSightFullUpdateMillis = 0;
+    }
+
 
     public void tick(long nowMillis,
                      ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
@@ -163,6 +196,12 @@ public class SightSystem {
                             com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.OB, 0);
                 }
 
+                // 非 CAMP/OB 的专用 sightKey 绑定（优先于 camp/default）。
+                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey override = watcherSightOverrides.get(watcherGuid);
+                if (override != null) {
+                    return override;
+                }
+
                 long heroObjGuid = getObserverObjGuid(watcherGuid);
                 GameUnit observer = units.get(heroObjGuid);
                 GameObjectCamp camp = observer != null ? observer.getCamp() : null;
@@ -176,6 +215,7 @@ public class SightSystem {
                 return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
                         com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.DEFAULT, 0);
             }
+
 
 
 
@@ -315,22 +355,32 @@ public class SightSystem {
                 if (sightKey == null) {
                     return false;
                 }
-                if (sightKey.getType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP) {
-                    return false;
+
+                if (sightKey.getType() == com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP) {
+                    // Unit：同阵营对象属于 CAMP 容器（不受距离/隐身影响）。
+                    GameUnit target = units.get(objGuid);
+                    if (target != null) {
+                        GameObjectCamp tc = target.getCamp();
+                        return tc != null && tc.getCode() == sightKey.getGroup();
+                    }
+
+                    // Range/场域：对齐 C++ AddSightLight(effect, effect, camp) + AddSightObject 语义，
+                    // 当 Range 挂载到某个 CAMP sight 时，应视为“属于该 sight 容器”。
+                    RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
+                    if (rm != null && rm.campGroup > 0 && rm.campGroup == sightKey.getGroup()) {
+                        return true;
+                    }
                 }
 
-                // Unit：同阵营对象属于 CAMP 容器（不受距离/隐身影响）。
-                GameUnit target = units.get(objGuid);
-                if (target != null) {
-                    GameObjectCamp tc = target.getCamp();
-                    return tc != null && tc.getCode() == sightKey.getGroup();
+                // SPECIAL：专用 sightKey 容器（非 CAMP/OB）。
+                if (sightKey.getType() == com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.SPECIAL) {
+                    VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
+                    return vm != null && vm.scopedSightKey != null && vm.scopedSightKey.equals(sightKey);
                 }
 
-                // Range/场域：对齐 C++ AddSightLight(effect, effect, camp) + AddSightObject 语义，
-                // 当 Range 挂载到某个 CAMP sight 时，应视为“属于该 sight 容器”。
-                RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
-                return rm != null && rm.campGroup > 0 && rm.campGroup == sightKey.getGroup();
+                return false;
             }
+
 
 
             @Override
@@ -403,10 +453,13 @@ public class SightSystem {
                 VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
                 if (vm != null) {
                     if (vm.category == VirtualCategory.LEVEL_OBJECT) {
-                        return true;
+                        // 全局 LEVEL_OBJECT：对所有 watcher 恒可见；
+                        // SPECIAL 分组 LEVEL_OBJECT：由 isInSightContainer 按专用 sightKey 决定。
+                        return vm.scopedSightKey == null;
                     }
                     return vm.ownerObjGuid > 0 && vm.ownerObjGuid == observerObjGuid;
                 }
+
 
                 // 3) Unit owner：masterGuid（owner objGuid）匹配当前 observer 时强制可见。
                 GameUnit target = units.get(objGuid);
@@ -1050,7 +1103,7 @@ public class SightSystem {
         LEVEL_OBJECT
     }
 
-    private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId) {
+    private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId, int scopedSightGroup) {
     }
 
     private static final class VirtualSightModel {
@@ -1061,42 +1114,83 @@ public class SightSystem {
         final int uniqueId;
         final Position pos;
 
-        private VirtualSightModel(long objGuid, VirtualCategory category, long ownerObjGuid, int typeId, int uniqueId, Position pos) {
+        /** 非空表示该虚拟对象仅属于某个 SPECIAL sight 容器。 */
+        final com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey;
+
+        private VirtualSightModel(long objGuid,
+                                  VirtualCategory category,
+                                  long ownerObjGuid,
+                                  int typeId,
+                                  int uniqueId,
+                                  Position pos,
+                                  com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey) {
             this.objGuid = objGuid;
             this.category = category;
             this.ownerObjGuid = ownerObjGuid;
             this.typeId = typeId;
             this.uniqueId = uniqueId;
             this.pos = pos;
+            this.scopedSightKey = scopedSightKey;
         }
     }
 
+
     public long registerOrUpdateTrapModel(long ownerObjGuid, int trapId, int uniqueId, Position pos) {
-        return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos);
+        return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos, null);
     }
+
 
     public boolean unregisterTrapModel(long ownerObjGuid, int uniqueId) {
-        return unregisterVirtualModel(VirtualCategory.TRAP, ownerObjGuid, uniqueId);
+        return unregisterVirtualModel(VirtualCategory.TRAP, ownerObjGuid, uniqueId, /*scopedSightGroup=*/0);
     }
+
 
     public long registerOrUpdatePrivateEffectModel(long ownerObjGuid, int effectId, int uniqueId, Position pos) {
-        return registerOrUpdateVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, effectId, uniqueId, pos);
+        return registerOrUpdateVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, effectId, uniqueId, pos, null);
     }
 
+
     public boolean unregisterPrivateEffectModel(long ownerObjGuid, int uniqueId) {
-        return unregisterVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, uniqueId);
+        return unregisterVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, uniqueId, /*scopedSightGroup=*/0);
     }
+
 
     public long registerOrUpdateLevelObjectModel(int objectId, int uniqueId, Position pos) {
         // LEVEL_OBJECT 不强制要求 owner。
-        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos);
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, null);
+    }
+
+    /**
+     * 非 CAMP/OB 的专用 sightKey 场景：把 LEVEL_OBJECT 绑定到 SPECIAL sight 容器。
+     */
+    public long registerOrUpdateSpecialLevelObjectModel(int specialGroup, int objectId, int uniqueId, Position pos) {
+        if (specialGroup <= 0) {
+            return 0L;
+        }
+        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key =
+                new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.SPECIAL,
+                        specialGroup);
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, key);
     }
 
     public boolean unregisterLevelObjectModel(int uniqueId) {
-        return unregisterVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, uniqueId);
+        return unregisterVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, uniqueId, /*scopedSightGroup=*/0);
     }
 
-    private long registerOrUpdateVirtualModel(VirtualCategory category, long ownerObjGuid, int typeId, int uniqueId, Position pos) {
+    public boolean unregisterSpecialLevelObjectModel(int specialGroup, int uniqueId) {
+        if (specialGroup <= 0) {
+            return false;
+        }
+        return unregisterVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, uniqueId, specialGroup);
+    }
+
+    private long registerOrUpdateVirtualModel(VirtualCategory category,
+                                              long ownerObjGuid,
+                                              int typeId,
+                                              int uniqueId,
+                                              Position pos,
+                                              com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey) {
         if (category == null || uniqueId <= 0 || pos == null) {
             return 0L;
         }
@@ -1104,10 +1198,11 @@ public class SightSystem {
             return 0L;
         }
 
-        VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId);
+        int scopedGroup = (scopedSightKey != null) ? scopedSightKey.getGroup() : 0;
+        VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId, scopedGroup);
         long objGuid = virtualKeyToObjGuid.computeIfAbsent(key, k -> virtualObjGuidSeq.getAndDecrement());
 
-        VirtualSightModel model = new VirtualSightModel(objGuid, category, ownerObjGuid, typeId, uniqueId, pos);
+        VirtualSightModel model = new VirtualSightModel(objGuid, category, ownerObjGuid, typeId, uniqueId, pos, scopedSightKey);
         VirtualSightModel prev = virtualObjGuidToModel.put(objGuid, model);
 
         // 对齐 C++ AddSightObject：新对象加入时尽量让 owner 能立即定向发送（不等下一次 tick）。
@@ -1118,12 +1213,15 @@ public class SightSystem {
         return objGuid;
     }
 
+
     private void seedVirtualVisibility(VirtualSightModel model) {
         if (model == null || model.objGuid <= 0) {
             return;
         }
 
-        // LEVEL_OBJECT：对所有 watcher 恒可见，因此可以直接 seed 到当前 watcher 集合（仅影响 AOI 定向发送，不主动发 Appear 协议）。
+        // LEVEL_OBJECT：
+        // - 全局对象：对所有 watcher 恒可见
+        // - SPECIAL 分组对象：仅对匹配专用 sightKey 的 watcher 可见
         if (model.category == VirtualCategory.LEVEL_OBJECT) {
             var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
@@ -1132,6 +1230,14 @@ public class SightSystem {
                     if (watcherGuid <= 0) {
                         continue;
                     }
+
+                    if (model.scopedSightKey != null) {
+                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey wk = watcherSightOverrides.get(watcherGuid);
+                        if (wk == null || !wk.equals(model.scopedSightKey)) {
+                            continue;
+                        }
+                    }
+
                     Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
                     if (visible.add(model.objGuid)) {
                         cssSightMgr.onExternalVisibilityAdded(watcherGuid, model.objGuid);
@@ -1140,6 +1246,7 @@ public class SightSystem {
             }
             return;
         }
+
 
         // owner-only：把对象先 seed 到 owner 的 visible 集合里。
         if (model.category == VirtualCategory.TRAP || model.category == VirtualCategory.PRIVATE_EFFECT) {
@@ -1154,13 +1261,14 @@ public class SightSystem {
     }
 
 
-    private boolean unregisterVirtualModel(VirtualCategory category, long ownerObjGuid, int uniqueId) {
+    private boolean unregisterVirtualModel(VirtualCategory category, long ownerObjGuid, int uniqueId, int scopedSightGroup) {
         if (category == null || uniqueId <= 0) {
             return false;
         }
 
-        VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId);
+        VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId, scopedSightGroup);
         Long objGuid = virtualKeyToObjGuid.remove(key);
+
         if (objGuid == null) {
             return false;
         }
