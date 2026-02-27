@@ -14,7 +14,7 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-02-25**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-02-27**。
 
 
 
@@ -242,11 +242,14 @@
   - 500ms 全量 + 非全量仅敏感对象
   - 支持最小隐身：通过 `BuffType.STEALTH` 过滤不可见对象
   - 虚拟 SightObject（trap/私人特效/关卡物件）：按 owner-sight/强制可见策略纳入 AOI（`registerOrUpdateTrapModel/registerOrUpdatePrivateEffectModel/registerOrUpdateLevelObjectModel/registerOrUpdateSpecialLevelObjectModel`），并纳入 tick 对象快照保证“新 watcher”可见索引补齐；回归：`SightCategoryPolicyTest` + `SightVirtualObjectNewWatcherTest` + `SightSpecialKeyScopedVisibilityTest`
+  - SPECIAL 可广播效果对象（Range）路由：`notifySkillModelRangeInSpecialSight/notifySkillModelRangeEndInSpecialSight` + `registerOrUpdateSpecialRangeModel/unregisterSpecialRangeModel`，支持专用 sightKey 容器可见与锚点广播（如 Leading）；回归：`SightSpecialRangeRoutingTest`
 
 
 
 
-- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”+“Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）”+“SPECIAL sightKey 分组可见”的最小语义，回归：`SightOwnerRangeVisibilityTest`、`SightRangeLightLifecycleTest`、`SightSpecialKeyScopedVisibilityTest`；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+
+- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐“Range/场域对施法者恒可见”+“Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）”+“SPECIAL sightKey 分组可见”+“SPECIAL Range 专用路由并可锚点广播 Leading”的最小语义，回归：`SightOwnerRangeVisibilityTest`、`SightRangeLightLifecycleTest`、`SightSpecialKeyScopedVisibilityTest`、`SightSpecialRangeRoutingTest`；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+
 
 
 

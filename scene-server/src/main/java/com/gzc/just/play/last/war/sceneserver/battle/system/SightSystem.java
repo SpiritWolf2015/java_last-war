@@ -375,8 +375,13 @@ public class SightSystem {
                 // SPECIAL：专用 sightKey 容器（非 CAMP/OB）。
                 if (sightKey.getType() == com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.SPECIAL) {
                     VirtualSightModel vm = virtualObjGuidToModel.get(objGuid);
-                    return vm != null && vm.scopedSightKey != null && vm.scopedSightKey.equals(sightKey);
+                    if (vm != null) {
+                        return vm.scopedSightKey != null && vm.scopedSightKey.equals(sightKey);
+                    }
+                    RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
+                    return rm != null && rm.scopedSightKey != null && rm.scopedSightKey.equals(sightKey);
                 }
+
 
                 return false;
             }
@@ -444,8 +449,13 @@ public class SightSystem {
                 // 1) Range/场域对象对施法者恒可见。
                 RangeSightModel rm = rangeObjGuidToModel.get(objGuid);
                 if (rm != null) {
+                    // SPECIAL 分组 Range 由专用 sightKey 决定可见性，不走 owner 强制可见兜底。
+                    if (rm.scopedSightKey != null) {
+                        return false;
+                    }
                     return rm.casterGuid == observerObjGuid;
                 }
+
 
                 // 2) 虚拟对象：
                 // - LEVEL_OBJECT：对所有 watcher 恒可见（用于关卡物件/地图机关等“全局可见”对象）。
@@ -866,8 +876,9 @@ public class SightSystem {
      * <p>
      * 说明：这里不直接用 uniqueId 当 objGuid，是为了避免冲突以及与单位 objGuid 混淆。
      */
-    private record RangeKey(long casterGuid, int uniqueId) {
+    private record RangeKey(long casterGuid, int uniqueId, int scopedSightGroup) {
     }
+
 
     private static final class RangeSightModel {
         final long rangeObjGuid;
@@ -880,7 +891,17 @@ public class SightSystem {
         /** Range 作为 SightLight 时挂载到哪个 CAMP sight（0 表示不挂载）。 */
         final int campGroup;
 
-        private RangeSightModel(long rangeObjGuid, long casterGuid, int effectId, int uniqueId, Vector3 dir, Position pos, int campGroup) {
+        /** 非空表示该 Range 仅属于某个 SPECIAL sight 容器。 */
+        final com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey;
+
+        private RangeSightModel(long rangeObjGuid,
+                                long casterGuid,
+                                int effectId,
+                                int uniqueId,
+                                Vector3 dir,
+                                Position pos,
+                                int campGroup,
+                                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey) {
             this.rangeObjGuid = rangeObjGuid;
             this.casterGuid = casterGuid;
             this.effectId = effectId;
@@ -888,7 +909,9 @@ public class SightSystem {
             this.dir = dir;
             this.pos = pos;
             this.campGroup = campGroup;
+            this.scopedSightKey = scopedSightKey;
         }
+
     }
 
     private void addSightLightToCamp(int campGroup, long lightObjGuid) {
@@ -928,22 +951,49 @@ public class SightSystem {
 
 
     /**
-     * 注册/更新一个 Range 作为“真实可见对象”。
-     * <p>
-     * - 新注册：立刻按位置计算 watchers 并补发 RangeEffect，同时把 rangeObjGuid seed 到可见集合中，避免下一帧重复 Appear。
-     * - 更新：仅更新模型，不主动推送（需要推送则由调用方显式触发）。
+     * 注册/更新一个普通 Range（非 SPECIAL 分组）。
      */
     public void registerOrUpdateRangeModel(long casterGuid, int effectId, int uniqueId, Vector3 dir, Position pos) {
+        registerOrUpdateRangeModelInternal(casterGuid, effectId, uniqueId, dir, pos, null);
+    }
+
+    /**
+     * 注册/更新一个 SPECIAL sightKey 的 Range（非 CAMP/OB）。
+     */
+    public long registerOrUpdateSpecialRangeModel(int specialGroup,
+                                                  long casterGuid,
+                                                  int effectId,
+                                                  int uniqueId,
+                                                  Vector3 dir,
+                                                  Position pos) {
+        if (specialGroup <= 0) {
+            return 0L;
+        }
+        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key =
+                new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.SPECIAL,
+                        specialGroup);
+        return registerOrUpdateRangeModelInternal(casterGuid, effectId, uniqueId, dir, pos, key);
+    }
+
+    private long registerOrUpdateRangeModelInternal(long casterGuid,
+                                                    int effectId,
+                                                    int uniqueId,
+                                                    Vector3 dir,
+                                                    Position pos,
+                                                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey) {
         if (casterGuid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null) {
-            return;
+            return 0L;
         }
 
-        RangeKey key = new RangeKey(casterGuid, uniqueId);
+        int scopedGroup = (scopedSightKey != null) ? scopedSightKey.getGroup() : 0;
+        RangeKey key = new RangeKey(casterGuid, uniqueId, scopedGroup);
         long rangeObjGuid = rangeKeyToObjGuid.computeIfAbsent(key, k -> rangeObjGuidSeq.getAndDecrement());
 
-        // 对齐 C++ AddSightLight(effect, effect, camp)：Range 自身可作为 camp sight 的 Light。
+        // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
+        // SPECIAL 分组 Range 不挂载 CAMP Light，避免跨容器泄漏。
         int campGroup = 0;
-        if (session != null && session.getUnitRegistry() != null) {
+        if (scopedSightKey == null && session != null && session.getUnitRegistry() != null) {
             GameUnit caster = session.getUnitRegistry().getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.NEUTRAL) {
@@ -951,7 +1001,7 @@ public class SightSystem {
             }
         }
 
-        RangeSightModel model = new RangeSightModel(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos, campGroup);
+        RangeSightModel model = new RangeSightModel(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos, campGroup, scopedSightKey);
         RangeSightModel prev = rangeObjGuidToModel.put(rangeObjGuid, model);
 
         if (prev == null) {
@@ -961,19 +1011,29 @@ public class SightSystem {
             seedRangeToCurrentWatchers(model);
         }
 
+        return rangeObjGuid;
     }
 
     /**
-     * 取消注册一个 Range（通常发生在 Range 生命周期结束）。
-     * <p>
-     * 会向“当前仍看得见它”的 watchers 发送 RangeEffectEnd，并从可见集合中移除。
+     * 取消注册一个普通 Range（非 SPECIAL 分组）。
      */
     public boolean unregisterRangeModel(long casterGuid, int uniqueId) {
+        return unregisterRangeModelInternal(casterGuid, uniqueId, /*scopedSightGroup=*/0);
+    }
+
+    public boolean unregisterSpecialRangeModel(int specialGroup, long casterGuid, int uniqueId) {
+        if (specialGroup <= 0) {
+            return false;
+        }
+        return unregisterRangeModelInternal(casterGuid, uniqueId, specialGroup);
+    }
+
+    private boolean unregisterRangeModelInternal(long casterGuid, int uniqueId, int scopedSightGroup) {
         if (casterGuid <= 0 || uniqueId <= 0) {
             return false;
         }
 
-        RangeKey key = new RangeKey(casterGuid, uniqueId);
+        RangeKey key = new RangeKey(casterGuid, uniqueId, scopedSightGroup);
         Long rangeObjGuid = rangeKeyToObjGuid.remove(key);
         if (rangeObjGuid == null) {
             return false;
@@ -990,7 +1050,6 @@ public class SightSystem {
                 }
             }
             // 以及额外 light 的残留（保险）。
-            // 由于缺少 campGroup，这里只能全量扫一遍并移除。
             for (var e : sightExtraLights.entrySet()) {
                 Set<Long> s = e.getValue();
                 if (s != null) {
@@ -1005,8 +1064,7 @@ public class SightSystem {
             removeSightLightFromCamp(model.campGroup, rangeObjGuid);
         }
 
-
-        // 逐玩家清理可见集合并发送 RangeEnd（对齐之前的“兜底全体发送”目的，但改为精确可见集合）。
+        // 逐玩家清理可见集合并发送 RangeEnd（精确可见集合）。
         if (session.getBattleUnicastOutboundInternal() != null) {
             GSToGC.RangeEffectEnd endMsg = buildRangeEndMsg(model.casterGuid, model.uniqueId);
             byte[] payload = endMsg.toByteArray();
@@ -1030,6 +1088,29 @@ public class SightSystem {
         return true;
     }
 
+    private Set<Long> getWatchersBySpecialSightKey(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey specialSightKey) {
+        if (specialSightKey == null || specialSightKey.getType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.SPECIAL) {
+            return Collections.emptySet();
+        }
+        var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+        if (playerToHero == null || playerToHero.isEmpty()) {
+            return Collections.emptySet();
+        }
+
+        HashSet<Long> out = new HashSet<>();
+        for (Long wg : playerToHero.keySet()) {
+            long watcherGuid = (wg != null) ? wg : 0L;
+            if (watcherGuid <= 0) {
+                continue;
+            }
+            com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey wk = watcherSightOverrides.get(watcherGuid);
+            if (specialSightKey.equals(wk)) {
+                out.add(watcherGuid);
+            }
+        }
+        return out.isEmpty() ? Collections.emptySet() : out;
+    }
+
     private void seedRangeToCurrentWatchers(RangeSightModel model) {
         if (model == null || model.pos == null) {
             return;
@@ -1038,7 +1119,9 @@ public class SightSystem {
             return;
         }
 
-        Set<Long> watchers = getWatchersForPosition(model.pos);
+        Set<Long> watchers = (model.scopedSightKey != null)
+                ? getWatchersBySpecialSightKey(model.scopedSightKey)
+                : getWatchersForPosition(model.pos);
         if (watchers == null || watchers.isEmpty()) {
             return;
         }
@@ -1062,6 +1145,7 @@ public class SightSystem {
             }
         }
     }
+
 
     private GSToGC.RangeEffect buildRangeMsg(RangeSightModel m) {
         GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()

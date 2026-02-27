@@ -1517,9 +1517,37 @@ public class BattleSession {
         }
     }
 
+    /**
+     * SPECIAL sightKey 分组的 Range 路由入口（非 CAMP/OB）。
+     */
+    public long notifySkillModelRangeInSpecialSight(int specialGroup,
+                                                    long guid,
+                                                    int effectId,
+                                                    int uniqueId,
+                                                    Vector3 dir,
+                                                    Position pos) {
+        if (specialGroup <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null) {
+            return 0L;
+        }
+        if (sightSystem == null) {
+            return 0L;
+        }
+        return sightSystem.registerOrUpdateSpecialRangeModel(specialGroup, guid, effectId, uniqueId, dir, pos);
+    }
+
+    public void notifySkillModelRangeEndInSpecialSight(int specialGroup, long guid, int uniqueId) {
+        if (specialGroup <= 0 || guid <= 0 || uniqueId <= 0) {
+            return;
+        }
+        if (sightSystem != null) {
+            sightSystem.unregisterSpecialRangeModel(specialGroup, guid, uniqueId);
+        }
+    }
+
     public void notifySkillModelRangeEnd(long guid, int uniqueId) {
         notifySkillModelRangeEnd(guid, uniqueId, null);
     }
+
 
     public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
         if (guid <= 0 || uniqueId <= 0) {
