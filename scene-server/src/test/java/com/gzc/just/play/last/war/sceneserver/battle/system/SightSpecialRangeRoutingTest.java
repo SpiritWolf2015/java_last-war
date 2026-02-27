@@ -32,15 +32,7 @@ class SightSpecialRangeRoutingTest {
         }
     }
 
-    private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
-        return GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(1)
-                .setUniqueid(1)
-                .setState(0)
-                .build();
-    }
+
 
     @Test
     @DisplayName("SPECIAL Range：RangeEffect/Leading 广播都应按专用 sightKey 路由")
@@ -106,10 +98,14 @@ class SightSpecialRangeRoutingTest {
         assertTrue(rangeReceivers.contains(p1), "SPECIAL 分组 watcher 应收到 RangeEffect");
         assertFalse(rangeReceivers.contains(p2), "未绑定 SPECIAL 分组 watcher 不应收到 RangeEffect");
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.notifySkillModelLeadingByAnchor(
                 rangeObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(rangeObjGuid));
+                rangeObjGuid,
+                1,
+                1,
+                0,
+                0);
+
 
         assertTrue(leadingReceivers.contains(p1), "SPECIAL 分组 watcher 应收到锚定在 Range 上的 Leading 广播");
         assertFalse(leadingReceivers.contains(p2), "未绑定 SPECIAL 分组 watcher 不应收到锚定在 Range 上的 Leading 广播");
@@ -131,10 +127,14 @@ class SightSpecialRangeRoutingTest {
         assertTrue(rangeObjGuid2 > 0);
         assertTrue(rangeReceivers.contains(p2), "新绑定到 SPECIAL 分组的 watcher 应收到新 RangeEffect");
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.notifySkillModelLeadingByAnchor(
                 rangeObjGuid2,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(rangeObjGuid2));
+                rangeObjGuid2,
+                1,
+                1,
+                0,
+                0);
+
 
         assertTrue(leadingReceivers.contains(p2), "新绑定到 SPECIAL 分组的 watcher 应收到锚定在 Range 上的 Leading 广播");
 

@@ -1592,7 +1592,22 @@ public class BattleSession {
 
 
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
-        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
+        notifySkillModelLeadingByAnchor(guid, guid, effectId, uniqueId, targetGuid, state);
+    }
+
+    /**
+     * 按指定锚点对象路由 Leading 广播。
+     * <p>
+     * - `anchorGuid`：决定可见 watcher 的 AOI 锚点（可为 Range/SPECIAL 容器对象）
+     * - `guid`：写入协议体的 guid 字段（对齐客户端表现锚点）
+     */
+    public void notifySkillModelLeadingByAnchor(long anchorGuid,
+                                                long guid,
+                                                int effectId,
+                                                int uniqueId,
+                                                long targetGuid,
+                                                int state) {
+        if (anchorGuid <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0) {
             return;
         }
 
@@ -1610,11 +1625,14 @@ public class BattleSession {
         GSToGC.NotifySkillModelLeading msg = b.build();
 
         if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE, msg);
+            sightSystem.aoiSendToVisibleWatchers(anchorGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                    msg);
         } else if (battleOutbound != null) {
             battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
         }
     }
+
 
     public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
         if (casterGuid <= 0 || effectId <= 0 || npcGuid <= 0) {
