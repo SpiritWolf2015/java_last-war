@@ -959,12 +959,21 @@ public class SkillConfigManager {
         int leadingTime = buf.getInt(C_BASE_CFG_BYTES);
         boolean checkTargetState = bytes[C_BASE_CFG_BYTES + 4] != 0;
 
+        // 对齐 C++ SSkillEffectlBaseCfg：
+        // 0:id,4:type,8:bIsCoolDown(+pad),12:triggerRate,16/17/18:affect flags,
+        // 19:bIsCanMove,20:bIsCanBreak,24:eTargetType,28:eBuffTarget,32:releaseDelay
+        boolean canMove = bytes[19] != 0;
+        boolean canBreak = bytes[20] != 0;
+
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLeading#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.LEADING);
         cfg.setDuration(Math.max(0, leadingTime));
         cfg.setLeadingCheckTargetState(checkTargetState);
+        cfg.setEffectCanMove(canMove);
+        cfg.setEffectCanBreak(canBreak);
+
 
         applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
 

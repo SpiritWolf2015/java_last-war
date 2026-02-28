@@ -350,7 +350,23 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         dependentEffects.clear();
     }
 
+    /** 对齐 C++ IsUsingSkill：是否属于 USING 阶段管控的效果。 */
+    public boolean isUsingSkillEffect() {
+        return false;
+    }
+
+    /** 对齐 C++ IsCanStopUsing：USING 阶段收到移动意图时是否允许取消。 */
+    public boolean canStopUsing() {
+        return true;
+    }
+
+    /** 对齐 C++ IfCanMove：USING 阶段是否允许继续移动。 */
+    public boolean canMoveWhileUsing() {
+        return true;
+    }
+
     // Getters / Setters
+
     public EffectConfig getConfig() { return config; }
     public GameUnit getCaster() { return caster; }
     public List<GameUnit> getTargets() { return targets; }

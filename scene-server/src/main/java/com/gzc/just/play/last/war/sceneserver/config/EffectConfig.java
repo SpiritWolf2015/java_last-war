@@ -333,7 +333,14 @@ public class EffectConfig {
     /** 是否检查目标状态（对齐 C++ bIsCheckTargetSta）。 */
     private boolean leadingCheckTargetState;
 
+    /** 效果维持阶段是否允许移动（对齐 C++ SSkillEffectlBaseCfg.bIsCanMove）。 */
+    private boolean effectCanMove;
+
+    /** 效果维持阶段是否允许被动作打断（对齐 C++ SSkillEffectlBaseCfg.bIsCanBreak）。 */
+    private boolean effectCanBreak;
+
     // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
+
 
     /** 是否允许被眩晕/沉默等打断（对齐 C++ bIfCanBeBreak）。 */
     private boolean linkCanBeBreak;
@@ -1651,7 +1658,24 @@ public class EffectConfig {
         this.leadingCheckTargetState = leadingCheckTargetState;
     }
 
+    public boolean isEffectCanMove() {
+        return effectCanMove;
+    }
+
+    public void setEffectCanMove(boolean effectCanMove) {
+        this.effectCanMove = effectCanMove;
+    }
+
+    public boolean isEffectCanBreak() {
+        return effectCanBreak;
+    }
+
+    public void setEffectCanBreak(boolean effectCanBreak) {
+        this.effectCanBreak = effectCanBreak;
+    }
+
     // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
+
 
 
     public boolean isLinkCanBeBreak() {

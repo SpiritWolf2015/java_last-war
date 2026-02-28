@@ -357,6 +357,28 @@ public class SkillManager {
         return true;
     }
 
+    /**
+     * 对齐 C++ `StopAllSkill + IfMasterMoveAble`：
+     * - 先看当前 running 技能是否允许移动；
+     * - 不允许时尝试取消；取消失败则拒绝本次移动。
+     */
+    public boolean tryPrepareForMove() {
+        for (Skill s : skills.values()) {
+            if (s == null || !s.isRunning()) {
+                continue;
+            }
+
+            if (s.canMoveWhileRunning()) {
+                continue;
+            }
+
+            if (!s.tryCancelForMove()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private boolean isAnySkillRunning() {
         for (Skill s : skills.values()) {
             if (s != null && s.isRunning()) {
@@ -365,6 +387,7 @@ public class SkillManager {
         }
         return false;
     }
+
 
     private java.util.List<GameUnit> resolveTargetsForSkill(Skill skill) {
         if (skill == null || owner == null) {

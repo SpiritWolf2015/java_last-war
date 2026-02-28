@@ -45,8 +45,11 @@ public class Skill {
     // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
     private long lastIntervalTrigger;   // 最后间隔触发时间
 
-    
+    /** 对齐 C++ `un32UsingEffectsArr`：USING 阶段的效果实例集合（用于移动/取消判定）。 */
+    private final List<SkillEffect> usingEffects = new ArrayList<>();
+
     // 位置信息（用于地面目标技能）
+
     private float targetX, targetY, targetZ;
 
     /**
@@ -224,7 +227,9 @@ public class Skill {
         
         // 清理之前的状态
         this.targets.clear();
+        this.usingEffects.clear();
         this.interrupted = false;
+
 
         
         // 开始状态机
@@ -264,10 +269,77 @@ public class Skill {
             log.debug("技能 {} 被中断", config.getSkillName());
         }
     }
+
+    /**
+     * 对齐 C++ `IfMasterMoveAble`：当前技能是否允许施法者移动。
+     */
+    public boolean canMoveWhileRunning() {
+        if (!running) {
+            return true;
+        }
+        if (state != SkillState.USING) {
+            return true;
+        }
+        for (SkillEffect e : usingEffects) {
+            if (e == null || !e.isActive() || e.isForceStop()) {
+                continue;
+            }
+            if (!e.canMoveWhileUsing()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 对齐 C++ `TryCancle`（移动触发路径的最小实现）。
+     *
+     * @return true=本次移动请求允许继续；false=拒绝移动
+     */
+    public boolean tryCancelForMove() {
+        if (!running) {
+            return true;
+        }
+
+        boolean canCancel;
+        if (state == SkillState.PREPARING || state == SkillState.RELEASING || state == SkillState.LASTING) {
+            canCancel = true;
+        } else if (state == SkillState.USING) {
+            canCancel = true;
+            for (SkillEffect e : usingEffects) {
+                if (e == null || !e.isActive() || e.isForceStop()) {
+                    continue;
+                }
+                if (!e.canStopUsing()) {
+                    canCancel = false;
+                    break;
+                }
+            }
+        } else {
+            canCancel = false;
+        }
+
+        if (!canCancel) {
+            return false;
+        }
+
+        if (state == SkillState.USING) {
+            for (SkillEffect e : usingEffects) {
+                if (e == null || !e.isActive() || e.isForceStop()) {
+                    continue;
+                }
+                e.forceStop();
+            }
+        }
+
+        forceEnd();
+        return true;
+    }
     
     /**
      * 强制结束技能
      */
+
     public void forceEnd() {
         if (running) {
             // 注意：对齐 C++：Skill 结束/被中断不等于“所有已创建效果都被清理”。
@@ -445,8 +517,10 @@ public class Skill {
     private void end() {
         this.running = false;
         this.state = SkillState.END;
+        this.usingEffects.clear();
 
         if (caster != null) {
+
             caster.clearSkillSyncState();
         }
         
@@ -502,7 +576,11 @@ public class Skill {
             // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
             effect.setSourceSkill(this);
 
+            if (effect.isUsingSkillEffect()) {
+                usingEffects.add(effect);
+            }
             createdThisCast.add(effect);
+
         }
 
         // 依赖效果：对齐 C++ AddEffectsFromCfg：

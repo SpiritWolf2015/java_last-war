@@ -160,6 +160,23 @@ public class LeadingEffect extends SkillEffect {
                 success ? STATE_END : STATE_FAIL);
     }
 
+    @Override
+    public boolean isUsingSkillEffect() {
+        return true;
+    }
+
+    @Override
+    public boolean canStopUsing() {
+        // 对齐 C++ Leading.IsCanStopUsing：bIsCanBreak && !bIsCanMove
+        return config != null && config.isEffectCanBreak() && !config.isEffectCanMove();
+    }
+
+    @Override
+    public boolean canMoveWhileUsing() {
+        // 对齐 C++ Leading.IfCanMove：bIsCanMove
+        return config == null || config.isEffectCanMove();
+    }
+
     private int calcModelUniqueId() {
         int id = (int) (getUniqueId() & 0x7fffffffL);
         if (id <= 0) {
@@ -167,6 +184,7 @@ public class LeadingEffect extends SkillEffect {
         }
         return id;
     }
+
 
     private GameUnit selectTarget() {
         if (targets == null || targets.isEmpty()) {

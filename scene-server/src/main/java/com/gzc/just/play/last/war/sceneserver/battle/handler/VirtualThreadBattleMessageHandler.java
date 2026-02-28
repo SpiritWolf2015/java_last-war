@@ -247,7 +247,16 @@ public class VirtualThreadBattleMessageHandler {
                                 unit.stopMove(false);
                                 return;
                             }
+
+                            // 对齐 C++ `StopAllSkill + IfMasterMoveAble`：
+                            // 若 running 技能不允许移动，则尝试取消；取消失败则拒绝本次移动。
+                            var sm = s.getSkillManager(heroObjGuid);
+                            if (sm != null && !sm.tryPrepareForMove()) {
+                                moveStates.remove(uid);
+                                return;
+                            }
                         }
+
                     }
 
                     MoveState state = moveStates.computeIfAbsent(uid, k -> new MoveState());
@@ -639,7 +648,15 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
+            // 对齐 C++ `StopAllSkill + IfMasterMoveAble`：
+            // 若 running 技能不允许移动，则尝试取消；取消失败则拒绝本次移动。
+            var sm = s.getSkillManager(heroObjGuid);
+            if (sm != null && !sm.tryPrepareForMove()) {
+                return;
+            }
+
             // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
+
             try {
 
                 long now = System.currentTimeMillis();

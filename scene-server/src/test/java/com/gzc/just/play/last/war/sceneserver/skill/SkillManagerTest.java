@@ -243,4 +243,49 @@ class SkillManagerTest {
         s.forceEnd();
         assertEquals(600, s.getRemainingCooldown(2500));
     }
+
+    @Test
+    @DisplayName("移动前置校验：running 技能允许移动则直接通过")
+    void testTryPrepareForMoveAllowedByRunningSkill() {
+        Skill movingAllowed = mock(Skill.class);
+        when(movingAllowed.getSkillId()).thenReturn(101);
+        when(movingAllowed.isRunning()).thenReturn(true);
+        when(movingAllowed.canMoveWhileRunning()).thenReturn(true);
+
+        skillManager.learnSkill(movingAllowed);
+
+        assertTrue(skillManager.tryPrepareForMove());
+        verify(movingAllowed, never()).tryCancelForMove();
+    }
+
+    @Test
+    @DisplayName("移动前置校验：running 技能不允许移动时尝试取消")
+    void testTryPrepareForMoveCancelRunningSkill() {
+        Skill needCancel = mock(Skill.class);
+        when(needCancel.getSkillId()).thenReturn(102);
+        when(needCancel.isRunning()).thenReturn(true);
+        when(needCancel.canMoveWhileRunning()).thenReturn(false);
+        when(needCancel.tryCancelForMove()).thenReturn(true);
+
+        skillManager.learnSkill(needCancel);
+
+        assertTrue(skillManager.tryPrepareForMove());
+        verify(needCancel, times(1)).tryCancelForMove();
+    }
+
+    @Test
+    @DisplayName("移动前置校验：running 技能不可移动且不可取消时拒绝移动")
+    void testTryPrepareForMoveRejectWhenCannotCancel() {
+        Skill cannotCancel = mock(Skill.class);
+        when(cannotCancel.getSkillId()).thenReturn(103);
+        when(cannotCancel.isRunning()).thenReturn(true);
+        when(cannotCancel.canMoveWhileRunning()).thenReturn(false);
+        when(cannotCancel.tryCancelForMove()).thenReturn(false);
+
+        skillManager.learnSkill(cannotCancel);
+
+        assertFalse(skillManager.tryPrepareForMove());
+        verify(cannotCancel, times(1)).tryCancelForMove();
+    }
 }
+
