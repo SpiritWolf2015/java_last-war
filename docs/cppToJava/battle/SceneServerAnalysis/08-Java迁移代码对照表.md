@@ -135,7 +135,7 @@
   - **已补齐（2026-02-11）**：`DoCoolDown` 的普攻特殊 CD（攻速缩放 + 连点稳定窗口）与技能冷却缩减（permille）。
   - **已补齐（2026-02-28）**：移动输入前置收口 `StopAllSkill + IfMasterMoveAble` 最小语义（`Skill.tryCancelForMove/canMoveWhileRunning` + `SkillManager.tryPrepareForMove`），并把 `Leading` 的 `bIsCanMove/bIsCanBreak`（Java：`EffectConfig.effectCanMove/effectCanBreak`）接入该判定链。
   - **已补齐（2026-03-02）**：对齐 C++ `AskMoveDir/AskMoveTar` 失败收敛意图（`BeginAction_Free(TRUE)`），Java 在移动拒绝路径增加显式状态回显（技能态/`FreeState`）+ 100ms 节流（`syncRejectedMoveStateIfNeeded`），压低客户端表现抖动。
-  - 仍缺：更完整的状态/目标类型/特殊技能校验（例如致盲/特殊技能的细粒度规则）。
+  - 仍缺：更完整的目标类型/特殊技能校验（含长尾规则的细粒度一致性）。
 
 
 

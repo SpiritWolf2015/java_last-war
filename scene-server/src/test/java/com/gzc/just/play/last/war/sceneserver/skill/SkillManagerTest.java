@@ -343,6 +343,54 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("普攻释放：被致盲时应拒绝起手（对齐 CheckStatus）")
+    void testNormalAttackCannotStartWhenBlinded() {
+        SkillConfig cfg = new SkillConfig(204, "普攻");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        when(mockOwner.isBlinded()).thenReturn(true);
+
+        assertFalse(s.startCast(1000, null, 0, 0, 0));
+        assertFalse(s.isRunning());
+    }
+
+    @Test
+    @DisplayName("运行中普攻：进入Blind后按取消矩阵结束")
+    void testRunningNormalAttackCanceledWhenBlinded() {
+        SkillConfig cfg = new SkillConfig(205, "普攻持续段");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(5000);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        assertTrue(s.isRunning());
+
+        when(mockOwner.isBlinded()).thenReturn(true);
+        s.heartBeat(1100, 100);
+
+        assertFalse(s.isRunning());
+        assertEquals(SkillState.END, s.getState());
+    }
+
+    @Test
     @DisplayName("USING 且不可停：移动前置校验应拒绝且技能保持运行")
     void testTryPrepareForMoveRejectWhenUsingCannotStop() {
         SkillConfig cfg = new SkillConfig(203, "不可停引导");

@@ -173,6 +173,12 @@ public class Skill {
         if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
             return false;
         }
+        if (caster.isBlinded() && getSkillType() == SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+        if (caster.isDisarmed() && getSkillType() == SkillType.NORMAL_ATTACK) {
+            return false;
+        }
 
         // 对齐 C++ `CheckAndSetTarget/CheckTargetTypeCamp/IfInReleaseSkillRange`：目标与距离校验
         if (config.isRequiresTarget()) {
@@ -369,8 +375,8 @@ public class Skill {
             return true;
         }
 
-        // 缴械：普攻不可持续
-        if (caster.isDisarmed() && getSkillType() == SkillType.NORMAL_ATTACK) {
+        // 致盲/缴械：普攻不可持续
+        if ((caster.isBlinded() || caster.isDisarmed()) && getSkillType() == SkillType.NORMAL_ATTACK) {
             return true;
         }
 
@@ -835,6 +841,9 @@ public class Skill {
             return false;
         }
         if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
+            return false;
+        }
+        if (caster.isBlinded() && getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
         if (caster.isDisarmed() && getSkillType() == SkillType.NORMAL_ATTACK) {
