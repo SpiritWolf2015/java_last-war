@@ -75,6 +75,13 @@ public class VirtualThreadBattleMessageHandler {
     /** 记录玩家最近一次移动方向与时间，用于模拟 C++ AskMoveDir 的持续移动意图 */
     private final Map<Long, MoveState> moveStates = new ConcurrentHashMap<>();
 
+    /**
+     * 输入被拒绝后的状态回显节流（避免同一对象在高频按键下重复刷 Free/Using 等状态消息）。
+     */
+    private static final long MOVE_REJECT_STATE_SYNC_INTERVAL_MS = 100;
+    private final Map<Long, Long> moveRejectStateSyncAt = new ConcurrentHashMap<>();
+
+
     @Autowired
     private BattleService battleService;
 
@@ -255,8 +262,10 @@ public class VirtualThreadBattleMessageHandler {
                                 // 对齐 C++：USING 且不可停时，本次移动输入被拒绝，并立即清理本地持续移动状态。
                                 moveStates.remove(uid);
                                 unit.stopMove(false);
+                                syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
                                 return;
                             }
+
 
                         }
 
@@ -657,8 +666,10 @@ public class VirtualThreadBattleMessageHandler {
             if (sm != null && !sm.tryPrepareForMove()) {
                 // 对齐 C++：USING 且不可停时，拒绝本次 MoveTar，并停止当前自主移动。
                 unit.stopMove(false);
+                syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
                 return;
             }
+
 
 
             // MoveTar：目标点移动。当前阶段补齐 A* 基础设施：先尝试寻路，失败则回退为直线追目标。
@@ -889,7 +900,125 @@ public class VirtualThreadBattleMessageHandler {
         return unit != null && unit.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
     }
 
+    /**
+     * 输入被拒绝后，显式做一次状态回显（USING/RELEASING/... 或 Free）并节流，压低客户端表现抖动。
+     */
+    private void syncRejectedMoveStateIfNeeded(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
+                                               long playerGuid,
+                                               long objGuid,
+                                               GameUnit unit) {
+        if (session == null || unit == null || objGuid <= 0 || playerGuid <= 0) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        long last = moveRejectStateSyncAt.getOrDefault(playerGuid, 0L);
+        if (now - last < MOVE_REJECT_STATE_SYNC_INTERVAL_MS) {
+            return;
+        }
+        moveRejectStateSyncAt.put(playerGuid, now);
+
+        if (unit.isInSkillSyncState()) {
+            sendSkillStateSnapshotNow(session, objGuid, unit);
+            return;
+        }
+
+        sendFreeStateSnapshotNow(session, objGuid, unit);
+    }
+
+    private void sendSkillStateSnapshotNow(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
+                                           long objGuid,
+                                           GameUnit unit) {
+        var state = unit.getSkillSyncState();
+        if (state == null || !state.isRunning()) {
+            sendFreeStateSnapshotNow(session, objGuid, unit);
+            return;
+        }
+
+        int x = (int) Math.round(unit.getPosX());
+        int z = (int) Math.round(unit.getPosZ());
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+        int skillId = Math.max(0, unit.getSkillSyncSkillId());
+        long tarGuid = Math.max(0L, unit.getSkillSyncTargetGuid());
+
+        com.google.protobuf.Message msg;
+        int msgId;
+        if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.PREPARING) {
+            msg = GSToGC.PrepareSkillState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState)
+                    .setObjguid(objGuid)
+                    .setSkillid(skillId)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setTarguid(tarGuid)
+                    .setSpeed((int) Math.max(0, Math.round(unit.getMoveSpeed())))
+                    .build();
+            msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE;
+        } else if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.RELEASING) {
+            msg = GSToGC.ReleasingSkillState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState)
+                    .setObjguid(objGuid)
+                    .setSkillid(skillId)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setTarguid(tarGuid)
+                    .build();
+            msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState_VALUE;
+        } else if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.USING) {
+            msg = GSToGC.UsingSkillState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState)
+                    .setObjguid(objGuid)
+                    .setSkillid(skillId)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setTarguid(tarGuid)
+                    .build();
+            msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE;
+        } else if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.LASTING) {
+            msg = GSToGC.LastingSkillState.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState)
+                    .setObjguid(objGuid)
+                    .setSkillid(skillId)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setTarguid(tarGuid)
+                    .build();
+            msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState_VALUE;
+        } else {
+            sendFreeStateSnapshotNow(session, objGuid, unit);
+            return;
+        }
+
+        if (session.getSightSystem() != null) {
+            session.getSightSystem().aoiSendToVisibleWatchers(objGuid, msgId, msg);
+        } else {
+            enhancedBattleSessionManager.broadcastToBattle(session.getBattleId(), msg, msgId);
+        }
+    }
+
+    private void sendFreeStateSnapshotNow(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
+                                          long objGuid,
+                                          GameUnit unit) {
+        int x = (int) Math.round(unit.getPosX());
+        int z = (int) Math.round(unit.getPosZ());
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+
+        GSToGC.FreeState free = GSToGC.FreeState.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                .setObjguid(objGuid)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
+
+        if (session.getSightSystem() != null) {
+            session.getSightSystem().aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, free);
+        } else {
+            enhancedBattleSessionManager.broadcastToBattle(session.getBattleId(), free, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
+        }
+    }
+
     public void handleStopMove(Long userId) {
+
         if (userId == null || userId <= 0) {
             return;
         }
