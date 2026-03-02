@@ -114,38 +114,46 @@ public class Skill {
         if (!running) {
             return;
         }
-        
+
         // 检查是否被中断
         if (interrupted) {
             forceEnd();
             return;
         }
-        
+
+        // 对齐 C++ `CheckStatus + UseSkillHeartBeat(TryCancle)`：
+        // running 期间若进入被动态/特殊状态（如 Reliving/Controlled/Disarm 等），尝试走取消矩阵。
+        if (isBlockedByRuntimeStatus()) {
+            tryCancelInternal();
+            return;
+        }
+
         // 状态机处理
         switch (state) {
             case PREPARING:
                 handlePreparingState(currentTime);
                 break;
-                
+
             case RELEASING:
                 handleReleasingState(currentTime);
                 break;
-                
+
             case USING:
                 handleUsingState(currentTime);
                 break;
-                
+
             case LASTING:
                 handleLastingState(currentTime);
                 break;
-                
+
             default:
                 // FREE 或 END 状态不需要处理
                 break;
         }
-        
+
 
     }
+
     
     /**
      * 开始释放技能
@@ -297,6 +305,13 @@ public class Skill {
      * @return true=本次移动请求允许继续；false=拒绝移动
      */
     public boolean tryCancelForMove() {
+        return tryCancelInternal();
+    }
+
+    /**
+     * 对齐 C++ `TryCancle`：按状态与 USING 效果矩阵决定是否可取消。
+     */
+    private boolean tryCancelInternal() {
         if (!running) {
             return true;
         }
@@ -335,6 +350,33 @@ public class Skill {
         forceEnd();
         return true;
     }
+
+    /**
+     * 对齐 C++ `CheckStatus` 在 running 期间的约束。
+     */
+    private boolean isBlockedByRuntimeStatus() {
+        if (caster == null) {
+            return true;
+        }
+
+        // 被动态（Reliving/Dead/Controlled）
+        if (caster.isDead() || caster.isReliving() || caster.isUnderControl() || caster.isStunned()) {
+            return true;
+        }
+
+        // 沉默：非普攻不可持续
+        if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
+            return true;
+        }
+
+        // 缴械：普攻不可持续
+        if (caster.isDisarmed() && getSkillType() == SkillType.NORMAL_ATTACK) {
+            return true;
+        }
+
+        return false;
+    }
+
     
     /**
      * 强制结束技能

@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -287,5 +289,96 @@ class SkillManagerTest {
         assertFalse(skillManager.tryPrepareForMove());
         verify(cannotCancel, times(1)).tryCancelForMove();
     }
+
+    @Test
+    @DisplayName("运行中技能：进入Reliving被动态后按取消矩阵结束")
+    void testRunningSkillCanceledWhenOwnerReliving() {
+        SkillConfig cfg = new SkillConfig(201, "持续施法");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(5000);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        assertTrue(s.isRunning());
+
+        when(mockOwner.isReliving()).thenReturn(true);
+        s.heartBeat(1100, 100);
+
+        assertFalse(s.isRunning());
+        assertEquals(SkillState.END, s.getState());
+    }
+
+    @Test
+    @DisplayName("运行中普攻：进入Disarm后按取消矩阵结束")
+    void testRunningNormalAttackCanceledWhenDisarmed() {
+        SkillConfig cfg = new SkillConfig(202, "普攻持续段");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(5000);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        assertTrue(s.isRunning());
+
+        when(mockOwner.isDisarmed()).thenReturn(true);
+        s.heartBeat(1100, 100);
+
+        assertFalse(s.isRunning());
+        assertEquals(SkillState.END, s.getState());
+    }
+
+    @Test
+    @DisplayName("USING 且不可停：移动前置校验应拒绝且技能保持运行")
+    void testTryPrepareForMoveRejectWhenUsingCannotStop() {
+        SkillConfig cfg = new SkillConfig(203, "不可停引导");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(5000);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        EffectConfig leadingCfg = new EffectConfig();
+        leadingCfg.setEffectId(93003);
+        leadingCfg.setEffectType(EffectConfig.EffectType.LEADING);
+        leadingCfg.setDuration(5000);
+        leadingCfg.setEffectCanMove(false);
+        leadingCfg.setEffectCanBreak(false);
+        cfg.setEffects(List.of(leadingCfg));
+
+        Skill s = new Skill(cfg, mockOwner);
+        skillManager.learnSkill(s);
+
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        // RELEASING(0ms) -> USING
+        s.heartBeat(1000, 0);
+        assertEquals(SkillState.USING, s.getState());
+
+        // USING + canStopUsing=false => 拒绝移动，技能仍保持 running
+        assertFalse(skillManager.tryPrepareForMove());
+        assertTrue(s.isRunning());
+        assertEquals(SkillState.USING, s.getState());
+    }
 }
+
+
 
