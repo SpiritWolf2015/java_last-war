@@ -14,7 +14,7 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-02-27**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-03-02**。
 
 
 
@@ -134,7 +134,9 @@
   - Java 迁移了状态机骨架与“技能由 battle tick 驱动”的主干。
   - **已补齐（2026-02-11）**：`DoCoolDown` 的普攻特殊 CD（攻速缩放 + 连点稳定窗口）与技能冷却缩减（permille）。
   - **已补齐（2026-02-28）**：移动输入前置收口 `StopAllSkill + IfMasterMoveAble` 最小语义（`Skill.tryCancelForMove/canMoveWhileRunning` + `SkillManager.tryPrepareForMove`），并把 `Leading` 的 `bIsCanMove/bIsCanBreak`（Java：`EffectConfig.effectCanMove/effectCanBreak`）接入该判定链。
+  - **已补齐（2026-03-02）**：对齐 C++ `AskMoveDir/AskMoveTar` 失败收敛意图（`BeginAction_Free(TRUE)`），Java 在移动拒绝路径增加显式状态回显（技能态/`FreeState`）+ 100ms 节流（`syncRejectedMoveStateIfNeeded`），压低客户端表现抖动。
   - 仍缺：更完整的状态/目标类型/特殊技能校验（例如致盲/特殊技能的细粒度规则）。
+
 
 
 ---
@@ -154,7 +156,9 @@
 
 - **对齐程度**：部分对齐
   - Java 已具备 waiting/active 两队列与统一生命周期驱动（主干对齐）。
-  - 仍缺：C++ `AddEffectsFromCfg` 的“cfg 链式展开 + 依赖效果 StopDependedEffect + 父英雄重映射”等完整语义。
+  - **已补齐**：C++ `AddEffectsFromCfg` 的“cfg 链式展开 + 依赖效果 `StopDependedEffect`”核心语义（含顺序挂接与非级联停止边界）。
+  - 仍缺：父英雄重映射及个别复杂链路细节的全量一致性验收。
+
 
 ### 6.2 效果类型覆盖
 
@@ -219,7 +223,8 @@
   - `battle/system/RobotAiSystem`（已接入 battle tick，仅对 AI 玩家驱动）
   - `ai/robot/RobotAiConfigManager`：支持 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList` 配置驱动构建行为树
   - `ai/BehaviorTree` + `ai/robot/*`：配置树节点实现 + 硬编码兜底树
-  - `ai/AIController`（通用 NPC AI 原型，尚未形成完整闭环）
+  - `ai/AIController`（通用 NPC AI 最小闭环已落地：在 `GameUnit.processHeartbeat` 驱动，并基于 `UnitRegistry` 扫描同 battle 单位）
+
 
 - **进度补充（配置树 + 关键 modelId 子集已补齐）**：
   - 已支持配置驱动树构建，并补齐常用 `modelId`：`80005/80006/80007/80010/80017/80022/80025/80034/80015/80018/80023/80037/80038` 与 `90004/90005/90003/90006/90001`。
