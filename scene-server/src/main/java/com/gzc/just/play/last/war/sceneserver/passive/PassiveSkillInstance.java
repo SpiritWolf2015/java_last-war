@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
+
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
 
@@ -152,7 +154,13 @@ public class PassiveSkillInstance {
             return;
         }
 
+        // 触发目标过滤：Building/Hero/Monster
+        if (!isTargetAffectedByConfig(triggerTarget)) {
+            return;
+        }
+
         // 冷却检查
+
         int cd = cfg.getCooldownMs();
         if (cd > 0) {
             if (nowMillis < (lastEffectTimeMillis + cd)) {
@@ -171,20 +179,18 @@ public class PassiveSkillInstance {
             }
         }
 
-        // 资源消耗检查（对齐 C++：ConsumeCP/HP/MP 检查 + 扣除）
+        // 资源消耗检查（对齐 C++：仅 Hero 检查/扣除 ConsumeCP/HP/MP）
         int consumeMp = cfg.getConsumeMp();
-        if (consumeMp > 0) {
-            if (owner.getCurrentMana() < consumeMp) {
-                return;
-            }
-        }
         int consumeHp = cfg.getConsumeHp();
-        if (consumeHp > 0) {
-            // 约定：消耗不允许把自己扣到 0（避免“触发->自杀”造成链路歧义）
-            if (owner.getCurrentHealth() <= consumeHp) {
+        if (owner.isHero()) {
+            if (consumeMp > 0 && owner.getCurrentMana() < consumeMp) {
+                return;
+            }
+            if (consumeHp > 0 && owner.getCurrentHealth() < consumeHp) {
                 return;
             }
         }
+
 
         // 触发频率：每 N 次事件触发一次
         int interval = Math.max(1, cfg.getTriggerInterval());
@@ -194,13 +200,16 @@ public class PassiveSkillInstance {
         }
         triggerTimesCounter = 0;
 
-        // 扣除资源
-        if (consumeMp > 0) {
-            owner.restoreMana(-consumeMp);
+        // 扣除资源（仅 Hero；对齐 C++）
+        if (owner.isHero()) {
+            if (consumeMp > 0) {
+                owner.restoreMana(-consumeMp);
+            }
+            if (consumeHp > 0) {
+                owner.takeFinalDamage(consumeHp, owner);
+            }
         }
-        if (consumeHp > 0) {
-            owner.takeFinalDamage(consumeHp, owner);
-        }
+
 
         // 刷新 CD
         if (cd > 0) {
@@ -267,5 +276,26 @@ public class PassiveSkillInstance {
             }
         }
 
+
+    }
+
+    private boolean isTargetAffectedByConfig(GameUnit triggerTarget) {
+        if (triggerTarget == null) {
+            return true;
+        }
+
+        GameObjectType type = triggerTarget.getObjectType();
+        if (type == GameObjectType.BUILDING && !cfg.isAffectBuilding()) {
+            return false;
+        }
+        if (triggerTarget.isHero() && !cfg.isAffectHero()) {
+            return false;
+        }
+        boolean isMonsterLike = type == GameObjectType.MONSTER || type == GameObjectType.NPC;
+        if (isMonsterLike && !cfg.isAffectMonster()) {
+            return false;
+        }
+        return true;
     }
 }
+

@@ -27,7 +27,24 @@ class PassiveSkillSystemTest {
         protected void checkDeadState() {
             // 测试实现
         }
+
+        @Override
+        public boolean isHero() {
+            return getObjectType() == GameObjectType.HERO;
+        }
+
+        @Override
+        public boolean isNPC() {
+            GameObjectType t = getObjectType();
+            return t == GameObjectType.MONSTER || t == GameObjectType.NPC || t == GameObjectType.BUILDING;
+        }
+
+        @Override
+        public boolean isSoldier() {
+            return getObjectType() == GameObjectType.SOLDIER;
+        }
     }
+
 
     static class RecordingSession extends BattleSession {
         private final java.util.List<Integer> triggeredEffectIds = new java.util.ArrayList<>();
@@ -242,4 +259,74 @@ class PassiveSkillSystemTest {
         assertEquals(1, owner.getBuffManager().getTotalBuffCount());
         assertEquals(1, pm.snapshotInstances().size());
     }
+
+    @Test
+    @DisplayName("触发目标过滤：AffectHero=false 时对英雄目标不触发")
+    void affectHeroFalseShouldBlockHeroTargetTrigger() {
+        int passiveId = 9021;
+
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(passiveId);
+        cfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        cfg.setTriggerRatePermille(1000);
+        cfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.TRIGGER);
+        cfg.setAffectHero(false);
+        cfg.setTriggerNextEffectIds(java.util.List.of(99121));
+        cfgMgr.register(cfg);
+
+        long now = 1000;
+        pm.addPassiveSkill(owner, passiveId, now);
+
+        session.triggeredEffectIds.clear();
+        pm.trigger(owner, PassiveSkillTriggerType.MOVE, target, 0, 0, 0, now + 1);
+        assertEquals(0, session.triggeredEffectIds.size());
+    }
+
+    @Test
+    @DisplayName("资源消耗口径：仅Hero校验，且HP等于消耗值时允许触发")
+    void resourceCostShouldApplyOnlyToHeroAndAllowEqualHpCost() {
+        long now = 1000;
+
+        // 非 Hero：即使配置了高额资源消耗，也不应拦截触发（对齐 C++）
+        TestGameUnit soldier = new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.RED, 100, 10, 50, 20, 80);
+        soldier.initialize();
+
+        int soldierPassiveId = 9022;
+        PassiveSkillConfig soldierCfg = new PassiveSkillConfig();
+        soldierCfg.setPassiveSkillId(soldierPassiveId);
+        soldierCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        soldierCfg.setTriggerRatePermille(1000);
+        soldierCfg.setConsumeHp(9999);
+        soldierCfg.setConsumeMp(9999);
+        soldierCfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        soldierCfg.setTriggerNextEffectIds(java.util.List.of(99122));
+        cfgMgr.register(soldierCfg);
+
+        pm.addPassiveSkill(soldier, soldierPassiveId, now);
+        session.triggeredEffectIds.clear();
+        pm.trigger(soldier, PassiveSkillTriggerType.MOVE, soldier, 0, 0, 0, now + 1);
+        assertTrue(session.triggeredEffectIds.contains(99122));
+
+        // Hero：HP==ConsumeHP 时允许触发（C++ 用 '<' 判定资源不足）
+        int heroPassiveId = 9023;
+        PassiveSkillConfig heroCfg = new PassiveSkillConfig();
+        heroCfg.setPassiveSkillId(heroPassiveId);
+        heroCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        heroCfg.setTriggerRatePermille(1000);
+        heroCfg.setConsumeHp(100);
+        heroCfg.setConsumeMp(50);
+        heroCfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        heroCfg.setTriggerNextEffectIds(java.util.List.of(99123));
+        cfgMgr.register(heroCfg);
+
+        owner.setCurrentHealth(100);
+        owner.setCurrentMana(50);
+        pm.addPassiveSkill(owner, heroPassiveId, now);
+        session.triggeredEffectIds.clear();
+        pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 2);
+
+        assertTrue(session.triggeredEffectIds.contains(99123));
+        assertEquals(0, owner.getCurrentMana());
+    }
 }
+

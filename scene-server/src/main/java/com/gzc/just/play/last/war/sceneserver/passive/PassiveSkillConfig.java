@@ -40,8 +40,21 @@ public class PassiveSkillConfig {
     /** 死亡时是否仍可触发（bIfEffectOnDis：false=死亡不触发）。 */
     private boolean effectWhenDead;
 
+    /** 是否允许影响建筑（bIfAffectBuilding）。 */
+    private boolean affectBuilding;
+
+    /** 是否允许影响英雄（bIfAffectHero）。 */
+    private boolean affectHero;
+
+    /** 是否允许影响怪物/NPC（bIfAffectMonster）。 */
+    private boolean affectMonster;
+
+    /** 资源消耗：CP（对齐 C++ ConsumeCP；当前运行时仅保留配置值）。 */
+    private int consumeCp;
+
     /** 资源消耗：HP（对齐 C++ ConsumeHP）。 */
     private int consumeHp;
+
 
     /** 资源消耗：MP（对齐 C++ ConsumeMP）。 */
     private int consumeMp;
@@ -64,8 +77,13 @@ public class PassiveSkillConfig {
         this.triggerInterval = 1;
         this.targetType = PassiveSkillTargetType.SELF;
         this.effectWhenDead = false;
+        this.affectBuilding = true;
+        this.affectHero = true;
+        this.affectMonster = true;
+        this.consumeCp = 0;
         this.consumeHp = 0;
         this.consumeMp = 0;
+
         this.startNextEffectIds = new ArrayList<>();
         this.endNextEffectIds = new ArrayList<>();
         this.triggerNextEffectIds = new ArrayList<>();
@@ -132,9 +150,42 @@ public class PassiveSkillConfig {
         this.effectWhenDead = effectWhenDead;
     }
 
+    public boolean isAffectBuilding() {
+        return affectBuilding;
+    }
+
+    public void setAffectBuilding(boolean affectBuilding) {
+        this.affectBuilding = affectBuilding;
+    }
+
+    public boolean isAffectHero() {
+        return affectHero;
+    }
+
+    public void setAffectHero(boolean affectHero) {
+        this.affectHero = affectHero;
+    }
+
+    public boolean isAffectMonster() {
+        return affectMonster;
+    }
+
+    public void setAffectMonster(boolean affectMonster) {
+        this.affectMonster = affectMonster;
+    }
+
+    public int getConsumeCp() {
+        return consumeCp;
+    }
+
+    public void setConsumeCp(int consumeCp) {
+        this.consumeCp = Math.max(0, consumeCp);
+    }
+
     public int getConsumeHp() {
         return consumeHp;
     }
+
 
     public void setConsumeHp(int consumeHp) {
         this.consumeHp = Math.max(0, consumeHp);

@@ -214,7 +214,8 @@
 - **对齐程度**：部分对齐（持续收口）
   - 管理器与长时被动效果驱动已具备；并已补齐“被动类 Buff 挂载/卸载被动技能”闭环（`BuffInstance` 按 `eEffectCAte_PassitiveSkill` 在 Begin/End 调 `PassiveSkillManager Add/Remove`）。
   - 已补齐伤害/命中链路中 `ATTACK/ATTACKED/SKILL_ATTACK` 触发边界去重：`ATTACK` 仅在施法前触发、`ATTACKED` 仅在普攻结算前触发、`SKILL_ATTACK` 仅在非普攻命中触发。
-  - 仍需继续收口：与 C++ 配置/概率/CD/资源消耗的细粒度一致性。
+  - 已收口被动触发细粒度口径：`bIfAffectBuilding/Hero/Monster` 目标过滤、`n32Cooldown/n32TriggerRate/n32TriggerInterval` 流水线、以及“仅 Hero 校验/扣除 HP/MP（`HP==cost` 可触发）”。
+  - 仍需继续收口：`ConsumeCP` 的运行时扣除与 `NotifyPassitiveSkillRelease` 表现同步。
 
 ---
 

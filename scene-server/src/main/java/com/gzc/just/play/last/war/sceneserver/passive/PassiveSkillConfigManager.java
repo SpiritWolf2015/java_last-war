@@ -177,9 +177,11 @@ public class PassiveSkillConfigManager {
             return null;
         }
 
+        int useCp = buf.getInt(8);
         int useMp = buf.getInt(12);
         int useHp = buf.getInt(16);
         int cooldownMs = buf.getInt(24);
+
 
         // lePassiveSkillTriggerType[64]
         int triggerBase = 32;
@@ -187,9 +189,14 @@ public class PassiveSkillConfigManager {
         int triggerRatePermille = buf.getInt(288);
         int triggerInterval = buf.getInt(292);
 
-        // BOOLEAN*3 在 296..298
+        // BOOLEAN*3 在 296..298（bIfAffectBuilding/Hero/Monster）
+        boolean affectBuilding = bytes[296] != 0;
+        boolean affectHero = bytes[297] != 0;
+        boolean affectMonster = bytes[298] != 0;
+
         int targetTypeCode = buf.getInt(300);
         boolean effectWhenDead = bytes[304] != 0;
+
 
         int startListOff = 308;
         int endListOff = startListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
@@ -198,12 +205,17 @@ public class PassiveSkillConfigManager {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveSkillId);
+        cfg.setConsumeCp(Math.max(0, useCp));
         cfg.setConsumeMp(Math.max(0, useMp));
         cfg.setConsumeHp(Math.max(0, useHp));
         cfg.setCooldownMs(Math.max(0, cooldownMs));
         cfg.setTriggerRatePermille(Math.max(0, Math.min(1000, triggerRatePermille)));
         cfg.setTriggerInterval(Math.max(1, triggerInterval));
+        cfg.setAffectBuilding(affectBuilding);
+        cfg.setAffectHero(affectHero);
+        cfg.setAffectMonster(affectMonster);
         cfg.setEffectWhenDead(effectWhenDead);
+
 
         // targetType
         switch (targetTypeCode) {
