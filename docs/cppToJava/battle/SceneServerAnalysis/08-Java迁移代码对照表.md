@@ -197,7 +197,7 @@
 
 - **对齐程度**：部分对齐（主链已对齐）
   - 已按 C++ 收口 `RejectId/ReplaceId/ReplaceType(Forbit/Reset/SingleCaculate)`，并对齐 `ResetTime` 与 `SetExpired` 语义（`ReplaceId` 命中时仅置过期一个旧实例）。
-  - 剩余差异主要在被动类 buff 长尾口径与跨模块触发覆盖面。
+  - 剩余差异主要在被动类 buff 的长尾触发边界与跨模块覆盖面（主生命周期挂载/卸载已对齐）。
 
 ---
 
@@ -211,8 +211,9 @@
   - 支持 Add/Remove、按触发类型派发、延迟删除、以及 keeped long-time effects 的 tick 驱动
   - `GameUnit` 已在 `OnStartMove` 触发 `PassiveSkillTriggerType.MOVE`
 
-- **对齐程度**：部分对齐
-  - 管理器与长时被动效果驱动已具备；但“在伤害/命中链路触发的覆盖面、以及与 C++ 配置/概率/CD/资源消耗一致性”仍需逐项补齐。
+- **对齐程度**：部分对齐（持续收口）
+  - 管理器与长时被动效果驱动已具备；并已补齐“被动类 Buff 挂载/卸载被动技能”闭环（`BuffInstance` 按 `eEffectCAte_PassitiveSkill` 在 Begin/End 调 `PassiveSkillManager Add/Remove`）。
+  - 仍需继续收口：伤害/命中链路的长尾触发边界，以及与 C++ 配置/概率/CD/资源消耗的细粒度一致性。
 
 ---
 

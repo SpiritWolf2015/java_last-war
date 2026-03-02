@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,8 @@ import org.slf4j.LoggerFactory;
 public class BuffInstance {
     
     private static final Logger log = LoggerFactory.getLogger(BuffInstance.class);
+    private static final int EFFECT_CATE_PASSIVE_SKILL = 26;
+
     
     /**
      * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
@@ -53,6 +56,8 @@ public class BuffInstance {
     private int currentStacks;                   // 当前叠加层数
     private boolean applied;                     // 是否已应用
     private boolean expired;                     // 是否已过期
+    private long passiveSkillUniqueId;           // 被动技能实例ID（仅 eEffectCAte_PassitiveSkill 使用）
+
 
     
     // 属性修改记录（用于恢复）
@@ -87,6 +92,7 @@ public class BuffInstance {
         this.currentStacks = 1;
         this.applied = false;
         this.expired = false;
+        this.passiveSkillUniqueId = 0L;
         this.modificationRecord = new AttributeModificationRecord();
     }
 
@@ -98,13 +104,13 @@ public class BuffInstance {
         if (applied || expired) {
             return;
         }
-        
+
         if (effectConfig.isBuffEffect()) {
-            applyBuffEffect();
+            applyBuffEffect(false);
         } else if (effectConfig.isDebuffEffect()) {
-            applyDebuffEffect();
+            applyDebuffEffect(false);
         }
-        
+
         applied = true;
         log.debug("应用Buff效果: {} 到单位 {}", effectConfig.getEffectName(), target.getObjectId());
     }
@@ -174,7 +180,11 @@ public class BuffInstance {
     /**
      * 应用Buff效果
      */
-    private void applyBuffEffect() {
+    private void applyBuffEffect(boolean repeatApply) {
+        if (tryMountPassiveSkillFromBuff(repeatApply)) {
+            return;
+        }
+
         EffectConfig.BuffType buffType = effectConfig.getBuffType();
 
         switch (buffType) {
@@ -217,7 +227,11 @@ public class BuffInstance {
     /**
      * 应用Debuff效果
      */
-    private void applyDebuffEffect() {
+    private void applyDebuffEffect(boolean repeatApply) {
+        if (tryMountPassiveSkillFromBuff(repeatApply)) {
+            return;
+        }
+
         EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
 
         switch (debuffType) {
@@ -262,7 +276,8 @@ public class BuffInstance {
      */
     private void removeBuffEffect() {
         // 大部分Buff效果通过属性恢复来移除
-        // 特殊效果需要单独处理
+        // 被动类 Buff 需要卸载被动技能
+        tryUnmountPassiveSkillFromBuff();
     }
     
     /**
@@ -270,6 +285,9 @@ public class BuffInstance {
      */
     private void removeDebuffEffect() {
         // 大部分Debuff效果通过属性恢复来移除
+        // 被动类 Buff 需要卸载被动技能
+        tryUnmountPassiveSkillFromBuff();
+
         // 特殊效果需要单独处理
         EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
         
@@ -288,6 +306,51 @@ public class BuffInstance {
         }
     }
     
+    private boolean tryMountPassiveSkillFromBuff(boolean repeatApply) {
+        if (effectConfig == null || effectConfig.getEffectCateCode() != EFFECT_CATE_PASSIVE_SKILL) {
+            return false;
+        }
+        if (repeatApply) {
+            return true;
+        }
+        if (passiveSkillUniqueId > 0) {
+            return true;
+        }
+
+        int passiveSkillId = Math.round(effectConfig.getBaseValue());
+        if (passiveSkillId <= 0 || target == null) {
+            return true;
+        }
+
+        BattleSession battleSession = BattleSession.getSessionByUnitId(target.getObjectId());
+        if (battleSession == null) {
+            return true;
+        }
+        PassiveSkillManager mgr = battleSession.getPassiveSkillManager();
+        if (mgr == null) {
+            return true;
+        }
+
+        passiveSkillUniqueId = mgr.addPassiveSkill(target, passiveSkillId, startTime);
+        return true;
+    }
+
+    private void tryUnmountPassiveSkillFromBuff() {
+        if (passiveSkillUniqueId <= 0 || target == null) {
+            return;
+        }
+        BattleSession battleSession = BattleSession.getSessionByUnitId(target.getObjectId());
+        if (battleSession == null) {
+            return;
+        }
+        PassiveSkillManager mgr = battleSession.getPassiveSkillManager();
+        if (mgr == null) {
+            return;
+        }
+        mgr.removePassiveSkill(passiveSkillUniqueId);
+        passiveSkillUniqueId = 0L;
+    }
+
     /**
      * 触发间隔效果
      */
@@ -412,9 +475,9 @@ public class BuffInstance {
         // 根据叠加规则应用额外效果
         // 这里简化为直接再次应用相同效果
         if (effectConfig.isBuffEffect()) {
-            applyBuffEffect();
+            applyBuffEffect(true);
         } else if (effectConfig.isDebuffEffect()) {
-            applyDebuffEffect();
+            applyDebuffEffect(true);
         }
     }
     

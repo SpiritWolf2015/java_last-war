@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -27,7 +29,22 @@ class PassiveSkillSystemTest {
         }
     }
 
-    private BattleSession session;
+    static class RecordingSession extends BattleSession {
+        private final java.util.List<Integer> triggeredEffectIds = new java.util.ArrayList<>();
+
+        public RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffectsFromCfg(java.util.List<Integer> effectIds, GameUnit caster, java.util.List<GameUnit> targets, long nowMillis) {
+            if (effectIds != null) {
+                triggeredEffectIds.addAll(effectIds);
+            }
+        }
+    }
+
+    private RecordingSession session;
     private PassiveSkillManager pm;
     private PassiveSkillConfigManager cfgMgr;
 
@@ -36,7 +53,7 @@ class PassiveSkillSystemTest {
 
     @BeforeEach
     void setUp() {
-        session = new BattleSession(1L, "test");
+        session = new RecordingSession(1L, "test");
         pm = session.getPassiveSkillManager();
         cfgMgr = PassiveSkillConfigManager.getInstance();
         cfgMgr.clearAll();
@@ -150,5 +167,79 @@ class PassiveSkillSystemTest {
         assertFalse(owner.isDead());
         assertEquals(600, owner.getCurrentHealth()); // 100 + 50%*1000
         assertEquals(100, owner.getCurrentMana());   // 0 + 50%*200
+    }
+
+    @Test
+    @DisplayName("被动类Buff：挂载后可触发，移除后失效")
+    void passiveBuffShouldMountAndUnmountPassiveSkill() {
+        int passiveId = 9011;
+
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(passiveId);
+        cfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        cfg.setTriggerRatePermille(1000);
+        cfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        cfg.setTriggerNextEffectIds(java.util.List.of(99001));
+        cfgMgr.register(cfg);
+
+        session.registerUnit(owner);
+
+        EffectConfig buffCfg = new EffectConfig();
+        buffCfg.setEffectId(70011);
+        buffCfg.setEffectName("passive-buff");
+        buffCfg.setEffectType(EffectConfig.EffectType.BUFF);
+        buffCfg.setDuration(5000);
+        buffCfg.setEffectCateCode(26);
+        buffCfg.setBaseValue(passiveId);
+
+        long now = 1000;
+        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, now));
+
+        session.triggeredEffectIds.clear();
+        pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
+        assertEquals(1, session.triggeredEffectIds.size());
+        assertEquals(99001, session.triggeredEffectIds.get(0));
+
+        BuffInstance inst = owner.getBuffManager().getAllBuffs().iterator().next();
+        assertTrue(owner.getBuffManager().removeBuff(inst.getBuffId(), now + 2));
+        pm.tick(now + 3, 1);
+
+        session.triggeredEffectIds.clear();
+        pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 4);
+        assertEquals(0, session.triggeredEffectIds.size());
+    }
+
+    @Test
+    @DisplayName("被动类Buff Reset叠层：不应重复挂载多个被动实例")
+    void passiveBuffResetShouldNotDuplicatePassiveInstance() {
+        int passiveId = 9012;
+
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(passiveId);
+        cfg.addTriggerType(PassiveSkillTriggerType.USE_SKILL);
+        cfg.setTriggerRatePermille(1000);
+        cfgMgr.register(cfg);
+
+        session.registerUnit(owner);
+
+        EffectConfig buffCfg = new EffectConfig();
+        buffCfg.setEffectId(70012);
+        buffCfg.setEffectName("passive-buff-reset");
+        buffCfg.setEffectType(EffectConfig.EffectType.BUFF);
+        buffCfg.setDuration(5000);
+        buffCfg.setEffectCateCode(26);
+        buffCfg.setBaseValue(passiveId);
+        buffCfg.setReplaceType(EffectConfig.ReplaceType.RESET);
+        buffCfg.setReplaceTimes(3);
+        buffCfg.setStackable(true);
+        buffCfg.setMaxStacks(3);
+
+        long t0 = 1000;
+        long t1 = 1200;
+        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, t0));
+        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, t1));
+
+        assertEquals(1, owner.getBuffManager().getTotalBuffCount());
+        assertEquals(1, pm.snapshotInstances().size());
     }
 }
