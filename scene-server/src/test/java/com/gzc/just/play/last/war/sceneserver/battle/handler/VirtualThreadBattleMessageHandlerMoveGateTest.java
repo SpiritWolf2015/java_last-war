@@ -25,8 +25,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
 
 
 @ExtendWith(MockitoExtension.class)
@@ -121,5 +123,28 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
         );
     }
+
+    @Test
+    @DisplayName("MoveDir：连续拒绝输入在节流窗口内仅回显一次状态")
+    void moveDirResyncShouldBeThrottledInWindow() {
+        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
+        when(unit.isInSkillSyncState()).thenReturn(true);
+        when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
+        when(unit.getSkillSyncSkillId()).thenReturn(9001);
+        when(unit.getSkillSyncTargetGuid()).thenReturn(2002L);
+        when(unit.getPosX()).thenReturn(10.0);
+        when(unit.getPosZ()).thenReturn(20.0);
+
+        handler.handlePlayerMove(1L, 1.0, 0.0);
+        handler.handlePlayerMove(1L, 1.0, 0.0);
+
+        verify(unit, times(2)).stopMove(false);
+        verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
+                eq(101L),
+                any(),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE)
+        );
+    }
+
 
 }
