@@ -113,11 +113,12 @@ public class BuffManager {
         }
 
         // 2) 覆盖组：ReplaceId 相等 -> 旧 buff SetExpired（让旧 buff 在 Update 里尽快结束）
-        // 对齐 C++：遍历目标已有 Buff，命中覆盖组则对该组内的旧 buff 逐个 SetExpired。
-        // 说明：C++ 是对 GetBufArr() 做遍历，因此这里也不只“挑一个最近的”。
+        // 对齐 C++：命中覆盖组时只会命中/覆盖一个旧 buff（pReplaceBuf 单指针）。
+        // 由于 Java 快照遍历无稳定顺序，这里使用“最新实例”近似 C++ 尾部命中语义。
         boolean hasReplaced = false;
         int replaceId = effectConfig.getReplaceId();
         if (replaceId > 0) {
+            BuffInstance replaceCandidate = null;
             for (BuffInstance b : snapshot) {
                 if (b == null || b.getEffectConfig() == null) {
                     continue;
@@ -125,7 +126,14 @@ public class BuffManager {
                 if (b.getEffectConfig().getReplaceId() != replaceId) {
                     continue;
                 }
-                b.setExpired(currentTime);
+                if (replaceCandidate == null
+                        || b.getStartTime() > replaceCandidate.getStartTime()
+                        || (b.getStartTime() == replaceCandidate.getStartTime() && b.getBuffId() > replaceCandidate.getBuffId())) {
+                    replaceCandidate = b;
+                }
+            }
+            if (replaceCandidate != null) {
+                replaceCandidate.setExpired(currentTime);
                 hasReplaced = true;
             }
         }

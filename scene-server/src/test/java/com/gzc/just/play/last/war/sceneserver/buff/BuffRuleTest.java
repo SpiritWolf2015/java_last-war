@@ -96,8 +96,8 @@ class BuffRuleTest {
     }
 
     @Test
-    @DisplayName("ReplaceId：覆盖组命中时应对组内所有旧 buff SetExpired")
-    void replaceIdShouldExpireAllInSameGroup() {
+    @DisplayName("ReplaceId：连续覆盖在心跳后只保留最新实例")
+    void replaceIdShouldKeepLatestAfterHeartbeat() {
         int replaceId = 30;
 
         EffectConfig old1 = newBuffCfg(5101, 10_000);
@@ -110,16 +110,16 @@ class BuffRuleTest {
         newer.setReplaceId(replaceId);
 
         long t0 = 1000;
+        long t1 = 1200;
         assertTrue(target.getBuffManager().addBuff(old1, target, t0));
-        assertTrue(target.getBuffManager().addBuff(old2, target, t0));
-        assertEquals(2, target.getBuffManager().getTotalBuffCount());
+        assertTrue(target.getBuffManager().addBuff(old2, target, t1));
+        assertTrue(target.getBuffManager().addBuff(newer, target, t1));
 
-        assertTrue(target.getBuffManager().addBuff(newer, target, t0));
         // addBuff 里只做 SetExpired，不会立刻移除旧 buff
         assertEquals(3, target.getBuffManager().getTotalBuffCount());
 
-        // 下一次心跳：组内旧 buff 应全部结束，仅保留新 buff
-        target.getBuffManager().heartBeat(t0, 50);
+        // 下一次心跳：已过期实例统一结束，仅保留最新实例
+        target.getBuffManager().heartBeat(t1, 50);
 
         List<BuffInstance> all = new java.util.ArrayList<>(target.getBuffManager().getAllBuffs());
         assertEquals(1, all.size());

@@ -195,8 +195,9 @@
   - 支持叠层/驱散/剩余时间计算
   - 通过 `BattleSession.notifyBuffEffect` + `SightSystem.aoiSendToVisibleWatchers` 做定向同步
 
-- **对齐程度**：部分对齐
-  - AOI 定向同步已具备；但互斥/覆盖/刷新持续时间等细节语义仍需对齐。
+- **对齐程度**：部分对齐（主链已对齐）
+  - 已按 C++ 收口 `RejectId/ReplaceId/ReplaceType(Forbit/Reset/SingleCaculate)`，并对齐 `ResetTime` 与 `SetExpired` 语义（`ReplaceId` 命中时仅置过期一个旧实例）。
+  - 剩余差异主要在被动类 buff 长尾口径与跨模块触发覆盖面。
 
 ---
 
