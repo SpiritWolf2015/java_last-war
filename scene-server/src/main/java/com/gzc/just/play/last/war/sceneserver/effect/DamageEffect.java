@@ -122,11 +122,6 @@ public class DamageEffect extends SkillEffect {
             DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config, normalAttack);
 
 
-            // 命中类触发（对齐 C++ SkillAttack：技能命中目标）
-            if (pm != null && caster != null && !normalAttack && !damageResult.isDodged()) {
-                pm.trigger(caster, PassiveSkillTriggerType.SKILL_ATTACK, target, 0, 0, 0, currentTime);
-            }
-
             // 闪避：视为“未命中”，不扣血也不触发命中后效果链
             if (damageResult.isDodged()) {
                 triggerCount++;

@@ -128,4 +128,63 @@ class DamageEffectPassiveTriggerTest {
         session.unregisterUnit(attacker.getObjectId(), "end");
         session.unregisterUnit(defender.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("普通伤害链路：ATTACKED 仅触发一次（去重）")
+    void normalAttackDamagedShouldTriggerAttackedOnlyOnce() {
+        PassiveSkillConfigManager.getInstance().register(passive(3101, PassiveSkillTriggerType.ATTACKED, 91101));
+
+        RecordingSession session = new RecordingSession(22L, "normal-attacked-once");
+        Hero attacker = new Hero(220001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+        Hero defender = new Hero(220002L, 2L, 1, "B", "B", GameObjectCamp.BLUE, 1000, 100);
+        session.registerUnit(attacker);
+        session.registerUnit(defender);
+        session.getPassiveSkillManager().addPassiveSkill(defender, 3101, 1000);
+
+        Skill normalAttack = mock(Skill.class);
+        when(normalAttack.getSkillType()).thenReturn(SkillType.NORMAL_ATTACK);
+
+        EffectConfig dmgCfg = directPhysicalDamage(92011, 100);
+        DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
+        dmg.setSourceSkill(normalAttack);
+
+        session.addEffect(dmg, 1000);
+        session.getEffectManager().tick(1000, 0);
+
+        int cnt = Collections.frequency(session.triggeredEffectIds, 91101);
+        org.junit.jupiter.api.Assertions.assertEquals(1, cnt);
+
+        session.unregisterUnit(attacker.getObjectId(), "end");
+        session.unregisterUnit(defender.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("技能伤害链路：SKILL_ATTACK 仅触发一次（去重）")
+    void skillDamageShouldTriggerSkillAttackOnlyOnce() {
+        PassiveSkillConfigManager.getInstance().register(passive(3201, PassiveSkillTriggerType.SKILL_ATTACK, 91201));
+
+        RecordingSession session = new RecordingSession(23L, "skill-attack-once");
+        Hero attacker = new Hero(230001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+        Hero defender = new Hero(230002L, 2L, 1, "B", "B", GameObjectCamp.BLUE, 1000, 100);
+        session.registerUnit(attacker);
+        session.registerUnit(defender);
+        session.getPassiveSkillManager().addPassiveSkill(attacker, 3201, 1000);
+
+        Skill skill = mock(Skill.class);
+        when(skill.getSkillType()).thenReturn(SkillType.SINGLE_TARGET);
+
+
+        EffectConfig dmgCfg = directPhysicalDamage(92021, 100);
+        DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
+        dmg.setSourceSkill(skill);
+
+        session.addEffect(dmg, 1000);
+        session.getEffectManager().tick(1000, 0);
+
+        int cnt = Collections.frequency(session.triggeredEffectIds, 91201);
+        org.junit.jupiter.api.Assertions.assertEquals(1, cnt);
+
+        session.unregisterUnit(attacker.getObjectId(), "end");
+        session.unregisterUnit(defender.getObjectId(), "end");
+    }
 }

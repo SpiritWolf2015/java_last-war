@@ -213,9 +213,10 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
     }
 
     /**
-     * 对齐 C++ `OnSkillHitTarget` / `OnAttack`：
-     * - 普攻命中：ATTACK（攻击者）+ ATTACKED（受击者）
-     * - 技能命中：SKILL_ATTACK（攻击者）+ ATTACKED（受击者）
+     * 对齐 C++ `OnSkillHitTarget`：
+     * - 仅“非普攻技能命中”触发 `SKILL_ATTACK`（攻击者）
+     * - `ATTACK` 在技能释放前触发（`Skill.createSkillEffects`）
+     * - `ATTACKED` 在普攻伤害结算前触发（`DamageEffect.applyDamage`）
      *
      * <p>注意：仅对“敌对命中”触发，避免治疗/增益类效果误触发攻击被动。
      */
@@ -238,15 +239,11 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         }
 
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
-
-        if (normalAttack) {
-            pm.trigger(caster, PassiveSkillTriggerType.ATTACK, hitTarget, 0, 0, 0, nowMillis);
-        } else {
+        if (!normalAttack) {
             pm.trigger(caster, PassiveSkillTriggerType.SKILL_ATTACK, hitTarget, 0, 0, 0, nowMillis);
         }
-
-        pm.trigger(hitTarget, PassiveSkillTriggerType.ATTACKED, caster, 0, 0, 0, nowMillis);
     }
+
 
 
     protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis) {
