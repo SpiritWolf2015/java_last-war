@@ -3,7 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +24,7 @@ class RangeEffectTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
+        private final List<Long> triggeredTargetsByStructuredNext = new CopyOnWriteArrayList<>();
         private final List<Integer> rangeModelEmits = new CopyOnWriteArrayList<>();
         private final List<Integer> rangeModelEnds = new CopyOnWriteArrayList<>();
 
@@ -29,7 +33,14 @@ class RangeEffectTest {
         }
 
         @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(List<Integer> effectIds,
+                                      GameUnit caster,
+                                      List<GameUnit> targets,
+                                      long nowMillis,
+                                      GameUnit startSkillUnit,
+                                      Skill sourceSkill,
+                                      Position chainPos,
+                                      Vector3 chainDir) {
             if (targets != null) {
                 for (GameUnit t : targets) {
                     if (t != null) {
@@ -40,11 +51,30 @@ class RangeEffectTest {
         }
 
         @Override
+        public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                           GameUnit caster,
+                                           List<GameUnit> targets,
+                                           long nowMillis,
+                                           GameUnit startSkillUnit,
+                                           Skill sourceSkill,
+                                           Position chainPos,
+                                           Vector3 chainDir) {
+            if (targets != null) {
+                for (GameUnit t : targets) {
+                    if (t != null) {
+                        triggeredTargetsByStructuredNext.add(t.getObjectId());
+                    }
+                }
+            }
+        }
+
+        @Override
         public void notifySkillModelRange(long guid, int effectId, int uniqueId,
-                                         com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3 dir,
+                                         Vector3 dir,
                                          Position pos) {
             rangeModelEmits.add(uniqueId);
         }
+
 
         @Override
         public void notifySkillModelRangeEnd(long guid, int uniqueId) {
@@ -97,6 +127,7 @@ class RangeEffectTest {
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(1000);
+        cfg.setRangeTimes(2);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
@@ -196,6 +227,7 @@ class RangeEffectTest {
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(1000);
+        cfg.setRangeTimes(1);
         cfg.setRangeHasEffect(false);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
@@ -215,4 +247,96 @@ class RangeEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("rangeTimes=0：不触发 interval 命中链（对齐 C++ n32RangeTimes 语义）")
+    void rangeTimesZeroShouldNotTrigger() {
+        RecordingSession session = new RecordingSession(5L, "range-times-zero");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(50001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(50002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91004);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(500);
+        cfg.setRangeTimes(0);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        session.getEffectManager().tick(1500, 500);
+        session.getEffectManager().tick(2000, 500);
+
+        assertEquals(List.of(), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("intervalNextEffects：优先走结构化链路（addEffectsFromNextCfgs）")
+    void intervalStructuredNextShouldBePreferred() {
+        RecordingSession session = new RecordingSession(6L, "range-structured-next");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(60001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(60002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91005);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(500);
+        cfg.setRangeTimes(1);
+        cfg.setIntervalNextEffects(List.of(new EffectConfig.NextEffectCfg(90001, 0, List.of())));
+        cfg.setIntervalNextEffectIds(List.of(90002));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        assertEquals(List.of(60002L), session.triggeredTargetsByStructuredNext);
+        assertEquals(List.of(), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+    }
 }
+

@@ -279,3 +279,37 @@
 - **AOI/Appear/Disappear**：`SightSystem` → C++ `CSSightMgr::CheckObjectInSight`
 
 如果你愿意，我也可以在你指定的某个 Java 文件上做“逐方法”对照（每个方法标注对应 C++ 函数和调用链）。
+
+---
+
+## 11. P0 FLY/RANGE 对齐清单（模块-函数-测试三级矩阵）
+
+> 更新时间：2026-03-02（本轮已按 C++ 语义对齐并补回归）。
+
+### 11.1 RANGE（`CSSSkillEffect_Range` ↔ `RangeEffect`）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义（本轮） | 回归测试 |
+|---|---|---|---|
+| RANGE 生命周期 | `RangeEffect.onBegin` | Begin 立即触发一次 interval；首次后 `nextIntervalAt=startTime+interval` | `RangeEffectTest.intervalScanTriggersTargetsInRange` |
+| RANGE 生命周期 | `RangeEffect.onUpdate` | `duration` 用严格 `>`；`duration<=0` 在 begin 后下一帧结束 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
+| RANGE 次数语义 | `RangeEffect.tryTriggerInterval` | `rangeTimes<=0` 不触发 interval 链；按“触发次数”计数 | `RangeEffectTest.rangeTimesZeroShouldNotTrigger`、`RangeEffectTest.rangeTimesLimitsIntervalTriggers` |
+| RANGE next 链路 | `RangeEffect.tryTriggerInterval` | `intervalNextEffects`（结构化）优先于 `intervalNextEffectIds` | `RangeEffectTest.intervalStructuredNextShouldBePreferred` |
+| RANGE 表现下行 | `RangeEffect.onBegin/onEnd` | `bIfHasEffect=false` 不下行 `RangeEffect/RangeEffectEnd`，逻辑仍生效 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
+
+### 11.2 FLY（`CSSSkillEffect_Fly` ↔ `FlyEffect`）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义（本轮/P0） | 回归测试 |
+|---|---|---|---|
+| FLY 发射与分支 | `FlyEffect.onBegin` | 覆盖 `FOLLOW/DIRECT/BOOMERANG/BOUNCE/BOUNCE_NO_REPEAT/AREA/AUTO_FIND`；多投射物角度散射 | `FlyEffectTest.triggersHitNextEffectsWhenArrived_follow` |
+| FLY Warmup | `FlyEffect.onUpdate` | 发射后 50ms 内不推进（对齐 C++ 保护窗） | `FlyEffectTest.directShouldHitTargetWithSmallTicks` |
+| DIRECT 碰撞 | `FlyEffect.updateDirect` + `collectHitTargetsAtPoint` | 先碰撞后移动；穿透可多目标，非穿透首目标即结束 | `FlyEffectTest.directPenetrateHitsMultipleTargets`、`FlyEffectTest.directNonPenetrateStopsAtFirstHit` |
+| BOUNCE 链路 | `FlyEffect.updateBounce/onBounceHit/findNextBounceTarget` | 命中后按范围选下一跳；`BOUNCE_NO_REPEAT` 去重 | `FlyEffectTest.bounceNoRepeatChainsToNextTarget` |
+| BOOMERANG 回旋 | `FlyEffect.updateBoomerang` | lifeTime 到期转向并下行 turn；返回施法者后结束 | `FlyEffectTest.boomerangTurnsBackAndEndsWhenReturned` |
+| AREA interval | `FlyEffect.updateArea` | `nextAreaEffectTime` 固定步长推进；周期 AoE 可重复命中 | `FlyEffectTest.areaHitsTargetsByInterval` |
+
+### 11.3 与视野/广播耦合回归（RANGE 相关）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义 | 回归测试 |
+|---|---|---|---|
+| RANGE CAMP 可见性 | `BattleSession.notifySkillModelRange/RangeEnd` + `SightSystem.registerOrUpdateRangeModel` | 场域挂载 CAMP sight 后同阵营可见 | `SightRangeLightLifecycleTest` |
+| RANGE SPECIAL 路由 | `BattleSession.notifySkillModelRangeInSpecialSight/RangeEndInSpecialSight` + `SightSystem.registerOrUpdateSpecialRangeModel` | SPECIAL sightKey 分组可见与下行路由一致 | `SightSpecialRangeRoutingTest` |

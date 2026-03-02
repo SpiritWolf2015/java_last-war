@@ -133,7 +133,12 @@ public class RangeEffect extends SkillEffect {
         // 立即触发一次（对齐 C++：range 可以在 begin 即生效）
         tryTriggerInterval(startTime);
 
+        // 对齐 C++ Begin->Update：首次触发后，下一次触发时刻应推进到 now + interval。
+        long intervalMs = Math.max(0L, (long) config.getIntervalTime());
+        this.nextIntervalAt = startTime + intervalMs;
+
     }
+
 
 
     @Override
@@ -143,13 +148,9 @@ public class RangeEffect extends SkillEffect {
         }
 
         long durationMs = Math.max(0L, (long) config.getDuration());
-        if (durationMs > 0 && currentTime - startTime >= durationMs) {
-            return true;
-        }
-
-        long intervalMs = Math.max(0L, (long) config.getIntervalTime());
-        if (intervalMs <= 0) {
-            // 没有 interval：认为一次性场域（begin 已触发过一次）
+        // 对齐 C++：使用严格 >（而不是 >=），且 lifeTime=0 时在 begin 之后下一帧结束。
+        if ((durationMs > 0 && (currentTime - startTime) > durationMs)
+                || (durationMs <= 0 && currentTime > startTime)) {
             return true;
         }
 
@@ -157,10 +158,12 @@ public class RangeEffect extends SkillEffect {
             return false;
         }
 
+        long intervalMs = Math.max(0L, (long) config.getIntervalTime());
         nextIntervalAt = currentTime + intervalMs;
         tryTriggerInterval(currentTime);
         return false;
     }
+
 
     @Override
     protected void onEnd() {
@@ -186,16 +189,20 @@ public class RangeEffect extends SkillEffect {
         }
 
         int maxTimes = config.getRangeTimes();
-        if (maxTimes > 0 && triggeredTimes >= maxTimes) {
+        // 对齐 C++：n32RangeTimes<=0 表示本 Range 不触发命中链（不是无限次）。
+        if (maxTimes <= 0 || triggeredTimes >= maxTimes) {
             return;
         }
         // 对齐 C++：次数计数按“interval 触发次数”递增（与是否命中目标无关）。
         triggeredTimes++;
 
+        List<EffectConfig.NextEffectCfg> nextCfgs = config.getIntervalNextEffects();
         List<Integer> nextIds = config.getIntervalNextEffectIds();
-        if (nextIds == null || nextIds.isEmpty()) {
+        boolean useStructured = nextCfgs != null && !nextCfgs.isEmpty();
+        if (!useStructured && (nextIds == null || nextIds.isEmpty())) {
             return;
         }
+
 
         EffectConfig.RangeShapeType shape = config.getRangeShapeType();
         if (shape == null) {
@@ -291,9 +298,13 @@ public class RangeEffect extends SkillEffect {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);
                     tarDir = BattleMath.normalizeXZ(tarDir);
                 }
-                session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill,
-                        tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null,
-                        tarDir);
+                Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;
+                if (useStructured) {
+                    session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                } else {
+                    session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                }
+
             } catch (Exception e) {
                 log.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
                         session.getBattleId(),
