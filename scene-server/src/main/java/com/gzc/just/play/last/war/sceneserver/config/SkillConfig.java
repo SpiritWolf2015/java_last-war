@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 import java.util.List;
@@ -113,6 +115,10 @@ public class SkillConfig {
     private boolean requiresTarget;         // 是否需要目标
     private SkillTargetCate skillTargetCate;// C++ eSkillTargetCate
     private ReleaseWay releaseWay;          // C++ eReleaseWay
+    private boolean affectBuilding;         // C++ bIfAffectBuilding
+    private boolean affectHero;             // C++ bIfAffectHero
+    private boolean affectMonster;          // C++ bIfAffectMonster
+
 
 
     
@@ -147,8 +153,12 @@ public class SkillConfig {
         this.requiresTarget = true;
         this.skillTargetCate = SkillTargetCate.ENEMY;
         this.releaseWay = ReleaseWay.LEGACY;
+        this.affectBuilding = true;
+        this.affectHero = true;
+        this.affectMonster = true;
 
         this.interruptible = true;
+
 
         this.channeling = false;
         this.instant = false;
@@ -436,9 +446,36 @@ public class SkillConfig {
         setReleaseWay(ReleaseWay.fromCode(code));
     }
 
+    public boolean isAffectBuilding() {
+        return affectBuilding;
+    }
+
+    public void setAffectBuilding(boolean affectBuilding) {
+        this.affectBuilding = affectBuilding;
+    }
+
+    public boolean isAffectHero() {
+        return affectHero;
+    }
+
+    public void setAffectHero(boolean affectHero) {
+        this.affectHero = affectHero;
+    }
+
+    public boolean isAffectMonster() {
+        return affectMonster;
+    }
+
+    public void setAffectMonster(boolean affectMonster) {
+        this.affectMonster = affectMonster;
+    }
+
     public boolean isTargetAllowed(GameUnit caster, GameUnit target) {
 
         if (caster == null || target == null) {
+            return false;
+        }
+        if (!isTargetTypeAllowed(target)) {
             return false;
         }
 
@@ -476,6 +513,33 @@ public class SkillConfig {
         }
 
     }
+
+    private boolean isTargetTypeAllowed(GameUnit target) {
+        if (target == null) {
+            return false;
+        }
+
+        if (target.isHero()) {
+            return affectHero;
+        }
+
+        GameObjectType type = target.getObjectType();
+        boolean buildingLike = type == GameObjectType.BUILDING || target.getImpactGroupId() == GameUnit.ImpactGroup.ALL;
+        if (buildingLike) {
+            return affectBuilding;
+        }
+
+        boolean monsterLike = target.isNPC()
+                || type == GameObjectType.MONSTER
+                || type == GameObjectType.SOLDIER;
+        if (monsterLike) {
+            return affectMonster;
+        }
+
+        // 其他非常规类型按“怪物过滤”处理，避免放行到 C++ 不可命中的对象。
+        return affectMonster;
+    }
+
 
     private SkillTargetCate inferFromLegacyFlags() {
         if (canTargetEnemy && !canTargetAlly && !canTargetSelf) {

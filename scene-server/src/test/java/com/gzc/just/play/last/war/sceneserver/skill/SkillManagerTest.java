@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 
@@ -558,8 +560,80 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("CheckTargetTypeCamp：AffectHero=false 时应拒绝英雄目标")
+    void testTargetTypeFilterRejectsHeroWhenAffectHeroFalse() {
+        SkillConfig cfg = new SkillConfig(213, "禁英雄目标技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setAffectHero(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        GameUnit heroTarget = mock(GameUnit.class);
+        when(heroTarget.isHero()).thenReturn(true);
+        when(heroTarget.getObjectType()).thenReturn(GameObjectType.HERO);
+
+        assertFalse(s.startCast(1000, heroTarget, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("CheckTargetTypeCamp：AffectMonster=false 时应拒绝怪物/NPC目标")
+    void testTargetTypeFilterRejectsMonsterWhenAffectMonsterFalse() {
+        SkillConfig cfg = new SkillConfig(214, "禁怪物目标技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setAffectMonster(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        GameUnit monsterTarget = mock(GameUnit.class);
+        when(monsterTarget.isNPC()).thenReturn(true);
+        when(monsterTarget.getObjectType()).thenReturn(GameObjectType.MONSTER);
+
+        assertFalse(s.startCast(1000, monsterTarget, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("CheckTargetTypeCamp：AffectBuilding=false 时应拒绝建筑目标")
+    void testTargetTypeFilterRejectsBuildingWhenAffectBuildingFalse() {
+        SkillConfig cfg = new SkillConfig(215, "禁建筑目标技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setAffectBuilding(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        GameUnit buildingTarget = mock(GameUnit.class);
+        when(buildingTarget.getObjectType()).thenReturn(GameObjectType.BUILDING);
+
+        assertFalse(s.startCast(1000, buildingTarget, 0, 0, 0));
+    }
+
+    @Test
     @DisplayName("读条/前摇阶段：目标超出施法距离(含1000容差)时应取消技能")
     void testCastStateCancelsWhenTargetMovesOutOfRange() {
+
 
 
 

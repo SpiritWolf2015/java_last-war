@@ -138,7 +138,8 @@
   - **已补齐（2026-03-03）**：对齐 C++ `HeartBeat` 的“读条/前摇阶段目标失效与超距取消”语义：`Skill.heartBeat` 在 `PREPARING/RELEASING` 增加 `target dead/reliving` 与 `castRange + 1000` 容差距离复检并走取消矩阵。
   - **已补齐（2026-03-03）**：补齐高频 `ESkillTargetCate` 长尾校验（`SELF/TEAM_MEMBER/ALL_FRIEND_UNIT/ALL_OBJECT`）：`SkillConfig.SkillTargetCate + isTargetAllowed` 统一判定，并在 `Skill.startCast` 接入“SELF 无显式目标自动锁自己”。
   - **已补齐（2026-03-03）**：补齐低频 `NONE + ESkillReleaseWay` 行为矩阵：`AUTO` 允许空目标、`NEED_TARGET/NEED_TARGET_NO_TURN` 强制有目标、`NO_TARGET` 强制无目标（忽略传入 target）。
-  - 仍缺：更完整的特殊技能目标规则（更细粒度类型过滤，尤其 Hero/Monster/Building 类型过滤）。
+  - **已补齐（2026-03-03）**：补齐 `CheckTargetTypeCamp` 的类型过滤主干：`AffectHero/AffectMonster/AffectBuilding` 接入 `SkillConfig.isTargetAllowed`，并按 `Hero / Monster(NPC/Soldier) / Building` 分类拦截。
+  - 仍缺：少量特殊技能的个性化目标规则（非通用配置可表达的脚本化分支）。
 
 
 
