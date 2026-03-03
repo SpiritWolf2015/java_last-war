@@ -84,9 +84,14 @@ class FlyEffectTest {
         session.getEffectManager().tick(1500, 500);
         assertEquals(List.of(), session.triggeredTargets);
 
-        // 1.0s：到点（移动到 x=10 并命中）
+        // 1.0s：到点（移动到 x=10 并进入命中队列）
         session.getEffectManager().tick(2000, 500);
+        assertEquals(List.of(), session.triggeredTargets);
+
+        // 1.5s：下一帧消费命中队列（对齐 C++ m_lEmitHitTargetArr）
+        session.getEffectManager().tick(2500, 500);
         assertEquals(List.of(30002L), session.triggeredTargets);
+
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
@@ -126,10 +131,12 @@ class FlyEffectTest {
 
         // 对齐 C++：碰撞检测发生在“移动前”，因此同一帧只能命中当前位置附近的目标。
         session.getEffectManager().tick(1500, 500); // 0->5
-        session.getEffectManager().tick(2000, 500); // 在 x=5 命中 t1，再移动到 x=10
-        session.getEffectManager().tick(2500, 500); // 在 x=10 命中 t2
+        session.getEffectManager().tick(2000, 500); // 在 x=5 命中 t1，入命中队列，再移动到 x=10
+        session.getEffectManager().tick(2500, 500); // 消费 t1 命中队列，并在 x=10 命中 t2 入队
+        session.getEffectManager().tick(3000, 500); // 消费 t2 命中队列
 
         assertEquals(2, session.triggeredTargets.size());
+
         Set<Long> got = new HashSet<>(session.triggeredTargets);
         assertEquals(Set.of(40002L, 40003L), got);
 
@@ -171,10 +178,12 @@ class FlyEffectTest {
         session.addEffect(fly, 1000);
 
         session.getEffectManager().tick(1500, 500);
-        session.getEffectManager().tick(2000, 500);
+        session.getEffectManager().tick(2000, 500); // 命中 t1 入队并结束
+        session.getEffectManager().tick(2500, 500); // 消费命中队列
 
         // t1 在 x=5，先被命中；非穿透不应继续命中 t2
         assertEquals(List.of(50002L), session.triggeredTargets);
+
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(t1.getObjectId(), "end");
@@ -216,13 +225,18 @@ class FlyEffectTest {
         session.getEffectManager().tick(1500, 500);
         assertEquals(List.of(), session.triggeredTargets);
 
-        // 1.0s：命中 A，并生成下一枚弹跳投射物（A -> B）
+        // 1.0s：命中 A 并生成下一枚弹跳投射物（A -> B），命中在队列中下一帧结算
         session.getEffectManager().tick(2000, 500);
+        assertEquals(List.of(), session.triggeredTargets);
+
+        // 1.5s：消费 A 命中队列；同时 B 命中入队
+        session.getEffectManager().tick(2500, 500);
         assertEquals(List.of(60002L), session.triggeredTargets);
 
-        // 1.5s：命中 B
-        session.getEffectManager().tick(2500, 500);
+        // 2.0s：消费 B 命中队列
+        session.getEffectManager().tick(3000, 500);
         assertEquals(List.of(60002L, 60003L), session.triggeredTargets);
+
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(a.getObjectId(), "end");
@@ -303,12 +317,15 @@ class FlyEffectTest {
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
         session.addEffect(fly, 1000);
 
-        // 1500：触发一次
+        // 1500：触发一次（入命中队列）
         session.getEffectManager().tick(1500, 500);
-        // 2000：再触发一次（允许重复命中）
+        // 2000：消费第一次命中，并再触发一次（再次入队）
         session.getEffectManager().tick(2000, 500);
+        // 2500：消费第二次命中
+        session.getEffectManager().tick(2500, 500);
 
         assertEquals(List.of(80002L, 80002L), session.triggeredTargets);
+
 
 
         session.unregisterUnit(caster.getObjectId(), "end");

@@ -66,8 +66,18 @@ public class FlyEffect extends SkillEffect {
         final Set<Long> hitTargets = new HashSet<>();
      }
 
+    private static final class PendingHit {
+        final GameUnit target;
+
+        PendingHit(GameUnit target) {
+            this.target = target;
+        }
+    }
+
     private transient BattleSession session;
     private final List<Projectile> projectiles = new ArrayList<>();
+    private final List<PendingHit> pendingHits = new ArrayList<>();
+
 
     public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
@@ -87,6 +97,8 @@ public class FlyEffect extends SkillEffect {
 
         this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
         this.projectiles.clear();
+        this.pendingHits.clear();
+
 
         EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
                 ? config.getFlyEmitType()
@@ -249,11 +261,14 @@ public class FlyEffect extends SkillEffect {
         if (session == null) {
             return true;
         }
-        if (projectiles.isEmpty()) {
+        processPendingHits(currentTime);
+
+        if (projectiles.isEmpty() && pendingHits.isEmpty()) {
             return true;
         }
 
         EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
+
                 ? config.getFlyEmitType()
                 : EffectConfig.FlyEmitType.FOLLOW;
 
@@ -328,14 +343,17 @@ public class FlyEffect extends SkillEffect {
                 return false;
             }
         }
-        return true;
+        return pendingHits.isEmpty();
+
     }
 
     @Override
     protected void onEnd() {
         // 对齐 C++：Emit 的销毁由每枚投射物结束时独立下行；这里不做统一 Destroy。
         projectiles.clear();
+        pendingHits.clear();
     }
+
 
     private void updateFollow(Projectile p, long nowMillis, double moveDist) {
         GameUnit target = p.target;
@@ -363,16 +381,17 @@ public class FlyEffect extends SkillEffect {
 
         // 瞬时命中
         if (moveDist <= 0.0) {
-            triggerHit(target, nowMillis);
+            queueHit(target);
             p.ended = true;
             return;
         }
 
         if (moveDist >= distToHit) {
-            triggerHit(target, nowMillis);
+            queueHit(target);
             p.ended = true;
             return;
         }
+
 
         // 继续追踪
         if (dist <= 1e-9) {
@@ -447,8 +466,9 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        // 1) 命中结算
-        triggerHit(hitTarget, nowMillis);
+        // 1) 命中结算（对齐 C++：先入命中队列，下一帧统一展开）
+        queueHit(hitTarget);
+
 
         // 2) 判断是否需要继续弹跳（对齐 C++：判断发生在“把本次命中写入历史”之前）
         int maxBounce = Math.max(0, config.getBounceMaxCount());
@@ -514,10 +534,11 @@ public class FlyEffect extends SkillEffect {
                 if (t == null || t.isDead()) {
                     continue;
                 }
-                triggerHit(t, nowMillis);
+                queueHit(t);
             }
 
             if (!penetrate) {
+
                 p.ended = true;
                 return;
             }
@@ -592,9 +613,10 @@ public class FlyEffect extends SkillEffect {
                 if (t == null || t.isDead()) {
                     continue;
                 }
-                triggerHit(t, nowMillis);
+                queueHit(t);
             }
             if (!config.isProjectilePenetrate()) {
+
                 p.ended = true;
                 return;
             }
@@ -628,8 +650,9 @@ public class FlyEffect extends SkillEffect {
                 if (t == null || t.isDead()) {
                     continue;
                 }
-                triggerHit(t, nowMillis);
+                queueHit(t);
             }
+
         }
 
         // 推进
@@ -694,6 +717,29 @@ public class FlyEffect extends SkillEffect {
         return out;
     }
 
+    private void queueHit(GameUnit hitTarget) {
+        if (hitTarget == null) {
+            return;
+        }
+        pendingHits.add(new PendingHit(hitTarget));
+    }
+
+    private void processPendingHits(long nowMillis) {
+        if (pendingHits.isEmpty()) {
+            return;
+        }
+
+        List<PendingHit> copy = new ArrayList<>(pendingHits);
+        pendingHits.clear();
+
+        for (PendingHit h : copy) {
+            if (h == null || h.target == null || h.target.isDead()) {
+                continue;
+            }
+            triggerHit(h.target, nowMillis);
+        }
+    }
+
     private void triggerHit(GameUnit hitTarget, long nowMillis) {
         if (caster == null || hitTarget == null || config == null) {
             return;
@@ -707,6 +753,7 @@ public class FlyEffect extends SkillEffect {
         // 统一走基类封装：命中被动触发 + hitNextEffects 展开
         triggerHitNextEffects(hitTarget, nowMillis);
     }
+
 
     private void notifyNewEmitObject(GameUnit startUnit, Projectile p, Vector3 dir, GameUnit target) {
         if (session == null || startUnit == null || p == null || dir == null || config == null) {
