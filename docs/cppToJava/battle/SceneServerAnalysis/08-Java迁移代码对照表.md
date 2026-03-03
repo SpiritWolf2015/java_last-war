@@ -139,7 +139,8 @@
   - **已补齐（2026-03-03）**：补齐高频 `ESkillTargetCate` 长尾校验（`SELF/TEAM_MEMBER/ALL_FRIEND_UNIT/ALL_OBJECT`）：`SkillConfig.SkillTargetCate + isTargetAllowed` 统一判定，并在 `Skill.startCast` 接入“SELF 无显式目标自动锁自己”。
   - **已补齐（2026-03-03）**：补齐低频 `NONE + ESkillReleaseWay` 行为矩阵：`AUTO` 允许空目标、`NEED_TARGET/NEED_TARGET_NO_TURN` 强制有目标、`NO_TARGET` 强制无目标（忽略传入 target）。
   - **已补齐（2026-03-03）**：补齐 `CheckTargetTypeCamp` 的类型过滤主干：`AffectHero/AffectMonster/AffectBuilding` 接入 `SkillConfig.isTargetAllowed`，并按 `Hero / Monster(NPC/Soldier) / Building` 分类拦截。
-  - 仍缺：少量特殊技能的个性化目标规则（非通用配置可表达的脚本化分支）。
+  - **已补齐（2026-03-03）**：补齐“特殊技能脚本化分支”最小闭环：对齐 C++ `IsGasSkill + CheckUseGasSkill`，怒气槽位技能仅在 `Hero.furyRunState=true` 时允许起手。
+  - 仍缺：更多脚本化特例（超出通用 `SkillCfg` 可表达范围的关卡/玩法定制分支）。
 
 
 

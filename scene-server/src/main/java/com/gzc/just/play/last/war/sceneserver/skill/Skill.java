@@ -2,10 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -219,8 +222,14 @@ public class Skill {
             }
         }
 
+        // 对齐 C++ `CheckAndSetTarget` 中的特殊技能分支：
+        // 若命中“怒气技能槽位（GasSkill1/2）”，要求 Hero 处于 fury run state。
+        if (!passesSpecialSkillTargetRule()) {
+            return false;
+        }
 
         if (target != null) {
+
             if (target.isDead() || target.isReliving()) {
                 return false;
             }
@@ -299,10 +308,42 @@ public class Skill {
         
         return true;
     }
+
+    /**
+     * 对齐 C++ `CSSHero::IsGasSkill + CheckUseGasSkill`：
+     * 特殊技能（怒气槽位技能）需要 Hero 处于 fury run state。
+     */
+    private boolean passesSpecialSkillTargetRule() {
+        if (!(caster instanceof Hero hero)) {
+            return true;
+        }
+
+        int skillId = getSkillId();
+        if (skillId <= 0) {
+            return true;
+        }
+
+        if (!isHeroGasSkill(hero, skillId)) {
+            return true;
+        }
+
+        return hero.isFuryRunState();
+    }
+
+    private boolean isHeroGasSkill(Hero hero, int skillId) {
+        int[] heroSkills = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
+        if (heroSkills == null || heroSkills.length <= 3) {
+            return false;
+        }
+
+        return (heroSkills[2] > 0 && heroSkills[2] == skillId)
+                || (heroSkills[3] > 0 && heroSkills[3] == skillId);
+    }
     
     /**
      * 中断技能
      */
+
     public void interrupt() {
         if (running && config.isInterruptible() && state.canBeInterrupted()) {
             this.interrupted = true;

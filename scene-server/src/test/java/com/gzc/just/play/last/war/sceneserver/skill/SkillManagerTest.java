@@ -2,11 +2,14 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
 
 
 import org.junit.jupiter.api.BeforeEach;
@@ -631,8 +634,67 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("特殊技能分支：怒气槽位技能在非 fury state 下应拒绝起手")
+    void testGasSkillRejectsWhenHeroNotInFuryRunState() {
+        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
+        UnitConfigManager.getInstance().registerHeroConfig(9301, heroCfg);
+
+        Hero heroCaster = mock(Hero.class);
+        when(heroCaster.getHeroTypeId()).thenReturn(9301);
+        when(heroCaster.isFuryRunState()).thenReturn(false);
+        when(heroCaster.getCurrentMana()).thenReturn(1000);
+        when(heroCaster.getCurrentHealth()).thenReturn(1000);
+
+        SkillConfig cfg = new SkillConfig(216, "怒气技能1");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, heroCaster);
+        assertFalse(s.startCast(1000, null, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("特殊技能分支：怒气槽位技能在 fury state 下允许起手")
+    void testGasSkillAllowsWhenHeroInFuryRunState() {
+        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
+        UnitConfigManager.getInstance().registerHeroConfig(9302, heroCfg);
+
+        Hero heroCaster = mock(Hero.class);
+        when(heroCaster.getHeroTypeId()).thenReturn(9302);
+        when(heroCaster.isFuryRunState()).thenReturn(true);
+        when(heroCaster.getCurrentMana()).thenReturn(1000);
+        when(heroCaster.getCurrentHealth()).thenReturn(1000);
+
+        SkillConfig cfg = new SkillConfig(217, "怒气技能2");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, heroCaster);
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+    }
+
+    @Test
     @DisplayName("读条/前摇阶段：目标超出施法距离(含1000容差)时应取消技能")
     void testCastStateCancelsWhenTargetMovesOutOfRange() {
+
 
 
 
