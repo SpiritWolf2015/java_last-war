@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import org.slf4j.Logger;
@@ -24,6 +24,8 @@ import java.util.ArrayList;
 public class Skill {
     
     private static final Logger log = LoggerFactory.getLogger(Skill.class);
+    private static final float RELEASE_RANGE_HEARTBEAT_BUFFER = 1000.0f;
+
     // 核心配置
     private SkillConfig config;         // 技能配置
     private GameUnit caster;            // 施法者
@@ -128,7 +130,14 @@ public class Skill {
             return;
         }
 
+        // 对齐 C++ `HeartBeat`：读条/前摇阶段若目标失效或距离超出（含 1000 容差），应取消技能。
+        if (isOutOfReleaseRangeInCastState()) {
+            tryCancelInternal();
+            return;
+        }
+
         // 状态机处理
+
         switch (state) {
             case PREPARING:
                 handlePreparingState(currentTime);
@@ -181,30 +190,28 @@ public class Skill {
         }
 
         // 对齐 C++ `CheckAndSetTarget/CheckTargetTypeCamp/IfInReleaseSkillRange`：目标与距离校验
-        if (config.isRequiresTarget()) {
-            if (target == null || target.isDead()) {
-                return false;
-            }
+        SkillConfig.SkillTargetCate targetCate = config.getEffectiveSkillTargetCate();
+
+        // 对齐 C++：自目标技能允许在无显式 target 时自动落到 self。
+        if (target == null && targetCate == SkillConfig.SkillTargetCate.SELF) {
+            target = caster;
+        }
+
+        if (config.isRequiresTarget() && target == null) {
+            return false;
         }
 
         if (target != null) {
-            // 阵营过滤：Enemy/Ally/Self
-            if (target.getObjectId() == caster.getObjectId()) {
-                if (!config.isCanTargetSelf()) {
-                    return false;
-                }
-            } else if (GameObjectCamp.isEnemy(caster.getCamp(), target.getCamp())) {
-                if (!config.isCanTargetEnemy()) {
-                    return false;
-                }
-            } else if (GameObjectCamp.isAlly(caster.getCamp(), target.getCamp())) {
-                if (!config.isCanTargetAlly()) {
-                    return false;
-                }
+            if (target.isDead() || target.isReliving()) {
+                return false;
+            }
+            if (!config.isTargetAllowed(caster, target)) {
+                return false;
             }
 
             // 距离校验：默认用施法距离（castRange）做一次硬限制
             float castRange = config.getCastRange();
+
             if (castRange > 0) {
                 Position cp = caster.getPosition();
                 Position tp = target.getPosition();
@@ -383,10 +390,45 @@ public class Skill {
         return false;
     }
 
+    /**
+     * 对齐 C++ `HeartBeat`：在 PREPARING/RELEASING 阶段持续检查目标有效性与施法距离。
+     */
+    private boolean isOutOfReleaseRangeInCastState() {
+        if (state != SkillState.PREPARING && state != SkillState.RELEASING) {
+            return false;
+        }
+        if (caster == null || config == null || target == null) {
+            return false;
+        }
+
+        if (target.isDead() || target.isReliving()) {
+            return true;
+        }
+
+        float castRange = config.getCastRange();
+        if (castRange <= 0) {
+            return false;
+        }
+
+        Position cp = caster.getPosition();
+        Position tp = target.getPosition();
+        if (cp == null || tp == null) {
+            return false;
+        }
+
+        double dx = cp.getX() - tp.getX();
+        double dz = cp.getZ() - tp.getZ();
+        double dist2 = dx * dx + dz * dz;
+
+        double allowed = Math.max(0.0, castRange + RELEASE_RANGE_HEARTBEAT_BUFFER);
+        return dist2 > allowed * allowed;
+    }
+
     
     /**
      * 强制结束技能
      */
+
 
     public void forceEnd() {
         if (running) {
@@ -721,6 +763,13 @@ public class Skill {
         if (config == null) {
             return;
         }
+
+        if (targets.isEmpty()
+                && caster != null
+                && config.getEffectiveSkillTargetCate() == SkillConfig.SkillTargetCate.SELF) {
+            targets.add(caster);
+        }
+
 
         // Range：允许 effectConfig 自带 maxTargets 触发 AOE，不强依赖 SkillConfig.isAOE()
         int extraMaxTargets = 1;

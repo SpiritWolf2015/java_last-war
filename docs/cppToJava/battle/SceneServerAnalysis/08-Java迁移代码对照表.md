@@ -135,7 +135,9 @@
   - **已补齐（2026-02-11）**：`DoCoolDown` 的普攻特殊 CD（攻速缩放 + 连点稳定窗口）与技能冷却缩减（permille）。
   - **已补齐（2026-02-28）**：移动输入前置收口 `StopAllSkill + IfMasterMoveAble` 最小语义（`Skill.tryCancelForMove/canMoveWhileRunning` + `SkillManager.tryPrepareForMove`），并把 `Leading` 的 `bIsCanMove/bIsCanBreak`（Java：`EffectConfig.effectCanMove/effectCanBreak`）接入该判定链。
   - **已补齐（2026-03-02）**：对齐 C++ `AskMoveDir/AskMoveTar` 失败收敛意图（`BeginAction_Free(TRUE)`），Java 在移动拒绝路径增加显式状态回显（技能态/`FreeState`）+ 100ms 节流（`syncRejectedMoveStateIfNeeded`），压低客户端表现抖动。
-  - 仍缺：更完整的目标类型/特殊技能校验（含长尾规则的细粒度一致性）。
+  - **已补齐（2026-03-03）**：对齐 C++ `HeartBeat` 的“读条/前摇阶段目标失效与超距取消”语义：`Skill.heartBeat` 在 `PREPARING/RELEASING` 增加 `target dead/reliving` 与 `castRange + 1000` 容差距离复检并走取消矩阵。
+  - **已补齐（2026-03-03）**：补齐高频 `ESkillTargetCate` 长尾校验（`SELF/TEAM_MEMBER/ALL_FRIEND_UNIT/ALL_OBJECT`）：`SkillConfig.SkillTargetCate + isTargetAllowed` 统一判定，并在 `Skill.startCast` 接入“SELF 无显式目标自动锁自己”。
+  - 仍缺：更完整的特殊技能目标规则（更细粒度类型过滤与少数低频 target cate 组合边界）。
 
 
 

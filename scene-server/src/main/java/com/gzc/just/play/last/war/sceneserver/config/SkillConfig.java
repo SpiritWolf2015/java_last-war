@@ -1,8 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+
 import java.util.List;
 import java.util.ArrayList;
+
 
 /**
  * 技能配置类
@@ -14,8 +18,41 @@ import java.util.ArrayList;
  * @since 2025-01-07
  */
 public class SkillConfig {
+
+    /**
+     * 对齐 C++ `ESkillTargetCate`。
+     */
+    public enum SkillTargetCate {
+        NONE(0),
+        SELF(1),
+        TEAM_MEMBER(2),
+        TEAM_MEMBER_WITHOUT_SELF(3),
+        ENEMY(4),
+        ALL_OBJECT(5),
+        ALL_FRIEND_UNIT(6);
+
+        private final int code;
+
+        SkillTargetCate(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static SkillTargetCate fromCode(int code) {
+            for (SkillTargetCate c : values()) {
+                if (c.code == code) {
+                    return c;
+                }
+            }
+            return NONE;
+        }
+    }
     
     // 基础信息
+
     private int skillId;                    // 技能ID
     private String skillName;               // 技能名称
     private String description;             // 技能描述
@@ -42,6 +79,8 @@ public class SkillConfig {
     private boolean canTargetAlly;          // 可以目标友方
     private boolean canTargetSelf;          // 可以目标自己
     private boolean requiresTarget;         // 是否需要目标
+    private SkillTargetCate skillTargetCate;// C++ eSkillTargetCate
+
     
     // 技能属性
     private boolean interruptible;          // 是否可被中断
@@ -72,6 +111,8 @@ public class SkillConfig {
         this.canTargetAlly = false;
         this.canTargetSelf = false;
         this.requiresTarget = true;
+        this.skillTargetCate = SkillTargetCate.ENEMY;
+
         this.interruptible = true;
         this.channeling = false;
         this.instant = false;
@@ -289,6 +330,7 @@ public class SkillConfig {
     
     public void setCanTargetEnemy(boolean canTargetEnemy) {
         this.canTargetEnemy = canTargetEnemy;
+        this.skillTargetCate = SkillTargetCate.NONE;
     }
     
     public boolean isCanTargetAlly() {
@@ -297,6 +339,7 @@ public class SkillConfig {
     
     public void setCanTargetAlly(boolean canTargetAlly) {
         this.canTargetAlly = canTargetAlly;
+        this.skillTargetCate = SkillTargetCate.NONE;
     }
     
     public boolean isCanTargetSelf() {
@@ -305,6 +348,7 @@ public class SkillConfig {
     
     public void setCanTargetSelf(boolean canTargetSelf) {
         this.canTargetSelf = canTargetSelf;
+        this.skillTargetCate = SkillTargetCate.NONE;
     }
     
     public boolean isRequiresTarget() {
@@ -313,7 +357,135 @@ public class SkillConfig {
     
     public void setRequiresTarget(boolean requiresTarget) {
         this.requiresTarget = requiresTarget;
+        this.skillTargetCate = SkillTargetCate.NONE;
     }
+
+    public SkillTargetCate getSkillTargetCate() {
+        return skillTargetCate;
+    }
+
+    public SkillTargetCate getEffectiveSkillTargetCate() {
+        if (skillTargetCate != null && skillTargetCate != SkillTargetCate.NONE) {
+            return skillTargetCate;
+        }
+        return inferFromLegacyFlags();
+    }
+
+    public int getSkillTargetCateCode() {
+        return getEffectiveSkillTargetCate().getCode();
+    }
+
+    public void setSkillTargetCate(SkillTargetCate skillTargetCate) {
+        this.skillTargetCate = (skillTargetCate != null) ? skillTargetCate : SkillTargetCate.NONE;
+        applyTargetCateToLegacyFlags(this.skillTargetCate);
+    }
+
+    public void setSkillTargetCate(int code) {
+        setSkillTargetCate(SkillTargetCate.fromCode(code));
+    }
+
+    public boolean isTargetAllowed(GameUnit caster, GameUnit target) {
+        if (caster == null || target == null) {
+            return false;
+        }
+
+        SkillTargetCate cate = getEffectiveSkillTargetCate();
+        boolean same = caster.getObjectId() == target.getObjectId();
+        GameObjectCamp casterCamp = caster.getCamp();
+        GameObjectCamp targetCamp = target.getCamp();
+        boolean enemy = GameObjectCamp.isEnemy(casterCamp, targetCamp);
+        boolean ally = GameObjectCamp.isAlly(casterCamp, targetCamp);
+
+        switch (cate) {
+            case SELF:
+                return same;
+            case TEAM_MEMBER:
+            case TEAM_MEMBER_WITHOUT_SELF:
+                return !same && ally;
+            case ENEMY:
+                return enemy;
+            case ALL_OBJECT:
+                return true;
+            case ALL_FRIEND_UNIT:
+                return same || ally;
+            case NONE:
+            default:
+                if (same) {
+                    return canTargetSelf;
+                }
+                if (enemy) {
+                    return canTargetEnemy;
+                }
+                if (ally) {
+                    return canTargetAlly;
+                }
+                return false;
+        }
+
+    }
+
+    private SkillTargetCate inferFromLegacyFlags() {
+        if (canTargetEnemy && !canTargetAlly && !canTargetSelf) {
+            return SkillTargetCate.ENEMY;
+        }
+        if (!canTargetEnemy && canTargetAlly && canTargetSelf) {
+            return SkillTargetCate.ALL_FRIEND_UNIT;
+        }
+        if (!canTargetEnemy && !canTargetAlly && canTargetSelf) {
+            return SkillTargetCate.SELF;
+        }
+        if (canTargetEnemy && canTargetAlly && canTargetSelf) {
+            return SkillTargetCate.ALL_OBJECT;
+        }
+        if (!canTargetEnemy && canTargetAlly && !canTargetSelf) {
+            return SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF;
+        }
+        return SkillTargetCate.NONE;
+    }
+
+    private void applyTargetCateToLegacyFlags(SkillTargetCate cate) {
+        if (cate == null) {
+            return;
+        }
+
+        switch (cate) {
+            case SELF:
+                canTargetEnemy = false;
+                canTargetAlly = false;
+                canTargetSelf = true;
+                requiresTarget = false;
+                break;
+            case TEAM_MEMBER:
+            case TEAM_MEMBER_WITHOUT_SELF:
+                canTargetEnemy = false;
+                canTargetAlly = true;
+                canTargetSelf = false;
+                requiresTarget = true;
+                break;
+            case ENEMY:
+                canTargetEnemy = true;
+                canTargetAlly = false;
+                canTargetSelf = false;
+                requiresTarget = true;
+                break;
+            case ALL_OBJECT:
+                canTargetEnemy = true;
+                canTargetAlly = true;
+                canTargetSelf = true;
+                requiresTarget = true;
+                break;
+            case ALL_FRIEND_UNIT:
+                canTargetEnemy = false;
+                canTargetAlly = true;
+                canTargetSelf = true;
+                requiresTarget = true;
+                break;
+            case NONE:
+            default:
+                break;
+        }
+    }
+
     
     public boolean isInterruptible() {
         return interruptible;

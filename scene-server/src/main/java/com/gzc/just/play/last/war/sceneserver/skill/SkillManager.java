@@ -557,20 +557,12 @@ public class SkillManager {
     private static boolean isTargetAllowedByConfig(com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg,
                                                    GameUnit caster,
                                                    GameUnit target) {
-        if (cfg == null || caster == null || target == null) {
+        if (cfg == null) {
             return false;
         }
-        if (caster.getObjectId() == target.getObjectId()) {
-            return cfg.isCanTargetSelf();
-        }
-        if (caster.isEnemy(target)) {
-            return cfg.isCanTargetEnemy();
-        }
-        if (caster.isAlly(target)) {
-            return cfg.isCanTargetAlly();
-        }
-        return false;
+        return cfg.isTargetAllowed(caster, target);
     }
+
 
     private static final class TargetWithDist {
         private final GameUnit unit;

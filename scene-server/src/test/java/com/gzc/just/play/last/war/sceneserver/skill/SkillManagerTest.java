@@ -2,7 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -391,8 +394,143 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("SkillTargetCate.SELF：无显式目标时应自动锁定自己")
+    void testSelfTargetCateAutoLocksCaster() {
+        SkillConfig cfg = new SkillConfig(206, "自目标技能");
+        cfg.setSkillType(SkillType.BUFF);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+
+        Skill s = new Skill(cfg, mockOwner);
+        when(mockOwner.getObjectId()).thenReturn(92001L);
+
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        assertNotNull(s.getTarget());
+        assertEquals(92001L, s.getTarget().getObjectId());
+    }
+
+    @Test
+    @DisplayName("SkillTargetCate.TEAM_MEMBER：应拒绝选择自己")
+    void testTeamMemberRejectsSelfTarget() {
+        SkillConfig cfg = new SkillConfig(207, "队友技能(不含自己)");
+        cfg.setSkillType(SkillType.HEAL);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
+
+        Skill s = new Skill(cfg, mockOwner);
+        when(mockOwner.getObjectId()).thenReturn(92002L);
+
+        assertFalse(s.startCast(1000, mockOwner, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("SkillTargetCate.ALL_FRIEND_UNIT：允许对自己释放")
+    void testAllFriendUnitAllowsSelfTarget() {
+        SkillConfig cfg = new SkillConfig(208, "友军技能");
+        cfg.setSkillType(SkillType.HEAL);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT);
+
+        Skill s = new Skill(cfg, mockOwner);
+        when(mockOwner.getObjectId()).thenReturn(92003L);
+
+        assertTrue(s.startCast(1000, mockOwner, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("SkillTargetCate.ALL_OBJECT：允许敌方目标")
+    void testAllObjectAllowsEnemyTarget() {
+        SkillConfig cfg = new SkillConfig(209, "全体目标技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setCastRange(300);
+
+        Skill s = new Skill(cfg, mockOwner);
+        GameUnit enemy = mock(GameUnit.class);
+        when(mockOwner.getObjectId()).thenReturn(92004L);
+        when(enemy.getObjectId()).thenReturn(92005L);
+        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.RED);
+        when(enemy.getCamp()).thenReturn(GameObjectCamp.BLUE);
+        when(mockOwner.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(enemy.getPosition()).thenReturn(new Position(100, 0, 0));
+
+        assertTrue(s.startCast(1000, enemy, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("读条/前摇阶段：目标超出施法距离(含1000容差)时应取消技能")
+    void testCastStateCancelsWhenTargetMovesOutOfRange() {
+
+
+        SkillConfig cfg = new SkillConfig(206, "距离约束技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(false);
+        cfg.setPrepareDuration(500);
+        cfg.setReleaseDuration(500);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(true);
+        cfg.setCanTargetEnemy(true);
+        cfg.setCanTargetAlly(false);
+        cfg.setCanTargetSelf(false);
+        cfg.setCastRange(100);
+
+        Skill s = new Skill(cfg, mockOwner);
+
+        GameUnit target = mock(GameUnit.class);
+        when(mockOwner.getObjectId()).thenReturn(91001L);
+        when(target.getObjectId()).thenReturn(91002L);
+        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.RED);
+        when(target.getCamp()).thenReturn(GameObjectCamp.BLUE);
+        when(mockOwner.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(target.getPosition()).thenReturn(new Position(50, 0, 0), new Position(1300, 0, 0));
+
+        assertTrue(s.startCast(1000, target, 0, 0, 0));
+        assertTrue(s.isRunning());
+        assertEquals(SkillState.PREPARING, s.getState());
+
+        s.heartBeat(1100, 100);
+
+        assertFalse(s.isRunning());
+        assertEquals(SkillState.END, s.getState());
+    }
+
+    @Test
     @DisplayName("USING 且不可停：移动前置校验应拒绝且技能保持运行")
     void testTryPrepareForMoveRejectWhenUsingCannotStop() {
+
         SkillConfig cfg = new SkillConfig(203, "不可停引导");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
