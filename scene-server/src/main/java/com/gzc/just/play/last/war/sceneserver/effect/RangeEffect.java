@@ -199,9 +199,8 @@ public class RangeEffect extends SkillEffect {
         List<EffectConfig.NextEffectCfg> nextCfgs = config.getIntervalNextEffects();
         List<Integer> nextIds = config.getIntervalNextEffectIds();
         boolean useStructured = nextCfgs != null && !nextCfgs.isEmpty();
-        if (!useStructured && (nextIds == null || nextIds.isEmpty())) {
-            return;
-        }
+        boolean hasNext = useStructured || (nextIds != null && !nextIds.isEmpty());
+
 
 
         EffectConfig.RangeShapeType shape = config.getRangeShapeType();
@@ -298,12 +297,15 @@ public class RangeEffect extends SkillEffect {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);
                     tarDir = BattleMath.normalizeXZ(tarDir);
                 }
-                Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;
-                if (useStructured) {
-                    session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
-                } else {
-                    session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                if (hasNext) {
+                    Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;
+                    if (useStructured) {
+                        session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                    } else {
+                        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                    }
                 }
+
 
             } catch (Exception e) {
                 log.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",

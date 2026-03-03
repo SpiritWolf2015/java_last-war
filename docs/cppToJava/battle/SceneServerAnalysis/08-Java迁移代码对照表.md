@@ -288,7 +288,7 @@
 
 ## 11. P0 FLY/RANGE 对齐清单（模块-函数-测试三级矩阵）
 
-> 更新时间：2026-03-02（本轮已按 C++ 语义对齐并补回归）。
+> 更新时间：2026-03-03（本轮继续补齐复杂效果组合的被动/表现边界并回归）。
 
 ### 11.1 RANGE（`CSSSkillEffect_Range` ↔ `RangeEffect`）
 
@@ -299,6 +299,8 @@
 | RANGE 次数语义 | `RangeEffect.tryTriggerInterval` | `rangeTimes<=0` 不触发 interval 链；按“触发次数”计数 | `RangeEffectTest.rangeTimesZeroShouldNotTrigger`、`RangeEffectTest.rangeTimesLimitsIntervalTriggers` |
 | RANGE next 链路 | `RangeEffect.tryTriggerInterval` | `intervalNextEffects`（结构化）优先于 `intervalNextEffectIds` | `RangeEffectTest.intervalStructuredNextShouldBePreferred` |
 | RANGE 表现下行 | `RangeEffect.onBegin/onEnd` | `bIfHasEffect=false` 不下行 `RangeEffect/RangeEffectEnd`，逻辑仍生效 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
+| RANGE 命中被动边界 | `RangeEffect.tryTriggerInterval` + `SkillEffect.triggerHitPassive` | 即使 `intervalNextEffects/Ids` 为空，命中目标仍触发 `OnSkillHitTarget` 语义（`SKILL_ATTACK`）；仅“效果链展开”可为空 | `RangeEffectTest.noIntervalNextShouldStillTriggerHitPassive` |
+
 
 ### 11.2 FLY（`CSSSkillEffect_Fly` ↔ `FlyEffect`）
 

@@ -6,7 +6,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,21 +19,45 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+
 @DisplayName("RangeEffect最小闭环测试")
 class RangeEffectTest {
 
+    @AfterEach
+    void cleanupPassiveCfg() {
+        PassiveSkillConfigManager.getInstance().clearAll();
+    }
+
     private static final class RecordingSession extends BattleSession {
+
         private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
         private final List<Long> triggeredTargetsByStructuredNext = new CopyOnWriteArrayList<>();
+        private final List<Integer> triggeredEffectIds = new CopyOnWriteArrayList<>();
         private final List<Integer> rangeModelEmits = new CopyOnWriteArrayList<>();
         private final List<Integer> rangeModelEnds = new CopyOnWriteArrayList<>();
 
+
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+            if (effectIds != null) {
+                triggeredEffectIds.addAll(effectIds);
+            }
+            if (targets != null) {
+                for (GameUnit t : targets) {
+                    if (t != null) {
+                        triggeredTargets.add(t.getObjectId());
+                    }
+                }
+            }
         }
 
         @Override
@@ -41,14 +69,10 @@ class RangeEffectTest {
                                       Skill sourceSkill,
                                       Position chainPos,
                                       Vector3 chainDir) {
-            if (targets != null) {
-                for (GameUnit t : targets) {
-                    if (t != null) {
-                        triggeredTargets.add(t.getObjectId());
-                    }
-                }
-            }
+            addEffectsFromCfg(effectIds, caster, targets, nowMillis);
         }
+
+
 
         @Override
         public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -338,5 +362,58 @@ class RangeEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("无intervalNext链时仍应触发命中被动（对齐C++ OnSkillHitTarget）")
+    void noIntervalNextShouldStillTriggerHitPassive() {
+        RecordingSession session = new RecordingSession(7L, "range-passive-only");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(70001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(70002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        PassiveSkillConfig passive = new PassiveSkillConfig();
+        passive.setPassiveSkillId(97001);
+        passive.addTriggerType(PassiveSkillTriggerType.SKILL_ATTACK);
+        passive.setTriggerRatePermille(1000);
+        passive.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        passive.setTriggerNextEffectIds(List.of(99001));
+
+        PassiveSkillConfigManager.getInstance().register(passive);
+        session.getPassiveSkillManager().addPassiveSkill(caster, 97001, 1000);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91006);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(500);
+        cfg.setRangeTimes(1);
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        assertTrue(session.triggeredEffectIds.contains(99001));
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+    }
 }
+
 
