@@ -69,8 +69,10 @@ class RobotSkillSelectionTest {
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)
                 .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .filter(c -> c.getSkillId() != 100001) // 回城脚本技能由 TransHome 专用节点处理，不参与通用 UseSkill 链路
                 .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
                 .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
+
                 .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置（需能对敌释放且 castRange>=10 或无限制）"));

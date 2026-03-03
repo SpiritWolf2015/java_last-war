@@ -337,8 +337,60 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.unregisterUnit(heroGuid, "end");
     }
 
+    @Test
+    @DisplayName("PrepareSkill(80034)：脚本化回城技能(100001)不应进入通用候选")
+    void prepareSkillShouldExcludeTransHomeScriptSkill() {
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        int transHomeSkillId = 100001;
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig transHomeCfg =
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(transHomeSkillId, "脚本回城技能");
+        transHomeCfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
+        transHomeCfg.setCooldownTime(0);
+        transHomeCfg.setManaCost(0);
+        transHomeCfg.setHealthCost(0);
+        transHomeCfg.setRequiresTarget(false);
+        cfgMgr.addSkillConfig(transHomeCfg);
+
+        int normalSkillId = cfgMgr.getAllSkillConfigs().values().stream()
+                .filter(c -> c != null)
+                .filter(c -> c.getSkillId() > 0)
+                .filter(c -> c.getSkillId() != transHomeSkillId)
+                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .findFirst()
+                .orElseThrow();
+
+        int heroTypeId = 9303;
+        UnitConfigManager.getInstance().loadHeroCfgList(
+                mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0})
+        );
+
+        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome");
+        long playerGuid = 401L;
+        long heroGuid = 4101L;
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 500);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+
+        hero.setFuryRunState(false);
+        RobotSkillMemory.clear(heroGuid);
+
+        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0));
+
+        var mem = RobotSkillMemory.of(heroGuid);
+        assertNotNull(mem);
+        assertFalse(mem.getCandidates().contains(transHomeSkillId), "回城脚本技能不应进入通用候选");
+        assertTrue(mem.getCandidates().contains(normalSkillId), "普通英雄技能仍应保留在候选中");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
 
     private static CSToSS.NotifyHeroCfgList mockHeroCfgList(int heroTypeId, int[] skillSlots, int[] buyItemsPrefix) {
+
         // 构造一段“足够长”的 struct bytes：
         // - heroTypeId @0
         // - n32CollideRadius @196

@@ -24,6 +24,9 @@ import java.util.List;
 public class RobotPrepareSkillCondition extends ConditionNode {
 
     private static final long PREPARE_REFRESH_MS = 800;
+    /** 对齐 C++ `SSAI_HeroRobot::c_transHomeSkillID`：脚本化回城技能不进入通用 PrepareSkill 候选。 */
+    private static final int TRANS_HOME_SKILL_ID = 100001;
+
 
     public RobotPrepareSkillCondition(String name) {
         super(name);
@@ -120,9 +123,10 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                         continue;
                     }
                     int sid = heroSkills[i];
-                    if (sid <= 0) {
+                    if (sid <= 0 || isScriptExcludedSkill(sid)) {
                         continue;
                     }
+
                     SkillConfig cfg = cfgMgr.getSkillConfig(sid);
                     if (cfg == null || cfg.getSkillId() <= 0) {
                         continue;
@@ -160,9 +164,10 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                     continue;
                 }
                 SkillConfig cfg = s.getConfig();
-                if (cfg == null || cfg.getSkillId() <= 0) {
+                if (cfg == null || cfg.getSkillId() <= 0 || isScriptExcludedSkill(cfg.getSkillId())) {
                     continue;
                 }
+
                 // 跳过普攻：普攻由其他节点（InAttackRange/AutoAttack）处理
                 if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
                     continue;
@@ -224,5 +229,10 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         return ids.isEmpty() ? Result.FAILURE : Result.SUCCESS;
     }
+
+    private static boolean isScriptExcludedSkill(int skillId) {
+        return skillId == TRANS_HOME_SKILL_ID;
+    }
 }
+
 
