@@ -1796,7 +1796,52 @@ public class BattleSession {
         }
     }
 
+    public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
+        if (guid <= 0 || passiveSkillId <= 0) {
+            return;
+        }
+        if (battleUnicastOutbound == null && battleOutbound == null) {
+            return;
+        }
+
+        GSToGC.NotifyPassitiveSkillRelease msg = GSToGC.NotifyPassitiveSkillRelease.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease)
+                .setGuid(guid)
+                .setSkillid(passiveSkillId)
+                .setTimeLeft(Math.max(0, timeLeftMillis))
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE);
+        }
+    }
+
+    public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
+        if (targetGuid <= 0) {
+            return;
+        }
+        if (battleUnicastOutbound == null && battleOutbound == null) {
+            return;
+        }
+
+        GSToGC.CurCP msg = GSToGC.CurCP.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP)
+                .setTargetguid(targetGuid)
+                .setPersonCp(Math.max(0, personCp))
+                .setTeamCp(Math.max(0, teamCp))
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE);
+        }
+    }
+
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
+
 
 
 

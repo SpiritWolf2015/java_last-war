@@ -71,6 +71,13 @@ public class PassiveSkillConfig {
     /** 被动效果对象列表（对齐 C++ lPassitiveEffectList[] / SSPassitiveEffect_*）。 */
     private List<PassiveEffectConfig> passiveEffects;
 
+    /** 是否具有触发表现（bIfHasReleaseEffect）。 */
+    private boolean hasReleaseEffect;
+
+    /** 是否向客户端发送冷却消息（bIfSendColdDown）。 */
+    private boolean sendCooldown;
+
+
     public PassiveSkillConfig() {
         this.cooldownMs = 0;
         this.triggerRatePermille = 0;
@@ -88,6 +95,9 @@ public class PassiveSkillConfig {
         this.endNextEffectIds = new ArrayList<>();
         this.triggerNextEffectIds = new ArrayList<>();
         this.passiveEffects = new ArrayList<>();
+        this.hasReleaseEffect = false;
+        this.sendCooldown = false;
+
     }
 
 
@@ -241,4 +251,21 @@ public class PassiveSkillConfig {
     public void setTriggerNextEffectIds(List<Integer> triggerNextEffectIds) {
         this.triggerNextEffectIds = triggerNextEffectIds != null ? triggerNextEffectIds : new ArrayList<>();
     }
+
+    public boolean isHasReleaseEffect() {
+        return hasReleaseEffect;
+    }
+
+    public void setHasReleaseEffect(boolean hasReleaseEffect) {
+        this.hasReleaseEffect = hasReleaseEffect;
+    }
+
+    public boolean isSendCooldown() {
+        return sendCooldown;
+    }
+
+    public void setSendCooldown(boolean sendCooldown) {
+        this.sendCooldown = sendCooldown;
+    }
 }
+

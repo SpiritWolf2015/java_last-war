@@ -48,6 +48,9 @@ class PassiveSkillSystemTest {
 
     static class RecordingSession extends BattleSession {
         private final java.util.List<Integer> triggeredEffectIds = new java.util.ArrayList<>();
+        private final java.util.List<Integer> releasedPassiveSkillIds = new java.util.ArrayList<>();
+        private final java.util.List<Integer> releasedPassiveTimeLeft = new java.util.ArrayList<>();
+        private final java.util.List<Integer> cpSnapshots = new java.util.ArrayList<>();
 
         public RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -59,7 +62,19 @@ class PassiveSkillSystemTest {
                 triggeredEffectIds.addAll(effectIds);
             }
         }
+
+        @Override
+        public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
+            releasedPassiveSkillIds.add(passiveSkillId);
+            releasedPassiveTimeLeft.add(timeLeftMillis);
+        }
+
+        @Override
+        public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
+            cpSnapshots.add(personCp);
+        }
     }
+
 
     private RecordingSession session;
     private PassiveSkillManager pm;
@@ -328,5 +343,47 @@ class PassiveSkillSystemTest {
         assertTrue(session.triggeredEffectIds.contains(99123));
         assertEquals(0, owner.getCurrentMana());
     }
+
+    @Test
+    @DisplayName("被动ConsumeCP与NotifyPassitiveSkillRelease：触发后扣CP并同步表现")
+    void passiveConsumeCpAndReleaseNotifyShouldSync() {
+        int passiveId = 9024;
+
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(passiveId);
+        cfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        cfg.setTriggerRatePermille(1000);
+        cfg.setCooldownMs(500);
+        cfg.setConsumeCp(30);
+        cfg.setHasReleaseEffect(true);
+        cfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        cfg.setTriggerNextEffectIds(java.util.List.of(99124));
+        cfgMgr.register(cfg);
+
+        owner.setPersonalCp(100);
+        long now = 1000;
+        pm.addPassiveSkill(owner, passiveId, now);
+
+        session.triggeredEffectIds.clear();
+        session.releasedPassiveSkillIds.clear();
+        session.releasedPassiveTimeLeft.clear();
+        session.cpSnapshots.clear();
+
+        pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
+
+        assertTrue(session.triggeredEffectIds.contains(99124));
+        assertEquals(70, owner.getPersonalCp());
+        assertEquals(1, session.releasedPassiveSkillIds.size());
+        assertEquals(passiveId, session.releasedPassiveSkillIds.get(0));
+        assertEquals(500, session.releasedPassiveTimeLeft.get(0));
+        assertEquals(1, session.cpSnapshots.size());
+        assertEquals(70, session.cpSnapshots.get(0));
+
+        // 冷却内再次触发：不应重复触发、不应继续扣CP
+        pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 2);
+        assertEquals(70, owner.getPersonalCp());
+        assertEquals(1, session.releasedPassiveSkillIds.size());
+    }
 }
+
 

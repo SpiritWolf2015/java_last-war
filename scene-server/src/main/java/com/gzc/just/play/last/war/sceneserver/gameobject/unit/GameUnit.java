@@ -47,8 +47,11 @@ public abstract class GameUnit extends GameObject {
     private int currentHealth;          // 当前生命值
     private int maxMana;                // 最大魔力
     private int currentMana;            // 当前魔力
-    
+    private int personalCp;             // 个人CP（对齐 C++ PersonCP）
+    private int teamCp;                 // 团队CP（对齐 C++ TeamCP）
+
     // 攻防属性
+
     private double attack;              // 攻击力
     private double defense;             // 防御力
     private double speed;               // 速度
@@ -467,8 +470,43 @@ public abstract class GameUnit extends GameObject {
     public void setCurrentMana(int currentMana) {
         this.currentMana = currentMana;
     }
-    
+
+    public int getPersonalCp() {
+        return personalCp;
+    }
+
+    public void setPersonalCp(int personalCp) {
+        this.personalCp = Math.max(0, personalCp);
+    }
+
+    public int getTeamCp() {
+        return teamCp;
+    }
+
+    public void setTeamCp(int teamCp) {
+        this.teamCp = Math.max(0, teamCp);
+    }
+
+    public boolean changePersonalCp(int delta) {
+        int next = personalCp + delta;
+        if (next < 0) {
+            return false;
+        }
+        personalCp = next;
+        return true;
+    }
+
+    public boolean changeTeamCp(int delta) {
+        int next = teamCp + delta;
+        if (next < 0) {
+            return false;
+        }
+        teamCp = next;
+        return true;
+    }
+
     public double getAttack() {
+
         return attack;
     }
     

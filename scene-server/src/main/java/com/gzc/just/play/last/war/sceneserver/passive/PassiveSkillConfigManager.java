@@ -177,10 +177,11 @@ public class PassiveSkillConfigManager {
             return null;
         }
 
-        int useCp = buf.getInt(8);
+        int useCp = buf.getInt(20);
         int useMp = buf.getInt(12);
         int useHp = buf.getInt(16);
         int cooldownMs = buf.getInt(24);
+
 
 
         // lePassiveSkillTriggerType[64]
@@ -202,6 +203,9 @@ public class PassiveSkillConfigManager {
         int endListOff = startListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
         int triggerListOff = endListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
         int passiveEffectListOff = triggerListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
+        boolean hasReleaseEffect = bytes[3829] != 0;
+        boolean sendCooldown = bytes[3830] != 0;
+
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveSkillId);
@@ -215,6 +219,9 @@ public class PassiveSkillConfigManager {
         cfg.setAffectHero(affectHero);
         cfg.setAffectMonster(affectMonster);
         cfg.setEffectWhenDead(effectWhenDead);
+        cfg.setHasReleaseEffect(hasReleaseEffect);
+        cfg.setSendCooldown(sendCooldown);
+
 
 
         // targetType

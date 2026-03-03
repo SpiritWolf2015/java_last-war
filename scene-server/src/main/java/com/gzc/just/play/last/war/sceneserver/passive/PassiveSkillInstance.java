@@ -180,9 +180,13 @@ public class PassiveSkillInstance {
         }
 
         // 资源消耗检查（对齐 C++：仅 Hero 检查/扣除 ConsumeCP/HP/MP）
+        int consumeCp = cfg.getConsumeCp();
         int consumeMp = cfg.getConsumeMp();
         int consumeHp = cfg.getConsumeHp();
         if (owner.isHero()) {
+            if (consumeCp > 0 && owner.getPersonalCp() < consumeCp) {
+                return;
+            }
             if (consumeMp > 0 && owner.getCurrentMana() < consumeMp) {
                 return;
             }
@@ -190,6 +194,7 @@ public class PassiveSkillInstance {
                 return;
             }
         }
+
 
 
         // 触发频率：每 N 次事件触发一次
@@ -202,6 +207,10 @@ public class PassiveSkillInstance {
 
         // 扣除资源（仅 Hero；对齐 C++）
         if (owner.isHero()) {
+            if (consumeCp > 0) {
+                owner.changePersonalCp(-consumeCp);
+                session.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
+            }
             if (consumeMp > 0) {
                 owner.restoreMana(-consumeMp);
             }
@@ -211,12 +220,19 @@ public class PassiveSkillInstance {
         }
 
 
+
         // 刷新 CD
         if (cd > 0) {
             lastEffectTimeMillis = nowMillis;
         }
 
+        if (cfg.isHasReleaseEffect() || cfg.isSendCooldown()) {
+            int timeLeft = Math.max(0, (int) ((lastEffectTimeMillis + Math.max(0, cd)) - nowMillis));
+            session.notifyPassitiveSkillRelease(owner.getObjectId(), cfg.getPassiveSkillId(), timeLeft);
+        }
+
         // 选择目标
+
         List<GameUnit> selected = new ArrayList<>(2);
         switch (cfg.getTargetType()) {
             case TRIGGER:
