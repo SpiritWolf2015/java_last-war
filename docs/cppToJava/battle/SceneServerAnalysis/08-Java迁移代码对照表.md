@@ -137,7 +137,8 @@
   - **已补齐（2026-03-02）**：对齐 C++ `AskMoveDir/AskMoveTar` 失败收敛意图（`BeginAction_Free(TRUE)`），Java 在移动拒绝路径增加显式状态回显（技能态/`FreeState`）+ 100ms 节流（`syncRejectedMoveStateIfNeeded`），压低客户端表现抖动。
   - **已补齐（2026-03-03）**：对齐 C++ `HeartBeat` 的“读条/前摇阶段目标失效与超距取消”语义：`Skill.heartBeat` 在 `PREPARING/RELEASING` 增加 `target dead/reliving` 与 `castRange + 1000` 容差距离复检并走取消矩阵。
   - **已补齐（2026-03-03）**：补齐高频 `ESkillTargetCate` 长尾校验（`SELF/TEAM_MEMBER/ALL_FRIEND_UNIT/ALL_OBJECT`）：`SkillConfig.SkillTargetCate + isTargetAllowed` 统一判定，并在 `Skill.startCast` 接入“SELF 无显式目标自动锁自己”。
-  - 仍缺：更完整的特殊技能目标规则（更细粒度类型过滤与少数低频 target cate 组合边界）。
+  - **已补齐（2026-03-03）**：补齐低频 `NONE + ESkillReleaseWay` 行为矩阵：`AUTO` 允许空目标、`NEED_TARGET/NEED_TARGET_NO_TURN` 强制有目标、`NO_TARGET` 强制无目标（忽略传入 target）。
+  - 仍缺：更完整的特殊技能目标规则（更细粒度类型过滤，尤其 Hero/Monster/Building 类型过滤）。
 
 
 

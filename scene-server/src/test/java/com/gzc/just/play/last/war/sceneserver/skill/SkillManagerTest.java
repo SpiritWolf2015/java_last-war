@@ -487,8 +487,80 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("SkillTargetCate.NONE + AUTO：无目标也可起手（对齐 C++ CheckAndSetTarget）")
+    void testNoneTargetCateWithAutoReleaseWayAllowsNullTarget() {
+        SkillConfig cfg = new SkillConfig(210, "自动索敌技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.NONE);
+        cfg.setReleaseWay(SkillConfig.ReleaseWay.AUTO);
+        cfg.setRequiresTarget(true);
+
+        Skill s = new Skill(cfg, mockOwner);
+        assertTrue(s.startCast(1000, null, 0, 0, 0));
+        assertNull(s.getTarget());
+    }
+
+    @Test
+    @DisplayName("SkillTargetCate.NONE + NEED_TARGET：无目标应拒绝起手")
+    void testNoneTargetCateWithNeedTargetReleaseWayRejectsNullTarget() {
+        SkillConfig cfg = new SkillConfig(211, "锁定目标技能");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.NONE);
+        cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+        cfg.setRequiresTarget(false);
+
+        Skill s = new Skill(cfg, mockOwner);
+        assertFalse(s.startCast(1000, null, 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("SkillTargetCate.NONE + NO_TARGET：应强制无目标（忽略传入target）")
+    void testNoneTargetCateWithNoTargetReleaseWayForcesNullTarget() {
+        SkillConfig cfg = new SkillConfig(212, "无目标地面技能");
+        cfg.setSkillType(SkillType.AOE);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.NONE);
+        cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
+        cfg.setRequiresTarget(true);
+
+        Skill s = new Skill(cfg, mockOwner);
+        GameUnit enemy = mock(GameUnit.class);
+        when(mockOwner.getObjectId()).thenReturn(92006L);
+        when(enemy.getObjectId()).thenReturn(92007L);
+        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.RED);
+        when(enemy.getCamp()).thenReturn(GameObjectCamp.BLUE);
+
+        assertTrue(s.startCast(1000, enemy, 0, 0, 0));
+        assertNull(s.getTarget());
+    }
+
+    @Test
     @DisplayName("读条/前摇阶段：目标超出施法距离(含1000容差)时应取消技能")
     void testCastStateCancelsWhenTargetMovesOutOfRange() {
+
 
 
         SkillConfig cfg = new SkillConfig(206, "距离约束技能");

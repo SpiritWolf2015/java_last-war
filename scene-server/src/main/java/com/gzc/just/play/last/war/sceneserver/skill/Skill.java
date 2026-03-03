@@ -191,15 +191,34 @@ public class Skill {
 
         // 对齐 C++ `CheckAndSetTarget/CheckTargetTypeCamp/IfInReleaseSkillRange`：目标与距离校验
         SkillConfig.SkillTargetCate targetCate = config.getEffectiveSkillTargetCate();
+        SkillConfig.ReleaseWay releaseWay = config.getReleaseWay();
 
-        // 对齐 C++：自目标技能允许在无显式 target 时自动落到 self。
-        if (target == null && targetCate == SkillConfig.SkillTargetCate.SELF) {
+        // 对齐 C++ `ESReleaseWay_NO_TARGET`：显式无目标技能强制清空 target。
+        if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
+            target = null;
+        }
+
+        // 对齐 C++：自目标技能允许在无显式 target 时自动落到 self（NO_TARGET 除外）。
+        if (target == null
+                && releaseWay != SkillConfig.ReleaseWay.NO_TARGET
+                && targetCate == SkillConfig.SkillTargetCate.SELF) {
             target = caster;
         }
 
-        if (config.isRequiresTarget() && target == null) {
-            return false;
+        // 对齐 C++ `CheckAndSetTarget`：
+        // - NEED_TARGET/NEED_TARGET_NO_TURN：无 target 直接失败
+        // - AUTO/NO_TARGET：允许空目标
+        // - LEGACY：沿用 Java 旧 requiresTarget 规则
+        if (target == null) {
+            if (releaseWay == SkillConfig.ReleaseWay.NEED_TARGET
+                    || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET_NO_TURN) {
+                return false;
+            }
+            if (releaseWay == SkillConfig.ReleaseWay.LEGACY && config.isRequiresTarget()) {
+                return false;
+            }
         }
+
 
         if (target != null) {
             if (target.isDead() || target.isReliving()) {

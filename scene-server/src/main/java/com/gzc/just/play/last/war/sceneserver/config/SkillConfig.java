@@ -50,8 +50,40 @@ public class SkillConfig {
             return NONE;
         }
     }
+
+    /**
+     * 对齐 C++ `ESkillReleaseWay`。
+     * LEGACY 表示沿用历史 Java 的 requiresTarget 规则，不额外施加 release-way 约束。
+     */
+    public enum ReleaseWay {
+        LEGACY(-1),
+        NO_TARGET(0),
+        NEED_TARGET_NO_TURN(1),
+        NEED_TARGET(2),
+        AUTO(3);
+
+        private final int code;
+
+        ReleaseWay(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static ReleaseWay fromCode(int code) {
+            for (ReleaseWay c : values()) {
+                if (c.code == code) {
+                    return c;
+                }
+            }
+            return LEGACY;
+        }
+    }
     
     // 基础信息
+
 
     private int skillId;                    // 技能ID
     private String skillName;               // 技能名称
@@ -80,6 +112,8 @@ public class SkillConfig {
     private boolean canTargetSelf;          // 可以目标自己
     private boolean requiresTarget;         // 是否需要目标
     private SkillTargetCate skillTargetCate;// C++ eSkillTargetCate
+    private ReleaseWay releaseWay;          // C++ eReleaseWay
+
 
     
     // 技能属性
@@ -112,8 +146,10 @@ public class SkillConfig {
         this.canTargetSelf = false;
         this.requiresTarget = true;
         this.skillTargetCate = SkillTargetCate.ENEMY;
+        this.releaseWay = ReleaseWay.LEGACY;
 
         this.interruptible = true;
+
         this.channeling = false;
         this.instant = false;
         this.passive = false;
@@ -384,7 +420,24 @@ public class SkillConfig {
         setSkillTargetCate(SkillTargetCate.fromCode(code));
     }
 
+    public ReleaseWay getReleaseWay() {
+        return releaseWay;
+    }
+
+    public int getReleaseWayCode() {
+        return releaseWay != null ? releaseWay.getCode() : ReleaseWay.LEGACY.getCode();
+    }
+
+    public void setReleaseWay(ReleaseWay releaseWay) {
+        this.releaseWay = releaseWay != null ? releaseWay : ReleaseWay.LEGACY;
+    }
+
+    public void setReleaseWay(int code) {
+        setReleaseWay(ReleaseWay.fromCode(code));
+    }
+
     public boolean isTargetAllowed(GameUnit caster, GameUnit target) {
+
         if (caster == null || target == null) {
             return false;
         }
