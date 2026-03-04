@@ -1,0 +1,88 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("GuideBattle 事件脚本分支：受击规则")
+class GuideBattleEventRuleTest {
+
+    private static EffectConfig directDamage(int effectId, float baseDamage) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("guide-dmg-" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setBaseValue(baseDamage);
+        cfg.setCanCrit(false);
+        cfg.setCanDodge(false);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        return cfg;
+    }
+
+    @Test
+    @DisplayName("建筑受击开关：未放开前拦截，放开后允许")
+    void buildingHurtSwitchShouldWork() {
+        GuideBattleEventRule rule = new GuideBattleEventRule();
+
+        GameUnit building = mock(GameUnit.class);
+        when(building.getObjectId()).thenReturn(90001L);
+        when(building.isDead()).thenReturn(false);
+        when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
+
+        GameUnit attacker = mock(GameUnit.class);
+        when(attacker.getObjectType()).thenReturn(GameObjectType.HERO);
+
+        assertFalse(rule.test(building, attacker), "默认不应允许建筑受击");
+
+        rule.allowBuildingBeHurt(90001L);
+        assertTrue(rule.test(building, attacker), "放开后应允许建筑受击");
+
+        rule.disallowBuildingBeHurt(90001L);
+        assertFalse(rule.test(building, attacker), "再次关闭后应恢复拦截");
+    }
+
+    @Test
+    @DisplayName("英雄无敌开关：开启后阻止伤害，关闭后恢复")
+    void heroInvincibleShouldBlockDamageInSession() {
+        BattleSession session = new BattleSession(41L, "guide-rule-session");
+        GuideBattleEventRule rule = session.enableGuideBattleEventRule();
+
+        Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+        Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.BLUE, 1000, 100);
+        session.registerUnit(attacker);
+        session.registerUnit(defender);
+
+        int before = defender.getCurrentHealth();
+
+        rule.setHeroInvincible(defender.getObjectId(), true);
+        DamageEffect blocked = new DamageEffect(directDamage(94101, 200), attacker, Collections.singletonList(defender), 1000);
+        session.addEffect(blocked, 1000);
+        session.getEffectManager().tick(1000, 0);
+        assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
+
+        rule.setHeroInvincible(defender.getObjectId(), false);
+        DamageEffect passed = new DamageEffect(directDamage(94102, 200), attacker, Collections.singletonList(defender), 2000);
+        session.addEffect(passed, 2000);
+        session.getEffectManager().tick(2000, 0);
+        assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");
+
+        session.unregisterUnit(attacker.getObjectId(), "end");
+        session.unregisterUnit(defender.getObjectId(), "end");
+    }
+}

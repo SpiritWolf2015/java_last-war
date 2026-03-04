@@ -141,7 +141,8 @@
   - **已补齐（2026-03-03）**：补齐 `CheckTargetTypeCamp` 的类型过滤主干：`AffectHero/AffectMonster/AffectBuilding` 接入 `SkillConfig.isTargetAllowed`，并按 `Hero / Monster(NPC/Soldier) / Building` 分类拦截。
   - **已补齐（2026-03-03）**：补齐“特殊技能脚本化分支”最小闭环：对齐 C++ `IsGasSkill + CheckUseGasSkill`，怒气槽位技能仅在 `Hero.furyRunState=true` 时允许起手。
   - **已补齐（2026-03-03）**：补齐脚本化特例 `c_transHomeSkillID(100001)`：对齐 C++ `PrepareSkill`，回城技能不进入通用候选链（由 `TransHome` 专用节点处理）。
-  - 仍缺：更多关卡/玩法定制脚本分支（超出通用 `SkillCfg` 可表达范围）。
+  - **已补齐（2026-03-03）**：补齐“战场事件侧脚本化分支”最小落点：新增 `GuideBattleEventRule`（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`），支持按事件阶段动态控制“建筑可受击集合”与“英雄无敌集合”，并接入 `BattleSession.checkObjCanBeHurt`。
+  - 仍缺：与 Guide 步骤消息（任务推进/出生事件）的端到端联动与更多关卡定制脚本分支。
 
 
 

@@ -19,8 +19,10 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -109,6 +111,11 @@ public class BattleSession {
      * 默认为 null（允许受击）；若设置，则由该 checker 决定目标是否可受击。
      */
     private volatile BiPredicate<GameUnit, GameUnit> objCanBeHurtChecker;
+
+    /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
+    private volatile GuideBattleEventRule guideBattleEventRule;
+
+
 
 
     /**
@@ -2355,7 +2362,32 @@ public class BattleSession {
     }
 
     /**
+     * 启用引导/关卡事件规则（脚本化受击分支）。
+     * <p>
+     * 对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`：由战场事件动态改变“可受击目标集合”。
+     */
+    public GuideBattleEventRule enableGuideBattleEventRule() {
+        GuideBattleEventRule rule = this.guideBattleEventRule;
+        if (rule == null) {
+            synchronized (this) {
+                rule = this.guideBattleEventRule;
+                if (rule == null) {
+                    rule = new GuideBattleEventRule();
+                    this.guideBattleEventRule = rule;
+                }
+            }
+        }
+        this.objCanBeHurtChecker = rule;
+        return rule;
+    }
+
+    public GuideBattleEventRule getGuideBattleEventRule() {
+        return guideBattleEventRule;
+    }
+
+    /**
      * 检查对象是否允许被攻击/扣血。
+
      * <p>
      * 默认为 true；当存在 checker 时以 checker 为准。
      */
