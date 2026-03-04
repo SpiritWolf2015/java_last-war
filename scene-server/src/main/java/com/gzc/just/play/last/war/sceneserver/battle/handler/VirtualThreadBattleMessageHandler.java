@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -446,9 +448,64 @@ public class VirtualThreadBattleMessageHandler {
         });
     }
 
+    /**
+     * Guide 步骤消息：驱动战场事件规则状态切换（对齐 C++ OnMsgFromGC_AskSSGuideStepComp -> CheckBornSolderOrHero）。
+     * <p>
+     * 当前先收口“可受击规则”分支：
+     * - ebornhero：开启玩家英雄无敌（对应 C++ 出生 AI 英雄后的阶段保护）；
+     * - nextstep/ecomptask：关闭玩家英雄无敌（对应步骤推进后恢复常规受击）。
+     */
+    public void handleGuideStepComp(Long userId, GCToSS.AskSSGuideStepComp msg) {
+        if (userId == null || userId <= 0 || msg == null) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        session.submitCommand(s -> {
+            long heroObjGuid = 0L;
+            Long hero = s.getPlayerHeroObjGuid(uid);
+            if (hero != null && hero > 0) {
+                heroObjGuid = hero;
+            }
+
+            var rule = s.enableGuideBattleEventRule();
+            for (GCToSS.AskSSGuideStepComp.taskinfo info : msg.getInfoList()) {
+                if (info == null || !info.hasDtype()) {
+                    continue;
+                }
+                GCToSS.AskSSGuideStepComp.edotype dtype = info.getDtype();
+                switch (dtype) {
+                    case ebornhero -> {
+                        if (heroObjGuid > 0) {
+                            rule.setHeroInvincible(heroObjGuid, true);
+                        }
+                    }
+                    case nextstep, ecomptask -> {
+                        if (heroObjGuid > 0) {
+                            rule.setHeroInvincible(heroObjGuid, false);
+                        }
+                    }
+                    default -> {
+                    }
+                }
+            }
+        });
+    }
+
 
     /**
      * 正式开打后：处理玩家攻击/用技能。
+
      *
      * 现阶段实现目标：
      * - 支持 LockTar 锁定目标 + UseSkill 触发一次伤害
@@ -1315,4 +1372,3 @@ public class VirtualThreadBattleMessageHandler {
         }
     }
 }
-

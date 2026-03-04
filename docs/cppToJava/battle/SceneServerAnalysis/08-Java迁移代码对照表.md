@@ -142,7 +142,9 @@
   - **已补齐（2026-03-03）**：补齐“特殊技能脚本化分支”最小闭环：对齐 C++ `IsGasSkill + CheckUseGasSkill`，怒气槽位技能仅在 `Hero.furyRunState=true` 时允许起手。
   - **已补齐（2026-03-03）**：补齐脚本化特例 `c_transHomeSkillID(100001)`：对齐 C++ `PrepareSkill`，回城技能不进入通用候选链（由 `TransHome` 专用节点处理）。
   - **已补齐（2026-03-03）**：补齐“战场事件侧脚本化分支”最小落点：新增 `GuideBattleEventRule`（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`），支持按事件阶段动态控制“建筑可受击集合”与“英雄无敌集合”，并接入 `BattleSession.checkObjCanBeHurt`。
-  - 仍缺：与 Guide 步骤消息（任务推进/出生事件）的端到端联动与更多关卡定制脚本分支。
+  - **已补齐（2026-03-04）**：Guide 步骤消息端到端接入：`AskSSGuideStepComp(16540)` 已打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler`，并驱动 `GuideBattleEventRule` 状态切换（`ebornhero` 开启英雄无敌，`nextstep/ecomptask` 关闭英雄无敌）。
+  - 仍缺：`stepId -> 建筑可受击目标` 的配置化映射（当前仅收口 hero 无敌分支）与更多关卡定制脚本分支。
+
 
 
 

@@ -55,8 +55,10 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE -> handleMovePos(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE -> handleLockTarget(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE -> handleGuideStepComp(playerId, messageBytes);
             // 对齐 C++ AskAttack：走“普攻技能”入口（避免绕过冷却/状态/沉默/缴械校验）。
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
+
 
             default -> log.debug("Battle thread got unhandled msgId {} from player {}", messageId, playerId);
         }
@@ -176,7 +178,17 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
+    private void handleGuideStepComp(long playerId, byte[] bytes) {
+        try {
+            GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.parseFrom(bytes);
+            virtualThreadBattleMessageHandler.handleGuideStepComp(playerId, msg);
+        } catch (Exception e) {
+            log.error("handleGuideStepComp failed", e);
+        }
+    }
+
     private void broadcastHeroFreeStateSnapshot(long playerGuid, double x, double z) {
+
         try {
             var battle = enhancedBattleSessionManager.getUserBattleInfo(playerGuid);
             if (battle == null || battle.getBattleId() <= 0) {

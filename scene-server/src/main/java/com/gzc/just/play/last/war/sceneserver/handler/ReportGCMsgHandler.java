@@ -34,6 +34,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_ASK_USE_SKILL = 16395;
     private static final int MSG_ID_ASK_ATTACK = 16394;
     private static final int MSG_ID_ASK_STOP_MOVE = 16388;
+    private static final int MSG_ID_ASK_GUIDE_STEP_COMP = 16540;
+
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -95,9 +97,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             case MSG_ID_ASK_STOP_MOVE:
                 handleStopMove(nsid, otherMsgBytes, ctx);
                 break;
+            case MSG_ID_ASK_GUIDE_STEP_COMP:
+                handleGuideStepComp(nsid, otherMsgBytes, ctx);
+                break;
             default:
                 logger.debug("Received forwarded battle message {} from Gate for nsid {}", otherMsgId, nsid);
                 break;
+
         }
     }
 
@@ -323,6 +329,33 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             logger.error("Failed to handle StopMove", e);
         }
     }
+
+    private void handleGuideStepComp(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.AskSSGuideStepComp.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("GuideStepComp ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("GuideStepComp submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle GuideStepComp", e);
+        }
+    }
+
+
+
+
 
 
 
