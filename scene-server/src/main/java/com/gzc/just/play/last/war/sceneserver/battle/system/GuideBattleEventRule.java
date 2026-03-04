@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,7 +24,11 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
     /** 当前处于“无敌”状态的英雄对象（objGuid）。 */
     private final Set<Long> invincibleHeroGuids = ConcurrentHashMap.newKeySet();
 
+    /** 当前允许受击的建筑类型（npcTypeId，对齐 C++ cfg.objectid）。 */
+    private final Set<Integer> hurtableBuildingNpcTypeIds = ConcurrentHashMap.newKeySet();
+
     /** 阶段事件：允许某个建筑受击。 */
+
     public void allowBuildingBeHurt(long buildingGuid) {
         if (buildingGuid > 0) {
             hurtableBuildingGuids.add(buildingGuid);
@@ -48,8 +54,23 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         }
     }
 
+    /** 阶段事件：允许某个建筑类型受击（npcTypeId）。 */
+    public void allowBuildingTypeBeHurt(int npcTypeId) {
+        if (npcTypeId > 0) {
+            hurtableBuildingNpcTypeIds.add(npcTypeId);
+        }
+    }
+
+    /** 阶段事件：禁止某个建筑类型受击（npcTypeId）。 */
+    public void disallowBuildingTypeBeHurt(int npcTypeId) {
+        if (npcTypeId > 0) {
+            hurtableBuildingNpcTypeIds.remove(npcTypeId);
+        }
+    }
+
     @Override
     public boolean test(GameUnit beHurtObj, GameUnit atkObj) {
+
         if (beHurtObj == null || beHurtObj.isDead()) {
             return true;
         }
@@ -58,13 +79,30 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
             return false;
         }
 
-        if (beHurtObj.getObjectType() == GameObjectType.BUILDING) {
-            if (atkObj != null && atkObj.getObjectType() == GameObjectType.BUILDING) {
+        if (isBuildingLike(beHurtObj)) {
+            if (atkObj != null && isBuildingLike(atkObj)) {
                 return true;
             }
-            return hurtableBuildingGuids.contains(beHurtObj.getObjectId());
+            if (hurtableBuildingGuids.contains(beHurtObj.getObjectId())) {
+                return true;
+            }
+            if (beHurtObj instanceof NPC npc) {
+                return hurtableBuildingNpcTypeIds.contains(npc.getNpcTypeId());
+            }
+            return false;
         }
 
         return true;
     }
+
+    private static boolean isBuildingLike(GameUnit unit) {
+        if (unit == null) {
+            return false;
+        }
+        if (unit.getObjectType() == GameObjectType.BUILDING) {
+            return true;
+        }
+        return unit.getImpactGroupId() == GameUnit.ImpactGroup.ALL;
+    }
 }
+

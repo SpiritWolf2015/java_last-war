@@ -49,7 +49,9 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getMapId()).thenReturn(1000);
         when(battleSession.enableGuideBattleEventRule()).thenReturn(guideBattleEventRule);
+
 
         doAnswer(invocation -> {
             BattleCommand cmd = invocation.getArgument(0);
@@ -90,6 +92,21 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
         handler.handleGuideStepComp(1L, msg);
 
         verify(guideBattleEventRule, times(2)).setHeroInvincible(1001L, false);
+    }
 
+    @Test
+    @DisplayName("ecomptask 命中配置时应放开对应建筑类型受击")
+    void compTaskShouldAllowConfiguredBuildingType() {
+        GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
+                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ecomptask)
+                        .setStepid(90018)
+                        .build())
+                .build();
+
+        handler.handleGuideStepComp(1L, msg);
+
+        verify(guideBattleEventRule).allowBuildingTypeBeHurt(21019);
     }
 }
+

@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
@@ -451,9 +453,11 @@ public class VirtualThreadBattleMessageHandler {
     /**
      * Guide 步骤消息：驱动战场事件规则状态切换（对齐 C++ OnMsgFromGC_AskSSGuideStepComp -> CheckBornSolderOrHero）。
      * <p>
-     * 当前先收口“可受击规则”分支：
+     * 当前收口“可受击规则”分支：
      * - ebornhero：开启玩家英雄无敌（对应 C++ 出生 AI 英雄后的阶段保护）；
-     * - nextstep/ecomptask：关闭玩家英雄无敌（对应步骤推进后恢复常规受击）。
+     * - nextstep/ecomptask：关闭玩家英雄无敌（对应步骤推进后恢复常规受击）；
+     * - ecomptask：按 stepId + mapId 命中配置，放开对应建筑类型受击。
+
      */
     public void handleGuideStepComp(Long userId, GCToSS.AskSSGuideStepComp msg) {
         if (userId == null || userId <= 0 || msg == null) {
@@ -479,6 +483,7 @@ public class VirtualThreadBattleMessageHandler {
             }
 
             var rule = s.enableGuideBattleEventRule();
+            int mapId = s.getMapId() == null ? 0 : s.getMapId();
             for (GCToSS.AskSSGuideStepComp.taskinfo info : msg.getInfoList()) {
                 if (info == null || !info.hasDtype()) {
                     continue;
@@ -490,15 +495,26 @@ public class VirtualThreadBattleMessageHandler {
                             rule.setHeroInvincible(heroObjGuid, true);
                         }
                     }
-                    case nextstep, ecomptask -> {
+                    case nextstep -> {
                         if (heroObjGuid > 0) {
                             rule.setHeroInvincible(heroObjGuid, false);
+                        }
+                    }
+                    case ecomptask -> {
+                        if (heroObjGuid > 0) {
+                            rule.setHeroInvincible(heroObjGuid, false);
+                        }
+                        if (info.hasStepid()) {
+                            for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : GuideHurtBuildConfigManager.getInstance().getConfigs(mapId, info.getStepid())) {
+                                rule.allowBuildingTypeBeHurt(cfg.objNpcTypeId());
+                            }
                         }
                     }
                     default -> {
                     }
                 }
             }
+
         });
     }
 

@@ -7,7 +7,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import org.junit.jupiter.api.DisplayName;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -58,8 +60,28 @@ class GuideBattleEventRuleTest {
     }
 
     @Test
+    @DisplayName("建筑类型开关：按 npcTypeId 放开后允许受击")
+    void buildingTypeSwitchShouldWork() {
+        GuideBattleEventRule rule = new GuideBattleEventRule();
+
+        TestNpc building = new TestNpc(90002L, 21019, GameObjectCamp.BLUE);
+        building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
+
+        Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+
+        assertFalse(rule.test(building, attacker), "默认不应允许该建筑类型受击");
+
+        rule.allowBuildingTypeBeHurt(21019);
+        assertTrue(rule.test(building, attacker), "放开建筑类型后应允许受击");
+
+        rule.disallowBuildingTypeBeHurt(21019);
+        assertFalse(rule.test(building, attacker), "再次关闭后应恢复拦截");
+    }
+
+    @Test
     @DisplayName("英雄无敌开关：开启后阻止伤害，关闭后恢复")
     void heroInvincibleShouldBlockDamageInSession() {
+
         BattleSession session = new BattleSession(41L, "guide-rule-session");
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();
 
@@ -85,4 +107,15 @@ class GuideBattleEventRuleTest {
         session.unregisterUnit(attacker.getObjectId(), "end");
         session.unregisterUnit(defender.getObjectId(), "end");
     }
+
+    private static final class TestNpc extends NPC {
+        private TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 50, 30, 2.0);
+        }
+
+        @Override
+        protected void processAI(long currentTime, long deltaTime) {
+        }
+    }
 }
+
