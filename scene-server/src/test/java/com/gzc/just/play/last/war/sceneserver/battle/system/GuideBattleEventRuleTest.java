@@ -98,11 +98,38 @@ class GuideBattleEventRuleTest {
     }
 
     @Test
+    @DisplayName("英雄死亡后应清理引导无敌状态（复活后可重新受击）")
+    void heroDeathShouldClearGuideInvincible() {
+        BattleSession session = new BattleSession(42L, "guide-rule-death-clear");
+        GuideBattleEventRule rule = session.enableGuideBattleEventRule();
+
+        Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
+        Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.BLUE, 1000, 100);
+        session.registerUnit(attacker);
+        session.registerUnit(defender);
+
+        rule.setHeroInvincible(defender.getObjectId(), true);
+        defender.die();
+        defender.reviveHero(100);
+
+        int before = defender.getCurrentHealth();
+
+        DamageEffect passed = new DamageEffect(directDamage(94201, 200), attacker, Collections.singletonList(defender), 3000);
+        session.addEffect(passed, 3000);
+        session.getEffectManager().tick(3000, 0);
+        assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
+
+        session.unregisterUnit(attacker.getObjectId(), "end");
+        session.unregisterUnit(defender.getObjectId(), "end");
+    }
+
+    @Test
     @DisplayName("英雄无敌开关：开启后阻止伤害，关闭后恢复")
     void heroInvincibleShouldBlockDamageInSession() {
 
 
         BattleSession session = new BattleSession(41L, "guide-rule-session");
+
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();
 
         Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);

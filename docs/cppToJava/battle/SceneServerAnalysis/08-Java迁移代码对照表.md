@@ -145,7 +145,9 @@
   - **已补齐（2026-03-04）**：Guide 步骤消息端到端接入：`AskSSGuideStepComp(16540)` 已打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler`，并驱动 `GuideBattleEventRule` 状态切换（`ebornhero` 开启英雄无敌，`nextstep/ecomptask` 关闭英雄无敌）。
   - **已补齐（2026-03-04）**：`stepId -> 建筑可受击对象` 配置化映射接入：新增 `GuideHurtBuildConfigManager`（加载 `SS_BuildBeHurt.xml`），在 `ecomptask` 分支按 `mapId + stepId` 放开对应 `npcTypeId` 建筑受击（`GuideBattleEventRule.allowBuildingTypeBeHurt`）。
   - **已补齐（2026-03-05）**：`objType/atkType` 细粒度约束接入：`ecomptask` 将 `SS_BuildBeHurt.xml` 的 `objType/atkType` 一并注入 `GuideBattleEventRule`，受击判定新增 `npcTypeId + objType + atkType` 组合校验（`atkType` 区分 Soldier/User/All，`objType` 结合 `NPCCfg.eNPCCateChild` 做 Altar/Base/Arrow 判定）。
-  - 仍缺：更多关卡定制脚本分支与长尾规则。
+  - **已补齐（2026-03-05）**：长尾规则 `DelHeroNoHurtStateAtDead`：英雄死亡时自动清理引导无敌态（`BattleSession.UnitBroadcastListener.onDead -> GuideBattleEventRule.onHeroDead`），避免“死亡后复活仍残留无敌”。
+  - 仍缺：更多关卡定制脚本分支（如 `ebornsolder` 的完整周期出兵链路）与其他长尾规则。
+
 
 
 

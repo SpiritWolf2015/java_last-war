@@ -2304,8 +2304,15 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
+            if (unit.isHero()) {
+                GuideBattleEventRule rule = guideBattleEventRule;
+                if (rule != null) {
+                    rule.onHeroDead(unit.getObjectId());
+                }
+            }
             broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
         }
+
 
         @Override
         public void onRevived(GameUnit unit) {

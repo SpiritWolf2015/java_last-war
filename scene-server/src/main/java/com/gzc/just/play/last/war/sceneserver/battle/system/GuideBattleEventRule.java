@@ -71,6 +71,14 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         }
     }
 
+    /** 长尾规则：英雄死亡时清理无敌态（对齐 C++ DelHeroNoHurtStateAtDead）。 */
+    public void onHeroDead(long heroGuid) {
+        if (heroGuid > 0) {
+            invincibleHeroGuids.remove(heroGuid);
+        }
+    }
+
+
     /** 阶段事件：允许某个建筑类型受击（兼容旧调用，默认放开全部攻击者）。 */
     public void allowBuildingTypeBeHurt(int npcTypeId) {
         allowBuildingTypeBeHurt(npcTypeId, 0, GUIDE_ATK_TYPE_ALL);
