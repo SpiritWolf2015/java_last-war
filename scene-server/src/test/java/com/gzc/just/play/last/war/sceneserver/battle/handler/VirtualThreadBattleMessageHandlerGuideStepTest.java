@@ -106,7 +106,8 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
 
         handler.handleGuideStepComp(1L, msg);
 
-        verify(guideBattleEventRule).allowBuildingTypeBeHurt(21019);
+        verify(guideBattleEventRule).allowBuildingTypeBeHurt(21019, 1, 2);
+
     }
 }
 

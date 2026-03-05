@@ -79,8 +79,28 @@ class GuideBattleEventRuleTest {
     }
 
     @Test
+    @DisplayName("建筑受击约束：atkType=用户时仅英雄可打")
+    void buildingAtkTypeUserShouldOnlyAllowHero() {
+        GuideBattleEventRule rule = new GuideBattleEventRule();
+
+        TestNpc building = new TestNpc(90003L, 21019, GameObjectCamp.BLUE);
+        building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
+
+        TestNpc soldier = new TestNpc(90004L, 22001, GameObjectCamp.RED);
+        soldier.setImpactGroupId(GameUnit.ImpactGroup.SOLDIER);
+
+        Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.RED, 1000, 100);
+
+        rule.allowBuildingTypeBeHurt(21019, 1, 2);
+
+        assertFalse(rule.test(building, soldier), "atkType=用户时，NPC 攻击不应放开");
+        assertTrue(rule.test(building, hero), "atkType=用户时，英雄攻击应放开");
+    }
+
+    @Test
     @DisplayName("英雄无敌开关：开启后阻止伤害，关闭后恢复")
     void heroInvincibleShouldBlockDamageInSession() {
+
 
         BattleSession session = new BattleSession(41L, "guide-rule-session");
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();

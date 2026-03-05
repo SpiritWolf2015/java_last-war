@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,7 +14,8 @@ import java.util.function.BiPredicate;
  * <p>
  * 对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的核心语义：
  * - 可按事件阶段控制“指定建筑是否可受击”；
- * - 可按事件阶段控制“指定玩家英雄无敌（不可被改血）”。
+ * - 可按事件阶段控制“指定玩家英雄无敌（不可被改血）”；
+ * - 支持按 `npcTypeId + objType + atkType` 做建筑可受击的细粒度约束。
  */
 public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
@@ -24,11 +25,27 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
     /** 当前处于“无敌”状态的英雄对象（objGuid）。 */
     private final Set<Long> invincibleHeroGuids = ConcurrentHashMap.newKeySet();
 
-    /** 当前允许受击的建筑类型（npcTypeId，对齐 C++ cfg.objectid）。 */
-    private final Set<Integer> hurtableBuildingNpcTypeIds = ConcurrentHashMap.newKeySet();
+    /** C++ EGuideHurtObjType。 */
+    private static final int GUIDE_HURT_OBJ_ARROW = 1;
+    private static final int GUIDE_HURT_OBJ_ALTAR = 2;
+    private static final int GUIDE_HURT_OBJ_BASE = 3;
+
+    /** C++ EGuideAtkType。 */
+    private static final int GUIDE_ATK_TYPE_SOLDIER = 1;
+    private static final int GUIDE_ATK_TYPE_USER = 2;
+    private static final int GUIDE_ATK_TYPE_ALL = 3;
+
+    /** C++ ENPCCateChild。 */
+    private static final int NPC_CHILD_BUILD_ALTAR = 10;
+    private static final int NPC_CHILD_BUILD_BASE = 11;
+
+    /** 当前允许受击的建筑类型约束（npcTypeId + objType + atkType）。 */
+    private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = ConcurrentHashMap.newKeySet();
+
+    private record BuildingHurtConstraint(int npcTypeId, int objType, int atkType) {
+    }
 
     /** 阶段事件：允许某个建筑受击。 */
-
     public void allowBuildingBeHurt(long buildingGuid) {
         if (buildingGuid > 0) {
             hurtableBuildingGuids.add(buildingGuid);
@@ -54,23 +71,28 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         }
     }
 
-    /** 阶段事件：允许某个建筑类型受击（npcTypeId）。 */
+    /** 阶段事件：允许某个建筑类型受击（兼容旧调用，默认放开全部攻击者）。 */
     public void allowBuildingTypeBeHurt(int npcTypeId) {
+        allowBuildingTypeBeHurt(npcTypeId, 0, GUIDE_ATK_TYPE_ALL);
+    }
+
+    /** 阶段事件：按配置维度放开建筑受击（npcTypeId + objType + atkType）。 */
+    public void allowBuildingTypeBeHurt(int npcTypeId, int objType, int atkType) {
         if (npcTypeId > 0) {
-            hurtableBuildingNpcTypeIds.add(npcTypeId);
+            hurtableBuildingConstraints.add(new BuildingHurtConstraint(npcTypeId, objType, atkType));
         }
     }
 
     /** 阶段事件：禁止某个建筑类型受击（npcTypeId）。 */
     public void disallowBuildingTypeBeHurt(int npcTypeId) {
-        if (npcTypeId > 0) {
-            hurtableBuildingNpcTypeIds.remove(npcTypeId);
+        if (npcTypeId <= 0) {
+            return;
         }
+        hurtableBuildingConstraints.removeIf(c -> c.npcTypeId == npcTypeId);
     }
 
     @Override
     public boolean test(GameUnit beHurtObj, GameUnit atkObj) {
-
         if (beHurtObj == null || beHurtObj.isDead()) {
             return true;
         }
@@ -87,12 +109,55 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
                 return true;
             }
             if (beHurtObj instanceof NPC npc) {
-                return hurtableBuildingNpcTypeIds.contains(npc.getNpcTypeId());
+                return canBuildingBeHurtByConstraint(npc, atkObj);
             }
             return false;
         }
 
         return true;
+    }
+
+    private boolean canBuildingBeHurtByConstraint(NPC beHurtNpc, GameUnit atkObj) {
+        for (BuildingHurtConstraint c : hurtableBuildingConstraints) {
+            if (c.npcTypeId != beHurtNpc.getNpcTypeId()) {
+                continue;
+            }
+            if (!matchesObjType(beHurtNpc, c.objType)) {
+                continue;
+            }
+            if (!matchesAtkType(atkObj, c.atkType)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean matchesAtkType(GameUnit atkObj, int atkType) {
+        return switch (atkType) {
+            case GUIDE_ATK_TYPE_SOLDIER -> atkObj instanceof NPC && !isBuildingLike(atkObj);
+            case GUIDE_ATK_TYPE_USER -> atkObj != null && atkObj.isHero();
+            case GUIDE_ATK_TYPE_ALL, 0 -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean matchesObjType(NPC beHurtNpc, int objType) {
+        if (objType <= 0) {
+            return true;
+        }
+
+        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(beHurtNpc.getNpcTypeId());
+        if (cfg == null) {
+            return true;
+        }
+
+        return switch (objType) {
+            case GUIDE_HURT_OBJ_ALTAR -> cfg.npcCateChild == NPC_CHILD_BUILD_ALTAR;
+            case GUIDE_HURT_OBJ_BASE -> cfg.npcCateChild == NPC_CHILD_BUILD_BASE;
+            case GUIDE_HURT_OBJ_ARROW -> cfg.npcCateChild != NPC_CHILD_BUILD_ALTAR && cfg.npcCateChild != NPC_CHILD_BUILD_BASE;
+            default -> true;
+        };
     }
 
     private static boolean isBuildingLike(GameUnit unit) {
@@ -105,4 +170,3 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         return unit.getImpactGroupId() == GameUnit.ImpactGroup.ALL;
     }
 }
-

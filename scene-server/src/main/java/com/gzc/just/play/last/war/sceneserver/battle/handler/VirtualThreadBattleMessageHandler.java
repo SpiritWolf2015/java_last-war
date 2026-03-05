@@ -456,7 +456,8 @@ public class VirtualThreadBattleMessageHandler {
      * 当前收口“可受击规则”分支：
      * - ebornhero：开启玩家英雄无敌（对应 C++ 出生 AI 英雄后的阶段保护）；
      * - nextstep/ecomptask：关闭玩家英雄无敌（对应步骤推进后恢复常规受击）；
-     * - ecomptask：按 stepId + mapId 命中配置，放开对应建筑类型受击。
+     * - ecomptask：按 stepId + mapId 命中配置，放开对应建筑类型受击（含 objType/atkType 约束）。
+
 
      */
     public void handleGuideStepComp(Long userId, GCToSS.AskSSGuideStepComp msg) {
@@ -506,8 +507,9 @@ public class VirtualThreadBattleMessageHandler {
                         }
                         if (info.hasStepid()) {
                             for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : GuideHurtBuildConfigManager.getInstance().getConfigs(mapId, info.getStepid())) {
-                                rule.allowBuildingTypeBeHurt(cfg.objNpcTypeId());
+                                rule.allowBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
                             }
+
                         }
                     }
                     default -> {

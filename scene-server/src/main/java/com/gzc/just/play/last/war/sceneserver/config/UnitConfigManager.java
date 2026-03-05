@@ -29,7 +29,12 @@ public class UnitConfigManager {
         public GameUnit.ImpactGroup impactGroup;
         public long visibilityRange;
 
+        // NPC 分类（对齐 C++ SNPCCfg）
+        public int npcCate;
+        public int npcCateChild;
+
         // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
+
         // 对齐 C++ `SHeroCfg`：仅解析“机器人需要的子集”。
         // - heroSkillList：aun32SkillList[c_n32MaxHeroSkillNum]（C++ 为 7）
         // - buyItemList：aun32BuyItemList[32]
@@ -105,9 +110,17 @@ public class UnitConfigManager {
 
     }
 
+    public UnitConfig getNpcConfigByTypeId(int npcTypeId) {
+        if (npcTypeId <= 0) {
+            return null;
+        }
+        return npcCfgByTypeId.get(npcTypeId);
+    }
+
     /**
      * 获取英雄购买序列（对齐 C++ SHeroCfg::aun32BuyItemList[32]）。
      */
+
     public int[] getHeroBuyItemList(int heroTypeId) {
         UnitConfig cfg = heroCfgByTypeId.get(heroTypeId);
         return (cfg != null) ? cfg.buyItemList : null;
@@ -269,10 +282,14 @@ public class UnitConfigManager {
 
         int npcTypeId = parseIntLE(raw, 0);
         int npcCate = parseIntLE(raw, 16);
+        int npcCateChild = parseIntLE(raw, 20);
         int collideRadiusRaw = parseIntLE(raw, 148);
 
         UnitConfig cfg = new UnitConfig();
         cfg.collisionRadius = toWorldRadius(collideRadiusRaw);
+        cfg.npcCate = npcCate;
+        cfg.npcCateChild = npcCateChild;
+
 
         // ENPCCate: 1=WideAnimal, 2=Solider, 3=Building
         // 对齐 C++ SSNPC::GetImpactType/GetDefalutImpactGruopID 的主干。
