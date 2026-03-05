@@ -455,8 +455,10 @@ public class VirtualThreadBattleMessageHandler {
      * <p>
      * 当前收口“可受击规则”分支：
      * - ebornhero：开启玩家英雄无敌（对应 C++ 出生 AI 英雄后的阶段保护）；
-     * - nextstep/ecomptask：关闭玩家英雄无敌（对应步骤推进后恢复常规受击）；
+     * - ebornsolder：按 `mapId + stepId` 启用可配置出兵（对齐 C++ `AddGuideNpc`）；
+     * - nextstep/ecomptask：关闭玩家英雄无敌，并按 stepId 触发 closeborn 关停出兵（对齐 C++ `CheckStopBornSolder`）；
      * - ecomptask：按 stepId + mapId 命中配置，放开对应建筑类型受击（含 objType/atkType 约束）。
+
 
 
      */
@@ -496,9 +498,17 @@ public class VirtualThreadBattleMessageHandler {
                             rule.setHeroInvincible(heroObjGuid, true);
                         }
                     }
+                    case ebornsolder -> {
+                        if (info.hasStepid()) {
+                            s.enableGuideBornSoldierByStep(mapId, info.getStepid());
+                        }
+                    }
                     case nextstep -> {
                         if (heroObjGuid > 0) {
                             rule.setHeroInvincible(heroObjGuid, false);
+                        }
+                        if (info.hasStepid()) {
+                            s.disableGuideBornSoldierByCloseStep(info.getStepid());
                         }
                     }
                     case ecomptask -> {
@@ -506,12 +516,14 @@ public class VirtualThreadBattleMessageHandler {
                             rule.setHeroInvincible(heroObjGuid, false);
                         }
                         if (info.hasStepid()) {
+                            s.disableGuideBornSoldierByCloseStep(info.getStepid());
                             for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : GuideHurtBuildConfigManager.getInstance().getConfigs(mapId, info.getStepid())) {
                                 rule.allowBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
                             }
 
                         }
                     }
+
                     default -> {
                     }
                 }

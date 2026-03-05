@@ -76,7 +76,22 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
     }
 
     @Test
-    @DisplayName("nextstep/ecomptask 应关闭玩家英雄无敌")
+    @DisplayName("ebornsolder 应按 mapId+stepId 开启可配置出兵")
+    void bornSolderShouldEnableGuideSpawnByConfig() {
+        GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
+                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornsolder)
+                        .setStepid(15002)
+                        .build())
+                .build();
+
+        handler.handleGuideStepComp(1L, msg);
+
+        verify(battleSession).enableGuideBornSoldierByStep(1000, 15002);
+    }
+
+    @Test
+    @DisplayName("nextstep/ecomptask 应关闭玩家英雄无敌并按 closeborn 关停出兵")
     void nextStepAndCompTaskShouldDisableHeroInvincible() {
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
                 .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
@@ -92,7 +107,10 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
         handler.handleGuideStepComp(1L, msg);
 
         verify(guideBattleEventRule, times(2)).setHeroInvincible(1001L, false);
+        verify(battleSession).disableGuideBornSoldierByCloseStep(2001);
+        verify(battleSession).disableGuideBornSoldierByCloseStep(2002);
     }
+
 
     @Test
     @DisplayName("ecomptask 命中配置时应放开对应建筑类型受击")

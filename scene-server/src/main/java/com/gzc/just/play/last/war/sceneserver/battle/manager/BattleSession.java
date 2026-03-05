@@ -3,10 +3,15 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
 
@@ -115,10 +120,25 @@ public class BattleSession {
     /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
     private volatile GuideBattleEventRule guideBattleEventRule;
 
+    /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
+    private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
+
+    private static final class GuideBornSoldierState {
+        private final GuideBornNpcConfigManager.GuideBornNpcCfg cfg;
+        private int cursor;
+        private long nextBornTimeMillis;
+
+        private GuideBornSoldierState(GuideBornNpcConfigManager.GuideBornNpcCfg cfg, long nowMillis) {
+            this.cfg = cfg;
+            this.cursor = 0;
+            this.nextBornTimeMillis = nowMillis;
+        }
+    }
 
 
 
     /**
+
      * Battle 输入箱：承接外部线程投递的消息与命令。
      * 真正执行发生在 battle 虚拟线程的 tick 中。
      */
@@ -754,7 +774,15 @@ public class BattleSession {
             logger.debug("[BATTLE_EFFECT] tick failed: battleId={} now={}", battleId, nowMillis, e);
         }
 
+        // 5.1) Guide 可配置出兵（对齐 C++ `CSSGuideBattle::OnBornNPCFunc` 主干）。
+        try {
+            processGuideBornSoldier(nowMillis);
+        } catch (Exception e) {
+            logger.debug("[GUIDE_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
+        }
+
         // 5) 视野增量（Appear/Disappear）同步
+
         try {
             sightSystem.tick(nowMillis, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
         } catch (Exception e) {
@@ -2393,7 +2421,119 @@ public class BattleSession {
     }
 
     /**
+     * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
+     */
+    public void enableGuideBornSoldierByStep(int mapId, int stepId) {
+        if (mapId <= 0 || stepId <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.enableGuideBornSoldierByStep(mapId, stepId));
+            return;
+        }
+        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = GuideBornNpcConfigManager.getInstance().getConfig(mapId, stepId);
+        if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
+            return;
+        }
+        guideBornSoldierStates.computeIfAbsent(stepId, sid -> new GuideBornSoldierState(cfg, System.currentTimeMillis()));
+
+    }
+
+    /**
+     * 按 closeTaskId 关闭 Guide 出兵（对齐 C++ `CheckStopBornSolder`）。
+     */
+    public void disableGuideBornSoldierByCloseStep(int closeStepId) {
+        if (closeStepId <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.disableGuideBornSoldierByCloseStep(closeStepId));
+            return;
+        }
+        guideBornSoldierStates.entrySet().removeIf(e -> e.getValue() != null && e.getValue().cfg != null && e.getValue().cfg.closeTaskId() == closeStepId);
+    }
+
+    private void processGuideBornSoldier(long nowMillis) {
+        if (guideBornSoldierStates.isEmpty()) {
+            return;
+        }
+        for (GuideBornSoldierState state : guideBornSoldierStates.values()) {
+            if (state == null || state.cfg == null) {
+                continue;
+            }
+            if (state.nextBornTimeMillis > nowMillis) {
+                continue;
+            }
+
+            List<Integer> ids = state.cfg.npcTypeIds();
+            if (ids == null || ids.isEmpty()) {
+                continue;
+            }
+            if (state.cursor < 0 || state.cursor >= ids.size()) {
+                state.cursor = 0;
+            }
+
+            int npcTypeId = Math.max(0, ids.get(state.cursor));
+            if (npcTypeId > 0) {
+                spawnGuideNpc(state, npcTypeId);
+            }
+
+            state.cursor += 1;
+            if (state.cursor >= ids.size()) {
+                state.cursor = 0;
+                state.nextBornTimeMillis = nowMillis + Math.max(0, state.cfg.bornAheadTimeMs());
+            } else {
+                state.nextBornTimeMillis = nowMillis + Math.max(0, state.cfg.bornSpaceTimeMs());
+            }
+        }
+    }
+
+    private void spawnGuideNpc(GuideBornSoldierState state, int npcTypeId) {
+        long objGuid = nextSummonObjGuid();
+        if (objGuid <= 0) {
+            return;
+        }
+
+        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
+        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
+
+        NPC npc = new NPC(
+                objGuid,
+                npcTypeId,
+                "guide-born-" + npcTypeId,
+                toGuideCamp(state.cfg.campId()),
+                1000,
+                0,
+                30,
+                10,
+                4
+        ) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+
+        if (state.cfg.campId() == -1) {
+            npc.setObjectType(GameObjectType.MONSTER);
+        }
+
+        Position fixed = resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+        npc.setPosition(fixed != null ? fixed : bornPos);
+        npc.setDirection(bornDir);
+
+        registerUnit(npc);
+    }
+
+    private static GameObjectCamp toGuideCamp(int campId) {
+        if (campId == -1) {
+            return GameObjectCamp.MONSTER;
+        }
+        return GameObjectCamp.fromCode(campId);
+    }
+
+    /**
      * 检查对象是否允许被攻击/扣血。
+
 
      * <p>
      * 默认为 true；当存在 checker 时以 checker 为准。
