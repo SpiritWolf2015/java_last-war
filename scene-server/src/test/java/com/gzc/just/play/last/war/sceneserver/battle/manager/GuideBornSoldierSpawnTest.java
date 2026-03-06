@@ -57,7 +57,13 @@ class GuideBornSoldierSpawnTest {
         assertEquals(21027, npc.getBelongPoint());
         assertEquals(npc.getPosX(), npc.getWmBornPos().getX(), 0.001);
         assertEquals(npc.getPosZ(), npc.getWmBornPos().getZ(), 0.001);
+        assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
+
+        npc.die();
+        assertEquals(0, session.getGuideWildMonsterAliveCount(21027));
+        assertTrue(session.getGuideWildMonsterNextBornTimeMillis(21027) > 0);
     }
+
 
     @Test
     @DisplayName("nextstep/ecomptask 触发 closeborn 后应停止对应 step 出兵")

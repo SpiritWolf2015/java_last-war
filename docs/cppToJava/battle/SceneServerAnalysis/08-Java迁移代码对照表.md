@@ -148,7 +148,9 @@
   - **已补齐（2026-03-05）**：长尾规则 `DelHeroNoHurtStateAtDead`：英雄死亡时自动清理引导无敌态（`BattleSession.UnitBroadcastListener.onDead -> GuideBattleEventRule.onHeroDead`），避免“死亡后复活仍残留无敌”。
   - **已补齐（2026-03-05）**：`ebornsolder` 可配置链路主干：新增 `GuideBornNpcConfigManager` 解析 `SS_bornnpc.xml`；`VirtualThreadBattleMessageHandler` 在 `ebornsolder` 按 `mapId + stepId` 启用出兵，在 `nextstep/ecomptask` 触发 `closeborn` 关停；`BattleSession` 新增 `processGuideBornSoldier` 周期出兵（`bornSpaceTime/bornAheadTime`、循环 `ID` 序列）。
   - **已补齐（2026-03-06）**：`ebornsolder` 路径占位/野怪归属点最小闭环：`NPC` 新增 `setOccupyPath/getOccupyPath/applyOccupyPathMoveIfNeeded`（出生后按配置 `way` 启动路径推进）；`BattleSession.spawnGuideNpc` 在野怪分支设置 `WMBornPos/BelongPoint` 并把出生点设为 AI 巡逻中心。
-  - 仍缺：野怪出生管理器细节（如 C++ `AddCurtWildMonsterBornInfo` 统计链路）与其他长尾规则。
+  - **已补齐（2026-03-06）**：野怪出生管理器统计链路最小闭环：`BattleSession` 新增 `guideWildMonsterBornInfos`（pointId -> 存活 monsterType 集合 + `nextBornTimeCfg/nextBornTime`），在 Guide 野怪出生时执行 `AddCurtWildMonsterBornInfo` 对齐登记，在野怪死亡事件对齐 `DoWildMonsterDead` 语义清理并回写下一次出生时间。
+  - 仍缺：将该统计链路进一步并入“自动野怪刷新调度”（当前仅完成数据面与死亡回写）。
+
 
 
 

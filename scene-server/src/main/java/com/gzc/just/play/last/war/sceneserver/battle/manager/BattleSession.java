@@ -123,6 +123,12 @@ public class BattleSession {
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
     private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
 
+    /**
+     * Guide 野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。
+     * key=belongPoint(pointId), value=当前点位存活怪类型 + 下一次出生时刻配置。
+     */
+    private final ConcurrentHashMap<Integer, GuideWildMonsterBornInfo> guideWildMonsterBornInfos = new ConcurrentHashMap<>();
+
     private static final class GuideBornSoldierState {
         private final GuideBornNpcConfigManager.GuideBornNpcCfg cfg;
         private int cursor;
@@ -134,6 +140,13 @@ public class BattleSession {
             this.nextBornTimeMillis = nowMillis;
         }
     }
+
+    private static final class GuideWildMonsterBornInfo {
+        private long nextBornTimeCfgMillis;
+        private long nextBornTimeMillis;
+        private final java.util.Set<Integer> aliveMonsterTypeIds = new java.util.HashSet<>();
+    }
+
 
 
 
@@ -2337,9 +2350,13 @@ public class BattleSession {
                 if (rule != null) {
                     rule.onHeroDead(unit.getObjectId());
                 }
+            } else if (unit.getObjectType() == GameObjectType.MONSTER && unit instanceof NPC npc) {
+                // 对齐 C++ `DoWildMonsterDead`：清理点位存活怪并刷新下一次出生时间。
+                onGuideWildMonsterDead(npc);
             }
             broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
         }
+
 
 
         @Override
@@ -2529,7 +2546,10 @@ public class BattleSession {
             // 对齐 C++ `SetWMBornPos/SetBelongPoint`：guide 野怪出生点与归属点。
             npc.setWmBornPos(spawnPos);
             npc.setBelongPoint(npcTypeId);
+            // 对齐 C++ `AddCurtWildMonsterBornInfo`：记录点位存活怪与刷新配置。
+            addGuideWildMonsterBornInfo(npcTypeId, npcTypeId, Math.max(0, state.cfg.bornSpaceTimeMs()));
         }
+
 
         registerUnit(npc);
 
@@ -2547,12 +2567,61 @@ public class BattleSession {
     }
 
 
+    private void addGuideWildMonsterBornInfo(int pointId, int monsterTypeId, long nextBornTimeCfgMillis) {
+        if (pointId <= 0 || monsterTypeId <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.addGuideWildMonsterBornInfo(pointId, monsterTypeId, nextBornTimeCfgMillis));
+            return;
+        }
+        guideWildMonsterBornInfos.compute(pointId, (pid, old) -> {
+            GuideWildMonsterBornInfo info = old != null ? old : new GuideWildMonsterBornInfo();
+            info.nextBornTimeCfgMillis = Math.max(0, nextBornTimeCfgMillis);
+            info.aliveMonsterTypeIds.add(monsterTypeId);
+            return info;
+        });
+    }
+
+    private void onGuideWildMonsterDead(NPC npc) {
+        if (npc == null) {
+            return;
+        }
+        int pointId = npc.getBelongPoint();
+        if (pointId <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.onGuideWildMonsterDead(npc));
+            return;
+        }
+        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        if (info == null) {
+            return;
+        }
+        info.aliveMonsterTypeIds.remove(Math.max(0, npc.getNpcTypeId()));
+        if (info.aliveMonsterTypeIds.isEmpty()) {
+            info.nextBornTimeMillis = System.currentTimeMillis() + Math.max(0, info.nextBornTimeCfgMillis);
+        }
+    }
+
+    int getGuideWildMonsterAliveCount(int pointId) {
+        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        return info == null ? 0 : info.aliveMonsterTypeIds.size();
+    }
+
+    long getGuideWildMonsterNextBornTimeMillis(int pointId) {
+        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        return info == null ? 0 : info.nextBornTimeMillis;
+    }
+
     private static GameObjectCamp toGuideCamp(int campId) {
         if (campId == -1) {
             return GameObjectCamp.MONSTER;
         }
         return GameObjectCamp.fromCode(campId);
     }
+
 
     /**
      * 检查对象是否允许被攻击/扣血。
