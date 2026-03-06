@@ -124,10 +124,16 @@ public class BattleSession {
     private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
 
     /**
-     * Guide 野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。
-     * key=belongPoint(pointId), value=当前点位存活怪类型 + 下一次出生时刻配置。
+     * 通用野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。
+     * key=pointId, value=当前点位存活怪类型 + 下一次出生时刻配置。
      */
-    private final ConcurrentHashMap<Integer, GuideWildMonsterBornInfo> guideWildMonsterBornInfos = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, WildMonsterBornInfo> wildMonsterBornInfos = new ConcurrentHashMap<>();
+
+    /** 通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行态）。key=pointId。 */
+    private final ConcurrentHashMap<Integer, CommonWildMonsterSpawnPoint> commonWildMonsterSpawnPoints = new ConcurrentHashMap<>();
+
+    /** 野怪等级刷新延迟（对齐 C++ `m_WMLevelDelayTimeCfg`）。key=level。 */
+    private final ConcurrentHashMap<Integer, Long> commonWildMonsterLevelDelayUntilMillis = new ConcurrentHashMap<>();
 
     private static final class GuideBornSoldierState {
         private final GuideBornNpcConfigManager.GuideBornNpcCfg cfg;
@@ -141,11 +147,35 @@ public class BattleSession {
         }
     }
 
-    private static final class GuideWildMonsterBornInfo {
+    private static final class WildMonsterBornInfo {
         private long nextBornTimeCfgMillis;
         private long nextBornTimeMillis;
         private final java.util.Set<Integer> aliveMonsterTypeIds = new java.util.HashSet<>();
     }
+
+    private static final class CommonWildMonsterSpawnPoint {
+        private final int pointId;
+        private final int level;
+        private final List<Integer> npcTypeIds;
+        private final int num;
+        private final boolean random;
+        private final Position bornPos;
+        private final Vector3 bornDir;
+        private final long refreshTimeMillis;
+
+        private CommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds, int num, boolean random,
+                                            Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
+            this.pointId = pointId;
+            this.level = level;
+            this.npcTypeIds = npcTypeIds;
+            this.num = num;
+            this.random = random;
+            this.bornPos = bornPos;
+            this.bornDir = bornDir;
+            this.refreshTimeMillis = refreshTimeMillis;
+        }
+    }
+
 
 
 
@@ -787,12 +817,20 @@ public class BattleSession {
             logger.debug("[BATTLE_EFFECT] tick failed: battleId={} now={}", battleId, nowMillis, e);
         }
 
-        // 5.1) Guide 可配置出兵（对齐 C++ `CSSGuideBattle::OnBornNPCFunc` 主干）。
+        // 5.1) 通用野怪刷新（对齐 C++ `CheckWildMonsterBorn/DoWildMonsterBorn` 主干）。
+        try {
+            processCommonWildMonsterBorn(nowMillis);
+        } catch (Exception e) {
+            logger.debug("[WILD_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
+        }
+
+        // 5.2) Guide 可配置出兵（对齐 C++ `CSSGuideBattle::OnBornNPCFunc` 主干）。
         try {
             processGuideBornSoldier(nowMillis);
         } catch (Exception e) {
             logger.debug("[GUIDE_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
         }
+
 
         // 5) 视野增量（Appear/Disappear）同步
 
@@ -2352,8 +2390,9 @@ public class BattleSession {
                 }
             } else if (unit.getObjectType() == GameObjectType.MONSTER && unit instanceof NPC npc) {
                 // 对齐 C++ `DoWildMonsterDead`：清理点位存活怪并刷新下一次出生时间。
-                onGuideWildMonsterDead(npc);
+                onWildMonsterDead(npc);
             }
+
             broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
         }
 
@@ -2438,9 +2477,104 @@ public class BattleSession {
     }
 
     /**
+     * 注册通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行时入口）。
+     */
+    public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
+                                                    int num, boolean random, Position bornPos, Vector3 bornDir,
+                                                    long refreshTimeMillis) {
+        if (pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty()) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis));
+            return;
+        }
+        List<Integer> ids = new ArrayList<>();
+        for (Integer id : npcTypeIds) {
+            int npcTypeId = id == null ? 0 : Math.max(0, id);
+            if (npcTypeId > 0) {
+                ids.add(npcTypeId);
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        Position pos = bornPos != null ? new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()) : new Position(0, 0, 0);
+        Vector3 dir = bornDir != null ? new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()) : new Vector3(1, 0, 0);
+        CommonWildMonsterSpawnPoint point = new CommonWildMonsterSpawnPoint(
+                pointId,
+                Math.max(0, level),
+                ids,
+                Math.max(1, num),
+                random,
+                pos,
+                dir,
+                Math.max(0, refreshTimeMillis)
+        );
+        commonWildMonsterSpawnPoints.put(pointId, point);
+    }
+
+    /**
+     * 设置通用野怪等级刷新延迟（对齐 C++ `SetWildMonsterDelayBorn`）。
+     */
+    public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
+        if (level <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.setCommonWildMonsterLevelDelay(level, delayMillis));
+            return;
+        }
+        commonWildMonsterLevelDelayUntilMillis.computeIfAbsent(level, k -> System.currentTimeMillis() + Math.max(0, delayMillis));
+    }
+
+    private void processCommonWildMonsterBorn(long nowMillis) {
+        if (commonWildMonsterSpawnPoints.isEmpty()) {
+            return;
+        }
+        for (CommonWildMonsterSpawnPoint point : commonWildMonsterSpawnPoints.values()) {
+            if (point == null) {
+                continue;
+            }
+            if (!isCommonWildMonsterLevelReady(point.level, nowMillis)) {
+                continue;
+            }
+            if (!canWildMonsterSpawn(point.pointId, nowMillis)) {
+                continue;
+            }
+            startCommonWildMonsterBorn(point);
+        }
+    }
+
+    private boolean isCommonWildMonsterLevelReady(int level, long nowMillis) {
+        if (level <= 0) {
+            return true;
+        }
+        Long until = commonWildMonsterLevelDelayUntilMillis.get(level);
+        return until == null || nowMillis >= until;
+    }
+
+    private void startCommonWildMonsterBorn(CommonWildMonsterSpawnPoint point) {
+        if (point == null || point.npcTypeIds == null || point.npcTypeIds.isEmpty()) {
+            return;
+        }
+        int total = Math.max(1, point.num);
+        for (int i = 0; i < total; i++) {
+            int npcTypeId;
+            if (point.random && point.npcTypeIds.size() > 1) {
+                npcTypeId = point.npcTypeIds.get(rng.nextInt(point.npcTypeIds.size()));
+            } else {
+                npcTypeId = point.npcTypeIds.get(0);
+            }
+            spawnWildMonsterNpc("wild-monster-" + npcTypeId, point.bornPos, point.bornDir, npcTypeId, point.pointId, point.refreshTimeMillis);
+        }
+    }
+
+    /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
+
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
@@ -2493,11 +2627,9 @@ public class BattleSession {
             }
 
             int npcTypeId = Math.max(0, ids.get(state.cursor));
-            if (npcTypeId > 0 && (!isGuideWildMonster || canGuideWildMonsterSpawn(npcTypeId, nowMillis))) {
+            if (npcTypeId > 0 && (!isGuideWildMonster || canWildMonsterSpawn(npcTypeId, nowMillis))) {
                 spawnGuideNpc(state, npcTypeId);
             }
-
-
 
             state.cursor += 1;
             if (state.cursor >= ids.size()) {
@@ -2510,13 +2642,19 @@ public class BattleSession {
     }
 
     private void spawnGuideNpc(GuideBornSoldierState state, int npcTypeId) {
+        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
+        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
+
+        boolean isWildMonster = state.cfg.campId() == -1;
+        if (isWildMonster) {
+            spawnWildMonsterNpc("guide-born-" + npcTypeId, bornPos, bornDir, npcTypeId, npcTypeId, Math.max(0, state.cfg.bornSpaceTimeMs()));
+            return;
+        }
+
         long objGuid = nextSummonObjGuid();
         if (objGuid <= 0) {
             return;
         }
-
-        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
-        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
 
         NPC npc = new NPC(
                 objGuid,
@@ -2533,49 +2671,71 @@ public class BattleSession {
             protected void processAI(long currentTime, long deltaTime) {
             }
         };
-
-        boolean isWildMonster = state.cfg.campId() == -1;
-        if (isWildMonster) {
-            npc.setObjectType(GameObjectType.MONSTER);
-        } else {
-            npc.setOccupyPath(state.cfg.pathPoints());
-        }
+        npc.setOccupyPath(state.cfg.pathPoints());
 
         Position fixed = resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        if (isWildMonster) {
-            // 对齐 C++ `SetWMBornPos/SetBelongPoint`：guide 野怪出生点与归属点。
-            npc.setWmBornPos(spawnPos);
-            npc.setBelongPoint(npcTypeId);
-            // 对齐 C++ `AddCurtWildMonsterBornInfo`：记录点位存活怪与刷新配置。
-            addGuideWildMonsterBornInfo(npcTypeId, npcTypeId, Math.max(0, state.cfg.bornSpaceTimeMs()));
-        }
+        registerUnit(npc);
 
+        // 对齐 C++ Soldier AI `SetOccupyPath`：出生即按配置路径推进。
+        npc.applyOccupyPathMoveIfNeeded();
+    }
+
+    private void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
+                                     int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
+        long objGuid = nextSummonObjGuid();
+        if (objGuid <= 0 || npcTypeId <= 0 || belongPoint <= 0) {
+            return;
+        }
+        Position spawnBornPos = bornPos != null ? bornPos : new Position(0, 0, 0);
+        Vector3 spawnBornDir = bornDir != null ? bornDir : new Vector3(1, 0, -0.1);
+
+        NPC npc = new NPC(
+                objGuid,
+                npcTypeId,
+                npcName,
+                GameObjectCamp.MONSTER,
+                1000,
+                0,
+                30,
+                10,
+                4
+        ) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+        npc.setObjectType(GameObjectType.MONSTER);
+
+        Position fixed = resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()), objGuid, true, true, 8);
+        Position spawnPos = fixed != null ? fixed : spawnBornPos;
+        npc.setPosition(spawnPos);
+        npc.setDirection(spawnBornDir);
+
+        // 对齐 C++ `SetWMBornPos/SetBelongPoint`。
+        npc.setWmBornPos(spawnPos);
+        npc.setBelongPoint(belongPoint);
+        // 对齐 C++ `AddCurtWildMonsterBornInfo`：记录点位存活怪与刷新配置。
+        registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
 
         registerUnit(npc);
 
-        if (isWildMonster) {
-            // 对齐 C++ Wild AI：以出生点作为返回中心（最小闭环）。
-            var ai = npc.getAiController();
-            if (ai != null) {
-                Position wmBornPos = npc.getWmBornPos();
-                ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);
-            }
-        } else {
-            // 对齐 C++ Soldier AI `SetOccupyPath`：出生即按配置路径推进。
-            npc.applyOccupyPathMoveIfNeeded();
+        // 对齐 C++ Wild AI：以出生点作为返回中心（最小闭环）。
+        var ai = npc.getAiController();
+        if (ai != null) {
+            Position wmBornPos = npc.getWmBornPos();
+            ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);
         }
     }
 
-
-    private boolean canGuideWildMonsterSpawn(int pointId, long nowMillis) {
+    private boolean canWildMonsterSpawn(int pointId, long nowMillis) {
         if (pointId <= 0) {
             return true;
         }
-        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
         if (info == null) {
             return true;
         }
@@ -2586,16 +2746,16 @@ public class BattleSession {
         return nextBornTime <= 0 || nowMillis >= nextBornTime;
     }
 
-    private void addGuideWildMonsterBornInfo(int pointId, int monsterTypeId, long nextBornTimeCfgMillis) {
+    private void registerWildMonsterBornInfo(int pointId, int monsterTypeId, long nextBornTimeCfgMillis) {
         if (pointId <= 0 || monsterTypeId <= 0) {
             return;
         }
         if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.addGuideWildMonsterBornInfo(pointId, monsterTypeId, nextBornTimeCfgMillis));
+            submitCommand(s -> s.registerWildMonsterBornInfo(pointId, monsterTypeId, nextBornTimeCfgMillis));
             return;
         }
-        guideWildMonsterBornInfos.compute(pointId, (pid, old) -> {
-            GuideWildMonsterBornInfo info = old != null ? old : new GuideWildMonsterBornInfo();
+        wildMonsterBornInfos.compute(pointId, (pid, old) -> {
+            WildMonsterBornInfo info = old != null ? old : new WildMonsterBornInfo();
             info.nextBornTimeCfgMillis = Math.max(0, nextBornTimeCfgMillis);
             info.nextBornTimeMillis = 0;
             info.aliveMonsterTypeIds.add(monsterTypeId);
@@ -2603,8 +2763,7 @@ public class BattleSession {
         });
     }
 
-    private void onGuideWildMonsterDead(NPC npc) {
-
+    private void onWildMonsterDead(NPC npc) {
         if (npc == null) {
             return;
         }
@@ -2613,10 +2772,10 @@ public class BattleSession {
             return;
         }
         if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.onGuideWildMonsterDead(npc));
+            submitCommand(s -> s.onWildMonsterDead(npc));
             return;
         }
-        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
         if (info == null) {
             return;
         }
@@ -2627,14 +2786,15 @@ public class BattleSession {
     }
 
     int getGuideWildMonsterAliveCount(int pointId) {
-        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
         return info == null ? 0 : info.aliveMonsterTypeIds.size();
     }
 
     long getGuideWildMonsterNextBornTimeMillis(int pointId) {
-        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
         return info == null ? 0 : info.nextBornTimeMillis;
     }
+
 
     private static GameObjectCamp toGuideCamp(int campId) {
         if (campId == -1) {
