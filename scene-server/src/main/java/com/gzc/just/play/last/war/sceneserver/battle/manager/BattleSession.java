@@ -2513,16 +2513,39 @@ public class BattleSession {
             }
         };
 
-        if (state.cfg.campId() == -1) {
+        boolean isWildMonster = state.cfg.campId() == -1;
+        if (isWildMonster) {
             npc.setObjectType(GameObjectType.MONSTER);
+        } else {
+            npc.setOccupyPath(state.cfg.pathPoints());
         }
 
         Position fixed = resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
-        npc.setPosition(fixed != null ? fixed : bornPos);
+        Position spawnPos = fixed != null ? fixed : bornPos;
+        npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
+        if (isWildMonster) {
+            // 对齐 C++ `SetWMBornPos/SetBelongPoint`：guide 野怪出生点与归属点。
+            npc.setWmBornPos(spawnPos);
+            npc.setBelongPoint(npcTypeId);
+        }
+
         registerUnit(npc);
+
+        if (isWildMonster) {
+            // 对齐 C++ Wild AI：以出生点作为返回中心（最小闭环）。
+            var ai = npc.getAiController();
+            if (ai != null) {
+                Position wmBornPos = npc.getWmBornPos();
+                ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);
+            }
+        } else {
+            // 对齐 C++ Soldier AI `SetOccupyPath`：出生即按配置路径推进。
+            npc.applyOccupyPathMoveIfNeeded();
+        }
     }
+
 
     private static GameObjectCamp toGuideCamp(int campId) {
         if (campId == -1) {

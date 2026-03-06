@@ -1,16 +1,23 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 
 @DisplayName("Guide ebornsolder 出兵链路")
 class GuideBornSoldierSpawnTest {
 
     @Test
-    @DisplayName("启用出兵后应按 bornSpaceTime 周期产出")
+    @DisplayName("启用出兵后应按 bornSpaceTime 周期产出，并带占位路径")
     void shouldSpawnByBornSpaceTime() {
         BattleSession session = new BattleSession(7701L, "guide-born-cycle");
         session.setMapId(1000);
@@ -20,6 +27,11 @@ class GuideBornSoldierSpawnTest {
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
         assertEquals(1, session.getAllUnits().size());
 
+        GameUnit first = session.getAllUnits().iterator().next();
+        NPC npc = assertInstanceOf(NPC.class, first);
+        assertFalse(npc.getOccupyPath().isEmpty());
+        assertTrue(npc.isMoving());
+
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
         assertEquals(1, session.getAllUnits().size());
 
@@ -27,9 +39,30 @@ class GuideBornSoldierSpawnTest {
         assertEquals(2, session.getAllUnits().size());
     }
 
+
+    @Test
+    @DisplayName("野怪出兵应设置 WMBornPos/BelongPoint")
+    void wildMonsterShouldSetBornPointAndBelongPoint() {
+        BattleSession session = new BattleSession(7703L, "guide-born-wild");
+        session.setMapId(1000);
+        session.enableGuideBornSoldierByStep(1000, 15001);
+
+        long t0 = System.currentTimeMillis();
+        ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
+        assertEquals(1, session.getAllUnits().size());
+
+        GameUnit first = session.getAllUnits().iterator().next();
+        NPC npc = assertInstanceOf(NPC.class, first);
+        assertEquals(GameObjectType.MONSTER, npc.getObjectType());
+        assertEquals(21027, npc.getBelongPoint());
+        assertEquals(npc.getPosX(), npc.getWmBornPos().getX(), 0.001);
+        assertEquals(npc.getPosZ(), npc.getWmBornPos().getZ(), 0.001);
+    }
+
     @Test
     @DisplayName("nextstep/ecomptask 触发 closeborn 后应停止对应 step 出兵")
     void shouldStopSpawnWhenCloseStepTriggered() {
+
         BattleSession session = new BattleSession(7702L, "guide-born-stop");
         session.setMapId(1000);
         session.enableGuideBornSoldierByStep(1000, 15001);

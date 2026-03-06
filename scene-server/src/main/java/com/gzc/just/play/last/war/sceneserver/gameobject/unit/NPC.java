@@ -2,8 +2,15 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 
 /**
  * NPC类 - 非玩家控制的单位
@@ -31,7 +38,17 @@ public abstract class NPC extends GameUnit {
      */
     private int belongAltar;
 
+    /** 对齐 C++ `CSSNPC::m_n32BelongPoint`（野怪归属点）。 */
+    private int belongPoint;
+
+    /** 对齐 C++ `CSSNPC::m_WMBornPos`（野怪出生点）。 */
+    private Position wmBornPos = new Position(0, 0, 0);
+
+    /** 对齐 C++ `CSSNPC::SetOccupyPath`（占位巡逻路径）。 */
+    private List<Position> occupyPath = Collections.emptyList();
+
     // Getter和Setter方法
+
     public int getNpcTypeId() {
         return npcTypeId;
     }
@@ -55,8 +72,80 @@ public abstract class NPC extends GameUnit {
     public void setBelongAltar(int belongAltar) {
         this.belongAltar = belongAltar;
     }
+
+    public int getBelongPoint() {
+        return belongPoint;
+    }
+
+    public void setBelongPoint(int belongPoint) {
+        this.belongPoint = belongPoint;
+    }
+
+    public Position getWmBornPos() {
+        Position p = this.wmBornPos;
+        return p == null ? new Position(0, 0, 0) : new Position(p.getX(), p.getY(), p.getZ());
+    }
+
+    public void setWmBornPos(Position wmBornPos) {
+        if (wmBornPos == null) {
+            this.wmBornPos = new Position(0, 0, 0);
+            return;
+        }
+        this.wmBornPos = new Position(wmBornPos.getX(), wmBornPos.getY(), wmBornPos.getZ());
+    }
+
+    public List<Position> getOccupyPath() {
+        if (occupyPath == null || occupyPath.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Position> copy = new ArrayList<>(occupyPath.size());
+        for (Position p : occupyPath) {
+            if (p == null) {
+                continue;
+            }
+            copy.add(new Position(p.getX(), p.getY(), p.getZ()));
+        }
+        return Collections.unmodifiableList(copy);
+    }
+
+    public void setOccupyPath(List<Position> path) {
+        if (path == null || path.isEmpty()) {
+            this.occupyPath = Collections.emptyList();
+            return;
+        }
+        List<Position> copy = new ArrayList<>(path.size());
+        for (Position p : path) {
+            if (p == null) {
+                continue;
+            }
+            copy.add(new Position(p.getX(), p.getY(), p.getZ()));
+        }
+        this.occupyPath = copy.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(copy);
+    }
+
+    /**
+     * 按占位路径启动一次移动（对齐 C++ `SetOccupyPath` 的最小可运行行为）。
+     */
+    public void applyOccupyPathMoveIfNeeded() {
+        if (occupyPath == null || occupyPath.isEmpty()) {
+            return;
+        }
+        List<WorldPoint> waypoints = new ArrayList<>(occupyPath.size());
+        for (Position p : occupyPath) {
+            if (p == null) {
+                continue;
+            }
+            waypoints.add(new WorldPoint(p.getX(), p.getZ()));
+        }
+        if (waypoints.isEmpty()) {
+            return;
+        }
+        WorldPoint target = waypoints.get(waypoints.size() - 1);
+        moveToPositionWithPath(waypoints, target.x(), target.z(), Math.max(0.1, getMoveSpeed()));
+    }
     
     // AI相关
+
     private boolean hasAI;              // 是否拥有AI
     private int aiState;                // AI状态
     
