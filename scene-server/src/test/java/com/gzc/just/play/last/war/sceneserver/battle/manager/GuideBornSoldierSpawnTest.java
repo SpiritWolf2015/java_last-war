@@ -59,10 +59,26 @@ class GuideBornSoldierSpawnTest {
         assertEquals(npc.getPosZ(), npc.getWmBornPos().getZ(), 0.001);
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
+        ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);
+        assertEquals(1, session.getAllUnits().size());
+
         npc.die();
         assertEquals(0, session.getGuideWildMonsterAliveCount(21027));
-        assertTrue(session.getGuideWildMonsterNextBornTimeMillis(21027) > 0);
+        long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(21027);
+        assertTrue(nextBornTime > 0);
+
+        ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", nextBornTime - 1);
+        assertEquals(1, session.getAllUnits().size());
+
+        long forceDueTime = Math.max(nextBornTime + 1, System.currentTimeMillis() + 3_600_000L);
+        for (int i = 0; i < 4 && session.getGuideWildMonsterAliveCount(21027) == 0; i++) {
+            ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", forceDueTime + i * 10_000L);
+        }
+        assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
+
+
     }
+
 
 
     @Test

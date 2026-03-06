@@ -2478,11 +2478,13 @@ public class BattleSession {
             if (state == null || state.cfg == null) {
                 continue;
             }
-            if (state.nextBornTimeMillis > nowMillis) {
+            boolean isGuideWildMonster = state.cfg.campId() == -1;
+            if (!isGuideWildMonster && state.nextBornTimeMillis > nowMillis) {
                 continue;
             }
 
             List<Integer> ids = state.cfg.npcTypeIds();
+
             if (ids == null || ids.isEmpty()) {
                 continue;
             }
@@ -2491,9 +2493,11 @@ public class BattleSession {
             }
 
             int npcTypeId = Math.max(0, ids.get(state.cursor));
-            if (npcTypeId > 0) {
+            if (npcTypeId > 0 && (!isGuideWildMonster || canGuideWildMonsterSpawn(npcTypeId, nowMillis))) {
                 spawnGuideNpc(state, npcTypeId);
             }
+
+
 
             state.cursor += 1;
             if (state.cursor >= ids.size()) {
@@ -2567,6 +2571,21 @@ public class BattleSession {
     }
 
 
+    private boolean canGuideWildMonsterSpawn(int pointId, long nowMillis) {
+        if (pointId <= 0) {
+            return true;
+        }
+        GuideWildMonsterBornInfo info = guideWildMonsterBornInfos.get(pointId);
+        if (info == null) {
+            return true;
+        }
+        if (!info.aliveMonsterTypeIds.isEmpty()) {
+            return false;
+        }
+        long nextBornTime = info.nextBornTimeMillis;
+        return nextBornTime <= 0 || nowMillis >= nextBornTime;
+    }
+
     private void addGuideWildMonsterBornInfo(int pointId, int monsterTypeId, long nextBornTimeCfgMillis) {
         if (pointId <= 0 || monsterTypeId <= 0) {
             return;
@@ -2578,12 +2597,14 @@ public class BattleSession {
         guideWildMonsterBornInfos.compute(pointId, (pid, old) -> {
             GuideWildMonsterBornInfo info = old != null ? old : new GuideWildMonsterBornInfo();
             info.nextBornTimeCfgMillis = Math.max(0, nextBornTimeCfgMillis);
+            info.nextBornTimeMillis = 0;
             info.aliveMonsterTypeIds.add(monsterTypeId);
             return info;
         });
     }
 
     private void onGuideWildMonsterDead(NPC npc) {
+
         if (npc == null) {
             return;
         }
