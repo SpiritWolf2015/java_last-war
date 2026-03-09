@@ -4,9 +4,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -109,8 +111,14 @@ public class EnhancedBattleSessionManager {
             battleSession.setNavMap(navMapManager.getNavMap(mapId));
         }
 
+        // 对齐 C++：建战时初始化通用野怪刷新点与等级延迟参数。
+        int effectiveMapId = mapId == null ? 0 : mapId;
+        if (effectiveMapId > 0) {
+            CommonWildMonsterConfigManager.getInstance().applyToSession(effectiveMapId, battleSession);
+        }
 
         if (battleMessageProcessor != null) {
+
             battleSession.setBattleMessageProcessor(battleMessageProcessor);
         }
         // 给 BattleSession 注入“出站广播”能力：用于 tick 内移动同步、技能等事件广播

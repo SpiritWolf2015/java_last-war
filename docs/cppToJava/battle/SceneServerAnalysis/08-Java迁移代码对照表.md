@@ -150,7 +150,7 @@
   - **已补齐（2026-03-06）**：`ebornsolder` 路径占位/野怪归属点最小闭环：`NPC` 新增 `setOccupyPath/getOccupyPath/applyOccupyPathMoveIfNeeded`（出生后按配置 `way` 启动路径推进）；`BattleSession.spawnGuideNpc` 在野怪分支设置 `WMBornPos/BelongPoint` 并把出生点设为 AI 巡逻中心。
   - **已补齐（2026-03-06）**：野怪出生管理器“统计+调度”闭环：`BattleSession` 的 `guideWildMonsterBornInfos` 在 Guide 野怪出生时登记 `AddCurtWildMonsterBornInfo`，并在 `processGuideBornSoldier` 按点位存活集合与 `nextBornTime` 执行自动刷新门控（存活时不刷新，死亡清空后按 CD 刷新）。
   - **已补齐（2026-03-06）**：与通用野怪系统运行时统一收口：`BattleSession` 新增通用野怪刷新点注册与等级延迟门控（对齐 `CheckWildMonsterBorn/DoWildMonsterBorn`），并与 Guide 复用同一 `WildMonsterBornInfo` 统计/死亡回写/刷新判定链路。
-  - 仍缺：通用野怪配置数据源（`GetWildMonsterCfg` 对应表）与初始化延迟参数的正式接入。
+  - **已补齐（2026-03-09）**：通用野怪配置数据源与延迟参数初始化正式接入：新增 `CommonWildMonsterConfigManager` 解析 `map/SS_CreepsConfig.xml` 与 `map/SS_DelayConfig.xml`，并在 `EnhancedBattleSessionManager.createBattleWithId` 建战阶段注入 `registerCommonWildMonsterSpawnPoint + setCommonWildMonsterLevelDelay`（对齐 C++ `GetWildMonsterCfg` / `eDelay_PrimaryMonster,eDelay_HightMonster`）。
 
 
 
