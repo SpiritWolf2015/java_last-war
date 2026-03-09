@@ -696,7 +696,7 @@ public class BattleSession {
 
     /**
      * 处理单个战斗消息
-     * @param messageContext 消息上下文
+     * @param message 消息上下文
      */
     private void processBattleMessage(BattleInbox.NetMessage message) {
         long playerId = message.getPlayerId();
