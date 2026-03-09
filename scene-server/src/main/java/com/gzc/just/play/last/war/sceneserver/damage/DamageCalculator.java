@@ -10,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 
 /**
  * 伤害计算器 - 处理所有伤害计算逻辑
@@ -34,11 +36,9 @@ public class DamageCalculator {
     
     private DamageCalculator() {}
     
-    // 默认系数
-    private static final float BASE_DEFENSE_REDUCTION_RATE = 0.5f;  // 防御力抵消率
-    private static final float CRITICAL_MULTIPLIER = 1.5f;           // 暴击倍数
-    private static final float MIN_DAMAGE_MULTIPLIER = 0.1f;         // 最小伤害倍数
-    private static final int MIN_FINAL_DAMAGE = 1;                   // 最小伤害
+    /** 历史遗留入口仅告警一次，避免日志刷屏。 */
+    private static final AtomicBoolean LEGACY_DAMAGE_API_WARNED = new AtomicBoolean(false);
+
     
     /**
      * 计算最终伤害
@@ -53,12 +53,17 @@ public class DamageCalculator {
      * @deprecated 历史遗留入口：曾使用“工程化战斗公式”实现，容易与 C++ 口径分叉。
      * 现在统一收口到 {@link #calculateEffectDamage(GameUnit, GameUnit, EffectConfig, boolean)}。
      */
-    @Deprecated
+    @Deprecated(forRemoval = true, since = "2026-03")
     public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
                                              int baseDamage, DamageType damageType) {
+        if (LEGACY_DAMAGE_API_WARNED.compareAndSet(false, true)) {
+            log.warn("DamageCalculator.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
+        }
+
         // 兼容：旧入口的 baseDamage 多数语义为“已计算出的基础伤害（未包含 C++ 统一的 value++ 细节）”。
         // 对齐主链时，使用 baseValue=baseDamage-1 来抵消 calculateEffectDamage 的 raw+1 逻辑。
         int baseValue = Math.max(0, baseDamage - 1);
+
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
@@ -96,85 +101,7 @@ public class DamageCalculator {
         return r;
     }
     
-    /**
-     * 内部计算方法（实例方法）
-     */
-    private DamageResult calculateDamageInternal(GameUnit attacker, GameUnit defender, 
-                                               int baseDamage, DamageType damageType) {
-        long now = System.currentTimeMillis();
 
-        if (attacker == null || defender == null) {
-            return new DamageResult(0, 0,
-                    0, 0, 0, 0,
-                    damageType, false, 1.0f, false, false, false,
-                    now, "无效攻击者/目标");
-        }
-
-        // 验证有效性
-        if (baseDamage <= 0) {
-            return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                    0, 0, 0, 0,
-                    damageType, false, 1.0f, false, false, false,
-                    now, baseDamage == 0 ? "零伤害" : "无效伤害");
-        }
-
-        BattleSession session = BattleSession.getSessionByUnitId(attacker.getObjectId());
-        Random rng = (session != null) ? session.getRandom() : this.random;
-
-        // 1) 躲避
-        if (checkDodge(defender, rng)) {
-            return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                    0, 0, 0, 0,
-                    damageType, false, 1.0f, false, true, false,
-                    now, "躲避");
-        }
-
-        // 2) 基础伤害 + 加成
-        int damageAfterBonus = applyBonus(baseDamage, attacker, defender, damageType);
-
-        // 3) 暴击（对齐 C++：暴击倍率会参与后续防御/减伤）
-        // - critRate：万分比暴击率
-        // - critDamage：万分比“暴伤加成”（2000 => +20%），最终倍率为 1 + critDamage/10000
-        AttributeCalculator.CriticalResult crit = AttributeCalculator.calculateCritical(
-                damageAfterBonus,
-                attacker.getCritRate(),
-                attacker.getCritDamage(),
-                rng
-        );
-
-        boolean isCritical = crit.isCritical();
-        float afterCrit = crit.getDamage();
-        float critMultiplier = isCritical ? (1.0f + Math.max(0, attacker.getCritDamage()) / 10000.0f) : 1.0f;
-
-        // 4) 防御减伤（含穿透：物理/法术）
-        float afterDefense = afterCrit;
-        if (damageType != null && damageType.canBeDefended()) {
-            afterDefense = applyDefense(afterDefense, attacker, defender, damageType);
-        }
-
-        // 5) 分类型减伤（对齐 C++ ApplyHurt：ReduceNum + ReducePercent）
-        float afterTypeReduce = applyTypeDamageReduction(afterDefense, defender, damageType);
-
-        // 6) 全局伤害减免率（万分比，Java 侧保留字段）
-        int dr = defender.getDamageReduceRate();
-        float finalF = afterTypeReduce;
-        if (dr > 0) {
-            finalF *= Math.max(0f, 1.0f - (dr / 10000.0f));
-        }
-
-        int finalDamage = Math.max(MIN_FINAL_DAMAGE, Math.round(finalF));
-
-        return new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                baseDamage,
-                Math.max(0, damageAfterBonus),
-                Math.max(0, Math.round(afterDefense)),
-                finalDamage,
-                damageType, isCritical, critMultiplier,
-                false, false, false,
-                now,
-                isCritical ? "暴击" : "普通伤害");
-
-    }
     
     /**
      * 计算技能伤害
@@ -272,139 +199,7 @@ public class DamageCalculator {
 
 
     
-    /**
-     * 检查躲避
-     */
-    private boolean checkDodge(GameUnit defender, Random rng) {
-        // 与效果系统对齐：使用万分比闪避率。
-        return AttributeCalculator.calculateDodge(defender.getDodgeRate(), rng);
-    }
 
-    
-    /**
-     * 应用加成
-     */
-    private static int applyBonus(int damage, GameUnit attacker, GameUnit defender, DamageType damageType) {
-        float totalBonus = 1.0f;
-        
-        // 基于伤害类型的加成
-        switch (damageType) {
-            case PHYSICAL:
-                // 物理伤害受攻击力影响
-                totalBonus = 1.0f + (float)(attacker.getPhysicalAttack() / 100.0) * 0.1f;
-                break;
-            case MAGICAL:
-                // 魔法伤害受智力影响（如果有的话）
-                totalBonus = 1.0f;
-                break;
-            case PURE:
-            case TRUE_DAMAGE:
-                // 纯伤害不受加成
-                totalBonus = 1.0f;
-                break;
-            default:
-                totalBonus = 1.0f;
-        }
-        
-        // 保证倍数在合理范围
-        totalBonus = Math.max(MIN_DAMAGE_MULTIPLIER, totalBonus);
-        
-        return (int)(damage * totalBonus);
-    }
-    
-    /**
-     * 应用防御
-     */
-    private static float applyDefense(float damage, GameUnit attacker, GameUnit defender, DamageType damageType) {
-        if (damageType == null) {
-            return damage;
-        }
-
-        int armorPen = attacker != null ? attacker.getArmorPenetration() : 0;
-        int magicPen = attacker != null ? attacker.getMagicPenetration() : 0;
-
-        int armorPenPercent = attacker != null ? attacker.getArmorPenetrationPercentPermille() : 0;
-        int magicPenPercent = attacker != null ? attacker.getMagicPenetrationPercentPermille() : 0;
-
-        switch (damageType) {
-            case PHYSICAL:
-                return AttributeCalculator.calculateDamageReductionCxx(damage, defender.getPhysicalDefense(), armorPen, armorPenPercent);
-            case MAGICAL:
-                return AttributeCalculator.calculateDamageReductionCxx(damage, defender.getMagicDefense(), magicPen, magicPenPercent);
-            case MIXED:
-                // 混合伤害：物理和魔法各占50%（穿透分别作用在对应部分）
-                float physicalPart = AttributeCalculator.calculateDamageReductionCxx(damage * 0.5f, defender.getPhysicalDefense(), armorPen, armorPenPercent);
-                float magicalPart = AttributeCalculator.calculateDamageReductionCxx(damage * 0.5f, defender.getMagicDefense(), magicPen, magicPenPercent);
-                return physicalPart + magicalPart;
-            case TRUE_DAMAGE:
-            case PURE:
-            default:
-                return damage;
-        }
-
-
-    }
-    
-    private static float applyTypeDamageReduction(float damage, GameUnit defender, DamageType damageType) {
-        if (damage <= 0) {
-            return 0;
-        }
-        if (defender == null || damageType == null) {
-            return damage;
-        }
-
-        switch (damageType) {
-            case PHYSICAL:
-                return applyNumRateReduce(damage, defender.getPhysicalDamageReduceNum(), defender.getPhysicalDamageReduceRate());
-            case MAGICAL:
-                return applyNumRateReduce(damage, defender.getMagicDamageReduceNum(), defender.getMagicDamageReduceRate());
-            case TRUE_DAMAGE:
-            case PURE:
-                return applyNumRateReduce(damage, defender.getTrueDamageReduceNum(), defender.getTrueDamageReduceRate());
-            case MIXED:
-                // 混合伤害：无法准确回溯“物理/魔法部分的 afterDefense”，这里按 50/50 近似分摊后再套各自减伤。
-                float physicalPart = damage * 0.5f;
-                float magicalPart = damage - physicalPart;
-                physicalPart = applyNumRateReduce(physicalPart, defender.getPhysicalDamageReduceNum(), defender.getPhysicalDamageReduceRate());
-                magicalPart = applyNumRateReduce(magicalPart, defender.getMagicDamageReduceNum(), defender.getMagicDamageReduceRate());
-                return physicalPart + magicalPart;
-            default:
-                return damage;
-        }
-    }
-
-    private static float applyNumRateReduce(float damage, int reduceNum, int reduceRate) {
-        float d = damage - Math.max(0, reduceNum);
-        if (d <= 0) {
-            return 0;
-        }
-
-        // 对齐 C++ ApplyHurt：ReducePercent 默认是千分比（0..1000）。
-        // 兼容：若上层仍按万分比写入（0..10000），则当 reduceRate>1000 时按万分比解释。
-        float rate;
-        if (reduceRate <= 0) {
-            rate = 0f;
-        } else if (reduceRate <= 1000) {
-            rate = reduceRate / 1000.0f;
-        } else {
-            rate = reduceRate / 10000.0f;
-        }
-
-        if (rate > 0f) {
-            d *= Math.max(0f, 1.0f - Math.min(1.0f, rate));
-        }
-        return Math.max(0f, d);
-    }
-
-
-    /**
-     * 检查暴击
-     */
-    private boolean checkCritical(GameUnit attacker) {
-
-        // 暴击率来自单位的暴击率属性
-        return random.nextFloat() < attacker.getCriticalRate();
-    }
     
     /**
      * 计算真实伤害（不能被防御）
@@ -856,46 +651,7 @@ public class DamageCalculator {
         return new CombatResult(damageResult, lifeSteal, defender.isDead());
     }
     
-    /**
-     * 获取单位属性值
-     */
-    private static float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        switch (attributeType) {
-            case MAX_HP:
-                return unit.getMaxHealth();
-            case CURRENT_HP:
-                return unit.getCurrentHealth();
-            case MAX_MP:
-                return unit.getMaxMana();
-            case CURRENT_MP:
-                return unit.getCurrentMana();
-            case PHYSICAL_ATTACK:
-                return unit.getPhysicalAttack();
-            case MAGIC_ATTACK:
-                return unit.getMagicAttack();
-            case PHYSICAL_DEFENSE:
-                return unit.getPhysicalDefense();
-            case MAGIC_DEFENSE:
-                return unit.getMagicDefense();
-            case MOVE_SPEED:
-                return (float) unit.getMoveSpeed();
-            case ATTACK_SPEED:
-                return unit.getAttackSpeed();
-            case CRIT_RATE:
-                return unit.getCritRate();
-            case CRIT_DAMAGE:
-                return unit.getCritDamage();
-            case DODGE_RATE:
-                return unit.getDodgeRate();
-            case LIFE_STEAL:
-                return unit.getLifeSteal();
-            case SPELL_VAMP:
-                return unit.getSpellVamp();
-            default:
-                return 0;
-        }
-    }
-    
+
     /**
      * 转换伤害类型
      */
