@@ -205,7 +205,72 @@ class AIControllerNpcStrategyTest {
         assertEquals(0.0, building.getZ(), 0.01, "Building 不应发生 Z 位移");
     }
 
+    @Test
+    @DisplayName("非召唤 Building 即使有外部威胁也不应锁定 Wild 目标")
+    void nonSummonedBuildingShouldIgnoreWildEvenWithThreatEntry() {
+        BattleSession session = new BattleSession(21006L, "building-ignore-wild-threat");
+
+        NPC building = newNpc(56001L, 96011, GameObjectCamp.RED);
+        building.setObjectType(GameObjectType.BUILDING);
+        building.setPosition(new Position(0, 0, 0));
+
+        NPC wildEnemy = newNpc(56002L, 96012, GameObjectCamp.BLUE);
+        wildEnemy.setObjectType(GameObjectType.MONSTER);
+        wildEnemy.setPosition(new Position(8, 0, 0));
+
+        AIConfig cfg = AIConfig.createBuildingDefault();
+        cfg.setDetectionRange(100f);
+        cfg.setAttackRange(20f);
+        cfg.setCanUseSkills(false);
+
+        AIController controller = new AIController(building, cfg);
+        building.setAiController(controller);
+
+        session.registerUnit(building);
+        session.registerUnit(wildEnemy);
+
+        controller.addThreat(wildEnemy, 999f);
+        building.processHeartbeat(1000L, 1000L);
+
+        assertNull(controller.getCurrentTarget(), "非召唤 Building 不应把 Wild 作为锁定目标");
+    }
+
+    @Test
+    @DisplayName("召唤 Building 应允许锁定 Wild 目标")
+    void summonedBuildingShouldAllowWildTarget() {
+        BattleSession session = new BattleSession(21007L, "summoned-building-can-target-wild");
+
+        Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.RED, 1000, 500);
+        ownerHero.setPosition(new Position(0, 0, -5));
+
+        NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.RED);
+        summonedBuilding.setObjectType(GameObjectType.BUILDING);
+        summonedBuilding.setMasterGuid(ownerHero.getObjectId());
+        summonedBuilding.setPosition(new Position(0, 0, 0));
+
+        NPC wildEnemy = newNpc(57002L, 97012, GameObjectCamp.BLUE);
+        wildEnemy.setObjectType(GameObjectType.MONSTER);
+        wildEnemy.setPosition(new Position(8, 0, 0));
+
+        AIConfig cfg = AIConfig.createBuildingDefault();
+        cfg.setDetectionRange(100f);
+        cfg.setAttackRange(20f);
+        cfg.setCanUseSkills(false);
+
+        AIController controller = new AIController(summonedBuilding, cfg);
+        summonedBuilding.setAiController(controller);
+
+        session.registerUnit(ownerHero);
+        session.registerUnit(summonedBuilding);
+        session.registerUnit(wildEnemy);
+
+        summonedBuilding.processHeartbeat(1000L, 1000L);
+
+        assertEquals(wildEnemy, controller.getCurrentTarget(), "召唤 Building 应允许锁定 Wild 目标");
+    }
+
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
+
 
         return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4) {
             @Override

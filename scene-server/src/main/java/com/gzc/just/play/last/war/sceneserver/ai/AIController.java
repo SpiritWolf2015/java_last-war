@@ -266,17 +266,21 @@ public class AIController {
             if (threat > highestThreat
                     && enemy != null
                     && !enemy.isDead()
+                    && !shouldIgnoreEnemyForStrategy(enemy)
                     && getDistance(owner, enemy) <= maxLockRange) {
                 highestThreat = threat;
                 bestTarget = enemy;
             }
         }
 
-        // 如果当前目标已死亡或超出范围，清除目标
+        // 如果当前目标已死亡、超出范围或不符合策略过滤，清除目标
         if (currentTarget != null
-                && (currentTarget.isDead() || getDistance(owner, currentTarget) > maxLockRange)) {
+                && (currentTarget.isDead()
+                || getDistance(owner, currentTarget) > maxLockRange
+                || shouldIgnoreEnemyForStrategy(currentTarget))) {
             currentTarget = null;
         }
+
 
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
@@ -402,11 +406,15 @@ public class AIController {
         if (npcStrategyType == NpcStrategyType.WILD) {
             return !enemy.isHero();
         }
-        // 对齐 C++ Building 默认 LookForEnemy(..., ifChooseWildMonster=false)：
-        // 非召唤建筑通常不把“纯野怪”作为选敌对象。
+        // 对齐 C++ Building：
+        // - 普通建筑 LookForEnemy(..., ifChooseWildMonster=false) 不把“纯野怪”作为选敌。
+        // - 召唤建筑（FatherHeroGUID>0，对应 Java masterGuid>0）允许攻击野怪。
         if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
-            return npcEnemy.resolveAiKind() == NPC.NpcAiKind.WILD;
+            boolean isWildEnemy = npcEnemy.resolveAiKind() == NPC.NpcAiKind.WILD;
+            boolean summonedBuilding = owner != null && owner.getMasterGuid() > 0;
+            return isWildEnemy && !summonedBuilding;
         }
+
         return false;
     }
 
