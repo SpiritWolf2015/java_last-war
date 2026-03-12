@@ -183,7 +183,12 @@ public class AIController {
                 continue;
             }
 
+            if (shouldIgnoreEnemyForStrategy(unit)) {
+                continue;
+            }
+
             double dx = unit.getPosX() - ox;
+
             double dz = unit.getPosZ() - oz;
             double d2 = dx * dx + dz * dz;
             if (d2 <= r2) {
@@ -294,7 +299,10 @@ public class AIController {
         }
 
         GameUnit candidate = session.getUnit(enemyGuid);
-        if (candidate == null || candidate.isDead() || !GameObjectCamp.isEnemy(owner.getCamp(), candidate.getCamp())) {
+        if (candidate == null
+                || candidate.isDead()
+                || !GameObjectCamp.isEnemy(owner.getCamp(), candidate.getCamp())
+                || !candidate.isHero()) {
             owner.setCurrentEnemyObjGuid(0);
             currentTarget = null;
             return;
@@ -302,6 +310,7 @@ public class AIController {
 
         currentTarget = candidate;
     }
+
 
 
     
@@ -384,10 +393,27 @@ public class AIController {
         }
     }
 
-    
+
+    private boolean shouldIgnoreEnemyForStrategy(GameUnit enemy) {
+        if (enemy == null) {
+            return true;
+        }
+        // 对齐 C++ Wild：Sleep/Attack 目标只接受 Hero。
+        if (npcStrategyType == NpcStrategyType.WILD) {
+            return !enemy.isHero();
+        }
+        // 对齐 C++ Building 默认 LookForEnemy(..., ifChooseWildMonster=false)：
+        // 非召唤建筑通常不把“纯野怪”作为选敌对象。
+        if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
+            return npcEnemy.resolveAiKind() == NPC.NpcAiKind.WILD;
+        }
+        return false;
+    }
+
     private boolean shouldReturnAfterCombat() {
         return npcStrategyType == NpcStrategyType.SOLDIER || npcStrategyType == NpcStrategyType.WILD;
     }
+
 
     private boolean shouldReturnFromCombat() {
         if (currentTarget == null) {
@@ -917,10 +943,16 @@ public class AIController {
             return;
         }
 
+        // 对齐 C++ CSSAI_Building：建筑 AI 为站桩开火，不应发起移动。
+        if (npcStrategyType == NpcStrategyType.BUILDING) {
+            return;
+        }
+
         // 对齐 C++：被控/眩晕/定身时不允许自主移动。
         if (owner.isUnderControl() || owner.isStunned() || owner.isRooted()) {
             return;
         }
+
 
         // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
         double speed = Math.max(0.1, owner.getMoveSpeed());

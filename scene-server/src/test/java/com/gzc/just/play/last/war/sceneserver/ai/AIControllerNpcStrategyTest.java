@@ -134,7 +134,79 @@ class AIControllerNpcStrategyTest {
         assertTrue(Math.abs(wild.getX()) <= 10.0, "Wild 应返回出生点附近");
     }
 
+    @Test
+    @DisplayName("Wild 被非 Hero 攻击时不应保留唤醒目标")
+    void wildShouldClearEnemyGuidWhenAttackerIsNotHero() {
+        BattleSession session = new BattleSession(21004L, "wild-hero-only-target");
+
+        NPC wild = newNpc(54001L, 94011, GameObjectCamp.RED);
+        wild.setObjectType(GameObjectType.MONSTER);
+        wild.setPosition(new Position(0, 0, 0));
+
+        NPC attackerNpc = newNpc(54002L, 94012, GameObjectCamp.BLUE);
+        attackerNpc.setObjectType(GameObjectType.MONSTER);
+        attackerNpc.setPosition(new Position(10, 0, 0));
+
+        AIConfig cfg = AIConfig.createWildDefault();
+        cfg.setDetectionRange(100f);
+        cfg.setChaseRange(30f);
+        cfg.setMoveInterval(0);
+        cfg.setCanUseSkills(false);
+
+        AIController controller = new AIController(wild, cfg);
+        wild.setAiController(controller);
+
+        session.registerUnit(wild);
+        session.registerUnit(attackerNpc);
+
+        wild.takeFinalDamage(10, attackerNpc);
+        assertEquals(attackerNpc.getObjectId(), wild.getCurrentEnemyObjGuid(), "受击瞬间会记录来源 GUID");
+
+        wild.processHeartbeat(1000L, 1000L);
+
+        assertEquals(0L, wild.getCurrentEnemyObjGuid(), "Wild 仅接受 Hero 作为唤醒目标，非 Hero 来源应被清理");
+        assertNull(controller.getCurrentTarget(), "非 Hero 攻击者不应成为 Wild 当前目标");
+    }
+
+    @Test
+    @DisplayName("Building 即使配置允许追击/巡逻也不应发起移动")
+    void buildingShouldNeverMoveEvenIfConfigAllowsChaseOrPatrol() {
+        BattleSession session = new BattleSession(21005L, "building-no-move-guard");
+
+        NPC building = newNpc(55001L, 95011, GameObjectCamp.RED);
+        building.setObjectType(GameObjectType.BUILDING);
+        building.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.BLUE, 1000, 500);
+        enemy.setPosition(new Position(80, 0, 0));
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setCanPatrol(true);
+        cfg.setCanChase(true);
+        cfg.setPatrolRadius(60f);
+        cfg.setDetectionRange(200f);
+        cfg.setAttackRange(5f);
+        cfg.setChaseRange(150f);
+        cfg.setMoveInterval(0);
+        cfg.setCanUseSkills(false);
+
+        AIController controller = new AIController(building, cfg);
+        building.setAiController(controller);
+
+        session.registerUnit(building);
+        session.registerUnit(enemy);
+
+        for (int i = 0; i < 8; i++) {
+            building.processHeartbeat(1000L + i * 1000L, 1000L);
+        }
+
+        assertEquals(AIController.NpcStrategyType.BUILDING, controller.getNpcStrategyType());
+        assertEquals(0.0, building.getX(), 0.01, "Building 不应发生 X 位移");
+        assertEquals(0.0, building.getZ(), 0.01, "Building 不应发生 Z 位移");
+    }
+
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
+
         return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
