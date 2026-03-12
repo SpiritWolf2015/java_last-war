@@ -1,0 +1,144 @@
+package com.gzc.just.play.last.war.sceneserver.ai;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("AIController：NPC 分型与巡逻/归位语义")
+class AIControllerNpcStrategyTest {
+
+    @Test
+    @DisplayName("registerUnit 应按 NPCCfg 与 belongAltar 自动分配 Soldier/Wild/Building 策略")
+    void shouldResolveNpcStrategyFromConfigAndBelongAltar() {
+        BattleSession session = new BattleSession(21001L, "npc-strategy");
+        UnitConfigManager configManager = UnitConfigManager.getInstance();
+
+        UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
+        soldierCfg.npcCate = 2;
+        configManager.registerNpcConfig(91011, soldierCfg);
+
+        UnitConfigManager.UnitConfig buildingCfg = new UnitConfigManager.UnitConfig();
+        buildingCfg.npcCate = 3;
+        configManager.registerNpcConfig(91012, buildingCfg);
+
+        UnitConfigManager.UnitConfig wildCfg = new UnitConfigManager.UnitConfig();
+        wildCfg.npcCate = 1;
+        configManager.registerNpcConfig(91013, wildCfg);
+
+        NPC soldier = newNpc(51001L, 91011, GameObjectCamp.RED);
+        NPC building = newNpc(51002L, 91012, GameObjectCamp.RED);
+        NPC altarWild = newNpc(51003L, 91013, GameObjectCamp.RED);
+        altarWild.setBelongAltar(7);
+
+        soldier.setPosition(new Position(0, 0, 0));
+        building.setPosition(new Position(5, 0, 0));
+        altarWild.setPosition(new Position(10, 0, 0));
+
+        session.registerUnit(soldier);
+        session.registerUnit(building);
+        session.registerUnit(altarWild);
+
+        assertEquals(GameObjectType.SOLDIER, soldier.getObjectType());
+        assertEquals(AIController.NpcStrategyType.SOLDIER, soldier.getAiController().getNpcStrategyType());
+
+        assertEquals(GameObjectType.BUILDING, building.getObjectType());
+        assertEquals(AIController.NpcStrategyType.BUILDING, building.getAiController().getNpcStrategyType());
+
+        assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
+        assertTrue(altarWild.isSoldier(), "祭坛归属野怪应按 Soldier 语义处理");
+        assertEquals(AIController.NpcStrategyType.SOLDIER, altarWild.getAiController().getNpcStrategyType());
+    }
+
+    @Test
+    @DisplayName("Soldier 应沿 occupyPath 巡逻，而不是随机围绕中心点游走")
+    void soldierShouldPatrolAlongOccupyPath() {
+        BattleSession session = new BattleSession(21002L, "soldier-patrol");
+
+        NPC soldier = newNpc(52001L, 92011, GameObjectCamp.RED);
+        soldier.setObjectType(GameObjectType.SOLDIER);
+        soldier.setPosition(new Position(0, 0, 0));
+        soldier.setOccupyPath(List.of(
+                new Position(20, 0, 0),
+                new Position(40, 0, 0)
+        ));
+
+        AIConfig cfg = AIConfig.createSoldierDefault();
+        cfg.setMoveInterval(0);
+        cfg.setPatrolRadius(0f);
+        cfg.setCanUseSkills(false);
+
+        AIController controller = new AIController(soldier, cfg);
+        soldier.setAiController(controller);
+        session.registerUnit(soldier);
+
+        soldier.processHeartbeat(1000L, 1000L);
+
+        assertEquals(AIController.NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
+        assertTrue(soldier.getX() > 0.5f, "Soldier 首帧应沿路径向前推进");
+        assertEquals(0.0, soldier.getZ(), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
+    }
+
+    @Test
+    @DisplayName("Wild 应受击后唤醒，并在超出追击半径后回出生点且清空 CurEnemyGUID")
+    void wildShouldWakeOnHurtAndClearEnemyAfterReturningHome() {
+        BattleSession session = new BattleSession(21003L, "wild-return-home");
+
+        NPC wild = newNpc(53001L, 93011, GameObjectCamp.RED);
+        wild.setObjectType(GameObjectType.MONSTER);
+        wild.setPosition(new Position(0, 0, 0));
+        wild.setWmBornPos(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+
+        enemy.setPosition(new Position(20, 0, 0));
+
+        AIConfig cfg = AIConfig.createWildDefault();
+        cfg.setDetectionRange(100f);
+        cfg.setAttackRange(5f);
+        cfg.setChaseRange(30f);
+        cfg.setMoveInterval(0);
+        cfg.setCanUseSkills(false);
+
+        AIController controller = new AIController(wild, cfg);
+        wild.setAiController(controller);
+
+        session.registerUnit(wild);
+        session.registerUnit(enemy);
+
+        wild.processHeartbeat(1000L, 1000L);
+        assertNull(controller.getCurrentTarget(), "未受击前 Wild 不应主动开怪");
+
+        wild.takeFinalDamage(10, enemy);
+        assertEquals(enemy.getObjectId(), wild.getCurrentEnemyObjGuid());
+
+        wild.processHeartbeat(2000L, 1000L);
+        assertEquals(enemy, controller.getCurrentTarget(), "受击后 Wild 应锁定攻击者");
+
+        wild.setPosition(new Position(40, 0, 0));
+        enemy.setPosition(new Position(80, 0, 0));
+        for (int i = 0; i < 15; i++) {
+            wild.processHeartbeat(3000L + i * 1000L, 1000L);
+        }
+
+        assertEquals(0L, wild.getCurrentEnemyObjGuid(), "回到出生点后应清空 CurEnemyGUID");
+        assertTrue(Math.abs(wild.getX()) <= 10.0, "Wild 应返回出生点附近");
+    }
+
+    private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
+        return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+    }
+}

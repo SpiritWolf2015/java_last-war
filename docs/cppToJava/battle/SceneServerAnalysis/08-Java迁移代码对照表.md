@@ -252,6 +252,8 @@
   - `ai/robot/RobotAiConfigManager`：支持 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList` 配置驱动构建行为树
   - `ai/BehaviorTree` + `ai/robot/*`：配置树节点实现 + 硬编码兜底树
   - `ai/AIController`（通用 NPC AI 最小闭环已落地：在 `GameUnit.processHeartbeat` 驱动，并基于 `UnitRegistry` 扫描同 battle 单位）
+  - **已补齐（2026-03-12）**：`AIController` 正式按 `Soldier/Wild/Building` 分型挂载：`BattleSession.registerUnit` 改为 `AIController.createForUnit(...)`；`UnitConfigManager` 将 `NPCCfg.eNPCCate` 映射为 `GameObjectType`；`NPC.resolveAiKind/isSoldier` 对齐 C++ `IfSolider`；`Soldier` 改为沿 `occupyPath` 巡逻并在追击超距后回最近路径线段，`Wild` 改为仅在 `CurEnemyGUID` 唤醒并在超距后回出生点清仇恨，`Building` 改为站桩配置（不巡逻/不追击）。
+
 
 
 - **进度补充（配置树 + 关键 modelId 子集已补齐）**：

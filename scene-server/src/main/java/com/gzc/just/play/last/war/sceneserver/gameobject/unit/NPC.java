@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import org.slf4j.Logger;
+
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
@@ -23,8 +25,16 @@ import java.util.List;
  * @since 2025-11-22
  */
 public abstract class NPC extends GameUnit {
-    
+
+    public enum NpcAiKind {
+        DEFAULT,
+        SOLDIER,
+        WILD,
+        BUILDING
+    }
+
     private static final Logger log = LoggerFactory.getLogger(NPC.class);
+
     private static final long serialVersionUID = 1L;
 
     // NPC属性
@@ -355,6 +365,42 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
+     * 解析当前 NPC 的 AI 分型：对齐 C++ `CSSNPC::LoadNPCCfg/IfSolider` 主干。
+     */
+    public NpcAiKind resolveAiKind() {
+        if (getObjectType() == GameObjectType.BUILDING) {
+            return NpcAiKind.BUILDING;
+        }
+        if (getObjectType() == GameObjectType.SOLDIER) {
+            return NpcAiKind.SOLDIER;
+        }
+        if (getObjectType() == GameObjectType.MONSTER && belongAltar <= 0) {
+            return NpcAiKind.WILD;
+        }
+
+        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npcTypeId);
+        if (cfg != null) {
+            if (cfg.npcCate == 3) {
+                return NpcAiKind.BUILDING;
+            }
+            if (cfg.npcCate == 2) {
+                return NpcAiKind.SOLDIER;
+            }
+            if (cfg.npcCate == 1) {
+                return belongAltar > 0 ? NpcAiKind.SOLDIER : NpcAiKind.WILD;
+            }
+        }
+
+        if (belongAltar > 0) {
+            return NpcAiKind.SOLDIER;
+        }
+        if (getObjectType() == GameObjectType.MONSTER) {
+            return NpcAiKind.WILD;
+        }
+        return NpcAiKind.DEFAULT;
+    }
+
+    /**
      * 是否为NPC
      */
     @Override
@@ -363,8 +409,17 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
+     * 对齐 C++ `IfSolider()`：普通 Soldier 与“祭坛归属野怪”都按 Soldier 语义处理。
+     */
+    @Override
+    public boolean isSoldier() {
+        return resolveAiKind() == NpcAiKind.SOLDIER;
+    }
+
+    /**
      * 启用AI
      */
+
     public void enableAI() {
         this.hasAI = true;
         log.info("NPC {} 已启用AI", getObjectId());

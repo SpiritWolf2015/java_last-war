@@ -204,7 +204,9 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 ### 7.3 建议的对齐优先级（下一步）
 
 - **补齐 self/no-target 技能的距离与目标链路（已补齐）**：`SkillInDist` 已支持“无锁定目标时仅保留 no-target/self 候选”，`SkillOutDist` 在无锁定目标时不再驱动追击；并在 `UseSkill` 增加了与 `SkillConfig(canTargetSelf/requiresTarget)` 的兼容性校验，新增回归 `RobotSelfNoTargetSkillChainTest`。
-- **通用 NPC AI 进一步对齐**：按 C++ 不同 NPC 类型（Soldier/Wild/Building…）拆分策略与配置入口，逐步补齐“巡逻/仇恨/归位/特殊技能”等差异语义。
+- **通用 NPC AI 分型主干（已补齐，2026-03-12）**：`BattleSession.registerUnit` 已改为按 `Soldier/Wild/Building` 自动挂载策略化 `AIController`；`Soldier` 已沿 `occupyPath` 巡逻并在超距后回最近路径线段，`Wild` 已改为 `CurEnemyGUID` 唤醒 + 超距回出生点清仇恨，`Building` 使用站桩配置（不巡逻/不追击）。
+- **剩余长尾**：继续补齐更细的仇恨衰减、特殊技能与个别状态切换边界。
+
 
 
 

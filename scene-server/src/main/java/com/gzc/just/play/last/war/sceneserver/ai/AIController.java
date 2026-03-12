@@ -2,15 +2,17 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
 import java.util.*;
+
 
 
 /**
@@ -27,49 +29,99 @@ import java.util.*;
  * @since 2025-01-07
  */
 public class AIController {
+    public enum NpcStrategyType {
+        DEFAULT,
+        SOLDIER,
+        WILD,
+        BUILDING
+    }
+
     private static final Logger log = LoggerFactory.getLogger(AIController.class);
-    
+
     // 基本属性
     private final GameUnit owner;
     private AIConfig config;
-    
+    private final NpcStrategyType npcStrategyType;
+
     // 状态管理
     private AIState currentState;
     private long stateStartTime;
-    
+
     // 目标和威胁管理
     private GameUnit currentTarget;
     private final Set<GameUnit> enemiesInRange = new HashSet<>();
     private final Map<GameUnit, Float> threatTable = new HashMap<>();
-    
+
     // 行为控制
     private long lastActionTime;
     private long lastSkillTime;
     private long lastMoveTime;
-    
+
     // 巡逻相关（战斗平面使用 X/Z）
     private float patrolCenterX, patrolCenterZ;
     private float patrolRadius;
     private boolean isPatrolling;
 
-    
+    // Soldier/Wild 长尾语义补齐
+    private int soldierPathIndex;
+    private boolean soldierHasReturnTarget;
+    private float soldierReturnTargetX, soldierReturnTargetZ;
+    private float combatAnchorX, combatAnchorZ;
+
     public AIController(GameUnit owner, AIConfig config) {
         this.owner = owner;
         this.config = config != null ? config : AIConfig.createDefault();
+        this.npcStrategyType = resolveNpcStrategyType(owner);
         this.currentState = AIState.IDLE;
         this.stateStartTime = System.currentTimeMillis();
         this.lastActionTime = 0;
         this.lastSkillTime = 0;
         this.lastMoveTime = 0;
-        
+
         // 设置巡逻中心点为当前位置（战斗平面：X/Z）
         this.patrolCenterX = owner != null ? owner.getX() : 0f;
         this.patrolCenterZ = owner != null ? owner.getZ() : 0f;
         this.patrolRadius = this.config.getPatrolRadius();
-
-
         this.isPatrolling = false;
+        this.soldierPathIndex = 0;
+        this.soldierHasReturnTarget = false;
+        this.soldierReturnTargetX = this.patrolCenterX;
+        this.soldierReturnTargetZ = this.patrolCenterZ;
+        this.combatAnchorX = this.patrolCenterX;
+        this.combatAnchorZ = this.patrolCenterZ;
     }
+
+    public static AIController createForUnit(GameUnit owner) {
+        if (owner instanceof NPC npc) {
+            return new AIController(owner, buildNpcConfig(npc));
+        }
+        return new AIController(owner, AIConfig.createDefault());
+    }
+
+    private static AIConfig buildNpcConfig(NPC npc) {
+        if (npc == null) {
+            return AIConfig.createDefault();
+        }
+        return switch (npc.resolveAiKind()) {
+            case SOLDIER -> AIConfig.createSoldierDefault();
+            case WILD -> AIConfig.createWildDefault();
+            case BUILDING -> AIConfig.createBuildingDefault();
+            case DEFAULT -> AIConfig.createDefault();
+        };
+    }
+
+    private static NpcStrategyType resolveNpcStrategyType(GameUnit owner) {
+        if (!(owner instanceof NPC npc)) {
+            return NpcStrategyType.DEFAULT;
+        }
+        return switch (npc.resolveAiKind()) {
+            case SOLDIER -> NpcStrategyType.SOLDIER;
+            case WILD -> NpcStrategyType.WILD;
+            case BUILDING -> NpcStrategyType.BUILDING;
+            case DEFAULT -> NpcStrategyType.DEFAULT;
+        };
+    }
+
     
     /**
      * AI心跳更新
@@ -187,9 +239,14 @@ public class AIController {
      * 选择目标
      */
     private void selectTarget() {
+        if (npcStrategyType == NpcStrategyType.WILD) {
+            selectWildTarget();
+            return;
+        }
+
         GameUnit bestTarget = null;
         float highestThreat = 0;
-        
+
         // 从威胁表中选择威胁值最高的目标
         //
         // 对齐 C++：
@@ -209,27 +266,51 @@ public class AIController {
                 bestTarget = enemy;
             }
         }
-        
+
         // 如果当前目标已死亡或超出范围，清除目标
-        if (currentTarget != null && 
-            (currentTarget.isDead() || getDistance(owner, currentTarget) > maxLockRange)) {
+        if (currentTarget != null
+                && (currentTarget.isDead() || getDistance(owner, currentTarget) > maxLockRange)) {
             currentTarget = null;
         }
 
-        
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
             currentTarget = bestTarget;
             log.debug("AI {} 选择新目标: {}", owner.getObjectId(), currentTarget.getObjectId());
         }
     }
+
+    private void selectWildTarget() {
+        if (currentState == AIState.RETURN) {
+            clearCombatIntent(true);
+            return;
+        }
+
+        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        long enemyGuid = owner.getCurrentEnemyObjGuid();
+        if (session == null || enemyGuid <= 0) {
+            currentTarget = null;
+            return;
+        }
+
+        GameUnit candidate = session.getUnit(enemyGuid);
+        if (candidate == null || candidate.isDead() || !GameObjectCamp.isEnemy(owner.getCamp(), candidate.getCamp())) {
+            owner.setCurrentEnemyObjGuid(0);
+            currentTarget = null;
+            return;
+        }
+
+        currentTarget = candidate;
+    }
+
+
     
     /**
      * 状态机处理
      */
     private void processStateMachine(long currentTime) {
         AIState newState = currentState;
-        
+
         switch (currentState) {
             case IDLE:
                 if (currentTarget != null) {
@@ -238,49 +319,46 @@ public class AIController {
                     newState = AIState.PATROL;
                 }
                 break;
-                
+
             case PATROL:
                 if (currentTarget != null) {
                     newState = AIState.COMBAT;
-                } else if (isAtPatrolCenter()) {
+                } else if (npcStrategyType != NpcStrategyType.SOLDIER && isAtPatrolCenter()) {
                     newState = AIState.IDLE;
-                }
-                break;
-                
-            case COMBAT:
-                if (currentTarget == null || currentTarget.isDead()) {
-                    newState = AIState.IDLE;
-                } else {
-                    float maxLockRange = config.isCanChase() ? config.getChaseRange() : config.getAttackRange();
-                    if (getDistance(owner, currentTarget) > maxLockRange) {
-                        newState = AIState.RETURN;
-                    }
                 }
                 break;
 
-                
+            case COMBAT:
+                if (currentTarget == null || currentTarget.isDead()) {
+                    newState = shouldReturnAfterCombat() ? AIState.RETURN : AIState.IDLE;
+                } else if (shouldReturnFromCombat()) {
+                    newState = AIState.RETURN;
+                }
+                break;
+
             case RETURN:
-                if (currentTarget != null && getDistance(owner, currentTarget) <= config.getAttackRange()) {
+                if (currentTarget != null && npcStrategyType != NpcStrategyType.SOLDIER
+                        && getDistance(owner, currentTarget) <= config.getAttackRange()) {
                     newState = AIState.COMBAT;
-                } else if (isAtPatrolCenter()) {
+                } else if (isAtReturnAnchor()) {
                     newState = AIState.IDLE;
                 }
                 break;
-                
+
             case CASTING:
                 // 技能释放状态由技能系统控制
                 if (!owner.isCasting()) {
                     newState = currentTarget != null ? AIState.COMBAT : AIState.IDLE;
                 }
                 break;
-                
+
             case STUNNED:
                 // 眩晕状态由外部控制
                 if (!owner.isStunned()) {
                     newState = currentTarget != null ? AIState.COMBAT : AIState.IDLE;
                 }
                 break;
-                
+
             case CHASE:
                 if (currentTarget == null || currentTarget.isDead()) {
                     newState = AIState.RETURN;
@@ -288,59 +366,202 @@ public class AIController {
                     newState = AIState.COMBAT;
                 }
                 break;
-                
+
             case FLEEING:
                 // 逃跑状态的处理逻辑
                 if (currentTarget == null || getDistance(owner, currentTarget) > config.getChaseRange()) {
                     newState = AIState.RETURN;
                 }
                 break;
-                
+
             case DEAD:
                 // 死亡状态不变
                 break;
         }
-        
+
         if (newState != currentState) {
             changeState(newState, currentTime);
         }
     }
+
     
+    private boolean shouldReturnAfterCombat() {
+        return npcStrategyType == NpcStrategyType.SOLDIER || npcStrategyType == NpcStrategyType.WILD;
+    }
+
+    private boolean shouldReturnFromCombat() {
+        if (currentTarget == null) {
+            return false;
+        }
+        float maxLockRange = config.isCanChase() ? config.getChaseRange() : config.getAttackRange();
+        return switch (npcStrategyType) {
+            case SOLDIER -> distanceTo(combatAnchorX, combatAnchorZ) > maxLockRange;
+            case WILD -> distanceTo(patrolCenterX, patrolCenterZ) > maxLockRange;
+            case BUILDING, DEFAULT -> getDistance(owner, currentTarget) > maxLockRange;
+        };
+    }
+
+    private boolean isAtReturnAnchor() {
+        if (npcStrategyType == NpcStrategyType.SOLDIER && soldierHasReturnTarget) {
+            return isNear(owner.getX(), owner.getZ(), soldierReturnTargetX, soldierReturnTargetZ, 10.0f);
+        }
+        return isAtPatrolCenter();
+    }
+
+    private boolean executeSoldierPatrol(NPC npc) {
+        List<Position> path = npc != null ? npc.getOccupyPath() : Collections.emptyList();
+        if (path.isEmpty()) {
+            return false;
+        }
+
+        while (soldierPathIndex < path.size() - 1) {
+            Position currentPoint = path.get(soldierPathIndex);
+            if (!isNear(owner.getX(), owner.getZ(), currentPoint.getX(), currentPoint.getZ(), 2.0f)) {
+                break;
+            }
+            soldierPathIndex++;
+        }
+
+        Position target = path.get(Math.min(soldierPathIndex, path.size() - 1));
+        moveToPosition((float) target.getX(), (float) target.getZ());
+        return true;
+    }
+
+    private void prepareSoldierReturnTarget() {
+        if (!(owner instanceof NPC npc)) {
+            soldierHasReturnTarget = false;
+            return;
+        }
+        List<Position> path = npc.getOccupyPath();
+        if (path == null || path.isEmpty()) {
+            soldierHasReturnTarget = false;
+            return;
+        }
+        PathReturnTarget target = findNearestPathReturnTarget(path, owner.getX(), owner.getZ());
+        if (target == null) {
+            soldierHasReturnTarget = false;
+            return;
+        }
+        soldierHasReturnTarget = true;
+        soldierReturnTargetX = target.x;
+        soldierReturnTargetZ = target.z;
+        soldierPathIndex = target.nextIndex;
+    }
+
+    private PathReturnTarget findNearestPathReturnTarget(List<Position> path, double x, double z) {
+        if (path == null || path.isEmpty()) {
+            return null;
+        }
+        if (path.size() == 1) {
+            Position p = path.get(0);
+            return new PathReturnTarget((float) p.getX(), (float) p.getZ(), 0);
+        }
+
+        PathReturnTarget best = null;
+        double bestDist2 = Double.MAX_VALUE;
+        for (int i = 0; i < path.size() - 1; i++) {
+            Position a = path.get(i);
+            Position b = path.get(i + 1);
+            if (a == null || b == null) {
+                continue;
+            }
+
+            double ax = a.getX();
+            double az = a.getZ();
+            double bx = b.getX();
+            double bz = b.getZ();
+            double abx = bx - ax;
+            double abz = bz - az;
+            double ab2 = abx * abx + abz * abz;
+            double t = ab2 <= 1e-6 ? 0.0 : (((x - ax) * abx + (z - az) * abz) / ab2);
+            t = Math.max(0.0, Math.min(1.0, t));
+
+            double px = ax + abx * t;
+            double pz = az + abz * t;
+            double dx = x - px;
+            double dz = z - pz;
+            double dist2 = dx * dx + dz * dz;
+            if (dist2 < bestDist2) {
+                bestDist2 = dist2;
+                best = new PathReturnTarget((float) px, (float) pz, Math.min(i + 1, path.size() - 1));
+            }
+        }
+
+        return best;
+    }
+
+    private void clearCombatIntent(boolean clearEnemyGuid) {
+        currentTarget = null;
+        threatTable.clear();
+        if (clearEnemyGuid) {
+            owner.setCurrentEnemyObjGuid(0);
+        }
+    }
+
+    private float distanceTo(float x, float z) {
+        double dx = owner.getX() - x;
+        double dz = owner.getZ() - z;
+        return (float) Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private boolean isNear(double x1, double z1, double x2, double z2, float tolerance) {
+        double dx = x1 - x2;
+        double dz = z1 - z2;
+        return dx * dx + dz * dz <= tolerance * tolerance;
+    }
+
     private java.util.Random getBattleRandom() {
         com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
                 com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(owner != null ? owner.getObjectId() : 0);
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
+
     /**
      * 改变AI状态
      */
     private void changeState(AIState newState, long currentTime) {
+        AIState oldState = currentState;
 
-        log.debug("AI {} 状态改变: {} -> {}", owner.getObjectId(), currentState, newState);
-        
+        log.debug("AI {} 状态改变: {} -> {}", owner.getObjectId(), oldState, newState);
+
         // 退出当前状态
-        onExitState(currentState);
-        
+        onExitState(oldState);
+
         // 进入新状态
         currentState = newState;
         stateStartTime = currentTime;
-        onEnterState(newState);
+        onEnterState(newState, oldState);
     }
-    
+
     /**
      * 进入状态时的处理
      */
-    private void onEnterState(AIState state) {
+    private void onEnterState(AIState state, AIState oldState) {
         switch (state) {
             case PATROL:
                 isPatrolling = true;
                 break;
             case COMBAT:
-                // 进入战斗状态时的处理
+                if (npcStrategyType == NpcStrategyType.SOLDIER) {
+                    combatAnchorX = owner.getX();
+                    combatAnchorZ = owner.getZ();
+                }
                 break;
             case RETURN:
-                // 开始返回巡逻点
+                if (npcStrategyType == NpcStrategyType.SOLDIER) {
+                    prepareSoldierReturnTarget();
+                    clearCombatIntent(true);
+                } else if (npcStrategyType == NpcStrategyType.WILD) {
+                    // Wild 一旦脱战进入归位，就应立即清掉 CurEnemyGUID/仇恨，避免每帧被旧敌对重新唤醒。
+                    clearCombatIntent(true);
+                }
+                break;
+
+            case IDLE:
+                if (oldState == AIState.RETURN && npcStrategyType == NpcStrategyType.WILD) {
+                    clearCombatIntent(true);
+                }
                 break;
             case DEAD:
                 // 死亡状态处理
@@ -352,6 +573,7 @@ public class AIController {
                 break;
         }
     }
+
     
     /**
      * 退出状态时的处理
@@ -421,6 +643,13 @@ public class AIController {
             return;
         }
 
+        if (npcStrategyType == NpcStrategyType.SOLDIER && owner instanceof NPC npc) {
+            if (executeSoldierPatrol(npc)) {
+                lastMoveTime = currentTime;
+            }
+            return;
+        }
+
         // 随机选择巡逻范围内的一个点（战斗平面：X/Z）
         java.util.Random rng = getBattleRandom();
         double angle = rng.nextDouble() * 2 * Math.PI;
@@ -433,6 +662,7 @@ public class AIController {
         moveToPosition(targetX, targetZ);
         lastMoveTime = currentTime;
     }
+
 
     
     /**
@@ -492,12 +722,17 @@ public class AIController {
         if (currentTime - lastMoveTime < config.getMoveInterval()) {
             return;
         }
-        
-        // 移动回巡逻中心点
-        moveToPosition(patrolCenterX, patrolCenterZ);
+
+        if (npcStrategyType == NpcStrategyType.SOLDIER && soldierHasReturnTarget) {
+            moveToPosition(soldierReturnTargetX, soldierReturnTargetZ);
+        } else {
+            // Wild/默认类型：回出生/巡逻中心点；Building 不会进入该分支。
+            moveToPosition(patrolCenterX, patrolCenterZ);
+        }
 
         lastMoveTime = currentTime;
     }
+
     
     /**
      * 执行追击行为
@@ -778,16 +1013,33 @@ public class AIController {
         this.patrolRadius = radius;
     }
 
-    
+    private static final class PathReturnTarget {
+        private final float x;
+        private final float z;
+        private final int nextIndex;
+
+        private PathReturnTarget(float x, float z, int nextIndex) {
+            this.x = x;
+            this.z = z;
+            this.nextIndex = nextIndex;
+        }
+    }
+
     // ==================== Getter方法 ====================
+
     
     public GameUnit getOwner() {
         return owner;
     }
-    
+
+    public NpcStrategyType getNpcStrategyType() {
+        return npcStrategyType;
+    }
+
     public AIConfig getConfig() {
         return config;
     }
+
     
     public void setConfig(AIConfig config) {
         this.config = config;

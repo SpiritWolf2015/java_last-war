@@ -155,9 +155,32 @@ public class UnitConfigManager {
         if (cfg.visibilityRange > 0) {
             unit.setVisibilityRange(cfg.visibilityRange);
         }
+        if (unit instanceof NPC npc) {
+            GameObjectType resolvedType = resolveNpcObjectType(npc, cfg);
+            if (resolvedType != null) {
+                npc.setObjectType(resolvedType);
+            }
+        }
+    }
+
+    private static GameObjectType resolveNpcObjectType(NPC npc, UnitConfig cfg) {
+        if (npc == null || cfg == null) {
+            return npc != null ? npc.getObjectType() : null;
+        }
+        if (cfg.npcCate == 3) {
+            return GameObjectType.BUILDING;
+        }
+        if (cfg.npcCate == 2) {
+            return GameObjectType.SOLDIER;
+        }
+        if (cfg.npcCate == 1) {
+            return GameObjectType.MONSTER;
+        }
+        return npc.getObjectType();
     }
 
     // ==================== CS->SS 表下发：HeroCfg/NPCCfg（proto string 里装 struct bytes） ====================
+
 
     /**
      * 对齐 C++：CS 下发 `NotifyHeroCfgList`，cfg[i] 为二进制 struct `SHeroCfg` 的内存镜像。

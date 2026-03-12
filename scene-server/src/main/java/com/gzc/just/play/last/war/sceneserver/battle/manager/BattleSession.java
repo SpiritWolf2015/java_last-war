@@ -2083,11 +2083,9 @@ public class BattleSession {
         // 通用 NPC AI：默认挂载 AIController（仅当外部未显式注入）。
         // 对齐 `06-C++AI系统`：避免出现“AIController 写战斗状态的旁路”，统一由 battle tick 驱动。
         if (unit.isNPC() && unit.getAiController() == null) {
-            unit.setAiController(new com.gzc.just.play.last.war.sceneserver.ai.AIController(
-                    unit,
-                    com.gzc.just.play.last.war.sceneserver.ai.AIConfig.createDefault()
-            ));
+            unit.setAiController(com.gzc.just.play.last.war.sceneserver.ai.AIController.createForUnit(unit));
         }
+
 
 
 

@@ -55,6 +55,44 @@ public class AIConfig {
     }
 
     /**
+     * C++ Soldier：沿路径推进、允许追击，归位后继续压线。
+     */
+    public static AIConfig createSoldierDefault() {
+        AIConfig config = new AIConfig();
+        config.patrolRadius = 0.0f;
+        config.canPatrol = true;
+        config.canChase = true;
+        config.skillUseProbability = 0.2f;
+        return config;
+    }
+
+    /**
+     * C++ Wild：被动唤醒、允许追击，但回出生点时不做随机巡逻。
+     */
+    public static AIConfig createWildDefault() {
+        AIConfig config = new AIConfig();
+        config.patrolRadius = 0.0f;
+        config.canPatrol = false;
+        config.canChase = true;
+        config.skillUseProbability = 0.2f;
+        return config;
+    }
+
+    /**
+     * C++ Building：站桩找敌，不做巡逻/追击。
+     */
+    public static AIConfig createBuildingDefault() {
+        AIConfig config = new AIConfig();
+        config.patrolRadius = 0.0f;
+        config.canPatrol = false;
+        config.canChase = false;
+        config.canFlee = false;
+        config.skillUseProbability = 0.2f;
+        return config;
+    }
+
+
+    /**
      * 创建被动型AI配置
      */
     public static AIConfig createPassive() {
