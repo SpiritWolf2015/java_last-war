@@ -2,10 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +36,18 @@ class SightNewWatcherSnapshotTest {
             // 测试实现
         }
     }
+
+    static class TestNpc extends NPC {
+        public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10);
+        }
+
+        @Override
+        protected void processAI(long currentTime, long deltaTime) {
+            // 测试实现
+        }
+    }
+
 
     @Test
     @DisplayName("非 fullUpdate tick：新 watcher 也应立即做一次全量检查并收到非敏感对象 Appear")
@@ -219,5 +234,219 @@ class SightNewWatcherSnapshotTest {
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }
+
+    @Test
+    @DisplayName("新 watcher 进入视野时：召唤物应补发当前 NotifySummonLifeTime 快照")
+    void newWatcherShouldReceiveSummonLifeSnapshotForExistingSummon() throws Exception {
+        BattleSession session = new BattleSession(13L, "new-watcher-summon-life");
+
+        long p1 = 301L;
+        long h1 = 4001L;
+        long p2 = 302L;
+        long h2 = 4002L;
+        long summonGuid = 5001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifySummonLifeTime>> lifeSnapshots = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appears.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE) {
+                    GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.parseFrom(payload);
+                    lifeSnapshots.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.RED, 1000, 200);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(0);
+        hero2.setPosZ(0);
+
+        TestNpc summon = new TestNpc(summonGuid, 23001, GameObjectCamp.BLUE);
+        summon.initialize();
+        summon.setVisible(true);
+        summon.setActive(true);
+        summon.setMasterGuid(h1);
+        summon.setPosX(12);
+        summon.setPosZ(0);
+        summon.setDirectionX(1);
+        summon.setDirectionZ(0);
+        summon.setSummonTotalLife(5000, 1000);
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.registerUnit(hero1);
+        session.registerUnit(summon);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.bindPlayerHeroObjGuid(p2, h2);
+        session.registerUnit(hero2);
+        appears.remove(p2);
+        lifeSnapshots.remove(p2);
+
+        long t1 = 1200;
+        session.getSightSystem().tick(t1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        HashSet<Long> appearedToP2 = new HashSet<>();
+        List<GSToGC.GOAppear> appearMsgs = appears.get(p2);
+        if (appearMsgs != null) {
+            for (GSToGC.GOAppear m : appearMsgs) {
+                for (GSToGC.GOAppear.AppearInfo info : m.getInfoList()) {
+                    appearedToP2.add(info.getObjguid());
+                }
+            }
+        }
+        assertTrue(appearedToP2.contains(summonGuid), "新 watcher 应先看到已存在召唤物的 GOAppear");
+
+        GSToGC.NotifySummonLifeTime lifeSnapshot = null;
+        List<GSToGC.NotifySummonLifeTime> lifeMsgs = lifeSnapshots.get(p2);
+        if (lifeMsgs != null) {
+            for (GSToGC.NotifySummonLifeTime msg : lifeMsgs) {
+                if (msg.getGuid() == summonGuid) {
+                    lifeSnapshot = msg;
+                    break;
+                }
+            }
+        }
+
+        assertNotNull(lifeSnapshot, "新 watcher 看到已存在召唤物时应收到其 NotifySummonLifeTime 快照");
+        assertEquals(5000, lifeSnapshot.getLifetime());
+        assertEquals(4800, lifeSnapshot.getResttime());
+        assertEquals(12, lifeSnapshot.getPos().getX());
+        assertEquals(0, lifeSnapshot.getPos().getZ());
+
+        session.unregisterUnit(h1, "end");
+        session.unregisterUnit(h2, "end");
+        session.unregisterUnit(summonGuid, "end");
+    }
+
+    @Test
+    @DisplayName("新 watcher 进入视野时：祭坛建筑应补发当前 NotifyAltarBSIco 快照")
+    void newWatcherShouldReceiveAltarIconSnapshotForExistingBuilding() throws Exception {
+        BattleSession session = new BattleSession(14L, "new-watcher-altar-icon");
+
+        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        altarCfg.npcCate = 3;
+        altarCfg.npcCateChild = 10;
+        UnitConfigManager.getInstance().registerNpcConfig(21019, altarCfg);
+
+        long p1 = 401L;
+        long h1 = 6001L;
+        long p2 = 402L;
+        long h2 = 6002L;
+        long altarGuid = 7001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyAltarBSIco>> altarIcons = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appears.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE) {
+                    GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.parseFrom(payload);
+                    altarIcons.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.RED, 1000, 200);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(0);
+        hero2.setPosZ(0);
+
+        TestNpc altar = new TestNpc(altarGuid, 21019, GameObjectCamp.BLUE);
+        altar.initialize();
+        altar.setVisible(true);
+        altar.setActive(true);
+        altar.setPosX(15);
+        altar.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.registerUnit(hero1);
+        session.registerUnit(altar);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.updateAltarHeldNpcIcon(altarGuid, 22001, h1, true);
+
+        session.bindPlayerHeroObjGuid(p2, h2);
+        session.registerUnit(hero2);
+        appears.remove(p2);
+        altarIcons.remove(p2);
+
+        long t1 = 1200;
+        session.getSightSystem().tick(t1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        HashSet<Long> appearedToP2 = new HashSet<>();
+        List<GSToGC.GOAppear> appearMsgs = appears.get(p2);
+        if (appearMsgs != null) {
+            for (GSToGC.GOAppear m : appearMsgs) {
+                for (GSToGC.GOAppear.AppearInfo info : m.getInfoList()) {
+                    appearedToP2.add(info.getObjguid());
+                }
+            }
+        }
+        assertTrue(appearedToP2.contains(altarGuid), "新 watcher 应先看到已存在祭坛建筑的 GOAppear");
+
+        GSToGC.NotifyAltarBSIco altarIconSnapshot = null;
+        List<GSToGC.NotifyAltarBSIco> altarMsgs = altarIcons.get(p2);
+        if (altarMsgs != null) {
+            for (GSToGC.NotifyAltarBSIco msg : altarMsgs) {
+                if (msg.getAltarid() == altarGuid) {
+                    altarIconSnapshot = msg;
+                    break;
+                }
+            }
+        }
+
+        assertNotNull(altarIconSnapshot, "新 watcher 看到已存在祭坛建筑时应收到其 NotifyAltarBSIco 快照");
+        assertEquals(22001, altarIconSnapshot.getObjtype());
+        assertEquals(BattleSession.ALTAR_ICON_OP_ADD, altarIconSnapshot.getOptype());
+
+        session.unregisterUnit(h1, "end");
+        session.unregisterUnit(h2, "end");
+        session.unregisterUnit(altarGuid, "end");
+    }
 }
+
 

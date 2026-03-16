@@ -57,7 +57,17 @@ public abstract class NPC extends GameUnit {
     /** 对齐 C++ `CSSNPC::SetOccupyPath`（占位巡逻路径）。 */
     private List<Position> occupyPath = Collections.emptyList();
 
+    /** 对齐 C++ `m_bHeadIcoState`：祭坛建筑头顶是否存在“已放兵”图标。 */
+    private boolean holdNpcHeadIconState;
+
+    /** 对齐 C++ `m_SolderType`：祭坛建筑当前持有的小兵/怪物类型。 */
+    private int holdNpcObjectType;
+
+    /** 对齐 C++ `m_OwnGuiId`：触发该祭坛 icon 的拥有者 guid。 */
+    private long holdNpcOwnerGuid;
+
     // Getter和Setter方法
+
 
     public int getNpcTypeId() {
         return npcTypeId;
@@ -134,8 +144,51 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
+     * 对齐 C++ `SetHoldNPCState`：记录祭坛建筑当前头顶 icon 状态。
+     */
+    public void setHoldNpcState(boolean enabled, int objectType, long ownerGuid) {
+        if (!enabled || objectType <= 0 || ownerGuid <= 0) {
+            clearHoldNpcState();
+            return;
+        }
+        this.holdNpcHeadIconState = true;
+        this.holdNpcObjectType = objectType;
+        this.holdNpcOwnerGuid = ownerGuid;
+    }
+
+    public void clearHoldNpcState() {
+        this.holdNpcHeadIconState = false;
+        this.holdNpcObjectType = 0;
+        this.holdNpcOwnerGuid = 0L;
+    }
+
+    public boolean hasHoldNpcState() {
+        return holdNpcHeadIconState && holdNpcObjectType > 0 && holdNpcOwnerGuid > 0;
+    }
+
+    public int getHoldNpcObjectType() {
+        return holdNpcObjectType;
+    }
+
+    public long getHoldNpcOwnerGuid() {
+        return holdNpcOwnerGuid;
+    }
+
+    /**
+     * 对齐 C++ `CheckGUnitNPCICO`：仅祭坛建筑才允许补发头顶 icon。
+     */
+    public boolean isAltarBuildingForIcon() {
+        if (getObjectType() != GameObjectType.BUILDING) {
+            return false;
+        }
+        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npcTypeId);
+        return cfg != null && cfg.npcCate == 3 && cfg.npcCateChild == 10;
+    }
+
+    /**
      * 按占位路径启动一次移动（对齐 C++ `SetOccupyPath` 的最小可运行行为）。
      */
+
     public void applyOccupyPathMoveIfNeeded() {
         if (occupyPath == null || occupyPath.isEmpty()) {
             return;

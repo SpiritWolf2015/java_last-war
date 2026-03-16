@@ -1781,7 +1781,70 @@ public class BattleSession {
         }
     }
 
+    /**
+     * 对齐 C++ `SendAltarIco`：把祭坛/建筑当前的“已放兵”图标发给当前可见 watcher。
+     */
+    public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
+        if (altarGuid <= 0 || objType <= 0) {
+            return;
+        }
+
+        GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
+                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, altarGuid)))
+                .setObjtype(Math.max(0, objType))
+                .setOptype(Math.max(0, opType))
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(altarGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE);
+        }
+    }
+
+    /**
+     * 对齐 C++ `SetHoldNPCState + SendAltarIco` 的最小闭环：更新祭坛建筑 icon 运行态，并向当前 watcher 同步 Add/Del。
+     */
+    public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
+        if (altarGuid <= 0) {
+            return;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled));
+            return;
+        }
+
+        GameUnit unit = unitRegistry.getUnit(altarGuid);
+        if (!(unit instanceof NPC)) {
+            return;
+        }
+
+        NPC npc = (NPC) unit;
+        if (!npc.isAltarBuildingForIcon()) {
+            return;
+        }
+
+        if (enabled) {
+            if (objType <= 0 || ownerGuid <= 0) {
+                return;
+            }
+            npc.setHoldNpcState(true, objType, ownerGuid);
+            notifyAltarBSIco(altarGuid, objType, ALTAR_ICON_OP_ADD);
+            return;
+        }
+
+        int typeToSend = objType > 0 ? objType : npc.getHoldNpcObjectType();
+        npc.clearHoldNpcState();
+        if (typeToSend > 0) {
+            notifyAltarBSIco(altarGuid, typeToSend, ALTAR_ICON_OP_DEL);
+        }
+    }
+
     public long notifySkillModelStartLink(long guid,
+
                                           Position beginPos,
                                           long targetGuid,
                                           int effectId,
@@ -1988,12 +2051,80 @@ public class BattleSession {
     }
 
     /**
+     * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
+     */
+    public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
+        if (watcherGuid <= 0 || battleUnicastOutbound == null || unit == null) {
+            return;
+        }
+        if (unit.isHero() || unit.getMasterGuid() <= 0) {
+            return;
+        }
+
+        int lifeTimeMs = unit.getSummonTotalLifeTimeMs();
+        if (lifeTimeMs <= 0) {
+            return;
+        }
+
+        Position pos = unit.getPosition();
+        if (pos == null) {
+            return;
+        }
+
+        long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
+        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
+                .setGuid(unit.getObjectId())
+                .setLifetime(lifeTimeMs)
+                .setResttime(unit.getSummonRestLifeTimeMs(snapshotNowMillis))
+                .setPos(GSToGC.Pos.newBuilder()
+                        .setX((int) Math.round(pos.getX()))
+                        .setZ((int) Math.round(pos.getZ()))
+                        .build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
+
+        battleUnicastOutbound.sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
+                msg.toByteArray());
+    }
+
+    /**
+     * 给指定 watcher 补发某个祭坛建筑的当前 icon 快照（对齐 C++ `CheckGUnitNPCICO`）。
+     */
+    public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || battleUnicastOutbound == null || !(unit instanceof NPC)) {
+            return;
+        }
+
+        NPC npc = (NPC) unit;
+        if (!npc.isAltarBuildingForIcon() || !npc.hasHoldNpcState()) {
+            return;
+        }
+
+        GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
+                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, npc.getObjectId())))
+                .setObjtype(Math.max(0, npc.getHoldNpcObjectType()))
+                .setOptype(ALTAR_ICON_OP_ADD)
+                .build();
+
+        battleUnicastOutbound.sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
+                msg.toByteArray());
+    }
+
+    /**
      * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
      */
     public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
         actionStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
         skillStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
     }
+
 
 
 
@@ -2074,7 +2205,14 @@ public class BattleSession {
      */
     private static final long SUMMON_DESPAWN_DELAY_MS = 800;
 
+    /** 对齐 C++ `EAltarBornNpcType`：祭坛 icon 添加。 */
+    public static final int ALTAR_ICON_OP_ADD = 0;
+
+    /** 对齐 C++ `EAltarBornNpcType`：祭坛 icon 删除。 */
+    public static final int ALTAR_ICON_OP_DEL = 1;
+
     public void registerUnit(GameUnit unit) {
+
         if (unit == null) {
             return;
         }

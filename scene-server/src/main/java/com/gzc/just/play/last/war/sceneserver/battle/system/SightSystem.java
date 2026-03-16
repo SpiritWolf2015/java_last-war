@@ -1734,6 +1734,13 @@ public class SightSystem {
 
 
     private void sendAppear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
+        sendAppear(playerGuid, objGuids, units, /*includeSummonLifeSnapshot=*/true);
+    }
+
+    private void sendAppear(long playerGuid,
+                            List<Long> objGuids,
+                            ConcurrentHashMap<Long, GameUnit> units,
+                            boolean includeSummonLifeSnapshot) {
         if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
             return;
         }
@@ -1795,7 +1802,6 @@ public class SightSystem {
         if (unitIds.isEmpty()) {
             return;
         }
-
 
         GSToGC.GOAppear.Builder b = GSToGC.GOAppear.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
@@ -1867,6 +1873,20 @@ public class SightSystem {
             session.sendHeroInfoSnapshotToWatcher(playerGuid, u);
         }
 
+        // 对齐 C++ 召唤物附加快照：新 watcher / 晚进入视野时补发当前寿命；出生路径复用既有广播，避免重复下发。
+        if (includeSummonLifeSnapshot) {
+            for (Long id : unitIds) {
+                if (id == null || id <= 0) {
+                    continue;
+                }
+                GameUnit u = units.get(id);
+                if (u == null) {
+                    continue;
+                }
+                session.sendSummonLifeSnapshotToWatcher(playerGuid, u, lastTickNowMillis);
+            }
+        }
+
         // 对齐 C++ SyncState：对象刚进入视野时，需要补发其“当前动作状态”（尤其是 Dead/Reliving）。
         for (Long id : unitIds) {
             if (id == null || id <= 0) {
@@ -1879,8 +1899,19 @@ public class SightSystem {
             session.sendStateSnapshotToWatcher(playerGuid, u);
         }
 
-
+        // 对齐 C++ `CheckGUnitNPCICO`：祭坛建筑刚进入视野时，需要补发当前头顶 icon 快照。
+        for (Long id : unitIds) {
+            if (id == null || id <= 0) {
+                continue;
+            }
+            GameUnit u = units.get(id);
+            if (u == null) {
+                continue;
+            }
+            session.sendAltarIconSnapshotToWatcher(playerGuid, u);
+        }
     }
+
 
 
     private void sendBuffSnapshotForUnit(long playerGuid, GameUnit unit, int state) {
