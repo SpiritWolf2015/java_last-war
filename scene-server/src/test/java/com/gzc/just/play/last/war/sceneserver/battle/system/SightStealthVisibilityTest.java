@@ -128,6 +128,109 @@ class SightStealthVisibilityTest {
         session.unregisterUnit(stealthGuid, "end");
     }
 
+    @Test
+    @DisplayName("统一隐身入口 + 反隐钩子：敌方默认不可见，开启反隐后恢复可见，关闭后再次消失")
+    void invisibleCounterAndRevealHookShouldToggleEnemyVisibility() throws Exception {
+        BattleSession session = new BattleSession(22L, "sight-reveal-hook");
+
+        long pRed = 201L;
+        long hRed = 3001L;
+
+        long pBlue = 202L;
+        long hBlue = 3002L;
+
+        long hiddenGuid = 4001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.DisappearInfo>> disappears = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                try {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appears.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE) {
+                try {
+                    GSToGC.DisappearInfo msg = GSToGC.DisappearInfo.parseFrom(payload);
+                    disappears.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        heroRed.initialize();
+        heroRed.setVisible(true);
+        heroRed.setActive(true);
+        heroRed.setPosX(0);
+        heroRed.setPosZ(0);
+
+        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        heroBlue.initialize();
+        heroBlue.setVisible(true);
+        heroBlue.setActive(true);
+        heroBlue.setPosX(0);
+        heroBlue.setPosZ(0);
+
+        TestGameUnit hiddenUnit = new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hiddenUnit.initialize();
+        hiddenUnit.setVisible(true);
+        hiddenUnit.setActive(true);
+        hiddenUnit.setPosX(10);
+        hiddenUnit.setPosZ(0);
+        hiddenUnit.setSightInvisibleCounter(1);
+
+        session.bindPlayerHeroObjGuid(pRed, hRed);
+        session.bindPlayerHeroObjGuid(pBlue, hBlue);
+
+        session.registerUnit(heroRed);
+        session.registerUnit(heroBlue);
+        session.registerUnit(hiddenUnit);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        HashSet<Long> appearedToRed = flattenAppearedObjGuids(appears.get(pRed));
+        HashSet<Long> appearedToBlue = flattenAppearedObjGuids(appears.get(pBlue));
+        assertFalse(appearedToRed.contains(hiddenGuid), "敌方 watcher 默认不应看到统一隐身入口隐藏的单位");
+        assertTrue(appearedToBlue.contains(hiddenGuid), "同阵营 watcher 仍应看到统一隐身入口隐藏的单位");
+
+        appears.clear();
+        disappears.clear();
+        heroRed.setSightRevealCounter(1);
+
+        long t1 = 1600;
+        session.getSightSystem().tick(t1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        HashSet<Long> revealedToRed = flattenAppearedObjGuids(appears.get(pRed));
+        assertTrue(revealedToRed.contains(hiddenGuid), "开启反隐后，敌方 watcher 应恢复看到隐身单位");
+
+        appears.clear();
+        disappears.clear();
+        heroRed.setSightRevealCounter(0);
+
+        long t2 = 2200;
+        session.getSightSystem().tick(t2,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        HashSet<Long> disappearedFromRed = flattenDisappearedObjGuids(disappears.get(pRed));
+        assertTrue(disappearedFromRed.contains(hiddenGuid), "关闭反隐后，敌方 watcher 应再次收到隐身单位消失");
+
+        session.unregisterUnit(hRed, "end");
+        session.unregisterUnit(hBlue, "end");
+        session.unregisterUnit(hiddenGuid, "end");
+    }
+
     private static HashSet<Long> flattenAppearedObjGuids(List<GSToGC.GOAppear> msgs) {
         HashSet<Long> out = new HashSet<>();
         if (msgs == null) {
@@ -140,4 +243,16 @@ class SightStealthVisibilityTest {
         }
         return out;
     }
+
+    private static HashSet<Long> flattenDisappearedObjGuids(List<GSToGC.DisappearInfo> msgs) {
+        HashSet<Long> out = new HashSet<>();
+        if (msgs == null) {
+            return out;
+        }
+        for (GSToGC.DisappearInfo m : msgs) {
+            out.addAll(m.getGuidList());
+        }
+        return out;
+    }
 }
+

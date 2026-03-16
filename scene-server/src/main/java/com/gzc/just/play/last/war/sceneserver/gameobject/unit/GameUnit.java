@@ -4,9 +4,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
+
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -2820,8 +2822,15 @@ public abstract class GameUnit extends GameObject {
     
     // Buff管理器
     private com.gzc.just.play.last.war.sceneserver.buff.BuffManager buffManager;
+
+    /** 对齐 C++ `IfInvisible()`：除 BuffType.STEALTH 外，允许其它运行时来源统一叠加“不可见”状态。 */
+    private volatile int sightInvisibleCounter = 0;
+
+    /** 最小反隐落点：当 watcher 自身具备该计数时，可继续对隐身目标走正常距离/Light 判定。 */
+    private volatile int sightRevealCounter = 0;
     
     // 扩展属性（用于技能系统）
+
     private int physicalAttack = 100;       // 物理攻击力
     private int magicAttack = 100;          // 魔法攻击力
     private int physicalDefense = 20;       // 物理防御力
@@ -3200,12 +3209,55 @@ public abstract class GameUnit extends GameObject {
     public void setTrueDamageReduceRate(int trueDamageReduceRate) { this.trueDamageReduceRate = Math.max(0, Math.min(10000, trueDamageReduceRate)); }
     
     /**
+     * 对齐 C++ `IfInvisible()` 的统一入口：
+     * - `BuffType.STEALTH` 仍作为当前最小闭环来源；
+     * - 额外的运行时隐身来源统一落到 `sightInvisibleCounter`，避免可见性规则散落在 SightSystem。
+     */
+    public boolean isInvisibleForSight() {
+        return sightInvisibleCounter > 0 || hasBuffType(EffectConfig.BuffType.STEALTH);
+    }
+
+    /** 最小反隐落点：显式开启后，watcher 可对隐身目标继续走正常距离/Light 判定。 */
+    public boolean canRevealInvisibleForSight() {
+        return sightRevealCounter > 0;
+    }
+
+    public int getSightInvisibleCounter() {
+        return sightInvisibleCounter;
+    }
+
+    public void setSightInvisibleCounter(int sightInvisibleCounter) {
+        this.sightInvisibleCounter = Math.max(0, sightInvisibleCounter);
+    }
+
+    public void addSightInvisibleCounter(int delta) {
+        setSightInvisibleCounter(this.sightInvisibleCounter + delta);
+    }
+
+    public int getSightRevealCounter() {
+        return sightRevealCounter;
+    }
+
+    public void setSightRevealCounter(int sightRevealCounter) {
+        this.sightRevealCounter = Math.max(0, sightRevealCounter);
+    }
+
+    public void addSightRevealCounter(int delta) {
+        setSightRevealCounter(this.sightRevealCounter + delta);
+    }
+
+    public boolean hasBuffType(EffectConfig.BuffType buffType) {
+        return buffManager != null && buffManager.hasBuffType(buffType);
+    }
+
+    /**
      * 获取Buff管理器
      */
 
     public com.gzc.just.play.last.war.sceneserver.buff.BuffManager getBuffManager() {
         return buffManager;
     }
+
     
     /**
      * 心跳更新（包含Buff更新）

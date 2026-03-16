@@ -30,16 +30,8 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class SightSystem {
 
-    private static boolean hasStealthBuff(GameUnit unit) {
-        if (unit == null) {
-            return false;
-        }
-        var bm = unit.getBuffManager();
-        return bm != null && bm.hasBuffType(EffectConfig.BuffType.STEALTH);
-    }
-
-
     private static final long SIGHT_SYNC_INTERVAL_MS = 200;
+
     /** 对齐 C++：500ms 一次全量更新；非全量 tick 仅更新敏感对象（降低 O(players*units) 的压力）。 */
     private static final long SIGHT_FULL_UPDATE_INTERVAL_MS = 500;
     private static final double DEFAULT_SIGHT_RANGE = 35.0;
@@ -366,14 +358,14 @@ public class SightSystem {
                 }
 
 
-                if (!hasStealthBuff(target)) {
+                if (!target.isInvisibleForSight()) {
                     return false;
                 }
 
-                // 对齐 C++ `ISSightObject::IfInvisible` + owner/sight：
+                // 对齐 C++ `ISSightObject::IfInvisible` 的统一入口，并为“反隐”预留最小 watcher 侧承载点：
                 // - OB/上帝视角：默认可见
-                // - 对敌方 watcher：不可见
                 // - 对同阵营 watcher：可见（由 CAMP sight 容器语义兜底）
+                // - 对敌方 watcher：默认不可见；若 watcher 显式具备反隐能力，则继续走正常距离/Light 判定
                 if (session.isPlayerObserver(watcherGuid)) {
                     return false;
                 }
@@ -387,7 +379,11 @@ public class SightSystem {
 
                 GameObjectCamp oc = observer.getCamp();
                 GameObjectCamp tc = target.getCamp();
-                return oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc);
+                if (oc == null || tc == null || !GameObjectCamp.isEnemy(oc, tc)) {
+                    return false;
+                }
+                return !observer.canRevealInvisibleForSight();
+
             }
 
 
@@ -539,7 +535,8 @@ public class SightSystem {
                 }
                 // 对齐 C++：Hero 等“需要高频刷位置/状态”的对象先归为 Sensitive。
                 // 额外：隐身状态变化也需要更快生效，避免等到 500ms fullUpdate。
-                return u.isHero() || u.isMoving() || hasStealthBuff(u);
+                return u.isHero() || u.isMoving() || u.isInvisibleForSight();
+
             }
 
 
@@ -689,16 +686,19 @@ public class SightSystem {
                     continue;
                 }
 
-                // 对齐 C++ `ISSightObject::IfInvisible` + owner/sight：
-                // - 对敌方：不可见
+                // 对齐 C++ `ISSightObject::IfInvisible` 的统一入口：
+                // - 对敌方：默认不可见
                 // - 对同阵营 sight：可见（由 CAMP 容器语义兜底）
-                if (hasStealthBuff(unit)) {
+                // - 若 watcher 显式具备反隐能力，则继续走正常距离判定
+                if (unit.isInvisibleForSight()) {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
-                    if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)) {
+                    if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)
+                            && !observer.canRevealInvisibleForSight()) {
                         continue;
                     }
                 }
+
 
 
                 double range = getSightRange(observer);
