@@ -286,8 +286,10 @@
   - ChildSightObject（bind/unbind + 立即补发）
   - 500ms 全量 + 非全量仅敏感对象
   - 支持统一隐身入口 + 最小反隐 hook：通过 `GameUnit.isInvisibleForSight()` 过滤不可见对象（当前含 `BuffType.STEALTH` 与额外运行时隐身计数），并支持 watcher 侧 `canRevealInvisibleForSight()` 让隐身目标继续走正常距离/Light 判定
+  - Hero 进入视野时补发 `NotifyHeroInfo` 快照（`BattleSession.sendHeroInfoSnapshotToWatcher` + `SightSystem.sendAppear`），对齐 C++ `CSSHero::OnAppearInSight` 的 level/exp/fury/absorb 附加同步；回归：`SightNewWatcherSnapshotTest`
 
   - 虚拟 SightObject（trap/私人特效/关卡物件）：按 owner-sight/强制可见策略纳入 AOI（`registerOrUpdateTrapModel/registerOrUpdatePrivateEffectModel/registerOrUpdateLevelObjectModel/registerOrUpdateSpecialLevelObjectModel`），并纳入 tick 对象快照保证“新 watcher”可见索引补齐；回归：`SightCategoryPolicyTest` + `SightVirtualObjectNewWatcherTest` + `SightSpecialKeyScopedVisibilityTest`
+
   - SPECIAL 可广播效果对象（Range）路由：`notifySkillModelRangeInSpecialSight/notifySkillModelRangeEndInSpecialSight` + `registerOrUpdateSpecialRangeModel/unregisterSpecialRangeModel`，并补齐 `notifySkillModelLeadingByAnchor`（按锚点对象路由 Leading 广播），支持专用 sightKey 容器可见；回归：`SightSpecialRangeRoutingTest`
   - Link 对象按 target child-sight 可见性路由：`registerOrUpdateLinkModel/unregisterLinkModel` + `notifySkillModelStartLink/notifySkillModelStopLink`，支持目标进入/离开视野时自动 Start/StopLink；回归：`LinkSightCouplingTest`
 

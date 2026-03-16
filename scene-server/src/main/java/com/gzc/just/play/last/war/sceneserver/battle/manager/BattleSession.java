@@ -1958,6 +1958,36 @@ public class BattleSession {
     }
 
     /**
+     * 给指定 watcher 补发某个英雄的当前 HeroInfo 快照（对齐 C++ `CSSHero::OnAppearInSight`）。
+     */
+    public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0
+                || battleUnicastOutbound == null
+                || !(unit instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero)) {
+            return;
+        }
+
+        com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero hero =
+                (com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) unit;
+        int exp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, hero.getExperience()));
+
+        GSToGC.NotifyHeroInfo msg = GSToGC.NotifyHeroInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
+                .setGuid(hero.getObjectId())
+                .setLevel(Math.max(0, hero.getLevel()))
+                .setExp(exp)
+                .setFury(hero.isFuryRunState() ? 1 : 0)
+                .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
+                .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
+                .build();
+
+        battleUnicastOutbound.sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+                msg.toByteArray());
+    }
+
+    /**
      * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
      */
     public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -1970,6 +2000,7 @@ public class BattleSession {
 
     
     public long getCreationTime() {
+
         return creationTime;
     }
 

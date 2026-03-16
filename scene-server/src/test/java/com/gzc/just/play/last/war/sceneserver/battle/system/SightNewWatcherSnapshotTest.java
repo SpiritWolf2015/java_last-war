@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +14,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 
 @DisplayName("视野 AOI：新 watcher 快照补发")
 class SightNewWatcherSnapshotTest {
@@ -116,4 +120,104 @@ class SightNewWatcherSnapshotTest {
         session.unregisterUnit(h2, "end");
         session.unregisterUnit(npcGuid, "end");
     }
+
+    @Test
+    @DisplayName("新 watcher 进入视野时：Hero 应补发当前 NotifyHeroInfo 快照")
+    void newWatcherShouldReceiveHeroInfoSnapshotForExistingHero() throws Exception {
+        BattleSession session = new BattleSession(12L, "new-watcher-hero-info");
+
+        long p1 = 201L;
+        long h1 = 3001L;
+
+        long p2 = 202L;
+        long h2 = 3002L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyHeroInfo>> heroInfos = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appears.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE) {
+                    GSToGC.NotifyHeroInfo msg = GSToGC.NotifyHeroInfo.parseFrom(payload);
+                    heroInfos.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+        hero1.setLevel(7);
+        hero1.setExperience(345);
+        hero1.setFuryRunState(true);
+        hero1.setAbsorbSlot(0, 501, 0);
+        hero1.setAbsorbSlot(1, 502, 0);
+
+        Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.RED, 1000, 200);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(0);
+        hero2.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.registerUnit(hero1);
+
+        long t0 = 1000;
+        session.getSightSystem().tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.bindPlayerHeroObjGuid(p2, h2);
+        session.registerUnit(hero2);
+        appears.remove(p2);
+        heroInfos.remove(p2);
+
+        long t1 = 1200;
+        session.getSightSystem().tick(t1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        HashSet<Long> appearedToP2 = new HashSet<>();
+        List<GSToGC.GOAppear> appearMsgs = appears.get(p2);
+        if (appearMsgs != null) {
+            for (GSToGC.GOAppear m : appearMsgs) {
+                for (GSToGC.GOAppear.AppearInfo info : m.getInfoList()) {
+                    appearedToP2.add(info.getObjguid());
+                }
+            }
+        }
+        assertTrue(appearedToP2.contains(h1), "新 watcher 应先看到已存在 Hero 的 GOAppear");
+
+        GSToGC.NotifyHeroInfo heroInfoSnapshot = null;
+        List<GSToGC.NotifyHeroInfo> heroInfoMsgs = heroInfos.get(p2);
+        if (heroInfoMsgs != null) {
+            for (GSToGC.NotifyHeroInfo msg : heroInfoMsgs) {
+                if (msg.getGuid() == h1) {
+                    heroInfoSnapshot = msg;
+                    break;
+                }
+            }
+        }
+
+        assertNotNull(heroInfoSnapshot, "新 watcher 看到已存在 Hero 时应收到其 NotifyHeroInfo 快照");
+        assertEquals(7, heroInfoSnapshot.getLevel());
+        assertEquals(345, heroInfoSnapshot.getExp());
+        assertEquals(1, heroInfoSnapshot.getFury());
+        assertEquals(501, heroInfoSnapshot.getAbsorb1());
+        assertEquals(502, heroInfoSnapshot.getAbsorb2());
+
+        session.unregisterUnit(h1, "end");
+        session.unregisterUnit(h2, "end");
+    }
 }
+
