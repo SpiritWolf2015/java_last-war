@@ -27,20 +27,21 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
 
                 // 条件：800xx
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80005, 2, 2)) // Control
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80017, 2, 2)) // NotSilence
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80034, 2, 2)) // PrepareSkill
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 80016, 2, 2)) // SkillHasCost
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 80022, 2, 2, 1)) // SkillOutDist(mode=1)
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 8, 80038, 2, 2)) // UsingSkill
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80003, 2, 2)) // HasItemToBuy
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80032, 2, 2)) // HasEmptyAbsorbSlot
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80005, 2, 2)) // Control
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 80017, 2, 2)) // NotSilence
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 80034, 2, 2)) // PrepareSkill
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 8, 80016, 2, 2)) // SkillHasCost
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 9, 80022, 2, 2, 1)) // SkillOutDist(mode=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 10, 80038, 2, 2)) // UsingSkill
 
+                // P1：补齐高频/长尾节点（避免配置树因未实现回退硬编码）
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 11, 80025, 2, 2, 1, 2)) // HasTarget(radiusFactor=1,type=2)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 12, 80024, 2, 2, 30)) // EnemyHeroHPLower(30%)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 13, 80009, 2, 2)) // Attacking
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 14, 80013, 2, 2, 2, 1, 5)) // BeHurted(window=2s,source=any,>=5%)
 
-
-                // P1：补齐高频节点（避免配置树因未实现回退硬编码）
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 8, 80025, 2, 2, 1, 2)) // HasTarget(radiusFactor=1,type=2)
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 9, 80024, 2, 2, 30)) // EnemyHeroHPLower(30%)
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 10, 80009, 2, 2)) // Attacking
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 11, 80013, 2, 2, 2, 1, 5)) // BeHurted(window=2s,source=any,>=5%)
 
                 // 动作：900xx
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 100, 90001, 3, 2)) // Wait

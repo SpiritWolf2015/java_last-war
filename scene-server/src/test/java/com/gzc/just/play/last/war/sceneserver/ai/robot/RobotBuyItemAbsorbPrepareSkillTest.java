@@ -178,8 +178,60 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     @Test
+    @DisplayName("HasItemToBuy(80003)：应跟随 nextBuyItemIndex 判断购买序列是否还有物品")
+    void hasItemToBuyShouldFollowNextBuyItemIndex() {
+        int heroTypeId = 9103;
+        UnitConfigManager.getInstance().loadHeroCfgList(
+                mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0})
+        );
+
+        long heroGuid = 91031L;
+        Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 500);
+        RobotSkillMemory.clear(heroGuid);
+
+        RobotHasItemToBuyCondition cond = new RobotHasItemToBuyCondition("HasItemToBuy");
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0), "初始购买序列应有物品可买");
+
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        assertNotNull(mem);
+        mem.advanceBuyItemIndex();
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0), "推进到第二个物品后仍应可买");
+
+        mem.advanceBuyItemIndex();
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 0), "推进到 0 终止位后应判定无物品可买");
+
+        RobotSkillMemory.clear(heroGuid);
+    }
+
+    @Test
+    @DisplayName("HasEmptyAbsorbSlot(80032)：应按 3/7 级槽位规则判断是否还有空槽")
+    void hasEmptyAbsorbSlotShouldRespectLevelGate() {
+        long heroGuid = 92031L;
+        Hero hero = new Hero(heroGuid, 902L, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+
+        RobotHasEmptyAbsorbSlotCondition cond = new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
+
+        hero.setLevel(2);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 0), "3 级前不应开放吸附槽");
+
+        hero.setLevel(3);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0), "3 级应开放第一吸附槽");
+
+        hero.setAbsorbSlot(0, 30001, 40001);
+        hero.setLevel(6);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 0), "7 级前占用一个槽后不应再有空槽");
+
+        hero.setLevel(7);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0), "7 级应开放第二吸附槽");
+
+        hero.setAbsorbSlot(1, 30002, 40002);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 0), "两个槽都占用后应判定无空槽");
+    }
+
+    @Test
     @DisplayName("UseSkill(90003)：parameters[0]=1 时临时锁定自己，释放后恢复旧锁定目标")
     void useSkillShouldTemporarilyLockSelfWhenParam0Is1() throws Exception {
+
         RecordingSession session = new RecordingSession(20004L, "use-skill-self");
 
         long playerGuid = 401L;

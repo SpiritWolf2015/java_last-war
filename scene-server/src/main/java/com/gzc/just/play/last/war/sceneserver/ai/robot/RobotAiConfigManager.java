@@ -326,6 +326,10 @@ public final class RobotAiConfigManager {
             case 80010 -> new RobotTransHomeCondition("TransHome", p0);
             case 80017 -> new RobotNotSilenceCondition("NotSilence");
 
+            // 买装/吸附守门条件
+            case 80003 -> new RobotHasItemToBuyCondition("HasItemToBuy");
+            case 80032 -> new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
+
             // 受击/攻击状态
             case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
             case 80009 -> new RobotAttackingCondition("Attacking");
@@ -336,6 +340,7 @@ public final class RobotAiConfigManager {
             case 80016 -> new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
 
             case 80018 -> (p0 == 1)
+
 
                     ? new RobotInAttackRangeCondition("InAttackRange")
                     : new RobotSkillInDistCondition("SkillInDist");

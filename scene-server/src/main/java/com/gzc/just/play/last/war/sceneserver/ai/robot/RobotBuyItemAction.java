@@ -58,13 +58,16 @@ public class RobotBuyItemAction extends ActionNode {
         if (idx < 0) {
             idx = 0;
         }
-        idx = idx % buyList.length;
+        if (idx >= buyList.length) {
+            return Result.FAILURE;
+        }
 
         int itemId = buyList[idx];
         // C++ 约定：0 表示“购买序列结束/无物品”
         if (itemId <= 0) {
             return Result.FAILURE;
         }
+
 
         // 对齐 C++：推进 index 不依赖购买是否成功
         mem.advanceBuyItemIndex();
