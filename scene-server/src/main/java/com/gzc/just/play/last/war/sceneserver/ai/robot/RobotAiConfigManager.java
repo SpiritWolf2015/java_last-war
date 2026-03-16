@@ -330,10 +330,13 @@ public final class RobotAiConfigManager {
             case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
             case 80009 -> new RobotAttackingCondition("Attacking");
 
-            // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillInDist
+            // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist
             case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
             case 80015 -> new RobotSkillNotCdCondition("SkillNotCD");
+            case 80016 -> new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
+
             case 80018 -> (p0 == 1)
+
                     ? new RobotInAttackRangeCondition("InAttackRange")
                     : new RobotSkillInDistCondition("SkillInDist");
             case 80022 -> new RobotSkillOutDistCondition("SkillOutDist", p0);

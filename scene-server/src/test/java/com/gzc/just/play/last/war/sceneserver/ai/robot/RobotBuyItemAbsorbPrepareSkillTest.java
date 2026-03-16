@@ -389,7 +389,75 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.unregisterUnit(heroGuid, "end");
     }
 
+    @Test
+    @DisplayName("SkillNotCD(80015)+SkillHasCost(80016)：应先按冷却过滤，再按消耗过滤")
+    void skillHasCostShouldFilterCandidatesAfterCooldownCheck() {
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        int expensiveSkillId = 931601;
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig expensiveSkill =
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(expensiveSkillId, "高耗蓝技能");
+        expensiveSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
+        expensiveSkill.setCooldownTime(0);
+        expensiveSkill.setManaCost(120);
+        expensiveSkill.setHealthCost(0);
+        expensiveSkill.setCastRange(200f);
+        expensiveSkill.setCanTargetEnemy(true);
+        expensiveSkill.setRequiresTarget(true);
+        cfgMgr.addSkillConfig(expensiveSkill);
+
+        int affordableSkillId = 931602;
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig affordableSkill =
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(affordableSkillId, "低耗蓝技能");
+        affordableSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
+        affordableSkill.setCooldownTime(0);
+        affordableSkill.setManaCost(20);
+        affordableSkill.setHealthCost(0);
+        affordableSkill.setCastRange(200f);
+        affordableSkill.setCanTargetEnemy(true);
+        affordableSkill.setRequiresTarget(true);
+        cfgMgr.addSkillConfig(affordableSkill);
+
+        int heroTypeId = 9316;
+        UnitConfigManager.getInstance().loadHeroCfgList(
+                mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0})
+        );
+
+        RecordingSession session = new RecordingSession(20006L, "skill-has-cost");
+        long playerGuid = 601L;
+        long heroGuid = 6101L;
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 500);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+        hero.setCurrentMana(60);
+
+        RobotSkillMemory.clear(heroGuid);
+
+        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
+        assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0));
+
+        var mem = RobotSkillMemory.of(heroGuid);
+        assertNotNull(mem);
+        assertTrue(mem.getCandidates().contains(expensiveSkillId), "PrepareSkill 后应保留高耗蓝技能候选");
+        assertTrue(mem.getCandidates().contains(affordableSkillId), "PrepareSkill 后应保留低耗蓝技能候选");
+
+        RobotSkillNotCdCondition skillNotCd = new RobotSkillNotCdCondition("SkillNotCD");
+        assertEquals(ConditionNode.Result.SUCCESS, skillNotCd.tick(hero, 0));
+        assertTrue(mem.getCandidates().contains(expensiveSkillId), "SkillNotCD 只应过滤冷却，不应提前剔除高耗蓝技能");
+        assertTrue(mem.getCandidates().contains(affordableSkillId), "SkillNotCD 后低耗蓝技能仍应保留");
+
+        RobotSkillHasCostCondition skillHasCost = new RobotSkillHasCostCondition("SkillHasCost");
+        assertEquals(ConditionNode.Result.SUCCESS, skillHasCost.tick(hero, 0));
+        assertFalse(mem.getCandidates().contains(expensiveSkillId), "SkillHasCost 应剔除当前无法支付消耗的技能");
+        assertTrue(mem.getCandidates().contains(affordableSkillId), "SkillHasCost 应保留可支付消耗的技能");
+        assertEquals(affordableSkillId, mem.getSelectedSkillId(), "应选中通过消耗过滤后的技能");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
     private static CSToSS.NotifyHeroCfgList mockHeroCfgList(int heroTypeId, int[] skillSlots, int[] buyItemsPrefix) {
+
 
         // 构造一段“足够长”的 struct bytes：
         // - heroTypeId @0

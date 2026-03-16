@@ -10,9 +10,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 对齐 C++ `SkillNotCD`：过滤掉冷却中/不可释放的技能。
+ * 对齐 C++ `SkillNotCD`：仅过滤掉冷却中的技能。
+ * <p>
+ * 注意：消耗判定由后续 `SkillHasCost(80016)` 单独负责，避免把两个节点语义混在一起。
  */
 public class RobotSkillNotCdCondition extends ConditionNode {
+
 
     public RobotSkillNotCdCondition(String name) {
         super(name);
@@ -54,9 +57,10 @@ public class RobotSkillNotCdCondition extends ConditionNode {
             if (s == null) {
                 continue;
             }
-            if (s.canCast(now, unit.getCurrentMana())) {
+            if (!s.isInCooldown(now)) {
                 ok.add(id);
             }
+
         }
 
         mem.setCandidates(ok, mem.getLastPrepareAtMillis());

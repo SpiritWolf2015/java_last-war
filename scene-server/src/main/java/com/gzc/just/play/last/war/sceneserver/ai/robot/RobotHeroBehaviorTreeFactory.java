@@ -41,11 +41,14 @@ public final class RobotHeroBehaviorTreeFactory {
 
         SelectorNode combatSelector = new SelectorNode("CombatSelector");
 
-        // 优先尝试释放技能（对齐 C++：PrepareSkill -> SkillNotCD -> SkillInDist -> UseSkill）。
+        // 优先尝试释放技能（对齐 C++：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist -> UseSkill）。
         SequenceNode useSkill = new SequenceNode("UseSkill");
         useSkill.addChild(new RobotPrepareSkillCondition("PrepareSkill"));
         useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCD"));
+        useSkill.addChild(new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost"));
+
         useSkill.addChild(new RobotSkillInDistCondition("SkillInDist"));
+
         useSkill.addChild(new RobotStopMoveAction("StopMoveBeforeSkill"));
         // hardcoded 树默认对敌（对齐 C++ 大多数战斗配置）
         useSkill.addChild(new RobotUseSkillAction("UseSkill", 2));
