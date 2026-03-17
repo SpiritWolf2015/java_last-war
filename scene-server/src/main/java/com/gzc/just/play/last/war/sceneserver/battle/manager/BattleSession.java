@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
@@ -10,7 +12,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
@@ -122,6 +126,7 @@ public class BattleSession {
 
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
     private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, AltarBornSoldierState> altarBornSoldierStates = new ConcurrentHashMap<>();
 
     /**
      * 通用野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。
@@ -144,6 +149,31 @@ public class BattleSession {
             this.cfg = cfg;
             this.cursor = 0;
             this.nextBornTimeMillis = nowMillis;
+        }
+    }
+
+    private static final class AltarBornSoldierState {
+        private final int altarId;
+        private final AltarBornNpcConfigManager.AltarBornNpcCfg cfg;
+        private int monsterTypeId;
+        private int campId;
+        private long ownerHeroObjGuid;
+        private long nextBornTimeMillis;
+        private int aliveBornNum;
+
+        private AltarBornSoldierState(int altarId,
+                                      AltarBornNpcConfigManager.AltarBornNpcCfg cfg,
+                                      int monsterTypeId,
+                                      int campId,
+                                      long nextBornTimeMillis) {
+
+            this.altarId = altarId;
+            this.cfg = cfg;
+            this.monsterTypeId = monsterTypeId;
+            this.campId = campId;
+            this.nextBornTimeMillis = nextBornTimeMillis;
+
+            this.aliveBornNum = 0;
         }
     }
 
@@ -831,8 +861,16 @@ public class BattleSession {
             logger.debug("[GUIDE_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
         }
 
+        // 5.3) 祭坛正式出兵（对齐 C++ `CSSAltarSev + SendMsgWhenAltarBornSolder` 主干）。
+        try {
+            processAltarBornSoldier(nowMillis);
+        } catch (Exception e) {
+            logger.debug("[ALTAR_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
+        }
+
 
         // 5) 视野增量（Appear/Disappear）同步
+
 
         try {
             sightSystem.tick(nowMillis, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
@@ -2024,17 +2062,39 @@ public class BattleSession {
      * 给指定 watcher 补发某个英雄的当前 HeroInfo 快照（对齐 C++ `CSSHero::OnAppearInSight`）。
      */
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        if (watcherGuid <= 0
-                || battleUnicastOutbound == null
-                || !(unit instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero)) {
+        if (watcherGuid <= 0 || battleUnicastOutbound == null || !(unit instanceof Hero hero)) {
             return;
         }
 
-        com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero hero =
-                (com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) unit;
-        int exp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, hero.getExperience()));
+        GSToGC.NotifyHeroInfo msg = buildHeroInfoMessage(hero);
+        battleUnicastOutbound.sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+                msg.toByteArray());
+    }
 
-        GSToGC.NotifyHeroInfo msg = GSToGC.NotifyHeroInfo.newBuilder()
+    public void notifyHeroInfoChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+        GameUnit unit = unitRegistry.getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        GSToGC.NotifyHeroInfo msg = buildHeroInfoMessage(hero);
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(heroObjGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
+        }
+    }
+
+    private GSToGC.NotifyHeroInfo buildHeroInfoMessage(Hero hero) {
+        int exp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, hero.getExperience()));
+        return GSToGC.NotifyHeroInfo.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
                 .setGuid(hero.getObjectId())
                 .setLevel(Math.max(0, hero.getLevel()))
@@ -2043,11 +2103,6 @@ public class BattleSession {
                 .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
                 .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
                 .build();
-
-        battleUnicastOutbound.sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
-                msg.toByteArray());
     }
 
     /**
@@ -2555,13 +2610,20 @@ public class BattleSession {
                 if (rule != null) {
                     rule.onHeroDead(unit.getObjectId());
                 }
-            } else if (unit.getObjectType() == GameObjectType.MONSTER && unit instanceof NPC npc) {
-                // 对齐 C++ `DoWildMonsterDead`：清理点位存活怪并刷新下一次出生时间。
-                onWildMonsterDead(npc);
+            } else if (unit instanceof NPC npc) {
+                if (npc.getBelongAltar() > 0) {
+                    onAltarBornSoldierDead(npc);
+                } else if (npc.isAltarBuildingForIcon()) {
+                    removeAltarBornSoldierState((int) npc.getObjectId());
+                } else if (unit.getObjectType() == GameObjectType.MONSTER) {
+                    // 对齐 C++ `DoWildMonsterDead`：清理点位存活怪并刷新下一次出生时间。
+                    onWildMonsterDead(npc);
+                }
             }
 
             broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
         }
+
 
 
 
@@ -2737,9 +2799,198 @@ public class BattleSession {
         }
     }
 
+    public boolean reportAltarStrawSolder(long playerGuid, int altarId, int monsterTypeId) {
+        if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
+            return false;
+        }
+        if (shouldEnqueueToBattleThread()) {
+            submitCommand(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId));
+            return true;
+        }
+
+        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return false;
+        }
+        GameUnit heroUnit = unitRegistry.getUnit(heroObjGuid);
+        if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
+            return false;
+        }
+
+        GameUnit altarUnit = unitRegistry.getUnit(altarId);
+        if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
+            return false;
+        }
+        if (GameObjectCamp.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
+            return false;
+        }
+
+        Integer battleMapId = this.mapId;
+        if (battleMapId == null || battleMapId <= 0) {
+            return false;
+        }
+        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = AltarBornNpcConfigManager.getInstance().getConfig(battleMapId, altarId);
+        if (cfg == null) {
+            return false;
+        }
+
+        if (!removeHeroAbsorbByMonsterType(hero, monsterTypeId)) {
+            return false;
+        }
+
+        long nowMillis = System.currentTimeMillis();
+        long firstBornTime = nowMillis + Math.max(0L, AltarBornNpcConfigManager.getInstance().getFirstBornDelayMillis(battleMapId));
+        altarBornSoldierStates.compute(altarId, (id, old) -> {
+            if (old == null || old.cfg == null) {
+                return new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime);
+
+            }
+            old.monsterTypeId = monsterTypeId;
+            old.campId = hero.getCamp().getCode();
+            old.ownerHeroObjGuid = heroObjGuid;
+            return old;
+        });
+
+        altarNpc.setHoldNpcState(true, monsterTypeId, heroObjGuid);
+        notifyHeroInfoChanged(heroObjGuid);
+        notifyAltarBSIco(altarId, monsterTypeId, ALTAR_ICON_OP_ADD);
+        return true;
+    }
+
+    private boolean removeHeroAbsorbByMonsterType(Hero hero, int monsterTypeId) {
+        if (hero == null || monsterTypeId <= 0) {
+            return false;
+        }
+        boolean removed = false;
+        for (int slot = 0; slot < 2; slot++) {
+            if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
+                hero.setAbsorbSlot(slot, 0, 0);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    private void processAltarBornSoldier(long nowMillis) {
+        if (altarBornSoldierStates.isEmpty()) {
+            return;
+        }
+        for (AltarBornSoldierState state : altarBornSoldierStates.values()) {
+            if (state == null || state.cfg == null || state.monsterTypeId <= 0) {
+                continue;
+            }
+            if (state.nextBornTimeMillis > nowMillis) {
+                continue;
+            }
+            int maxBornNum = state.cfg.maxBornNum();
+            if (maxBornNum != -1 && state.aliveBornNum >= maxBornNum) {
+                continue;
+            }
+
+            for (int i = 0; i < Math.max(1, state.cfg.bornNum()); i++) {
+                if (maxBornNum != -1 && state.aliveBornNum >= maxBornNum) {
+                    break;
+                }
+                NPC npc = spawnAltarBornNpc(state);
+                if (npc == null) {
+                    continue;
+                }
+                Position effectPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
+                notifyBornSoler(npc.getObjectId(), state.monsterTypeId, state.campId, effectPos);
+                state.nextBornTimeMillis = nowMillis + Math.max(0L, state.cfg.bornSpaceTimeMillis());
+                state.aliveBornNum += 1;
+            }
+        }
+    }
+
+    private NPC spawnAltarBornNpc(AltarBornSoldierState state) {
+        if (state == null || state.cfg == null || state.monsterTypeId <= 0 || state.altarId <= 0) {
+            return null;
+        }
+        long objGuid = nextSummonObjGuid();
+        if (objGuid <= 0) {
+            return null;
+        }
+
+        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
+        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
+        NPC npc = new NPC(
+                objGuid,
+                state.monsterTypeId,
+                "altar-born-" + state.monsterTypeId,
+                GameObjectCamp.fromCode(state.campId),
+                1000,
+                0,
+                30,
+                10,
+                4
+        ) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+        npc.setBelongAltar(state.altarId);
+        npc.setOccupyPath(state.cfg.pathPoints());
+
+        Position fixed = resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+        Position spawnPos = fixed != null ? fixed : bornPos;
+        npc.setPosition(spawnPos);
+        npc.setDirection(bornDir);
+
+        registerUnit(npc);
+        npc.applyOccupyPathMoveIfNeeded();
+        return npc;
+    }
+
+    public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
+        if (objGuid <= 0 || objType <= 0 || bornPos == null) {
+            return;
+        }
+        GSToGC.BornSoler msg = GSToGC.BornSoler.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder)
+                .setType(objType)
+                .setCamp(campId)
+                .setPos(GSToGC.Pos.newBuilder()
+                        .setX((int) Math.round(bornPos.getX()))
+                        .setZ((int) Math.round(bornPos.getZ()))
+                        .build())
+                .setGuid(objGuid)
+                .build();
+
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(objGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE,
+                    msg);
+        } else if (battleOutbound != null) {
+            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE);
+        }
+    }
+
+    private void onAltarBornSoldierDead(NPC npc) {
+        if (npc == null) {
+            return;
+        }
+        int altarId = npc.getBelongAltar();
+        if (altarId <= 0) {
+            return;
+        }
+        AltarBornSoldierState state = altarBornSoldierStates.get(altarId);
+        if (state != null && state.aliveBornNum > 0) {
+            state.aliveBornNum -= 1;
+        }
+    }
+
+    private void removeAltarBornSoldierState(int altarId) {
+        if (altarId <= 0) {
+            return;
+        }
+        altarBornSoldierStates.remove(altarId);
+    }
+
     /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
+
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
 
         if (mapId <= 0 || stepId <= 0) {
@@ -2962,8 +3213,22 @@ public class BattleSession {
         return info == null ? 0 : info.nextBornTimeMillis;
     }
 
+    int getAltarBornAliveCount(int altarId) {
+        AltarBornSoldierState state = altarBornSoldierStates.get(altarId);
+        return state == null ? 0 : Math.max(0, state.aliveBornNum);
+    }
+
+    long getAltarBornNextBornTimeMillis(int altarId) {
+        AltarBornSoldierState state = altarBornSoldierStates.get(altarId);
+        return state == null ? 0 : state.nextBornTimeMillis;
+    }
+
+    boolean hasAltarBornSoldierState(int altarId) {
+        return altarId > 0 && altarBornSoldierStates.containsKey(altarId);
+    }
 
     private static GameObjectCamp toGuideCamp(int campId) {
+
         if (campId == -1) {
             return GameObjectCamp.MONSTER;
         }
@@ -3525,3 +3790,5 @@ public class BattleSession {
         return processingThread;
     }
 }
+
+  

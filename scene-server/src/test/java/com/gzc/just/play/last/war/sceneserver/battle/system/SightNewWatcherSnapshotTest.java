@@ -349,7 +349,8 @@ class SightNewWatcherSnapshotTest {
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
-        UnitConfigManager.getInstance().registerNpcConfig(21019, altarCfg);
+        UnitConfigManager.getInstance().registerNpcConfig(21023, altarCfg);
+
 
         long p1 = 401L;
         long h1 = 6001L;
@@ -389,7 +390,8 @@ class SightNewWatcherSnapshotTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        TestNpc altar = new TestNpc(altarGuid, 21019, GameObjectCamp.BLUE);
+        TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.BLUE);
+
         altar.initialize();
         altar.setVisible(true);
         altar.setActive(true);

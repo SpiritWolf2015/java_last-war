@@ -451,9 +451,34 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     /**
+     * 祭坛业务触发入口：对齐 C++ `ReportAltarStrawSolder -> ReportStrawSolder/StrawSolder`。
+     */
+    public void handleReportAltarStrawSolder(Long userId, GCToSS.ReportAltarStrawSolder msg) {
+        if (userId == null || userId <= 0 || msg == null || !msg.hasIndex() || !msg.hasType()) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int altarId = msg.getIndex();
+        final int objType = msg.getType();
+        session.submitCommand(s -> s.reportAltarStrawSolder(uid, altarId, objType));
+    }
+
+    /**
      * Guide 步骤消息：驱动战场事件规则状态切换（对齐 C++ OnMsgFromGC_AskSSGuideStepComp -> CheckBornSolderOrHero）。
      * <p>
      * 当前收口“可受击规则”分支：
+
      * - ebornhero：开启玩家英雄无敌（对应 C++ 出生 AI 英雄后的阶段保护）；
      * - ebornsolder：按 `mapId + stepId` 启用可配置出兵（对齐 C++ `AddGuideNpc`）；
      * - nextstep/ecomptask：关闭玩家英雄无敌，并按 stepId 触发 closeborn 关停出兵（对齐 C++ `CheckStopBornSolder`）；

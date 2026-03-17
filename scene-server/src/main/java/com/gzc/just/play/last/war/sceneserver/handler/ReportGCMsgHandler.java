@@ -330,6 +330,29 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+    private void handleReportAltarStrawSolder(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.ReportAltarStrawSolder.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("ReportAltarStrawSolder ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("ReportAltarStrawSolder submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle ReportAltarStrawSolder", e);
+        }
+    }
+
     private void handleGuideStepComp(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.AskSSGuideStepComp.parseFrom(msgBytes);
@@ -352,6 +375,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             logger.error("Failed to handle GuideStepComp", e);
         }
     }
+
 
 
 

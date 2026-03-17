@@ -1,0 +1,66 @@
+package com.gzc.just.play.last.war.sceneserver.battle.handler;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("16397 祭坛业务消息路由")
+class VirtualThreadBattleMessageHandlerAltarTest {
+
+    @Mock
+    private BattleService battleService;
+    @Mock
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Mock
+    private BattleInfo battleInfo;
+    @Mock
+    private BattleSession battleSession;
+
+    private VirtualThreadBattleMessageHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new VirtualThreadBattleMessageHandler();
+        ReflectionTestUtils.setField(handler, "battleService", battleService);
+        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
+        when(battleInfo.getBattleId()).thenReturn(101L);
+        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
+
+        doAnswer(invocation -> {
+            BattleCommand cmd = invocation.getArgument(0);
+            cmd.execute(battleSession);
+            return true;
+        }).when(battleSession).submitCommand(any(BattleCommand.class));
+    }
+
+    @Test
+    @DisplayName("16397 应路由到 BattleSession.reportAltarStrawSolder")
+    void reportAltarStrawSolderShouldRouteToBattleSession() {
+        GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
+                .setIndex(102)
+                .setType(22001)
+                .build();
+
+        handler.handleReportAltarStrawSolder(1L, msg);
+
+        verify(battleSession).reportAltarStrawSolder(1L, 102, 22001);
+    }
+}

@@ -2,17 +2,19 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,7 +25,23 @@ import static org.mockito.Mockito.when;
 @DisplayName("GuideBattle 事件脚本分支：受击规则")
 class GuideBattleEventRuleTest {
 
+    private static final int TEST_ARROW_BUILDING_TYPE = 921019;
+    private static final int TEST_SOLDIER_TYPE = 922001;
+
+    @BeforeEach
+    void setUpNpcConfigs() {
+        UnitConfigManager.UnitConfig arrowCfg = new UnitConfigManager.UnitConfig();
+        arrowCfg.npcCate = 3;
+        arrowCfg.npcCateChild = 13;
+        UnitConfigManager.getInstance().registerNpcConfig(TEST_ARROW_BUILDING_TYPE, arrowCfg);
+
+        UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
+        soldierCfg.npcCate = 2;
+        UnitConfigManager.getInstance().registerNpcConfig(TEST_SOLDIER_TYPE, soldierCfg);
+    }
+
     private static EffectConfig directDamage(int effectId, float baseDamage) {
+
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("guide-dmg-" + effectId);
@@ -64,17 +82,20 @@ class GuideBattleEventRuleTest {
     void buildingTypeSwitchShouldWork() {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
-        TestNpc building = new TestNpc(90002L, 21019, GameObjectCamp.BLUE);
+        TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.BLUE);
+
         building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
 
         assertFalse(rule.test(building, attacker), "默认不应允许该建筑类型受击");
 
-        rule.allowBuildingTypeBeHurt(21019);
+        rule.allowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE);
+
         assertTrue(rule.test(building, attacker), "放开建筑类型后应允许受击");
 
-        rule.disallowBuildingTypeBeHurt(21019);
+        rule.disallowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE);
+
         assertFalse(rule.test(building, attacker), "再次关闭后应恢复拦截");
     }
 
@@ -83,15 +104,18 @@ class GuideBattleEventRuleTest {
     void buildingAtkTypeUserShouldOnlyAllowHero() {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
-        TestNpc building = new TestNpc(90003L, 21019, GameObjectCamp.BLUE);
+        TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.BLUE);
+
         building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
 
-        TestNpc soldier = new TestNpc(90004L, 22001, GameObjectCamp.RED);
+        TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.RED);
+
         soldier.setImpactGroupId(GameUnit.ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.RED, 1000, 100);
 
-        rule.allowBuildingTypeBeHurt(21019, 1, 2);
+        rule.allowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE, 1, 2);
+
 
         assertFalse(rule.test(building, soldier), "atkType=用户时，NPC 攻击不应放开");
         assertTrue(rule.test(building, hero), "atkType=用户时，英雄攻击应放开");

@@ -178,6 +178,15 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
+    private void handleReportAltarStrawSolder(long playerId, byte[] bytes) {
+        try {
+            GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.parseFrom(bytes);
+            virtualThreadBattleMessageHandler.handleReportAltarStrawSolder(playerId, msg);
+        } catch (Exception e) {
+            log.error("handleReportAltarStrawSolder failed", e);
+        }
+    }
+
     private void handleGuideStepComp(long playerId, byte[] bytes) {
         try {
             GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.parseFrom(bytes);
@@ -186,6 +195,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             log.error("handleGuideStepComp failed", e);
         }
     }
+
 
     private void broadcastHeroFreeStateSnapshot(long playerGuid, double x, double z) {
 
