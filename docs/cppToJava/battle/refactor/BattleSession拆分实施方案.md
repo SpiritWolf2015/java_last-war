@@ -75,7 +75,27 @@
 - 新增 `BattleWorldLifecycleServiceTest`
 - 回归 `DynamicCollisionConfigDrivenTest`（覆盖 register/unregister 基线）
 
+### 阶段四：提取 `BattleEffectChainService`
+#### 迁移内容
+- 迁出以下逻辑：
+  - `addEffectsFromCfg` 的 effectId 展开、依赖挂接、chainPos/chainDir 固化
+  - `addEffectsFromNextCfgs` 的结构化 nextCfg 展开、delay 透传、依赖挂接
+  - `resolveMasterAsHero` / `resolveMasterAsHeroForEffects` 的父英雄重映射
+- `BattleSession` 保留：
+  - 对外 facade 方法签名不变
+  - `shouldEnqueueToBattleThread()` / `submitCommand()` 的线程边界
+  - 对单测 `RecordingSession` 覆写 `addEffectsFromCfg(...)` 的兼容逻辑
+
+#### 验证测试
+- 新增 `BattleEffectChainServiceTest`
+- 回归 `EffectChainExpansionTest`
+- 回归 `EffectDependentStopOrderTest`
+- 回归 `EffectDependentStopNoCascadeTest`
+- 回归 `RangeEffectTest`
+- 回归 `CxxDamageConsistencyTest` 中 effects 依赖顺序相关用例
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
 - `BattleSession` 行数显著下降，后续继续拆分协议通知/效果链时不会破坏当前边界。
+

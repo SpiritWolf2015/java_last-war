@@ -1,19 +1,20 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 
 
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -22,15 +23,16 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+
 
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
@@ -88,7 +90,9 @@ public class BattleSession {
     private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
 
     private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
+    private static final int EFFECT_CHAIN_MAX_DEPTH = 8;
     
+
     private final long battleId;
     private final String battleName;
 
@@ -210,7 +214,14 @@ public class BattleSession {
             actionStateSyncSystem,
             skillStateSyncSystem);
 
+    /** 战斗协议通知服务。 */
+    private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
+
+    /** 效果链展开服务。 */
+    private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
+
     // 战斗创建时间
+
 
 
     private final long creationTime = System.currentTimeMillis();
@@ -933,59 +944,11 @@ public class BattleSession {
     // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================
 
     public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
-        if (guid <= 0 || effectId <= 0 || beginPos == null || dir == null) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-
-        int x = (int) Math.round(beginPos.getX());
-        int z = (int) Math.round(beginPos.getZ());
-        int angle = BattleMath.calcAngleDeg(dir);
-
-        GSToGC.NotifySkillModelStartForceMove msg = GSToGC.NotifySkillModelStartForceMove.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setPod(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setSpeed(speed)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE);
-        }
-
+        notifyService.notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
     }
 
     public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
-        if (guid <= 0 || effectId <= 0 || pos == null) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-        int x = (int) Math.round(pos.getX());
-        int z = (int) Math.round(pos.getZ());
-
-        GSToGC.NotifySkillModelStartForceMoveStop msg = GSToGC.NotifySkillModelStartForceMoveStop.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE);
-        }
-
+        notifyService.notifySkillModelStartForceMoveStop(guid, effectId, pos);
     }
 
     public void notifySkillModelStartForceMoveTeleport(long guid,
@@ -993,35 +956,7 @@ public class BattleSession {
                                                        Position beginPos,
                                                        Vector3 beginDir,
                                                        Position tarPos) {
-        if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-
-        int bx = (int) Math.round(beginPos.getX());
-        int bz = (int) Math.round(beginPos.getZ());
-        int tx = (int) Math.round(tarPos.getX());
-        int tz = (int) Math.round(tarPos.getZ());
-        int angle = BattleMath.calcAngleDeg(beginDir);
-
-        GSToGC.NotifySkillModelStartForceMoveTeleport msg = GSToGC.NotifySkillModelStartForceMoveTeleport.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setBeginpos(GSToGC.Pos.newBuilder().setX(bx).setZ(bz).build())
-                .setBegindir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE);
-        }
-
+        notifyService.notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
     }
 
     // ==================== 技能效果模型同步（对齐 GSToGC SkillModel* 协议） ====================
@@ -1033,56 +968,11 @@ public class BattleSession {
                                      long targetGuid,
                                      Position targetPos,
                                      boolean ifAbsorbSkill) {
-        if (guid <= 0 || effectId <= 0 || uniqueId <= 0 || dir == null) {
-            return;
-        }
-
-        int angle = BattleMath.calcAngleDeg(dir);
-
-        GSToGC.EmitSkill.Builder b = GSToGC.EmitSkill.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setIfAbsorbSkill(ifAbsorbSkill);
-
-        if (targetGuid > 0) {
-            b.setTarguid(targetGuid);
-        }
-        if (targetPos != null) {
-            b.setTarpos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(targetPos.getX()))
-                    .setZ((int) Math.round(targetPos.getZ()))
-                    .build());
-        }
-
-        GSToGC.EmitSkill msg = b.build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
-        }
+        notifyService.notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid, targetPos, ifAbsorbSkill);
     }
 
     public void notifySkillModelEmitDestroy(long anchorGuid, int uniqueId) {
-        if (anchorGuid <= 0 || uniqueId <= 0) {
-            return;
-        }
-
-        GSToGC.DestroyEmitEffect msg = GSToGC.DestroyEmitEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
-                .setUniqueid(uniqueId)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(anchorGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
-        }
+        notifyService.notifySkillModelEmitDestroy(anchorGuid, uniqueId);
     }
 
     /**
@@ -1091,95 +981,15 @@ public class BattleSession {
      * C++ 侧实际只填了 guid + progectid；这里补齐 effectid，便于客户端侧定位资源。
      */
     public void notifySkillModelEmitTurn(long guid, int effectId, int projectileId) {
-        if (guid <= 0 || effectId <= 0 || projectileId <= 0) {
-            return;
-        }
-
-        GSToGC.NotifySkillModelEmitTurn msg = GSToGC.NotifySkillModelEmitTurn.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setProgectid(projectileId)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
-        }
+        notifyService.notifySkillModelEmitTurn(guid, effectId, projectileId);
     }
 
     public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
-        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0) {
-            return;
-        }
-
-        GSToGC.HitTar msg = GSToGC.HitTar.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setTarguid(targetGuid)
-                .build();
-
-        long anchor = targetGuid;
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(anchor, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE);
-        }
+        notifyService.notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
     }
 
     public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
-        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
-            return;
-        }
-
-        // 对齐 C++：Range/场域若有表现，应作为“真实可见对象”进入 SightSystem，
-        // 这样后来进入视野的 watcher 也能收到 RangeEffect，离开视野也能收到 RangeEnd（不再依赖全体兜底）。
-        if (sightSystem != null && pos != null) {
-            sightSystem.registerOrUpdateRangeModel(guid, effectId, uniqueId, dir, pos);
-            return;
-        }
-
-        // fallback：未接入 SightSystem 时，仍按“场域位置”计算 watchers。
-        GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId);
-
-        if (dir != null) {
-            int angle = BattleMath.calcAngleDeg(dir);
-            b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
-        }
-        if (pos != null) {
-            b.setPos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(pos.getX()))
-                    .setZ((int) Math.round(pos.getZ()))
-                    .build());
-        }
-
-        GSToGC.RangeEffect msg = b.build();
-
-        if (sightSystem != null && getBattleUnicastOutboundInternal() != null && pos != null) {
-            java.util.Set<Long> watchers = sightSystem.getWatchersForPosition(pos);
-            if (!watchers.isEmpty()) {
-                byte[] payload = msg.toByteArray();
-                for (Long w : watchers) {
-                    if (w == null || w <= 0) {
-                        continue;
-                    }
-                    getBattleUnicastOutboundInternal().sendToUser(w, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, payload);
-                }
-                return;
-            }
-        }
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE);
-        }
+        notifyService.notifySkillModelRange(guid, effectId, uniqueId, dir, pos);
     }
 
     /**
@@ -1191,22 +1001,11 @@ public class BattleSession {
                                                     int uniqueId,
                                                     Vector3 dir,
                                                     Position pos) {
-        if (specialGroup <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null) {
-            return 0L;
-        }
-        if (sightSystem == null) {
-            return 0L;
-        }
-        return sightSystem.registerOrUpdateSpecialRangeModel(specialGroup, guid, effectId, uniqueId, dir, pos);
+        return notifyService.notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
     }
 
     public void notifySkillModelRangeEndInSpecialSight(int specialGroup, long guid, int uniqueId) {
-        if (specialGroup <= 0 || guid <= 0 || uniqueId <= 0) {
-            return;
-        }
-        if (sightSystem != null) {
-            sightSystem.unregisterSpecialRangeModel(specialGroup, guid, uniqueId);
-        }
+        notifyService.notifySkillModelRangeEndInSpecialSight(specialGroup, guid, uniqueId);
     }
 
     public void notifySkillModelRangeEnd(long guid, int uniqueId) {
@@ -1215,49 +1014,15 @@ public class BattleSession {
 
 
     public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
-        if (guid <= 0 || uniqueId <= 0) {
-            return;
-        }
-
-        // 优先走 SightSystem 的精确回收（当前可见 watcher 才收到 RangeEnd）。
-        if (sightSystem != null) {
-            boolean removed = sightSystem.unregisterRangeModel(guid, uniqueId);
-            if (removed) {
-                return;
-            }
-        }
-
-        // fallback：仍保留原有兜底逻辑，避免客户端残留特效。
-        GSToGC.RangeEffectEnd msg = GSToGC.RangeEffectEnd.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
-                .setGuid(guid)
-                .setUniqueid(uniqueId)
-                .build();
-
-        if (getBattleUnicastOutboundInternal() != null) {
-            var playerToHero = getPlayerRegistry() != null ? getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
-            if (playerToHero != null && !playerToHero.isEmpty()) {
-                byte[] payload = msg.toByteArray();
-                for (Long w : playerToHero.keySet()) {
-                    if (w == null || w <= 0) {
-                        continue;
-                    }
-                    getBattleUnicastOutboundInternal().sendToUser(w, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, payload);
-                }
-                return;
-            }
-        }
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE);
-        }
+        notifyService.notifySkillModelRangeEnd(guid, uniqueId, pos);
     }
 
 
+
+
+
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
-        notifySkillModelLeadingByAnchor(guid, guid, effectId, uniqueId, targetGuid, state);
+        notifyService.notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
     }
 
     /**
@@ -1272,52 +1037,12 @@ public class BattleSession {
                                                 int uniqueId,
                                                 long targetGuid,
                                                 int state) {
-        if (anchorGuid <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0) {
-            return;
-        }
-
-        GSToGC.NotifySkillModelLeading.Builder b = GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setState(state);
-
-        if (targetGuid > 0) {
-            b.setTarguid(targetGuid);
-        }
-
-        GSToGC.NotifySkillModelLeading msg = b.build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(anchorGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
-        }
+        notifyService.notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId, targetGuid, state);
     }
 
 
     public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
-        if (casterGuid <= 0 || effectId <= 0 || npcGuid <= 0) {
-            return;
-        }
-
-        GSToGC.SummonEffect msg = GSToGC.SummonEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setNpcguid(npcGuid)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(casterGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
-        }
+        notifyService.notifySkillModelSummonEffect(casterGuid, effectId, npcGuid);
     }
 
     public void notifySummonLifeTime(long anchorGuid,
@@ -1326,62 +1051,14 @@ public class BattleSession {
                                     int restTimeMs,
                                     Position pos,
                                     Vector3 dir) {
-        if (npcGuid <= 0) {
-            return;
-        }
-        if (lifeTimeMs <= 0) {
-            return;
-        }
-        if (pos == null) {
-            return;
-        }
-
-        int x = (int) Math.round(pos.getX());
-        int z = (int) Math.round(pos.getZ());
-        int angle = (dir != null) ? BattleMath.calcAngleDeg(dir) : 0;
-
-        GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
-                .setGuid(npcGuid)
-                .setLifetime(lifeTimeMs)
-                .setResttime(Math.max(0, restTimeMs))
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
-
-        long anchor = anchorGuid > 0 ? anchorGuid : npcGuid;
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(anchor,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE);
-        }
+        notifyService.notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
     }
 
     /**
      * 对齐 C++ `SendAltarIco`：把祭坛/建筑当前的“已放兵”图标发给当前可见 watcher。
      */
     public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
-        if (altarGuid <= 0 || objType <= 0) {
-            return;
-        }
-
-        GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
-                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, altarGuid)))
-                .setObjtype(Math.max(0, objType))
-                .setOptype(Math.max(0, opType))
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(altarGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE);
-        }
+        notifyService.notifyAltarBSIco(altarGuid, objType, opType);
     }
 
     /**
@@ -1429,41 +1106,12 @@ public class BattleSession {
                                           int effectId,
                                           int uniqueId,
                                           boolean useCasterPosAsStartPoint) {
-        if (guid <= 0 || targetGuid <= 0 || effectId <= 0 || uniqueId <= 0) {
-            return 0L;
-        }
-
-        // 优先走 SightSystem：Link 作为 target 的 child-sight 对象，支持新 watcher 补发 StartLink 与离开视野 StopLink。
-        if (sightSystem != null) {
-            return sightSystem.registerOrUpdateLinkModel(guid,
-                    beginPos,
-                    targetGuid,
-                    effectId,
-                    uniqueId,
-                    useCasterPosAsStartPoint);
-        }
-
-        // fallback：未接入 SightSystem 时保持旧路由。
-        GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setTargetguid(targetGuid);
-
-        if (!useCasterPosAsStartPoint && beginPos != null) {
-            b.setBeginpos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(beginPos.getX()))
-                    .setZ((int) Math.round(beginPos.getZ()))
-                    .build());
-        }
-
-        GSToGC.NotifySkillModelStartLink msg = b.build();
-
-        if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE);
-        }
-        return 0L;
+        return notifyService.notifySkillModelStartLink(guid,
+                beginPos,
+                targetGuid,
+                effectId,
+                uniqueId,
+                useCasterPosAsStartPoint);
     }
 
     public long notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
@@ -1476,97 +1124,22 @@ public class BattleSession {
     }
 
     public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
-        if (anchorGuid <= 0 || uniqueId <= 0) {
-            return;
-        }
-
-        // 优先走 SightSystem 的精确回收（当前可见 watcher 才收到 StopLink）。
-        if (sightSystem != null) {
-            boolean removed = sightSystem.unregisterLinkModel(anchorGuid, uniqueId);
-            if (removed) {
-                return;
-            }
-        }
-
-        GSToGC.NotifySkillModelStopLink msg = GSToGC.NotifySkillModelStopLink.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
-                .setUniqueid(uniqueId)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE);
-        }
+        notifyService.notifySkillModelStopLink(anchorGuid, uniqueId);
     }
 
 
     public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
-        if (guid <= 0 || effectId <= 0) {
-            return;
-        }
-
-        GSToGC.NotifySkillModelPurification.Builder b = GSToGC.NotifySkillModelPurification.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification)
-                .setGuid(guid)
-                .setEffectid(effectId);
-
-        if (targetGuid > 0) {
-            b.setTargetguid(targetGuid);
-        }
-
-        GSToGC.NotifySkillModelPurification msg = b.build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE);
-        }
+        notifyService.notifySkillModelPurification(guid, targetGuid, effectId);
     }
 
     public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
-        if (guid <= 0 || passiveSkillId <= 0) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-        GSToGC.NotifyPassitiveSkillRelease msg = GSToGC.NotifyPassitiveSkillRelease.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease)
-                .setGuid(guid)
-                .setSkillid(passiveSkillId)
-                .setTimeLeft(Math.max(0, timeLeftMillis))
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE);
-        }
+        notifyService.notifyPassitiveSkillRelease(guid, passiveSkillId, timeLeftMillis);
     }
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
-        if (targetGuid <= 0) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-        GSToGC.CurCP msg = GSToGC.CurCP.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP)
-                .setTargetguid(targetGuid)
-                .setPersonCp(Math.max(0, personCp))
-                .setTeamCp(Math.max(0, teamCp))
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE);
-        }
+        notifyService.notifyCurCp(targetGuid, personCp, teamCp);
     }
+
 
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
 
@@ -1603,89 +1176,20 @@ public class BattleSession {
      * 给指定 watcher 补发某个英雄的当前 HeroInfo 快照（对齐 C++ `CSSHero::OnAppearInSight`）。
      */
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        if (watcherGuid <= 0 || battleUnicastOutbound == null || !(unit instanceof Hero hero)) {
-            return;
-        }
-
-        GSToGC.NotifyHeroInfo msg = buildHeroInfoMessage(hero);
-        battleUnicastOutbound.sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
-                msg.toByteArray());
+        notifyService.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
     }
 
     public void notifyHeroInfoChanged(long heroObjGuid) {
-        if (heroObjGuid <= 0) {
-            return;
-        }
-        GameUnit unit = unitRegistry.getUnit(heroObjGuid);
-        if (!(unit instanceof Hero hero)) {
-            return;
-        }
-
-        GSToGC.NotifyHeroInfo msg = buildHeroInfoMessage(hero);
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(heroObjGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
-        }
-    }
-
-    private GSToGC.NotifyHeroInfo buildHeroInfoMessage(Hero hero) {
-        int exp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, hero.getExperience()));
-        return GSToGC.NotifyHeroInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
-                .setGuid(hero.getObjectId())
-                .setLevel(Math.max(0, hero.getLevel()))
-                .setExp(exp)
-                .setFury(hero.isFuryRunState() ? 1 : 0)
-                .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
-                .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
-                .build();
+        notifyService.notifyHeroInfoChanged(heroObjGuid);
     }
 
     /**
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
      */
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
-        if (watcherGuid <= 0 || battleUnicastOutbound == null || unit == null) {
-            return;
-        }
-        if (unit.isHero() || unit.getMasterGuid() <= 0) {
-            return;
-        }
-
-        int lifeTimeMs = unit.getSummonTotalLifeTimeMs();
-        if (lifeTimeMs <= 0) {
-            return;
-        }
-
-        Position pos = unit.getPosition();
-        if (pos == null) {
-            return;
-        }
-
-        long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
-        GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
-                .setGuid(unit.getObjectId())
-                .setLifetime(lifeTimeMs)
-                .setResttime(unit.getSummonRestLifeTimeMs(snapshotNowMillis))
-                .setPos(GSToGC.Pos.newBuilder()
-                        .setX((int) Math.round(pos.getX()))
-                        .setZ((int) Math.round(pos.getZ()))
-                        .build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
-
-        battleUnicastOutbound.sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
-                msg.toByteArray());
+        notifyService.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
     }
+
 
     /**
      * 给指定 watcher 补发某个祭坛建筑的当前 icon 快照（对齐 C++ `CheckGUnitNPCICO`）。
@@ -2364,26 +1868,23 @@ public class BattleSession {
     }
 
 
+
+
     /**
      * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：通过 effectId 列表展开并创建效果实例。
-     * <p>
-     * 说明：当前 Java 版做“最小闭环”的链式展开能力：
-     * - effectId -> EffectConfig 查表（由 {@link SkillConfigManager} 维护索引）
-     * - 逐个创建 {@link SkillEffect} 并交给 {@link BattleEffectManager} 统一调度
      */
     public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
         addEffectsFromCfg(effectIds, caster, targets, nowMillis, null, null);
     }
 
-
     /**
      * 扩展入口：允许上层传入“上一层技能开始对象”（对齐 C++ m_pcStartSkillGU）。
      */
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                 GameUnit caster,
-                                 List<GameUnit> targets,
-                                 long nowMillis,
-                                 GameUnit startSkillUnit) {
+                                  GameUnit caster,
+                                  List<GameUnit> targets,
+                                  long nowMillis,
+                                  GameUnit startSkillUnit) {
         addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, null);
     }
 
@@ -2393,38 +1894,32 @@ public class BattleSession {
      * 目的：让链式触发出来的子效果继承正确的 skill 语义，避免被动触发与暴击口径偏离。
      */
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                 GameUnit caster,
-                                 List<GameUnit> targets,
-                                 long nowMillis,
-                                 GameUnit startSkillUnit,
-                                 Skill sourceSkill) {
-        // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
-        if (isAddEffectsFromCfg4ArgsOverridden()) {
-            addEffectsFromCfg(effectIds, caster, targets, nowMillis);
-            return;
-        }
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null, 8);
+                                  GameUnit caster,
+                                  List<GameUnit> targets,
+                                  long nowMillis,
+                                  GameUnit startSkillUnit,
+                                  Skill sourceSkill) {
+        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null);
     }
 
     /**
      * 扩展入口：允许链路层显式传入 pos/dir（对齐 C++ AddEffectsFromCfg 的 m_cPos/m_cDir 快照语义）。
      */
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                 GameUnit caster,
-                                 List<GameUnit> targets,
-                                 long nowMillis,
-                                 GameUnit startSkillUnit,
-                                 Skill sourceSkill,
-                                 Position chainPos,
-                                 Vector3 chainDir) {
+                                  GameUnit caster,
+                                  List<GameUnit> targets,
+                                  long nowMillis,
+                                  GameUnit startSkillUnit,
+                                  Skill sourceSkill,
+                                  Position chainPos,
+                                  Vector3 chainDir) {
         // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
         if (isAddEffectsFromCfg4ArgsOverridden()) {
             addEffectsFromCfg(effectIds, caster, targets, nowMillis);
             return;
         }
-        addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, 8);
+        addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, EFFECT_CHAIN_MAX_DEPTH);
     }
-
 
     /**
      * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：结构化 nextCfg（支持 delay/dependedArr）。
@@ -2446,7 +1941,7 @@ public class BattleSession {
                                        long nowMillis,
                                        GameUnit startSkillUnit,
                                        Skill sourceSkill) {
-        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null, 8);
+        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null);
     }
 
     /**
@@ -2460,7 +1955,7 @@ public class BattleSession {
                                        Skill sourceSkill,
                                        Position chainPos,
                                        Vector3 chainDir) {
-        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, 8);
+        addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, EFFECT_CHAIN_MAX_DEPTH);
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -2469,10 +1964,6 @@ public class BattleSession {
                                        long nowMillis) {
         addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, null);
     }
-
-
-
-
 
     /**
      * 兼容：判断子类是否覆写了 4 参 addEffectsFromCfg（主要用于单测的 RecordingSession）。
@@ -2500,208 +1991,44 @@ public class BattleSession {
         return overridden;
     }
 
-
-    private void addEffectsFromCfg(List<Integer> effectIds,
-
-                                   GameUnit caster,
-
-                                   List<GameUnit> targets,
-                                   long nowMillis,
-                                   GameUnit startSkillUnit,
-                                   Skill sourceSkill,
-                                   Position chainPos,
-                                   Vector3 chainDir,
-                                   int depth) {
-
-        if (effectIds == null || effectIds.isEmpty()) {
-            return;
-        }
-        if (depth <= 0) {
+    private void addEffectsFromCfgInternal(List<Integer> effectIds,
+                                           GameUnit caster,
+                                           List<GameUnit> targets,
+                                           long nowMillis,
+                                           GameUnit startSkillUnit,
+                                           Skill sourceSkill,
+                                           Position chainPos,
+                                           Vector3 chainDir,
+                                           int depth) {
+        if (effectIds == null || effectIds.isEmpty() || depth <= 0) {
             return;
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            submitCommand(s -> s.addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
-
-
-
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
-
-        // 对齐 C++：召唤物/士兵等把 master 重映射到父英雄（避免被动/归属错误）。
-        GameUnit master = resolveMasterAsHero(caster);
-        if (master == null) {
-            master = caster;
-        }
-
-        // 兼容字段：当链路层没有 NextEffectCfg 时，允许直接用 EffectConfig 级别的 dependedArr 兜底。
-        // 对齐 C++ AddEffectsFromCfg：依赖挂接按顺序生效（只认“最近一个被依赖者”）。
-        SkillEffect dependedOwner = null;
-        java.util.List<Integer> dependedArr = null;
-
-        for (Integer idObj : effectIds) {
-            int effectId = (idObj != null) ? idObj : 0;
-            if (effectId <= 0) {
-                continue;
-            }
-
-            EffectConfig cfg = cfgMgr.getEffectConfig(effectId);
-            if (cfg == null) {
-                continue;
-            }
-
-            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, targets != null ? targets : java.util.Collections.emptyList(), nowMillis);
-            if (effect == null) {
-                continue;
-            }
-
-            effect.setStartSkillUnit(startSkillUnit);
-            effect.setSourceSkill(sourceSkill);
-
-            // 对齐 C++ AddEffectsFromCfg：固化本次链路的 pos/dir（delay 触发时也必须使用该快照）。
-            Position pos = chainPos;
-            if (pos == null && startSkillUnit != null) {
-                pos = startSkillUnit.getPosition();
-            }
-            if (pos == null && master != null) {
-                pos = master.getPosition();
-            }
-            if (pos != null) {
-                effect.setChainPos(pos);
-            }
-
-            Vector3 dir = chainDir;
-            if (dir == null && master != null) {
-                dir = master.getDirection();
-            }
-            if (dir != null) {
-                // 统一归一化到 XZ 平面，避免数值噪声影响范围/扇形等判定。
-                Vector3 nd = BattleMath.normalizeXZ(dir);
-                effect.setChainDir(nd != null ? nd : dir);
-            }
-
-            // 若当前存在“被依赖者”，且本效果命中其 dependedArr，则挂接为依赖者。
-            if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty() && dependedArr.contains(effectId)) {
-                dependedOwner.addDependentEffect(effect);
-            }
-
-            // 若当前 cfg 声明了 dependedArr，则它成为新的“被依赖者”（覆盖此前的 owner）。
-            java.util.List<Integer> selfDependedArr = cfg.getDependentEffectIds();
-            if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
-                dependedOwner = effect;
-                dependedArr = selfDependedArr;
-            }
-
-            // uniqueId 分配由 BattleEffectManager 统一完成。
-            addEffect(effect, nowMillis);
-        }
-
-
-
-
+        effectChainService.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
     }
 
-
-
-
-
-
-
-    private void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                        GameUnit caster,
-                                        List<GameUnit> targets,
-                                        long nowMillis,
-                                        GameUnit startSkillUnit,
-                                        Skill sourceSkill,
-                                        Position chainPos,
-                                        Vector3 chainDir,
-                                        int depth) {
-
-
-        if (nextCfgs == null || nextCfgs.isEmpty()) {
-            return;
-        }
-        if (depth <= 0) {
+    private void addEffectsFromNextCfgsInternal(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                                GameUnit caster,
+                                                List<GameUnit> targets,
+                                                long nowMillis,
+                                                GameUnit startSkillUnit,
+                                                Skill sourceSkill,
+                                                Position chainPos,
+                                                Vector3 chainDir,
+                                                int depth) {
+        if (nextCfgs == null || nextCfgs.isEmpty() || depth <= 0) {
             return;
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
-
+            submitCommand(s -> s.addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
-
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
-
-        GameUnit master = resolveMasterAsHero(caster);
-        if (master == null) {
-            master = caster;
-        }
-
-        // 对齐 C++ AddEffectsFromCfg(nextCfg)：依赖挂接按顺序生效（只认“最近一个被依赖者”）。
-        SkillEffect dependedOwner = null;
-        EffectConfig.NextEffectCfg dependedOwnerCfg = null;
-
-        for (EffectConfig.NextEffectCfg n : nextCfgs) {
-            if (n == null) {
-                continue;
-            }
-            int effectId = n.getEffectId();
-            if (effectId <= 0) {
-                continue;
-            }
-
-            EffectConfig cfg = cfgMgr.getEffectConfig(effectId);
-            if (cfg == null) {
-                continue;
-            }
-
-            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, targets != null ? targets : java.util.Collections.emptyList(), nowMillis);
-            if (effect == null) {
-                continue;
-            }
-
-            effect.setStartSkillUnit(startSkillUnit);
-            effect.setSourceSkill(sourceSkill);
-
-            // 对齐 C++ AddEffectsFromCfg：固化本次链路的 pos/dir（delay 触发时也必须使用该快照）。
-            Position pos = chainPos;
-            if (pos == null && startSkillUnit != null) {
-                pos = startSkillUnit.getPosition();
-            }
-            if (pos == null && master != null) {
-                pos = master.getPosition();
-            }
-            if (pos != null) {
-                effect.setChainPos(pos);
-            }
-
-            Vector3 dir = chainDir;
-            if (dir == null && master != null) {
-                dir = master.getDirection();
-            }
-            if (dir != null) {
-                Vector3 nd = BattleMath.normalizeXZ(dir);
-                effect.setChainDir(nd != null ? nd : dir);
-            }
-
-            // 若当前存在“被依赖者”，且本效果命中其 dependedArr，则挂接为依赖者。
-            if (dependedOwner != null && dependedOwnerCfg != null && dependedOwnerCfg.hasDepended(effectId)) {
-                dependedOwner.addDependentEffect(effect);
-            }
-
-            // 若当前条目声明了 dependedArr，则它成为新的“被依赖者”（覆盖此前的 owner）。
-            java.util.List<Integer> selfDependedArr = n.getDependedArr();
-            if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
-                dependedOwner = effect;
-                dependedOwnerCfg = n;
-            }
-
-            // uniqueId 分配由 BattleEffectManager 统一完成。
-            addEffect(effect, nowMillis, n.getDelayMs());
-        }
-
+        effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
     }
 
     /**
@@ -2710,34 +2037,9 @@ public class BattleSession {
      * 说明：该方法仅做对象链路解析，不修改战斗状态。
      */
     public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
-        return resolveMasterAsHero(master);
+        return effectChainService.resolveMasterAsHero(master);
     }
 
-    private GameUnit resolveMasterAsHero(GameUnit master) {
-        if (master == null) {
-            return null;
-        }
-        if (master.isHero()) {
-            return master;
-        }
-
-        GameUnit cur = master;
-        for (int i = 0; i < 8; i++) {
-            long father = cur.getMasterGuid();
-            if (father <= 0 || father == cur.getObjectId()) {
-                break;
-            }
-            GameUnit next = getUnit(father);
-            if (next == null) {
-                break;
-            }
-            if (next.isHero()) {
-                return next;
-            }
-            cur = next;
-        }
-        return master;
-    }
 
 
     public GameUnit getUnit(long objGuid) {

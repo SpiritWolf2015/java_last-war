@@ -1,0 +1,642 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.google.protobuf.Message;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
+/**
+ * 战斗协议通知服务。
+ * <p>
+ * 聚合 BattleSession 中的 notify* 下行协议构包与 AOI/广播路由，
+ * BattleSession 仅保留 battle 线程边界和对外 facade。
+ */
+public class BattleNotifyService {
+
+    private final BattleSession session;
+    private final SightSystem sightSystem;
+
+    public BattleNotifyService(BattleSession session, SightSystem sightSystem) {
+        this.session = session;
+        this.sightSystem = sightSystem;
+    }
+
+    public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
+        if (guid <= 0 || effectId <= 0 || beginPos == null || dir == null || !hasOutbound()) {
+            return;
+        }
+
+        int x = (int) Math.round(beginPos.getX());
+        int z = (int) Math.round(beginPos.getZ());
+        int angle = BattleMath.calcAngleDeg(dir);
+
+        GSToGC.NotifySkillModelStartForceMove msg = GSToGC.NotifySkillModelStartForceMove.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setPod(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setSpeed(speed)
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE, msg);
+    }
+
+    public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
+        if (guid <= 0 || effectId <= 0 || pos == null || !hasOutbound()) {
+            return;
+        }
+
+        int x = (int) Math.round(pos.getX());
+        int z = (int) Math.round(pos.getZ());
+
+        GSToGC.NotifySkillModelStartForceMoveStop msg = GSToGC.NotifySkillModelStartForceMoveStop.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE, msg);
+    }
+
+    public void notifySkillModelStartForceMoveTeleport(long guid,
+                                                       int effectId,
+                                                       Position beginPos,
+                                                       Vector3 beginDir,
+                                                       Position tarPos) {
+        if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null || !hasOutbound()) {
+            return;
+        }
+
+        int bx = (int) Math.round(beginPos.getX());
+        int bz = (int) Math.round(beginPos.getZ());
+        int tx = (int) Math.round(tarPos.getX());
+        int tz = (int) Math.round(tarPos.getZ());
+        int angle = BattleMath.calcAngleDeg(beginDir);
+
+        GSToGC.NotifySkillModelStartForceMoveTeleport msg = GSToGC.NotifySkillModelStartForceMoveTeleport.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setBeginpos(GSToGC.Pos.newBuilder().setX(bx).setZ(bz).build())
+                .setBegindir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
+    }
+
+    public void notifySkillModelEmit(long guid,
+                                     int effectId,
+                                     int uniqueId,
+                                     Vector3 dir,
+                                     long targetGuid,
+                                     Position targetPos,
+                                     boolean ifAbsorbSkill) {
+        if (guid <= 0 || effectId <= 0 || uniqueId <= 0 || dir == null) {
+            return;
+        }
+
+        int angle = BattleMath.calcAngleDeg(dir);
+        GSToGC.EmitSkill.Builder b = GSToGC.EmitSkill.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setIfAbsorbSkill(ifAbsorbSkill);
+
+        if (targetGuid > 0) {
+            b.setTarguid(targetGuid);
+        }
+        if (targetPos != null) {
+            b.setTarpos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(targetPos.getX()))
+                    .setZ((int) Math.round(targetPos.getZ()))
+                    .build());
+        }
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE, b.build());
+    }
+
+    public void notifySkillModelEmitDestroy(long anchorGuid, int uniqueId) {
+        if (anchorGuid <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.DestroyEmitEffect msg = GSToGC.DestroyEmitEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
+                .setUniqueid(uniqueId)
+                .build();
+
+        sendToVisibleOrBroadcast(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE, msg);
+    }
+
+    public void notifySkillModelEmitTurn(long guid, int effectId, int projectileId) {
+        if (guid <= 0 || effectId <= 0 || projectileId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelEmitTurn msg = GSToGC.NotifySkillModelEmitTurn.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setProgectid(projectileId)
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE, msg);
+    }
+
+    public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
+        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0) {
+            return;
+        }
+
+        GSToGC.HitTar msg = GSToGC.HitTar.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setTarguid(targetGuid)
+                .build();
+
+        sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE, msg);
+    }
+
+    public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
+        if (guid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        if (sightSystem != null && pos != null) {
+            sightSystem.registerOrUpdateRangeModel(guid, effectId, uniqueId, dir, pos);
+            return;
+        }
+
+        GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId);
+
+        if (dir != null) {
+            int angle = BattleMath.calcAngleDeg(dir);
+            b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
+        }
+        if (pos != null) {
+            b.setPos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(pos.getX()))
+                    .setZ((int) Math.round(pos.getZ()))
+                    .build());
+        }
+
+        GSToGC.RangeEffect msg = b.build();
+        if (sightSystem != null && session.getBattleUnicastOutboundInternal() != null && pos != null) {
+            java.util.Set<Long> watchers = sightSystem.getWatchersForPosition(pos);
+            if (!watchers.isEmpty()) {
+                byte[] payload = msg.toByteArray();
+                for (Long watcher : watchers) {
+                    if (watcher == null || watcher <= 0) {
+                        continue;
+                    }
+                    session.getBattleUnicastOutboundInternal().sendToUser(
+                            watcher,
+                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
+                            payload);
+                }
+                return;
+            }
+        }
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, msg);
+    }
+
+    public long notifySkillModelRangeInSpecialSight(int specialGroup,
+                                                    long guid,
+                                                    int effectId,
+                                                    int uniqueId,
+                                                    Vector3 dir,
+                                                    Position pos) {
+        if (specialGroup <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null || sightSystem == null) {
+            return 0L;
+        }
+        return sightSystem.registerOrUpdateSpecialRangeModel(specialGroup, guid, effectId, uniqueId, dir, pos);
+    }
+
+    public void notifySkillModelRangeEndInSpecialSight(int specialGroup, long guid, int uniqueId) {
+        if (specialGroup <= 0 || guid <= 0 || uniqueId <= 0 || sightSystem == null) {
+            return;
+        }
+        sightSystem.unregisterSpecialRangeModel(specialGroup, guid, uniqueId);
+    }
+
+    public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
+        if (guid <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        if (sightSystem != null) {
+            boolean removed = sightSystem.unregisterRangeModel(guid, uniqueId);
+            if (removed) {
+                return;
+            }
+        }
+
+        GSToGC.RangeEffectEnd msg = GSToGC.RangeEffectEnd.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
+                .setGuid(guid)
+                .setUniqueid(uniqueId)
+                .build();
+
+        if (session.getBattleUnicastOutboundInternal() != null) {
+            var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+            if (playerToHero != null && !playerToHero.isEmpty()) {
+                byte[] payload = msg.toByteArray();
+                for (Long watcher : playerToHero.keySet()) {
+                    if (watcher == null || watcher <= 0) {
+                        continue;
+                    }
+                    session.getBattleUnicastOutboundInternal().sendToUser(
+                            watcher,
+                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
+                            payload);
+                }
+                return;
+            }
+        }
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, msg);
+    }
+
+    public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
+        notifySkillModelLeadingByAnchor(guid, guid, effectId, uniqueId, targetGuid, state);
+    }
+
+    public void notifySkillModelLeadingByAnchor(long anchorGuid,
+                                                long guid,
+                                                int effectId,
+                                                int uniqueId,
+                                                long targetGuid,
+                                                int state) {
+        if (anchorGuid <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelLeading.Builder b = GSToGC.NotifySkillModelLeading.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setState(state);
+        if (targetGuid > 0) {
+            b.setTarguid(targetGuid);
+        }
+
+        sendToVisibleOrBroadcast(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE, b.build());
+    }
+
+    public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
+        if (casterGuid <= 0 || effectId <= 0 || npcGuid <= 0) {
+            return;
+        }
+
+        GSToGC.SummonEffect msg = GSToGC.SummonEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setNpcguid(npcGuid)
+                .build();
+
+        sendToVisibleOrBroadcast(casterGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE, msg);
+    }
+
+    public void notifySummonLifeTime(long anchorGuid,
+                                     long npcGuid,
+                                     int lifeTimeMs,
+                                     int restTimeMs,
+                                     Position pos,
+                                     Vector3 dir) {
+        if (npcGuid <= 0 || lifeTimeMs <= 0 || pos == null) {
+            return;
+        }
+
+        int x = (int) Math.round(pos.getX());
+        int z = (int) Math.round(pos.getZ());
+        int angle = dir != null ? BattleMath.calcAngleDeg(dir) : 0;
+
+        GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
+                .setGuid(npcGuid)
+                .setLifetime(lifeTimeMs)
+                .setResttime(Math.max(0, restTimeMs))
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
+
+        long anchor = anchorGuid > 0 ? anchorGuid : npcGuid;
+        sendToVisibleOrBroadcast(anchor, GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE, msg);
+    }
+
+    public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
+        if (altarGuid <= 0 || objType <= 0) {
+            return;
+        }
+
+        GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
+                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, altarGuid)))
+                .setObjtype(Math.max(0, objType))
+                .setOptype(Math.max(0, opType))
+                .build();
+
+        sendToVisibleOrBroadcast(altarGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE, msg);
+    }
+
+    public long notifySkillModelStartLink(long guid,
+                                          Position beginPos,
+                                          long targetGuid,
+                                          int effectId,
+                                          int uniqueId,
+                                          boolean useCasterPosAsStartPoint) {
+        if (guid <= 0 || targetGuid <= 0 || effectId <= 0 || uniqueId <= 0) {
+            return 0L;
+        }
+
+        if (sightSystem != null) {
+            return sightSystem.registerOrUpdateLinkModel(guid,
+                    beginPos,
+                    targetGuid,
+                    effectId,
+                    uniqueId,
+                    useCasterPosAsStartPoint);
+        }
+
+        GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
+                .setGuid(guid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setTargetguid(targetGuid);
+        if (!useCasterPosAsStartPoint && beginPos != null) {
+            b.setBeginpos(GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(beginPos.getX()))
+                    .setZ((int) Math.round(beginPos.getZ()))
+                    .build());
+        }
+
+        if (session.getBattleOutboundInternal() != null) {
+            session.getBattleOutboundInternal().broadcast(
+                    session.getBattleId(),
+                    b.build(),
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE);
+        }
+        return 0L;
+    }
+
+    public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
+        if (anchorGuid <= 0 || uniqueId <= 0) {
+            return;
+        }
+
+        if (sightSystem != null) {
+            boolean removed = sightSystem.unregisterLinkModel(anchorGuid, uniqueId);
+            if (removed) {
+                return;
+            }
+        }
+
+        GSToGC.NotifySkillModelStopLink msg = GSToGC.NotifySkillModelStopLink.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
+                .setUniqueid(uniqueId)
+                .build();
+
+        sendToVisibleOrBroadcast(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE, msg);
+    }
+
+    public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
+        if (guid <= 0 || effectId <= 0) {
+            return;
+        }
+
+        GSToGC.NotifySkillModelPurification.Builder b = GSToGC.NotifySkillModelPurification.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification)
+                .setGuid(guid)
+                .setEffectid(effectId);
+        if (targetGuid > 0) {
+            b.setTargetguid(targetGuid);
+        }
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE, b.build());
+    }
+
+    public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
+        if (guid <= 0 || passiveSkillId <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.NotifyPassitiveSkillRelease msg = GSToGC.NotifyPassitiveSkillRelease.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease)
+                .setGuid(guid)
+                .setSkillid(passiveSkillId)
+                .setTimeLeft(Math.max(0, timeLeftMillis))
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE, msg);
+    }
+
+    public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
+        if (targetGuid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.CurCP msg = GSToGC.CurCP.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP)
+                .setTargetguid(targetGuid)
+                .setPersonCp(Math.max(0, personCp))
+                .setTeamCp(Math.max(0, teamCp))
+                .build();
+
+        sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
+    }
+
+    public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
+            return;
+        }
+
+        GSToGC.NotifyHeroInfo msg = buildHeroInfoMessage(hero);
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+                msg.toByteArray());
+    }
+
+    public void notifyHeroInfoChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        sendToVisibleOrBroadcast(
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+                buildHeroInfoMessage(hero));
+    }
+
+    public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || unit == null) {
+            return;
+        }
+        if (unit.isHero() || unit.getMasterGuid() <= 0) {
+            return;
+        }
+
+        int lifeTimeMs = unit.getSummonTotalLifeTimeMs();
+        if (lifeTimeMs <= 0) {
+            return;
+        }
+
+        Position pos = unit.getPosition();
+        if (pos == null) {
+            return;
+        }
+
+        long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
+        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
+                .setGuid(unit.getObjectId())
+                .setLifetime(lifeTimeMs)
+                .setResttime(unit.getSummonRestLifeTimeMs(snapshotNowMillis))
+                .setPos(GSToGC.Pos.newBuilder()
+                        .setX((int) Math.round(pos.getX()))
+                        .setZ((int) Math.round(pos.getZ()))
+                        .build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
+
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
+                msg.toByteArray());
+    }
+
+    public void notifyBuffEffect(long casterGuid, long targetGuid, int effectId, int uniqueId, int remainMs, int state) {
+        if (targetGuid <= 0 || effectId <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setUniqueid(uniqueId)
+                .setTarguid(targetGuid)
+                .setTime(Math.max(0, remainMs))
+                .setState(state)
+                .build();
+
+        sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE, msg);
+    }
+
+    public void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
+        if (objGuid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+                .setGuid(objGuid)
+                .setHp(hp)
+                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
+                .build();
+
+        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE, msg);
+    }
+
+    public void broadcastMpChange(long objGuid, int mp, GSToGC.HPMPChangeReason reason) {
+        if (objGuid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+                .setGuid(objGuid)
+                .setMp(mp)
+                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
+                .build();
+
+        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE, msg);
+    }
+
+    public void notifyBlastHurt(long objGuid, int blastHp) {
+        if (objGuid <= 0 || blastHp <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.NotifyBlastHurt msg = GSToGC.NotifyBlastHurt.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt)
+                .setGuid(objGuid)
+                .setBlasthp(blastHp)
+                .build();
+
+        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE, msg);
+    }
+
+    public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
+        if (objGuid <= 0 || objType <= 0 || bornPos == null) {
+            return;
+        }
+
+        GSToGC.BornSoler msg = GSToGC.BornSoler.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder)
+                .setType(objType)
+                .setCamp(campId)
+                .setPos(GSToGC.Pos.newBuilder()
+                        .setX((int) Math.round(bornPos.getX()))
+                        .setZ((int) Math.round(bornPos.getZ()))
+                        .build())
+                .setGuid(objGuid)
+                .build();
+
+        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE, msg);
+    }
+
+    private GSToGC.NotifyHeroInfo buildHeroInfoMessage(Hero hero) {
+        int exp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, hero.getExperience()));
+        return GSToGC.NotifyHeroInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
+                .setGuid(hero.getObjectId())
+                .setLevel(Math.max(0, hero.getLevel()))
+                .setExp(exp)
+                .setFury(hero.isFuryRunState() ? 1 : 0)
+                .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
+                .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
+                .build();
+    }
+
+    private boolean hasOutbound() {
+        return session.getBattleUnicastOutboundInternal() != null || session.getBattleOutboundInternal() != null;
+    }
+
+    private void sendToVisibleOrBroadcast(long anchorGuid, int otherMsgId, Message msg) {
+        if (anchorGuid <= 0 || msg == null) {
+            return;
+        }
+        if (sightSystem != null) {
+            sightSystem.aoiSendToVisibleWatchers(anchorGuid, otherMsgId, msg);
+            return;
+        }
+        if (session.getBattleOutboundInternal() != null) {
+            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, otherMsgId);
+        }
+    }
+}

@@ -1,0 +1,202 @@
+package com.gzc.just.play.last.war.sceneserver.battle.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * 战斗效果链展开服务。
+ * <p>
+ * 聚合 BattleSession 中与 AddEffectsFromCfg / AddEffectsFromNextCfgs 相关的实现细节，
+ * BattleSession 仅保留 battle 线程边界、对外 facade 与兼容测试覆写的入口。
+ */
+public class BattleEffectChainService {
+
+    private static final int MAX_MASTER_HOPS = 8;
+
+    private final BattleSession session;
+
+    public BattleEffectChainService(BattleSession session) {
+        this.session = session;
+    }
+
+    public void addEffectsFromCfg(List<Integer> effectIds,
+                                  GameUnit caster,
+                                  List<GameUnit> targets,
+                                  long nowMillis,
+                                  GameUnit startSkillUnit,
+                                  Skill sourceSkill,
+                                  Position chainPos,
+                                  Vector3 chainDir) {
+        if (effectIds == null || effectIds.isEmpty()) {
+            return;
+        }
+
+        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        GameUnit master = resolveMasterAsHero(caster);
+        if (master == null) {
+            master = caster;
+        }
+        List<GameUnit> resolvedTargets = targets != null ? targets : Collections.emptyList();
+
+        // 对齐 C++ AddEffectsFromCfg：依赖挂接按顺序生效（只认“最近一个被依赖者”）。
+        SkillEffect dependedOwner = null;
+        List<Integer> dependedArr = null;
+
+        for (Integer idObj : effectIds) {
+            int effectId = idObj != null ? idObj : 0;
+            if (effectId <= 0) {
+                continue;
+            }
+
+            EffectConfig cfg = cfgMgr.getEffectConfig(effectId);
+            if (cfg == null) {
+                continue;
+            }
+
+            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, resolvedTargets, nowMillis);
+            if (effect == null) {
+                continue;
+            }
+
+            applyChainContext(effect, master, startSkillUnit, sourceSkill, chainPos, chainDir);
+
+            if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty() && dependedArr.contains(effectId)) {
+                dependedOwner.addDependentEffect(effect);
+            }
+
+            List<Integer> selfDependedArr = cfg.getDependentEffectIds();
+            if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
+                dependedOwner = effect;
+                dependedArr = selfDependedArr;
+            }
+
+            session.addEffect(effect, nowMillis);
+        }
+    }
+
+    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+                                       GameUnit caster,
+                                       List<GameUnit> targets,
+                                       long nowMillis,
+                                       GameUnit startSkillUnit,
+                                       Skill sourceSkill,
+                                       Position chainPos,
+                                       Vector3 chainDir) {
+        if (nextCfgs == null || nextCfgs.isEmpty()) {
+            return;
+        }
+
+        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        GameUnit master = resolveMasterAsHero(caster);
+        if (master == null) {
+            master = caster;
+        }
+        List<GameUnit> resolvedTargets = targets != null ? targets : Collections.emptyList();
+
+        // 对齐 C++ AddEffectsFromCfg(nextCfg)：依赖挂接按顺序生效（只认“最近一个被依赖者”）。
+        SkillEffect dependedOwner = null;
+        EffectConfig.NextEffectCfg dependedOwnerCfg = null;
+
+        for (EffectConfig.NextEffectCfg nextCfg : nextCfgs) {
+            if (nextCfg == null) {
+                continue;
+            }
+
+            int effectId = nextCfg.getEffectId();
+            if (effectId <= 0) {
+                continue;
+            }
+
+            EffectConfig cfg = cfgMgr.getEffectConfig(effectId);
+            if (cfg == null) {
+                continue;
+            }
+
+            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, resolvedTargets, nowMillis);
+            if (effect == null) {
+                continue;
+            }
+
+            applyChainContext(effect, master, startSkillUnit, sourceSkill, chainPos, chainDir);
+
+            if (dependedOwner != null && dependedOwnerCfg != null && dependedOwnerCfg.hasDepended(effectId)) {
+                dependedOwner.addDependentEffect(effect);
+            }
+
+            List<Integer> selfDependedArr = nextCfg.getDependedArr();
+            if (selfDependedArr != null && !selfDependedArr.isEmpty()) {
+                dependedOwner = effect;
+                dependedOwnerCfg = nextCfg;
+            }
+
+            session.addEffect(effect, nowMillis, nextCfg.getDelayMs());
+        }
+    }
+
+    public GameUnit resolveMasterAsHero(GameUnit master) {
+        if (master == null) {
+            return null;
+        }
+        if (master.isHero()) {
+            return master;
+        }
+
+        GameUnit current = master;
+        for (int i = 0; i < MAX_MASTER_HOPS; i++) {
+            long fatherGuid = current.getMasterGuid();
+            if (fatherGuid <= 0 || fatherGuid == current.getObjectId()) {
+                break;
+            }
+            GameUnit next = session.getUnit(fatherGuid);
+            if (next == null) {
+                break;
+            }
+            if (next.isHero()) {
+                return next;
+            }
+            current = next;
+        }
+        return master;
+    }
+
+    private void applyChainContext(SkillEffect effect,
+                                   GameUnit master,
+                                   GameUnit startSkillUnit,
+                                   Skill sourceSkill,
+                                   Position chainPos,
+                                   Vector3 chainDir) {
+        effect.setStartSkillUnit(startSkillUnit);
+        effect.setSourceSkill(sourceSkill);
+
+        Position pos = chainPos;
+        if (pos == null && startSkillUnit != null) {
+            pos = startSkillUnit.getPosition();
+        }
+        if (pos == null && master != null) {
+            pos = master.getPosition();
+        }
+        if (pos != null) {
+            effect.setChainPos(pos);
+        }
+
+        Vector3 dir = chainDir;
+        if (dir == null && master != null) {
+            dir = master.getDirection();
+        }
+        if (dir != null) {
+            Vector3 normalizedDir = BattleMath.normalizeXZ(dir);
+            effect.setChainDir(normalizedDir != null ? normalizedDir : dir);
+        }
+    }
+}

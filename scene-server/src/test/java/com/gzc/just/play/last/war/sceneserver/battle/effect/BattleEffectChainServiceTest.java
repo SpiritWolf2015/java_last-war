@@ -1,0 +1,162 @@
+package com.gzc.just.play.last.war.sceneserver.battle.effect;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("BattleEffectChainService 拆分回归测试")
+class BattleEffectChainServiceTest {
+
+    private static final class RecordingSession extends BattleSession {
+        private final List<SkillEffect> recordedEffects = new ArrayList<>();
+        private final List<Integer> recordedDelayOverrides = new ArrayList<>();
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
+            if (effect != null) {
+                recordedEffects.add(effect);
+                recordedDelayOverrides.add(triggerDelayOverrideMs);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("addEffectsFromCfg：召唤物 caster 应重映射到父英雄，并保留链路上下文")
+    void addEffectsFromCfg_shouldRemapCasterAndPreserveChainContext() {
+        RecordingSession session = new RecordingSession(98001L, "effect-chain-cfg");
+
+        GameUnit hero = mockUnit(98011L, true, 0L);
+        when(hero.getPosition()).thenReturn(new Position(101, 0, 202));
+        when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
+
+        GameUnit summon = mockUnit(98012L, false, hero.getObjectId());
+        when(summon.getPosition()).thenReturn(new Position(7, 0, 8));
+        when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        session.registerUnit(hero);
+        session.registerUnit(summon);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(98021);
+        cfg.setEffectType(EffectConfig.EffectType.HEAL);
+        cfg.setEffectName("effect-chain-heal");
+        cfg.setTriggerChance(1.0f);
+        cfg.setBaseValue(1);
+        SkillConfigManager.getInstance().registerEffectConfig(cfg);
+
+        Position chainPos = new Position(11, 0, 22);
+        Vector3 chainDir = new Vector3(3, 0, 4);
+        Skill sourceSkill = mock(Skill.class);
+
+        try {
+            session.addEffectsFromCfg(
+                    List.of(98021),
+                    summon,
+                    Collections.singletonList(hero),
+                    1000L,
+                    summon,
+                    sourceSkill,
+                    chainPos,
+                    chainDir);
+
+            assertEquals(1, session.recordedEffects.size());
+            SkillEffect effect = session.recordedEffects.get(0);
+            assertSame(hero, effect.getCaster());
+            assertSame(summon, effect.getStartSkillUnit());
+            assertSame(sourceSkill, effect.getSourceSkill());
+            assertNotNull(effect.getChainPos());
+            assertEquals(11D, effect.getChainPos().getX(), 0.0001D);
+            assertEquals(22D, effect.getChainPos().getZ(), 0.0001D);
+            assertNotNull(effect.getChainDir());
+            assertEquals(0.6D, effect.getChainDir().getX(), 0.0001D);
+            assertEquals(0.8D, effect.getChainDir().getZ(), 0.0001D);
+            assertEquals(List.of(-1), session.recordedDelayOverrides);
+        } finally {
+            session.unregisterUnit(summon.getObjectId(), "test-end");
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    @Test
+    @DisplayName("addEffectsFromNextCfgs：应透传 delay，并按最近 owner 挂接 depended 效果")
+    void addEffectsFromNextCfgs_shouldPreserveDelayAndDependencyOrder() throws Exception {
+        RecordingSession session = new RecordingSession(98002L, "effect-chain-next");
+
+        GameUnit caster = mockUnit(98031L, true, 0L);
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        session.registerUnit(caster);
+
+        EffectConfig ownerCfg = new EffectConfig();
+        ownerCfg.setEffectId(98041);
+        ownerCfg.setEffectType(EffectConfig.EffectType.HEAL);
+        ownerCfg.setEffectName("next-owner");
+        ownerCfg.setTriggerChance(1.0f);
+        ownerCfg.setBaseValue(1);
+        SkillConfigManager.getInstance().registerEffectConfig(ownerCfg);
+
+        EffectConfig dependentCfg = new EffectConfig();
+        dependentCfg.setEffectId(98042);
+        dependentCfg.setEffectType(EffectConfig.EffectType.HEAL);
+        dependentCfg.setEffectName("next-dependent");
+        dependentCfg.setTriggerChance(1.0f);
+        dependentCfg.setBaseValue(1);
+        SkillConfigManager.getInstance().registerEffectConfig(dependentCfg);
+
+        List<EffectConfig.NextEffectCfg> nextCfgs = List.of(
+                new EffectConfig.NextEffectCfg(98041, 120, List.of(98042)),
+                new EffectConfig.NextEffectCfg(98042, 230, List.of())
+        );
+
+        try {
+            session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(caster), 2000L, caster, null);
+
+            assertEquals(2, session.recordedEffects.size());
+            assertEquals(List.of(120, 230), session.recordedDelayOverrides);
+
+            Field dependentEffectsField = SkillEffect.class.getDeclaredField("dependentEffects");
+            dependentEffectsField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            List<SkillEffect> dependentEffects = (List<SkillEffect>) dependentEffectsField.get(session.recordedEffects.get(0));
+            assertEquals(1, dependentEffects.size());
+            assertSame(session.recordedEffects.get(1), dependentEffects.get(0));
+        } finally {
+            session.unregisterUnit(caster.getObjectId(), "test-end");
+        }
+    }
+
+    private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid) {
+        GameUnit unit = mock(GameUnit.class);
+        when(unit.getObjectId()).thenReturn(objGuid);
+        when(unit.isHero()).thenReturn(hero);
+        when(unit.getMasterGuid()).thenReturn(masterGuid);
+        when(unit.isDead()).thenReturn(false);
+        when(unit.isDestroyed()).thenReturn(false);
+        when(unit.isActive()).thenReturn(true);
+        doNothing().when(unit).initialize();
+        return unit;
+    }
+}
