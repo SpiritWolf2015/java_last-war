@@ -1,0 +1,81 @@
+## `BattleSession` 拆分实施方案
+
+### 目标
+- 把 `BattleSession` 从“超级协调器”收敛为 **battle 线程边界 + 系统装配 + tick 编排 + 对外 facade**。
+- 本次拆分聚焦于 **3 个可独立验证、且已有测试基线的职责块**，避免一次性大改影响战斗主链路。
+- 所有外部调用方保持不变；battle 单线程写入边界继续由 `BattleSession` 统一收口。
+
+### 当前拆分范围
+1. **出生/刷新系统**：Guide 出兵、祭坛出兵、通用野怪刷新、死亡回写。
+2. **空间放置服务**：动态碰撞、静态阻挡、`resetPos`、`resetPosByPath`、`getAroundFreePos`。
+3. **世界生命周期服务**：`registerUnit` / `unregisterUnit`、child sight 绑定、召唤物自动移除判定。
+
+### 设计原则
+- **对外 API 不改**：外部仍通过 `BattleSession` 调用。
+- **线程边界不扩散**：`shouldEnqueueToBattleThread()` / `submitCommand()` 只保留在 `BattleSession` facade。
+- **实现下沉**：真正逻辑迁移到新类，`BattleSession` 仅做参数校验、线程切换和转发。
+- **每步必测**：每个阶段结束后执行对应单测，确保语义未漂移。
+
+### 阶段一：提取 `BattleSpawnSystem`
+#### 迁移内容
+- 迁出 `GuideBornSoldierState`、`AltarBornSoldierState`、`WildMonsterBornInfo`、`CommonWildMonsterSpawnPoint`。
+- 迁出以下逻辑：
+  - `registerCommonWildMonsterSpawnPoint`
+  - `setCommonWildMonsterLevelDelay`
+  - `processCommonWildMonsterBorn`
+  - `reportAltarStrawSolder`
+  - `processAltarBornSoldier`
+  - `enableGuideBornSoldierByStep`
+  - `disableGuideBornSoldierByCloseStep`
+  - `processGuideBornSoldier`
+  - `onWildMonsterDead`
+  - `onAltarBornSoldierDead`
+  - `removeAltarBornSoldierState`
+  - 相关 runtime 查询方法
+- `UnitBroadcastListener.onDead()` 改为委托给出生系统回写状态。
+
+#### 验证测试
+- `GuideBornSoldierSpawnTest`
+- `AltarBornSoldierSpawnTest`
+- `CommonWildMonsterConfigApplyTest`
+
+### 阶段二：提取 `BattleSpaceService`
+#### 迁移内容
+- 迁出以下逻辑：
+  - `isStaticBlockedAt`
+  - `isDynamicBlockedAt`
+  - `ifPosImpact`
+  - `resetPos`
+  - `resetPosByPath`
+  - `getAroundFreePos`
+  - `pickFreePosInCell`
+  - `tryPickCandidate`
+  - `clamp`
+- `BattleSession` 仅保留同名 facade 方法，继续兼容 `GameUnit` / `Hero` / 测试对 `session.resetPos(...)` 的依赖。
+
+#### 验证测试
+- `DynamicCollisionConfigDrivenTest`
+- `GameUnitMovementStabilityTest`
+- `TeleportResetPosTest`
+- `TriBlockResetPosPrecisionTest`
+
+### 阶段三：提取 `BattleWorldLifecycleService`
+#### 迁移内容
+- 迁出以下逻辑：
+  - `registerUnit`
+  - `unregisterUnit`
+  - `bindChildSightObject`
+  - `unbindChildSightObject`
+  - `shouldAutoRemoveUnit`
+  - `isSummonUnit`
+- `BattleSession` 保留 battle 线程 facade，内部改为委托给生命周期服务。
+- `UnitBroadcastListener` 保留在 `BattleSession`，通过 package-private 工厂交给生命周期服务注册，避免监听器实现散落到外部类。
+
+#### 验证测试
+- 新增 `BattleWorldLifecycleServiceTest`
+- 回归 `DynamicCollisionConfigDrivenTest`（覆盖 register/unregister 基线）
+
+### 验收标准
+- `BattleSession` 对外行为不变，测试通过。
+- 新增类职责单一，字段和运行态归属清晰。
+- `BattleSession` 行数显著下降，后续继续拆分协议通知/效果链时不会破坏当前边界。

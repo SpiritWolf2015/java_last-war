@@ -2,13 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
-import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-
-import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -124,88 +124,6 @@ public class BattleSession {
     /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
     private volatile GuideBattleEventRule guideBattleEventRule;
 
-    /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
-    private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Integer, AltarBornSoldierState> altarBornSoldierStates = new ConcurrentHashMap<>();
-
-    /**
-     * 通用野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。
-     * key=pointId, value=当前点位存活怪类型 + 下一次出生时刻配置。
-     */
-    private final ConcurrentHashMap<Integer, WildMonsterBornInfo> wildMonsterBornInfos = new ConcurrentHashMap<>();
-
-    /** 通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行态）。key=pointId。 */
-    private final ConcurrentHashMap<Integer, CommonWildMonsterSpawnPoint> commonWildMonsterSpawnPoints = new ConcurrentHashMap<>();
-
-    /** 野怪等级刷新延迟（对齐 C++ `m_WMLevelDelayTimeCfg`）。key=level。 */
-    private final ConcurrentHashMap<Integer, Long> commonWildMonsterLevelDelayUntilMillis = new ConcurrentHashMap<>();
-
-    private static final class GuideBornSoldierState {
-        private final GuideBornNpcConfigManager.GuideBornNpcCfg cfg;
-        private int cursor;
-        private long nextBornTimeMillis;
-
-        private GuideBornSoldierState(GuideBornNpcConfigManager.GuideBornNpcCfg cfg, long nowMillis) {
-            this.cfg = cfg;
-            this.cursor = 0;
-            this.nextBornTimeMillis = nowMillis;
-        }
-    }
-
-    private static final class AltarBornSoldierState {
-        private final int altarId;
-        private final AltarBornNpcConfigManager.AltarBornNpcCfg cfg;
-        private int monsterTypeId;
-        private int campId;
-        private long ownerHeroObjGuid;
-        private long nextBornTimeMillis;
-        private int aliveBornNum;
-
-        private AltarBornSoldierState(int altarId,
-                                      AltarBornNpcConfigManager.AltarBornNpcCfg cfg,
-                                      int monsterTypeId,
-                                      int campId,
-                                      long nextBornTimeMillis) {
-
-            this.altarId = altarId;
-            this.cfg = cfg;
-            this.monsterTypeId = monsterTypeId;
-            this.campId = campId;
-            this.nextBornTimeMillis = nextBornTimeMillis;
-
-            this.aliveBornNum = 0;
-        }
-    }
-
-    private static final class WildMonsterBornInfo {
-        private long nextBornTimeCfgMillis;
-        private long nextBornTimeMillis;
-        private final java.util.Set<Integer> aliveMonsterTypeIds = new java.util.HashSet<>();
-    }
-
-    private static final class CommonWildMonsterSpawnPoint {
-        private final int pointId;
-        private final int level;
-        private final List<Integer> npcTypeIds;
-        private final int num;
-        private final boolean random;
-        private final Position bornPos;
-        private final Vector3 bornDir;
-        private final long refreshTimeMillis;
-
-        private CommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds, int num, boolean random,
-                                            Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
-            this.pointId = pointId;
-            this.level = level;
-            this.npcTypeIds = npcTypeIds;
-            this.num = num;
-            this.random = random;
-            this.bornPos = bornPos;
-            this.bornDir = bornDir;
-            this.refreshTimeMillis = refreshTimeMillis;
-        }
-    }
-
 
 
 
@@ -274,9 +192,26 @@ public class BattleSession {
     /** 战斗内系统：移动同步。 */
     private final MovementSyncSystem movementSyncSystem = new MovementSyncSystem(this, sightSystem);
 
+    /** 出生/刷新系统。 */
+    private final BattleSpawnSystem spawnSystem = new BattleSpawnSystem(this);
 
+    /** battle 级空间放置与碰撞服务。 */
+    private final BattleSpaceService spaceService = new BattleSpaceService(this);
+
+    /** 战斗世界生命周期服务。 */
+    private final BattleWorldLifecycleService worldLifecycleService = new BattleWorldLifecycleService(
+            this,
+            unitRegistry,
+            playerRegistry,
+            passiveSkillManager,
+            robotAiSystem,
+            sightSystem,
+            movementSyncSystem,
+            actionStateSyncSystem,
+            skillStateSyncSystem);
 
     // 战斗创建时间
+
 
     private final long creationTime = System.currentTimeMillis();
     
@@ -955,438 +890,44 @@ public class BattleSession {
 
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
 
-    /**
-     * 动态碰撞默认半径（fallback）。
-     * <p>
-     * 优先走 {@link com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit#getCollisionRadius()} 的配置覆盖；
-     * 仅当探测 objGuid 不存在于 battle（例如测试探测）时才回退该常量。
-     */
-    private static final double DEFAULT_UNIT_RADIUS = com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.DEFAULT_UNIT_RADIUS;
-
-
-    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
-    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
-
-    /**
-     * 静态阻挡判定：世界坐标点是否落在静态阻挡格（或 tri-block 中心近似）上。
-     * <p>
-     * 注意：这里不做 toCellX/toCellY 的 clamp，越界视为阻挡。
-     */
     public boolean isStaticBlockedAt(double worldX, double worldZ) {
-        GridNavMap map = getNavMap();
-        return map.isStaticBlockedAt(worldX, worldZ);
+        return spaceService.isStaticBlockedAt(worldX, worldZ);
     }
 
-
-    /**
-     * 动态阻挡判定：把“站立单位”当作圆形阻挡（对齐 C++ FindDynamicBlock）。
-     * <p>
-     * 注意：该 API 的第三个参数沿用历史命名 `ignoreObjGuid`，但同时也承担“移动者 objGuid”的语义：
-     * - 若该 objGuid 存在于 battle 中，则按其 `ImpactType/ImpactGroup/Radius` 决定碰撞规则（对齐 C++ IfPosImpact 的逻辑）。
-     * - 若不存在（例如测试探测），则回退为“全碰撞 + 默认半径”的近似。
-     */
     public boolean isDynamicBlockedAt(double worldX, double worldZ, long ignoreObjGuid) {
-        var units = unitRegistry.getUnitsMap();
-        if (units == null || units.isEmpty()) {
-            return false;
-        }
-
-        GameUnit mover = (ignoreObjGuid > 0) ? unitRegistry.getUnit(ignoreObjGuid) : null;
-
-        GameUnit.ImpactType moverImpactType = mover != null ? mover.getImpactType() : GameUnit.ImpactType.ALL;
-        GameUnit.ImpactGroup moverGroup = mover != null ? mover.getImpactGroupId() : GameUnit.ImpactGroup.ALL;
-        double moverRadius = mover != null ? mover.getCollisionRadius() : DEFAULT_UNIT_RADIUS;
-
-        if (moverImpactType == GameUnit.ImpactType.NO_IMPACT) {
-            return false;
-        }
-
-        for (GameUnit u : units.values()) {
-            if (u == null) {
-                continue;
-            }
-            long id = u.getObjectId();
-            if (id <= 0 || id == ignoreObjGuid) {
-                continue;
-            }
-            if (u.isDead() || !u.ifCanImpact()) {
-                continue;
-            }
-            // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
-            if (u.isMoving()) {
-                continue;
-            }
-
-            // 对齐 C++：Group 碰撞只与“同组 + All组(建筑等)”碰撞；All 碰撞则与所有碰撞体碰撞。
-            if (moverImpactType == GameUnit.ImpactType.GROUP) {
-                GameUnit.ImpactGroup ug = u.getImpactGroupId();
-                if (ug != moverGroup && ug != GameUnit.ImpactGroup.ALL) {
-                    continue;
-                }
-            }
-
-            double dx = u.getPosX() - worldX;
-            double dz = u.getPosZ() - worldZ;
-            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
-                continue;
-            }
-
-            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, u.getCollisionRadius());
-            double rr2 = rr * rr;
-            if ((dx * dx + dz * dz) <= rr2) {
-                return true;
-            }
-        }
-
-        return false;
+        return spaceService.isDynamicBlockedAt(worldX, worldZ, ignoreObjGuid);
     }
 
-
-    /**
-     * 统一入口：当前位置是否“会产生碰撞/不可落点”。
-     */
     public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
-        if (checkStatic && isStaticBlockedAt(worldX, worldZ)) {
-            return true;
-        }
-        if (checkDynamic && isDynamicBlockedAt(worldX, worldZ, ignoreObjGuid)) {
-            return true;
-        }
-        return false;
+        return spaceService.ifPosImpact(worldX, worldZ, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
-    /**
-     * 统一入口：对齐 C++ ResetPos/GetAroundFreePos。
-     * <p>
-     * 用于出生/复活/瞬移/强制位移结束修正等“安放落点”的统一规则。
-     */
     public Position resetPos(Position desired,
                              long ignoreObjGuid,
                              boolean checkStatic,
                              boolean checkDynamic,
                              int maxRadiusCells) {
-        if (desired == null) {
-            return null;
-        }
-        if (!ifPosImpact(desired.getX(), desired.getZ(), ignoreObjGuid, checkStatic, checkDynamic)) {
-            return desired;
-        }
-        int radius = Math.max(0, maxRadiusCells);
-        Position around = getAroundFreePos(desired, ignoreObjGuid, radius, checkDynamic);
-        return around != null ? around : desired;
+        return spaceService.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
     }
 
     public Position resetPos(Position desired, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
-        return resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, 8);
+        return spaceService.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
     }
-
-    /**
-     * 统一入口：对齐 C++ ResetPos/GetLastFreePosByPath。
-     * 给定一段“起点 -> 终点”的移动轨迹，若中途进入阻挡，则回退到最后一个可落点。
-     */
 
     public double[] resetPosByPath(long moverObjGuid,
-                                  double startX,
-                                  double startZ,
-                                  double endX,
-                                  double endZ,
-                                  boolean checkStatic,
-                                  boolean checkDynamic) {
-        double[] cur = new double[] {endX, endZ};
-        if (checkStatic) {
-            cur = adjustMoveByStaticCollision(startX, startZ, cur[0], cur[1]);
-        }
-        if (checkDynamic) {
-            cur = adjustMoveByDynamicCollision(startX, startZ, cur[0], cur[1], moverObjGuid);
-        }
-        return cur;
+                                   double startX,
+                                   double startZ,
+                                   double endX,
+                                   double endZ,
+                                   boolean checkStatic,
+                                   boolean checkDynamic) {
+        return spaceService.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
     }
 
-    private double[] adjustMoveByStaticCollision(double startX, double startZ, double endX, double endZ) {
-        if (isStaticBlockedAt(startX, startZ)) {
-            return new double[] {startX, startZ};
-        }
-
-        double dx = endX - startX;
-        double dz = endZ - startZ;
-        double dist2 = dx * dx + dz * dz;
-        if (dist2 <= 1e-12) {
-            return new double[] {endX, endZ};
-        }
-
-        double dist = Math.sqrt(dist2);
-        GridNavMap map = getNavMap();
-        double cell = Math.max(1e-6, map.getCellSize());
-        double step = Math.max(0.1, cell * 0.5);
-        int steps = (int) Math.ceil(dist / step);
-        if (steps < 1) {
-            steps = 1;
-        }
-
-        double lastFreeX = startX;
-        double lastFreeZ = startZ;
-
-        for (int i = 1; i <= steps; i++) {
-            double t = (double) i / (double) steps;
-            double x = startX + dx * t;
-            double z = startZ + dz * t;
-
-            if (isStaticBlockedAt(x, z)) {
-                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
-                double lo = 0.0;
-                double hi = 1.0;
-                for (int k = 0; k < 18; k++) {
-                    double mid = (lo + hi) * 0.5;
-                    double mx = lastFreeX + (x - lastFreeX) * mid;
-                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
-                    if (isStaticBlockedAt(mx, mz)) {
-                        hi = mid;
-                    } else {
-                        lo = mid;
-                    }
-                }
-                double fx = lastFreeX + (x - lastFreeX) * lo;
-                double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[] {fx, fz};
-            }
-
-            lastFreeX = x;
-            lastFreeZ = z;
-        }
-
-        return new double[] {endX, endZ};
-    }
-
-    private double[] adjustMoveByDynamicCollision(double startX, double startZ, double endX, double endZ, long moverObjGuid) {
-        double dx = endX - startX;
-        double dz = endZ - startZ;
-        double dist2 = dx * dx + dz * dz;
-        if (dist2 <= 1e-12) {
-            return new double[] {endX, endZ};
-        }
-
-        double dist = Math.sqrt(dist2);
-        GridNavMap map = getNavMap();
-        double cell = Math.max(1e-6, map.getCellSize());
-        double step = Math.max(0.1, cell * 0.5);
-
-        int steps = (int) Math.ceil(dist / step);
-        if (steps < 1) {
-            steps = 1;
-        }
-
-        double lastFreeX = startX;
-        double lastFreeZ = startZ;
-
-        for (int i = 1; i <= steps; i++) {
-            double t = (double) i / (double) steps;
-            double x = startX + dx * t;
-            double z = startZ + dz * t;
-
-            if (isDynamicBlockedAt(x, z, moverObjGuid)) {
-                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
-                double lo = 0.0;
-                double hi = 1.0;
-                for (int k = 0; k < 18; k++) {
-                    double mid = (lo + hi) * 0.5;
-                    double mx = lastFreeX + (x - lastFreeX) * mid;
-                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
-                    if (isDynamicBlockedAt(mx, mz, moverObjGuid)) {
-                        hi = mid;
-                    } else {
-                        lo = mid;
-                    }
-                }
-                double fx = lastFreeX + (x - lastFreeX) * lo;
-                double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[] {fx, fz};
-            }
-
-            lastFreeX = x;
-            lastFreeZ = z;
-        }
-
-        return new double[] {endX, endZ};
-    }
-
-    /**
-     * 统一入口：对齐 C++ GetAroundFreePos。
-     * 给定目标位置，若该格不可落点，则在附近 ring 内搜索最近可落点。
-     */
     public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
-        if (desired == null) {
-            return null;
-        }
-
-        GridNavMap map = getNavMap();
-        double cell = Math.max(1e-6, map.getCellSize());
-
-        int tx = (int) Math.floor((desired.getX() - map.getOriginX()) / cell);
-        int ty = (int) Math.floor((desired.getZ() - map.getOriginZ()) / cell);
-
-        // 越界点：把搜索锚点夹到边界内。
-        int baseX = Math.max(0, Math.min(map.getWidth() - 1, tx));
-        int baseY = Math.max(0, Math.min(map.getHeight() - 1, ty));
-
-        // 先尝试“同格内找可落点”（对齐 C++ tri-block 半格精确性：可能只需要在同一格内挪一点）。
-        Position baseCandidate = pickFreePosInCell(map, baseX, baseY, desired, ignoreObjGuid, checkDynamic);
-        if (baseCandidate != null) {
-            return baseCandidate;
-        }
-
-        if (maxRadiusCells < 0) {
-            maxRadiusCells = 0;
-        }
-
-        Position best = null;
-        double bestD2 = Double.MAX_VALUE;
-
-        for (int r = 1; r <= maxRadiusCells; r++) {
-            boolean foundInRing = false;
-
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dy = -r; dy <= r; dy++) {
-                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
-                        continue; // 只扫 ring 边缘
-                    }
-                    int cx = baseX + dx;
-                    int cy = baseY + dy;
-                    if (!map.isInside(cx, cy)) {
-                        continue;
-                    }
-                    // 整格静态阻挡直接跳过；tri-block 不跳过（半格可能可走）。
-                    if (map.isSquareBlocked(cx, cy)) {
-                        continue;
-                    }
-
-                    Position cand = pickFreePosInCell(map, cx, cy, desired, ignoreObjGuid, checkDynamic);
-                    if (cand == null) {
-                        continue;
-                    }
-
-                    foundInRing = true;
-                    double ddx = cand.getX() - desired.getX();
-                    double ddz = cand.getZ() - desired.getZ();
-                    double d2 = ddx * ddx + ddz * ddz;
-                    if (d2 < bestD2) {
-                        bestD2 = d2;
-                        best = cand;
-                    }
-                }
-            }
-
-            if (foundInRing && best != null) {
-                break;
-            }
-        }
-
-        return best != null ? best : desired;
+        return spaceService.getAroundFreePos(desired, ignoreObjGuid, maxRadiusCells, checkDynamic);
     }
 
-    /**
-     * 在指定 cell 内挑一个“尽量接近 desired 的可落点”。
-     * <p>
-     * 用于对齐 C++ tri-block 精确性：同一格内可能只有半格被阻挡。
-     */
-    private Position pickFreePosInCell(GridNavMap map,
-                                      int cellX,
-                                      int cellY,
-                                      Position desired,
-                                      long ignoreObjGuid,
-                                      boolean checkDynamic) {
-        if (map == null || desired == null) {
-            return null;
-        }
-        if (!map.isInside(cellX, cellY)) {
-            return null;
-        }
-        if (map.isSquareBlocked(cellX, cellY)) {
-            return null;
-        }
-
-        double cellSize = map.getCellSize();
-        double left = map.getOriginX() + cellX * cellSize;
-        double bottom = map.getOriginZ() + cellY * cellSize;
-        double eps = Math.max(1e-6, cellSize * 0.02);
-
-        // 优先考虑：desired 投影到该格范围内的点（越界时 clamp）。
-        double desiredX = desired.getX();
-        double desiredZ = desired.getZ();
-        double projX = clamp(desiredX, left + eps, left + cellSize - eps);
-        double projZ = clamp(desiredZ, bottom + eps, bottom + cellSize - eps);
-
-        // 采样点（比例落点）：
-        // - 0.5：中心点
-        // - 0.25/0.75：规避 tri-block 的半格斜角阻挡
-        double[] sampleRatios = new double[] {0.5, 0.25, 0.75};
-
-        Position best = null;
-        double bestD2 = Double.MAX_VALUE;
-
-        // 1) desired 投影点
-        best = tryPickCandidate(projX, projZ, desired, ignoreObjGuid, checkDynamic, best, bestD2);
-        if (best != null) {
-            double ddx = best.getX() - desiredX;
-            double ddz = best.getZ() - desiredZ;
-            bestD2 = ddx * ddx + ddz * ddz;
-            if (bestD2 <= 1e-12) {
-                return best;
-            }
-        }
-
-        // 2) 采样网格点
-        for (double rx : sampleRatios) {
-            for (double rz : sampleRatios) {
-                double wx = left + rx * cellSize;
-                double wz = bottom + rz * cellSize;
-                Position next = tryPickCandidate(wx, wz, desired, ignoreObjGuid, checkDynamic, best, bestD2);
-                if (next != null) {
-                    double ddx = next.getX() - desiredX;
-                    double ddz = next.getZ() - desiredZ;
-                    double d2 = ddx * ddx + ddz * ddz;
-                    if (d2 < bestD2) {
-                        bestD2 = d2;
-                        best = next;
-                    }
-                }
-            }
-        }
-
-        return best;
-    }
-
-    private Position tryPickCandidate(double wx,
-                                     double wz,
-                                     Position desired,
-                                     long ignoreObjGuid,
-                                     boolean checkDynamic,
-                                     Position currentBest,
-                                     double currentBestD2) {
-        // 统一用 ifPosImpact 做判定（静态：含 tri-block；动态：含碰撞组规则）。
-        if (ifPosImpact(wx, wz, ignoreObjGuid, true, checkDynamic)) {
-            return null;
-        }
-
-        Position cand = new Position(wx, desired.getY(), wz);
-        if (currentBest == null) {
-            return cand;
-        }
-
-        double ddx = wx - desired.getX();
-        double ddz = wz - desired.getZ();
-        double d2 = ddx * ddx + ddz * ddz;
-        return (d2 < currentBestD2) ? cand : null;
-    }
-
-    private static double clamp(double v, double lo, double hi) {
-        if (v < lo) {
-            return lo;
-        }
-        if (v > hi) {
-            return hi;
-        }
-        return v;
-    }
 
 
     // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================
@@ -2255,10 +1796,7 @@ public class BattleSession {
 
     // ==================== 战斗世界对象管理（正式开打后） ====================
 
-    /**
-     * 召唤物死亡后延迟消失（给客户端留一帧时间处理 HP=0/死亡表现）。
-     */
-    private static final long SUMMON_DESPAWN_DELAY_MS = 800;
+
 
     /** 对齐 C++ `EAltarBornNpcType`：祭坛 icon 添加。 */
     public static final int ALTAR_ICON_OP_ADD = 0;
@@ -2267,7 +1805,6 @@ public class BattleSession {
     public static final int ALTAR_ICON_OP_DEL = 1;
 
     public void registerUnit(GameUnit unit) {
-
         if (unit == null) {
             return;
         }
@@ -2275,52 +1812,11 @@ public class BattleSession {
         if (objGuid <= 0) {
             return;
         }
-        // 统一到 battle 线程执行（方案A：写入边界）
         if (shouldEnqueueToBattleThread()) {
             submitCommand(s -> s.registerUnit(unit));
             return;
         }
-
-
-
-
-
-
-
-
-        // 1) 应用单位配置（碰撞半径/分组/视野等）：用于把硬编码近似升级为配置驱动。
-        // 说明：该步骤应发生在 initialize() 之前，以便初始化阶段就拿到正确的碰撞参数。
-        com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager.getInstance().applyTo(unit);
-
-        // 2) 召唤物需要“即时入场”：用添加前的快照作为视野初始化种子，避免误判为已可见。
-        boolean isSummon = isSummonUnit(unit);
-        java.util.Set<Long> visibleSeedSnapshot = isSummon ? unitRegistry.snapshotUnitIds() : null;
-
-        // 3) 注册到战斗世界（附带技能/状态管理器初始化 + unit->session 反查绑定）
-        unitRegistry.registerUnit(unit, new UnitBroadcastListener(objGuid));
-
-
-
-        // Hero 机器人：如果该 player 标记为 AI，则为其创建行为树并在 tick 内驱动输入。
-        robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
-
-        // 通用 NPC AI：默认挂载 AIController（仅当外部未显式注入）。
-        // 对齐 `06-C++AI系统`：避免出现“AIController 写战斗状态的旁路”，统一由 battle tick 驱动。
-        if (unit.isNPC() && unit.getAiController() == null) {
-            unit.setAiController(com.gzc.just.play.last.war.sceneserver.ai.AIController.createForUnit(unit));
-        }
-
-
-
-
-        // 客户端 GOAppear：召唤物出生后，立即向“当前在视野内”的玩家定向发送 Appear。
-        if (isSummon) {
-            try {
-                sightSystem.onSummonAdded(unit, visibleSeedSnapshot, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
-            } catch (Exception e) {
-                logger.debug("onSummonAdded failed: battleId={} objGuid={}", battleId, objGuid, e);
-            }
-        }
+        worldLifecycleService.registerUnit(unit);
     }
 
     /**
@@ -2332,53 +1828,11 @@ public class BattleSession {
         if (objGuid <= 0) {
             return;
         }
-        // 统一到 battle 线程执行（方案A：写入边界）
         if (shouldEnqueueToBattleThread()) {
             submitCommand(s -> s.unregisterUnit(objGuid, reason));
             return;
         }
-
-
-        // 1) 先从世界移除（避免后续 tick/技能继续访问）
-        GameUnit removed = unitRegistry.unregisterUnit(objGuid);
-
-        // 1.1) 清理该单位挂载的被动技能（避免残留触发）
-        try {
-            passiveSkillManager.removeAllForOwner(objGuid, System.currentTimeMillis());
-        } catch (Exception e) {
-            logger.debug("removeAllForOwner failed: battleId={} objGuid={}", battleId, objGuid, e);
-        }
-
-        // 2) 清理各种索引/管理器
-
-        movementSyncSystem.onUnitRemoved(objGuid);
-        actionStateSyncSystem.onUnitRemoved(objGuid);
-        skillStateSyncSystem.onUnitRemoved(objGuid);
-
-
-
-
-        // 清理锁定目标（避免客户端继续锁一个已消失的 objguid）
-        playerRegistry.clearLockedTargetsReferencing(objGuid);
-
-
-        // 3) 同步客户端消失（只对“当前可见”的玩家发送）
-        sightSystem.onUnitRemoved(objGuid);
-
-
-        // 4) 销毁对象（释放监听器/标记 inactive）
-        if (removed != null) {
-            try {
-                removed.destroy();
-            } catch (Exception ex) {
-                logger.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", battleId, objGuid, reason, ex);
-            }
-        }
-
-        if (logger.isDebugEnabled()) {
-            logger.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
-                    battleId, objGuid, reason, removed != null, unitRegistry.getUnitCount());
-        }
+        worldLifecycleService.unregisterUnit(objGuid, reason);
     }
 
     /**
@@ -2391,13 +1845,11 @@ public class BattleSession {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {
             return;
         }
-        // 统一到 battle 线程执行（方案A：写入边界）
         if (shouldEnqueueToBattleThread()) {
             submitCommand(s -> s.bindChildSightObject(parentObjGuid, childObjGuid));
             return;
         }
-
-        sightSystem.bindChildSightObject(parentObjGuid, childObjGuid, unitRegistry.getUnitsMap());
+        worldLifecycleService.bindChildSightObject(parentObjGuid, childObjGuid);
     }
 
     public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
@@ -2408,8 +1860,7 @@ public class BattleSession {
             submitCommand(s -> s.unbindChildSightObject(parentObjGuid, childObjGuid));
             return;
         }
-
-        sightSystem.unbindChildSightObject(parentObjGuid, childObjGuid, unitRegistry.getUnitsMap());
+        worldLifecycleService.unbindChildSightObject(parentObjGuid, childObjGuid);
     }
 
 
@@ -2454,49 +1905,10 @@ public class BattleSession {
         }
     }
 
-    private boolean isSummonUnit(GameUnit unit) {
-        if (unit == null) {
-            return false;
-        }
-        if (unit.isHero()) {
-            return false;
-        }
-        // 约定：masterGuid>0 的 NPC/单位视为召唤物
-        return unit.getMasterGuid() > 0;
-    }
-
     private boolean shouldAutoRemoveUnit(GameUnit unit, long nowMillis) {
-        if (unit == null) {
-            return false;
-        }
-        // 当前阶段：只自动移除召唤物（英雄死亡不消失）
-        if (!isSummonUnit(unit)) {
-            return false;
-        }
-
-        // 对齐 C++：召唤物寿命到期则自动消失。
-        long expireAt = unit.getSummonExpireAtMillis();
-        if (expireAt > 0 && nowMillis >= expireAt) {
-            return true;
-        }
-
-        if (unit.isDead()) {
-            // 对齐 C++ 回生：处于回生中间态的单位不应被自动移除（否则复活永远不会发生）。
-            if (unit.isReliving()) {
-                return false;
-            }
-
-            long deathAt = unit.getDeathTime();
-            if (deathAt <= 0) {
-                return true;
-            }
-            return (nowMillis - deathAt) >= SUMMON_DESPAWN_DELAY_MS;
-        }
-
-
-        // 非正常状态：被 destroy 或失活也直接移除（防止残留占用视野）
-        return unit.isDestroyed() || !unit.isActive();
+        return worldLifecycleService.shouldAutoRemoveUnit(unit, nowMillis);
     }
+
 
 
 
@@ -2568,7 +1980,13 @@ public class BattleSession {
     }
 
 
+    public GameUnitListener createUnitBroadcastListener(long objGuid) {
+
+        return new UnitBroadcastListener(objGuid);
+    }
+
     private final class UnitBroadcastListener implements GameUnitListener {
+
 
         private final long objGuid;
 
@@ -2718,29 +2136,7 @@ public class BattleSession {
             submitCommand(s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis));
             return;
         }
-        List<Integer> ids = new ArrayList<>();
-        for (Integer id : npcTypeIds) {
-            int npcTypeId = id == null ? 0 : Math.max(0, id);
-            if (npcTypeId > 0) {
-                ids.add(npcTypeId);
-            }
-        }
-        if (ids.isEmpty()) {
-            return;
-        }
-        Position pos = bornPos != null ? new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()) : new Position(0, 0, 0);
-        Vector3 dir = bornDir != null ? new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()) : new Vector3(1, 0, 0);
-        CommonWildMonsterSpawnPoint point = new CommonWildMonsterSpawnPoint(
-                pointId,
-                Math.max(0, level),
-                ids,
-                Math.max(1, num),
-                random,
-                pos,
-                dir,
-                Math.max(0, refreshTimeMillis)
-        );
-        commonWildMonsterSpawnPoints.put(pointId, point);
+        spawnSystem.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis);
     }
 
     /**
@@ -2754,50 +2150,13 @@ public class BattleSession {
             submitCommand(s -> s.setCommonWildMonsterLevelDelay(level, delayMillis));
             return;
         }
-        commonWildMonsterLevelDelayUntilMillis.computeIfAbsent(level, k -> System.currentTimeMillis() + Math.max(0, delayMillis));
+        spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
     private void processCommonWildMonsterBorn(long nowMillis) {
-        if (commonWildMonsterSpawnPoints.isEmpty()) {
-            return;
-        }
-        for (CommonWildMonsterSpawnPoint point : commonWildMonsterSpawnPoints.values()) {
-            if (point == null) {
-                continue;
-            }
-            if (!isCommonWildMonsterLevelReady(point.level, nowMillis)) {
-                continue;
-            }
-            if (!canWildMonsterSpawn(point.pointId, nowMillis)) {
-                continue;
-            }
-            startCommonWildMonsterBorn(point);
-        }
+        spawnSystem.processCommonWildMonsterBorn(nowMillis);
     }
 
-    private boolean isCommonWildMonsterLevelReady(int level, long nowMillis) {
-        if (level <= 0) {
-            return true;
-        }
-        Long until = commonWildMonsterLevelDelayUntilMillis.get(level);
-        return until == null || nowMillis >= until;
-    }
-
-    private void startCommonWildMonsterBorn(CommonWildMonsterSpawnPoint point) {
-        if (point == null || point.npcTypeIds == null || point.npcTypeIds.isEmpty()) {
-            return;
-        }
-        int total = Math.max(1, point.num);
-        for (int i = 0; i < total; i++) {
-            int npcTypeId;
-            if (point.random && point.npcTypeIds.size() > 1) {
-                npcTypeId = point.npcTypeIds.get(rng.nextInt(point.npcTypeIds.size()));
-            } else {
-                npcTypeId = point.npcTypeIds.get(0);
-            }
-            spawnWildMonsterNpc("wild-monster-" + npcTypeId, point.bornPos, point.bornDir, npcTypeId, point.pointId, point.refreshTimeMillis);
-        }
-    }
 
     public boolean reportAltarStrawSolder(long playerGuid, int altarId, int monsterTypeId) {
         if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
@@ -2807,140 +2166,13 @@ public class BattleSession {
             submitCommand(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId));
             return true;
         }
-
-        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
-        if (heroObjGuid == null || heroObjGuid <= 0) {
-            return false;
-        }
-        GameUnit heroUnit = unitRegistry.getUnit(heroObjGuid);
-        if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
-            return false;
-        }
-
-        GameUnit altarUnit = unitRegistry.getUnit(altarId);
-        if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
-            return false;
-        }
-        if (GameObjectCamp.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
-            return false;
-        }
-
-        Integer battleMapId = this.mapId;
-        if (battleMapId == null || battleMapId <= 0) {
-            return false;
-        }
-        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = AltarBornNpcConfigManager.getInstance().getConfig(battleMapId, altarId);
-        if (cfg == null) {
-            return false;
-        }
-
-        if (!removeHeroAbsorbByMonsterType(hero, monsterTypeId)) {
-            return false;
-        }
-
-        long nowMillis = System.currentTimeMillis();
-        long firstBornTime = nowMillis + Math.max(0L, AltarBornNpcConfigManager.getInstance().getFirstBornDelayMillis(battleMapId));
-        altarBornSoldierStates.compute(altarId, (id, old) -> {
-            if (old == null || old.cfg == null) {
-                return new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime);
-
-            }
-            old.monsterTypeId = monsterTypeId;
-            old.campId = hero.getCamp().getCode();
-            old.ownerHeroObjGuid = heroObjGuid;
-            return old;
-        });
-
-        altarNpc.setHoldNpcState(true, monsterTypeId, heroObjGuid);
-        notifyHeroInfoChanged(heroObjGuid);
-        notifyAltarBSIco(altarId, monsterTypeId, ALTAR_ICON_OP_ADD);
-        return true;
-    }
-
-    private boolean removeHeroAbsorbByMonsterType(Hero hero, int monsterTypeId) {
-        if (hero == null || monsterTypeId <= 0) {
-            return false;
-        }
-        boolean removed = false;
-        for (int slot = 0; slot < 2; slot++) {
-            if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
-                hero.setAbsorbSlot(slot, 0, 0);
-                removed = true;
-            }
-        }
-        return removed;
+        return spawnSystem.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId);
     }
 
     private void processAltarBornSoldier(long nowMillis) {
-        if (altarBornSoldierStates.isEmpty()) {
-            return;
-        }
-        for (AltarBornSoldierState state : altarBornSoldierStates.values()) {
-            if (state == null || state.cfg == null || state.monsterTypeId <= 0) {
-                continue;
-            }
-            if (state.nextBornTimeMillis > nowMillis) {
-                continue;
-            }
-            int maxBornNum = state.cfg.maxBornNum();
-            if (maxBornNum != -1 && state.aliveBornNum >= maxBornNum) {
-                continue;
-            }
-
-            for (int i = 0; i < Math.max(1, state.cfg.bornNum()); i++) {
-                if (maxBornNum != -1 && state.aliveBornNum >= maxBornNum) {
-                    break;
-                }
-                NPC npc = spawnAltarBornNpc(state);
-                if (npc == null) {
-                    continue;
-                }
-                Position effectPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
-                notifyBornSoler(npc.getObjectId(), state.monsterTypeId, state.campId, effectPos);
-                state.nextBornTimeMillis = nowMillis + Math.max(0L, state.cfg.bornSpaceTimeMillis());
-                state.aliveBornNum += 1;
-            }
-        }
+        spawnSystem.processAltarBornSoldier(nowMillis);
     }
 
-    private NPC spawnAltarBornNpc(AltarBornSoldierState state) {
-        if (state == null || state.cfg == null || state.monsterTypeId <= 0 || state.altarId <= 0) {
-            return null;
-        }
-        long objGuid = nextSummonObjGuid();
-        if (objGuid <= 0) {
-            return null;
-        }
-
-        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
-        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
-        NPC npc = new NPC(
-                objGuid,
-                state.monsterTypeId,
-                "altar-born-" + state.monsterTypeId,
-                GameObjectCamp.fromCode(state.campId),
-                1000,
-                0,
-                30,
-                10,
-                4
-        ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
-        };
-        npc.setBelongAltar(state.altarId);
-        npc.setOccupyPath(state.cfg.pathPoints());
-
-        Position fixed = resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
-        Position spawnPos = fixed != null ? fixed : bornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(bornDir);
-
-        registerUnit(npc);
-        npc.applyOccupyPathMoveIfNeeded();
-        return npc;
-    }
 
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
         if (objGuid <= 0 || objType <= 0 || bornPos == null) {
@@ -2967,32 +2199,17 @@ public class BattleSession {
     }
 
     private void onAltarBornSoldierDead(NPC npc) {
-        if (npc == null) {
-            return;
-        }
-        int altarId = npc.getBelongAltar();
-        if (altarId <= 0) {
-            return;
-        }
-        AltarBornSoldierState state = altarBornSoldierStates.get(altarId);
-        if (state != null && state.aliveBornNum > 0) {
-            state.aliveBornNum -= 1;
-        }
+        spawnSystem.onAltarBornSoldierDead(npc);
     }
 
     private void removeAltarBornSoldierState(int altarId) {
-        if (altarId <= 0) {
-            return;
-        }
-        altarBornSoldierStates.remove(altarId);
+        spawnSystem.removeAltarBornSoldierState(altarId);
     }
 
     /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
-
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
@@ -3000,12 +2217,7 @@ public class BattleSession {
             submitCommand(s -> s.enableGuideBornSoldierByStep(mapId, stepId));
             return;
         }
-        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = GuideBornNpcConfigManager.getInstance().getConfig(mapId, stepId);
-        if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
-            return;
-        }
-        guideBornSoldierStates.computeIfAbsent(stepId, sid -> new GuideBornSoldierState(cfg, System.currentTimeMillis()));
-
+        spawnSystem.enableGuideBornSoldierByStep(mapId, stepId);
     }
 
     /**
@@ -3019,221 +2231,37 @@ public class BattleSession {
             submitCommand(s -> s.disableGuideBornSoldierByCloseStep(closeStepId));
             return;
         }
-        guideBornSoldierStates.entrySet().removeIf(e -> e.getValue() != null && e.getValue().cfg != null && e.getValue().cfg.closeTaskId() == closeStepId);
+        spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
     }
 
     private void processGuideBornSoldier(long nowMillis) {
-        if (guideBornSoldierStates.isEmpty()) {
-            return;
-        }
-        for (GuideBornSoldierState state : guideBornSoldierStates.values()) {
-            if (state == null || state.cfg == null) {
-                continue;
-            }
-            boolean isGuideWildMonster = state.cfg.campId() == -1;
-            if (!isGuideWildMonster && state.nextBornTimeMillis > nowMillis) {
-                continue;
-            }
-
-            List<Integer> ids = state.cfg.npcTypeIds();
-
-            if (ids == null || ids.isEmpty()) {
-                continue;
-            }
-            if (state.cursor < 0 || state.cursor >= ids.size()) {
-                state.cursor = 0;
-            }
-
-            int npcTypeId = Math.max(0, ids.get(state.cursor));
-            if (npcTypeId > 0 && (!isGuideWildMonster || canWildMonsterSpawn(npcTypeId, nowMillis))) {
-                spawnGuideNpc(state, npcTypeId);
-            }
-
-            state.cursor += 1;
-            if (state.cursor >= ids.size()) {
-                state.cursor = 0;
-                state.nextBornTimeMillis = nowMillis + Math.max(0, state.cfg.bornAheadTimeMs());
-            } else {
-                state.nextBornTimeMillis = nowMillis + Math.max(0, state.cfg.bornSpaceTimeMs());
-            }
-        }
-    }
-
-    private void spawnGuideNpc(GuideBornSoldierState state, int npcTypeId) {
-        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
-        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
-
-        boolean isWildMonster = state.cfg.campId() == -1;
-        if (isWildMonster) {
-            spawnWildMonsterNpc("guide-born-" + npcTypeId, bornPos, bornDir, npcTypeId, npcTypeId, Math.max(0, state.cfg.bornSpaceTimeMs()));
-            return;
-        }
-
-        long objGuid = nextSummonObjGuid();
-        if (objGuid <= 0) {
-            return;
-        }
-
-        NPC npc = new NPC(
-                objGuid,
-                npcTypeId,
-                "guide-born-" + npcTypeId,
-                toGuideCamp(state.cfg.campId()),
-                1000,
-                0,
-                30,
-                10,
-                4
-        ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
-        };
-        npc.setOccupyPath(state.cfg.pathPoints());
-
-        Position fixed = resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
-        Position spawnPos = fixed != null ? fixed : bornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(bornDir);
-
-        registerUnit(npc);
-
-        // 对齐 C++ Soldier AI `SetOccupyPath`：出生即按配置路径推进。
-        npc.applyOccupyPathMoveIfNeeded();
-    }
-
-    private void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
-                                     int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
-        long objGuid = nextSummonObjGuid();
-        if (objGuid <= 0 || npcTypeId <= 0 || belongPoint <= 0) {
-            return;
-        }
-        Position spawnBornPos = bornPos != null ? bornPos : new Position(0, 0, 0);
-        Vector3 spawnBornDir = bornDir != null ? bornDir : new Vector3(1, 0, -0.1);
-
-        NPC npc = new NPC(
-                objGuid,
-                npcTypeId,
-                npcName,
-                GameObjectCamp.MONSTER,
-                1000,
-                0,
-                30,
-                10,
-                4
-        ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
-        };
-        npc.setObjectType(GameObjectType.MONSTER);
-
-        Position fixed = resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()), objGuid, true, true, 8);
-        Position spawnPos = fixed != null ? fixed : spawnBornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(spawnBornDir);
-
-        // 对齐 C++ `SetWMBornPos/SetBelongPoint`。
-        npc.setWmBornPos(spawnPos);
-        npc.setBelongPoint(belongPoint);
-        // 对齐 C++ `AddCurtWildMonsterBornInfo`：记录点位存活怪与刷新配置。
-        registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
-
-        registerUnit(npc);
-
-        // 对齐 C++ Wild AI：以出生点作为返回中心（最小闭环）。
-        var ai = npc.getAiController();
-        if (ai != null) {
-            Position wmBornPos = npc.getWmBornPos();
-            ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);
-        }
-    }
-
-    private boolean canWildMonsterSpawn(int pointId, long nowMillis) {
-        if (pointId <= 0) {
-            return true;
-        }
-        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
-        if (info == null) {
-            return true;
-        }
-        if (!info.aliveMonsterTypeIds.isEmpty()) {
-            return false;
-        }
-        long nextBornTime = info.nextBornTimeMillis;
-        return nextBornTime <= 0 || nowMillis >= nextBornTime;
-    }
-
-    private void registerWildMonsterBornInfo(int pointId, int monsterTypeId, long nextBornTimeCfgMillis) {
-        if (pointId <= 0 || monsterTypeId <= 0) {
-            return;
-        }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.registerWildMonsterBornInfo(pointId, monsterTypeId, nextBornTimeCfgMillis));
-            return;
-        }
-        wildMonsterBornInfos.compute(pointId, (pid, old) -> {
-            WildMonsterBornInfo info = old != null ? old : new WildMonsterBornInfo();
-            info.nextBornTimeCfgMillis = Math.max(0, nextBornTimeCfgMillis);
-            info.nextBornTimeMillis = 0;
-            info.aliveMonsterTypeIds.add(monsterTypeId);
-            return info;
-        });
+        spawnSystem.processGuideBornSoldier(nowMillis);
     }
 
     private void onWildMonsterDead(NPC npc) {
-        if (npc == null) {
-            return;
-        }
-        int pointId = npc.getBelongPoint();
-        if (pointId <= 0) {
-            return;
-        }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.onWildMonsterDead(npc));
-            return;
-        }
-        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
-        if (info == null) {
-            return;
-        }
-        info.aliveMonsterTypeIds.remove(Math.max(0, npc.getNpcTypeId()));
-        if (info.aliveMonsterTypeIds.isEmpty()) {
-            info.nextBornTimeMillis = System.currentTimeMillis() + Math.max(0, info.nextBornTimeCfgMillis);
-        }
+        spawnSystem.onWildMonsterDead(npc);
     }
 
     int getGuideWildMonsterAliveCount(int pointId) {
-        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
-        return info == null ? 0 : info.aliveMonsterTypeIds.size();
+        return spawnSystem.getGuideWildMonsterAliveCount(pointId);
     }
 
     long getGuideWildMonsterNextBornTimeMillis(int pointId) {
-        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
-        return info == null ? 0 : info.nextBornTimeMillis;
+        return spawnSystem.getGuideWildMonsterNextBornTimeMillis(pointId);
     }
 
     int getAltarBornAliveCount(int altarId) {
-        AltarBornSoldierState state = altarBornSoldierStates.get(altarId);
-        return state == null ? 0 : Math.max(0, state.aliveBornNum);
+        return spawnSystem.getAltarBornAliveCount(altarId);
     }
 
     long getAltarBornNextBornTimeMillis(int altarId) {
-        AltarBornSoldierState state = altarBornSoldierStates.get(altarId);
-        return state == null ? 0 : state.nextBornTimeMillis;
+        return spawnSystem.getAltarBornNextBornTimeMillis(altarId);
     }
 
     boolean hasAltarBornSoldierState(int altarId) {
-        return altarId > 0 && altarBornSoldierStates.containsKey(altarId);
+        return spawnSystem.hasAltarBornSoldierState(altarId);
     }
 
-    private static GameObjectCamp toGuideCamp(int campId) {
-
-        if (campId == -1) {
-            return GameObjectCamp.MONSTER;
-        }
-        return GameObjectCamp.fromCode(campId);
-    }
 
 
     /**
