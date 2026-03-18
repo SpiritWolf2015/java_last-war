@@ -115,9 +115,37 @@
 - 回归 `SightNewWatcherSnapshotTest`
 - 回归 `AltarBornSoldierSpawnTest`
 
+### 阶段六：提取 `BattlePlayerRuntimeService`
+#### 迁移内容
+- 迁出以下运行态归属到 `BattlePlayerRuntimeService`：
+  - `PlayerRegistry` 字段持有
+  - `heroRuntimes` 容器持有
+  - `bindPlayerHeroObjGuid`
+  - `getPlayerHeroObjGuid`
+  - `resolvePlayerGuidByHeroObjGuid`
+  - `setLockedTarget` / `getLockedTarget`
+  - `setPlayerObserver` / `isPlayerObserver`
+  - `initHeroRuntime`
+  - `updateHeroPos`
+  - `getHeroRuntime` / `getAllHeroRuntimes`
+- `BattleSession` 保留：
+  - 对外 facade 方法签名不变
+  - 相关写操作的 battle 线程边界
+  - `getPlayerRegistry()` 兼容返回值
+- `BattleWorldLifecycleService`、`SightSystem` 等现有依赖继续通过 `BattleSession` facade 或 `PlayerRegistry` 访问，不扩大线程边界。
+
+#### 验证测试
+- 新增 `BattlePlayerRuntimeServiceTest`
+- 回归 `SightObserverFullMapTest`
+- 回归 `SightNewWatcherSnapshotTest`
+- 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
+- 回归 `RobotHighFreqNodesSemanticTest`
+- 回归 `RobotBuyItemAbsorbPrepareSkillTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 行数显著下降，后续继续拆分 tick 编排与玩家运行态时不会破坏当前边界。
+- `BattleSession` 行数显著下降，后续继续拆分 tick 编排时不会破坏当前边界。
+
 
 

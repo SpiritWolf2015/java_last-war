@@ -5,8 +5,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainSer
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
 
@@ -143,14 +145,11 @@ public class BattleSession {
     // 战斗参与者列表
     private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
 
-    /** 玩家/英雄/锁定目标等索引。 */
-    private final PlayerRegistry playerRegistry = new PlayerRegistry();
-
-    /** 英雄 objguid -> 运行时状态（位置/朝向等）。 */
-    private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
-
+    /** 玩家运行态 / 英雄运行态服务。 */
+    private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
+
     private final UnitRegistry unitRegistry = new UnitRegistry(this);
 
     /** 召唤物 objguid 生成器（低 32 位使用高位标记避免与英雄 idx 冲突）。 */
@@ -206,13 +205,14 @@ public class BattleSession {
     private final BattleWorldLifecycleService worldLifecycleService = new BattleWorldLifecycleService(
             this,
             unitRegistry,
-            playerRegistry,
+            playerRuntimeService.getPlayerRegistry(),
             passiveSkillManager,
             robotAiSystem,
             sightSystem,
             movementSyncSystem,
             actionStateSyncSystem,
             skillStateSyncSystem);
+
 
     /** 战斗协议通知服务。 */
     private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
@@ -461,8 +461,9 @@ public class BattleSession {
 
         BattlePlayer player = players.remove(playerId);
 
-        playerRegistry.removePlayer(playerId);
+        playerRuntimeService.removePlayer(playerId);
         sightSystem.onPlayerRemoved(playerId);
+
         robotAiSystem.onPlayerRemoved(playerId);
 
         if (player != null) {
@@ -819,8 +820,9 @@ public class BattleSession {
 
 
         try {
-            sightSystem.tick(nowMillis, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
+            sightSystem.tick(nowMillis, playerRuntimeService.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
         } catch (Exception e) {
+
             logger.debug("[BATTLE_SIGHT] update failed: battleId={}", battleId, e);
         }
 
@@ -1209,12 +1211,12 @@ public class BattleSession {
         }
 
         // 允许 heroObjGuid==0：用于 OB/旁观者（没有可控英雄但需要加入 watcher 集合）。
-        playerRegistry.bindPlayerHeroObjGuid(playerId, heroObjGuid);
+        playerRuntimeService.bindPlayerHeroObjGuid(playerId, heroObjGuid);
     }
 
 
     public Long getPlayerHeroObjGuid(long playerId) {
-        return playerRegistry.getPlayerHeroObjGuid(playerId);
+        return playerRuntimeService.getPlayerHeroObjGuid(playerId);
     }
 
 
@@ -1227,7 +1229,7 @@ public class BattleSession {
             return;
         }
 
-        heroRuntimes.put(heroObjGuid, new HeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle));
+        playerRuntimeService.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle);
     }
 
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
@@ -1239,19 +1241,17 @@ public class BattleSession {
             return;
         }
 
-        HeroRuntime rt = heroRuntimes.get(heroObjGuid);
-        if (rt != null) {
-            rt.setPos(x, z, angle);
-        }
+        playerRuntimeService.updateHeroPos(heroObjGuid, x, z, angle);
     }
 
     public HeroRuntime getHeroRuntime(long heroObjGuid) {
-        return heroRuntimes.get(heroObjGuid);
+        return playerRuntimeService.getHeroRuntime(heroObjGuid);
     }
 
     public java.util.Collection<HeroRuntime> getAllHeroRuntimes() {
-        return heroRuntimes.values();
+        return playerRuntimeService.getAllHeroRuntimes();
     }
+
 
     public int getPlayerCount() {
         return players.size();
@@ -1700,8 +1700,9 @@ public class BattleSession {
     }
 
     public PlayerRegistry getPlayerRegistry() {
-        return playerRegistry;
+        return playerRuntimeService.getPlayerRegistry();
     }
+
 
 
     /**
@@ -1921,7 +1922,7 @@ public class BattleSession {
 
 
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        return playerRuntimeService.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
     }
 
 
@@ -1935,7 +1936,7 @@ public class BattleSession {
         }
 
 
-        playerRegistry.setLockedTarget(playerGuid, targetObjGuid);
+        playerRuntimeService.setLockedTarget(playerGuid, targetObjGuid);
     }
 
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
@@ -1946,17 +1947,18 @@ public class BattleSession {
             submitCommand(s -> s.setPlayerObserver(playerGuid, isObserver));
             return;
         }
-        playerRegistry.setObserver(playerGuid, isObserver);
+        playerRuntimeService.setPlayerObserver(playerGuid, isObserver);
     }
 
     public boolean isPlayerObserver(long playerGuid) {
-        return playerGuid > 0 && playerRegistry.isObserver(playerGuid);
+        return playerGuid > 0 && playerRuntimeService.isPlayerObserver(playerGuid);
     }
 
 
     public Long getLockedTarget(long playerGuid) {
-        return playerRegistry.getLockedTarget(playerGuid);
+        return playerRuntimeService.getLockedTarget(playerGuid);
     }
+
 
     
     public int getMaxPlayers() {
