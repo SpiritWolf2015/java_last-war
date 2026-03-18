@@ -12,12 +12,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+
 import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
+
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -25,12 +28,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class BattleSpawnSystem {
 
+    private static final Logger logger = LoggerFactory.getLogger(BattleSpawnSystem.class);
+
     private final BattleSession session;
+
     private final UnitRegistry unitRegistry;
     private final PlayerRegistry playerRegistry;
-    private final Random rng;
 
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
+
     private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Integer, AltarBornSoldierState> altarBornSoldierStates = new ConcurrentHashMap<>();
 
@@ -47,10 +53,17 @@ public class BattleSpawnSystem {
         this.session = session;
         this.unitRegistry = session.getUnitRegistry();
         this.playerRegistry = session.getPlayerRegistry();
-        this.rng = session.getRandom();
+    }
+
+
+    public void tick(long nowMillis) {
+        runTickStage("WILD_BORN", nowMillis, () -> processCommonWildMonsterBorn(nowMillis));
+        runTickStage("GUIDE_BORN", nowMillis, () -> processGuideBornSoldier(nowMillis));
+        runTickStage("ALTAR_BORN", nowMillis, () -> processAltarBornSoldier(nowMillis));
     }
 
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
+
                                                     int num, boolean random, Position bornPos, Vector3 bornDir,
                                                     long refreshTimeMillis) {
         if (pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty()) {
@@ -302,7 +315,16 @@ public class BattleSpawnSystem {
         return altarId > 0 && altarBornSoldierStates.containsKey(altarId);
     }
 
+    private void runTickStage(String stageName, long nowMillis, Runnable action) {
+        try {
+            action.run();
+        } catch (Exception e) {
+            logger.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+        }
+    }
+
     private boolean isCommonWildMonsterLevelReady(int level, long nowMillis) {
+
         if (level <= 0) {
             return true;
         }
@@ -318,9 +340,10 @@ public class BattleSpawnSystem {
         for (int i = 0; i < total; i++) {
             int npcTypeId;
             if (point.random && point.npcTypeIds.size() > 1) {
-                Random rng = session.getRandom();
-                npcTypeId = point.npcTypeIds.get(rng.nextInt(point.npcTypeIds.size()));
+                npcTypeId = point.npcTypeIds.get(session.getRandom().nextInt(point.npcTypeIds.size()));
             } else {
+
+
 
                 npcTypeId = point.npcTypeIds.get(0);
             }

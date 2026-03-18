@@ -794,29 +794,11 @@ public class BattleSession {
             logger.debug("[BATTLE_EFFECT] tick failed: battleId={} now={}", battleId, nowMillis, e);
         }
 
-        // 5.1) 通用野怪刷新（对齐 C++ `CheckWildMonsterBorn/DoWildMonsterBorn` 主干）。
-        try {
-            processCommonWildMonsterBorn(nowMillis);
-        } catch (Exception e) {
-            logger.debug("[WILD_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
-        }
-
-        // 5.2) Guide 可配置出兵（对齐 C++ `CSSGuideBattle::OnBornNPCFunc` 主干）。
-        try {
-            processGuideBornSoldier(nowMillis);
-        } catch (Exception e) {
-            logger.debug("[GUIDE_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
-        }
-
-        // 5.3) 祭坛正式出兵（对齐 C++ `CSSAltarSev + SendMsgWhenAltarBornSolder` 主干）。
-        try {
-            processAltarBornSoldier(nowMillis);
-        } catch (Exception e) {
-            logger.debug("[ALTAR_BORN] tick failed: battleId={} now={}", battleId, nowMillis, e);
-        }
-
+        // 5.1) 出生/刷新阶段：统一交给 BattleSpawnSystem 保序执行并隔离子阶段异常。
+        processSpawnTick(nowMillis);
 
         // 5) 视野增量（Appear/Disappear）同步
+
 
 
         try {
@@ -1535,12 +1517,28 @@ public class BattleSession {
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
+    private void processSpawnTick(long nowMillis) {
+        spawnSystem.tick(nowMillis);
+    }
+
+    @SuppressWarnings("unused")
     private void processCommonWildMonsterBorn(long nowMillis) {
         spawnSystem.processCommonWildMonsterBorn(nowMillis);
     }
 
+    @SuppressWarnings("unused")
+    private void processGuideBornSoldier(long nowMillis) {
+        spawnSystem.processGuideBornSoldier(nowMillis);
+    }
+
+    @SuppressWarnings("unused")
+    private void processAltarBornSoldier(long nowMillis) {
+        spawnSystem.processAltarBornSoldier(nowMillis);
+    }
+
 
     public boolean reportAltarStrawSolder(long playerGuid, int altarId, int monsterTypeId) {
+
         if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
             return false;
         }
@@ -1551,12 +1549,9 @@ public class BattleSession {
         return spawnSystem.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId);
     }
 
-    private void processAltarBornSoldier(long nowMillis) {
-        spawnSystem.processAltarBornSoldier(nowMillis);
-    }
-
 
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
+
         notifyService.notifyBornSoler(objGuid, objType, campId, bornPos);
     }
 
@@ -1597,11 +1592,8 @@ public class BattleSession {
         spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
     }
 
-    private void processGuideBornSoldier(long nowMillis) {
-        spawnSystem.processGuideBornSoldier(nowMillis);
-    }
-
     private void onWildMonsterDead(NPC npc) {
+
         spawnSystem.onWildMonsterDead(npc);
     }
 

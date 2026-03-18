@@ -142,10 +142,33 @@
 - 回归 `RobotHighFreqNodesSemanticTest`
 - 回归 `RobotBuyItemAbsorbPrepareSkillTest`
 
+### 阶段七：收口 spawn tick phase
+#### 迁移内容
+- 将 `updateBattleState(...)` 中的出生/刷新子阶段统一收口为单一 phase：
+  - `processCommonWildMonsterBorn`
+  - `processGuideBornSoldier`
+  - `processAltarBornSoldier`
+- `BattleSpawnSystem` 新增 `tick(long nowMillis)`：
+  - 内部固定顺序执行 `通用野怪 -> Guide 出兵 -> 祭坛出兵`
+  - 在系统内完成阶段级异常隔离与日志记录
+- `BattleSession` 保留：
+  - battle 主循环的总编排顺序
+  - `processSpawnTick(...)` 这一层 phase facade
+  - 现有对外出生/刷新 API 与 battle 线程边界
+
+#### 验证测试
+- 新增 `BattleSpawnSystemTickTest`
+- 回归 `GuideBornSoldierSpawnTest`
+- 回归 `AltarBornSoldierSpawnTest`
+- 回归 `CommonWildMonsterConfigApplyTest`
+- 回归 `VirtualThreadBattleMessageHandlerGuideStepTest`
+- 回归 `VirtualThreadBattleMessageHandlerAltarTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 行数显著下降，后续继续拆分 tick 编排时不会破坏当前边界。
+- `BattleSession` 行数显著下降，后续继续拆分被动/单位主流水线时不会破坏当前边界。
+
 
 
 

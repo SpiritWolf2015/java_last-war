@@ -1,0 +1,66 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@DisplayName("BattleSpawnSystem tick 编排拆分回归")
+class BattleSpawnSystemTickTest {
+
+    @Test
+    @DisplayName("tick 应按通用野怪 Guide 祭坛顺序执行")
+    void tickShouldRunSpawnStagesInOrder() {
+        RecordingBattleSpawnSystem system = new RecordingBattleSpawnSystem(false);
+
+        system.tick(1000L);
+
+        assertEquals(List.of("wild", "guide", "altar"), system.getCalls());
+    }
+
+    @Test
+    @DisplayName("tick 应隔离单阶段异常并继续后续阶段")
+    void tickShouldIsolateStageFailureAndContinue() {
+        RecordingBattleSpawnSystem system = new RecordingBattleSpawnSystem(true);
+
+        assertDoesNotThrow(() -> system.tick(1000L));
+        assertEquals(List.of("wild", "guide", "altar"), system.getCalls());
+    }
+
+    private static final class RecordingBattleSpawnSystem extends BattleSpawnSystem {
+        private final List<String> calls = new ArrayList<>();
+        private final boolean failGuideStage;
+
+        private RecordingBattleSpawnSystem(boolean failGuideStage) {
+            super(new BattleSession(8801L, "spawn-tick-test"));
+            this.failGuideStage = failGuideStage;
+        }
+
+        @Override
+        public void processCommonWildMonsterBorn(long nowMillis) {
+            calls.add("wild");
+        }
+
+        @Override
+        public void processGuideBornSoldier(long nowMillis) {
+            calls.add("guide");
+            if (failGuideStage) {
+                throw new IllegalStateException("guide stage failed");
+            }
+        }
+
+        @Override
+        public void processAltarBornSoldier(long nowMillis) {
+            calls.add("altar");
+        }
+
+        private List<String> getCalls() {
+            return calls;
+        }
+    }
+}

@@ -30,6 +30,8 @@
 
 - **Java**：`battle/manager/EnhancedBattleSessionManager` + `battle/manager/BattleSession` + `battle/service/BattleService`
   - 运行：每 battle 一个虚拟线程 `BattleSession.processBattleLogicLoop()`（50ms 固定步长）；外层 `BattleHeartbeatManager` 每 1s 驱动 battle 阶段推进。
+  - **已补齐（2026-03-18）**：tick 内“出生/刷新阶段”已从 `BattleSession` 的三段内联 try/catch 收口到 `BattleSpawnSystem.tick(nowMillis)`，由系统内部统一编排 `processCommonWildMonsterBorn -> processGuideBornSoldier -> processAltarBornSoldier` 并做阶段级异常隔离。
+
 
 - **对齐程度**：部分对齐（线程模型不同，但“同一 battle 串行执行 + 固定步长 tick 驱动”一致）
 
