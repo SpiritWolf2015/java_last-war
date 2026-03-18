@@ -4,8 +4,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 
@@ -189,7 +191,15 @@ public class BattleSession {
     /** 战斗内系统：动作状态同步（Dead/Reliving 等）。 */
     private final ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(this, sightSystem);
 
+    /** 被动 tick 阶段系统：统一驱动被动心跳与被动后的动作态补同步。 */
+    private final BattlePassiveTickSystem passiveTickSystem = new BattlePassiveTickSystem(
+            this,
+            passiveSkillManager,
+            unitRegistry,
+            actionStateSyncSystem);
+
     /** 战斗内系统：技能态同步（Prepare/Releasing/Using/Lasting）。 */
+
     private final SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(this, sightSystem);
 
     /** 战斗内系统：移动同步。 */
@@ -768,23 +778,11 @@ public class BattleSession {
             }
         }
 
-        // 4) 被动技能心跳（对齐 C++ CSSPassiveSkillMgr::OnHeartBeat）
-        try {
-            passiveSkillManager.tick(nowMillis, (int) deltaMillis);
-        } catch (Exception e) {
-            logger.debug("[BATTLE_PASSIVE] tick failed: battleId={} now={}", battleId, nowMillis, e);
-        }
-
-        // 4.1) 被动心跳可能触发 Relive EndAction 等状态切换：补发 SyncState，避免等到下一帧。
-        for (GameUnit unit : unitRegistry.getAllUnits()) {
-            try {
-                actionStateSyncSystem.syncIfNeeded(unit);
-            } catch (Exception e) {
-                logger.debug("[BATTLE_STATE_SYNC] failed after passive tick: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
-            }
-        }
+        // 4) 被动阶段：统一交给 BattlePassiveTickSystem 先跑被动心跳，再补动作态同步。
+        processPassiveTick(nowMillis, (int) deltaMillis);
 
         // 5) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
+
 
 
         // 说明：Skill 仅负责创建效果实例；效果的 begin/update/end 由 battle 级 EffectMgr 统一调度。
@@ -1517,11 +1515,16 @@ public class BattleSession {
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
+    private void processPassiveTick(long nowMillis, int deltaMillis) {
+        passiveTickSystem.tick(nowMillis, deltaMillis);
+    }
+
     private void processSpawnTick(long nowMillis) {
         spawnSystem.tick(nowMillis);
     }
 
     @SuppressWarnings("unused")
+
     private void processCommonWildMonsterBorn(long nowMillis) {
         spawnSystem.processCommonWildMonsterBorn(nowMillis);
     }

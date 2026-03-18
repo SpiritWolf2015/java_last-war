@@ -164,10 +164,29 @@
 - 回归 `VirtualThreadBattleMessageHandlerGuideStepTest`
 - 回归 `VirtualThreadBattleMessageHandlerAltarTest`
 
+### 阶段八：收口 passive tick phase
+#### 迁移内容
+- 将 `updateBattleState(...)` 中这段被动编排统一收口为单一 phase：
+  - `passiveSkillManager.tick(nowMillis, deltaMillis)`
+  - 被动后 `actionStateSyncSystem.syncIfNeeded(unit)` 全量补同步
+- `BattlePassiveTickSystem` 新增 `tick(long nowMillis, int deltaMillis)`：
+  - 内部固定顺序执行 `被动心跳 -> 动作态补同步`
+  - 在系统内完成阶段级异常隔离，并保留 unit 级动作态补同步隔离
+- `BattleSession` 保留：
+  - battle 主循环的总编排顺序
+  - `processPassiveTick(...)` 这一层 phase facade
+  - 现有 `PassiveSkillManager` / `ActionStateSyncSystem` 的对外能力与 battle 线程边界
+
+#### 验证测试
+- 新增 `BattlePassiveTickSystemTickTest`
+- 回归 `PassiveSkillSystemTest`
+- 回归 `SightReliveStateSyncTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 行数显著下降，后续继续拆分被动/单位主流水线时不会破坏当前边界。
+- `BattleSession` 行数显著下降，后续继续拆分单位主流水线时不会破坏当前边界。
+
 
 
 
