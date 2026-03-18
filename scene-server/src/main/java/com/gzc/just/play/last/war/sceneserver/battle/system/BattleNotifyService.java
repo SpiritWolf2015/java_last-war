@@ -8,6 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 
 /**
  * 战斗协议通知服务。
@@ -356,6 +358,39 @@ public class BattleNotifyService {
         sendToVisibleOrBroadcast(altarGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE, msg);
     }
 
+    public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
+        if (altarGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(altarGuid);
+        if (!(unit instanceof NPC)) {
+            return;
+        }
+
+        NPC npc = (NPC) unit;
+        if (!npc.isAltarBuildingForIcon()) {
+            return;
+        }
+
+        if (enabled) {
+            if (objType <= 0 || ownerGuid <= 0) {
+                return;
+            }
+            npc.setHoldNpcState(true, objType, ownerGuid);
+            notifyAltarBSIco(altarGuid, objType, BattleSession.ALTAR_ICON_OP_ADD);
+            return;
+        }
+
+        int typeToSend = objType > 0 ? objType : npc.getHoldNpcObjectType();
+        npc.clearHoldNpcState();
+        if (typeToSend > 0) {
+            notifyAltarBSIco(altarGuid, typeToSend, BattleSession.ALTAR_ICON_OP_DEL);
+        }
+    }
+
+
+
     public long notifySkillModelStartLink(long guid,
                                           Position beginPos,
                                           long targetGuid,
@@ -528,6 +563,31 @@ public class BattleNotifyService {
                 GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
                 msg.toByteArray());
     }
+
+    public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof NPC)) {
+            return;
+        }
+
+        NPC npc = (NPC) unit;
+        if (!npc.isAltarBuildingForIcon() || !npc.hasHoldNpcState()) {
+            return;
+        }
+
+        GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
+                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, npc.getObjectId())))
+                .setObjtype(Math.max(0, npc.getHoldNpcObjectType()))
+                .setOptype(BattleSession.ALTAR_ICON_OP_ADD)
+                .build();
+
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
+                msg.toByteArray());
+    }
+
+
 
     public void notifyBuffEffect(long casterGuid, long targetGuid, int effectId, int uniqueId, int remainMs, int state) {
         if (targetGuid <= 0 || effectId <= 0 || !hasOutbound()) {

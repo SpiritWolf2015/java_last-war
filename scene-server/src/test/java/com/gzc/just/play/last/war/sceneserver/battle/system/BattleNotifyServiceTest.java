@@ -1,0 +1,109 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("BattleNotifyService：祭坛 icon 收口")
+class BattleNotifyServiceTest {
+
+    static class TestNpc extends NPC {
+        public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10);
+        }
+
+        @Override
+        protected void processAI(long currentTime, long deltaTime) {
+            // 测试实现
+        }
+    }
+
+    @Test
+    @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
+    void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
+        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        altarCfg.npcCate = 3;
+        altarCfg.npcCateChild = 10;
+        UnitConfigManager.getInstance().registerNpcConfig(21023, altarCfg);
+
+        BattleSession session = new BattleSession(21L, "notify-altar-icon");
+
+        long playerGuid = 401L;
+        long heroGuid = 6001L;
+        long altarGuid = 7001L;
+        int holdNpcType = 22001;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifyAltarBSIco>> altarIcons = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE) {
+                try {
+                    GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.parseFrom(payload);
+                    altarIcons.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.BLUE);
+        altar.initialize();
+        altar.setVisible(true);
+        altar.setActive(true);
+        altar.setPosX(15);
+        altar.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(altar);
+
+        long nowMillis = 1000L;
+        session.getSightSystem().tick(nowMillis,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        altarIcons.clear();
+        session.updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
+
+        assertTrue(altar.hasHoldNpcState(), "启用后应写入祭坛持有图标状态");
+        assertEquals(holdNpcType, altar.getHoldNpcObjectType());
+        List<GSToGC.NotifyAltarBSIco> addMsgs = altarIcons.get(playerGuid);
+        assertNotNull(addMsgs, "可见 watcher 应收到 icon add 广播");
+        GSToGC.NotifyAltarBSIco addMsg = addMsgs.get(addMsgs.size() - 1);
+        assertEquals((int) altarGuid, addMsg.getAltarid());
+        assertEquals(holdNpcType, addMsg.getObjtype());
+        assertEquals(BattleSession.ALTAR_ICON_OP_ADD, addMsg.getOptype());
+
+        altarIcons.clear();
+        session.updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
+
+        assertFalse(altar.hasHoldNpcState(), "关闭后应清空祭坛持有图标状态");
+        List<GSToGC.NotifyAltarBSIco> delMsgs = altarIcons.get(playerGuid);
+        assertNotNull(delMsgs, "可见 watcher 应收到 icon del 广播");
+        GSToGC.NotifyAltarBSIco delMsg = delMsgs.get(delMsgs.size() - 1);
+        assertEquals((int) altarGuid, delMsg.getAltarid());
+        assertEquals(holdNpcType, delMsg.getObjtype());
+        assertEquals(BattleSession.ALTAR_ICON_OP_DEL, delMsg.getOptype());
+    }
+}

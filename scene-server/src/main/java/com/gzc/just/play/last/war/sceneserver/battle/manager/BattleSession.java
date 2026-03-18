@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
@@ -1072,32 +1072,9 @@ public class BattleSession {
             submitCommand(s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled));
             return;
         }
-
-        GameUnit unit = unitRegistry.getUnit(altarGuid);
-        if (!(unit instanceof NPC)) {
-            return;
-        }
-
-        NPC npc = (NPC) unit;
-        if (!npc.isAltarBuildingForIcon()) {
-            return;
-        }
-
-        if (enabled) {
-            if (objType <= 0 || ownerGuid <= 0) {
-                return;
-            }
-            npc.setHoldNpcState(true, objType, ownerGuid);
-            notifyAltarBSIco(altarGuid, objType, ALTAR_ICON_OP_ADD);
-            return;
-        }
-
-        int typeToSend = objType > 0 ? objType : npc.getHoldNpcObjectType();
-        npc.clearHoldNpcState();
-        if (typeToSend > 0) {
-            notifyAltarBSIco(altarGuid, typeToSend, ALTAR_ICON_OP_DEL);
-        }
+        notifyService.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
     }
+
 
     public long notifySkillModelStartLink(long guid,
 
@@ -1195,27 +1172,9 @@ public class BattleSession {
      * 给指定 watcher 补发某个祭坛建筑的当前 icon 快照（对齐 C++ `CheckGUnitNPCICO`）。
      */
     public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        if (watcherGuid <= 0 || battleUnicastOutbound == null || !(unit instanceof NPC)) {
-            return;
-        }
-
-        NPC npc = (NPC) unit;
-        if (!npc.isAltarBuildingForIcon() || !npc.hasHoldNpcState()) {
-            return;
-        }
-
-        GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
-                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, npc.getObjectId())))
-                .setObjtype(Math.max(0, npc.getHoldNpcObjectType()))
-                .setOptype(ALTAR_ICON_OP_ADD)
-                .build();
-
-        battleUnicastOutbound.sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
-                msg.toByteArray());
+        notifyService.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
     }
+
 
     /**
      * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
@@ -1384,29 +1343,7 @@ public class BattleSession {
             submitCommand(s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state));
             return;
         }
-
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-        GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setTarguid(targetGuid)
-                .setTime(Math.max(0, remainMs))
-                .setState(state)
-                .build();
-
-        // 优先走 AOI 定向发送；若 AOI 尚未建立，则回退为 battle 内广播。
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(targetGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE);
-        }
+        notifyService.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state);
     }
 
     private boolean shouldAutoRemoveUnit(GameUnit unit, long nowMillis) {
@@ -1414,74 +1351,13 @@ public class BattleSession {
     }
 
 
-
-
-    private void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
-        if (objGuid <= 0) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-        GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
-                .setGuid(objGuid)
-                .setHp(hp)
-                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
-                .build();
-
-        // 对齐 C++：HP/MP 同步应按 AOI 只发给可见 watcher；AOI 不可用时再回退 battle 广播。
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
-        }
-    }
-
-    private void broadcastMpChange(long objGuid, int mp, GSToGC.HPMPChangeReason reason) {
-        if (objGuid <= 0) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-        GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
-                .setGuid(objGuid)
-                .setMp(mp)
-                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
-        }
-    }
-
     /**
      * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
      */
     public void notifyBlastHurt(long objGuid, int blastHp) {
-        if (objGuid <= 0 || blastHp <= 0) {
-            return;
-        }
-        if (battleUnicastOutbound == null && battleOutbound == null) {
-            return;
-        }
-
-        GSToGC.NotifyBlastHurt msg = GSToGC.NotifyBlastHurt.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt)
-                .setGuid(objGuid)
-                .setBlasthp(blastHp)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE, msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE);
-        }
+        notifyService.notifyBlastHurt(objGuid, blastHp);
     }
+
 
 
     public GameUnitListener createUnitBroadcastListener(long objGuid) {
@@ -1503,7 +1379,7 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
+            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
         }
 
         @Override
@@ -1511,7 +1387,7 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
+            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
         }
 
         @Override
@@ -1519,8 +1395,9 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
+            notifyService.broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
         }
+
 
         @Override
         public void onDead(GameUnit unit) {
@@ -1543,7 +1420,7 @@ public class BattleSession {
                 }
             }
 
-            broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
+            notifyService.broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
         }
 
 
@@ -1554,9 +1431,10 @@ public class BattleSession {
             if (unit == null) {
                 return;
             }
-            broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
-            broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
+            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
+            notifyService.broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
         }
+
 
         @Override
         public void onMoved(GameUnit unit) {
@@ -1679,28 +1557,9 @@ public class BattleSession {
 
 
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
-        if (objGuid <= 0 || objType <= 0 || bornPos == null) {
-            return;
-        }
-        GSToGC.BornSoler msg = GSToGC.BornSoler.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder)
-                .setType(objType)
-                .setCamp(campId)
-                .setPos(GSToGC.Pos.newBuilder()
-                        .setX((int) Math.round(bornPos.getX()))
-                        .setZ((int) Math.round(bornPos.getZ()))
-                        .build())
-                .setGuid(objGuid)
-                .build();
-
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE,
-                    msg);
-        } else if (battleOutbound != null) {
-            battleOutbound.broadcast(battleId, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE);
-        }
+        notifyService.notifyBornSoler(objGuid, objType, campId, bornPos);
     }
+
 
     private void onAltarBornSoldierDead(NPC npc) {
         spawnSystem.onAltarBornSoldierDead(npc);

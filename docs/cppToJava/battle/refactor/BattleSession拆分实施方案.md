@@ -94,8 +94,30 @@
 - 回归 `RangeEffectTest`
 - 回归 `CxxDamageConsistencyTest` 中 effects 依赖顺序相关用例
 
+### 阶段五：收口 `BattleNotifyService` 剩余通知职责
+#### 迁移内容
+- 迁出以下逻辑到 `BattleNotifyService`：
+  - `updateAltarHeldNpcIcon`
+  - `sendAltarIconSnapshotToWatcher`
+  - `notifyBuffEffect` / `notifyBlastHurt` / `notifyBornSoler` 的协议构包与 AOI 路由
+  - `broadcastHpChange` / `broadcastMpChange` 的协议构包与 AOI 路由
+- `BattleSession` 保留：
+  - 对外 facade 方法签名不变
+  - `notifyBuffEffect` / `updateAltarHeldNpcIcon` 的 battle 线程边界
+  - `UnitBroadcastListener` 的死亡回写、引导事件处理与监听器工厂
+- `UnitBroadcastListener` 内的 HP/MP 广播改为委托 `BattleNotifyService`，避免通知实现与死亡回写耦合在一起。
+
+#### 验证测试
+- 新增 `BattleNotifyServiceTest`
+- 回归 `SightHpChangeSyncTest`
+- 回归 `SightBlastHurtSyncTest`
+- 回归 `SightBuffSyncTest`
+- 回归 `SightNewWatcherSnapshotTest`
+- 回归 `AltarBornSoldierSpawnTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 行数显著下降，后续继续拆分协议通知/效果链时不会破坏当前边界。
+- `BattleSession` 行数显著下降，后续继续拆分 tick 编排与玩家运行态时不会破坏当前边界。
+
 
