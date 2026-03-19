@@ -22,10 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 
 
 
@@ -40,10 +39,14 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+
 
 
 
@@ -250,12 +253,17 @@ public class BattleSession {
     private final BattleRobotAiTickSystem robotAiTickSystem = new BattleRobotAiTickSystem(this, robotAiSystem);
 
     /** 战斗协议通知服务。 */
-
-
     private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
+
+    /** 单位事件桥：承接 unit listener 与死亡回写。 */
+    private final BattleUnitEventBridgeService unitEventBridgeService = new BattleUnitEventBridgeService(this, notifyService, spawnSystem);
+
+    /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
+    private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
 
     /** 效果链展开服务。 */
     private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
+
 
     // 战斗创建时间
 
@@ -1130,91 +1138,13 @@ public class BattleSession {
 
 
     public GameUnitListener createUnitBroadcastListener(long objGuid) {
-
-        return new UnitBroadcastListener(objGuid);
+        return unitEventBridgeService.createListener(objGuid);
     }
 
-    private final class UnitBroadcastListener implements GameUnitListener {
-
-
-        private final long objGuid;
-
-        private UnitBroadcastListener(long objGuid) {
-            this.objGuid = objGuid;
-        }
-
-        @Override
-        public void onDamageTaken(GameUnit unit, int damage) {
-            if (unit == null) {
-                return;
-            }
-            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
-        }
-
-        @Override
-        public void onHealthRestored(GameUnit unit, int amount) {
-            if (unit == null) {
-                return;
-            }
-            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
-        }
-
-        @Override
-        public void onManaRestored(GameUnit unit, int amount) {
-            if (unit == null) {
-                return;
-            }
-            notifyService.broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
-        }
-
-
-        @Override
-        public void onDead(GameUnit unit) {
-            if (unit == null) {
-                return;
-            }
-            if (unit.isHero()) {
-                GuideBattleEventRule rule = guideBattleEventRule;
-                if (rule != null) {
-                    rule.onHeroDead(unit.getObjectId());
-                }
-            } else if (unit instanceof NPC npc) {
-                if (npc.getBelongAltar() > 0) {
-                    onAltarBornSoldierDead(npc);
-                } else if (npc.isAltarBuildingForIcon()) {
-                    removeAltarBornSoldierState((int) npc.getObjectId());
-                } else if (unit.getObjectType() == GameObjectType.MONSTER) {
-                    // 对齐 C++ `DoWildMonsterDead`：清理点位存活怪并刷新下一次出生时间。
-                    onWildMonsterDead(npc);
-                }
-            }
-
-            notifyService.broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
-        }
-
-
-
-
-        @Override
-        public void onRevived(GameUnit unit) {
-            if (unit == null) {
-                return;
-            }
-            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
-            notifyService.broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
-        }
-
-
-        @Override
-        public void onMoved(GameUnit unit) {
-            // 移动同步由 tick 统一处理
-        }
-
-        @Override
-        public void onKillAchieved(GameUnit attacker, GameUnit victim) {
-            // 当前阶段不需要额外广播
-        }
+    public GuideBattleEventRule getGuideBattleEventRuleIfPresent() {
+        return guideBattleEventRule;
     }
+
 
     public static BattleSession getSessionByUnitId(long objGuid) {
         return UnitRegistry.getSessionByUnitId(objGuid);
@@ -1270,9 +1200,10 @@ public class BattleSession {
         return rule;
     }
 
-    public GuideBattleEventRule getGuideBattleEventRule() {
-        return guideBattleEventRule;
+    public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
+        guideEventService.handleGuideStepComp(playerId, msg);
     }
+
 
     /**
      * 注册通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行时入口）。
@@ -1365,17 +1296,12 @@ public class BattleSession {
     }
 
 
-    private void onAltarBornSoldierDead(NPC npc) {
-        spawnSystem.onAltarBornSoldierDead(npc);
-    }
 
-    private void removeAltarBornSoldierState(int altarId) {
-        spawnSystem.removeAltarBornSoldierState(altarId);
-    }
 
     /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
+
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
         if (mapId <= 0 || stepId <= 0) {
             return;
@@ -1401,12 +1327,8 @@ public class BattleSession {
         spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
     }
 
-    private void onWildMonsterDead(NPC npc) {
-
-        spawnSystem.onWildMonsterDead(npc);
-    }
-
     int getGuideWildMonsterAliveCount(int pointId) {
+
         return spawnSystem.getGuideWildMonsterAliveCount(pointId);
     }
 

@@ -157,7 +157,8 @@
   - **已补齐（2026-03-04）**：Guide 步骤消息端到端接入：`AskSSGuideStepComp(16540)` 已打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler`，并驱动 `GuideBattleEventRule` 状态切换（`ebornhero` 开启英雄无敌，`nextstep/ecomptask` 关闭英雄无敌）。
   - **已补齐（2026-03-04）**：`stepId -> 建筑可受击对象` 配置化映射接入：新增 `GuideHurtBuildConfigManager`（加载 `SS_BuildBeHurt.xml`），在 `ecomptask` 分支按 `mapId + stepId` 放开对应 `npcTypeId` 建筑受击（`GuideBattleEventRule.allowBuildingTypeBeHurt`）。
   - **已补齐（2026-03-05）**：`objType/atkType` 细粒度约束接入：`ecomptask` 将 `SS_BuildBeHurt.xml` 的 `objType/atkType` 一并注入 `GuideBattleEventRule`，受击判定新增 `npcTypeId + objType + atkType` 组合校验（`atkType` 区分 Soldier/User/All，`objType` 结合 `NPCCfg.eNPCCateChild` 做 Altar/Base/Arrow 判定）。
-  - **已补齐（2026-03-05）**：长尾规则 `DelHeroNoHurtStateAtDead`：英雄死亡时自动清理引导无敌态（`BattleSession.UnitBroadcastListener.onDead -> GuideBattleEventRule.onHeroDead`），避免“死亡后复活仍残留无敌”。
+  - **已补齐（2026-03-05）**：长尾规则 `DelHeroNoHurtStateAtDead`：英雄死亡时自动清理引导无敌态（现由 `BattleUnitEventBridgeService.onDead -> GuideBattleEventRule.onHeroDead` 承接，原先内联在 `BattleSession.UnitBroadcastListener`），避免“死亡后复活仍残留无敌”。
+
   - **已补齐（2026-03-05）**：`ebornsolder` 可配置链路主干：新增 `GuideBornNpcConfigManager` 解析 `SS_bornnpc.xml`；`VirtualThreadBattleMessageHandler` 在 `ebornsolder` 按 `mapId + stepId` 启用出兵，在 `nextstep/ecomptask` 触发 `closeborn` 关停；`BattleSession` 新增 `processGuideBornSoldier` 周期出兵（`bornSpaceTime/bornAheadTime`、循环 `ID` 序列）。
   - **已补齐（2026-03-06）**：`ebornsolder` 路径占位/野怪归属点最小闭环：`NPC` 新增 `setOccupyPath/getOccupyPath/applyOccupyPathMoveIfNeeded`（出生后按配置 `way` 启动路径推进）；`BattleSession.spawnGuideNpc` 在野怪分支设置 `WMBornPos/BelongPoint` 并把出生点设为 AI 巡逻中心。
   - **已补齐（2026-03-06）**：野怪出生管理器“统计+调度”闭环：`BattleSession` 的 `guideWildMonsterBornInfos` 在 Guide 野怪出生时登记 `AddCurtWildMonsterBornInfo`，并在 `processGuideBornSoldier` 按点位存活集合与 `nextBornTime` 执行自动刷新门控（存活时不刷新，死亡清空后按 CD 刷新）。

@@ -6,8 +6,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 
@@ -503,58 +503,8 @@ public class VirtualThreadBattleMessageHandler {
         }
 
         final long uid = userId;
-        session.submitCommand(s -> {
-            long heroObjGuid = 0L;
-            Long hero = s.getPlayerHeroObjGuid(uid);
-            if (hero != null && hero > 0) {
-                heroObjGuid = hero;
-            }
+        session.submitCommand(s -> s.handleGuideStepComp(uid, msg));
 
-            var rule = s.enableGuideBattleEventRule();
-            int mapId = s.getMapId() == null ? 0 : s.getMapId();
-            for (GCToSS.AskSSGuideStepComp.taskinfo info : msg.getInfoList()) {
-                if (info == null || !info.hasDtype()) {
-                    continue;
-                }
-                GCToSS.AskSSGuideStepComp.edotype dtype = info.getDtype();
-                switch (dtype) {
-                    case ebornhero -> {
-                        if (heroObjGuid > 0) {
-                            rule.setHeroInvincible(heroObjGuid, true);
-                        }
-                    }
-                    case ebornsolder -> {
-                        if (info.hasStepid()) {
-                            s.enableGuideBornSoldierByStep(mapId, info.getStepid());
-                        }
-                    }
-                    case nextstep -> {
-                        if (heroObjGuid > 0) {
-                            rule.setHeroInvincible(heroObjGuid, false);
-                        }
-                        if (info.hasStepid()) {
-                            s.disableGuideBornSoldierByCloseStep(info.getStepid());
-                        }
-                    }
-                    case ecomptask -> {
-                        if (heroObjGuid > 0) {
-                            rule.setHeroInvincible(heroObjGuid, false);
-                        }
-                        if (info.hasStepid()) {
-                            s.disableGuideBornSoldierByCloseStep(info.getStepid());
-                            for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : GuideHurtBuildConfigManager.getInstance().getConfigs(mapId, info.getStepid())) {
-                                rule.allowBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
-                            }
-
-                        }
-                    }
-
-                    default -> {
-                    }
-                }
-            }
-
-        });
     }
 
 

@@ -285,6 +285,34 @@
 - 新增类职责单一，字段和运行态归属清晰。
 - `BattleSession` 已只保留 battle 主循环总顺序、业务线程边界与对外 facade；`BattleInbox` / actor loop / message-command drain 已收口到 `BattleActorRuntime`，后续继续拆 battle 事件桥接时不会破坏当前运行态边界。
 
+### 阶段十三：收口 UnitBroadcastListener / 死亡回写 / guide 事件桥
+#### 迁移内容
+- 新增 `BattleUnitEventBridgeService`，统一承接原 `BattleSession.UnitBroadcastListener` 的 battle 单位事件桥：
+  - `onDamageTaken/onHealthRestored/onManaRestored/onRevived` 的 HP/MP 广播
+  - `onDead` 的英雄引导规则回写
+  - `onDead` 的祭坛兵 / 祭坛建筑 / 野怪死亡后 spawn 运行态回写
+- `BattleSession.createUnitBroadcastListener(...)` 改为 facade 委托 `BattleUnitEventBridgeService.createListener(...)`，不再内嵌 `UnitBroadcastListener` 实现。
+- 新增 `BattleGuideEventService`，统一承接 `AskSSGuideStepComp` 进入 battle 线程后的事件编排：
+  - `ebornhero` -> 英雄无敌
+  - `ebornsolder` -> Guide 出兵启用
+  - `nextstep/ecomptask` -> 关闭无敌 + closeborn 停兵
+  - `ecomptask` -> 建筑类型受击开关放开
+- `VirtualThreadBattleMessageHandler.handleGuideStepComp(...)` 改为仅做 battle 查找 + command 投递；真正的 guide step 分支收口到 `BattleSession.handleGuideStepComp(...) -> BattleGuideEventService`。
+- 本阶段**不**把 `BattleUserInfo` 击杀/死亡统计回写反向注入 `BattleSession`，避免把 battle 运行时重新耦回 Spring `BattleService`。
+
+#### 验证测试
+- 新增 `BattleUnitEventBridgeServiceTest`
+- 新增 `BattleGuideEventServiceTest`
+- 回归 `VirtualThreadBattleMessageHandlerGuideStepTest`
+- 回归 `GuideBattleEventRuleTest`
+- 回归 `GuideBornSoldierSpawnTest`
+
+### 验收标准
+- `BattleSession` 不再内嵌 `UnitBroadcastListener` 与 guide step switch 分支。
+- 单位事件桥与 guide 事件编排已有独立测试承载点。
+- battle 线程边界、消息对外行为与既有出生/引导/死亡回写语义保持不变。
+
+
 
 
 
