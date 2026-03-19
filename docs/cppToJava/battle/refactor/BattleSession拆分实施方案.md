@@ -182,10 +182,36 @@
 - 回归 `PassiveSkillSystemTest`
 - 回归 `SightReliveStateSyncTest`
 
+### 阶段九：收口 unit tick phase
+#### 迁移内容
+- 将 `updateBattleState(...)` 中按单位遍历的主流水线统一收口为单一 phase：
+  - `unit.processHeartbeat(...)`
+  - `unit.heartBeat(...)` + `StatusEffectManager.updateEffects(...)`
+  - `SkillManager.heartBeat(...)` + `skillStateSyncSystem.syncIfNeeded(...)`
+  - `actionStateSyncSystem.syncIfNeeded(...)` + `movementSyncSystem.syncIfNeeded(...)`
+  - `shouldAutoRemoveUnit` 收集与 loop 后统一 `unregisterUnit`
+- `BattleUnitTickSystem` 新增 `tick(long nowMillis, long deltaMillis)`：
+  - 内部保持单位主流水线的固定顺序 `heartbeat -> skill -> state/movement -> lifecycle`
+  - 保留现有 unit 级异常隔离语义：单个 unit 失败不影响后续 unit
+  - 保留 loop 结束后再统一 auto-remove 的时序，避免边遍历边删除
+- `BattleSession` 保留：
+  - battle 主循环的总编排顺序
+  - `processUnitTick(...)` 这一层 phase facade
+  - `registerUnit/unregisterUnit` 等对外生命周期 facade 与 battle 线程边界
+
+#### 验证测试
+- 新增 `BattleUnitTickSystemTickTest`
+- 回归 `BattleWorldLifecycleServiceTest`
+- 回归 `GameUnitMovementStabilityTest`
+- 回归 `SightSkillStateSyncTest`
+- 回归 `SightReliveStateSyncTest`
+- 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 行数显著下降，后续继续拆分单位主流水线时不会破坏当前边界。
+- `BattleSession` 行数显著下降，后续继续拆分剩余 battle 总编排时不会破坏当前边界。
+
 
 
 

@@ -32,6 +32,8 @@
   - 运行：每 battle 一个虚拟线程 `BattleSession.processBattleLogicLoop()`（50ms 固定步长）；外层 `BattleHeartbeatManager` 每 1s 驱动 battle 阶段推进。
   - **已补齐（2026-03-18）**：tick 内“出生/刷新阶段”已从 `BattleSession` 的三段内联 try/catch 收口到 `BattleSpawnSystem.tick(nowMillis)`，由系统内部统一编排 `processCommonWildMonsterBorn -> processGuideBornSoldier -> processAltarBornSoldier` 并做阶段级异常隔离。
   - **已补齐（2026-03-18）**：tick 内“被动阶段”已从 `BattleSession` 内联编排收口到 `BattlePassiveTickSystem.tick(nowMillis, deltaMillis)`，由系统内部统一编排 `PassiveSkillManager.tick -> ActionStateSyncSystem.syncIfNeeded`，确保 `Relive EndAction` 等状态切换在同帧补发动作态同步。
+  - **已补齐（2026-03-18）**：tick 内“单位主流水线阶段”已从 `BattleSession` 大段内联 unit loop 收口到 `BattleUnitTickSystem.tick(nowMillis, deltaMillis)`，由系统内部统一编排 `unit heartbeat -> skill -> action/movement sync -> lifecycle auto-remove`，并保留 unit 级异常隔离与 loop 后统一移除的时序语义。
+
 
 
 

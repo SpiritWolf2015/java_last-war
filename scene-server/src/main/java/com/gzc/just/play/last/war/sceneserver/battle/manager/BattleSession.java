@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -223,8 +225,17 @@ public class BattleSession {
             actionStateSyncSystem,
             skillStateSyncSystem);
 
+    /** 单位主流水线系统：统一驱动 unit heartbeat、技能、状态同步、移动同步与生命周期扫尾。 */
+    private final BattleUnitTickSystem unitTickSystem = new BattleUnitTickSystem(
+            this,
+            unitRegistry,
+            worldLifecycleService,
+            skillStateSyncSystem,
+            actionStateSyncSystem,
+            movementSyncSystem);
 
     /** 战斗协议通知服务。 */
+
     private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
 
     /** 效果链展开服务。 */
@@ -718,67 +729,11 @@ public class BattleSession {
         }
         lastTickMillis = nowMillis;
 
-        // 1) 单位心跳（恢复/移动/死亡检查等）
-        java.util.ArrayList<Long> autoRemoveObjGuids = new java.util.ArrayList<>();
-        for (GameUnit unit : unitRegistry.getAllUnits()) {
-            try {
-                if (unit == null) {
-                    continue;
-                }
-
-                // 给单位注入 battle 的导航网格（用于移动阶段静态阻挡预检）。
-                unit.setNavMap(getNavMap());
-
-                unit.processHeartbeat(nowMillis, deltaMillis);
-
-                // 1.1) Buff/控制状态心跳（BuffManager/眩晕沉默定身等）
-                // 说明：BUFF/DEBUFF/PURIFY 已统一走 BuffManager，因此这里必须驱动它。
-                unit.heartBeat(nowMillis, (int) deltaMillis);
-
-                StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
-                if (effects != null) {
-                    effects.updateEffects(nowMillis, deltaMillis);
-                }
-
-
-                // 2) 技能心跳（驱动技能状态机）
-                SkillManager sm = unitRegistry.getSkillManager(unit.getObjectId());
-                if (sm != null) {
-                    sm.heartBeat(nowMillis, (int) deltaMillis);
-                }
-
-                // 2.1) 技能态同步（Prepare/Releasing/Using/Lasting）：对齐 C++ SyncState。
-                skillStateSyncSystem.syncIfNeeded(unit);
-
-
-                // 3) 动作状态同步（Dead/Reliving 等）：补齐 C++ SyncState 的关键缺口。
-                actionStateSyncSystem.syncIfNeeded(unit);
-
-
-                // 4) 移动同步（RunningState/FreeState）
-                movementSyncSystem.syncIfNeeded(unit, nowMillis);
-
-
-                // 5) 生命周期：召唤物死亡后自动移除（客户端走 Disappear，彻底闭环）
-
-                if (shouldAutoRemoveUnit(unit, nowMillis)) {
-                    autoRemoveObjGuids.add(unit.getObjectId());
-                }
-
-            } catch (Exception e) {
-                logger.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}", battleId, unit != null ? unit.getObjectId() : 0, e);
-            }
-        }
-
-        if (!autoRemoveObjGuids.isEmpty()) {
-            for (Long id : autoRemoveObjGuids) {
-                if (id != null && id > 0) {
-                    unregisterUnit(id, "dead/auto-remove");
-                }
-            }
-        }
+        // 1) 单位主流水线：统一交给 BattleUnitTickSystem 驱动 heartbeat/skill/movement/lifecycle。
+        processUnitTick(nowMillis, deltaMillis);
 
         // 4) 被动阶段：统一交给 BattlePassiveTickSystem 先跑被动心跳，再补动作态同步。
+
         processPassiveTick(nowMillis, (int) deltaMillis);
 
         // 5) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
@@ -1326,14 +1281,10 @@ public class BattleSession {
         notifyService.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state);
     }
 
-    private boolean shouldAutoRemoveUnit(GameUnit unit, long nowMillis) {
-        return worldLifecycleService.shouldAutoRemoveUnit(unit, nowMillis);
-    }
-
-
     /**
      * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
      */
+
     public void notifyBlastHurt(long objGuid, int blastHp) {
         notifyService.notifyBlastHurt(objGuid, blastHp);
     }
@@ -1515,6 +1466,10 @@ public class BattleSession {
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
+    private void processUnitTick(long nowMillis, long deltaMillis) {
+        unitTickSystem.tick(nowMillis, deltaMillis);
+    }
+
     private void processPassiveTick(long nowMillis, int deltaMillis) {
         passiveTickSystem.tick(nowMillis, deltaMillis);
     }
@@ -1522,6 +1477,7 @@ public class BattleSession {
     private void processSpawnTick(long nowMillis) {
         spawnSystem.tick(nowMillis);
     }
+
 
     @SuppressWarnings("unused")
 
