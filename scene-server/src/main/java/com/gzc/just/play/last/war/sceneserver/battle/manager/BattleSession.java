@@ -4,10 +4,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+
 
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -234,7 +238,21 @@ public class BattleSession {
             actionStateSyncSystem,
             movementSyncSystem);
 
+    /** 效果 tick 阶段系统：统一驱动 battle 级效果心跳。 */
+    private final BattleEffectTickSystem effectTickSystem = new BattleEffectTickSystem(this, effectManager);
+
+    /** 视野 tick 阶段系统：统一驱动 AOI/视野增量心跳。 */
+    private final BattleSightTickSystem sightTickSystem = new BattleSightTickSystem(
+            this,
+            sightSystem,
+            playerRuntimeService,
+            unitRegistry);
+
+    /** 机器人 AI tick 阶段系统：统一驱动 battle 内 AI 行为树心跳。 */
+    private final BattleRobotAiTickSystem robotAiTickSystem = new BattleRobotAiTickSystem(this, robotAiSystem);
+
     /** 战斗协议通知服务。 */
+
 
     private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
 
@@ -736,37 +754,18 @@ public class BattleSession {
 
         processPassiveTick(nowMillis, (int) deltaMillis);
 
-        // 5) 效果心跳（对齐 C++ CSSEffectMgr::OnHeartBeat）
-
-
-
-        // 说明：Skill 仅负责创建效果实例；效果的 begin/update/end 由 battle 级 EffectMgr 统一调度。
-        try {
-            effectManager.tick(nowMillis, (int) deltaMillis);
-        } catch (Exception e) {
-            logger.debug("[BATTLE_EFFECT] tick failed: battleId={} now={}", battleId, nowMillis, e);
-        }
+        // 5) 效果阶段：统一交给 BattleEffectTickSystem 驱动 battle 级效果心跳。
+        processEffectTick(nowMillis, (int) deltaMillis);
 
         // 5.1) 出生/刷新阶段：统一交给 BattleSpawnSystem 保序执行并隔离子阶段异常。
         processSpawnTick(nowMillis);
 
-        // 5) 视野增量（Appear/Disappear）同步
+        // 6) 视野阶段：统一交给 BattleSightTickSystem 驱动 AOI/视野增量。
+        processSightTick(nowMillis);
 
+        // 7) 机器人 AI 阶段：统一交给 BattleRobotAiTickSystem 驱动行为树心跳。
+        processRobotAiTick(nowMillis);
 
-
-        try {
-            sightSystem.tick(nowMillis, playerRuntimeService.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
-        } catch (Exception e) {
-
-            logger.debug("[BATTLE_SIGHT] update failed: battleId={}", battleId, e);
-        }
-
-        // 5) 机器人 AI：驱动 AI 玩家输入（行为树 -> GCToSS 消息），复用同一套输入执行链路
-        try {
-            robotAiSystem.tick(nowMillis);
-        } catch (Exception e) {
-            logger.debug("[BATTLE_AI] tick failed: battleId={} now={}", battleId, nowMillis, e);
-        }
 
         // 6) DEBUG 观测
         if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
@@ -1474,12 +1473,24 @@ public class BattleSession {
         passiveTickSystem.tick(nowMillis, deltaMillis);
     }
 
+    private void processEffectTick(long nowMillis, int deltaMillis) {
+        effectTickSystem.tick(nowMillis, deltaMillis);
+    }
+
     private void processSpawnTick(long nowMillis) {
         spawnSystem.tick(nowMillis);
     }
 
+    private void processSightTick(long nowMillis) {
+        sightTickSystem.tick(nowMillis);
+    }
+
+    private void processRobotAiTick(long nowMillis) {
+        robotAiTickSystem.tick(nowMillis);
+    }
 
     @SuppressWarnings("unused")
+
 
     private void processCommonWildMonsterBorn(long nowMillis) {
         spawnSystem.processCommonWildMonsterBorn(nowMillis);

@@ -207,10 +207,37 @@
 - 回归 `SightReliveStateSyncTest`
 - 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
 
+### 阶段十：收口剩余 battle 总编排 phase
+#### 迁移内容
+- 将 `updateBattleState(...)` 中剩余的 battle 级阶段编排统一收口为独立 phase：
+  - `effectManager.tick(nowMillis, deltaMillis)` -> `BattleEffectTickSystem.tick(...)`
+  - `sightSystem.tick(nowMillis, playerToHeroObjGuidMap, unitsMap)` -> `BattleSightTickSystem.tick(...)`
+  - `robotAiSystem.tick(nowMillis)` -> `BattleRobotAiTickSystem.tick(...)`
+- 三个新系统都只负责 battle 主循环内的 phase 编排与阶段级异常隔离：
+  - `BattleEffectTickSystem`：effect 心跳 facade
+  - `BattleSightTickSystem`：AOI/视野增量 facade
+  - `BattleRobotAiTickSystem`：机器人行为树心跳 facade
+- `BattleSession` 保留：
+  - battle 主循环的总顺序
+  - `processEffectTick(...) / processSightTick(...) / processRobotAiTick(...)` 三层 facade
+  - `SightSystem` / `RobotAiSystem` 现有对外能力、快照回调与 battle 线程边界
+
+#### 验证测试
+- 新增 `BattleEffectTickSystemTickTest`
+- 新增 `BattleSightTickSystemTickTest`
+- 新增 `BattleRobotAiTickSystemTickTest`
+- 回归 `BattleEffectManagerTest`
+- 回归 `SightNewWatcherSnapshotTest`
+- 回归 `SightObserverFullMapTest`
+- 回归 `SightRangeEffectVisibilityTest`
+- 回归 `RobotHighFreqNodesSemanticTest`
+- 回归 `RobotBuyItemAbsorbPrepareSkillTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 行数显著下降，后续继续拆分剩余 battle 总编排时不会破坏当前边界。
+- `BattleSession` 已只保留 battle 主循环总顺序与 facade，后续继续拆 battle 线程边界之外的运行态时不会破坏当前 phase 边界。
+
 
 
 

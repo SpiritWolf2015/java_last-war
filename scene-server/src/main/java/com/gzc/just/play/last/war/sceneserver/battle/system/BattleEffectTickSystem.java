@@ -1,0 +1,38 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 效果 tick 阶段系统：集中管理 battle 级 EffectMgr 心跳编排。
+ */
+public class BattleEffectTickSystem {
+
+    private static final Logger logger = LoggerFactory.getLogger(BattleEffectTickSystem.class);
+
+    private final BattleSession session;
+    private final BattleEffectManager effectManager;
+
+    public BattleEffectTickSystem(BattleSession session, BattleEffectManager effectManager) {
+        this.session = session;
+        this.effectManager = effectManager;
+    }
+
+    public void tick(long nowMillis, int deltaMillis) {
+        runTickStage("BATTLE_EFFECT", nowMillis, () -> processEffectTick(nowMillis, deltaMillis));
+    }
+
+    protected void processEffectTick(long nowMillis, int deltaMillis) {
+        effectManager.tick(nowMillis, deltaMillis);
+    }
+
+    private void runTickStage(String stageName, long nowMillis, Runnable action) {
+        try {
+            action.run();
+        } catch (Exception e) {
+            logger.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+        }
+    }
+}

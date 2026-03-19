@@ -33,6 +33,8 @@
   - **已补齐（2026-03-18）**：tick 内“出生/刷新阶段”已从 `BattleSession` 的三段内联 try/catch 收口到 `BattleSpawnSystem.tick(nowMillis)`，由系统内部统一编排 `processCommonWildMonsterBorn -> processGuideBornSoldier -> processAltarBornSoldier` 并做阶段级异常隔离。
   - **已补齐（2026-03-18）**：tick 内“被动阶段”已从 `BattleSession` 内联编排收口到 `BattlePassiveTickSystem.tick(nowMillis, deltaMillis)`，由系统内部统一编排 `PassiveSkillManager.tick -> ActionStateSyncSystem.syncIfNeeded`，确保 `Relive EndAction` 等状态切换在同帧补发动作态同步。
   - **已补齐（2026-03-18）**：tick 内“单位主流水线阶段”已从 `BattleSession` 大段内联 unit loop 收口到 `BattleUnitTickSystem.tick(nowMillis, deltaMillis)`，由系统内部统一编排 `unit heartbeat -> skill -> action/movement sync -> lifecycle auto-remove`，并保留 unit 级异常隔离与 loop 后统一移除的时序语义。
+  - **已补齐（2026-03-19）**：tick 内剩余的 battle 级总编排阶段已从 `BattleSession` 内联 try/catch 收口到 `BattleEffectTickSystem.tick(nowMillis, deltaMillis)`、`BattleSightTickSystem.tick(nowMillis)`、`BattleRobotAiTickSystem.tick(nowMillis)`，分别承接 effect、AOI/视野增量与 robot AI 行为树心跳的 phase 编排与异常隔离。
+
 
 
 
