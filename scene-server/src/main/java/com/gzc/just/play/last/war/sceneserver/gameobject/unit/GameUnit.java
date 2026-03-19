@@ -917,6 +917,7 @@ public abstract class GameUnit extends GameObject {
         }
 
         int actualDamage = damage;
+        int beforeHp = currentHealth;
         long now = System.currentTimeMillis();
         lastDamageTakenTimeMillis = now;
         healthRecoverAccumulator = 0;
@@ -957,13 +958,16 @@ public abstract class GameUnit extends GameObject {
         recordDamageTakenForRobotAi(actualDamage, attacker, now);
         notifyDamageTaken(actualDamage);
 
-
+        boolean died = false;
         if (currentHealth <= 0) {
             die();
+            died = true;
             if (attacker != null) {
                 log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
             }
         }
+
+        recordKillIfNeeded(attacker, beforeHp, died);
     }
 
 
@@ -1111,6 +1115,7 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
+        recordKillIfNeeded(attacker, beforeHp, died);
         return actualDamage;
 
     }
@@ -2025,6 +2030,13 @@ public abstract class GameUnit extends GameObject {
         this.killCount++;
         log.debug("单位 {} 击杀了 {}, 总击杀数: {}", getObjectId(), victim.getObjectId(), killCount);
         notifyKillAchieved(victim);
+    }
+
+    private void recordKillIfNeeded(GameUnit attacker, int beforeHp, boolean died) {
+        if (!died || beforeHp <= 0 || attacker == null || attacker == this) {
+            return;
+        }
+        attacker.addKill(this);
     }
 
     /**

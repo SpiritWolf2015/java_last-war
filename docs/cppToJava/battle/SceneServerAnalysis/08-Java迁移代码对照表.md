@@ -164,7 +164,9 @@
   - **已补齐（2026-03-06）**：野怪出生管理器“统计+调度”闭环：`BattleSession` 的 `guideWildMonsterBornInfos` 在 Guide 野怪出生时登记 `AddCurtWildMonsterBornInfo`，并在 `processGuideBornSoldier` 按点位存活集合与 `nextBornTime` 执行自动刷新门控（存活时不刷新，死亡清空后按 CD 刷新）。
   - **已补齐（2026-03-06）**：与通用野怪系统运行时统一收口：`BattleSession` 新增通用野怪刷新点注册与等级延迟门控（对齐 `CheckWildMonsterBorn/DoWildMonsterBorn`），并与 Guide 复用同一 `WildMonsterBornInfo` 统计/死亡回写/刷新判定链路。
   - **已补齐（2026-03-09）**：通用野怪配置数据源与延迟参数初始化正式接入：新增 `CommonWildMonsterConfigManager` 解析 `map/SS_CreepsConfig.xml` 与 `map/SS_DelayConfig.xml`，并在 `EnhancedBattleSessionManager.createBattleWithId` 建战阶段注入 `registerCommonWildMonsterSpawnPoint + setCommonWildMonsterLevelDelay`（对齐 C++ `GetWildMonsterCfg` / `eDelay_PrimaryMonster,eDelay_HightMonster`）。
-  - **已补齐（2026-03-19）**：`BattleUserInfo` 统计回写已从 `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 继续收口到 `BattleUnitEventBridgeService`：通过 `BattleSession.setPlayerBattleStatsProvider(...)` 绑定当前 battle 的 user 视图后，`onDamageTaken/onHealthRestored/onDead/onRevived/onKillAchieved` 统一同步 `currentHealth/isAlive/kills/deaths`，攻击 handler 仅保留伤害执行、`attacker.addKill(target)` 与日志。
+  - **已补齐（2026-03-19）**：`BattleUserInfo` 统计回写已从 `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 继续收口到 `BattleUnitEventBridgeService`：通过 `BattleSession.setPlayerBattleStatsProvider(...)` 绑定当前 battle 的 user 视图后，`onDamageTaken/onHealthRestored/onDead/onRevived/onKillAchieved` 统一同步 `currentHealth/isAlive/kills/deaths`。
+  - **已补齐（2026-03-19）**：`attacker.addKill(target)` 的触发入口已继续从攻击 handler 下沉到 `GameUnit.takeFinalDamage(...) / takeFinalDamageWithPassive(...)` 的致死分支；攻击 handler 仅保留伤害执行与日志，自损致死不会回写自杀 kill。
+
 
 
 

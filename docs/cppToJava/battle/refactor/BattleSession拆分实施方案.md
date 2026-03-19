@@ -321,7 +321,9 @@
   - `onKillAchieved` -> `addKill()`
 - `BattleSession` 新增 `setPlayerBattleStatsProvider(...)` facade，仅暴露 battle user 视图绑定入口，不直接持有 Spring `BattleService`。
 - `EnhancedBattleSessionManager.createBattleWithId(...)` 在建战时注入 `battle::getUserBattleInfo`，让 battle 线程可直接写回当前 battle 的 `BattleUserInfo`。
-- `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 删除手工 `victim/killer` 统计同步，只保留伤害执行、`attacker.addKill(target)` 与日志。
+- `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 删除手工 `victim/killer` 统计同步与 `attacker.addKill(target)` 外层补刀，只保留伤害执行与日志。
+- `GameUnit.takeFinalDamage(...) / takeFinalDamageWithPassive(...)` 新增统一的 lethal kill helper，在 battle 运行时内部完成击杀归属判定；自损致死（`attacker == victim`）不记自杀 kill。
+
 
 #### 验证测试
 - 扩展 `BattleUnitEventBridgeServiceTest`，覆盖 `currentHealth` / `isAlive` / `kills` / `deaths` 同步

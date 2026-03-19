@@ -622,12 +622,12 @@ public class VirtualThreadBattleMessageHandler {
             int afterHp = target.getCurrentHealth();
 
             if (target.isDead() && beforeHp > 0) {
-                attacker.addKill(target);
                 if (log.isInfoEnabled()) {
                     log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
                             s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, handledBySkillSystem);
                 }
             } else {
+
 
                 if (log.isDebugEnabled()) {
                     log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",

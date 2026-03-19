@@ -270,14 +270,78 @@ class GameUnitTest {
     }
 
     @Test
-    @DisplayName("测试14: 击杀统计")
+    @DisplayName("测试14: 手工击杀统计")
     void testKillCount() {
         assertEquals(0, gameUnit.getKillCount());
         gameUnit.addKill(enemy);
         assertEquals(1, gameUnit.getKillCount());
     }
 
+    @Test
+    @DisplayName("致死伤害应自动为攻击者记一次击杀并派发事件")
+    void testLethalDamageShouldAutoRecordKillAndNotify() {
+        final int[] killEvents = {0};
+        final long[] victimIds = {0L};
+        enemy.addListener(new GameUnitListener() {
+            @Override
+            public void onDamageTaken(GameUnit unit, int damage) {
+            }
+
+            @Override
+            public void onHealthRestored(GameUnit unit, int amount) {
+            }
+
+            @Override
+            public void onManaRestored(GameUnit unit, int amount) {
+            }
+
+            @Override
+            public void onDead(GameUnit unit) {
+            }
+
+            @Override
+            public void onRevived(GameUnit unit) {
+            }
+
+            @Override
+            public void onMoved(GameUnit unit) {
+            }
+
+            @Override
+            public void onKillAchieved(GameUnit attacker, GameUnit victim) {
+                killEvents[0]++;
+                victimIds[0] = victim.getObjectId();
+            }
+        });
+
+        gameUnit.takeFinalDamageWithPassive(5000, enemy, true, false, 5000, System.currentTimeMillis());
+
+        assertTrue(gameUnit.isDead());
+        assertEquals(1, enemy.getKillCount());
+        assertEquals(1, killEvents[0]);
+        assertEquals(gameUnit.getObjectId(), victimIds[0]);
+    }
+
+    @Test
+    @DisplayName("非被动最终伤害致死也应自动记击杀")
+    void testTakeFinalDamageShouldAutoRecordKill() {
+        gameUnit.takeFinalDamage(5000, enemy);
+
+        assertTrue(gameUnit.isDead());
+        assertEquals(1, enemy.getKillCount());
+    }
+
+    @Test
+    @DisplayName("自损致死不应给自己记击杀")
+    void testSelfInflictedDeathShouldNotRecordSelfKill() {
+        gameUnit.takeFinalDamage(5000, gameUnit);
+
+        assertTrue(gameUnit.isDead());
+        assertEquals(0, gameUnit.getKillCount());
+    }
+
     // ========== 移动与目标 ==========
+
 
     @Test
     @DisplayName("测试15: 设置目标")
