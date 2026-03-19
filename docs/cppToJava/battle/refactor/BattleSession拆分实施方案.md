@@ -233,10 +233,34 @@
 - 回归 `RobotHighFreqNodesSemanticTest`
 - 回归 `RobotBuyItemAbsorbPrepareSkillTest`
 
+### 阶段十一：收口非 tick 的玩家运行态 facade
+#### 迁移内容
+- 将 `BattleSession` 中“玩家成员表 + 离场联动清理 + AI 标记入口”统一收口到 `BattlePlayerMembershipService`：
+  - `players` 容器持有
+  - `addPlayer` / `removePlayer`
+  - `getPlayers` / `getPlayerCount`
+  - `setPlayerIsAi` / `isPlayerAi`
+- `BattlePlayerMembershipService` 负责玩家离场时的联动清理：
+  - `BattlePlayerRuntimeService.removePlayer(...)`
+  - `SightSystem.onPlayerRemoved(...)`
+  - `RobotAiSystem.onPlayerRemoved(...)`
+- `BattlePlayerRuntimeService.removePlayer(...)` 同步补齐 `HeroRuntime` 回收，避免玩家离场后残留 hero 位置快照。
+- `BattleSession` 保留：
+  - `addPlayer/removePlayer/setPlayerIsAi` 的 battle 线程边界
+  - `submitMessage(...)` 中对玩家成员异步生效的诊断日志
+  - `getPlayers/getPlayerCount` 对外 facade 签名不变
+
+#### 验证测试
+- 新增 `BattlePlayerMembershipServiceTest`
+- 回归 `BattlePlayerRuntimeServiceTest`
+- 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
+- 回归 `RobotBuyItemAbsorbPrepareSkillTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 已只保留 battle 主循环总顺序与 facade，后续继续拆 battle 线程边界之外的运行态时不会破坏当前 phase 边界。
+- `BattleSession` 已只保留 battle 主循环总顺序、线程边界与对外 facade；后续继续拆 battle actor 壳层时不会破坏当前运行态边界。
+
 
 
 

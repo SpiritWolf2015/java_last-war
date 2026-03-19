@@ -10,7 +10,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSys
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+
 
 
 
@@ -55,12 +57,11 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Random;
+
 import java.util.function.BiPredicate;
 
 
@@ -149,12 +150,10 @@ public class BattleSession {
      */
 
     private final BattleInbox inbox = new BattleInbox();
-    
-    // 战斗参与者列表
-    private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
 
     /** 玩家运行态 / 英雄运行态服务。 */
     private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
+
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
 
@@ -194,8 +193,15 @@ public class BattleSession {
     /** 战斗内系统：AOI/视野增量。 */
     private final SightSystem sightSystem = new SightSystem(this);
 
+    /** 玩家成员与离场联动清理服务。 */
+    private final BattlePlayerMembershipService playerMembershipService = new BattlePlayerMembershipService(
+            playerRuntimeService,
+            sightSystem,
+            robotAiSystem);
+
     /** 战斗内系统：动作状态同步（Dead/Reliving 等）。 */
     private final ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(this, sightSystem);
+
 
     /** 被动 tick 阶段系统：统一驱动被动心跳与被动后的动作态补同步。 */
     private final BattlePassiveTickSystem passiveTickSystem = new BattlePassiveTickSystem(
@@ -469,23 +475,9 @@ public class BattleSession {
             return submitCommand(s -> s.addPlayer(playerId, playerName));
         }
 
-        if (battleState != BattleState.PREPARING) {
-            logger.warn("Cannot add player {} to battle {} that is not in PREPARING state",
-                    playerName, battleId);
-            return false;
-        }
-
-        if (players.containsKey(playerId)) {
-            logger.warn("Player {} already exists in battle {}", playerName, battleId);
-            return false;
-        }
-
-        BattlePlayer player = new BattlePlayer(playerId, playerName);
-        players.put(playerId, player);
-
-        logger.info("Added player {} to battle {}", playerName, battleId);
-        return true;
+        return playerMembershipService.addPlayer(battleId, battleState, playerId, playerName);
     }
+
     
     /**
      * 从战斗中移除玩家
@@ -498,19 +490,9 @@ public class BattleSession {
             return submitCommand(s -> s.removePlayer(playerId));
         }
 
-        BattlePlayer player = players.remove(playerId);
-
-        playerRuntimeService.removePlayer(playerId);
-        sightSystem.onPlayerRemoved(playerId);
-
-        robotAiSystem.onPlayerRemoved(playerId);
-
-        if (player != null) {
-            logger.info("Removed player {} from battle {}", player.getPlayerName(), battleId);
-            return true;
-        }
-        return false;
+        return playerMembershipService.removePlayer(battleId, playerId);
     }
+
 
     
     /**
@@ -531,12 +513,13 @@ public class BattleSession {
             return false;
         }
         
-        // 强 A 形态：玩家入场可能通过 command 异步生效（避免外线程直接写 players）。
-        // 因此这里不再以 players.containsKey 作为“拒收条件”，仅作为诊断信息。
-        if (!players.containsKey(playerId) && logger.isDebugEnabled()) {
-            logger.debug("Player {} not yet in battle {} players map, but message accepted: {}",
+        // 强 A 形态：玩家入场可能通过 command 异步生效（避免外线程直接写 membership service）。
+        // 因此这里不再以 containsPlayer 作为“拒收条件”，仅作为诊断信息。
+        if (!playerMembershipService.containsPlayer(playerId) && logger.isDebugEnabled()) {
+            logger.debug("Player {} not yet in battle {} players membership, but message accepted: {}",
                     playerId, battleId, messageId);
         }
+
 
         // 将消息加入输入箱（battle 线程 tick 内执行）
         BattleInbox.NetMessage message = new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx);
@@ -584,13 +567,15 @@ public class BattleSession {
         }
 
 
-        if (players.size() < 2) {
+        int playerCount = playerMembershipService.getPlayerCount();
+        if (playerCount < 2) {
             logger.warn("Cannot start battle {} with less than 2 players", battleId);
             return;
         }
 
         battleState = BattleState.IN_PROGRESS;
-        logger.info("Battle {} ({}) started with {} players", battleId, battleName, players.size());
+        logger.info("Battle {} ({}) started with {} players", battleId, battleName, playerCount);
+
     }
     
     /**
@@ -774,8 +759,9 @@ public class BattleSession {
                     battleId,
                     tickCount,
                     (inbox.getMessageQueueSize() + inbox.getCommandQueueSize()),
-                    players.size(),
+                    playerMembershipService.getPlayerCount(),
                     unitRegistry.getUnitCount());
+
         }
     }
 
@@ -793,14 +779,13 @@ public class BattleSession {
             return;
         }
 
-
-        robotAiSystem.setPlayerIsAi(playerGuid, isAi);
-
+        playerMembershipService.setPlayerIsAi(playerGuid, isAi);
     }
 
     public boolean isPlayerAi(long playerGuid) {
-        return robotAiSystem.isPlayerAi(playerGuid);
+        return playerMembershipService.isPlayerAi(playerGuid);
     }
+
 
 
 
@@ -1188,8 +1173,9 @@ public class BattleSession {
 
 
     public int getPlayerCount() {
-        return players.size();
+        return playerMembershipService.getPlayerCount();
     }
+
 
     // ==================== 战斗世界对象管理（正式开打后） ====================
 
@@ -1928,8 +1914,9 @@ public class BattleSession {
     }
     
     public List<BattlePlayer> getPlayers() {
-        return new ArrayList<>(players.values());
+        return playerMembershipService.getPlayers();
     }
+
     
     public int getQueueSize() {
         return inbox.getMessageQueueSize() + inbox.getCommandQueueSize();

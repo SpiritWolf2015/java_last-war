@@ -40,11 +40,16 @@ class BattlePlayerRuntimeServiceTest {
         service.setPlayerObserver(playerGuid, false);
         assertFalse(service.isPlayerObserver(playerGuid));
 
+        service.initHeroRuntime(newHeroGuid, 1, 13001, 10, 20, 30);
+        assertNotNull(service.getHeroRuntime(newHeroGuid));
+
         service.removePlayer(playerGuid);
         assertNull(service.getPlayerHeroObjGuid(playerGuid));
         assertNull(service.resolvePlayerGuidByHeroObjGuid(newHeroGuid));
         assertNull(service.getLockedTarget(playerGuid));
         assertFalse(service.isPlayerObserver(playerGuid));
+        assertNull(service.getHeroRuntime(newHeroGuid), "玩家离场时应回收其 HeroRuntime");
+
     }
 
     @Test

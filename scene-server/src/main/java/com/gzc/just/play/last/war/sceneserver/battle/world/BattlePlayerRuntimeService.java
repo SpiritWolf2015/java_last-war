@@ -23,8 +23,13 @@ public class BattlePlayerRuntimeService {
     }
 
     public void removePlayer(long playerGuid) {
+        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         playerRegistry.removePlayer(playerGuid);
+        if (heroObjGuid != null && heroObjGuid > 0) {
+            heroRuntimes.remove(heroObjGuid);
+        }
     }
+
 
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
