@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
@@ -13,7 +14,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,16 +40,22 @@ class BattleUnitEventBridgeServiceTest {
     private GuideBattleEventRule guideBattleEventRule;
 
     private BattleUnitEventBridgeService service;
+    private Map<Long, BattleUserInfo> statsByUserId;
 
     @BeforeEach
     void setUp() {
         service = new BattleUnitEventBridgeService(session, notifyService, spawnSystem);
+        statsByUserId = new HashMap<>();
+        service.setPlayerBattleStatsProvider(statsByUserId::get);
     }
 
     @Test
-    @DisplayName("英雄死亡应回写引导规则并广播 HP=0")
-    void heroDeadShouldClearGuideRuleAndBroadcastZeroHp() {
+    @DisplayName("英雄死亡应回写引导规则、BattleUserInfo 死亡统计并广播 HP=0")
+    void heroDeadShouldClearGuideRuleSyncStatsAndBroadcastZeroHp() {
         when(session.getGuideBattleEventRuleIfPresent()).thenReturn(guideBattleEventRule);
+        when(session.resolvePlayerGuidByHeroObjGuid(42001L)).thenReturn(1L);
+        BattleUserInfo heroStats = createStats(1L);
+        statsByUserId.put(1L, heroStats);
 
         GameUnit hero = mock(GameUnit.class);
         when(hero.isHero()).thenReturn(true);
@@ -53,6 +67,9 @@ class BattleUnitEventBridgeServiceTest {
 
         verify(guideBattleEventRule).onHeroDead(42001L);
         verify(notifyService).broadcastHpChange(42001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
+        assertEquals(0, heroStats.getCurrentHealth());
+        assertFalse(heroStats.isAlive());
+        assertEquals(1, heroStats.getDeaths());
     }
 
     @Test
@@ -89,11 +106,17 @@ class BattleUnitEventBridgeServiceTest {
     }
 
     @Test
-    @DisplayName("伤害恢复与复活应统一广播 HP/MP 变化")
-    void hpMpEventsShouldBroadcastCurrentState() {
+    @DisplayName("伤害恢复回蓝与复活应统一同步 BattleUserInfo 并广播 HP/MP")
+    void hpMpEventsShouldSyncStatsAndBroadcastCurrentState() {
+        when(session.resolvePlayerGuidByHeroObjGuid(44001L)).thenReturn(2L);
+        BattleUserInfo heroStats = createStats(2L);
+        statsByUserId.put(2L, heroStats);
+
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getCurrentHealth()).thenReturn(345);
-        when(unit.getCurrentMana()).thenReturn(67);
+        when(unit.getObjectId()).thenReturn(44001L);
+        when(unit.isDead()).thenReturn(false);
+        when(unit.getCurrentHealth()).thenReturn(345, 420, 500);
+        when(unit.getCurrentMana()).thenReturn(67, 80);
         when(unit.getLastHpChangeReason()).thenReturn(
                 GSToGC.HPMPChangeReason.NormalHurt,
                 GSToGC.HPMPChangeReason.RecoverHurt,
@@ -109,7 +132,35 @@ class BattleUnitEventBridgeServiceTest {
         listener.onRevived(unit);
 
         verify(notifyService).broadcastHpChange(44001L, 345, GSToGC.HPMPChangeReason.NormalHurt);
-        verify(notifyService, times(2)).broadcastHpChange(44001L, 345, GSToGC.HPMPChangeReason.RecoverHurt);
-        verify(notifyService, times(2)).broadcastMpChange(44001L, 67, GSToGC.HPMPChangeReason.RecoverHurt);
+        verify(notifyService).broadcastHpChange(44001L, 420, GSToGC.HPMPChangeReason.RecoverHurt);
+        verify(notifyService).broadcastHpChange(44001L, 500, GSToGC.HPMPChangeReason.RecoverHurt);
+        verify(notifyService).broadcastMpChange(44001L, 67, GSToGC.HPMPChangeReason.RecoverHurt);
+        verify(notifyService).broadcastMpChange(44001L, 80, GSToGC.HPMPChangeReason.RecoverHurt);
+        assertEquals(500, heroStats.getCurrentHealth());
+        assertTrue(heroStats.isAlive());
+    }
+
+    @Test
+    @DisplayName("击杀事件应统一同步 BattleUserInfo 击杀统计")
+    void killAchievedShouldSyncBattleUserKillStats() {
+        when(session.resolvePlayerGuidByHeroObjGuid(55001L)).thenReturn(3L);
+        BattleUserInfo killerStats = createStats(3L);
+        statsByUserId.put(3L, killerStats);
+
+        GameUnit attacker = mock(GameUnit.class);
+        when(attacker.getObjectId()).thenReturn(55001L);
+
+        GameUnitListener listener = service.createListener(55001L);
+        listener.onKillAchieved(attacker, mock(GameUnit.class));
+
+        assertEquals(1, killerStats.getKills());
+        verify(notifyService, never()).broadcastHpChange(55001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
+    }
+
+    private BattleUserInfo createStats(long userId) {
+        BattleUserInfo stats = new BattleUserInfo(userId, 1000L + userId, "u" + userId);
+        stats.setCurrentHealth(1000);
+        stats.setAlive(true);
+        return stats;
     }
 }

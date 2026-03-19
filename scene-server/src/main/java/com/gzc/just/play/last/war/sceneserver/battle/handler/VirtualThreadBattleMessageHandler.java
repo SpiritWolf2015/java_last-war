@@ -6,6 +6,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 
@@ -619,29 +621,14 @@ public class VirtualThreadBattleMessageHandler {
 
             int afterHp = target.getCurrentHealth();
 
-            // 同步到 BattleUserInfo，供 BattleService 心跳做胜负判定
-            Long targetPlayerGuid = s.resolvePlayerGuidByHeroObjGuid(targetObjGuid);
-            if (targetPlayerGuid != null) {
-                BattleUserInfo victim = battleService.getPlayerBattleStats(targetPlayerGuid);
-                if (victim != null) {
-                    victim.setCurrentHealth(afterHp);
-                    if (target.isDead() && beforeHp > 0) {
-                        victim.addDeath();
-                    }
-                }
-            }
-
             if (target.isDead() && beforeHp > 0) {
                 attacker.addKill(target);
-                BattleUserInfo killer = battleService.getPlayerBattleStats(uid);
-                if (killer != null) {
-                    killer.addKill();
-                }
                 if (log.isInfoEnabled()) {
                     log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
                             s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, handledBySkillSystem);
                 }
             } else {
+
                 if (log.isDebugEnabled()) {
                     log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",
                             s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, afterHp, handledBySkillSystem);

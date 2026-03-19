@@ -121,7 +121,9 @@ public class EnhancedBattleSessionManager {
 
             battleSession.setBattleMessageProcessor(battleMessageProcessor);
         }
+        battleSession.setPlayerBattleStatsProvider(battle::getUserBattleInfo);
         // 给 BattleSession 注入“出站广播”能力：用于 tick 内移动同步、技能等事件广播
+
         battleSession.setBattleOutbound(this::broadcastToBattle);
         // 视野增量等“定向发送”能力
         battleSession.setBattleUnicastOutbound(this::sendToUser);

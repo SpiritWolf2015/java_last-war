@@ -1,24 +1,31 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
+import java.util.function.LongFunction;
 
 /**
  * 战斗单位事件桥：承接 GameUnitListener 事件与 battle 内副作用编排。
  * <p>
  * 当前统一收口：
  * - HP/MP 变化广播
+ * - BattleUserInfo 的血量/存活/击杀/死亡统计回写
  * - 死亡后的引导规则回写
  * - 祭坛兵 / 祭坛建筑 / 野怪死亡后的 spawn 运行态回写
  */
 public class BattleUnitEventBridgeService {
 
+    private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER = ignored -> null;
+
     private final BattleSession session;
     private final BattleNotifyService notifyService;
     private final BattleSpawnSystem spawnSystem;
+    private LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
 
     public BattleUnitEventBridgeService(BattleSession session,
                                         BattleNotifyService notifyService,
@@ -26,6 +33,12 @@ public class BattleUnitEventBridgeService {
         this.session = session;
         this.notifyService = notifyService;
         this.spawnSystem = spawnSystem;
+    }
+
+    public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
+        this.playerBattleStatsProvider = playerBattleStatsProvider != null
+                ? playerBattleStatsProvider
+                : EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
     }
 
     public GameUnitListener createListener(long objGuid) {
@@ -45,7 +58,9 @@ public class BattleUnitEventBridgeService {
             if (unit == null) {
                 return;
             }
-            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
+            int currentHealth = Math.max(0, unit.getCurrentHealth());
+            syncPlayerHealth(unit, currentHealth);
+            notifyService.broadcastHpChange(objGuid, currentHealth, unit.getLastHpChangeReason());
         }
 
         @Override
@@ -53,7 +68,9 @@ public class BattleUnitEventBridgeService {
             if (unit == null) {
                 return;
             }
-            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
+            int currentHealth = Math.max(0, unit.getCurrentHealth());
+            syncPlayerHealth(unit, currentHealth);
+            notifyService.broadcastHpChange(objGuid, currentHealth, unit.getLastHpChangeReason());
         }
 
         @Override
@@ -70,6 +87,7 @@ public class BattleUnitEventBridgeService {
                 return;
             }
 
+            syncPlayerDeath(unit);
             if (unit.isHero()) {
                 GuideBattleEventRule rule = session.getGuideBattleEventRuleIfPresent();
                 if (rule != null) {
@@ -87,8 +105,11 @@ public class BattleUnitEventBridgeService {
             if (unit == null) {
                 return;
             }
-            notifyService.broadcastHpChange(objGuid, unit.getCurrentHealth(), unit.getLastHpChangeReason());
-            notifyService.broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
+            int currentHealth = Math.max(0, unit.getCurrentHealth());
+            int currentMana = unit.getCurrentMana();
+            syncPlayerRevive(unit, currentHealth);
+            notifyService.broadcastHpChange(objGuid, currentHealth, unit.getLastHpChangeReason());
+            notifyService.broadcastMpChange(objGuid, currentMana, unit.getLastMpChangeReason());
         }
 
         @Override
@@ -98,7 +119,7 @@ public class BattleUnitEventBridgeService {
 
         @Override
         public void onKillAchieved(GameUnit attacker, GameUnit victim) {
-            // 当前阶段不需要额外广播
+            syncPlayerKill(attacker);
         }
 
         private void handleNpcDead(NPC npc) {
@@ -114,6 +135,53 @@ public class BattleUnitEventBridgeService {
                 // 对齐 C++ `DoWildMonsterDead`：清理点位存活怪并刷新下一次出生时间。
                 spawnSystem.onWildMonsterDead(npc);
             }
+        }
+
+        private void syncPlayerHealth(GameUnit unit, int currentHealth) {
+            BattleUserInfo playerStats = resolvePlayerBattleStats(unit);
+            if (playerStats == null) {
+                return;
+            }
+            playerStats.setCurrentHealth(currentHealth);
+            playerStats.setAlive(!unit.isDead() && currentHealth > 0);
+        }
+
+        private void syncPlayerDeath(GameUnit unit) {
+            BattleUserInfo playerStats = resolvePlayerBattleStats(unit);
+            if (playerStats == null) {
+                return;
+            }
+            playerStats.setCurrentHealth(0);
+            playerStats.setAlive(false);
+            playerStats.addDeath();
+        }
+
+        private void syncPlayerRevive(GameUnit unit, int currentHealth) {
+            BattleUserInfo playerStats = resolvePlayerBattleStats(unit);
+            if (playerStats == null) {
+                return;
+            }
+            playerStats.setCurrentHealth(currentHealth);
+            playerStats.setAlive(currentHealth > 0 && !unit.isDead());
+        }
+
+        private void syncPlayerKill(GameUnit attacker) {
+            BattleUserInfo playerStats = resolvePlayerBattleStats(attacker);
+            if (playerStats == null) {
+                return;
+            }
+            playerStats.addKill();
+        }
+
+        private BattleUserInfo resolvePlayerBattleStats(GameUnit unit) {
+            if (unit == null) {
+                return null;
+            }
+            Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(unit.getObjectId());
+            if (playerGuid == null || playerGuid <= 0) {
+                return null;
+            }
+            return playerBattleStatsProvider.apply(playerGuid);
         }
     }
 }

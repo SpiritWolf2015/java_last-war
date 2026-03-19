@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
+
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
@@ -66,6 +68,8 @@ import java.util.List;
 import java.util.Random;
 
 import java.util.function.BiPredicate;
+import java.util.function.LongFunction;
+
 
 
 
@@ -917,9 +921,14 @@ public class BattleSession {
         this.battleUnicastOutbound = battleUnicastOutbound;
     }
 
+    public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
+        unitEventBridgeService.setPlayerBattleStatsProvider(playerBattleStatsProvider);
+    }
+
     /**
      * 仅供 battle 内系统层调用，避免把 outbound 下沉到每个 system 的构造参数中。
      */
+
     public BattleOutbound getBattleOutboundInternal() {
         return battleOutbound;
     }

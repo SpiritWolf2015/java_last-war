@@ -298,7 +298,7 @@
   - `nextstep/ecomptask` -> 关闭无敌 + closeborn 停兵
   - `ecomptask` -> 建筑类型受击开关放开
 - `VirtualThreadBattleMessageHandler.handleGuideStepComp(...)` 改为仅做 battle 查找 + command 投递；真正的 guide step 分支收口到 `BattleSession.handleGuideStepComp(...) -> BattleGuideEventService`。
-- 本阶段**不**把 `BattleUserInfo` 击杀/死亡统计回写反向注入 `BattleSession`，避免把 battle 运行时重新耦回 Spring `BattleService`。
+- 本阶段先不把 `BattleUserInfo` 击杀/死亡统计回写反向注入 `BattleSession`，避免把 battle 运行时直接重新耦回 Spring `BattleService`。
 
 #### 验证测试
 - 新增 `BattleUnitEventBridgeServiceTest`
@@ -311,6 +311,27 @@
 - `BattleSession` 不再内嵌 `UnitBroadcastListener` 与 guide step switch 分支。
 - 单位事件桥与 guide 事件编排已有独立测试承载点。
 - battle 线程边界、消息对外行为与既有出生/引导/死亡回写语义保持不变。
+
+### 阶段十四：收口 BattleUserInfo 击杀/死亡统计回写
+#### 迁移内容
+- `BattleUnitEventBridgeService` 继续承接 `BattleUserInfo` 的运行态统计回写：
+  - `onDamageTaken/onHealthRestored` -> `currentHealth` / `isAlive`
+  - `onDead` -> `currentHealth=0` / `isAlive=false` / `addDeath()`
+  - `onRevived` -> `currentHealth` / `isAlive=true`
+  - `onKillAchieved` -> `addKill()`
+- `BattleSession` 新增 `setPlayerBattleStatsProvider(...)` facade，仅暴露 battle user 视图绑定入口，不直接持有 Spring `BattleService`。
+- `EnhancedBattleSessionManager.createBattleWithId(...)` 在建战时注入 `battle::getUserBattleInfo`，让 battle 线程可直接写回当前 battle 的 `BattleUserInfo`。
+- `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 删除手工 `victim/killer` 统计同步，只保留伤害执行、`attacker.addKill(target)` 与日志。
+
+#### 验证测试
+- 扩展 `BattleUnitEventBridgeServiceTest`，覆盖 `currentHealth` / `isAlive` / `kills` / `deaths` 同步
+- 回归 Guide / 出生 / 死亡回写相关定向测试
+
+### 验收标准
+- `handlePlayerAttack(...)` 不再直接写 `BattleUserInfo`。
+- `BattleUserInfo` 的击杀/死亡/血量统计来源统一到 `BattleUnitEventBridgeService`。
+- battle 运行时仍未反向依赖 Spring `BattleService`。
+
 
 
 
