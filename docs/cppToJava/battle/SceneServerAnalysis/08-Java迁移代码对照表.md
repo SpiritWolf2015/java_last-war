@@ -28,13 +28,15 @@
   - 入口：`SSBattleMgr_GCMsg.cpp` 的 `OnMsgFromGC_*` → `CSSBattle::Ask*`
   - 运行：`SSWorkThreadMgr` / `BattleLogicThreadActor` 驱动 `Battle.HeartBeat`（见 `01/02` 文档）
 
-- **Java**：`battle/manager/EnhancedBattleSessionManager` + `battle/manager/BattleSession` + `battle/service/BattleService`
-  - 运行：每 battle 一个虚拟线程 `BattleSession.processBattleLogicLoop()`（50ms 固定步长）；外层 `BattleHeartbeatManager` 每 1s 驱动 battle 阶段推进。
+- **Java**：`battle/manager/EnhancedBattleSessionManager` + `battle/manager/BattleSession` + `battle/manager/BattleActorRuntime` + `battle/service/BattleService`
+  - 运行：每 battle 一个虚拟线程 `BattleActorRuntime.processBattleLogicLoop()`（50ms 固定步长）；`BattleSession` 通过 `processActorTick/processBattleMessage` callback 接入 world tick 与协议处理，外层 `BattleHeartbeatManager` 每 1s 驱动 battle 阶段推进。
   - **已补齐（2026-03-18）**：tick 内“出生/刷新阶段”已从 `BattleSession` 的三段内联 try/catch 收口到 `BattleSpawnSystem.tick(nowMillis)`，由系统内部统一编排 `processCommonWildMonsterBorn -> processGuideBornSoldier -> processAltarBornSoldier` 并做阶段级异常隔离。
   - **已补齐（2026-03-18）**：tick 内“被动阶段”已从 `BattleSession` 内联编排收口到 `BattlePassiveTickSystem.tick(nowMillis, deltaMillis)`，由系统内部统一编排 `PassiveSkillManager.tick -> ActionStateSyncSystem.syncIfNeeded`，确保 `Relive EndAction` 等状态切换在同帧补发动作态同步。
   - **已补齐（2026-03-18）**：tick 内“单位主流水线阶段”已从 `BattleSession` 大段内联 unit loop 收口到 `BattleUnitTickSystem.tick(nowMillis, deltaMillis)`，由系统内部统一编排 `unit heartbeat -> skill -> action/movement sync -> lifecycle auto-remove`，并保留 unit 级异常隔离与 loop 后统一移除的时序语义。
   - **已补齐（2026-03-19）**：tick 内剩余的 battle 级总编排阶段已从 `BattleSession` 内联 try/catch 收口到 `BattleEffectTickSystem.tick(nowMillis, deltaMillis)`、`BattleSightTickSystem.tick(nowMillis)`、`BattleRobotAiTickSystem.tick(nowMillis)`，分别承接 effect、AOI/视野增量与 robot AI 行为树心跳的 phase 编排与异常隔离。
   - **已补齐（2026-03-19）**：非 tick 的玩家成员运行态也已从 `BattleSession` 影子表收口到 `BattlePlayerMembershipService`；`BattleSession` 的 `addPlayer/removePlayer/getPlayers/getPlayerCount/setPlayerIsAi/isPlayerAi` 现仅保留 battle 线程边界与 facade，玩家离场时的 runtime / sight / robotAI 联动清理统一由该服务承接，`BattlePlayerRuntimeService.removePlayer(...)` 同步回收 `HeroRuntime`。
+  - **已补齐（2026-03-19）**：battle actor 壳层与 `BattleInbox` 的 message-command 边界已从 `BattleSession` 收口到 `BattleActorRuntime`；`start/stop/isRunning/getProcessingThread/getQueueSize/submitMessage/submitCommand` 现均以 `BattleSession` facade 对外，但其 inbox 持有、`command -> message -> tick` drain 顺序、停机清箱与虚拟线程 join 语义已统一由 runtime 承接。
+
 
 
 

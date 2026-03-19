@@ -1,0 +1,95 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("BattleActorRuntime：actor 壳层与 inbox 边界")
+class BattleActorRuntimeTest {
+
+    @Test
+    @DisplayName("单帧 drain 应保持 command -> message -> tick 顺序")
+    void drainOneFrameShouldProcessCommandBeforeMessageAndTick() {
+        BattleSession session = mock(BattleSession.class);
+        when(session.getBattleId()).thenReturn(9101L);
+        when(session.getBattleName()).thenReturn("actor-order");
+
+        BattleActorRuntime runtime = new BattleActorRuntime(session);
+        List<String> events = new ArrayList<>();
+
+        assertTrue(runtime.offerMessage(new BattleInbox.NetMessage(101L, 2001, new byte[0], null)));
+        assertTrue(runtime.offerCommand(s -> events.add("command")));
+
+        runtime.drainOneFrame(message -> events.add("message-" + message.getMessageId()), nowMillis -> events.add("tick"));
+
+        assertEquals(List.of("command", "message-2001", "tick"), events);
+        assertEquals(0, runtime.getQueueSize());
+    }
+
+    @Test
+    @DisplayName("单帧 drain 应遵守 command/message 上限，剩余输入留到下一帧")
+    void drainOneFrameShouldRespectPerFrameLimits() {
+        BattleSession session = mock(BattleSession.class);
+        when(session.getBattleId()).thenReturn(9102L);
+        when(session.getBattleName()).thenReturn("actor-limit");
+
+        BattleActorRuntime runtime = new BattleActorRuntime(session);
+        AtomicInteger commandCount = new AtomicInteger();
+        AtomicInteger messageCount = new AtomicInteger();
+        AtomicInteger tickCount = new AtomicInteger();
+
+        for (int i = 0; i < BattleActorRuntime.MAX_COMMANDS_PER_TICK + 5; i++) {
+            assertTrue(runtime.offerCommand(s -> commandCount.incrementAndGet()));
+        }
+        for (int i = 0; i < BattleActorRuntime.MAX_MESSAGES_PER_TICK + 7; i++) {
+            assertTrue(runtime.offerMessage(new BattleInbox.NetMessage(201L, 3000 + i, new byte[0], null)));
+        }
+
+        runtime.drainOneFrame(message -> messageCount.incrementAndGet(), nowMillis -> tickCount.incrementAndGet());
+
+        assertEquals(BattleActorRuntime.MAX_COMMANDS_PER_TICK, commandCount.get());
+        assertEquals(BattleActorRuntime.MAX_MESSAGES_PER_TICK, messageCount.get());
+        assertEquals(1, tickCount.get());
+        assertEquals(12, runtime.getQueueSize());
+    }
+
+    @Test
+    @DisplayName("BattleSession facade 应通过 BattleActorRuntime 驱动消息处理与 stop")
+    void battleSessionFacadeShouldDelegateToActorRuntime() throws Exception {
+        BattleSession session = new BattleSession(9103L, "actor-facade");
+        CountDownLatch messageHandled = new CountDownLatch(1);
+        AtomicInteger processedMessages = new AtomicInteger();
+
+        session.setBattleMessageProcessor((playerId, messageId, messageBytes, ctx) -> {
+            processedMessages.incrementAndGet();
+            messageHandled.countDown();
+        });
+
+        session.start();
+        try {
+            assertTrue(session.isRunning());
+            assertNotNull(session.getProcessingThread());
+            assertTrue(session.submitMessage(301L, 4001, new byte[0], null));
+            assertTrue(messageHandled.await(2, TimeUnit.SECONDS), "消息应由 BattleActorRuntime 驱动处理");
+            assertEquals(1, processedMessages.get());
+        } finally {
+            session.stop();
+        }
+
+        assertFalse(session.isRunning());
+        assertFalse(session.submitCommand(s -> {
+        }));
+    }
+}

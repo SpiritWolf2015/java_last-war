@@ -57,8 +57,8 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+
 import java.util.List;
 import java.util.Random;
 
@@ -110,10 +110,9 @@ public class BattleSession {
     /** battle 地图 ID（用于导航网格/机器人路径等按地图配置的逻辑）。 */
     private volatile Integer mapId;
 
-    private volatile Thread processingThread;
+    /** battle actor 运行时：承接 inbox、虚拟线程循环与线程门禁。 */
+    private final BattleActorRuntime actorRuntime;
 
-    private final AtomicBoolean running;
-    private final AtomicBoolean started;
 
     /** battle 使用的导航网格（按 mapId 绑定）。 */
     private volatile GridNavMap navMap;
@@ -143,15 +142,8 @@ public class BattleSession {
 
 
 
-    /**
-
-     * Battle 输入箱：承接外部线程投递的消息与命令。
-     * 真正执行发生在 battle 虚拟线程的 tick 中。
-     */
-
-    private final BattleInbox inbox = new BattleInbox();
-
     /** 玩家运行态 / 英雄运行态服务。 */
+
     private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
 
 
@@ -375,11 +367,10 @@ public class BattleSession {
     public BattleSession(long battleId, String battleName) {
         this.battleId = battleId;
         this.battleName = battleName;
-        this.running = new AtomicBoolean(false);
-        this.started = new AtomicBoolean(false);
-        this.processingThread = null;
+        this.actorRuntime = new BattleActorRuntime(this);
 
         // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
+
         long seed = System.currentTimeMillis() / 1000L;
         if (seed <= 0L) {
             seed = 1L;
@@ -394,23 +385,15 @@ public class BattleSession {
      * 启动战斗会话
      */
     public void start() {
-        // 避免构造期启动导致 running 竞态（线程先跑/先退出）。
-        if (!started.compareAndSet(false, true)) {
-            logger.warn("Battle session already started: {} ({})", battleId, battleName);
+        if (!actorRuntime.start(this::processBattleMessage, this::processActorTick)) {
             return;
         }
 
-        running.set(true);
         battleState = BattleState.PREPARING;
-
-        // 创建并启动专用的虚拟线程
-        this.processingThread = Thread.ofVirtual()
-                .name("BattleSession-" + battleId)
-                .start(this::processBattleLogicLoop);
-
-        logger.info("Started battle session: {} ({}) in thread: {}", 
-                   battleId, battleName, Thread.currentThread().getName());
+        logger.info("Started battle session: {} ({}) in thread: {}",
+                battleId, battleName, Thread.currentThread().getName());
     }
+
     
     /**
      * 停止战斗会话。
@@ -418,50 +401,22 @@ public class BattleSession {
      * 强 A 形态：停止请求也应通过 battle 线程收口；外部线程负责发起请求并等待线程退出。
      */
     public void stop() {
-        // 外部线程：投递 stop 命令到 battle 线程，然后等待 battle 线程退出。
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(BattleSession::stopInBattleThread);
-
-            Thread t = processingThread;
-            if (t != null && t.isAlive() && t != Thread.currentThread()) {
-                try {
-                    t.join(2000); // 最多等待2秒
-                } catch (InterruptedException e) {
-                    logger.warn("Interrupted while waiting for battle thread to stop: {}", battleId, e);
-                    Thread.currentThread().interrupt();
-                }
-            }
-
-            logger.info("Stopped battle session: {} ({})", battleId, battleName);
-            return;
-        }
-
-        // battle 线程/未启动线程：直接执行停止逻辑
-        stopInBattleThread();
-
-        Thread t = processingThread;
-        if (t != null && t.isAlive() && t != Thread.currentThread()) {
-            try {
-                t.join(2000); // 最多等待2秒
-            } catch (InterruptedException e) {
-                logger.warn("Interrupted while waiting for battle thread to stop: {}", battleId, e);
-                Thread.currentThread().interrupt();
-            }
-        }
-
+        actorRuntime.stop(BattleSession::stopInBattleThread);
         logger.info("Stopped battle session: {} ({})", battleId, battleName);
     }
+
 
     /**
      * 真正执行“停止”的逻辑：必须在 battle 线程内执行（禁止 join 自己）。
      */
     private void stopInBattleThread() {
-        running.set(false);
+        actorRuntime.markStoppedInBattleThread();
         battleState = BattleState.FINISHED;
 
         // 清理 unit->session 映射，避免长时间占用。
         unitRegistry.clearUnitToSessionBindings();
     }
+
     
     /**
      * 添加玩家到战斗
@@ -507,12 +462,6 @@ public class BattleSession {
     }
 
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
-        if (!running.get()) {
-            logger.warn("Battle {} is not running, ignoring message: {} from player {}", 
-                       battleId, messageId, playerId);
-            return false;
-        }
-        
         // 强 A 形态：玩家入场可能通过 command 异步生效（避免外线程直接写 membership service）。
         // 因此这里不再以 containsPlayer 作为“拒收条件”，仅作为诊断信息。
         if (!playerMembershipService.containsPlayer(playerId) && logger.isDebugEnabled()) {
@@ -520,40 +469,29 @@ public class BattleSession {
                     playerId, battleId, messageId);
         }
 
-
-        // 将消息加入输入箱（battle 线程 tick 内执行）
-        BattleInbox.NetMessage message = new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx);
-        inbox.offerMessage(message);
-
-        logger.debug("Submitted message {} from player {} to battle {} queue size: {}",
-                messageId, playerId, battleId, inbox.getMessageQueueSize());
-
-        return true;
+        boolean accepted = actorRuntime.submitMessage(playerId, messageId, messageBytes, ctx);
+        if (accepted && logger.isDebugEnabled()) {
+            logger.debug("Submitted message {} from player {} to battle {} queue size: {}",
+                    messageId, playerId, battleId, actorRuntime.getMessageQueueSize());
+        }
+        return accepted;
     }
+
 
     /**
      * 提交战斗内命令（用于 battle 外线程的写入操作）。
      */
     public boolean submitCommand(BattleCommand cmd) {
-        if (!running.get()) {
-            logger.warn("Battle {} is not running, ignoring command", battleId);
-            return false;
-        }
-        return inbox.offerCommand(cmd);
-    }
-
-    private boolean isInBattleThread() {
-        Thread t = processingThread;
-        return t != null && t == Thread.currentThread();
+        return actorRuntime.submitCommand(cmd);
     }
 
     /**
      * 方案A：当 battle 已启动且当前线程不是 battle 虚拟线程时，写操作应入队到 battle 线程执行。
      */
     private boolean shouldEnqueueToBattleThread() {
-        Thread t = processingThread;
-        return running.get() && t != null && t != Thread.currentThread();
+        return actorRuntime.shouldEnqueueToBattleThread();
     }
+
 
 
     /**
@@ -598,100 +536,13 @@ public class BattleSession {
         }
     }
     
-    private static final long TICK_INTERVAL_MS = 50;
-    private static final int MAX_MESSAGES_PER_TICK = 256;
-    private static final int MAX_COMMANDS_PER_TICK = 1024;
-
     private volatile long tickCount = 0;
     private volatile long lastDebugLogMillis = 0;
     private volatile long lastTickMillis = 0;
 
-    /**
-     * 处理战斗逻辑的主循环
-     * 在专用的虚拟线程中运行
-     */
-    private void processBattleLogicLoop() {
-        logger.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
-                   battleId, battleName, Thread.currentThread().getName());
-
-        long nextTickAt = System.currentTimeMillis();
-
-        try {
-            while (running.get() && !Thread.currentThread().isInterrupted()) {
-                try {
-                    // 1) 每 tick 先处理外部投递的“写入命令”（限制上限，避免饿死 tick）
-                    int drainedCmd = 0;
-                    while (drainedCmd < MAX_COMMANDS_PER_TICK) {
-                        BattleCommand cmd = inbox.pollCommand();
-                        if (cmd == null) {
-                            break;
-                        }
-                        try {
-                            cmd.execute(this);
-                        } catch (Exception e) {
-                            logger.error("Error executing battle command: battleId={}", battleId, e);
-                        }
-                        drainedCmd++;
-                    }
-
-                    // 2) 每 tick 再处理输入消息（限制上限，避免被消息饿死 tick）
-                    int drainedMsg = 0;
-                    while (drainedMsg < MAX_MESSAGES_PER_TICK) {
-                        BattleInbox.NetMessage message = inbox.pollMessage();
-                        if (message == null) {
-                            break;
-                        }
-                        processBattleMessage(message);
-                        drainedMsg++;
-                    }
-
-                    // 2) 世界 tick
-                    long now = System.currentTimeMillis();
-                    if (battleState == BattleState.IN_PROGRESS) {
-                        updateBattleState(now);
-                    }
-
-                    // 3) 固定步长 sleep
-                    nextTickAt += TICK_INTERVAL_MS;
-                    long sleepMs = nextTickAt - System.currentTimeMillis();
-                    if (sleepMs > 0) {
-                        Thread.sleep(sleepMs);
-                    } else {
-                        // 积压过多时纠偏，避免 nextTickAt 无限漂移
-                        nextTickAt = System.currentTimeMillis();
-                    }
-
-                } catch (InterruptedException e) {
-                    logger.info("Battle {} processing thread interrupted", battleId);
-                    break;
-                } catch (Exception e) {
-                    logger.error("Error in battle {} processing loop", battleId, e);
-                }
-            }
-        } finally {
-            // 处理剩余命令与消息（尽力而为）
-            while (!inbox.isEmpty()) {
-                BattleCommand cmd = inbox.pollCommand();
-                if (cmd != null) {
-                    try {
-                        cmd.execute(this);
-                    } catch (Exception e) {
-                        logger.error("Error executing remaining battle command: {}", battleId, e);
-                    }
-                    continue;
-                }
-
-                BattleInbox.NetMessage message = inbox.pollMessage();
-                if (message != null) {
-                    try {
-                        processBattleMessage(message);
-                    } catch (Exception e) {
-                        logger.error("Error processing remaining message in battle: {}", battleId, e);
-                    }
-                }
-            }
-
-            logger.info("Stopped battle logic processing loop for battle: {} ({})", battleId, battleName);
+    private void processActorTick(long nowMillis) {
+        if (battleState == BattleState.IN_PROGRESS) {
+            updateBattleState(nowMillis);
         }
     }
 
@@ -699,6 +550,7 @@ public class BattleSession {
      * 处理单个战斗消息
      * @param message 消息上下文
      */
+
     private void processBattleMessage(BattleInbox.NetMessage message) {
         long playerId = message.getPlayerId();
         int messageId = message.getMessageId();
@@ -758,9 +610,10 @@ public class BattleSession {
             logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
                     battleId,
                     tickCount,
-                    (inbox.getMessageQueueSize() + inbox.getCommandQueueSize()),
+                    actorRuntime.getQueueSize(),
                     playerMembershipService.getPlayerCount(),
                     unitRegistry.getUnitCount());
+
 
         }
     }
@@ -1919,16 +1772,17 @@ public class BattleSession {
 
     
     public int getQueueSize() {
-        return inbox.getMessageQueueSize() + inbox.getCommandQueueSize();
+        return actorRuntime.getQueueSize();
     }
-    
+
     public boolean isRunning() {
-        return running.get();
+        return actorRuntime.isRunning();
     }
-    
+
     public Thread getProcessingThread() {
-        return processingThread;
+        return actorRuntime.getProcessingThread();
     }
+
 }
 
   

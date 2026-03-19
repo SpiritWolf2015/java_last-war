@@ -256,10 +256,35 @@
 - 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
 - 回归 `RobotBuyItemAbsorbPrepareSkillTest`
 
+### 阶段十二：收口 battle actor 壳层与 inbox-message-command 边界
+#### 迁移内容
+- 新增 `BattleActorRuntime`，统一承接 `BattleSession` 原本内联的 actor 壳层：
+  - `BattleInbox` 持有
+  - `start` / `stop`
+  - `submitMessage` / `submitCommand`
+  - `command -> message -> tick` 的单帧 drain 顺序
+  - 虚拟线程循环、固定 50ms 步长、停机 `finally` 清箱
+- `BattleSession` 保留：
+  - `processBattleMessage(...)`：协议处理 callback
+  - `processActorTick(...)`：battle 世界 tick callback
+  - `shouldEnqueueToBattleThread()`：对外 facade 仍通过 session 暴露，但实现委托 `BattleActorRuntime`
+  - 既有业务 facade 与 battleState/运行态服务持有不变
+- `BattleSession` 对外 API 签名保持不变：
+  - `start/stop/isRunning/getProcessingThread/getQueueSize`
+  - `submitMessage/submitCommand`
+- 新增 `BattleActorRuntime.drainOneFrame(...)`，把 command/message 上限与顺序规则收口成可单测的 actor 运行时语义。
+
+#### 验证测试
+- 新增 `BattleActorRuntimeTest`
+- 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
+- 回归 `BattlePlayerMembershipServiceTest`
+- 回归 `RobotBuyItemAbsorbPrepareSkillTest`
+
 ### 验收标准
 - `BattleSession` 对外行为不变，测试通过。
 - 新增类职责单一，字段和运行态归属清晰。
-- `BattleSession` 已只保留 battle 主循环总顺序、线程边界与对外 facade；后续继续拆 battle actor 壳层时不会破坏当前运行态边界。
+- `BattleSession` 已只保留 battle 主循环总顺序、业务线程边界与对外 facade；`BattleInbox` / actor loop / message-command drain 已收口到 `BattleActorRuntime`，后续继续拆 battle 事件桥接时不会破坏当前运行态边界。
+
 
 
 
