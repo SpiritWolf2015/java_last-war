@@ -45,8 +45,7 @@ public class EnhancedBattleSessionManager {
     
     // ==================== 心跳相关 ====================
 
-    /** 最后心跳时间 */
-    private long lastHeartbeatTime = System.currentTimeMillis();
+
 
     public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,
                                         BattleSessionRuntimeFactory runtimeFactory,
@@ -483,8 +482,13 @@ public class EnhancedBattleSessionManager {
             log.warn("submitBattleMessage invalid battleId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
             return false;
         }
+        if (messageId == null || messageId <= 0) {
+            log.warn("submitBattleMessage invalid messageId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
+            return false;
+        }
 
         // EnterBattle 是建立 user<->battle 映射的关键入口：不能依赖 userToBattle 预先存在。
+
         // 否则会出现：CreateBattle 未及时到达/映射未建立 -> EnterBattle 被拦截 -> 永远无法 joinBattle -> TrySelectHero 永远超时。
         boolean isEnterBattle = (messageId != null && messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE);
 
@@ -574,7 +578,7 @@ public class EnhancedBattleSessionManager {
      */
     public void onHeartbeat() {
         long currentTime = System.currentTimeMillis();
-        this.lastHeartbeatTime = currentTime;
+
         
         // 更新每个战斗的心跳时间
         for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {

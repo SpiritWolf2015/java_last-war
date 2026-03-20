@@ -273,8 +273,7 @@ public class BattleSession {
     // 战斗最大玩家数
     private final int maxPlayers = 10; // 默认最大玩家数为10
     
-    // 战斗ID生成器
-    private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
+
     
     /**
      * 战斗消息上下文
