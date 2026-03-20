@@ -490,6 +490,24 @@ public class BattleSession {
         return actorRuntime.shouldEnqueueToBattleThread();
     }
 
+    /**
+     * 统一写入门禁：当调用方位于 battle 外线程时，投递命令并直接返回。
+     *
+     * @return true 表示已走“异步投递路径”（无论队列是否接受）；false 表示可继续当前线程内执行。
+     */
+    private boolean enqueueWriteIfNeeded(BattleCommand command) {
+        if (!shouldEnqueueToBattleThread()) {
+            return false;
+        }
+        if (!submitCommand(command) && logger.isWarnEnabled()) {
+            logger.warn("battle command rejected while enqueueing write: battleId={}", battleId);
+        }
+        return true;
+    }
+
+
+
+
 
 
     /**
@@ -497,8 +515,7 @@ public class BattleSession {
      */
     public void startBattle() {
         // 统一到 battle 线程执行（方案A：写入边界）
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.startBattle());
+        if (enqueueWriteIfNeeded(s -> s.startBattle())) {
             return;
         }
 
@@ -555,8 +572,7 @@ public class BattleSession {
         if (playerGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.setPlayerIsAi(playerGuid, isAi));
+        if (enqueueWriteIfNeeded(s -> s.setPlayerIsAi(playerGuid, isAi))) {
             return;
         }
 
@@ -771,8 +787,7 @@ public class BattleSession {
         if (altarGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled));
+        if (enqueueWriteIfNeeded(s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled))) {
             return;
         }
         notifyService.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
@@ -911,8 +926,7 @@ public class BattleSession {
         if (playerId == 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.bindPlayerHeroObjGuid(playerId, heroObjGuid));
+        if (enqueueWriteIfNeeded(s -> s.bindPlayerHeroObjGuid(playerId, heroObjGuid))) {
             return;
         }
 
@@ -930,8 +944,7 @@ public class BattleSession {
         if (heroObjGuid == 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle));
+        if (enqueueWriteIfNeeded(s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle))) {
             return;
         }
 
@@ -942,8 +955,7 @@ public class BattleSession {
         if (heroObjGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.updateHeroPos(heroObjGuid, x, z, angle));
+        if (enqueueWriteIfNeeded(s -> s.updateHeroPos(heroObjGuid, x, z, angle))) {
             return;
         }
 
@@ -982,8 +994,7 @@ public class BattleSession {
         if (objGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.registerUnit(unit));
+        if (enqueueWriteIfNeeded(s -> s.registerUnit(unit))) {
             return;
         }
         worldLifecycleService.registerUnit(unit);
@@ -998,8 +1009,7 @@ public class BattleSession {
         if (objGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.unregisterUnit(objGuid, reason));
+        if (enqueueWriteIfNeeded(s -> s.unregisterUnit(objGuid, reason))) {
             return;
         }
         worldLifecycleService.unregisterUnit(objGuid, reason);
@@ -1015,8 +1025,7 @@ public class BattleSession {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.bindChildSightObject(parentObjGuid, childObjGuid));
+        if (enqueueWriteIfNeeded(s -> s.bindChildSightObject(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.bindChildSightObject(parentObjGuid, childObjGuid);
@@ -1026,8 +1035,7 @@ public class BattleSession {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.unbindChildSightObject(parentObjGuid, childObjGuid));
+        if (enqueueWriteIfNeeded(s -> s.unbindChildSightObject(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.unbindChildSightObject(parentObjGuid, childObjGuid);
@@ -1046,8 +1054,7 @@ public class BattleSession {
             return;
         }
         // 统一到 battle 线程执行（方案A：写入边界）
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state));
+        if (enqueueWriteIfNeeded(s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state))) {
             return;
         }
         notifyService.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state);
@@ -1147,8 +1154,7 @@ public class BattleSession {
         if (pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty()) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis));
+        if (enqueueWriteIfNeeded(s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis))) {
             return;
         }
         spawnSystem.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis);
@@ -1161,8 +1167,7 @@ public class BattleSession {
         if (level <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.setCommonWildMonsterLevelDelay(level, delayMillis));
+        if (enqueueWriteIfNeeded(s -> s.setCommonWildMonsterLevelDelay(level, delayMillis))) {
             return;
         }
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
@@ -1220,8 +1225,7 @@ public class BattleSession {
         if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
             return false;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId));
+        if (enqueueWriteIfNeeded(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId))) {
             return true;
         }
         return spawnSystem.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId);
@@ -1244,8 +1248,7 @@ public class BattleSession {
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.enableGuideBornSoldierByStep(mapId, stepId));
+        if (enqueueWriteIfNeeded(s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
             return;
         }
         spawnSystem.enableGuideBornSoldierByStep(mapId, stepId);
@@ -1258,8 +1261,7 @@ public class BattleSession {
         if (closeStepId <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.disableGuideBornSoldierByCloseStep(closeStepId));
+        if (enqueueWriteIfNeeded(s -> s.disableGuideBornSoldierByCloseStep(closeStepId))) {
             return;
         }
         spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
@@ -1373,8 +1375,7 @@ public class BattleSession {
         if (effect == null) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs));
+        if (enqueueWriteIfNeeded(s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs))) {
             return;
         }
         effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
@@ -1518,7 +1519,7 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            enqueueWriteIfNeeded(s -> s.addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
         effectChainService.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
@@ -1538,7 +1539,7 @@ public class BattleSession {
         }
         if (shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            submitCommand(s -> s.addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            enqueueWriteIfNeeded(s -> s.addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
         effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
@@ -1583,8 +1584,7 @@ public class BattleSession {
         if (playerGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.setLockedTarget(playerGuid, targetObjGuid));
+        if (enqueueWriteIfNeeded(s -> s.setLockedTarget(playerGuid, targetObjGuid))) {
             return;
         }
 
@@ -1596,8 +1596,7 @@ public class BattleSession {
         if (playerGuid <= 0) {
             return;
         }
-        if (shouldEnqueueToBattleThread()) {
-            submitCommand(s -> s.setPlayerObserver(playerGuid, isObserver));
+        if (enqueueWriteIfNeeded(s -> s.setPlayerObserver(playerGuid, isObserver))) {
             return;
         }
         playerRuntimeService.setPlayerObserver(playerGuid, isObserver);

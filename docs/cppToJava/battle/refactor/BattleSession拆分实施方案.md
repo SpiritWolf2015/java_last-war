@@ -406,6 +406,60 @@
 - `EnhancedBattleSessionManager` 不再内联 battle runtime 的创建装配细节。
 - create/end/user-battle 相关核心索引具备独立承载点（registry），并通过定向回归验证。
 
+### 阶段十八：后续瘦身与去耦（增量拆分）
+#### 拆分目标
+- 在阶段十七验收通过的基础上，继续把 `BattleSession` 从“薄壳 + 少量残留逻辑”推进到“更纯粹的线程边界 facade”。
+- 仍坚持 **外部 API 不变、battle 线程边界不扩散、每步可独立回归**。
+
+#### 子项 A：效果链残留逻辑继续下沉
+- 当前残留点：
+  - `addEffectsFromCfgInternal(...)`
+  - `addEffectsFromNextCfgsInternal(...)`
+  - `isAddEffectsFromCfg4ArgsOverridden()`（4 参覆写兼容反射）
+- 目标：
+  - 抽出独立 facade/adapter（建议 `BattleEffectChainFacade`），由其统一承接深度控制、线程门禁与兼容反射判断。
+  - `BattleSession` 仅保留对外签名和单行委托。
+
+#### 子项 B：类型耦合残留外提
+- 当前残留点：
+  - `BattleSession.BattlePlayer`
+  - `BattleSession.BattleState`
+- 目标：
+  - 外提为独立模型/枚举（例如 `battle/model/BattlePlayer`、`battle/model/BattleState`），
+  - 清理 `BattlePlayerMembershipService`、`BattleLifecycleCoordinator` 对 `BattleSession` 内部类型的反向依赖。
+
+#### 子项 C：线程门禁样板代码收口
+- 当前残留点：大量 `shouldEnqueueToBattleThread() + submitCommand(...)` 的重复模板。
+- 目标：
+  - 在 `BattleSession` 内引入统一 gate helper（必要时演进为独立 `BattleThreadGateHelper`），
+  - 保持行为不变前提下减少重复样板，提高可维护性。
+
+#### 子项 D：运行时上下文残留抽离
+- 当前残留点：
+  - `rng/randomSeed`
+  - `summonObjGuidSeq`
+  - `uniqueEffectIdSeq`
+- 目标：
+  - 抽取 `BattleRuntimeContext`（或 `BattleIdSeedService`）统一托管随机与序列生成，
+  - `BattleSession` 仅保留 facade 访问入口。
+
+#### 建议执行顺序
+1. 子项 C（低风险、快速减脂）
+2. 子项 D（上下文归拢）
+3. 子项 A（效果链 facade/adapter）
+4. 子项 B（跨类签名变更面最大，最后做）
+
+#### 阶段十八定向验证建议
+- 编译/静态检查：`BattleSession`、`BattleLifecycleCoordinator`、`BattlePlayerMembershipService`、`BattleEffectChainService`。
+- 回归用例：
+  - `BattleActorRuntimeTest`
+  - `BattleLifecycleCoordinatorTest`
+  - `BattlePlayerMembershipServiceTest`
+  - `EffectChainExpansionTest`
+  - `EffectDependentStopOrderTest`
+  - `VirtualThreadBattleMessageHandlerMoveGateTest`
+
+
 
 
 
