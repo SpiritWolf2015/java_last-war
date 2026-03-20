@@ -43,11 +43,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+
 
 
 
@@ -135,21 +137,8 @@ public class BattleSession {
     /** 记录 seed 便于日志与回放。 */
     private volatile long randomSeed;
 
-    /**
-     * 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：受击合法性检查（新手引导等特殊 battle 会用到）。
-     * <p>
-     * 默认为 null（允许受击）；若设置，则由该 checker 决定目标是否可受击。
-     */
-    private volatile BiPredicate<GameUnit, GameUnit> objCanBeHurtChecker;
-
-    /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
-    private volatile GuideBattleEventRule guideBattleEventRule;
-
-
-
-
-
     /** 玩家运行态 / 英雄运行态服务。 */
+
 
     private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
 
@@ -259,11 +248,15 @@ public class BattleSession {
     /** 战斗协议通知服务。 */
     private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
 
+    /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
+    private final BattleHurtRuleService hurtRuleService = new BattleHurtRuleService(this);
+
     /** 单位事件桥：承接 unit listener 与死亡回写。 */
     private final BattleUnitEventBridgeService unitEventBridgeService = new BattleUnitEventBridgeService(this, notifyService, spawnSystem);
 
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
     private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
+
 
     /** 效果链展开服务。 */
     private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
@@ -1151,8 +1144,9 @@ public class BattleSession {
     }
 
     public GuideBattleEventRule getGuideBattleEventRuleIfPresent() {
-        return guideBattleEventRule;
+        return hurtRuleService.getGuideBattleEventRuleIfPresent();
     }
+
 
 
     public static BattleSession getSessionByUnitId(long objGuid) {
@@ -1186,7 +1180,7 @@ public class BattleSession {
      * 用于对齐 C++ `CSSBattle::CheckObjCanBeHurt` 的可定制规则（例如新手引导限制建筑可受击阶段）。
      */
     public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
-        this.objCanBeHurtChecker = checker;
+        hurtRuleService.setObjCanBeHurtChecker(checker);
     }
 
     /**
@@ -1195,23 +1189,29 @@ public class BattleSession {
      * 对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`：由战场事件动态改变“可受击目标集合”。
      */
     public GuideBattleEventRule enableGuideBattleEventRule() {
-        GuideBattleEventRule rule = this.guideBattleEventRule;
-        if (rule == null) {
-            synchronized (this) {
-                rule = this.guideBattleEventRule;
-                if (rule == null) {
-                    rule = new GuideBattleEventRule();
-                    this.guideBattleEventRule = rule;
-                }
-            }
-        }
-        this.objCanBeHurtChecker = rule;
-        return rule;
+        return hurtRuleService.enableGuideBattleEventRule();
+    }
+
+    public void setGuideHeroInvincible(long heroObjGuid, boolean invincible) {
+        hurtRuleService.setGuideHeroInvincible(heroObjGuid, invincible);
+    }
+
+    public void onGuideHeroDead(long heroObjGuid) {
+        hurtRuleService.onGuideHeroDead(heroObjGuid);
+    }
+
+    public void allowGuideBuildingBeHurt(long buildingObjGuid) {
+        hurtRuleService.allowGuideBuildingBeHurt(buildingObjGuid);
+    }
+
+    public void allowGuideBuildingTypeBeHurt(int npcTypeId, int objType, int atkType) {
+        hurtRuleService.allowGuideBuildingTypeBeHurt(npcTypeId, objType, atkType);
     }
 
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
         guideEventService.handleGuideStepComp(playerId, msg);
     }
+
 
 
     /**
@@ -1367,17 +1367,9 @@ public class BattleSession {
      * 默认为 true；当存在 checker 时以 checker 为准。
      */
     public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
-        BiPredicate<GameUnit, GameUnit> checker = this.objCanBeHurtChecker;
-        if (checker == null) {
-            return true;
-        }
-        try {
-            return checker.test(beHurtObj, atkObj);
-        } catch (Exception e) {
-            logger.warn("checkObjCanBeHurt checker threw exception, fallback to allow. battleId={}", battleId, e);
-            return true;
-        }
+        return hurtRuleService.checkObjCanBeHurt(beHurtObj, atkObj);
     }
+
 
 
     /**

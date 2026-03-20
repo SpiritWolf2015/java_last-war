@@ -21,8 +21,9 @@ public class BattleGuideEventService {
         }
 
         long heroObjGuid = resolveHeroObjGuid(playerId);
-        GuideBattleEventRule rule = session.enableGuideBattleEventRule();
+        session.enableGuideBattleEventRule();
         int mapId = session.getMapId() == null ? 0 : session.getMapId();
+
 
         for (GCToSS.AskSSGuideStepComp.taskinfo info : msg.getInfoList()) {
             if (info == null || !info.hasDtype()) {
@@ -30,28 +31,29 @@ public class BattleGuideEventService {
             }
 
             switch (info.getDtype()) {
-                case ebornhero -> setHeroInvincible(rule, heroObjGuid, true);
+                case ebornhero -> session.setGuideHeroInvincible(heroObjGuid, true);
                 case ebornsolder -> {
                     if (info.hasStepid()) {
                         session.enableGuideBornSoldierByStep(mapId, info.getStepid());
                     }
                 }
                 case nextstep -> {
-                    setHeroInvincible(rule, heroObjGuid, false);
+                    session.setGuideHeroInvincible(heroObjGuid, false);
                     if (info.hasStepid()) {
                         session.disableGuideBornSoldierByCloseStep(info.getStepid());
                     }
                 }
                 case ecomptask -> {
-                    setHeroInvincible(rule, heroObjGuid, false);
+                    session.setGuideHeroInvincible(heroObjGuid, false);
                     if (info.hasStepid()) {
                         session.disableGuideBornSoldierByCloseStep(info.getStepid());
-                        allowConfiguredBuildingTypes(rule, mapId, info.getStepid());
+                        allowConfiguredBuildingTypes(mapId, info.getStepid());
                     }
                 }
                 default -> {
                 }
             }
+
         }
     }
 
@@ -60,19 +62,13 @@ public class BattleGuideEventService {
         return heroObjGuid != null && heroObjGuid > 0 ? heroObjGuid : 0L;
     }
 
-    private void setHeroInvincible(GuideBattleEventRule rule, long heroObjGuid, boolean invincible) {
-        if (rule == null || heroObjGuid <= 0) {
-            return;
-        }
-        rule.setHeroInvincible(heroObjGuid, invincible);
-    }
-
-    private void allowConfiguredBuildingTypes(GuideBattleEventRule rule, int mapId, int stepId) {
-        if (rule == null || mapId <= 0 || stepId <= 0) {
+    private void allowConfiguredBuildingTypes(int mapId, int stepId) {
+        if (mapId <= 0 || stepId <= 0) {
             return;
         }
         for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : GuideHurtBuildConfigManager.getInstance().getConfigs(mapId, stepId)) {
-            rule.allowBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
+            session.allowGuideBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
         }
     }
+
 }

@@ -89,11 +89,9 @@ public class BattleUnitEventBridgeService {
 
             syncPlayerDeath(unit);
             if (unit.isHero()) {
-                GuideBattleEventRule rule = session.getGuideBattleEventRuleIfPresent();
-                if (rule != null) {
-                    rule.onHeroDead(unit.getObjectId());
-                }
+                session.onGuideHeroDead(unit.getObjectId());
             } else if (unit instanceof NPC npc) {
+
                 handleNpcDead(npc);
             }
 

@@ -334,6 +334,35 @@
 - `BattleUserInfo` 的击杀/死亡/血量统计来源统一到 `BattleUnitEventBridgeService`。
 - battle 运行时仍未反向依赖 Spring `BattleService`。
 
+### 阶段十五：收口 guide/受击规则运行态
+#### 迁移内容
+- 新增 `BattleHurtRuleService`，统一承接原本仍留在 `BattleSession` 的 guide/受击规则运行态：
+  - `objCanBeHurtChecker` 持有
+  - `guideBattleEventRule` 持有
+  - `setObjCanBeHurtChecker(...)`
+  - `enableGuideBattleEventRule()`
+  - `getGuideBattleEventRuleIfPresent()`
+  - `checkObjCanBeHurt(...)`
+- `BattleSession` 保留：
+  - 对外 facade 方法签名不变
+  - 受击规则相关写入口的 facade（`setGuideHeroInvincible/onGuideHeroDead/allowGuideBuildingBeHurt/allowGuideBuildingTypeBeHurt`）
+  - battle 主循环、线程边界与其余系统装配职责不变
+- `BattleGuideEventService`、`BattleUnitEventBridgeService`、`EnhancedBattleSessionManager` 不再直接改 `GuideBattleEventRule`，统一改走 `BattleSession` facade -> `BattleHurtRuleService`。
+
+#### 验证测试
+- 新增 `BattleHurtRuleServiceTest`
+- 回归 `BattleGuideEventServiceTest`
+- 回归 `BattleUnitEventBridgeServiceTest`
+- 回归 `GuideBattleEventRuleTest`
+- 回归 `VirtualThreadBattleMessageHandlerGuideStepTest`
+- 回归 `GuideBornSoldierSpawnTest`
+
+### 验收标准
+- `BattleSession` 不再直接持有 `objCanBeHurtChecker` / `guideBattleEventRule` 运行态字段。
+- guide 事件编排、英雄死亡清理与 manager 辅助入口都不再直接改 `GuideBattleEventRule`。
+- 受击判定与 guide 规则 lazy-init 已有独立服务与独立测试承载点。
+
+
 
 
 

@@ -1,0 +1,106 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.function.BiPredicate;
+
+/**
+ * battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 GuideBattle 事件规则运行态。
+ */
+public class BattleHurtRuleService {
+
+    private static final Logger logger = LoggerFactory.getLogger(BattleHurtRuleService.class);
+
+    private final BattleSession session;
+
+    /**
+     * 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：受击合法性检查（新手引导等特殊 battle 会用到）。
+     * <p>
+     * 默认为 null（允许受击）；若设置，则由该 checker 决定目标是否可受击。
+     */
+    private volatile BiPredicate<GameUnit, GameUnit> objCanBeHurtChecker;
+
+    /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
+    private volatile GuideBattleEventRule guideBattleEventRule;
+
+    public BattleHurtRuleService(BattleSession session) {
+        this.session = session;
+    }
+
+    public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
+        this.objCanBeHurtChecker = checker;
+    }
+
+    public GuideBattleEventRule getGuideBattleEventRuleIfPresent() {
+        return guideBattleEventRule;
+    }
+
+    public GuideBattleEventRule enableGuideBattleEventRule() {
+        GuideBattleEventRule rule = this.guideBattleEventRule;
+        if (rule == null) {
+            synchronized (this) {
+                rule = this.guideBattleEventRule;
+                if (rule == null) {
+                    rule = new GuideBattleEventRule();
+                    this.guideBattleEventRule = rule;
+                }
+            }
+        }
+        this.objCanBeHurtChecker = rule;
+        return rule;
+    }
+
+    public void setGuideHeroInvincible(long heroObjGuid, boolean invincible) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+        enableGuideBattleEventRule().setHeroInvincible(heroObjGuid, invincible);
+    }
+
+    public void onGuideHeroDead(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+        GuideBattleEventRule rule = guideBattleEventRule;
+        if (rule != null) {
+            rule.onHeroDead(heroObjGuid);
+        }
+    }
+
+    public void allowGuideBuildingBeHurt(long buildingObjGuid) {
+        if (buildingObjGuid <= 0) {
+            return;
+        }
+        enableGuideBattleEventRule().allowBuildingBeHurt(buildingObjGuid);
+    }
+
+    public void allowGuideBuildingTypeBeHurt(int npcTypeId, int objType, int atkType) {
+        if (npcTypeId <= 0) {
+            return;
+        }
+        enableGuideBattleEventRule().allowBuildingTypeBeHurt(npcTypeId, objType, atkType);
+    }
+
+    /**
+     * 检查对象是否允许被攻击/扣血。
+     * <p>
+     * 默认为 true；当存在 checker 时以 checker 为准。
+     */
+    public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
+        BiPredicate<GameUnit, GameUnit> checker = this.objCanBeHurtChecker;
+        if (checker == null) {
+            return true;
+        }
+        try {
+            return checker.test(beHurtObj, atkObj);
+        } catch (Exception e) {
+            logger.warn("checkObjCanBeHurt checker threw exception, fallback to allow. battleId={}",
+                    session.getBattleId(),
+                    e);
+            return true;
+        }
+    }
+}

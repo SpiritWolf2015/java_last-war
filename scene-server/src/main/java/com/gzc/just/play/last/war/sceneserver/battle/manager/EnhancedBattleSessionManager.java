@@ -165,21 +165,24 @@ public class EnhancedBattleSessionManager {
      * 关卡事件：设置某英雄的无敌状态（对齐 C++ 引导脚本分支）。
      */
     public void setGuideHeroInvincible(Long battleId, long heroObjGuid, boolean invincible) {
-        GuideBattleEventRule rule = ensureGuideBattleEventRule(battleId);
-        if (rule != null) {
-            rule.setHeroInvincible(heroObjGuid, invincible);
+        BattleSession session = getBattleSession(battleId);
+        if (session == null) {
+            return;
         }
+        session.setGuideHeroInvincible(heroObjGuid, invincible);
     }
 
     /**
      * 关卡事件：允许某建筑可受击（对齐 C++ 引导脚本分支）。
      */
     public void allowGuideBuildingBeHurt(Long battleId, long buildingObjGuid) {
-        GuideBattleEventRule rule = ensureGuideBattleEventRule(battleId);
-        if (rule != null) {
-            rule.allowBuildingBeHurt(buildingObjGuid);
+        BattleSession session = getBattleSession(battleId);
+        if (session == null) {
+            return;
         }
+        session.allowGuideBuildingBeHurt(buildingObjGuid);
     }
+
 
     /**
      * 获取战斗信息

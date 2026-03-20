@@ -36,6 +36,8 @@
   - **已补齐（2026-03-19）**：tick 内剩余的 battle 级总编排阶段已从 `BattleSession` 内联 try/catch 收口到 `BattleEffectTickSystem.tick(nowMillis, deltaMillis)`、`BattleSightTickSystem.tick(nowMillis)`、`BattleRobotAiTickSystem.tick(nowMillis)`，分别承接 effect、AOI/视野增量与 robot AI 行为树心跳的 phase 编排与异常隔离。
   - **已补齐（2026-03-19）**：非 tick 的玩家成员运行态也已从 `BattleSession` 影子表收口到 `BattlePlayerMembershipService`；`BattleSession` 的 `addPlayer/removePlayer/getPlayers/getPlayerCount/setPlayerIsAi/isPlayerAi` 现仅保留 battle 线程边界与 facade，玩家离场时的 runtime / sight / robotAI 联动清理统一由该服务承接，`BattlePlayerRuntimeService.removePlayer(...)` 同步回收 `HeroRuntime`。
   - **已补齐（2026-03-19）**：battle actor 壳层与 `BattleInbox` 的 message-command 边界已从 `BattleSession` 收口到 `BattleActorRuntime`；`start/stop/isRunning/getProcessingThread/getQueueSize/submitMessage/submitCommand` 现均以 `BattleSession` facade 对外，但其 inbox 持有、`command -> message -> tick` drain 顺序、停机清箱与虚拟线程 join 语义已统一由 runtime 承接。
+  - **已补齐（2026-03-20）**：guide/受击规则运行态已从 `BattleSession` 继续收口到 `BattleHurtRuleService`：`objCanBeHurtChecker`、`GuideBattleEventRule` 的 lazy-init 与 `checkObjCanBeHurt(...)` 异常兜底改由该服务承接；`BattleGuideEventService`、`BattleUnitEventBridgeService`、`EnhancedBattleSessionManager` 统一改走 `BattleSession` facade，不再直接修改 `GuideBattleEventRule`。
+
 
 
 

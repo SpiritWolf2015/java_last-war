@@ -36,10 +36,9 @@ class BattleUnitEventBridgeServiceTest {
     private BattleNotifyService notifyService;
     @Mock
     private BattleSpawnSystem spawnSystem;
-    @Mock
-    private GuideBattleEventRule guideBattleEventRule;
 
     private BattleUnitEventBridgeService service;
+
     private Map<Long, BattleUserInfo> statsByUserId;
 
     @BeforeEach
@@ -52,8 +51,8 @@ class BattleUnitEventBridgeServiceTest {
     @Test
     @DisplayName("英雄死亡应回写引导规则、BattleUserInfo 死亡统计并广播 HP=0")
     void heroDeadShouldClearGuideRuleSyncStatsAndBroadcastZeroHp() {
-        when(session.getGuideBattleEventRuleIfPresent()).thenReturn(guideBattleEventRule);
         when(session.resolvePlayerGuidByHeroObjGuid(42001L)).thenReturn(1L);
+
         BattleUserInfo heroStats = createStats(1L);
         statsByUserId.put(1L, heroStats);
 
@@ -65,8 +64,9 @@ class BattleUnitEventBridgeServiceTest {
         GameUnitListener listener = service.createListener(42001L);
         listener.onDead(hero);
 
-        verify(guideBattleEventRule).onHeroDead(42001L);
+        verify(session).onGuideHeroDead(42001L);
         verify(notifyService).broadcastHpChange(42001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
+
         assertEquals(0, heroStats.getCurrentHealth());
         assertFalse(heroStats.isAlive());
         assertEquals(1, heroStats.getDeaths());

@@ -19,18 +19,15 @@ class BattleGuideEventServiceTest {
 
     @Mock
     private BattleSession session;
-    @Mock
-    private GuideBattleEventRule guideBattleEventRule;
-
     private BattleGuideEventService service;
 
     @BeforeEach
     void setUp() {
         service = new BattleGuideEventService(session);
-        when(session.enableGuideBattleEventRule()).thenReturn(guideBattleEventRule);
         when(session.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(session.getMapId()).thenReturn(1000);
     }
+
 
     @Test
     @DisplayName("ebornhero 应开启玩家英雄无敌")
@@ -44,7 +41,9 @@ class BattleGuideEventServiceTest {
 
         service.handleGuideStepComp(1L, msg);
 
-        verify(guideBattleEventRule).setHeroInvincible(1001L, true);
+        verify(session).enableGuideBattleEventRule();
+        verify(session).setGuideHeroInvincible(1001L, true);
+
     }
 
     @Test
@@ -78,9 +77,11 @@ class BattleGuideEventServiceTest {
 
         service.handleGuideStepComp(1L, msg);
 
-        verify(guideBattleEventRule, times(2)).setHeroInvincible(1001L, false);
+        verify(session).enableGuideBattleEventRule();
+        verify(session, times(2)).setGuideHeroInvincible(1001L, false);
         verify(session).disableGuideBornSoldierByCloseStep(2001);
         verify(session).disableGuideBornSoldierByCloseStep(90018);
-        verify(guideBattleEventRule).allowBuildingTypeBeHurt(21019, 1, 2);
+        verify(session).allowGuideBuildingTypeBeHurt(21019, 1, 2);
+
     }
 }
