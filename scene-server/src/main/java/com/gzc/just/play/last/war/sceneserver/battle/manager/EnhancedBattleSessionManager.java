@@ -5,12 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
-import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
-
-
-
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +16,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.google.protobuf.Message;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 
@@ -40,25 +34,10 @@ public class EnhancedBattleSessionManager {
 
     private final BattleSessionRegistry sessionRegistry;
     private final BattleSessionRuntimeFactory runtimeFactory;
+    private final UserNetRegistry userNetRegistry;
 
-    @Autowired
-    private NavMapManager navMapManager;
-
-    
     /** 战斗ID生成器 */
     private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
-    
-    /** 战斗ID到BattleSession的映射 */
-    private final ConcurrentHashMap<Long, BattleSession> battleSessions = new ConcurrentHashMap<>();
-    
-    /** 战斗ID到BattleInfo的映射 */
-    private final ConcurrentHashMap<Long, BattleInfo> battleInfos = new ConcurrentHashMap<>();
-    
-    /** 用户ID(=guid，稳定ID)到战斗ID的映射 */
-    private final ConcurrentHashMap<Long, Long> userToBattle = new ConcurrentHashMap<>();
-
-    private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, Long> netInfoToGuid = new ConcurrentHashMap<>();
 
     /** 战斗消息处理器（运行在战斗虚拟线程） */
     private BattleMessageProcessor battleMessageProcessor;
@@ -70,9 +49,11 @@ public class EnhancedBattleSessionManager {
     private long lastHeartbeatTime = System.currentTimeMillis();
 
     public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,
-                                        BattleSessionRuntimeFactory runtimeFactory) {
+                                        BattleSessionRuntimeFactory runtimeFactory,
+                                        UserNetRegistry userNetRegistry) {
         this.sessionRegistry = sessionRegistry;
         this.runtimeFactory = runtimeFactory;
+        this.userNetRegistry = userNetRegistry;
     }
 
 
@@ -141,7 +122,7 @@ public class EnhancedBattleSessionManager {
      */
 
     public BattleSession getBattleSession(Long battleId) {
-        return battleSessions.get(battleId);
+        return sessionRegistry.getBattleSession(battleId);
     }
 
     /**
@@ -206,7 +187,7 @@ public class EnhancedBattleSessionManager {
         
         // 添加到BattleInfo
         battle.addBattleUser(userInfo);
-        userToBattle.put(userInfo.getUserId(), battleId);
+        sessionRegistry.bindUserToBattle(userInfo.getUserId(), battleId);
         
         // 添加到BattleSession
         session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
@@ -253,8 +234,7 @@ public class EnhancedBattleSessionManager {
      * 获取用户的战斗会话
      */
     public BattleSession getUserBattleSession(Long userId) {
-        Long battleId = userToBattle.get(userId);
-        return battleId != null ? getBattleSession(battleId) : null;
+        return sessionRegistry.getUserBattleSession(userId);
     }
     
     /**
@@ -265,25 +245,13 @@ public class EnhancedBattleSessionManager {
     }
 
 
-    private static long packNetInfoKey(int gateServerId, int gameClientNetId) {
-        return (((long) gateServerId) << 32) | (gameClientNetId & 0xffffffffL);
-    }
-
     /** 更新 guid -> (gsid,gcnid) 映射，并维护反向 netinfo -> guid 索引。 */
     public void updateUserNetInfo(long guid, int gateServerId, int gameClientNetId) {
         if (guid <= 0 || gateServerId <= 0 || gameClientNetId <= 0) {
             log.warn("updateUserNetInfo ignored invalid args: guid={}, gateServerId={}, gameClientNetId={}", guid, gateServerId, gameClientNetId);
             return;
         }
-
-        UserNetInfo newInfo = new UserNetInfo(gateServerId, gameClientNetId);
-        UserNetInfo oldInfo = guidToNetInfo.put(guid, newInfo);
-
-        // 清理旧反向索引（防止 netinfo 漂移时留下脏数据）
-        if (oldInfo != null) {
-            netInfoToGuid.remove(packNetInfoKey(oldInfo.getGateServerId(), oldInfo.getGameClientNetId()), guid);
-        }
-        netInfoToGuid.put(packNetInfoKey(gateServerId, gameClientNetId), guid);
+        userNetRegistry.updateUserNetInfo(guid, gateServerId, gameClientNetId);
     }
 
     /** 清理 guid 的网络信息（对齐 C++ OnOffline/ClearNetInfo 语义）。 */
@@ -291,24 +259,19 @@ public class EnhancedBattleSessionManager {
         if (guid <= 0) {
             return;
         }
-        UserNetInfo old = guidToNetInfo.remove(guid);
-        if (old != null) {
-            netInfoToGuid.remove(packNetInfoKey(old.getGateServerId(), old.getGameClientNetId()), guid);
-        }
+        userNetRegistry.clearUserNetInfo(guid);
     }
 
     public UserNetInfo getUserNetInfo(long guid) {
-        return guidToNetInfo.get(guid);
+        return userNetRegistry.getUserNetInfo(guid);
     }
 
     public Integer getUserGateServerId(long guid) {
-        UserNetInfo info = guidToNetInfo.get(guid);
-        return info != null ? info.getGateServerId() : null;
+        return userNetRegistry.getUserGateServerId(guid);
     }
 
     public Integer getUserGcNetId(long guid) {
-        UserNetInfo info = guidToNetInfo.get(guid);
-        return info != null ? info.getGameClientNetId() : null;
+        return userNetRegistry.getUserGcNetId(guid);
     }
 
     /** 通过 (gsid,gcnid) 反查 guid：用于把 Gate 转发的 nsid 路由回稳定 guid。 */
@@ -316,7 +279,7 @@ public class EnhancedBattleSessionManager {
         if (gateServerId <= 0 || gameClientNetId <= 0) {
             return null;
         }
-        return netInfoToGuid.get(packNetInfoKey(gateServerId, gameClientNetId));
+        return userNetRegistry.resolveGuidByNetInfo(gateServerId, gameClientNetId);
     }
 
     // ==================== 出站消息（GS->GC）路由 ====================
@@ -506,8 +469,7 @@ public class EnhancedBattleSessionManager {
         }
         
         // 移除映射
-        battleInfos.remove(battleId);
-        battleSessions.remove(battleId);
+        sessionRegistry.unregisterBattle(battleId);
         
         log.info("Battle ended: battleId={}, duration={}ms", 
                 battleId, battle != null ? battle.getDuration() : 0);
@@ -585,19 +547,17 @@ public class EnhancedBattleSessionManager {
      * 获取活跃战斗数量
      */
     public int getActiveBattleCount() {
-        return (int) battleInfos.values().stream()
-                .filter(b -> b.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS)
-                .count();
+        return sessionRegistry.getActiveBattleCount();
     }
 
     public List<BattleInfo> getAllBattleInfos() {
-        return new ArrayList<>(battleInfos.values());
+        return sessionRegistry.getAllBattleInfos();
     }
 
     public void setBattleMessageProcessor(BattleMessageProcessor processor) {
         this.battleMessageProcessor = processor;
         // 同步到现有战斗会话
-        battleSessions.values().forEach(session -> session.setBattleMessageProcessor(processor));
+        sessionRegistry.getBattleSessions().forEach(session -> session.setBattleMessageProcessor(processor));
     }
 
     
@@ -617,10 +577,10 @@ public class EnhancedBattleSessionManager {
         this.lastHeartbeatTime = currentTime;
         
         // 更新每个战斗的心跳时间
-        for (BattleInfo battle : battleInfos.values()) {
+        for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
             battle.setHeartBeatTime(currentTime);
         }
-        
+
         // 检查超时战斗
         checkTimeoutBattles();
     }
@@ -633,8 +593,8 @@ public class EnhancedBattleSessionManager {
         long timeoutThreshold = 5 * 60 * 1000; // 5 minutes
         
         List<Long> timeoutBattles = new ArrayList<>();
-        
-        for (BattleInfo battle : battleInfos.values()) {
+
+        for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
             if (battle.getStatus() == BattleInfo.BattleStatus.WAITING) {
                 if (currentTime - battle.getStartTime() > timeoutThreshold) {
                     timeoutBattles.add(battle.getBattleId());
@@ -652,7 +612,7 @@ public class EnhancedBattleSessionManager {
      * 获取所有活跃战斗列表
      */
     public List<BattleInfo> getActiveBattles() {
-        return new ArrayList<>(battleInfos.values());
+        return sessionRegistry.getAllBattleInfos();
     }
     
     /**
@@ -692,8 +652,7 @@ public class EnhancedBattleSessionManager {
 
         // 清除所有映射
         sessionRegistry.clearBattleMappings();
-        guidToNetInfo.clear();
-        netInfoToGuid.clear();
+        userNetRegistry.clear();
 
 
         log.info("Cleared all battle data and sessions");
