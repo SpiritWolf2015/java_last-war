@@ -1,0 +1,114 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@DisplayName("BattleLifecycleCoordinator：生命周期总编排")
+class BattleLifecycleCoordinatorTest {
+
+    @Test
+    @DisplayName("startBattle 应校验玩家数后进入 IN_PROGRESS")
+    void startBattleShouldRequireTwoPlayers() {
+        BattleSession session = mock(BattleSession.class);
+        BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
+        BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
+        UnitRegistry unitRegistry = mock(UnitRegistry.class);
+        when(session.getBattleId()).thenReturn(9201L);
+        when(session.getBattleName()).thenReturn("lifecycle-start");
+
+        BattleLifecycleCoordinator coordinator = new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
+
+        when(membershipService.getPlayerCount()).thenReturn(1);
+        coordinator.startBattle();
+        assertEquals(BattleSession.BattleState.PREPARING, coordinator.getBattleState());
+
+        when(membershipService.getPlayerCount()).thenReturn(2);
+        coordinator.startBattle();
+        assertEquals(BattleSession.BattleState.IN_PROGRESS, coordinator.getBattleState());
+    }
+
+    @Test
+    @DisplayName("actor tick 应仅在 IN_PROGRESS 时按固定 phase 顺序执行")
+    void processActorTickShouldRespectStateAndPhaseOrder() {
+        RecordingBattleSession session = new RecordingBattleSession(9202L, "lifecycle-order");
+        assertTrue(session.addPlayer(1L, "P1"));
+        assertTrue(session.addPlayer(2L, "P2"));
+
+        session.getLifecycleCoordinator().processActorTick(1000L);
+        assertEquals(List.of(), session.events);
+
+        session.startBattle();
+        session.getLifecycleCoordinator().processActorTick(1050L);
+        assertEquals(List.of("unit", "passive", "effect", "spawn", "sight", "robot"), session.events);
+
+        session.events.clear();
+        session.pauseBattle();
+        session.getLifecycleCoordinator().processActorTick(1100L);
+        assertEquals(List.of(), session.events);
+    }
+
+    @Test
+    @DisplayName("stopInBattleThread 应收口 stop 标记与 unit 绑定清理")
+    void stopInBattleThreadShouldMarkStoppedAndCleanupBindings() {
+        BattleSession session = mock(BattleSession.class);
+        BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
+        BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
+        UnitRegistry unitRegistry = mock(UnitRegistry.class);
+
+        BattleLifecycleCoordinator coordinator = new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
+        coordinator.stopInBattleThread();
+
+        assertEquals(BattleSession.BattleState.FINISHED, coordinator.getBattleState());
+        verify(actorRuntime).markStoppedInBattleThread();
+        verify(unitRegistry).clearUnitToSessionBindings();
+    }
+
+    private static class RecordingBattleSession extends BattleSession {
+        private final List<String> events = new ArrayList<>();
+
+        private RecordingBattleSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        void processUnitTick(long nowMillis, long deltaMillis) {
+            events.add("unit");
+        }
+
+        @Override
+        void processPassiveTick(long nowMillis, int deltaMillis) {
+            events.add("passive");
+        }
+
+        @Override
+        void processEffectTick(long nowMillis, int deltaMillis) {
+            events.add("effect");
+        }
+
+        @Override
+        void processSpawnTick(long nowMillis) {
+            events.add("spawn");
+        }
+
+        @Override
+        void processSightTick(long nowMillis) {
+            events.add("sight");
+        }
+
+        @Override
+        void processRobotAiTick(long nowMillis) {
+            events.add("robot");
+        }
+    }
+}

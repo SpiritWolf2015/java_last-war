@@ -362,6 +362,33 @@
 - guide 事件编排、英雄死亡清理与 manager 辅助入口都不再直接改 `GuideBattleEventRule`。
 - 受击判定与 guide 规则 lazy-init 已有独立服务与独立测试承载点。
 
+### 阶段十六：收口 battle 生命周期总编排壳层
+#### 迁移内容
+- 新增 `BattleLifecycleCoordinator`，统一承接原本仍留在 `BattleSession` 的生命周期总编排：
+  - `battleState` 持有
+  - `startBattle()` / `pauseBattle()` / `resumeBattle()` 状态机
+  - `processActorTick(...)` 的 IN_PROGRESS gate
+  - battle 主 tick 总顺序与 `deltaMillis` 计算
+  - stop cleanup（`markStoppedInBattleThread + clearUnitToSessionBindings`）
+- `BattleSession` 保留：
+  - `start()/stop()` 的 actor runtime facade
+  - `processBattleMessage(...)` 的协议处理 callback
+  - phase facade（`processUnitTick/processPassiveTick/processEffectTick/processSpawnTick/processSightTick/processRobotAiTick`）
+  - 线程边界、上下文持有与既有对外 API 签名不变
+- `BattleActorRuntime.start(...)` 现改为直接接 `lifecycleCoordinator::processActorTick`；`stop(...)` 的 battle 线程内收尾也改为委托 coordinator。
+
+#### 验证测试
+- 新增 `BattleLifecycleCoordinatorTest`
+- 回归 `BattleActorRuntimeTest`
+- 回归 `BattlePlayerMembershipServiceTest`
+- 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
+
+### 验收标准
+- `BattleSession` 不再直接持有 `battleState`、tick 统计字段与总 tick 顺序实现。
+- battle 生命周期状态机、IN_PROGRESS gate、stop cleanup 已有独立 coordinator 承载点。
+- actor runtime、玩家入场门禁与 battle 消息链路定向回归通过。
+
+
 
 
 

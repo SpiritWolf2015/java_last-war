@@ -122,8 +122,11 @@ public class BattleSession {
     /** battle actor 运行时：承接 inbox、虚拟线程循环与线程门禁。 */
     private final BattleActorRuntime actorRuntime;
 
+    /** battle 生命周期总编排器：统一承接状态机、总 tick 顺序与停机清理。 */
+    private final BattleLifecycleCoordinator lifecycleCoordinator;
 
     /** battle 使用的导航网格（按 mapId 绑定）。 */
+
     private volatile GridNavMap navMap;
 
     /**
@@ -166,8 +169,7 @@ public class BattleSession {
 
 
     
-    // 战斗状态
-    private volatile BattleState battleState = BattleState.PREPARING;
+
 
     // 消息处理器
     private volatile BattleMessageProcessor battleMessageProcessor;
@@ -373,6 +375,7 @@ public class BattleSession {
         this.battleId = battleId;
         this.battleName = battleName;
         this.actorRuntime = new BattleActorRuntime(this);
+        this.lifecycleCoordinator = new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
 
         // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
 
@@ -390,14 +393,15 @@ public class BattleSession {
      * 启动战斗会话
      */
     public void start() {
-        if (!actorRuntime.start(this::processBattleMessage, this::processActorTick)) {
+        if (!actorRuntime.start(this::processBattleMessage, lifecycleCoordinator::processActorTick)) {
             return;
         }
 
-        battleState = BattleState.PREPARING;
+        lifecycleCoordinator.onSessionStarted();
         logger.info("Started battle session: {} ({}) in thread: {}",
                 battleId, battleName, Thread.currentThread().getName());
     }
+
 
     
     /**
@@ -406,21 +410,10 @@ public class BattleSession {
      * 强 A 形态：停止请求也应通过 battle 线程收口；外部线程负责发起请求并等待线程退出。
      */
     public void stop() {
-        actorRuntime.stop(BattleSession::stopInBattleThread);
+        actorRuntime.stop(s -> lifecycleCoordinator.stopInBattleThread());
         logger.info("Stopped battle session: {} ({})", battleId, battleName);
     }
 
-
-    /**
-     * 真正执行“停止”的逻辑：必须在 battle 线程内执行（禁止 join 自己）。
-     */
-    private void stopInBattleThread() {
-        actorRuntime.markStoppedInBattleThread();
-        battleState = BattleState.FINISHED;
-
-        // 清理 unit->session 映射，避免长时间占用。
-        unitRegistry.clearUnitToSessionBindings();
-    }
 
     
     /**
@@ -435,7 +428,8 @@ public class BattleSession {
             return submitCommand(s -> s.addPlayer(playerId, playerName));
         }
 
-        return playerMembershipService.addPlayer(battleId, battleState, playerId, playerName);
+        return playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName);
+
     }
 
     
@@ -509,47 +503,23 @@ public class BattleSession {
             return;
         }
 
-
-        int playerCount = playerMembershipService.getPlayerCount();
-        if (playerCount < 2) {
-            logger.warn("Cannot start battle {} with less than 2 players", battleId);
-            return;
-        }
-
-        battleState = BattleState.IN_PROGRESS;
-        logger.info("Battle {} ({}) started with {} players", battleId, battleName, playerCount);
-
+        lifecycleCoordinator.startBattle();
     }
     
     /**
      * 暂停战斗
      */
     public void pauseBattle() {
-        if (battleState == BattleState.IN_PROGRESS) {
-            battleState = BattleState.PAUSED;
-            logger.info("Battle {} ({}) paused", battleId, battleName);
-        }
+        lifecycleCoordinator.pauseBattle();
     }
     
     /**
      * 恢复战斗
      */
     public void resumeBattle() {
-        if (battleState == BattleState.PAUSED) {
-            battleState = BattleState.IN_PROGRESS;
-            logger.info("Battle {} ({}) resumed", battleId, battleName);
-        }
+        lifecycleCoordinator.resumeBattle();
     }
-    
-    private volatile long tickCount = 0;
-    private volatile long lastDebugLogMillis = 0;
-    private volatile long lastTickMillis = 0;
 
-    private void processActorTick(long nowMillis) {
-        if (battleState == BattleState.IN_PROGRESS) {
-            updateBattleState(nowMillis);
-        }
-    }
 
     /**
      * 处理单个战斗消息
@@ -575,53 +545,7 @@ public class BattleSession {
         }
     }
 
-    /**
-     * 更新战斗状态（tick）
-     */
-    private void updateBattleState(long nowMillis) {
-        tickCount++;
 
-        long deltaMillis;
-        if (lastTickMillis <= 0) {
-            deltaMillis = 0;
-        } else {
-            deltaMillis = Math.max(0, nowMillis - lastTickMillis);
-        }
-        lastTickMillis = nowMillis;
-
-        // 1) 单位主流水线：统一交给 BattleUnitTickSystem 驱动 heartbeat/skill/movement/lifecycle。
-        processUnitTick(nowMillis, deltaMillis);
-
-        // 4) 被动阶段：统一交给 BattlePassiveTickSystem 先跑被动心跳，再补动作态同步。
-
-        processPassiveTick(nowMillis, (int) deltaMillis);
-
-        // 5) 效果阶段：统一交给 BattleEffectTickSystem 驱动 battle 级效果心跳。
-        processEffectTick(nowMillis, (int) deltaMillis);
-
-        // 5.1) 出生/刷新阶段：统一交给 BattleSpawnSystem 保序执行并隔离子阶段异常。
-        processSpawnTick(nowMillis);
-
-        // 6) 视野阶段：统一交给 BattleSightTickSystem 驱动 AOI/视野增量。
-        processSightTick(nowMillis);
-
-        // 7) 机器人 AI 阶段：统一交给 BattleRobotAiTickSystem 驱动行为树心跳。
-        processRobotAiTick(nowMillis);
-
-
-        // 6) DEBUG 观测
-        if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
-            lastDebugLogMillis = nowMillis;
-            logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
-                    battleId,
-                    tickCount,
-                    actorRuntime.getQueueSize(),
-                    playerMembershipService.getPlayerCount(),
-                    unitRegistry.getUnitCount());
-
-
-        }
-    }
 
 
 
@@ -658,8 +582,9 @@ public class BattleSession {
     }
     
     public BattleState getBattleState() {
-        return battleState;
+        return lifecycleCoordinator.getBattleState();
     }
+
 
     public Integer getMapId() {
         return mapId;
@@ -1244,29 +1169,34 @@ public class BattleSession {
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
-    private void processUnitTick(long nowMillis, long deltaMillis) {
+    void processUnitTick(long nowMillis, long deltaMillis) {
         unitTickSystem.tick(nowMillis, deltaMillis);
     }
 
-    private void processPassiveTick(long nowMillis, int deltaMillis) {
+    void processPassiveTick(long nowMillis, int deltaMillis) {
         passiveTickSystem.tick(nowMillis, deltaMillis);
     }
 
-    private void processEffectTick(long nowMillis, int deltaMillis) {
+    void processEffectTick(long nowMillis, int deltaMillis) {
         effectTickSystem.tick(nowMillis, deltaMillis);
     }
 
-    private void processSpawnTick(long nowMillis) {
+    void processSpawnTick(long nowMillis) {
         spawnSystem.tick(nowMillis);
     }
 
-    private void processSightTick(long nowMillis) {
+    void processSightTick(long nowMillis) {
         sightTickSystem.tick(nowMillis);
     }
 
-    private void processRobotAiTick(long nowMillis) {
+    void processRobotAiTick(long nowMillis) {
         robotAiTickSystem.tick(nowMillis);
     }
+
+    BattleLifecycleCoordinator getLifecycleCoordinator() {
+        return lifecycleCoordinator;
+    }
+
 
     @SuppressWarnings("unused")
 

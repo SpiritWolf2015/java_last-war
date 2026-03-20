@@ -1,7 +1,8 @@
 ## 背景与目标
 当前 `scene-server` 采用“每场战斗一个虚拟线程”的模式：`BattleSession` 负责固定步长 tick（默认 50ms）驱动战斗世界。随着 C++ 场景服逻辑持续迁移，`BattleSession.java` 已超过 1500 行且仍在增长。
 
-**目标（方案 A）**：在继续移植 C++ 逻辑之前，先把 `BattleSession` 拆分为若干业务模块（系统/域对象），并建立“战斗内写入边界”：所有战斗世界状态写入都在 battle 线程执行；battle 外线程只允许“投递命令”，由 battle 线程在 tick 中统一执行。最终 `BattleSession` 只保留骨架性代码：线程/节拍器、tick 调度、阶段状态机、上下文与子系统编排。
+**目标（方案 A）**：在继续移植 C++ 逻辑之前，先把 `BattleSession` 拆分为若干业务模块（系统/域对象），并建立“战斗内写入边界”：所有战斗世界状态写入都在 battle 线程执行；battle 外线程只允许“投递命令”，由 battle 线程在 tick 中统一执行。当前演进结果是：`BattleSession` 继续收敛为上下文持有 + 对外 facade，线程/节拍器留在 `BattleActorRuntime`，而阶段状态机与总 tick 编排已进一步收口到 `BattleLifecycleCoordinator`。
+
 
 ---
 
