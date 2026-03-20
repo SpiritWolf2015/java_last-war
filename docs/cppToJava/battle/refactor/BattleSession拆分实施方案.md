@@ -388,6 +388,25 @@
 - battle 生命周期状态机、IN_PROGRESS gate、stop cleanup 已有独立 coordinator 承载点。
 - actor runtime、玩家入场门禁与 battle 消息链路定向回归通过。
 
+### 阶段十七：收口 manager 的 create/end/registry 壳层
+#### 迁移内容
+- 新增 `BattleSessionRuntimeFactory`：统一承接 `BattleInfo + BattleSession` 的创建/装配/启动，以及已存在 runtime 的刷新。
+- 新增 `BattleSessionRegistry`：统一承接 `battleId->session`、`battleId->battleInfo`、`userId->battleId` 三类索引操作。
+- `EnhancedBattleSessionManager.createBattleWithId(...)` 改为通过 factory + registry 组装 runtime，支持“占位 battle -> 实际 CreateBattle”覆盖刷新路径。
+- manager 对外 API 保持不变（`create/add/remove/get/submit/end` 签名不变），现阶段优先完成内部壳层收口，避免调用方扩散改动。
+
+#### 验证测试
+- 新增 `BattleSessionRuntimeFactoryTest`
+- 新增 `BattleSessionRegistryTest`
+- 回归 `BattleActorRuntimeTest`
+- 回归 `BattleLifecycleCoordinatorTest`
+- 回归 `VirtualThreadBattleMessageHandlerMoveGateTest`
+
+### 验收标准
+- `EnhancedBattleSessionManager` 不再内联 battle runtime 的创建装配细节。
+- create/end/user-battle 相关核心索引具备独立承载点（registry），并通过定向回归验证。
+
+
 
 
 

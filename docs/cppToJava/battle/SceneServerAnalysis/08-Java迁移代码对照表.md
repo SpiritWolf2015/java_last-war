@@ -38,6 +38,8 @@
   - **已补齐（2026-03-19）**：battle actor 壳层与 `BattleInbox` 的 message-command 边界已从 `BattleSession` 收口到 `BattleActorRuntime`；`start/stop/isRunning/getProcessingThread/getQueueSize/submitMessage/submitCommand` 现均以 `BattleSession` facade 对外，但其 inbox 持有、`command -> message -> tick` drain 顺序、停机清箱与虚拟线程 join 语义已统一由 runtime 承接。
   - **已补齐（2026-03-20）**：guide/受击规则运行态已从 `BattleSession` 继续收口到 `BattleHurtRuleService`：`objCanBeHurtChecker`、`GuideBattleEventRule` 的 lazy-init 与 `checkObjCanBeHurt(...)` 异常兜底改由该服务承接；`BattleGuideEventService`、`BattleUnitEventBridgeService`、`EnhancedBattleSessionManager` 统一改走 `BattleSession` facade，不再直接修改 `GuideBattleEventRule`。
   - **已补齐（2026-03-20）**：battle 生命周期总编排壳层已从 `BattleSession` 继续收口到 `BattleLifecycleCoordinator`：`battleState`、`startBattle/pauseBattle/resumeBattle` 状态机、`processActorTick(...)` 的 IN_PROGRESS gate、总 tick phase 顺序与 stop cleanup 统一由 coordinator 承接；`BattleSession` 仅保留 actor runtime facade、消息处理 callback、phase facade 与上下文持有。
+  - **已补齐（2026-03-20）**：`EnhancedBattleSessionManager` 的 create/end/registry 壳层继续收口：新增 `BattleSessionRuntimeFactory` 承接 battle runtime 创建与刷新，新增 `BattleSessionRegistry` 承接 battle/user 索引注册与查找，manager 对外 API 保持兼容但内部 orchestration 负担下降。
+
 
 
 

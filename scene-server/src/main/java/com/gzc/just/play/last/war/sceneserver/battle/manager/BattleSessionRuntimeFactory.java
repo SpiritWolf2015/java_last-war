@@ -1,0 +1,127 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import org.springframework.stereotype.Component;
+
+/**
+ * 负责 battle runtime 的装配：BattleInfo + BattleSession + runtime 依赖注入。
+ */
+@Component
+public class BattleSessionRuntimeFactory {
+
+    private final NavMapManager navMapManager;
+
+    public BattleSessionRuntimeFactory(NavMapManager navMapManager) {
+        this.navMapManager = navMapManager;
+    }
+
+    public BattleRuntime createStartedRuntime(long battleId,
+                                              BattleInfo.BattleType battleType,
+                                              Integer mapId,
+                                              Integer maxPlayers,
+                                              BattleMessageProcessor battleMessageProcessor,
+                                              BattleOutbound battleOutbound,
+                                              BattleUnicastOutbound battleUnicastOutbound) {
+        BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
+        String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
+        BattleSession battleSession = new BattleSession(battleId, battleName);
+        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
+        battleSession.start();
+        return new BattleRuntime(battleInfo, battleSession);
+    }
+
+    public void refreshExistingRuntime(BattleInfo battleInfo,
+                                       BattleSession battleSession,
+                                       BattleInfo.BattleType battleType,
+                                       Integer mapId,
+                                       Integer maxPlayers,
+                                       BattleMessageProcessor battleMessageProcessor,
+                                       BattleOutbound battleOutbound,
+                                       BattleUnicastOutbound battleUnicastOutbound) {
+        refreshBattleInfo(battleInfo, battleType, mapId, maxPlayers);
+        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, false);
+    }
+
+    private BattleInfo createBattleInfo(long battleId,
+                                        BattleInfo.BattleType battleType,
+                                        Integer mapId,
+                                        Integer maxPlayers) {
+        BattleInfo battle = new BattleInfo();
+        refreshBattleInfo(battle, battleType, mapId, maxPlayers);
+        battle.setBattleId(battleId);
+        return battle;
+    }
+
+    private void refreshBattleInfo(BattleInfo battle,
+                                   BattleInfo.BattleType battleType,
+                                   Integer mapId,
+                                   Integer maxPlayers) {
+        long now = System.currentTimeMillis();
+        battle.setStatus(BattleInfo.BattleStatus.WAITING);
+        battle.setBattleType(battleType);
+        battle.setMapId(mapId);
+        battle.setMaxPlayers(maxPlayers);
+        battle.setStartTime(now);
+        battle.setHeartBeatTime(now);
+    }
+
+    private void configureSession(BattleInfo battleInfo,
+                                  BattleSession battleSession,
+                                  Integer mapId,
+                                  BattleMessageProcessor battleMessageProcessor,
+                                  BattleOutbound battleOutbound,
+                                  BattleUnicastOutbound battleUnicastOutbound,
+                                  boolean resetSeed) {
+        battleSession.setMapId(mapId);
+        if (resetSeed) {
+            long seed = System.currentTimeMillis() / 1000L;
+            if (seed <= 0L) {
+                seed = 1L;
+            }
+            battleSession.setRandomSeed(seed);
+        }
+
+        if (navMapManager != null) {
+            battleSession.setNavMap(navMapManager.getNavMap(mapId));
+        }
+
+        int effectiveMapId = mapId == null ? 0 : mapId;
+        if (effectiveMapId > 0) {
+            CommonWildMonsterConfigManager.getInstance().applyToSession(effectiveMapId, battleSession);
+        }
+
+        if (battleMessageProcessor != null) {
+            battleSession.setBattleMessageProcessor(battleMessageProcessor);
+        }
+        if (battleOutbound != null) {
+            battleSession.setBattleOutbound(battleOutbound);
+        }
+        if (battleUnicastOutbound != null) {
+            battleSession.setBattleUnicastOutbound(battleUnicastOutbound);
+        }
+        battleSession.setPlayerBattleStatsProvider(battleInfo::getUserBattleInfo);
+    }
+
+    public static final class BattleRuntime {
+        private final BattleInfo battleInfo;
+        private final BattleSession battleSession;
+
+        public BattleRuntime(BattleInfo battleInfo, BattleSession battleSession) {
+            this.battleInfo = battleInfo;
+            this.battleSession = battleSession;
+        }
+
+        public BattleInfo getBattleInfo() {
+            return battleInfo;
+        }
+
+        public BattleSession getBattleSession() {
+            return battleSession;
+        }
+    }
+}

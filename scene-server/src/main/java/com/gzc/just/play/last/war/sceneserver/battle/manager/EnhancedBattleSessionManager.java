@@ -4,10 +4,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+
+
 
 
 import io.netty.channel.ChannelHandlerContext;
@@ -37,8 +38,12 @@ public class EnhancedBattleSessionManager {
     @Autowired(required = false)
     private GateServerManager gateServerManager;
 
+    private final BattleSessionRegistry sessionRegistry;
+    private final BattleSessionRuntimeFactory runtimeFactory;
+
     @Autowired
     private NavMapManager navMapManager;
+
     
     /** 战斗ID生成器 */
     private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
@@ -55,17 +60,21 @@ public class EnhancedBattleSessionManager {
     private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Long> netInfoToGuid = new ConcurrentHashMap<>();
 
-    /** 等待中的战斗队列 */
-    private final Queue<BattleInfo> waitingBattles = new LinkedList<>();
-
-
     /** 战斗消息处理器（运行在战斗虚拟线程） */
     private BattleMessageProcessor battleMessageProcessor;
+
     
     // ==================== 心跳相关 ====================
 
     /** 最后心跳时间 */
     private long lastHeartbeatTime = System.currentTimeMillis();
+
+    public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,
+                                        BattleSessionRuntimeFactory runtimeFactory) {
+        this.sessionRegistry = sessionRegistry;
+        this.runtimeFactory = runtimeFactory;
+    }
+
 
     /**
      * 使用指定战斗ID创建战斗会话（用于CS下发的CreateBattle）
@@ -75,72 +84,57 @@ public class EnhancedBattleSessionManager {
                                          Integer mapId,
                                          Integer maxPlayers) {
 
-
-        // 确保生成器不回退
         battleIdGenerator.updateAndGet(cur -> Math.max(cur, battleId));
 
-        // 创建BattleInfo
-        BattleInfo battle = new BattleInfo();
-        battle.setBattleId(battleId);
-        battle.setStatus(BattleInfo.BattleStatus.WAITING);
-        battle.setBattleType(battleType);
-        battle.setMapId(mapId);
-        battle.setMaxPlayers(maxPlayers);
-        battle.setStartTime(System.currentTimeMillis());
-        battle.setHeartBeatTime(System.currentTimeMillis());
-        
-        // 创建BattleSession，为每个战斗分配独立的虚拟线程
-        String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
-        BattleSession battleSession = new BattleSession(battleId, battleName);
-        battleSession.setMapId(mapId);
-
-
-        // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
-        long seed = System.currentTimeMillis() / 1000L;
-        if (seed <= 0L) {
-            seed = 1L;
-        }
-        battleSession.setRandomSeed(seed);
-
-
-
-
-
-        // 绑定 battle 的导航网格（按 mapId）。
-        if (navMapManager != null) {
-            battleSession.setNavMap(navMapManager.getNavMap(mapId));
+        BattleInfo existingBattle = sessionRegistry.getBattleInfo(battleId);
+        BattleSession existingSession = sessionRegistry.getBattleSession(battleId);
+        if (existingBattle != null && existingSession != null) {
+            runtimeFactory.refreshExistingRuntime(existingBattle,
+                    existingSession,
+                    battleType,
+                    mapId,
+                    maxPlayers,
+                    battleMessageProcessor,
+                    this::broadcastToBattle,
+                    this::sendToUser);
+            log.info("Refreshed existing battle runtime: battleId={}, type={}, mapId={}, thread={}",
+                    battleId,
+                    battleType,
+                    mapId,
+                    existingSession.getProcessingThread() != null ? existingSession.getProcessingThread().getName() : "N/A");
+            return existingBattle;
         }
 
-        // 对齐 C++：建战时初始化通用野怪刷新点与等级延迟参数。
-        int effectiveMapId = mapId == null ? 0 : mapId;
-        if (effectiveMapId > 0) {
-            CommonWildMonsterConfigManager.getInstance().applyToSession(effectiveMapId, battleSession);
+        if (existingSession != null) {
+            try {
+                existingSession.stop();
+            } catch (Exception e) {
+                log.warn("Stop stale session before recreate failed: battleId={}", battleId, e);
+            }
+        }
+        if (existingBattle != null || existingSession != null) {
+            sessionRegistry.unregisterBattle(battleId);
         }
 
-        if (battleMessageProcessor != null) {
+        BattleSessionRuntimeFactory.BattleRuntime runtime = runtimeFactory.createStartedRuntime(
+                battleId,
+                battleType,
+                mapId,
+                maxPlayers,
+                battleMessageProcessor,
+                this::broadcastToBattle,
+                this::sendToUser);
 
-            battleSession.setBattleMessageProcessor(battleMessageProcessor);
-        }
-        battleSession.setPlayerBattleStatsProvider(battle::getUserBattleInfo);
-        // 给 BattleSession 注入“出站广播”能力：用于 tick 内移动同步、技能等事件广播
+        BattleInfo battle = runtime.getBattleInfo();
+        BattleSession battleSession = runtime.getBattleSession();
+        sessionRegistry.registerBattle(battleId, battle, battleSession);
 
-        battleSession.setBattleOutbound(this::broadcastToBattle);
-        // 视野增量等“定向发送”能力
-        battleSession.setBattleUnicastOutbound(this::sendToUser);
-        battleSession.start();
+        log.info("Created new battle session: battleId={}, type={}, mapId={}, seed={}, thread={}",
+                battleId, battleType, mapId, battleSession.getRandomSeed(), battleSession.getProcessingThread().getName());
 
-        
-        // 存储到映射表
-        battleSessions.put(battleId, battleSession);
-        battleInfos.put(battleId, battle);
-
-        
-        log.info("Created new battle session: battleId={}, type={}, mapId={}, seed={}, thread={}", 
-                battleId, battleType, mapId, seed, battleSession.getProcessingThread().getName());
-
-        
         return battle;
     }
+
     
     /**
      * 获取战斗会话
@@ -189,8 +183,9 @@ public class EnhancedBattleSessionManager {
      */
 
     public BattleInfo getBattleInfo(Long battleId) {
-        return battleInfos.get(battleId);
+        return sessionRegistry.getBattleInfo(battleId);
     }
+
     
     /**
      * 添加玩家到战斗
@@ -227,7 +222,8 @@ public class EnhancedBattleSessionManager {
      * 从战斗中移除玩家
      */
     public void removePlayerFromBattle(Long userId) {
-        Long battleId = userToBattle.remove(userId);
+        Long battleId = sessionRegistry.unbindUserFromBattle(userId);
+
         if (battleId == null) {
             return;
         }
@@ -265,9 +261,9 @@ public class EnhancedBattleSessionManager {
      * 获取用户的战斗信息
      */
     public BattleInfo getUserBattleInfo(Long userId) {
-        Long battleId = userToBattle.get(userId);
-        return battleId != null ? getBattleInfo(battleId) : null;
+        return sessionRegistry.getUserBattleInfo(userId);
     }
+
 
     private static long packNetInfoKey(int gateServerId, int gameClientNetId) {
         return (((long) gateServerId) << 32) | (gameClientNetId & 0xffffffffL);
@@ -554,11 +550,13 @@ public class EnhancedBattleSessionManager {
 
         // 除 EnterBattle 外的消息必须验证用户已在 battle 中
         if (!isEnterBattle) {
-            if (!userToBattle.getOrDefault(userId, -1L).equals(battleId)) {
+            Long trackedBattleId = sessionRegistry.getBattleIdByUser(userId);
+            if (!Objects.equals(trackedBattleId, battleId)) {
                 log.warn("User {} is not in battle {} (msgId={})", userId, battleId, messageId);
                 return false;
             }
         }
+
 
         // 不再在“收包点”缓存 user->channel；路由必须依赖 guid->(gsid,gcnid) 映射（对齐 C++）。
         return session.submitMessage(userId, messageId, messageBytes, ctx);
@@ -573,13 +571,14 @@ public class EnhancedBattleSessionManager {
      * 根据用户ID自动路由到其所在战斗
      */
     public boolean submitPlayerMessageByUser(Long userId, Integer messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
-        Long battleId = userToBattle.get(userId);
+        Long battleId = sessionRegistry.getBattleIdByUser(userId);
         if (battleId == null) {
             log.warn("User {} is not in any battle", userId);
             return false;
         }
         return submitBattleMessage(battleId, userId, messageId, messageBytes, ctx);
     }
+
 
     
     /**
@@ -606,8 +605,9 @@ public class EnhancedBattleSessionManager {
      * 获取总战斗数量
      */
     public int getTotalBattleCount() {
-        return battleInfos.size();
+        return sessionRegistry.getTotalBattleCount();
     }
+
     
     /**
      * 处理心跳
@@ -682,20 +682,19 @@ public class EnhancedBattleSessionManager {
      */
     public void clearAllBattles() {
         // 停止所有战斗会话
-        for (BattleSession session : battleSessions.values()) {
+        for (BattleSession session : sessionRegistry.getBattleSessions()) {
             try {
                 session.stop();
             } catch (Exception e) {
                 log.error("Error stopping battle session", e);
             }
         }
-        
+
         // 清除所有映射
-        battleSessions.clear();
-        battleInfos.clear();
-        userToBattle.clear();
+        sessionRegistry.clearBattleMappings();
         guidToNetInfo.clear();
         netInfoToGuid.clear();
+
 
         log.info("Cleared all battle data and sessions");
 
@@ -708,13 +707,14 @@ public class EnhancedBattleSessionManager {
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalBattles", getTotalBattleCount());
         stats.put("activeBattles", getActiveBattleCount());
-        stats.put("totalPlayers", userToBattle.size());
-        
+        stats.put("totalPlayers", sessionRegistry.getTrackedPlayerCount());
+
         // 计算每个战斗的总队列大小
         int totalQueueSize = 0;
-        for (BattleSession session : battleSessions.values()) {
+        for (BattleSession session : sessionRegistry.getBattleSessions()) {
             totalQueueSize += session.getQueueSize();
         }
+
         stats.put("totalQueueSize", totalQueueSize);
         
         return stats;
