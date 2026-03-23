@@ -272,46 +272,7 @@ public class BattleSession {
     
 
     
-    /**
-     * 战斗消息上下文
-     */
-    public static class BattleMessageContext {
-        private final long playerId;
-        private final int messageId;
-        private final byte[] messageBytes;
-        private final long timestamp;
-        private final ChannelHandlerContext ctx;
-        
-        public BattleMessageContext(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
-            this.playerId = playerId;
-            this.messageId = messageId;
-            this.messageBytes = messageBytes;
-            this.timestamp = System.currentTimeMillis();
-            this.ctx = ctx;
-        }
-        
-        public long getPlayerId() {
-            return playerId;
-        }
-        
-        public int getMessageId() {
-            return messageId;
-        }
-        
-        public byte[] getMessageBytes() {
-            return messageBytes;
-        }
-        
-        public long getTimestamp() {
-            return timestamp;
-        }
 
-        public ChannelHandlerContext getCtx() {
-            return ctx;
-        }
-    }
-
-    
 
     /**
      * 构造函数
@@ -363,13 +324,15 @@ public class BattleSession {
      */
     public boolean addPlayer(long playerId, String playerName) {
         // 强 A 形态：任何 battle 写操作都应收口到 battle 线程。
-        if (shouldEnqueueToBattleThread()) {
-            return submitCommand(s -> s.addPlayer(playerId, playerName));
+        Boolean enqueueResult = enqueueWriteIfNeededWithResult(s -> s.addPlayer(playerId, playerName));
+        if (enqueueResult != null) {
+            return enqueueResult;
         }
 
         return playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName);
 
     }
+
 
     
     /**
@@ -379,12 +342,14 @@ public class BattleSession {
      */
     public boolean removePlayer(long playerId) {
         // 强 A 形态：任何 battle 写操作都应收口到 battle 线程。
-        if (shouldEnqueueToBattleThread()) {
-            return submitCommand(s -> s.removePlayer(playerId));
+        Boolean enqueueResult = enqueueWriteIfNeededWithResult(s -> s.removePlayer(playerId));
+        if (enqueueResult != null) {
+            return enqueueResult;
         }
 
         return playerMembershipService.removePlayer(battleId, playerId);
     }
+
 
 
     
@@ -444,6 +409,19 @@ public class BattleSession {
         }
         return true;
     }
+
+    /**
+     * 统一写入门禁（带提交结果）：
+     * - 返回 null：当前线程可继续同步执行；
+     * - 返回 true/false：表示已走异步投递路径，且值即 submitCommand 结果。
+     */
+    private Boolean enqueueWriteIfNeededWithResult(BattleCommand command) {
+        if (!shouldEnqueueToBattleThread()) {
+            return null;
+        }
+        return submitCommand(command);
+    }
+
 
 
 
@@ -1139,26 +1117,41 @@ public class BattleSession {
         return lifecycleCoordinator;
     }
 
-
+    /**
+     * 兼容历史单测反射入口：仅桥接到 BattleSpawnSystem，不承载业务逻辑。
+     */
     @SuppressWarnings("unused")
-
-
-    private void processCommonWildMonsterBorn(long nowMillis) {
+    private void processCommonWildMonsterBorn(Long nowMillis) {
+        if (nowMillis == null) {
+            return;
+        }
         spawnSystem.processCommonWildMonsterBorn(nowMillis);
     }
 
+    /**
+     * 兼容历史单测反射入口：仅桥接到 BattleSpawnSystem，不承载业务逻辑。
+     */
     @SuppressWarnings("unused")
-    private void processGuideBornSoldier(long nowMillis) {
+    private void processGuideBornSoldier(Long nowMillis) {
+        if (nowMillis == null) {
+            return;
+        }
         spawnSystem.processGuideBornSoldier(nowMillis);
     }
 
+    /**
+     * 兼容历史单测反射入口：仅桥接到 BattleSpawnSystem，不承载业务逻辑。
+     */
     @SuppressWarnings("unused")
-    private void processAltarBornSoldier(long nowMillis) {
+    private void processAltarBornSoldier(Long nowMillis) {
+        if (nowMillis == null) {
+            return;
+        }
         spawnSystem.processAltarBornSoldier(nowMillis);
     }
 
-
     public boolean reportAltarStrawSolder(long playerGuid, int altarId, int monsterTypeId) {
+
 
         if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
             return false;
