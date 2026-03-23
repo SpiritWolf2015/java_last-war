@@ -47,12 +47,16 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE -> handleAskEnterBattle(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE -> handleAskMoveDir(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE -> virtualThreadBattleMessageHandler.handleStopMove(playerId);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE -> handleBuyGoods(playerId, messageBytes);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE -> handleUseGoods(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE -> handleTrySelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE -> handleSelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE -> handleSelectRunePage(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE -> handleLoadComplete(playerId, messageBytes, ctx);
 
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE -> handleAbsorbMonster(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE -> handleMovePos(playerId, messageBytes);
+
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE -> handleLockTarget(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE -> handleGuideStepComp(playerId, messageBytes);
@@ -136,9 +140,27 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
+    private void handleBuyGoods(long playerId, byte[] bytes) {
+        try {
+            GCToSS.BuyGoods msg = GCToSS.BuyGoods.parseFrom(bytes);
+            virtualThreadBattleMessageHandler.handleBuyGoods(playerId, msg.getTypeid());
+        } catch (Exception e) {
+            log.error("handleBuyGoods failed", e);
+        }
+    }
+
+    private void handleUseGoods(long playerId, byte[] bytes) {
+        try {
+            GCToSS.UseGoods msg = GCToSS.UseGoods.parseFrom(bytes);
+            virtualThreadBattleMessageHandler.handleUseGoods(playerId, msg.getGoodspos());
+        } catch (Exception e) {
+            log.error("handleUseGoods failed", e);
+        }
+    }
 
 
     private void handleLoadComplete(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
+
         try {
             GCToSS.LoadComplete.parseFrom(bytes); // 仅校验
             virtualThreadBattleMessageHandler.handleLoadBattleComplete(playerId);
@@ -160,6 +182,17 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             log.error("handleMovePos failed", e);
         }
     }
+
+    private void handleAbsorbMonster(long playerId, byte[] bytes) {
+        try {
+            GCToSS.Absorb msg = GCToSS.Absorb.parseFrom(bytes);
+            int removeSlot = msg.hasRemoveid() ? msg.getRemoveid() : 0;
+            virtualThreadBattleMessageHandler.handleAbsorbMonster(playerId, removeSlot);
+        } catch (Exception e) {
+            log.error("handleAbsorbMonster failed", e);
+        }
+    }
+
 
     private void handleLockTarget(long playerId, byte[] bytes) {
         try {

@@ -60,9 +60,11 @@
   - `battle/processor/VirtualThreadBattleMessageProcessor`（battle 线程内 `msgId switch`）
   - `battle/handler/VirtualThreadBattleMessageHandler`（业务处理，提交 command/message 入队）
   - **已补齐（2026-03-23）**：补上 `ReportAltarStrawSolder(16397)` 在 processor 层的 `msgId -> handler` 路由（`eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE -> handleReportAltarStrawSolder(...)`），修复“switch 默认分支吞消息”的入口缺口。
-  - **已补齐（2026-03-23）**：新增 `VirtualThreadBattleMessageProcessorRoutingTest`，锁定高频路由基线：`AskMoveDir/AskMovePos/AskLockTarget/AskUseSkill/AskAttack/ReportAltarStrawSolder`，并与 `VirtualThreadBattleMessageProcessorGuideStepTest` 共同覆盖核心 `msgId` 映射。
+  - **已补齐（2026-03-23）**：补齐 `AskBuyGoods(16389)` / `AskUseGoods(16390)` / `AskAbsorbMonster(16398)` 的 processor 层路由入口，并接入 `VirtualThreadBattleMessageHandler` 对应承载方法（其中 `AskUseGoods` 复用技能释放链路，`AskAbsorbMonster` 打通吸附槽位最小闭环）。
+  - **已补齐（2026-03-23）**：`VirtualThreadBattleMessageProcessorRoutingTest` 路由基线扩面到 9 条：`AskMoveDir/AskMovePos/AskLockTarget/AskUseSkill/AskAttack/ReportAltarStrawSolder/AskBuyGoods/AskUseGoods/AskAbsorbMonster`，并与 `VirtualThreadBattleMessageProcessorGuideStepTest` 共同覆盖核心 `msgId` 映射。
 
-- **对齐程度**：部分对齐（Java 的 handler 粒度与 Ask API 覆盖面仍弱于 C++；但核心高频路由回归基线已收口）
+- **对齐程度**：部分对齐（Java 的 handler 粒度与 Ask API 覆盖面仍弱于 C++；但核心高频与机器人关键输入路由回归基线已收口）
+
 
 
 ---

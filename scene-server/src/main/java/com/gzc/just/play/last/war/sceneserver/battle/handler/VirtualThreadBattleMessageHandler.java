@@ -8,10 +8,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+
 
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -509,9 +513,134 @@ public class VirtualThreadBattleMessageHandler {
 
     }
 
+    /**
+     * AskBuyGoods：当前先打通入口到 battle 线程，保持与 C++ Ask API 的路由一致性。
+     */
+    public void handleBuyGoods(Long userId, Integer typeId) {
+        if (userId == null || userId <= 0 || typeId == null || typeId <= 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int itemTypeId = typeId;
+        session.submitCommand(s -> {
+            if (log.isDebugEnabled()) {
+                log.debug("AskBuyGoods accepted in battle thread: userId={} itemTypeId={}", uid, itemTypeId);
+            }
+        });
+    }
+
+    /**
+     * AskUseGoods：按物品槽位取技能并复用技能释放链路（与 AskUseSkill 共用校验/冷却/状态语义）。
+     */
+    public void handleUseGoods(Long userId, Integer goodsPos) {
+        if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int pos = goodsPos;
+        final int[] skillIdHolder = new int[] {0};
+
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+            GameUnit u = s.getUnit(heroObjGuid);
+            if (!(u instanceof Hero hero) || hero.isDead()) {
+                return;
+            }
+            if (pos >= hero.getGoodsSlotSize()) {
+                return;
+            }
+
+            int skillId = hero.getGoodsSkillIdAt(pos);
+            int count = hero.getGoodsCountAt(pos);
+            if (skillId <= 0 || count <= 0) {
+                return;
+            }
+
+            hero.setGoodsSlot(pos, skillId, count - 1);
+            s.notifyHeroInfoChanged(heroObjGuid);
+            skillIdHolder[0] = skillId;
+        });
+
+        if (skillIdHolder[0] > 0) {
+            handlePlayerAttack(uid, 0L, skillIdHolder[0]);
+        }
+    }
+
+    /**
+     * AskAbsorbMonster：对齐机器人吸附链路，消费锁定野怪并写入吸附槽位。
+     */
+    public void handleAbsorbMonster(Long userId, Integer removeSlot) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int slot = (removeSlot != null && removeSlot >= 0) ? Math.min(removeSlot, 1) : 0;
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+
+            GameUnit heroUnit = s.getUnit(heroObjGuid);
+            if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
+                return;
+            }
+
+            Long lockedTarget = s.getLockedTarget(uid);
+            if (lockedTarget == null || lockedTarget <= 0) {
+                return;
+            }
+
+            GameUnit targetUnit = s.getUnit(lockedTarget);
+            if (!(targetUnit instanceof NPC npc) || npc.isDead()) {
+                return;
+            }
+            if (npc.getCamp() != GameObjectCamp.MONSTER) {
+                return;
+            }
+
+            hero.setAbsorbSlot(slot, npc.getNpcTypeId(), 0);
+            s.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
+            s.notifyHeroInfoChanged(heroObjGuid);
+        });
+    }
 
     /**
      * 正式开打后：处理玩家攻击/用技能。
+
 
      *
      * 现阶段实现目标：

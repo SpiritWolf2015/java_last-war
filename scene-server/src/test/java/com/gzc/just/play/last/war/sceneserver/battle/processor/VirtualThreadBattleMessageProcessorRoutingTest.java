@@ -138,4 +138,56 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
                         && x.getIndex() == 305
                         && x.getType() == 22001));
     }
+
+    @Test
+    @DisplayName("AskBuyGoods 应路由到 handler.handleBuyGoods")
+    void shouldRouteBuyGoodsToHandler() throws Exception {
+        GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder()
+                .setTypeid(5566)
+                .build();
+
+        newProcessor().process(
+                1007L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleBuyGoods(1007L, 5566);
+    }
+
+    @Test
+    @DisplayName("AskUseGoods 应路由到 handler.handleUseGoods")
+    void shouldRouteUseGoodsToHandler() throws Exception {
+        GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder()
+                .setGoodspos(3)
+                .build();
+
+        newProcessor().process(
+                1008L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleUseGoods(1008L, 3);
+    }
+
+    @Test
+    @DisplayName("AskAbsorbMonster 应路由到 handler.handleAbsorbMonster")
+    void shouldRouteAbsorbMonsterToHandler() throws Exception {
+        GCToSS.Absorb msg = GCToSS.Absorb.newBuilder()
+                .setRemoveid(1)
+                .build();
+
+        newProcessor().process(
+                1009L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleAbsorbMonster(1009L, 1);
+    }
 }
+
