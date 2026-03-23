@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -110,7 +111,6 @@ public class BattleSession {
     private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
 
     private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
-    private static final int EFFECT_CHAIN_MAX_DEPTH = 8;
     
 
     private final long battleId;
@@ -250,6 +250,13 @@ public class BattleSession {
 
     /** 效果链展开服务。 */
     private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
+
+    /** 效果链 facade：收敛线程门禁/深度控制/覆写兼容。 */
+    private final BattleEffectChainFacade effectChainFacade = new BattleEffectChainFacade(
+            this,
+            effectChainService,
+            this::shouldEnqueueToBattleThread,
+            this::enqueueWriteIfNeeded);
 
 
     // 战斗创建时间
@@ -1403,12 +1410,7 @@ public class BattleSession {
                                   Skill sourceSkill,
                                   Position chainPos,
                                   Vector3 chainDir) {
-        // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
-        if (isAddEffectsFromCfg4ArgsOverridden()) {
-            addEffectsFromCfg(effectIds, caster, targets, nowMillis);
-            return;
-        }
-        addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, EFFECT_CHAIN_MAX_DEPTH);
+        effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
     }
 
     /**
@@ -1445,7 +1447,7 @@ public class BattleSession {
                                        Skill sourceSkill,
                                        Position chainPos,
                                        Vector3 chainDir) {
-        addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, EFFECT_CHAIN_MAX_DEPTH);
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
@@ -1456,78 +1458,12 @@ public class BattleSession {
     }
 
     /**
-     * 兼容：判断子类是否覆写了 4 参 addEffectsFromCfg（主要用于单测的 RecordingSession）。
-     */
-    private transient Boolean overrideAddEffectsFromCfg4Args;
-
-    private boolean isAddEffectsFromCfg4ArgsOverridden() {
-        Boolean v = overrideAddEffectsFromCfg4Args;
-        if (v != null) {
-            return v;
-        }
-        boolean overridden = false;
-        try {
-            java.lang.reflect.Method m = getClass().getMethod(
-                    "addEffectsFromCfg",
-                    java.util.List.class,
-                    com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class,
-                    java.util.List.class,
-                    long.class);
-            overridden = m.getDeclaringClass() != BattleSession.class;
-        } catch (NoSuchMethodException ignore) {
-            overridden = false;
-        }
-        overrideAddEffectsFromCfg4Args = overridden;
-        return overridden;
-    }
-
-    private void addEffectsFromCfgInternal(List<Integer> effectIds,
-                                           GameUnit caster,
-                                           List<GameUnit> targets,
-                                           long nowMillis,
-                                           GameUnit startSkillUnit,
-                                           Skill sourceSkill,
-                                           Position chainPos,
-                                           Vector3 chainDir,
-                                           int depth) {
-        if (effectIds == null || effectIds.isEmpty() || depth <= 0) {
-            return;
-        }
-        if (shouldEnqueueToBattleThread()) {
-            int nextDepth = depth - 1;
-            enqueueWriteIfNeeded(s -> s.addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
-            return;
-        }
-        effectChainService.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
-    }
-
-    private void addEffectsFromNextCfgsInternal(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                                GameUnit caster,
-                                                List<GameUnit> targets,
-                                                long nowMillis,
-                                                GameUnit startSkillUnit,
-                                                Skill sourceSkill,
-                                                Position chainPos,
-                                                Vector3 chainDir,
-                                                int depth) {
-        if (nextCfgs == null || nextCfgs.isEmpty() || depth <= 0) {
-            return;
-        }
-        if (shouldEnqueueToBattleThread()) {
-            int nextDepth = depth - 1;
-            enqueueWriteIfNeeded(s -> s.addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
-            return;
-        }
-        effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
-    }
-
-    /**
      * 对齐 C++ `GetFatherHeroGUID`：把召唤物/士兵的 master 重映射到父英雄。
      * <p>
      * 说明：该方法仅做对象链路解析，不修改战斗状态。
      */
     public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
-        return effectChainService.resolveMasterAsHero(master);
+        return effectChainFacade.resolveMasterAsHero(master);
     }
 
 
