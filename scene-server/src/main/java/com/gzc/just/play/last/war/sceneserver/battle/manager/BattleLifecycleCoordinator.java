@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import org.slf4j.Logger;
@@ -19,7 +20,7 @@ public class BattleLifecycleCoordinator {
     private final BattlePlayerMembershipService playerMembershipService;
     private final UnitRegistry unitRegistry;
 
-    private volatile BattleSession.BattleState battleState = BattleSession.BattleState.PREPARING;
+    private volatile BattleState battleState = BattleState.PREPARING;
     private volatile long tickCount = 0;
     private volatile long lastDebugLogMillis = 0;
     private volatile long lastTickMillis = 0;
@@ -35,13 +36,13 @@ public class BattleLifecycleCoordinator {
     }
 
     public void onSessionStarted() {
-        battleState = BattleSession.BattleState.PREPARING;
+        battleState = BattleState.PREPARING;
         tickCount = 0;
         lastDebugLogMillis = 0;
         lastTickMillis = 0;
     }
 
-    public BattleSession.BattleState getBattleState() {
+    public BattleState getBattleState() {
         return battleState;
     }
 
@@ -52,33 +53,33 @@ public class BattleLifecycleCoordinator {
             return;
         }
 
-        battleState = BattleSession.BattleState.IN_PROGRESS;
+        battleState = BattleState.IN_PROGRESS;
         logger.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(), playerCount);
     }
 
     public void pauseBattle() {
-        if (battleState == BattleSession.BattleState.IN_PROGRESS) {
-            battleState = BattleSession.BattleState.PAUSED;
+        if (battleState == BattleState.IN_PROGRESS) {
+            battleState = BattleState.PAUSED;
             logger.info("Battle {} ({}) paused", session.getBattleId(), session.getBattleName());
         }
     }
 
     public void resumeBattle() {
-        if (battleState == BattleSession.BattleState.PAUSED) {
-            battleState = BattleSession.BattleState.IN_PROGRESS;
+        if (battleState == BattleState.PAUSED) {
+            battleState = BattleState.IN_PROGRESS;
             logger.info("Battle {} ({}) resumed", session.getBattleId(), session.getBattleName());
         }
     }
 
     public void processActorTick(long nowMillis) {
-        if (battleState == BattleSession.BattleState.IN_PROGRESS) {
+        if (battleState == BattleState.IN_PROGRESS) {
             updateBattleState(nowMillis);
         }
     }
 
     public void stopInBattleThread() {
         actorRuntime.markStoppedInBattleThread();
-        battleState = BattleSession.BattleState.FINISHED;
+        battleState = BattleState.FINISHED;
         unitRegistry.clearUnitToSessionBindings();
     }
 

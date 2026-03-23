@@ -4,6 +4,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 
@@ -310,56 +312,7 @@ public class BattleSession {
     }
 
     
-    /**
-     * 战斗参与者信息
-     */
-    public static class BattlePlayer {
-        private final long playerId;
-        private final String playerName;
-        private final long joinTime;
-        private volatile boolean ready = false;
-        
-        public BattlePlayer(long playerId, String playerName) {
-            this.playerId = playerId;
-            this.playerName = playerName;
-            this.joinTime = System.currentTimeMillis();
-        }
-        
-        public long getPlayerId() {
-            return playerId;
-        }
-        
-        public String getPlayerName() {
-            return playerName;
-        }
-        
-        public long getJoinTime() {
-            return joinTime;
-        }
-        
-        public boolean isReady() {
-            return ready;
-        }
-        
-        public void setReady(boolean ready) {
-            this.ready = ready;
-        }
-    }
 
-
-
-    
-    /**
-     * 战斗状态枚举
-     */
-    public enum BattleState {
-        PREPARING,    // 准备中
-        IN_PROGRESS,  // 进行中
-        PAUSED,       // 暂停中
-        FINISHED,     // 已结束
-        ABORTED       // 已中止
-    }
-    
     /**
      * 构造函数
      * @param battleId 战斗ID

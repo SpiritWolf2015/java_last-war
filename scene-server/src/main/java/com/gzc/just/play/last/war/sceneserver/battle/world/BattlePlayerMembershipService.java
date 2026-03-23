@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import org.slf4j.Logger;
@@ -20,7 +21,7 @@ public class BattlePlayerMembershipService {
 
     private static final Logger logger = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
 
-    private final ConcurrentHashMap<Long, BattleSession.BattlePlayer> players = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
     private final BattlePlayerRuntimeService playerRuntimeService;
     private final SightSystem sightSystem;
     private final RobotAiSystem robotAiSystem;
@@ -34,10 +35,10 @@ public class BattlePlayerMembershipService {
     }
 
     public boolean addPlayer(long battleId,
-                             BattleSession.BattleState battleState,
+                             BattleState battleState,
                              long playerId,
                              String playerName) {
-        if (battleState != BattleSession.BattleState.PREPARING) {
+        if (battleState != BattleState.PREPARING) {
             logger.warn("Cannot add player {} to battle {} that is not in PREPARING state", playerName, battleId);
             return false;
         }
@@ -47,14 +48,14 @@ public class BattlePlayerMembershipService {
             return false;
         }
 
-        BattleSession.BattlePlayer player = new BattleSession.BattlePlayer(playerId, playerName);
+        BattlePlayer player = new BattlePlayer(playerId, playerName);
         players.put(playerId, player);
         logger.info("Added player {} to battle {}", playerName, battleId);
         return true;
     }
 
     public boolean removePlayer(long battleId, long playerId) {
-        BattleSession.BattlePlayer player = players.remove(playerId);
+        BattlePlayer player = players.remove(playerId);
 
         playerRuntimeService.removePlayer(playerId);
         sightSystem.onPlayerRemoved(playerId);
@@ -83,7 +84,7 @@ public class BattlePlayerMembershipService {
         return players.size();
     }
 
-    public List<BattleSession.BattlePlayer> getPlayers() {
+    public List<BattlePlayer> getPlayers() {
         return new ArrayList<>(players.values());
     }
 }

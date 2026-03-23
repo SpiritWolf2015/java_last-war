@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -31,11 +32,11 @@ class BattleLifecycleCoordinatorTest {
 
         when(membershipService.getPlayerCount()).thenReturn(1);
         coordinator.startBattle();
-        assertEquals(BattleSession.BattleState.PREPARING, coordinator.getBattleState());
+        assertEquals(BattleState.PREPARING, coordinator.getBattleState());
 
         when(membershipService.getPlayerCount()).thenReturn(2);
         coordinator.startBattle();
-        assertEquals(BattleSession.BattleState.IN_PROGRESS, coordinator.getBattleState());
+        assertEquals(BattleState.IN_PROGRESS, coordinator.getBattleState());
     }
 
     @Test
@@ -69,7 +70,7 @@ class BattleLifecycleCoordinatorTest {
         BattleLifecycleCoordinator coordinator = new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
         coordinator.stopInBattleThread();
 
-        assertEquals(BattleSession.BattleState.FINISHED, coordinator.getBattleState());
+        assertEquals(BattleState.FINISHED, coordinator.getBattleState());
         verify(actorRuntime).markStoppedInBattleThread();
         verify(unitRegistry).clearUnitToSessionBindings();
     }
