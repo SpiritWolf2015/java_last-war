@@ -64,7 +64,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.concurrent.atomic.AtomicLong;
+
 
 import java.util.List;
 import java.util.Random;
@@ -129,16 +129,8 @@ public class BattleSession {
 
     private volatile GridNavMap navMap;
 
-    /**
-     * battle 内统一随机源（用于暴击/闪避/概率触发等）。
-     * <p>
-     * 对齐 C++：默认 seed 使用 time(NULL) 的秒级时间；测试/调试可通过 {@link #setRandomSeed(long)} 覆盖。
-     */
-    private final Random rng;
-
-
-    /** 记录 seed 便于日志与回放。 */
-    private volatile long randomSeed;
+    /** battle 运行时上下文：统一承接随机源与战斗内序列生成。 */
+    private final BattleRuntimeContext runtimeContext;
 
     /** 玩家运行态 / 英雄运行态服务。 */
 
@@ -150,11 +142,7 @@ public class BattleSession {
 
     private final UnitRegistry unitRegistry = new UnitRegistry(this);
 
-    /** 召唤物 objguid 生成器（低 32 位使用高位标记避免与英雄 idx 冲突）。 */
-    private final AtomicLong summonObjGuidSeq = new AtomicLong(0);
 
-    /** 对齐 C++ battle->GetUniqueEffectID()：战斗内效果实例 ID 生成器。 */
-    private final AtomicLong uniqueEffectIdSeq = new AtomicLong(0);
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
@@ -375,15 +363,7 @@ public class BattleSession {
         this.battleName = battleName;
         this.actorRuntime = new BattleActorRuntime(this);
         this.lifecycleCoordinator = new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
-
-        // 对齐 C++：每场 battle 的 RNG seed = time(NULL)（秒级）。
-
-        long seed = System.currentTimeMillis() / 1000L;
-        if (seed <= 0L) {
-            seed = 1L;
-        }
-        this.randomSeed = seed;
-        this.rng = new Random(seed);
+        this.runtimeContext = new BattleRuntimeContext(battleId);
     }
 
 
@@ -1086,7 +1066,7 @@ public class BattleSession {
 
     /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
     public Random getRandom() {
-        return rng;
+        return runtimeContext.getRandom();
     }
 
     /**
@@ -1095,15 +1075,13 @@ public class BattleSession {
      * 注意：尽量在 battle 线程内调用。
      */
     public int nextRandomInt(int bound) {
-        if (bound <= 0) {
-            return 0;
-        }
-        return rng.nextInt(bound);
+        return runtimeContext.nextRandomInt(bound);
     }
 
     public long getRandomSeed() {
-        return randomSeed;
+        return runtimeContext.getRandomSeed();
     }
+
 
     /**
      * 设置受击合法性检查器。
@@ -1311,8 +1289,7 @@ public class BattleSession {
     public void setRandomSeed(long seed) {
 
 
-        this.randomSeed = seed;
-        this.rng.setSeed(seed);
+        runtimeContext.setRandomSeed(seed);
     }
 
 
@@ -1322,18 +1299,17 @@ public class BattleSession {
      * 低 32 位最高位标记为 1，尽量避免与英雄 (idx+1) 的低位冲突。
      */
     public long nextSummonObjGuid() {
-        long seq = summonObjGuidSeq.incrementAndGet();
-        long low = 0x80000000L | (seq & 0x7fffffffL);
-        return (battleId << 32) | (low & 0xffffffffL);
+        return runtimeContext.nextSummonObjGuid();
     }
+
 
     /**
      * 生成战斗内唯一的效果实例 ID。
      */
     public long nextUniqueEffectId() {
-        long seq = uniqueEffectIdSeq.incrementAndGet();
-        return (battleId << 32) | (seq & 0xffffffffL);
+        return runtimeContext.nextUniqueEffectId();
     }
+
 
     /**
      * battle 内效果管理器（EffectMgr）。
