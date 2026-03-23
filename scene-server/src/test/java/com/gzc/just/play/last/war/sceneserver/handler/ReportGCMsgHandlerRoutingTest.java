@@ -1,0 +1,143 @@
+package com.gzc.just.play.last.war.sceneserver.handler;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("ReportGCMsgHandler Gate 转发路由")
+class ReportGCMsgHandlerRoutingTest {
+
+    private static final int GSID = 7;
+    private static final int NSID = 88;
+    private static final long USER_GUID = 10001L;
+
+    @Mock
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Mock
+    private GateServerManager gateServerManager;
+    @Mock
+    private ChannelHandlerContext ctx;
+    @Mock
+    private Channel channel;
+
+    private ReportGCMsgHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        ReportGCMsgHandler reportHandler = new ReportGCMsgHandler();
+        handler = reportHandler;
+        ReflectionTestUtils.setField(reportHandler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(reportHandler, "gateServerManager", gateServerManager);
+
+
+        GateServerInfo gateServerInfo = new GateServerInfo();
+        gateServerInfo.setServerId(GSID);
+
+        when(ctx.channel()).thenReturn(channel);
+        when(gateServerManager.getGateServerByChannel(channel)).thenReturn(gateServerInfo);
+        when(enhancedBattleSessionManager.resolveGuidByNetInfo(GSID, NSID)).thenReturn(USER_GUID);
+        when(enhancedBattleSessionManager.submitPlayerMessageByUser(eq(USER_GUID), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.any(byte[].class), same(ctx)))
+                .thenReturn(true);
+    }
+
+    @Test
+    @DisplayName("AskLockTarget 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskLockTarget() throws Exception {
+        GCToSS.LockTar msg = GCToSS.LockTar.newBuilder()
+                .setGuid(90001L)
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE);
+    }
+
+    @Test
+    @DisplayName("AskBuyGoods 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskBuyGoods() throws Exception {
+        GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder()
+                .setTypeid(5566)
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE);
+    }
+
+    @Test
+    @DisplayName("AskUseGoods 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskUseGoods() throws Exception {
+        GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder()
+                .setGoodspos(3)
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE);
+    }
+
+    @Test
+    @DisplayName("ReportAltarStrawSolder 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardReportAltarStrawSolder() throws Exception {
+        GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
+                .setIndex(305)
+                .setType(22001)
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE);
+    }
+
+    @Test
+    @DisplayName("AskAbsorbMonster 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskAbsorbMonster() throws Exception {
+        GCToSS.Absorb msg = GCToSS.Absorb.newBuilder()
+                .setRemoveid(1)
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE);
+    }
+
+    private void assertForwarded(byte[] payload, int otherMsgId, int expectedBattleMsgId) throws Exception {
+        handler.handle(wrapReportGcMsg(otherMsgId, payload), ctx);
+
+        verify(enhancedBattleSessionManager).submitPlayerMessageByUser(
+                eq(USER_GUID),
+                eq(expectedBattleMsgId),
+                argThat(bytes -> Arrays.equals(bytes, payload)),
+                same(ctx)
+        );
+    }
+
+    private GSToSS.ReportGCMsg wrapReportGcMsg(int otherMsgId, byte[] payload) {
+        return GSToSS.ReportGCMsg.newBuilder()
+                .setNsid(NSID)
+                .setOthermsgid(otherMsgId)
+                .setOthermsg(new String(payload, StandardCharsets.ISO_8859_1))
+                .build();
+    }
+}

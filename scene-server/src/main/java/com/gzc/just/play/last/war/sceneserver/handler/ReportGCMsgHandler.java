@@ -31,10 +31,17 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_ASK_SELECT_HERO = 16506;
     private static final int MSG_ID_LOAD_COMPLETE = 16520;
     private static final int MSG_ID_ASK_MOVE_POS = 16409;
+    private static final int MSG_ID_ASK_LOCK_TARGET = 16396;
     private static final int MSG_ID_ASK_USE_SKILL = 16395;
     private static final int MSG_ID_ASK_ATTACK = 16394;
     private static final int MSG_ID_ASK_STOP_MOVE = 16388;
+    private static final int MSG_ID_ASK_BUY_GOODS = 16389;
+    private static final int MSG_ID_ASK_USE_GOODS = 16390;
+    private static final int MSG_ID_REPORT_ALTAR_STRAW_SOLDER = 16397;
+    private static final int MSG_ID_ASK_ABSORB_MONSTER = 16398;
     private static final int MSG_ID_ASK_GUIDE_STEP_COMP = 16540;
+
+
 
 
     @Autowired
@@ -88,6 +95,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             case MSG_ID_ASK_MOVE_POS:
                 handleMovePos(nsid, otherMsgBytes, ctx);
                 break;
+            case MSG_ID_ASK_LOCK_TARGET:
+                handleLockTarget(nsid, otherMsgBytes, ctx);
+                break;
             case MSG_ID_ASK_USE_SKILL:
                 handleUseSkill(nsid, otherMsgBytes, ctx);
                 break;
@@ -97,9 +107,23 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             case MSG_ID_ASK_STOP_MOVE:
                 handleStopMove(nsid, otherMsgBytes, ctx);
                 break;
+            case MSG_ID_ASK_BUY_GOODS:
+                handleBuyGoods(nsid, otherMsgBytes, ctx);
+                break;
+            case MSG_ID_ASK_USE_GOODS:
+                handleUseGoods(nsid, otherMsgBytes, ctx);
+                break;
+            case MSG_ID_REPORT_ALTAR_STRAW_SOLDER:
+                handleReportAltarStrawSolder(nsid, otherMsgBytes, ctx);
+                break;
+            case MSG_ID_ASK_ABSORB_MONSTER:
+                handleAbsorbMonster(nsid, otherMsgBytes, ctx);
+                break;
             case MSG_ID_ASK_GUIDE_STEP_COMP:
                 handleGuideStepComp(nsid, otherMsgBytes, ctx);
                 break;
+
+
             default:
                 logger.debug("Received forwarded battle message {} from Gate for nsid {}", otherMsgId, nsid);
                 break;
@@ -257,8 +281,33 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+    private void handleLockTarget(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.LockTar.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("LockTarget ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("LockTarget submit failed for guid={} (nsid={})", guid, nsid);
+            }
+
+        } catch (Exception e) {
+            logger.error("Failed to handle LockTarget", e);
+        }
+    }
+
 
     private void handleUseSkill(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+
         try {
             GCToSS.UseSkill.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
@@ -330,7 +379,77 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+    private void handleBuyGoods(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.BuyGoods.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("BuyGoods ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("BuyGoods submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle BuyGoods", e);
+        }
+    }
+
+    private void handleUseGoods(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.UseGoods.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("UseGoods ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("UseGoods submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle UseGoods", e);
+        }
+    }
+
+    private void handleAbsorbMonster(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.Absorb.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("AbsorbMonster ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("AbsorbMonster submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle AbsorbMonster", e);
+        }
+    }
+
     private void handleReportAltarStrawSolder(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+
         try {
             GCToSS.ReportAltarStrawSolder.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
