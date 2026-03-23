@@ -27,10 +27,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
     private static final int MSG_ID_ASK_ENTER_BATTLE = 16386;
+    private static final int MSG_ID_ASK_MOVE_DIR = 16387;
     private static final int MSG_ID_ASK_TRY_SELECT_HERO = 16505;
     private static final int MSG_ID_ASK_SELECT_HERO = 16506;
+    private static final int MSG_ID_ASK_SELECT_RUNE_PAGE = 16507;
     private static final int MSG_ID_LOAD_COMPLETE = 16520;
     private static final int MSG_ID_ASK_MOVE_POS = 16409;
+
     private static final int MSG_ID_ASK_LOCK_TARGET = 16396;
     private static final int MSG_ID_ASK_USE_SKILL = 16395;
     private static final int MSG_ID_ASK_ATTACK = 16394;
@@ -89,12 +92,19 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             case MSG_ID_ASK_SELECT_HERO:
                 handleSelectHero(nsid, otherMsgBytes, ctx);
                 break;
+            case MSG_ID_ASK_SELECT_RUNE_PAGE:
+                handleSelectRunePage(nsid, otherMsgBytes, ctx);
+                break;
             case MSG_ID_LOAD_COMPLETE:
                 handleLoadComplete(nsid, otherMsgBytes, ctx);
+                break;
+            case MSG_ID_ASK_MOVE_DIR:
+                handleMoveDir(nsid, otherMsgBytes, ctx);
                 break;
             case MSG_ID_ASK_MOVE_POS:
                 handleMovePos(nsid, otherMsgBytes, ctx);
                 break;
+
             case MSG_ID_ASK_LOCK_TARGET:
                 handleLockTarget(nsid, otherMsgBytes, ctx);
                 break;
@@ -230,8 +240,33 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+    private void handleSelectRunePage(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.SelectRunePage.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("SelectRunePage ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("SelectRunePage submit failed for guid={} (nsid={})", guid, nsid);
+            }
+
+        } catch (Exception e) {
+            logger.error("Failed to handle SelectRunePage", e);
+        }
+    }
+
 
     private void handleLoadComplete(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+
         try {
             logger.info("Player nsid {} reported load complete", nsid);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
@@ -255,8 +290,33 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+    private void handleMoveDir(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.MoveDir.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("MoveDir ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("MoveDir submit failed for guid={} (nsid={})", guid, nsid);
+            }
+
+        } catch (Exception e) {
+            logger.error("Failed to handle MoveDir", e);
+        }
+    }
+
 
     private void handleMovePos(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+
         try {
             GCToSS.MoveTar.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);

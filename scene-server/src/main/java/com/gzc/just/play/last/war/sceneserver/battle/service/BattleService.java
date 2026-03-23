@@ -392,13 +392,17 @@ public class BattleService {
 
 
     private void handleLoadingPhase(BattleInfo battle, long now) {
-        boolean allLoaded = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+        boolean allLoaded = battle.getBattleUsers().values().stream()
+                .filter(u -> u != null)
+                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+                .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
         long loadingDeadline = battle.getLoadingDeadline();
         boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
             enterInProgress(battle, now, allLoaded ? "allLoaded" : "timeout");
         }
     }
+
 
     private void handleInProgressPhase(BattleInfo battle, long now) {
         if (battle == null || battle.getBattleId() <= 0) {
@@ -748,11 +752,15 @@ public class BattleService {
             return;
         }
 
-        boolean allLoaded = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+        boolean allLoaded = battle.getBattleUsers().values().stream()
+                .filter(u -> u != null)
+                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+                .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
         if (allLoaded && battle.getStatus() == BattleInfo.BattleStatus.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete");
         }
+
     }
 
     private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {

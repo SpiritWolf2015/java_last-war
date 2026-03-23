@@ -104,4 +104,88 @@ class BattleServiceSelectRunePhaseTest {
         assertEquals(BattleInfo.BattleStatus.LOADING, battle.getStatus(), "超时后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
     }
+
+    @Test
+    @DisplayName("markPlayerLoadComplete：observer 未加载时也不应阻塞进入 IN_PROGRESS")
+    void markPlayerLoadCompleteShouldIgnoreObserver() {
+        BattleService svc = new BattleService();
+
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+
+        setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "gateServerManager", gateServerManager);
+
+        BattleInfo battle = new BattleInfo();
+        battle.setBattleId(789L);
+        battle.setStatus(BattleInfo.BattleStatus.LOADING);
+        battle.setLoadingDeadline(System.currentTimeMillis() + 60_000L);
+
+        long player = 101L;
+        long observer = 202L;
+
+        BattleUserInfo playerInfo = new BattleUserInfo();
+        playerInfo.setBattleId(789L);
+        playerInfo.setUserId(player);
+        playerInfo.setIsObserver(false);
+
+        BattleUserInfo observerInfo = new BattleUserInfo();
+        observerInfo.setBattleId(789L);
+        observerInfo.setUserId(observer);
+        observerInfo.setIsObserver(true);
+        observerInfo.setLoadComplete(false);
+
+        battle.getBattleUsers().put(player, playerInfo);
+        battle.getBattleUsers().put(observer, observerInfo);
+
+        when(mgr.getUserBattleInfo(player)).thenReturn(battle);
+        when(mgr.getUserNetInfo(player)).thenReturn(null);
+        when(mgr.getUserNetInfo(observer)).thenReturn(null);
+
+        svc.markPlayerLoadComplete(player);
+
+        assertTrue(playerInfo.getLoadComplete());
+        assertEquals(BattleInfo.BattleStatus.IN_PROGRESS, battle.getStatus(), "observer 不应阻塞加载阶段推进");
+    }
+
+    @Test
+    @DisplayName("processBattleHeartbeat：LOADING 的 allLoaded 判定应忽略 observer")
+    void processBattleHeartbeatShouldIgnoreObserverWhenLoading() {
+        BattleService svc = new BattleService();
+
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+
+        setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "gateServerManager", gateServerManager);
+
+        BattleInfo battle = new BattleInfo();
+        battle.setBattleId(790L);
+        battle.setStatus(BattleInfo.BattleStatus.LOADING);
+        battle.setLoadingDeadline(System.currentTimeMillis() + 60_000L);
+
+        BattleUserInfo playerInfo = new BattleUserInfo();
+        playerInfo.setBattleId(790L);
+        playerInfo.setUserId(101L);
+        playerInfo.setIsObserver(false);
+        playerInfo.setLoadComplete(true);
+
+        BattleUserInfo observerInfo = new BattleUserInfo();
+        observerInfo.setBattleId(790L);
+        observerInfo.setUserId(202L);
+        observerInfo.setIsObserver(true);
+        observerInfo.setLoadComplete(false);
+
+        battle.getBattleUsers().put(101L, playerInfo);
+        battle.getBattleUsers().put(202L, observerInfo);
+
+        when(mgr.getAllBattleInfos()).thenReturn(java.util.List.of(battle));
+        when(mgr.getUserNetInfo(101L)).thenReturn(null);
+        when(mgr.getUserNetInfo(202L)).thenReturn(null);
+
+        svc.processBattleHeartbeat();
+
+        assertEquals(BattleInfo.BattleStatus.IN_PROGRESS, battle.getStatus(), "observer 不应参与 LOADING 的 allLoaded 判定");
+    }
 }
+

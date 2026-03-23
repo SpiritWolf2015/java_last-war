@@ -62,6 +62,18 @@ class ReportGCMsgHandlerRoutingTest {
     }
 
     @Test
+    @DisplayName("AskMoveDir 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskMoveDir() throws Exception {
+        GCToSS.MoveDir msg = GCToSS.MoveDir.newBuilder()
+                .setDir(GCToSS.Dir.newBuilder().setX(3.0f).setZ(4.0f).build())
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE);
+    }
+
+    @Test
     @DisplayName("AskLockTarget 应从 Gate 入口转发到 battle 会话")
     void shouldForwardAskLockTarget() throws Exception {
         GCToSS.LockTar msg = GCToSS.LockTar.newBuilder()
@@ -71,6 +83,29 @@ class ReportGCMsgHandlerRoutingTest {
         assertForwarded(msg.toByteArray(),
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE);
+    }
+
+
+    @Test
+    @DisplayName("AskSelectRunePage 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskSelectRunePage() throws Exception {
+        GCToSS.SelectRunePage msg = GCToSS.SelectRunePage.newBuilder()
+                .setPageindex(2)
+                .build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE);
+    }
+
+    @Test
+    @DisplayName("ReportLoadBattleComplete 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardLoadComplete() throws Exception {
+        GCToSS.LoadComplete msg = GCToSS.LoadComplete.newBuilder().build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE);
     }
 
     @Test
@@ -84,6 +119,7 @@ class ReportGCMsgHandlerRoutingTest {
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE);
     }
+
 
     @Test
     @DisplayName("AskUseGoods 应从 Gate 入口转发到 battle 会话")

@@ -102,6 +102,11 @@
   - **处理**：`CSSBattleMgr::OnMsgFromGC_LoadBattleComplete`
   - 写入 `SBattleUserInfo.bIfLoadComplete = TRUE`
   - 若 battle 已是 `Playing`，会走 `UserReconnectToBattleSS`（重连流程）。
+- **Java 对齐补充（2026-03-23）**：
+  - `AskSelectRunePage(16507)` 已正式打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler -> BattleService.selectRunePage(...)`。
+  - `ReportLoadBattleComplete(16520)` 的 handler -> service 桥接已由 `VirtualThreadBattleMessageHandlerPhaseBridgeTest` 锁定。
+  - `LOADING` 阶段的 `allLoaded` 判定现显式排除 `observer/OB`，避免旁观者阻塞战斗进入 `IN_PROGRESS`（回归：`BattleServiceSelectRunePhaseTest`）。
+
 
 ---
 

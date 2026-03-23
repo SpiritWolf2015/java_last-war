@@ -119,6 +119,39 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     }
 
     @Test
+    @DisplayName("AskSelectRunePage 应路由到 handler.handleSelectRunePage")
+    void shouldRouteSelectRunePageToHandler() throws Exception {
+        GCToSS.SelectRunePage msg = GCToSS.SelectRunePage.newBuilder()
+                .setPageindex(2)
+                .build();
+
+        newProcessor().process(
+                1006L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleSelectRunePage(1006L, 2);
+    }
+
+    @Test
+    @DisplayName("ReportLoadBattleComplete 应路由到 handler.handleLoadBattleComplete")
+    void shouldRouteLoadCompleteToHandler() throws Exception {
+        GCToSS.LoadComplete msg = GCToSS.LoadComplete.newBuilder().build();
+
+        newProcessor().process(
+                1007L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleLoadBattleComplete(1007L);
+    }
+
+
+    @Test
     @DisplayName("ReportAltarStrawSolder 应路由到 handler.handleReportAltarStrawSolder")
     void shouldRouteReportAltarStrawSolderToHandler() throws Exception {
         GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()

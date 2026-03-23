@@ -62,9 +62,13 @@
   - **已补齐（2026-03-23）**：补上 `ReportAltarStrawSolder(16397)` 在 processor 层的 `msgId -> handler` 路由（`eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE -> handleReportAltarStrawSolder(...)`），修复“switch 默认分支吞消息”的入口缺口。
   - **已补齐（2026-03-23）**：补齐 `AskBuyGoods(16389)` / `AskUseGoods(16390)` / `AskAbsorbMonster(16398)` 的 processor 层路由入口，并接入 `VirtualThreadBattleMessageHandler` 对应承载方法（其中 `AskUseGoods` 复用技能释放链路，`AskAbsorbMonster` 打通吸附槽位最小闭环）。
   - **已补齐（2026-03-23，Gate入口闭环）**：`ReportGCMsgHandler` 已补上 `AskLockTarget(16396)` / `AskBuyGoods(16389)` / `AskUseGoods(16390)` / `ReportAltarStrawSolder(16397)` / `AskAbsorbMonster(16398)` 的 Gate 转发入口，真实链路已收口为 `ReportGCMsgHandler -> EnhancedBattleSessionManager -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler`；新增 `ReportGCMsgHandlerRoutingTest` 锁定 5 条消息回归。
+  - **已补齐（2026-03-23，Gate入口再扩面）**：`ReportGCMsgHandler` 已继续补上 `AskMoveDir(16387)` / `AskSelectRunePage(16507)` 的 Gate 转发入口，并把 `ReportLoadBattleComplete(16520)` 一并纳入 `ReportGCMsgHandlerRoutingTest`；当前 Gate 路由回归矩阵已覆盖 8 条核心消息。
 
   - **已补齐（2026-03-23）**：`VirtualThreadBattleMessageProcessorRoutingTest` 路由基线扩面到 9 条：`AskMoveDir/AskMovePos/AskLockTarget/AskUseSkill/AskAttack/ReportAltarStrawSolder/AskBuyGoods/AskUseGoods/AskAbsorbMonster`，并与 `VirtualThreadBattleMessageProcessorGuideStepTest` 共同覆盖核心 `msgId` 映射。
+  - **已补齐（2026-03-23，phase桥接）**：`VirtualThreadBattleMessageProcessorRoutingTest` 已新增 `AskSelectRunePage(16507)` / `ReportLoadBattleComplete(16520)`，核心路由基线扩到 11 条；同时新增 `VirtualThreadBattleMessageHandlerPhaseBridgeTest`，锁定 `handleSelectRunePage(...) -> BattleService.selectRunePage(...)` 与 `handleLoadBattleComplete(...) -> BattleService.markPlayerLoadComplete(...)` 的 battle-command 桥接。
+  - **已补齐（2026-03-23，loading observer 语义）**：`BattleService` 已对齐“OB/旁观者不参与加载完成判定”的 C++ 意图：`handleLoadingPhase(...)` 与 `markPlayerLoadComplete(...)` 的 `allLoaded` 现均排除 observer；回归由 `BattleServiceSelectRunePhaseTest` 锁定。
   - **已补齐（2026-03-23，二次闭环）**：`VirtualThreadBattleMessageHandler` 在同模块补上 `Buy/Use/Absorb` 处理的行为收口：`AskBuyGoods` 增加最小物品槽位写入（含 HeroCfg 购买序列校验），`AskUseGoods` 修复“command 外异步取值”导致的潜在丢释放竞态（改为 command 内直接衔接攻击链路），并新增 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest` 锁定回归。
+
 
 
 - **对齐程度**：部分对齐（Java 的 handler 粒度与 Ask API 覆盖面仍弱于 C++；但核心高频与机器人关键输入路由回归基线已收口）
