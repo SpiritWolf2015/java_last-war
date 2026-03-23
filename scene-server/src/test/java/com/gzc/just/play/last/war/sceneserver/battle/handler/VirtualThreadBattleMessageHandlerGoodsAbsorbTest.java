@@ -1,0 +1,135 @@
+package com.gzc.just.play.last.war.sceneserver.battle.handler;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.doNothing;
+
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("Buy/Use/Absorb 消息处理最小闭环")
+class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
+
+    @Mock
+    private BattleService battleService;
+    @Mock
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Mock
+    private BattleInfo battleInfo;
+    @Mock
+    private BattleSession battleSession;
+
+    private VirtualThreadBattleMessageHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new VirtualThreadBattleMessageHandler();
+        ReflectionTestUtils.setField(handler, "battleService", battleService);
+        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
+        when(battleInfo.getBattleId()).thenReturn(101L);
+        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
+    }
+
+    @Test
+    @DisplayName("AskBuyGoods：应在 battle command 中写入物品槽并通知 HeroInfo")
+    void buyGoodsShouldUpdateGoodsSlotInBattleCommand() throws Exception {
+
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyGoods(1L, 5566);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(5566, hero.getGoodsSkillIdAt(0));
+        assertEquals(1, hero.getGoodsCountAt(0));
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("AskUseGoods：应在 battle command 执行时触发技能链路，避免外层异步竞态")
+    void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
+
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setGoodsSlot(2, 9001, 2);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        VirtualThreadBattleMessageHandler spyHandler = spy(handler);
+        doNothing().when(spyHandler).handlePlayerAttack(1L, 0L, 9001);
+
+        spyHandler.handleUseGoods(1L, 2);
+
+        verify(spyHandler, never()).handlePlayerAttack(1L, 0L, 9001);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        verify(spyHandler).handlePlayerAttack(1L, 0L, 9001);
+        assertEquals(1, hero.getGoodsCountAt(2));
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("AskAbsorbMonster：应消费锁定野怪并写入吸附槽")
+    void absorbMonsterShouldConsumeLockedMonster() throws Exception {
+
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.MONSTER, 500, 0, 10, 5, 3) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getLockedTarget(1L)).thenReturn(2001L);
+        when(battleSession.getUnit(2001L)).thenReturn(monster);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleAbsorbMonster(1L, 1);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(33001, hero.getAbsorbMonsterTypeId(1));
+        verify(battleSession).unregisterUnit(2001L, "ask-absorb-monster");
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+}

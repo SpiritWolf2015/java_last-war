@@ -6,9 +6,11 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -514,7 +516,7 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     /**
-     * AskBuyGoods：当前先打通入口到 battle 线程，保持与 C++ Ask API 的路由一致性。
+     * AskBuyGoods：对齐 C++ 最小闭环，接入到 battle 线程并更新英雄物品槽位运行态。
      */
     public void handleBuyGoods(Long userId, Integer typeId) {
         if (userId == null || userId <= 0 || typeId == null || typeId <= 0) {
@@ -533,9 +535,58 @@ public class VirtualThreadBattleMessageHandler {
         final long uid = userId;
         final int itemTypeId = typeId;
         session.submitCommand(s -> {
-            if (log.isDebugEnabled()) {
-                log.debug("AskBuyGoods accepted in battle thread: userId={} itemTypeId={}", uid, itemTypeId);
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
             }
+
+            GameUnit unit = s.getUnit(heroObjGuid);
+            if (!(unit instanceof Hero hero) || hero.isDead()) {
+                return;
+            }
+
+            // 若英雄配置里存在购买序列，则只接受序列内物品；避免脏包写入本地运行态。
+            int[] buyList = UnitConfigManager.getInstance().getHeroBuyItemList(hero.getHeroTypeId());
+            if (buyList != null && buyList.length > 0) {
+                boolean matched = false;
+                for (int id : buyList) {
+                    if (id <= 0) {
+                        break;
+                    }
+                    if (id == itemTypeId) {
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    return;
+                }
+            }
+
+            int slot = -1;
+            for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+                int skillId = hero.getGoodsSkillIdAt(i);
+                int count = hero.getGoodsCountAt(i);
+                if (skillId == itemTypeId && count > 0) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot < 0) {
+                for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+                    if (hero.getGoodsSkillIdAt(i) <= 0 || hero.getGoodsCountAt(i) <= 0) {
+                        slot = i;
+                        break;
+                    }
+                }
+            }
+            if (slot < 0) {
+                return;
+            }
+
+            int nextCount = Math.min(99, Math.max(0, hero.getGoodsCountAt(slot)) + 1);
+            hero.setGoodsSlot(slot, itemTypeId, nextCount);
+            s.notifyHeroInfoChanged(heroObjGuid);
         });
     }
 
@@ -558,7 +609,6 @@ public class VirtualThreadBattleMessageHandler {
 
         final long uid = userId;
         final int pos = goodsPos;
-        final int[] skillIdHolder = new int[] {0};
 
         session.submitCommand(s -> {
             Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
@@ -581,13 +631,12 @@ public class VirtualThreadBattleMessageHandler {
 
             hero.setGoodsSlot(pos, skillId, count - 1);
             s.notifyHeroInfoChanged(heroObjGuid);
-            skillIdHolder[0] = skillId;
-        });
 
-        if (skillIdHolder[0] > 0) {
-            handlePlayerAttack(uid, 0L, skillIdHolder[0]);
-        }
+            // 关键修正：在 battle command 执行点直接衔接技能释放链路，避免外层异步竞态导致丢释放。
+            handlePlayerAttack(uid, 0L, skillId);
+        });
     }
+
 
     /**
      * AskAbsorbMonster：对齐机器人吸附链路，消费锁定野怪并写入吸附槽位。
