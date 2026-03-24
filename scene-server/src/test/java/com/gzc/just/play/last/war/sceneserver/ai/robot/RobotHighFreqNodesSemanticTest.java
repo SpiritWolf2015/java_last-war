@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -319,6 +321,99 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(monsterGuid, "end");
     }
+
+    @Test
+    @DisplayName("HasSelfAltar(80028)：应按己方祭坛与有无怪状态过滤并锁定目标")
+    void hasSelfAltarShouldFilterByCampAndAltarMonsterState() {
+        TestSession session = new TestSession(20007L, "robot-has-self-altar");
+
+        long playerGuid = 905L;
+        long heroGuid = 1906L;
+        long allyAltarGuid = 2906L;
+        long enemyAltarGuid = 2907L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        int altarNpcTypeId = 39001;
+        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        altarCfg.npcCate = 3;
+        altarCfg.npcCateChild = 10;
+        UnitConfigManager.getInstance().registerNpcConfig(altarNpcTypeId, altarCfg);
+
+        NPC enemyAltar = new NPC(enemyAltarGuid, altarNpcTypeId, "EnemyAltar", GameObjectCamp.BLUE, 1000, 0, 0, 0, 0) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+        enemyAltar.setPosition(new Position(5, 0, 0));
+
+        NPC allyAltar = new NPC(allyAltarGuid, altarNpcTypeId, "AllyAltar", GameObjectCamp.RED, 1000, 0, 0, 0, 0) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+        allyAltar.setPosition(new Position(10, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemyAltar);
+        session.registerUnit(allyAltar);
+
+        RobotHasSelfAltarCondition needHasMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 2);
+        assertEquals(ConditionNode.Result.FAILURE, needHasMonster.tick(hero, 16), "己方祭坛无怪时应失败");
+
+        allyAltar.setHoldNpcState(true, 31001, playerGuid);
+        assertEquals(ConditionNode.Result.SUCCESS, needHasMonster.tick(hero, 16), "己方祭坛有怪时应成功");
+        assertEquals(allyAltarGuid, session.getLockedTarget(playerGuid), "应锁定己方祭坛，不应选敌方祭坛");
+
+        RobotHasSelfAltarCondition needNoMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 1);
+        assertEquals(ConditionNode.Result.FAILURE, needNoMonster.tick(hero, 16), "祭坛有怪时，不应满足无怪过滤");
+
+        allyAltar.clearHoldNpcState();
+        assertEquals(ConditionNode.Result.SUCCESS, needNoMonster.tick(hero, 16), "祭坛无怪时应满足无怪过滤");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(allyAltarGuid, "end");
+        session.unregisterUnit(enemyAltarGuid, "end");
+    }
+
+    @Test
+    @DisplayName("Random(80029)：阈值极值应稳定命中")
+    void randomShouldRespectThresholdAtEdgeValues() {
+        Hero hero = new Hero(1907L, 906L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        RobotRandomCondition always = new RobotRandomCondition("Random", 0);
+        assertEquals(ConditionNode.Result.SUCCESS, always.tick(hero, 16));
+
+        RobotRandomCondition never = new RobotRandomCondition("Random", 101);
+        assertEquals(ConditionNode.Result.FAILURE, never.tick(hero, 16));
+    }
+
+    @Test
+    @DisplayName("LevelBigger(80030)：应按英雄等级门槛判定")
+    void levelBiggerShouldCheckHeroLevel() {
+        Hero hero = new Hero(1908L, 907L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        RobotLevelBiggerCondition cond = new RobotLevelBiggerCondition("LevelBigger", 3);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        hero.setLevel(3);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+    }
+
+    @Test
+    @DisplayName("CpBigger(80031)：应按个人CP门槛判定")
+    void cpBiggerShouldCheckPersonalCp() {
+        Hero hero = new Hero(1909L, 908L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        RobotCpBiggerCondition cond = new RobotCpBiggerCondition("CpBigger", 2);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        hero.setPersonalCp(2);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+    }
 }
+
 
 

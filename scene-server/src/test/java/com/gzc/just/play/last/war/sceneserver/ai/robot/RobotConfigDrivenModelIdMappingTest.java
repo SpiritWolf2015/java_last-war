@@ -46,9 +46,14 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 17, 80027, 2, 2)) // HasAbsorbMonster
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 18, 80033, 2, 2)) // Absorbing
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 19, 80044, 2, 2)) // HasCpForAbsorb
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 20, 80028, 2, 2, 1, 2)) // HasSelfAltar(radiusFactor=1, hasMonster)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 21, 80029, 2, 2, 50)) // Random(threshold=50)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 22, 80030, 2, 2, 3)) // LevelBigger(level>=3)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 23, 80031, 2, 2, 1)) // CpBigger(personalCp>=1)
 
 
                 // 动作：900xx
+
 
 
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 100, 90001, 3, 2)) // Wait
