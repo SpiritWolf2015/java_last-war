@@ -2,8 +2,11 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -11,6 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -413,7 +418,109 @@ class RobotHighFreqNodesSemanticTest {
         hero.setPersonalCp(2);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
     }
+
+    @Test
+    @DisplayName("EnemyTargetHpLowerThanHit(80036)：应校验锁定敌方目标血量阈值")
+    void enemyTargetHpLowerThanHitShouldCheckLockedEnemyHp() {
+        TestSession session = new TestSession(20008L, "robot-enemy-target-hp-lower");
+
+        long playerGuid = 909L;
+        long heroGuid = 1910L;
+        long enemyGuid = 2910L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 999L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        RobotEnemyTargetHpLowerThanHitCondition cond = new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
+
+        enemy.setCurrentHealth(40);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "目标血量低于普攻阈值应成功");
+
+        enemy.setCurrentHealth(80);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "目标血量高于普攻阈值应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("NotBeHurt(80040)：应按时间窗与来源过滤判定无受伤")
+    void notBeHurtShouldCheckDamageWindowAndSourceFilter() {
+        Hero victim = new Hero(1911L, 910L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        TestUnit soldier = new TestUnit(2911L, GameObjectType.SOLDIER, GameObjectCamp.BLUE, 1000, false, true, false);
+
+        RobotNotBeHurtCondition condAny = new RobotNotBeHurtCondition("NotBeHurt", 2, 1);
+        assertEquals(ConditionNode.Result.SUCCESS, condAny.tick(victim, 16), "时间窗内无受伤应成功");
+
+        long now = System.currentTimeMillis();
+        victim.takeFinalDamageWithPassive(60, soldier, false, false, 60, now - 200);
+        assertEquals(ConditionNode.Result.FAILURE, condAny.tick(victim, 16), "时间窗内受伤应失败");
+
+        RobotNotBeHurtCondition condHeroOnly = new RobotNotBeHurtCondition("NotBeHurt", 2, 3);
+        assertEquals(ConditionNode.Result.SUCCESS, condHeroOnly.tick(victim, 16), "仅英雄来源过滤下应视为未受伤");
+    }
+
+    @Test
+    @DisplayName("SkillTypeCheck(80041)：应过滤候选技能为指定类型")
+    void skillTypeCheckShouldFilterPreparedCandidatesByType() {
+        long heroGuid = 1912L;
+        Hero hero = new Hero(heroGuid, 911L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        int singleTargetSkillId = 71001;
+        SkillConfig singleTarget = new SkillConfig(singleTargetSkillId, "single");
+        singleTarget.setSkillType(SkillType.SINGLE_TARGET);
+        SkillConfigManager.getInstance().addSkillConfig(singleTarget);
+
+        int healSkillId = 71002;
+        SkillConfig heal = new SkillConfig(healSkillId, "heal");
+        heal.setSkillType(SkillType.HEAL);
+        SkillConfigManager.getInstance().addSkillConfig(heal);
+
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
+
+        RobotSkillTypeCheckCondition cond = new RobotSkillTypeCheckCondition("SkillTypeCheck", SkillType.HEAL.getCode());
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(java.util.List.of(healSkillId), mem.getCandidates(), "应仅保留匹配类型的技能");
+        assertEquals(healSkillId, mem.getSelectedSkillId(), "应选择过滤后的首个技能");
+    }
+
+    @Test
+    @DisplayName("CheckAttackTarget(80043)：当前攻击目标需与LockedTarget一致")
+    void checkAttackTargetShouldRequireCurrentAttackTargetEqualsLockedTarget() {
+        TestSession session = new TestSession(20009L, "robot-check-attack-target");
+
+        long playerGuid = 912L;
+        long heroGuid = 1913L;
+        long enemyGuid = 2913L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 999L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        RobotCheckAttackTargetCondition cond = new RobotCheckAttackTargetCondition("CheckAttackTarget");
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无当前攻击目标应失败");
+
+        hero.setCurrentAttackerObjGuid(enemyGuid);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "当前攻击目标与锁定目标一致应成功");
+
+        session.setLockedTarget(playerGuid, 0L);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
 }
+
 
 
 

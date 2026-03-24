@@ -50,9 +50,14 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 21, 80029, 2, 2, 50)) // Random(threshold=50)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 22, 80030, 2, 2, 3)) // LevelBigger(level>=3)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 23, 80031, 2, 2, 1)) // CpBigger(personalCp>=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 24, 80036, 2, 2)) // EnemyTargetHpLowerThanHit
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 25, 80040, 2, 2, 2, 1)) // NotBeHurt(window=2,source=any)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 26, 80041, 2, 2, 2)) // SkillTypeCheck(skillType=2)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 27, 80043, 2, 2)) // CheckAttackTarget
 
 
                 // 动作：900xx
+
 
 
 

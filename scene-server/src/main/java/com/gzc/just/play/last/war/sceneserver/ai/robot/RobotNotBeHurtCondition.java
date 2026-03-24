@@ -1,0 +1,36 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
+/**
+ * 对齐 C++ `SSBTreeCon_NotBeHurt(80040)`：
+ * <pre>
+ * parameters[0]：时间窗（秒）
+ * parameters[1]：伤害来源过滤：1 任意 / 2 兵 / 3 英雄
+ * </pre>
+ * 时间窗内累计受伤 <=0 则成功。
+ */
+public class RobotNotBeHurtCondition extends ConditionNode {
+
+    private final int windowSeconds;
+    private final int sourceFilter;
+
+    public RobotNotBeHurtCondition(String name, int windowSeconds, int sourceFilter) {
+        super(name);
+        this.windowSeconds = windowSeconds;
+        this.sourceFilter = sourceFilter;
+    }
+
+    @Override
+    public Result tick(GameUnit unit, long deltaTime) {
+        if (unit == null || unit.isDead()) {
+            return Result.FAILURE;
+        }
+
+        long now = System.currentTimeMillis();
+        long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
+        int sum = unit.sumDamageTakenForRobotAi(windowMs, sourceFilter, now);
+        return sum <= 0 ? Result.SUCCESS : Result.FAILURE;
+    }
+}
