@@ -33,6 +33,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_ASK_SELECT_RUNE_PAGE = 16507;
     private static final int MSG_ID_LOAD_COMPLETE = 16520;
     private static final int MSG_ID_ASK_MOVE_POS = 16409;
+    private static final int MSG_ID_ASK_BUY_REBORN = 16401;
+
 
     private static final int MSG_ID_ASK_LOCK_TARGET = 16396;
     private static final int MSG_ID_ASK_USE_SKILL = 16395;
@@ -123,7 +125,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             case MSG_ID_ASK_USE_GOODS:
                 handleUseGoods(nsid, otherMsgBytes, ctx);
                 break;
+            case MSG_ID_ASK_BUY_REBORN:
+                handleBuyRebornHero(nsid, otherMsgBytes, ctx);
+                break;
             case MSG_ID_REPORT_ALTAR_STRAW_SOLDER:
+
                 handleReportAltarStrawSolder(nsid, otherMsgBytes, ctx);
                 break;
             case MSG_ID_ASK_ABSORB_MONSTER:
@@ -507,6 +513,30 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             logger.error("Failed to handle AbsorbMonster", e);
         }
     }
+
+    private void handleBuyRebornHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.BuReborn.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("BuyRebornHero ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("BuyRebornHero submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle BuyRebornHero", e);
+        }
+    }
+
 
     private void handleReportAltarStrawSolder(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
 

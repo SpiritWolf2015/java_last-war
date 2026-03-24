@@ -1,0 +1,97 @@
+package com.gzc.just.play.last.war.sceneserver.battle.handler;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("AskBuyRebornHero 最小闭环")
+class VirtualThreadBattleMessageHandlerRebornTest {
+
+    @Mock
+    private BattleService battleService;
+    @Mock
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Mock
+    private BattleInfo battleInfo;
+    @Mock
+    private BattleSession battleSession;
+
+    private VirtualThreadBattleMessageHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new VirtualThreadBattleMessageHandler();
+        ReflectionTestUtils.setField(handler, "battleService", battleService);
+        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
+        when(battleInfo.getBattleId()).thenReturn(101L);
+        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
+        when(battleSession.getBattleId()).thenReturn(101L);
+        when(enhancedBattleSessionManager.sendToUser(anyLong(), anyInt(), any(byte[].class))).thenReturn(true);
+    }
+
+    @Test
+    @DisplayName("死亡英雄应在 battle command 内回出生点复活并发送成功回包")
+    void buyRebornHeroShouldReviveDeadHeroAtBornPosInsideCommand() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPosX(88.0);
+        hero.setPosY(0.0);
+        hero.setPosZ(99.0);
+        hero.die();
+        assertTrue(hero.isDead());
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, GameObjectCamp.RED.getCode(), 13001, 10, 20, 45));
+
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyRebornHero(1L);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertTrue(hero.isAlive());
+        assertFalse(hero.isDead());
+        assertEquals(1000, hero.getCurrentHealth());
+        assertEquals(200, hero.getCurrentMana());
+        assertEquals(10.0, hero.getPosX());
+        assertEquals(20.0, hero.getPosZ());
+
+        verify(battleSession).updateHeroPos(1001L, 10, 20, 45);
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(enhancedBattleSessionManager).sendToUser(eq(1L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE), any(byte[].class));
+        verify(enhancedBattleSessionManager).sendToUser(eq(1L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE), any(byte[].class));
+        verify(enhancedBattleSessionManager).broadcastToBattle(eq(101L), any(), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE));
+    }
+}

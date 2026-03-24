@@ -9,9 +9,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -637,10 +641,84 @@ public class VirtualThreadBattleMessageHandler {
         });
     }
 
+    /**
+     * AskBuyRebornHero：对齐 C++ `AskBuyReborn -> AskRebornHero` 的最小 battle 内复活闭环。
+     * <p>
+     * 当前仅收口 Scene 内动作主链：死亡校验、回出生点、FullHP/MP、SyncState、NotifyHeroReborn/RebornSuccess；
+     * `rebornTimes/diamond/cost` 资源扣减语义留待后续账号运行态接入后再补齐。
+     */
+    public void handleBuyRebornHero(Long userId) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+
+            GameUnit unit = s.getUnit(heroObjGuid);
+            if (!(unit instanceof Hero hero) || !hero.isDead()) {
+                return;
+            }
+
+            HeroRuntime heroRuntime = s.getHeroRuntime(heroObjGuid);
+            int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
+            if (heroRuntime != null) {
+                hero.setPosition(new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+                double radians = Math.toRadians(heroRuntime.getBornAngle());
+                hero.setDirection(new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+                targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
+            }
+
+            sendNotifyHeroReborn(uid);
+            hero.revive(100);
+
+            int posX = (int) Math.round(hero.getPosX());
+            int posZ = (int) Math.round(hero.getPosZ());
+            s.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+            s.notifyHeroInfoChanged(heroObjGuid);
+            sendFreeStateSnapshotNow(s, heroObjGuid, hero);
+            sendBuyRebornSuccess(uid, heroObjGuid);
+        });
+    }
+
+    private void sendNotifyHeroReborn(long userId) {
+        GSToGC.NotifyHeroReborn msg = GSToGC.NotifyHeroReborn.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn)
+                .build();
+        enhancedBattleSessionManager.sendToUser(
+                userId,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE,
+                msg.toByteArray());
+    }
+
+    private void sendBuyRebornSuccess(long userId, long heroObjGuid) {
+        GSToGC.RebornSuccess msg = GSToGC.RebornSuccess.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess)
+                .setGuid(heroObjGuid)
+                .build();
+        enhancedBattleSessionManager.sendToUser(
+                userId,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE,
+                msg.toByteArray());
+    }
 
     /**
      * AskAbsorbMonster：对齐机器人吸附链路，消费锁定野怪并写入吸附槽位。
      */
+
     public void handleAbsorbMonster(Long userId, Integer removeSlot) {
         if (userId == null || userId <= 0) {
             return;

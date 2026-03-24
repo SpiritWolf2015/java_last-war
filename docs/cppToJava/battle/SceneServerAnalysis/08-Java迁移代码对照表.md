@@ -69,6 +69,8 @@
   - **已补齐（2026-03-23，loading observer 语义）**：`BattleService` 已对齐“OB/旁观者不参与加载完成判定”的 C++ 意图：`handleLoadingPhase(...)` 与 `markPlayerLoadComplete(...)` 的 `allLoaded` 现均排除 observer；回归由 `BattleServiceSelectRunePhaseTest` 锁定。
   - **已补齐（2026-03-23，二次闭环）**：`VirtualThreadBattleMessageHandler` 在同模块补上 `Buy/Use/Absorb` 处理的行为收口：`AskBuyGoods` 增加最小物品槽位写入（含 HeroCfg 购买序列校验），`AskUseGoods` 修复“command 外异步取值”导致的潜在丢释放竞态（改为 command 内直接衔接攻击链路），并新增 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest` 锁定回归。
   - **已补齐（2026-03-24，AskEnterBattle / 重连闭环）**：补齐 `AskEnterBattle` 与 battle phase 的最小一致性：`BattleService.joinBattle(...)` 现允许在 `SELECTING_HERO` 阶段补位加入，修复 `handleAskEnterBattle` 自动推进 phase 后的自拒绝冲突；同时 `BattleService.handlePlayerDisconnection(...)` 改为“保留 battle 成员 + 标记 `offline/reconnected/offlineTime`”而非直接移除，新增 `VirtualThreadBattleMessageHandlerEnterBattleTest` 与 `BattleServiceSelectRunePhaseTest` 锁定进入战场/断线重连回归。
+  - **已补齐（2026-03-24，AskBuyRebornHero 最小闭环）**：补上 `AskBuyRebornHero(16401)` 在 `ReportGCMsgHandler` 与 `VirtualThreadBattleMessageProcessor` 的路由入口，并在 `VirtualThreadBattleMessageHandler.handleBuyRebornHero(...)` 收口“死亡校验、回出生点、`revive(100)`、`NotifyHeroReborn/RebornSuccess`、`FreeState/HeroInfo` 同步”的最小 Scene 复活动作链；新增 `ReportGCMsgHandlerRoutingTest`、`VirtualThreadBattleMessageProcessorRoutingTest`、`VirtualThreadBattleMessageHandlerRebornTest` 锁定回归。当前仍为 **部分对齐**：C++ 的复活次数/钻石成本校验与扣费尚未迁移。
+
 
 
 

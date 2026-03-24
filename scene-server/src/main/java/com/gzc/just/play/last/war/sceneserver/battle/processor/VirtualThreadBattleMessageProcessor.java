@@ -49,7 +49,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE -> virtualThreadBattleMessageHandler.handleStopMove(playerId);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE -> handleBuyGoods(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE -> handleUseGoods(playerId, messageBytes);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE -> handleBuyRebornHero(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE -> handleTrySelectHero(playerId, messageBytes, ctx);
+
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE -> handleSelectHero(playerId, messageBytes, ctx);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE -> handleSelectRunePage(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE -> handleLoadComplete(playerId, messageBytes, ctx);
@@ -158,8 +160,17 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
+    private void handleBuyRebornHero(long playerId, byte[] bytes) {
+        try {
+            GCToSS.BuReborn.parseFrom(bytes);
+            virtualThreadBattleMessageHandler.handleBuyRebornHero(playerId);
+        } catch (Exception e) {
+            log.error("handleBuyRebornHero failed", e);
+        }
+    }
 
     private void handleLoadComplete(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
+
 
         try {
             GCToSS.LoadComplete.parseFrom(bytes); // 仅校验

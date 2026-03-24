@@ -222,5 +222,21 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
 
         verify(battleMessageHandler).handleAbsorbMonster(1009L, 1);
     }
+
+    @Test
+    @DisplayName("AskBuyRebornHero 应路由到 handler.handleBuyRebornHero")
+    void shouldRouteBuyRebornHeroToHandler() throws Exception {
+        GCToSS.BuReborn msg = GCToSS.BuReborn.newBuilder().build();
+
+        newProcessor().process(
+                1010L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleBuyRebornHero(1010L);
+    }
 }
+
 

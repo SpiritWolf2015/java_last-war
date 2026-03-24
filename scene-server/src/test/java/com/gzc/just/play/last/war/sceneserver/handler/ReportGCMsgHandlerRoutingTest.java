@@ -158,6 +158,17 @@ class ReportGCMsgHandlerRoutingTest {
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE);
     }
 
+    @Test
+    @DisplayName("AskBuyRebornHero 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskBuyRebornHero() throws Exception {
+        GCToSS.BuReborn msg = GCToSS.BuReborn.newBuilder().build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE);
+    }
+
+
     private void assertForwarded(byte[] payload, int otherMsgId, int expectedBattleMsgId) throws Exception {
         handler.handle(wrapReportGcMsg(otherMsgId, payload), ctx);
 
