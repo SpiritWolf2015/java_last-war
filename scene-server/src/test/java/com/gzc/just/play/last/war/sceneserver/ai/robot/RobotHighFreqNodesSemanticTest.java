@@ -177,4 +177,75 @@ class RobotHighFreqNodesSemanticTest {
         RobotBeHurtedCondition oneSec = new RobotBeHurtedCondition("BeHurted", 1, 1, 10);
         assertEquals(ConditionNode.Result.FAILURE, oneSec.tick(victim, 16), "1 秒窗内仅剩 60 点 => 6% < 10% 应失败");
     }
+
+    @Test
+    @DisplayName("NoEnemyHero(80019)：范围内存在敌方英雄则失败，否则成功")
+    void noEnemyHeroShouldFailWhenEnemyHeroInRange() {
+        TestSession session = new TestSession(20003L, "robot-no-enemy-hero");
+
+        long playerGuid = 901L;
+        long heroGuid = 1901L;
+        long enemyHeroGuid = 2901L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemyHero = new Hero(enemyHeroGuid, 999L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemyHero.setPosition(new Position(20, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemyHero);
+
+        RobotNoEnemyHeroCondition cond = new RobotNoEnemyHeroCondition("NoEnemyHero", 1);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        enemyHero.die();
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyHeroGuid, "end");
+    }
+
+    @Test
+    @DisplayName("NoEnemy(80026)：范围内存在任意敌方单位则失败")
+    void noEnemyShouldFailWhenAnyEnemyInRange() {
+        TestSession session = new TestSession(20004L, "robot-no-enemy");
+
+        long playerGuid = 902L;
+        long heroGuid = 1902L;
+        long enemySoldierGuid = 2902L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        TestUnit enemySoldier = new TestUnit(enemySoldierGuid, GameObjectType.SOLDIER, GameObjectCamp.BLUE, 1000, false, true, false);
+        enemySoldier.setPosition(new Position(30, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemySoldier);
+
+        RobotNoEnemyCondition cond = new RobotNoEnemyCondition("NoEnemy", 1);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        enemySoldier.die();
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemySoldierGuid, "end");
+    }
+
+    @Test
+    @DisplayName("HasAbsorbMonster(80027)：任一吸附槽有怪物即成功")
+    void hasAbsorbMonsterShouldCheckAnySlot() {
+        Hero hero = new Hero(1903L, 903L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        RobotHasAbsorbMonsterCondition cond = new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        hero.setAbsorbSlot(1, 31001, 7001);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+    }
 }
+

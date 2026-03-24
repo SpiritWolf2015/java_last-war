@@ -1,0 +1,49 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
+/**
+ * 对齐 C++ `SSBTreeCon_NoEnemyHero(80019)`：
+ * 在半径内不存在“敌方 Hero”时返回 SUCCESS。
+ */
+public class RobotNoEnemyHeroCondition extends ConditionNode {
+
+    /** C++ 语义：parameters[0] * 100。 */
+    private final int radiusFactor;
+
+    public RobotNoEnemyHeroCondition(String name, int radiusFactor) {
+        super(name);
+        this.radiusFactor = radiusFactor;
+    }
+
+    @Override
+    public Result tick(GameUnit unit, long deltaTime) {
+        BattleSession session = RobotBtUtil.sessionOf(unit);
+        if (session == null || unit == null || unit.isDead()) {
+            return Result.FAILURE;
+        }
+
+        double r = radiusFactor > 0 ? (double) radiusFactor * 100.0 : 60.0;
+        double r2 = r * r;
+
+        for (GameUnit other : session.getAllUnits()) {
+            if (other == null || other == unit || other.isDead()) {
+                continue;
+            }
+            if (!other.isHero()) {
+                continue;
+            }
+            if (!GameObjectCamp.isEnemy(unit.getCamp(), other.getCamp())) {
+                continue;
+            }
+            if (RobotBtUtil.dist2(unit, other) <= r2) {
+                return Result.FAILURE;
+            }
+        }
+
+        return Result.SUCCESS;
+    }
+}

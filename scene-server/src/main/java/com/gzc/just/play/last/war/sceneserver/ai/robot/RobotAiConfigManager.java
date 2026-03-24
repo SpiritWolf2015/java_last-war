@@ -350,6 +350,10 @@ public final class RobotAiConfigManager {
             case 80023 -> new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
             case 80025 -> new RobotHasTargetCondition("HasTarget", p0, p1);
             case 80024 -> new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", p0);
+            case 80019 -> new RobotNoEnemyHeroCondition("NoEnemyHero", p0);
+            case 80026 -> new RobotNoEnemyCondition("NoEnemy", p0);
+            case 80027 -> new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
+
 
             // 行为阶段（近似）
             case 80037 -> new RobotAutoAttackingCondition("AutoAttacking");

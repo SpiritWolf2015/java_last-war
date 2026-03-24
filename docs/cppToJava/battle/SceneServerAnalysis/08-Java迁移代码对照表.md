@@ -302,9 +302,11 @@
 
 
 - **进度补充（配置树 + 关键 modelId 子集已补齐）**：
-  - 已支持配置驱动树构建，并补齐常用 `modelId`：`80003/80005/80006/80007/80010/80015/80016/80017/80018/80022/80023/80025/80032/80034/80037/80038` 与 `90004/90005/90003/90006/90001`。
+  - 已支持配置驱动树构建，并补齐常用 `modelId`：`80003/80005/80006/80007/80010/80015/80016/80017/80018/80019/80022/80023/80024/80025/80026/80027/80032/80034/80037/80038` 与 `90001/90002/90003/90004/90005/90006/90009`。
   - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
   - **已补齐（2026-03-16，BuyItem/Absorb 守门条件）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`；前者按 `HeroCfg.buyItemList[nextBuyItemIndex] > 0` 判定是否仍有可买物品，后者按“3 级第一槽、7 级第二槽”规则判断吸附槽是否还有空位，并同步收紧 `RobotBuyItemAction` 的购买序列读取为不回绕。
+  - **已补齐（2026-03-24，NoEnemy 系列 + 吸附占用）**：新增 `RobotNoEnemyHeroCondition(80019)`、`RobotNoEnemyCondition(80026)`、`RobotHasAbsorbMonsterCondition(80027)`，并补齐配置映射回归 `RobotConfigDrivenModelIdMappingTest` 与语义回归 `RobotHighFreqNodesSemanticTest`。
+
 
 
   - 目标选择：锁定目标优先；无锁定目标时按 C++ `GetHateLevel` 类型优先级选敌，同优先级取最近。

@@ -41,9 +41,13 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 12, 80024, 2, 2, 30)) // EnemyHeroHPLower(30%)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 13, 80009, 2, 2)) // Attacking
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 14, 80013, 2, 2, 2, 1, 5)) // BeHurted(window=2s,source=any,>=5%)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 15, 80019, 2, 2, 1)) // NoEnemyHero(radiusFactor=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 16, 80026, 2, 2, 1)) // NoEnemy(radiusFactor=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 17, 80027, 2, 2)) // HasAbsorbMonster
 
 
                 // 动作：900xx
+
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 100, 90001, 3, 2)) // Wait
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 101, 90004, 3, 2, 1001)) // TransHome(skillId as param0, mapping only)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 102, 90002, 3, 2)) // BuyItem
