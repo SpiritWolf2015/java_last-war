@@ -202,7 +202,9 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **SkillNotCD / SkillHasCost 语义拆分（已补齐，2026-03-12）**：对齐 C++ `SkillNotCD(80015)` 与 `SkillHasCost(80016)` 的职责边界：Java 现改为 `RobotSkillNotCdCondition` 仅过滤冷却中技能，新增 `RobotSkillHasCostCondition` 单独过滤 `mana/health` 消耗，并把默认硬编码技能链同步为 `PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist -> UseSkill`。
 - **BuyItem / Absorb 守门条件（已补齐，2026-03-16）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`，分别对齐 C++ 的“购买序列当前位置仍有物品”与“3 级开第一吸附槽 / 7 级开第二吸附槽”语义；同时收紧 `RobotBuyItemAction`，避免购买序列越界后回绕到列表开头。
 - **已补齐（2026-03-24，NoEnemy 系列与吸附占用判定）**：配置树新增 `RobotNoEnemyHeroCondition(80019)`、`RobotNoEnemyCondition(80026)`、`RobotHasAbsorbMonsterCondition(80027)`，分别对齐“范围内无敌方英雄”“范围内无任意敌方单位”“任一吸附槽存在怪物”的 C++ 语义；并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
+- **已补齐（2026-03-24，吸附执行态与CP门槛）**：配置树新增 `RobotAbsorbingCondition(80033)`、`RobotHasCpForAbsorbCondition(80044)`，分别对齐 C++ `Absorbing` 与 `HasCpForAbsorb` 节点；其中 `80044` 在 Java 迁移中间态先用“锁定野怪 + 个人CP最小门槛”收口语义，并预留后续接入 `GetAbsorbCost(NPC)` 真实成本模型。
 - **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前已覆盖“最小闭环 + 常用高频子集”，但仍有大量长尾节点待按频次补齐。
+
 
 
 

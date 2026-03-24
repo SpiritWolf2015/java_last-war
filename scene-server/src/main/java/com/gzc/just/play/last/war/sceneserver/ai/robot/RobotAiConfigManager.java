@@ -353,9 +353,12 @@ public final class RobotAiConfigManager {
             case 80019 -> new RobotNoEnemyHeroCondition("NoEnemyHero", p0);
             case 80026 -> new RobotNoEnemyCondition("NoEnemy", p0);
             case 80027 -> new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
+            case 80033 -> new RobotAbsorbingCondition("Absorbing");
+            case 80044 -> new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
 
 
             // 行为阶段（近似）
+
             case 80037 -> new RobotAutoAttackingCondition("AutoAttacking");
             case 80038 -> new RobotUsingSkillCondition("UsingSkill");
 

@@ -7,7 +7,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -247,5 +249,76 @@ class RobotHighFreqNodesSemanticTest {
         hero.setAbsorbSlot(1, 31001, 7001);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
     }
+
+    @Test
+    @DisplayName("Absorbing(80033)：技能态运行且锁定野怪时成功")
+    void absorbingShouldRequireRunningSkillStateAndLockedWildNpc() {
+        TestSession session = new TestSession(20005L, "robot-absorbing");
+
+        long playerGuid = 903L;
+        long heroGuid = 1904L;
+        long monsterGuid = 2904L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.MONSTER, 500, 0, 10, 0, 1) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(monster);
+        session.setLockedTarget(playerGuid, monsterGuid);
+
+        RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "未进入技能运行态时应失败");
+
+        hero.setSkillSyncState(SkillState.USING, 90009, monsterGuid);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
+
+        hero.clearSkillSyncState();
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "清除技能态后应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(monsterGuid, "end");
+    }
+
+    @Test
+    @DisplayName("HasCpForAbsorb(80044)：应校验锁定野怪与个人CP门槛")
+    void hasCpForAbsorbShouldCheckLockedWildNpcAndPersonalCp() {
+        TestSession session = new TestSession(20006L, "robot-has-cp-for-absorb");
+
+        long playerGuid = 904L;
+        long heroGuid = 1905L;
+        long monsterGuid = 2905L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.MONSTER, 500, 0, 10, 0, 1) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(monster);
+        session.setLockedTarget(playerGuid, monsterGuid);
+
+        RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
+
+        hero.setPersonalCp(0);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 不足应失败");
+
+        hero.setPersonalCp(1);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到门槛应成功");
+
+        session.setLockedTarget(playerGuid, 0L);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(monsterGuid, "end");
+    }
 }
+
 
