@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,16 +58,18 @@ class BattleUnitEventBridgeServiceTest {
         BattleUserInfo heroStats = createStats(1L);
         statsByUserId.put(1L, heroStats);
 
-        GameUnit hero = mock(GameUnit.class);
-        when(hero.isHero()).thenReturn(true);
+        Hero hero = mock(Hero.class);
         when(hero.getObjectId()).thenReturn(42001L);
+        when(hero.getUserId()).thenReturn(1L);
         when(hero.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
 
         GameUnitListener listener = service.createListener(42001L);
         listener.onDead(hero);
 
         verify(session).onGuideHeroDead(42001L);
+        verify(notifyService).notifyHeroRebornTimes(1L, hero, 0, true);
         verify(notifyService).broadcastHpChange(42001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
+
 
         assertEquals(0, heroStats.getCurrentHealth());
         assertFalse(heroStats.isAlive());
@@ -78,24 +82,23 @@ class BattleUnitEventBridgeServiceTest {
         GameUnitListener listener = service.createListener(43001L);
 
         NPC altarSoldier = mock(NPC.class);
-        when(altarSoldier.isHero()).thenReturn(false);
         when(altarSoldier.getBelongAltar()).thenReturn(99);
+
         when(altarSoldier.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
         listener.onDead(altarSoldier);
         verify(spawnSystem).onAltarBornSoldierDead(altarSoldier);
 
         NPC altarBuilding = mock(NPC.class);
-        when(altarBuilding.isHero()).thenReturn(false);
-        when(altarBuilding.getBelongAltar()).thenReturn(0);
         when(altarBuilding.isAltarBuildingForIcon()).thenReturn(true);
+
         when(altarBuilding.getObjectId()).thenReturn(21019L);
         when(altarBuilding.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
         listener.onDead(altarBuilding);
         verify(spawnSystem).removeAltarBornSoldierState(21019);
 
         NPC wildMonster = mock(NPC.class);
-        when(wildMonster.isHero()).thenReturn(false);
         when(wildMonster.getBelongAltar()).thenReturn(0);
+
         when(wildMonster.isAltarBuildingForIcon()).thenReturn(false);
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
         when(wildMonster.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);

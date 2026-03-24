@@ -5,7 +5,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 
 import java.util.function.LongFunction;
 
@@ -88,14 +90,16 @@ public class BattleUnitEventBridgeService {
             }
 
             syncPlayerDeath(unit);
-            if (unit.isHero()) {
+            if (unit instanceof Hero hero) {
                 session.onGuideHeroDead(unit.getObjectId());
+                notifyService.notifyHeroRebornTimes(hero.getUserId(), hero, 0, true);
             } else if (unit instanceof NPC npc) {
 
                 handleNpcDead(npc);
             }
 
             notifyService.broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
+
         }
 
         @Override

@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
 
 
 
@@ -801,9 +803,14 @@ public class BattleSession {
         notifyService.notifyHeroInfoChanged(heroObjGuid);
     }
 
+    public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
+        notifyService.notifyHeroRebornTimes(userId, hero, remainTimes, includeGold);
+    }
+
     /**
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
      */
+
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
         notifyService.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
     }

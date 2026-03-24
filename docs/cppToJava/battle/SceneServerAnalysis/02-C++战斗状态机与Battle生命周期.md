@@ -157,10 +157,11 @@
 - **Java 对齐补充（2026-03-24，AskEnterBattle / 重连最小闭环）**：
   - `BattleService.joinBattle(...)` 已放宽为允许 `SELECTING_HERO` 阶段补位加入，修复“`handleAskEnterBattle` 先把 `WAITING` 切到 `SELECTING_HERO`，随后 `joinBattle` 又因非 `WAITING` 拒绝”的阶段语义冲突。
   - `BattleService.handlePlayerDisconnection(...)` 不再直接把玩家从 battle/session 映射移除，而是保留 battle 成员关系并写入 `offline/reconnected/offlineTime` 运行态，供后续 `handleAskEnterBattle` 复用最小重连语义。
-- **Java 对齐补充（2026-03-24，AskBuyRebornHero 最小闭环）**：
-  - `AskBuyRebornHero(16401)` 已打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由链路。
-  - handler 现会在 battle command 内对死亡英雄执行“回出生点 -> `revive(100)` -> `NotifyHeroReborn/RebornSuccess` -> `FreeState/HeroInfo` 同步”的最小动作闭环，对齐 C++ `AskBuyReborn -> AskRebornHero` 的主流程。
-  - 当前 **尚未** 迁移 C++ 中 `GetHeroRebornTimes / GetBuyRebornCost / DiamondUsed` 相关资源校验与扣费，只先收口 Scene 战斗内复活动作语义。
+- **Java 对齐补充（2026-03-24，AskBuyRebornHero 资源语义闭环）**：
+  - `AskBuyRebornHero(16401)` 已完整打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由链路。
+  - handler 已在 battle command 内补齐 C++ 主流程：死亡校验、`GetBuyRebornCost` 阶梯成本、复活次数与可用钻石校验、成功后 `diamondUsed`/复活次数扣减，再执行“回出生点 -> `revive(100)` -> `NotifyHeroReborn/RebornSuccess` -> `FreeState/HeroInfo` 同步”。
+  - `BattleUnitEventBridgeService.onDead(...)` 已补齐死亡即时 `NotifyHeroRebornTimes(53)`，并在购买成功后再次同步 `RebornTimes(53)`，保证客户端实时拿到当前购买价与剩余次数。
+
 
 
 

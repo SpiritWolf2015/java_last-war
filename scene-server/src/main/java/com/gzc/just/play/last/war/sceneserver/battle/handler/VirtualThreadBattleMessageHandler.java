@@ -642,11 +642,12 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     /**
-     * AskBuyRebornHero：对齐 C++ `AskBuyReborn -> AskRebornHero` 的最小 battle 内复活闭环。
+     * AskBuyRebornHero：对齐 C++ `AskBuyReborn -> AskRebornHero`。
      * <p>
-     * 当前仅收口 Scene 内动作主链：死亡校验、回出生点、FullHP/MP、SyncState、NotifyHeroReborn/RebornSuccess；
-     * `rebornTimes/diamond/cost` 资源扣减语义留待后续账号运行态接入后再补齐。
+     * 当前已收口 Scene 内核心资源语义：死亡校验、剩余复活次数校验、钻石余额校验、成功后 `diamondUsed`
+     * / `heroRebornTimes` / `buyRebornTimes` 扣减，以及回出生点、FullHP/MP、SyncState、NotifyHeroReborn/RebornSuccess。
      */
+
     public void handleBuyRebornHero(Long userId) {
         if (userId == null || userId <= 0) {
             return;
@@ -673,6 +674,11 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
+            int rebornCost = hero.getBuyRebornCost();
+            if (!hero.canBuyRebornWithCost(rebornCost)) {
+                return;
+            }
+
             HeroRuntime heroRuntime = s.getHeroRuntime(heroObjGuid);
             int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
             if (heroRuntime != null) {
@@ -684,13 +690,16 @@ public class VirtualThreadBattleMessageHandler {
 
             sendNotifyHeroReborn(uid);
             hero.revive(100);
+            hero.applyBuyRebornSuccess(rebornCost);
 
             int posX = (int) Math.round(hero.getPosX());
             int posZ = (int) Math.round(hero.getPosZ());
             s.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
             s.notifyHeroInfoChanged(heroObjGuid);
+            s.notifyHeroRebornTimes(uid, hero, 0, true);
             sendFreeStateSnapshotNow(s, heroObjGuid, hero);
             sendBuyRebornSuccess(uid, heroObjGuid);
+
         });
     }
 

@@ -62,6 +62,11 @@ class HeroTest {
         assertEquals(0, hero.getGold());
         assertEquals(0, hero.getGems());
         assertEquals(0, hero.getGoldSpent());
+        assertEquals(0, hero.getDiamondUsed());
+        assertEquals(0, hero.getVipLevel());
+        assertEquals(Hero.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
+        assertEquals(1, hero.getBuyRebornTimes());
+
         
         // 验证战斗统计
         assertEquals(0, hero.getKillStreak());
@@ -199,8 +204,29 @@ class HeroTest {
     }
     
     @Test
+    @DisplayName("测试购买复活成本梯度与成功扣费")
+    void testBuyRebornCostAndConsume() {
+        hero.die();
+        hero.setGems(20);
+
+        assertEquals(Hero.FIRST_BUY_REBORN_COST, hero.getBuyRebornCost());
+        assertTrue(hero.canBuyRebornWithCost(hero.getBuyRebornCost()));
+        hero.applyBuyRebornSuccess(hero.getBuyRebornCost());
+        assertEquals(1, hero.getDiamondUsed());
+        assertEquals(Hero.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
+        assertEquals(2, hero.getBuyRebornTimes());
+        assertEquals(Hero.SECOND_BUY_REBORN_COST, hero.getBuyRebornCost());
+
+        Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.BLUE, 1000, 500);
+        vipHero.die();
+        vipHero.setVipLevel(2);
+        assertEquals(Hero.VIP_FIRST_BUY_REBORN_COST, vipHero.getBuyRebornCost());
+    }
+
+    @Test
     @DisplayName("测试队伍信息设置")
     void testTeamInfo() {
+
         // 设置队伍ID
         hero.setTeamId(1);
         assertEquals(1, hero.getTeamId());

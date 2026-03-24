@@ -651,7 +651,29 @@ public class BattleNotifyService {
         sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE, msg);
     }
 
+    public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
+        if (userId <= 0 || hero == null || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        GSToGC.RebornTimes.Builder builder = GSToGC.RebornTimes.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes)
+                .setMasterguid(hero.getObjectId())
+                .setSendtimes(Math.max(0L, hero.getDeathTime()))
+                .setRemainTimes(Math.max(0, remainTimes))
+                .setRebornTime(Math.max(0, hero.getHeroRebornTimes()));
+        if (includeGold) {
+            builder.setGold(Math.max(0, hero.getBuyRebornCost()));
+        }
+
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                userId,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes_VALUE,
+                builder.build().toByteArray());
+    }
+
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
+
         if (objGuid <= 0 || objType <= 0 || bornPos == null) {
             return;
         }

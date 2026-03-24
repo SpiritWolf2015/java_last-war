@@ -33,8 +33,41 @@ class BattleNotifyServiceTest {
     }
 
     @Test
+    @DisplayName("notifyHeroRebornTimes：应向用户单播当前复活价格与剩余次数")
+    void notifyHeroRebornTimesShouldUnicastCurrentCostAndRemainingCount() throws Exception {
+        BattleSession session = new BattleSession(22L, "notify-reborn-times");
+        List<GSToGC.RebornTimes> rebornMsgs = new ArrayList<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (guid == 501L && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes_VALUE) {
+                try {
+                    rebornMsgs.add(GSToGC.RebornTimes.parseFrom(payload));
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, null);
+        Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        hero.die();
+        hero.setGems(20);
+
+        notifyService.notifyHeroRebornTimes(501L, hero, 0, true);
+
+        assertEquals(1, rebornMsgs.size());
+        GSToGC.RebornTimes msg = rebornMsgs.get(0);
+        assertEquals(8801L, msg.getMasterguid());
+        assertEquals(Hero.FIRST_BUY_REBORN_COST, msg.getGold());
+        assertEquals(Hero.BASE_REBORN_TIMES, msg.getRebornTime());
+        assertEquals(0, msg.getRemainTimes());
+        assertTrue(msg.getSendtimes() > 0);
+    }
+
+    @Test
     @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
     void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
+
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;

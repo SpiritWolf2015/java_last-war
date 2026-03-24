@@ -23,7 +23,14 @@ public class Hero extends GameUnit {
     private static final Logger log = LoggerFactory.getLogger(Hero.class);
     private static final long serialVersionUID = 1L;
 
+    public static final int BASE_REBORN_TIMES = 3;
+    public static final int FIRST_BUY_REBORN_COST = 1;
+    public static final int SECOND_BUY_REBORN_COST = 5;
+    public static final int THIRD_BUY_REBORN_COST = 9;
+    public static final int VIP_FIRST_BUY_REBORN_COST = 3;
+
     // 英雄属性
+
     private long userId;                // 用户ID
     private int heroTypeId;             // 英雄类型ID
     private String heroName;            // 英雄名称
@@ -36,8 +43,13 @@ public class Hero extends GameUnit {
     
     // 资源
     private int gold;                   // 金币
-    private int gems;                   // 宝石
+    private int gems;                   // 宝石/钻石余额
     private int goldSpent;              // 已消费的金币
+    private int diamondUsed;            // 已消费的钻石（对齐 C++ DiamondUsed）
+    private int vipLevel;               // VIP 等级（影响首购复活价格）
+    private int heroRebornTimes;        // 剩余可购买复活次数
+    private int buyRebornTimes;         // 已处于第几档购买（对齐 C++ m_un8BuyRebornTimes，默认 1）
+
     
     // 英雄状态
     private int killStreak;             // 连杀数
@@ -92,6 +104,11 @@ public class Hero extends GameUnit {
         this.gold = 0;
         this.gems = 0;
         this.goldSpent = 0;
+        this.diamondUsed = 0;
+        this.vipLevel = 0;
+        this.heroRebornTimes = BASE_REBORN_TIMES;
+        this.buyRebornTimes = 1;
+
         
         this.killStreak = 0;
         this.maxKillStreak = 0;
@@ -213,9 +230,42 @@ public class Hero extends GameUnit {
         return true;
     }
 
+    public int getAvailableGemsForReborn() {
+        return Math.max(0, gems - diamondUsed);
+    }
+
+    public int getBuyRebornCost() {
+        if (heroRebornTimes <= 0) {
+            return 0;
+        }
+        return switch (buyRebornTimes) {
+            case 1 -> vipLevel > 0 ? VIP_FIRST_BUY_REBORN_COST : FIRST_BUY_REBORN_COST;
+            case 2 -> SECOND_BUY_REBORN_COST;
+            case 3 -> THIRD_BUY_REBORN_COST;
+            default -> 0;
+        };
+    }
+
+    public boolean canBuyRebornWithCost(int cost) {
+        return isDead()
+                && heroRebornTimes > 0
+                && cost > 0
+                && getAvailableGemsForReborn() >= cost;
+    }
+
+    public void applyBuyRebornSuccess(int cost) {
+        if (cost <= 0 || heroRebornTimes <= 0) {
+            return;
+        }
+        diamondUsed += cost;
+        heroRebornTimes = Math.max(0, heroRebornTimes - 1);
+        buyRebornTimes++;
+    }
+
     /**
      * 增加连杀
      */
+
     public void addKillStreak() {
         killStreak++;
         if (killStreak > maxKillStreak) {
