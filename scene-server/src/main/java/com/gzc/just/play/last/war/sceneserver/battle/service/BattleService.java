@@ -58,35 +58,61 @@ public class BattleService {
             log.warn("战斗不存在: battleId={}", battleId);
             return false;
         }
-        
+        if (userId == null || userId <= 0) {
+            log.warn("玩家加入战斗参数非法: battleId={}, userId={}", battleId, userId);
+            return false;
+        }
+
+        BattleUserInfo existing = battle.getBattleUsers().get(userId);
+        if (existing != null) {
+            if (nickname != null) {
+                existing.setNickname(nickname);
+            }
+            if (characterId != null) {
+                existing.setCharacterId(characterId);
+            }
+            if (existing.getJoinTime() <= 0) {
+                existing.setJoinTime(System.currentTimeMillis());
+            }
+            existing.setOffline(false);
+            existing.setReconnected(false);
+            existing.setOfflineTime(null);
+            return true;
+        }
+
         if (battle.isFull()) {
             log.warn("战斗已满: battleId={}", battleId);
             return false;
         }
-        
-        if (battle.getStatus() != BattleInfo.BattleStatus.WAITING) {
-            log.warn("战斗状态不对，无法加入: battleId={}, status={}", battleId, battle.getStatus());
+
+        BattleInfo.BattleStatus status = battle.getStatus();
+        if (status != BattleInfo.BattleStatus.WAITING && status != BattleInfo.BattleStatus.SELECTING_HERO) {
+            log.warn("战斗状态不对，无法加入: battleId={}, status={}", battleId, status);
             return false;
         }
-        
-        // 创建用户信息
+
+        // 对齐 AskEnterBattle：WAITING 可在入场时切到 SELECTING_HERO，补位玩家仍允许在选人阶段入场。
         BattleUserInfo userInfo = new BattleUserInfo();
+        userInfo.setBattleId(battleId);
         userInfo.setUserId(userId);
         userInfo.setNickname(nickname);
         userInfo.setCharacterId(characterId);
-        // 注意：BattleUserInfo类没有setJoinTime方法，这个设置可能需要在其他地方处理
-        
-        // 将玩家加入战斗会话
+        userInfo.setJoinTime(System.currentTimeMillis());
+        userInfo.setOffline(false);
+        userInfo.setReconnected(false);
+        userInfo.setOfflineTime(null);
+
         boolean success = enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
-        
+
         if (success) {
-            log.info("玩家加入战斗会话: userId={}, battleId={}", userId, battleId);
+            log.info("玩家加入战斗会话: userId={}, battleId={}, status={}", userId, battleId, status);
         } else {
             log.warn("玩家加入战斗失败: userId={}, battleId={}", userId, battleId);
         }
-        
+
         return success;
     }
+
 
     /**
      * 确保战斗存在（用于处理遗漏的 CreateBattle 场景）。
@@ -144,13 +170,31 @@ public class BattleService {
      * 处理玩家断开连接
      */
     public void handlePlayerDisconnection(Long userId) {
-        BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
-        if (battle != null) {
-            Long battleId = battle.getBattleId();
-            enhancedBattleSessionManager.removePlayerFromBattle(userId);
-            log.info("玩家断开连接，从战斗中移除: userId={}, battleId={}", userId, battleId);
+        if (userId == null || userId <= 0) {
+            return;
         }
+
+        enhancedBattleSessionManager.clearUserNetInfo(userId);
+
+        BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
+        if (battle == null) {
+            return;
+        }
+
+        BattleUserInfo userInfo = battle.getBattleUsers().get(userId);
+        if (userInfo == null) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        userInfo.setOffline(true);
+        userInfo.setReconnected(false);
+        userInfo.setOfflineTime(now);
+
+        log.info("玩家断开连接，标记战斗内离线: userId={}, battleId={}, status={}",
+                userId, battle.getBattleId(), battle.getStatus());
     }
+
 
     /**
      * 玩家尝试选择英雄 (广播给其他人但不锁定)

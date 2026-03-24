@@ -6,12 +6,17 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
 
 @DisplayName("BattleService：SelectRune 阶段对齐测试")
 class BattleServiceSelectRunePhaseTest {
@@ -104,6 +109,75 @@ class BattleServiceSelectRunePhaseTest {
         assertEquals(BattleInfo.BattleStatus.LOADING, battle.getStatus(), "超时后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
     }
+
+    @Test
+    @DisplayName("joinBattle：AskEnterBattle 自动推进到 SELECTING_HERO 后仍允许补位加入")
+    void joinBattleShouldAllowSelectingHeroBootstrapOnAskEnter() {
+        BattleService svc = new BattleService();
+
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+
+        setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "gateServerManager", gateServerManager);
+
+        BattleInfo battle = new BattleInfo();
+        battle.setBattleId(321L);
+        battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
+
+        when(mgr.getBattleInfo(321L)).thenReturn(battle);
+
+        ArgumentCaptor<BattleUserInfo> userCaptor = ArgumentCaptor.forClass(BattleUserInfo.class);
+        when(mgr.addPlayerToBattle(eq(321L), userCaptor.capture())).thenReturn(true);
+
+        boolean joined = svc.joinBattle(321L, 1001L, "alice", 20001L);
+
+        assertTrue(joined, "选人阶段应允许 AskEnterBattle 的补位加入");
+        BattleUserInfo added = userCaptor.getValue();
+        assertNotNull(added);
+        assertEquals(321L, added.getBattleId());
+        assertEquals(1001L, added.getUserId());
+        assertEquals("alice", added.getNickname());
+        assertEquals(20001, added.getCharacterId());
+        assertTrue(added.getJoinTime() > 0L);
+        assertFalse(added.getOffline());
+        assertFalse(added.getReconnected());
+        assertNull(added.getOfflineTime());
+    }
+
+    @Test
+    @DisplayName("handlePlayerDisconnection：应保留 battle 成员并仅标记离线")
+    void handlePlayerDisconnectionShouldKeepMembershipAndMarkOffline() {
+        BattleService svc = new BattleService();
+
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+
+        setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "gateServerManager", gateServerManager);
+
+        BattleInfo battle = new BattleInfo();
+        battle.setBattleId(654L);
+        battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+
+        long userId = 3001L;
+        BattleUserInfo userInfo = new BattleUserInfo();
+        userInfo.setBattleId(654L);
+        userInfo.setUserId(userId);
+        battle.getBattleUsers().put(userId, userInfo);
+
+        when(mgr.getUserBattleInfo(userId)).thenReturn(battle);
+
+        svc.handlePlayerDisconnection(userId);
+
+        assertSame(userInfo, battle.getBattleUsers().get(userId), "断线后不应移除 battle 成员关系");
+        assertTrue(userInfo.getOffline());
+        assertFalse(userInfo.getReconnected());
+        assertNotNull(userInfo.getOfflineTime());
+        verify(mgr).clearUserNetInfo(userId);
+        verify(mgr, never()).removePlayerFromBattle(userId);
+    }
+
 
     @Test
     @DisplayName("markPlayerLoadComplete：observer 未加载时也不应阻塞进入 IN_PROGRESS")

@@ -154,4 +154,8 @@
 - 截至 2026-02-09 的 Java 现状补充：
   - tick 间隔为 50ms（见 `application.yml` 的 `lastwar.battle.tick-interval`）。
   - `handleAskEnterBattle` 会在 battle 处于 `WAITING` 时自动切到 `SELECTING_HERO` 并补齐阶段 deadline，避免后续 `TrySelectHero` 被拒绝卡死。
+- **Java 对齐补充（2026-03-24，AskEnterBattle / 重连最小闭环）**：
+  - `BattleService.joinBattle(...)` 已放宽为允许 `SELECTING_HERO` 阶段补位加入，修复“`handleAskEnterBattle` 先把 `WAITING` 切到 `SELECTING_HERO`，随后 `joinBattle` 又因非 `WAITING` 拒绝”的阶段语义冲突。
+  - `BattleService.handlePlayerDisconnection(...)` 不再直接把玩家从 battle/session 映射移除，而是保留 battle 成员关系并写入 `offline/reconnected/offlineTime` 运行态，供后续 `handleAskEnterBattle` 复用最小重连语义。
+
 
