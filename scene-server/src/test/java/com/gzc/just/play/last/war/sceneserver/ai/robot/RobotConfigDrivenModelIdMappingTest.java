@@ -72,7 +72,10 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 101, 90004, 3, 2, 1001)) // TransHome(skillId as param0, mapping only)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 102, 90002, 3, 2)) // BuyItem
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 103, 90009, 3, 2)) // Absorb
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 104, 90007, 3, 2)) // FuryExpersion
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 105, 90008, 3, 2)) // PutAltarMonster
                 .build();
+
 
         RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);
 

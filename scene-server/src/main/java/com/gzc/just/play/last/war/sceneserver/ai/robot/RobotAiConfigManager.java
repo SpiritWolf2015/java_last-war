@@ -408,12 +408,17 @@ public final class RobotAiConfigManager {
             case 90002 -> new RobotBuyItemAction("BuyItem");
             // 对齐 C++ `CSSBTreeAct_Absorb`
             case 90009 -> new RobotAbsorbAction("Absorb");
+            // 对齐 C++ `CSSBTreeAct_FuryExpersion`
+            case 90007 -> new RobotFuryExpersionAction("FuryExpersion");
+            // 对齐 C++ `CSSBTreeAct_PutAltarMonster`
+            case 90008 -> new RobotPutAltarMonsterAction("PutAltarMonster");
             // 对齐 C++ `CSSBTreeAct_MoveByPath`
             case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
             // 对齐 C++ `CSSBTreeAct_TransHome`：优先使用参数传入 skillId（部分配置会把技能号放在 parameters[0]）
             case 90004 -> new RobotTransHomeAction("TransHome", p0);
             // 对齐 C++ `CSSBTreeAct_Wait`
             case 90001 -> new RobotIdleAction("Idle");
+
             default -> null;
         };
 

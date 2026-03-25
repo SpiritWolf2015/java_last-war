@@ -775,7 +775,58 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     /**
+     * AskGasExplosion：最小闭环对齐 C++ 爆气入口。
+     */
+    public void handleGasExplosion(Long userId) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+
+            GameUnit heroUnit = s.getUnit(heroObjGuid);
+            if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
+                return;
+            }
+
+            if (hero.isUnderControl() || hero.isStunned() || hero.isSilenced()) {
+                return;
+            }
+            if (hero.isFuryRunState()) {
+                return;
+            }
+
+            int curMana = Math.max(0, hero.getCurrentMana());
+            int maxMana = Math.max(0, hero.getMaxMana());
+            boolean furyFull = (maxMana > 0) ? (curMana >= maxMana) : (curMana > 0);
+            if (!furyFull) {
+                return;
+            }
+
+            hero.setFuryRunState(true);
+            hero.setCurrentMana(0);
+            hero.clearSkillSyncState();
+            s.notifyHeroInfoChanged(heroObjGuid);
+        });
+    }
+
+    /**
      * 正式开打后：处理玩家攻击/用技能。
+
 
 
      *

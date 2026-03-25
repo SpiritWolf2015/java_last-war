@@ -302,7 +302,8 @@
 
 
 - **进度补充（配置树 + 关键 modelId 子集已补齐）**：
-  - 已支持配置驱动树构建，并补齐常用 `modelId`：`80001/80003/80004/80005/80006/80007/80008/80009/80010/80011/80012/80013/80014/80015/80016/80017/80018/80019/80020/80021/80022/80023/80024/80025/80026/80027/80028/80029/80030/80031/80032/80033/80034/80035/80036/80037/80038/80039/80040/80041/80042/80043/80044` 与 `90001/90002/90003/90004/90005/90006/90009`。
+  - 已支持配置驱动树构建，并补齐常用 `modelId`：`80001/80003/80004/80005/80006/80007/80008/80009/80010/80011/80012/80013/80014/80015/80016/80017/80018/80019/80020/80021/80022/80023/80024/80025/80026/80027/80028/80029/80030/80031/80032/80033/80034/80035/80036/80037/80038/80039/80040/80041/80042/80043/80044` 与 `90001/90002/90003/90004/90005/90006/90007/90008/90009`。
+
 
   - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
   - **已补齐（2026-03-16，BuyItem/Absorb 守门条件）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`；前者按 `HeroCfg.buyItemList[nextBuyItemIndex] > 0` 判定是否仍有可买物品，后者按“3 级第一槽、7 级第二槽”规则判断吸附槽是否还有空位，并同步收紧 `RobotBuyItemAction` 的购买序列读取为不回绕。
@@ -312,6 +313,17 @@
   - **已补齐（2026-03-24，战斗判定侧长尾条件）**：新增 `RobotEnemyTargetHpLowerThanHitCondition(80036)`、`RobotNotBeHurtCondition(80040)`、`RobotSkillTypeCheckCondition(80041)`、`RobotCheckAttackTargetCondition(80043)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
   - **已补齐（2026-03-25，怒气/回城/野怪类型侧长尾条件）**：新增 `RobotFullFuryCondition(80035)`、`RobotHeroInSpringCondition(80039)`、`RobotMonsterTypeCondition(80042)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
   - **已补齐（2026-03-25，开局/兵力/血量/技能类型侧条件）**：新增 `RobotGameInStartTimeCondition(80001)`、`RobotHeroNumLowerCondition(80011)`、`RobotSelfHPLowerCondition(80012)`、`RobotHaveSkillByTypeCondition(80014)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
+  - **已补齐（2026-03-25，购买/定身/保护友军侧条件）**：新增 `RobotHasCpToBuyItemCondition(80004)`、`RobotRestrainCondition(80008)`、`RobotFriendHeroHurtedCondition(80020)`、`RobotEnemyHeroAttackFriendHeroCondition(80021)`；其中 `80004` 在 Java 迁移中间态先用“存在可购物品 + personalCp>=1”兜底（待后续接入逐物品 CP 成本模型）。
+  - **已补齐（2026-03-25，爆气/祭坛投放动作）**：新增 `RobotFuryExpersionAction(90007)`、`RobotPutAltarMonsterAction(90008)`，并打通 `AskGasExplosion(16400)` 的 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由闭环。
+
+
+
+
+
+
+
+
+
 
 
 

@@ -237,6 +237,22 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
 
         verify(battleMessageHandler).handleBuyRebornHero(1010L);
     }
+
+    @Test
+    @DisplayName("AskGasExplosion 应路由到 handler.handleGasExplosion")
+    void shouldRouteGasExplosionToHandler() throws Exception {
+        GCToSS.GasExplosion msg = GCToSS.GasExplosion.newBuilder().build();
+
+        newProcessor().process(
+                1011L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleGasExplosion(1011L);
+    }
 }
+
 
 

@@ -33,9 +33,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         private byte[] lastAbsorbPayload;
         private byte[] lastUseSkillPayload;
         private byte[] lastUseGoodsPayload;
+        private byte[] lastGasExplosionPayload;
+        private byte[] lastReportAltarPayload;
 
         private Long lockedTargetAtUseSkill;
         private Long lockedTargetAtUseGoods;
+
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);

@@ -62,7 +62,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE -> handleLockTarget(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE -> handleGuideStepComp(playerId, messageBytes);
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE -> handleGasExplosion(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE -> handleReportAltarStrawSolder(playerId, messageBytes);
+
             // 对齐 C++ AskAttack：走“普攻技能”入口（避免绕过冷却/状态/沉默/缴械校验）。
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
 
@@ -233,7 +235,17 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         }
     }
 
+    private void handleGasExplosion(long playerId, byte[] bytes) {
+        try {
+            GCToSS.GasExplosion.parseFrom(bytes); // 仅校验
+            virtualThreadBattleMessageHandler.handleGasExplosion(playerId);
+        } catch (Exception e) {
+            log.error("handleGasExplosion failed", e);
+        }
+    }
+
     private void handleGuideStepComp(long playerId, byte[] bytes) {
+
         try {
             GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleGuideStepComp(playerId, msg);

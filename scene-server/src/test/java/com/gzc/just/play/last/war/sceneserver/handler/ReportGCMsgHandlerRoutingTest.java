@@ -168,8 +168,19 @@ class ReportGCMsgHandlerRoutingTest {
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE);
     }
 
+    @Test
+    @DisplayName("AskGasExplosion 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskGasExplosion() throws Exception {
+        GCToSS.GasExplosion msg = GCToSS.GasExplosion.newBuilder().build();
+
+        assertForwarded(msg.toByteArray(),
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE);
+    }
+
 
     private void assertForwarded(byte[] payload, int otherMsgId, int expectedBattleMsgId) throws Exception {
+
         handler.handle(wrapReportGcMsg(otherMsgId, payload), ctx);
 
         verify(enhancedBattleSessionManager).submitPlayerMessageByUser(

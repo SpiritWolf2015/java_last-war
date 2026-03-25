@@ -44,7 +44,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_ASK_USE_GOODS = 16390;
     private static final int MSG_ID_REPORT_ALTAR_STRAW_SOLDER = 16397;
     private static final int MSG_ID_ASK_ABSORB_MONSTER = 16398;
+    private static final int MSG_ID_ASK_GAS_EXPLOSION = 16400;
     private static final int MSG_ID_ASK_GUIDE_STEP_COMP = 16540;
+
 
 
 
@@ -135,9 +137,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             case MSG_ID_ASK_ABSORB_MONSTER:
                 handleAbsorbMonster(nsid, otherMsgBytes, ctx);
                 break;
+            case MSG_ID_ASK_GAS_EXPLOSION:
+                handleGasExplosion(nsid, otherMsgBytes, ctx);
+                break;
             case MSG_ID_ASK_GUIDE_STEP_COMP:
                 handleGuideStepComp(nsid, otherMsgBytes, ctx);
                 break;
+
 
 
             default:
@@ -562,7 +568,31 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
+    private void handleGasExplosion(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.GasExplosion.parseFrom(msgBytes);
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("GasExplosion ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                    guid,
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+                    msgBytes,
+                    ctx
+            );
+            if (!accepted) {
+                logger.warn("GasExplosion submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to handle GasExplosion", e);
+        }
+    }
+
     private void handleGuideStepComp(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+
         try {
             GCToSS.AskSSGuideStepComp.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
