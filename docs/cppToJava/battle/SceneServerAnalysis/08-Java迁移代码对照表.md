@@ -190,6 +190,8 @@
   - **已补齐（2026-03-19）**：`BattleUserInfo` 统计回写已从 `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 继续收口到 `BattleUnitEventBridgeService`：通过 `BattleSession.setPlayerBattleStatsProvider(...)` 绑定当前 battle 的 user 视图后，`onDamageTaken/onHealthRestored/onDead/onRevived/onKillAchieved` 统一同步 `currentHealth/isAlive/kills/deaths`。
   - **已补齐（2026-03-19）**：`attacker.addKill(target)` 的触发入口已继续从攻击 handler 下沉到 `GameUnit.takeFinalDamage(...) / takeFinalDamageWithPassive(...)` 的致死分支；攻击 handler 仅保留伤害执行与日志，自损致死不会回写自杀 kill。
   - **已补齐（2026-03-25）**：继续收口移动拒绝长尾分支：`VirtualThreadBattleMessageHandler` 已在 `MoveDir/MoveTar` 的 `underControl/stunned/rooted` 拒绝路径统一补齐 `syncRejectedMoveStateIfNeeded(...)`，与 `USING且不可停` 分支保持一致；`VirtualThreadBattleMessageHandlerMoveGateTest` 新增受控拒绝回显用例并通过。
+  - **已补齐（2026-03-25）**：移动拒绝回显节流细化：`syncRejectedMoveStateIfNeeded(...)` 的节流键已从“仅玩家”改为“玩家+状态类别（Preparing/Releasing/Using/Free）”，避免 100ms 窗口内 `Using -> Free` 状态翻转被误吞；`VirtualThreadBattleMessageHandlerMoveGateTest` 新增窗口内状态翻转回归并通过。
+
 
 
 

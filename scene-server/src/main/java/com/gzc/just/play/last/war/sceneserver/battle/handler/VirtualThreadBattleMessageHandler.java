@@ -95,7 +95,7 @@ public class VirtualThreadBattleMessageHandler {
      * 输入被拒绝后的状态回显节流（避免同一对象在高频按键下重复刷 Free/Using 等状态消息）。
      */
     private static final long MOVE_REJECT_STATE_SYNC_INTERVAL_MS = 100;
-    private final Map<Long, Long> moveRejectStateSyncAt = new ConcurrentHashMap<>();
+    private final Map<String, Long> moveRejectStateSyncAt = new ConcurrentHashMap<>();
 
 
     @Autowired
@@ -1279,11 +1279,12 @@ public class VirtualThreadBattleMessageHandler {
         }
 
         long now = System.currentTimeMillis();
-        long last = moveRejectStateSyncAt.getOrDefault(playerGuid, 0L);
+        String throttleKey = buildMoveRejectStateThrottleKey(playerGuid, unit);
+        long last = moveRejectStateSyncAt.getOrDefault(throttleKey, 0L);
         if (now - last < MOVE_REJECT_STATE_SYNC_INTERVAL_MS) {
             return;
         }
-        moveRejectStateSyncAt.put(playerGuid, now);
+        moveRejectStateSyncAt.put(throttleKey, now);
 
         if (unit.isInSkillSyncState()) {
             sendSkillStateSnapshotNow(session, objGuid, unit);
@@ -1293,7 +1294,27 @@ public class VirtualThreadBattleMessageHandler {
         sendFreeStateSnapshotNow(session, objGuid, unit);
     }
 
+    private String buildMoveRejectStateThrottleKey(long playerGuid, GameUnit unit) {
+        int stateBucket;
+        if (unit != null && unit.isInSkillSyncState()) {
+            var state = unit.getSkillSyncState();
+            if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.PREPARING) {
+                stateBucket = 1;
+            } else if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.RELEASING) {
+                stateBucket = 2;
+            } else if (state == com.gzc.just.play.last.war.sceneserver.skill.SkillState.USING) {
+                stateBucket = 3;
+            } else {
+                stateBucket = 4;
+            }
+        } else {
+            stateBucket = 10;
+        }
+        return playerGuid + ":" + stateBucket;
+    }
+
     private void sendSkillStateSnapshotNow(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
+
                                            long objGuid,
                                            GameUnit unit) {
         var state = unit.getSkillSyncState();

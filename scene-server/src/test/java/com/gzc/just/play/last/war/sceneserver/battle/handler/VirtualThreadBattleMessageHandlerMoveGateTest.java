@@ -188,6 +188,33 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         );
     }
 
+    @Test
+    @DisplayName("MoveDir：节流窗口内状态从 Using 切到 Free 时应分别回显")
+    void moveDirResyncShouldNotDropDifferentStateBucketsInWindow() {
+        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
+        when(unit.isInSkillSyncState()).thenReturn(true, true, false, false);
+        when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
+        when(unit.getSkillSyncSkillId()).thenReturn(9001);
+        when(unit.getSkillSyncTargetGuid()).thenReturn(2002L);
+        when(unit.getPosX()).thenReturn(10.0);
+        when(unit.getPosZ()).thenReturn(20.0);
+
+        handler.handlePlayerMove(1L, 1.0, 0.0);
+        handler.handlePlayerMove(1L, 1.0, 0.0);
+
+        verify(unit, times(2)).stopMove(false);
+        verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
+                eq(101L),
+                any(),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE)
+        );
+        verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
+                eq(101L),
+                any(),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
+        );
+    }
+
 
 
 }
