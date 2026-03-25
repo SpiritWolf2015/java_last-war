@@ -207,7 +207,9 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **已补齐（2026-03-24，战斗判定侧长尾条件）**：配置树新增 `RobotEnemyTargetHpLowerThanHitCondition(80036)`、`RobotNotBeHurtCondition(80040)`、`RobotSkillTypeCheckCondition(80041)`、`RobotCheckAttackTargetCondition(80043)`；分别对齐 C++“锁定敌方目标血量阈值”“时间窗内未受伤”“候选技能按类型过滤”“攻击目标与锁定目标一致性”语义，并在回归中覆盖关键边界。
 - **已补齐（2026-03-25，怒气/回城/野怪类型侧长尾条件）**：配置树新增 `RobotFullFuryCondition(80035)`、`RobotHeroInSpringCondition(80039)`、`RobotMonsterTypeCondition(80042)`；分别对齐 C++“怒气满值且不在怒气运行态”“出生点 500 半径内判定”“锁定野怪 small/big 类型过滤（排除祭坛归属怪）”语义，并在回归中覆盖关键边界。
 - **已补齐（2026-03-25，开局/兵力/血量/技能类型侧条件）**：配置树新增 `RobotGameInStartTimeCondition(80001)`、`RobotHeroNumLowerCondition(80011)`、`RobotSelfHPLowerCondition(80012)`、`RobotHaveSkillByTypeCondition(80014)`；分别对齐 C++“开局随机等待窗”“半径内敌我英雄数量比较”“自身血量百分比阈值”“按目标类型白名单过滤候选技能”语义，并在回归中覆盖关键边界。
-- **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前已覆盖“最小闭环 + 常用高频子集”，但仍有大量长尾节点待按频次补齐。
+- **已补齐（2026-03-25，购买/定身/保护友军侧条件）**：配置树新增 `RobotHasCpToBuyItemCondition(80004)`、`RobotRestrainCondition(80008)`、`RobotFriendHeroHurtedCondition(80020)`、`RobotEnemyHeroAttackFriendHeroCondition(80021)`；分别对齐 C++“购买序列 CP 门槛”“Restrain 状态”“友军受击后锁定敌方英雄”“攻击友军敌方英雄进入观察圈”语义，并在回归中覆盖关键边界。
+- **节点覆盖面差距**：C++ 条件节点 `80001~80044` 已在 Java 配置树映射闭环；后续主要收口方向转为“逐物品 CP 成本等精细数值语义”和更长尾动作/时序边界。
+
 
 
 

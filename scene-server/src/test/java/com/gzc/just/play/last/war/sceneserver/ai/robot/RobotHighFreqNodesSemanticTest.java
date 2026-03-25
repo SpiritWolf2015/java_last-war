@@ -724,7 +724,107 @@ class RobotHighFreqNodesSemanticTest {
         RobotHaveSkillByTypeCondition enemyCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{3});
         assertEquals(ConditionNode.Result.FAILURE, enemyCond.tick(hero, 16), "type=3 在仅 team 技能时应失败");
     }
+
+    @Test
+    @DisplayName("HasCpToBuyItem(80004)：应在有可购物品且个人CP>0时成功")
+    void hasCpToBuyItemShouldCheckBuyListAndPersonalCp() {
+        int heroTypeId = 91001;
+        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        heroCfg.buyItemList = new int[]{60001, 0};
+        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+
+        Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 0);
+        RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
+
+        hero.setPersonalCp(0);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "CP 不足应失败");
+
+        hero.setPersonalCp(1);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "CP 足够应成功");
+    }
+
+    @Test
+    @DisplayName("Restrain(80008)：应按 rooted 状态判定")
+    void restrainShouldFollowRootedState() {
+        Hero hero = new Hero(1922L, 921L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        RobotRestrainCondition cond = new RobotRestrainCondition("Restrain");
+
+        hero.setRooted(false, 0L);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+
+        hero.setRooted(true, System.currentTimeMillis() + 3000L);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+    }
+
+    @Test
+    @DisplayName("FriendHeroHurted(80020)：应锁定最近伤害友军的敌方英雄")
+    void friendHeroHurtedShouldLockEnemyHeroAttacker() {
+        TestSession session = new TestSession(20014L, "robot-friend-hero-hurted");
+
+        long playerGuid = 922L;
+        long heroGuid = 1923L;
+        long friendGuid = 2921L;
+        long enemyGuid = 3921L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+        Hero friend = new Hero(friendGuid, 923L, 1, "F", "p", GameObjectCamp.RED, 1000, 0);
+        friend.setPosition(new Position(20, 0, 0));
+        Hero enemy = new Hero(enemyGuid, 924L, 2, "E", "p", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(30, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(friend);
+        session.registerUnit(enemy);
+
+        friend.takeFinalDamageWithPassive(80, enemy, false, false, 80, System.currentTimeMillis() - 200L);
+
+        RobotFriendHeroHurtedCondition cond = new RobotFriendHeroHurtedCondition("FriendHeroHurted", 1);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(enemyGuid, session.getLockedTarget(playerGuid));
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(friendGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("EnemyHeroAttackFriendHero(80021)：应判定攻击友军的敌方英雄进入观察圈")
+    void enemyHeroAttackFriendHeroShouldCheckWatcherRadius() {
+        TestSession session = new TestSession(20015L, "robot-enemy-hero-attack-friend");
+
+        long playerGuid = 925L;
+        long heroGuid = 1924L;
+        long friendGuid = 2922L;
+        long enemyGuid = 3922L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+        Hero friend = new Hero(friendGuid, 926L, 1, "F", "p", GameObjectCamp.RED, 1000, 0);
+        friend.setPosition(new Position(150, 0, 0));
+        Hero enemy = new Hero(enemyGuid, 927L, 2, "E", "p", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(50, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(friend);
+        session.registerUnit(enemy);
+
+        friend.takeFinalDamageWithPassive(60, enemy, false, false, 60, System.currentTimeMillis() - 150L);
+
+        RobotEnemyHeroAttackFriendHeroCondition cond = new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", 1);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "敌方攻击者在观察圈内应成功");
+
+        enemy.setPosition(new Position(300, 0, 0));
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "攻击者移出观察圈应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(friendGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
 }
+
 
 
 

@@ -25,8 +25,11 @@ import org.slf4j.LoggerFactory;
 
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+
 
 
 /**
@@ -429,7 +432,10 @@ public abstract class GameUnit extends GameObject {
     private transient final int[] hurtAmounts = new int[16];
     /** 伤害来源类型：1 任意/未知, 2 兵, 3 英雄, 4 建筑（对齐 RobotAICfg 80013 参数语义） */
     private transient final int[] hurtSourceTypes = new int[16];
+    /** 伤害来源 objGuid（用于 80020/80021 追溯“最近攻击友军的英雄”）。 */
+    private transient final long[] hurtAttackerObjGuids = new long[16];
     private transient int hurtRecordPos = 0;
+
 
     private transient double healthRecoverAccumulator = 0;
     private transient double manaRecoverAccumulator = 0;
@@ -1160,13 +1166,16 @@ public abstract class GameUnit extends GameObject {
         }
 
         int sourceType = classifyHurtSourceType(attacker);
+        long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
 
         synchronized (hurtRecordLock) {
             int idx = hurtRecordPos++ & (hurtTimesMillis.length - 1);
             hurtTimesMillis[idx] = nowMillis;
             hurtAmounts[idx] = actualDamage;
             hurtSourceTypes[idx] = sourceType;
+            hurtAttackerObjGuids[idx] = attackerGuid;
         }
+
     }
 
     /**
@@ -1209,8 +1218,42 @@ public abstract class GameUnit extends GameObject {
         return sum;
     }
 
+    /**
+     * 获取时间窗内“英雄来源伤害”的攻击者 GUID 集合（用于 RobotAICfg 80020/80021）。
+     */
+    public Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(long windowMs, long nowMillis) {
+        if (windowMs < 0) {
+            windowMs = 0;
+        }
+        if (nowMillis <= 0) {
+            nowMillis = System.currentTimeMillis();
+        }
+
+        long from = nowMillis - windowMs;
+        Set<Long> result = new HashSet<>();
+
+        synchronized (hurtRecordLock) {
+            for (int i = 0; i < hurtTimesMillis.length; i++) {
+                long t = hurtTimesMillis[i];
+                if (t <= 0 || t < from || t > nowMillis) {
+                    continue;
+                }
+                if (hurtSourceTypes[i] != 3) {
+                    continue;
+                }
+                long guid = hurtAttackerObjGuids[i];
+                if (guid > 0) {
+                    result.add(guid);
+                }
+            }
+        }
+
+        return result;
+    }
+
 
     // ==================== 护盾（吸收伤害） ====================
+
 
 
     public int getShieldValue() {

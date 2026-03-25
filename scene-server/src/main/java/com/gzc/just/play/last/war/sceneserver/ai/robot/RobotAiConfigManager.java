@@ -324,6 +324,8 @@ public final class RobotAiConfigManager {
             case 80005 -> new RobotControlCondition("Control");
             case 80006 -> new RobotDeadCondition("Dead");
             case 80007 -> new RobotMovingCondition("Moving");
+            case 80008 -> new RobotRestrainCondition("Restrain");
+
             case 80010 -> new RobotTransHomeCondition("TransHome", p0);
             case 80011 -> new RobotHeroNumLowerCondition("HeroNumLower", p0);
             case 80012 -> new RobotSelfHPLowerCondition("SelfHPLower", p0);
@@ -333,7 +335,9 @@ public final class RobotAiConfigManager {
 
             // 买装/吸附守门条件
             case 80003 -> new RobotHasItemToBuyCondition("HasItemToBuy");
+            case 80004 -> new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
             case 80032 -> new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
+
 
             // 受击/攻击状态
             case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
@@ -356,7 +360,10 @@ public final class RobotAiConfigManager {
             case 80025 -> new RobotHasTargetCondition("HasTarget", p0, p1);
             case 80024 -> new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", p0);
             case 80019 -> new RobotNoEnemyHeroCondition("NoEnemyHero", p0);
+            case 80020 -> new RobotFriendHeroHurtedCondition("FriendHeroHurted", p0);
+            case 80021 -> new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", p0);
             case 80026 -> new RobotNoEnemyCondition("NoEnemy", p0);
+
             case 80027 -> new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
             case 80028 -> new RobotHasSelfAltarCondition("HasSelfAltar", p0, p1);
             case 80029 -> new RobotRandomCondition("Random", p0);

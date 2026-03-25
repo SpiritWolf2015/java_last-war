@@ -62,14 +62,12 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 28, 80035, 2, 2)) // FullFury
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 29, 80039, 2, 2)) // HeroInSpring
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 30, 80042, 2, 2, 1)) // MonsterType(type=small)
-
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 31, 80004, 2, 2)) // HasCpToBuyItem
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 32, 80008, 2, 2)) // Restrain
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 33, 80020, 2, 2, 1)) // FriendHeroHurted(radiusFactor=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 34, 80021, 2, 2, 1)) // EnemyHeroAttackFriendHero(radiusFactor=1)
 
                 // 动作：900xx
-
-
-
-
-
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 100, 90001, 3, 2)) // Wait
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 101, 90004, 3, 2, 1001)) // TransHome(skillId as param0, mapping only)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 102, 90002, 3, 2)) // BuyItem
