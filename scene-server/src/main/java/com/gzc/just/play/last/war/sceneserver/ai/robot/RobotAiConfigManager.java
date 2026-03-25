@@ -358,11 +358,15 @@ public final class RobotAiConfigManager {
             case 80030 -> new RobotLevelBiggerCondition("LevelBigger", p0);
             case 80031 -> new RobotCpBiggerCondition("CpBigger", p0);
             case 80033 -> new RobotAbsorbingCondition("Absorbing");
+            case 80035 -> new RobotFullFuryCondition("FullFury");
             case 80036 -> new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
+            case 80039 -> new RobotHeroInSpringCondition("HeroInSpring");
             case 80040 -> new RobotNotBeHurtCondition("NotBeHurt", p0, p1);
             case 80041 -> new RobotSkillTypeCheckCondition("SkillTypeCheck", p0);
+            case 80042 -> new RobotMonsterTypeCondition("MonsterType", p0);
             case 80043 -> new RobotCheckAttackTargetCondition("CheckAttackTarget");
             case 80044 -> new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
+
 
 
             // 行为阶段（近似）

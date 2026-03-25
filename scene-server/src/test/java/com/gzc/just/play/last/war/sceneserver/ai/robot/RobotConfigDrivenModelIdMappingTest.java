@@ -54,9 +54,13 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 25, 80040, 2, 2, 2, 1)) // NotBeHurt(window=2,source=any)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 26, 80041, 2, 2, 2)) // SkillTypeCheck(skillType=2)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 27, 80043, 2, 2)) // CheckAttackTarget
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 28, 80035, 2, 2)) // FullFury
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 29, 80039, 2, 2)) // HeroInSpring
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 30, 80042, 2, 2, 1)) // MonsterType(type=small)
 
 
                 // 动作：900xx
+
 
 
 

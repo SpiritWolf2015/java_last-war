@@ -519,7 +519,108 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
     }
+
+    @Test
+    @DisplayName("FullFury(80035)：应校验非怒气态且怒气值满")
+    void fullFuryShouldCheckNotInFuryRunStateAndResourceFull() {
+        Hero hero = new Hero(1914L, 913L, 1, "H", "p", GameObjectCamp.RED, 1000, 100);
+        RobotFullFuryCondition cond = new RobotFullFuryCondition("FullFury");
+
+        hero.setFuryRunState(false);
+        hero.setCurrentMana(100);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "非怒气态且资源满值应成功");
+
+        hero.setCurrentMana(50);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "资源未满应失败");
+
+        hero.setCurrentMana(100);
+        hero.setFuryRunState(true);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "怒气运行态应失败");
+    }
+
+    @Test
+    @DisplayName("HeroInSpring(80039)：应按出生点500半径判定")
+    void heroInSpringShouldCheckDistanceToBornPos() {
+        TestSession session = new TestSession(20010L, "robot-hero-in-spring");
+
+        long playerGuid = 914L;
+        long heroGuid = 1915L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.initHeroRuntime(heroGuid, GameObjectCamp.RED.getCode(), hero.getHeroTypeId(), 0, 0, 0);
+
+        RobotHeroInSpringCondition cond = new RobotHeroInSpringCondition("HeroInSpring");
+
+        hero.setPosition(new Position(100, 0, 0));
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "出生点500范围内应成功");
+
+        hero.setPosition(new Position(600, 0, 0));
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "超出500范围应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
+    @DisplayName("MonsterType(80042)：应按锁定野怪类型small/big过滤")
+    void monsterTypeShouldCheckLockedWildNpcCateChild() {
+        TestSession session = new TestSession(20011L, "robot-monster-type");
+
+        long playerGuid = 915L;
+        long heroGuid = 1916L;
+        long smallMonsterGuid = 2914L;
+        long bigMonsterGuid = 2915L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        int smallNpcTypeId = 39002;
+        UnitConfigManager.UnitConfig smallCfg = new UnitConfigManager.UnitConfig();
+        smallCfg.npcCate = 1;
+        smallCfg.npcCateChild = 3;
+        UnitConfigManager.getInstance().registerNpcConfig(smallNpcTypeId, smallCfg);
+
+        int bigNpcTypeId = 39003;
+        UnitConfigManager.UnitConfig bigCfg = new UnitConfigManager.UnitConfig();
+        bigCfg.npcCate = 1;
+        bigCfg.npcCateChild = 4;
+        UnitConfigManager.getInstance().registerNpcConfig(bigNpcTypeId, bigCfg);
+
+        NPC small = new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.MONSTER, 500, 0, 10, 0, 1) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+        NPC big = new NPC(bigMonsterGuid, bigNpcTypeId, "Big", GameObjectCamp.MONSTER, 500, 0, 10, 0, 1) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+            }
+        };
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(small);
+        session.registerUnit(big);
+
+        RobotMonsterTypeCondition smallCond = new RobotMonsterTypeCondition("MonsterType", 1);
+        session.setLockedTarget(playerGuid, smallMonsterGuid);
+        assertEquals(ConditionNode.Result.SUCCESS, smallCond.tick(hero, 16), "锁定 small 野怪应成功");
+
+        session.setLockedTarget(playerGuid, bigMonsterGuid);
+        assertEquals(ConditionNode.Result.FAILURE, smallCond.tick(hero, 16), "锁定 big 野怪不应命中 small 条件");
+
+        RobotMonsterTypeCondition bigCond = new RobotMonsterTypeCondition("MonsterType", 2);
+        assertEquals(ConditionNode.Result.SUCCESS, bigCond.tick(hero, 16), "锁定 big 野怪应成功");
+
+        big.setBelongAltar(1);
+        assertEquals(ConditionNode.Result.FAILURE, bigCond.tick(hero, 16), "祭坛归属怪不属于 wild 语义，应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(smallMonsterGuid, "end");
+        session.unregisterUnit(bigMonsterGuid, "end");
+    }
 }
+
 
 
 

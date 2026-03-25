@@ -205,7 +205,9 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **已补齐（2026-03-24，吸附执行态与CP门槛）**：配置树新增 `RobotAbsorbingCondition(80033)`、`RobotHasCpForAbsorbCondition(80044)`，分别对齐 C++ `Absorbing` 与 `HasCpForAbsorb` 节点；其中 `80044` 在 Java 迁移中间态先用“锁定野怪 + 个人CP最小门槛”收口语义，并预留后续接入 `GetAbsorbCost(NPC)` 真实成本模型。
 - **已补齐（2026-03-24，目标/资源侧长尾条件）**：配置树新增 `RobotHasSelfAltarCondition(80028)`、`RobotRandomCondition(80029)`、`RobotLevelBiggerCondition(80030)`、`RobotCpBiggerCondition(80031)`；分别对齐 C++“己方祭坛筛选并锁定目标”“随机门槛”“等级门槛”“个人CP门槛”语义，并补齐映射回归与语义回归。
 - **已补齐（2026-03-24，战斗判定侧长尾条件）**：配置树新增 `RobotEnemyTargetHpLowerThanHitCondition(80036)`、`RobotNotBeHurtCondition(80040)`、`RobotSkillTypeCheckCondition(80041)`、`RobotCheckAttackTargetCondition(80043)`；分别对齐 C++“锁定敌方目标血量阈值”“时间窗内未受伤”“候选技能按类型过滤”“攻击目标与锁定目标一致性”语义，并在回归中覆盖关键边界。
+- **已补齐（2026-03-25，怒气/回城/野怪类型侧长尾条件）**：配置树新增 `RobotFullFuryCondition(80035)`、`RobotHeroInSpringCondition(80039)`、`RobotMonsterTypeCondition(80042)`；分别对齐 C++“怒气满值且不在怒气运行态”“出生点 500 半径内判定”“锁定野怪 small/big 类型过滤（排除祭坛归属怪）”语义，并在回归中覆盖关键边界。
 - **节点覆盖面差距**：C++ 行为树节点非常多（购买/吸附/被击/血量阈值/攻击中等），Java 当前已覆盖“最小闭环 + 常用高频子集”，但仍有大量长尾节点待按频次补齐。
+
 
 
 
