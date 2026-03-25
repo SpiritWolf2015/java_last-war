@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -66,14 +67,14 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(battleSession.getBattleId()).thenReturn(101L);
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(unit);
-        when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
+        lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
 
 
-        when(unit.isUnderControl()).thenReturn(false);
-        when(unit.isStunned()).thenReturn(false);
-        when(unit.isRooted()).thenReturn(false);
+        lenient().when(unit.isUnderControl()).thenReturn(false);
+        lenient().when(unit.isStunned()).thenReturn(false);
+        lenient().when(unit.isRooted()).thenReturn(false);
 
-        when(skillManager.tryPrepareForMove()).thenReturn(false);
+        lenient().when(skillManager.tryPrepareForMove()).thenReturn(false);
 
         doAnswer(invocation -> {
             BattleCommand cmd = invocation.getArgument(0);
@@ -125,6 +126,47 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     }
 
     @Test
+    @DisplayName("MoveDir：受控拒绝时应 stopMove(false) 并回显 FreeState")
+    void moveDirShouldResyncFreeStateWhenRejectedByControl() {
+        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
+        when(unit.isUnderControl()).thenReturn(true);
+        when(unit.isInSkillSyncState()).thenReturn(false);
+        when(unit.getPosX()).thenReturn(10.0);
+        when(unit.getPosZ()).thenReturn(20.0);
+
+        handler.handlePlayerMove(1L, 1.0, 0.0);
+
+        verify(unit).stopMove(false);
+        verify(skillManager, never()).tryPrepareForMove();
+        verify(enhancedBattleSessionManager).broadcastToBattle(
+                eq(101L),
+                any(),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
+        );
+    }
+
+    @Test
+    @DisplayName("MoveTar：受控拒绝时应 stopMove(false) 并回显 FreeState")
+    void moveTarShouldResyncFreeStateWhenRejectedByControl() {
+        when(unit.isUnderControl()).thenReturn(true);
+        when(unit.isInSkillSyncState()).thenReturn(false);
+        when(unit.getPosX()).thenReturn(10.0);
+        when(unit.getPosZ()).thenReturn(20.0);
+        when(battleSession.getSightSystem()).thenReturn(null);
+
+
+        handler.handleMoveToPosition(1L, 10.0, 20.0);
+
+        verify(unit).stopMove(false);
+        verify(skillManager, never()).tryPrepareForMove();
+        verify(enhancedBattleSessionManager).broadcastToBattle(
+                eq(101L),
+                any(),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
+        );
+    }
+
+    @Test
     @DisplayName("MoveDir：连续拒绝输入在节流窗口内仅回显一次状态")
     void moveDirResyncShouldBeThrottledInWindow() {
         when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
@@ -145,6 +187,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE)
         );
     }
+
 
 
 }

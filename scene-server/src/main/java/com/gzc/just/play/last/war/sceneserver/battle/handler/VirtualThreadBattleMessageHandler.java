@@ -268,6 +268,7 @@ public class VirtualThreadBattleMessageHandler {
                             if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
                                 moveStates.remove(uid);
                                 unit.stopMove(false);
+                                syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
                                 return;
                             }
 
@@ -1022,6 +1023,7 @@ public class VirtualThreadBattleMessageHandler {
             // 对齐 C++：被控/眩晕/定身时不允许自主移动。
             if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
                 unit.stopMove(false);
+                syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
                 return;
             }
 
