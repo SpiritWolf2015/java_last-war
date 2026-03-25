@@ -59,8 +59,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 
 
 
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -938,6 +940,8 @@ public class BattleSession {
             return;
         }
         worldLifecycleService.unregisterUnit(objGuid, reason);
+        RobotSkillMemory.clear(objGuid);
+
     }
 
     /**

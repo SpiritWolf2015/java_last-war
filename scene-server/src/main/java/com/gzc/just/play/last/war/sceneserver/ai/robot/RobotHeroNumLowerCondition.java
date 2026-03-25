@@ -1,0 +1,50 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
+/**
+ * 对齐 C++ `SSBTreeCon_HeroNumLower(80011)`：
+ * 在半径内统计双方英雄数量，friendHero < enemyHero 返回 SUCCESS。
+ */
+public class RobotHeroNumLowerCondition extends ConditionNode {
+
+    /** C++ 语义：parameters[0] * 100。 */
+    private final int radiusFactor;
+
+    public RobotHeroNumLowerCondition(String name, int radiusFactor) {
+        super(name);
+        this.radiusFactor = radiusFactor;
+    }
+
+    @Override
+    public Result tick(GameUnit unit, long deltaTime) {
+        BattleSession session = RobotBtUtil.sessionOf(unit);
+        if (session == null || unit == null || unit.isDead()) {
+            return Result.FAILURE;
+        }
+
+        double r = radiusFactor > 0 ? (double) radiusFactor * 100.0 : 60.0;
+        double r2 = r * r;
+
+        int friendHero = 0;
+        int enemyHero = 0;
+        for (GameUnit other : session.getAllUnits()) {
+            if (other == null || other.isDead() || !other.isHero()) {
+                continue;
+            }
+            if (RobotBtUtil.dist2(unit, other) > r2) {
+                continue;
+            }
+            if (GameObjectCamp.isEnemy(unit.getCamp(), other.getCamp())) {
+                enemyHero++;
+            } else {
+                friendHero++;
+            }
+        }
+
+        return friendHero < enemyHero ? Result.SUCCESS : Result.FAILURE;
+    }
+}

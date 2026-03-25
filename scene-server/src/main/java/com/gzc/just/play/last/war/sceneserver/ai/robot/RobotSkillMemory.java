@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * 说明：当前 BehaviorTree 节点 tick 入参只有 unit，因此用 objGuid 做 key 存一份轻量黑板。
  */
-final class RobotSkillMemory {
+public final class RobotSkillMemory {
 
     private RobotSkillMemory() {
     }
@@ -23,6 +23,10 @@ final class RobotSkillMemory {
         // ==================== BuyItem(90002) 状态（对齐 C++ AI::GetNextBuyItemIndex/OnBoughtOneItem） ====================
         private volatile int nextBuyItemIndex;
         private volatile long lastBuyAtMillis;
+
+        // ==================== GameInStartTime(80001) 状态 ====================
+        private volatile int startWaitMillis;
+
 
         void setCandidates(List<Integer> ids, long nowMillis) {
             this.candidateSkillIds = (ids == null) ? Collections.emptyList() : new ArrayList<>(ids);
@@ -64,6 +68,15 @@ final class RobotSkillMemory {
         void setLastBuyAtMillis(long lastBuyAtMillis) {
             this.lastBuyAtMillis = lastBuyAtMillis;
         }
+
+        int getStartWaitMillis() {
+            return startWaitMillis;
+        }
+
+        void setStartWaitMillis(int startWaitMillis) {
+            this.startWaitMillis = Math.max(0, startWaitMillis);
+        }
+
     }
 
     private static final ConcurrentHashMap<Long, Memory> MEM = new ConcurrentHashMap<>();
@@ -75,10 +88,11 @@ final class RobotSkillMemory {
         return MEM.computeIfAbsent(heroObjGuid, k -> new Memory());
     }
 
-    static void clear(long heroObjGuid) {
+    public static void clear(long heroObjGuid) {
         if (heroObjGuid <= 0) {
             return;
         }
         MEM.remove(heroObjGuid);
     }
+
 }

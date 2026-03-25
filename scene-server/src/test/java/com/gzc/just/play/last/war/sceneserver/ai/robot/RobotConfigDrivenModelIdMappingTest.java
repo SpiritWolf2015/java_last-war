@@ -27,11 +27,16 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
 
                 // 条件：800xx
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80003, 2, 2)) // HasItemToBuy
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80032, 2, 2)) // HasEmptyAbsorbSlot
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80005, 2, 2)) // Control
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 80017, 2, 2)) // NotSilence
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 80034, 2, 2)) // PrepareSkill
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80001, 2, 2)) // GameInStartTime
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80003, 2, 2)) // HasItemToBuy
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80032, 2, 2)) // HasEmptyAbsorbSlot
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 80005, 2, 2)) // Control
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 80011, 2, 2, 1)) // HeroNumLower(radiusFactor=1)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 8, 80012, 2, 2, 30)) // SelfHPLower(30%)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 9, 80014, 2, 2, 3)) // HaveSkillByType(enemy/allObject)
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 10, 80017, 2, 2)) // NotSilence
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 11, 80034, 2, 2)) // PrepareSkill
+
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 8, 80016, 2, 2)) // SkillHasCost
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 9, 80022, 2, 2, 1)) // SkillOutDist(mode=1)
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 10, 80038, 2, 2)) // UsingSkill

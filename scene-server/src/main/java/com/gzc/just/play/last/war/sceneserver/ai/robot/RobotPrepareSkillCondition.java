@@ -94,7 +94,25 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
 
 
-        if (unit instanceof Hero hero) {
+        // 0) 优先使用 SkillManager 已学习技能（对齐 C++ PrepareSkill 的运行时口径）
+        for (Skill s : sm.getAllSkills()) {
+            if (s == null) {
+                continue;
+            }
+            SkillConfig cfg = s.getConfig();
+            if (cfg == null || cfg.getSkillId() <= 0 || isScriptExcludedSkill(cfg.getSkillId())) {
+                continue;
+            }
+
+            // 跳过普攻：普攻由其他节点（InAttackRange/AutoAttack）处理
+            if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
+                continue;
+            }
+            tmp.add(cfg);
+        }
+
+        // fallback：当 SkillManager 还没有学习技能时，再从 hero 运行时与配置推导候选
+        if (tmp.isEmpty() && unit instanceof Hero hero) {
             // 1) 物品技能：来自 Hero 运行时物品格（pos->skillId + count）
             for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
                 int sid = hero.getGoodsSkillIdAt(pos);
@@ -111,7 +129,6 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 }
                 tmp.add(cfg);
             }
-
 
             // 2) 英雄技能：按 HeroCfg 的 skillList 槽位选取（对齐 C++ fury 槽位过滤）
             int[] heroSkills = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
@@ -135,7 +152,6 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                         continue;
                     }
                     tmp.add(cfg);
-
                 }
             }
 
@@ -157,25 +173,6 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             }
         }
 
-        // fallback：仍允许从 SkillManager 扫描（旧逻辑），以兼容“未下发/未解析 HeroCfg”与单测手动注入技能。
-        if (tmp.isEmpty()) {
-            for (Skill s : sm.getAllSkills()) {
-                if (s == null) {
-                    continue;
-                }
-                SkillConfig cfg = s.getConfig();
-                if (cfg == null || cfg.getSkillId() <= 0 || isScriptExcludedSkill(cfg.getSkillId())) {
-                    continue;
-                }
-
-                // 跳过普攻：普攻由其他节点（InAttackRange/AutoAttack）处理
-                if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                    continue;
-                }
-                tmp.add(cfg);
-
-            }
-        }
 
         // 排序策略：
         // 1) 优先“更匹配当前锁定目标语义”的技能（敌方锁定优先 enemy；无锁定优先 no-target/self）

@@ -320,11 +320,16 @@ public final class RobotAiConfigManager {
 
         return switch (cfg.modelId) {
             // ===== 常用条件（对齐 C++ SSAI_HeroRobot::CreateCondition） =====
+            case 80001 -> new RobotGameInStartTimeCondition("GameInStartTime");
             case 80005 -> new RobotControlCondition("Control");
             case 80006 -> new RobotDeadCondition("Dead");
             case 80007 -> new RobotMovingCondition("Moving");
             case 80010 -> new RobotTransHomeCondition("TransHome", p0);
+            case 80011 -> new RobotHeroNumLowerCondition("HeroNumLower", p0);
+            case 80012 -> new RobotSelfHPLowerCondition("SelfHPLower", p0);
+            case 80014 -> new RobotHaveSkillByTypeCondition("HaveSkillByType", p);
             case 80017 -> new RobotNotSilenceCondition("NotSilence");
+
 
             // 买装/吸附守门条件
             case 80003 -> new RobotHasItemToBuyCondition("HasItemToBuy");

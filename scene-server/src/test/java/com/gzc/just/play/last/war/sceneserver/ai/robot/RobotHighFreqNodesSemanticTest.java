@@ -619,7 +619,113 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(smallMonsterGuid, "end");
         session.unregisterUnit(bigMonsterGuid, "end");
     }
+
+    @Test
+    @DisplayName("GameInStartTime(80001)：应在开局等待窗口内成功，超时失败")
+    void gameInStartTimeShouldFollowStartWaitWindow() {
+        TestSession session = new TestSession(20012L, "robot-game-in-start-time");
+        long playerGuid = 916L;
+        long heroGuid = 1917L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        RobotGameInStartTimeCondition cond = new RobotGameInStartTimeCondition("GameInStartTime");
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+
+        mem.setStartWaitMillis(5000);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "等待窗口内应成功");
+
+        mem.setStartWaitMillis(1);
+        try {
+            Thread.sleep(5L);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            fail("测试线程被中断", e);
+        }
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "等待窗口超时应失败");
+
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
+    @DisplayName("HeroNumLower(80011)：应按半径内敌我英雄数量比较")
+    void heroNumLowerShouldCompareFriendAndEnemyHeroCounts() {
+        TestSession session = new TestSession(20013L, "robot-hero-num-lower");
+
+        long playerGuid = 917L;
+        long heroGuid = 1918L;
+        long enemy1Guid = 2916L;
+        long enemy2Guid = 2917L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemy1 = new Hero(enemy1Guid, 999L, 2, "E1", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy1.setPosition(new Position(20, 0, 0));
+        Hero enemy2 = new Hero(enemy2Guid, 998L, 2, "E2", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy2.setPosition(new Position(30, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy1);
+        session.registerUnit(enemy2);
+
+        RobotHeroNumLowerCondition cond = new RobotHeroNumLowerCondition("HeroNumLower", 1);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "己方英雄数少于敌方应成功");
+
+        enemy2.die();
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "敌我数量不再满足 friend<enemy 应失败");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemy1Guid, "end");
+        session.unregisterUnit(enemy2Guid, "end");
+    }
+
+    @Test
+    @DisplayName("SelfHPLower(80012)：应按自身血量百分比阈值判定")
+    void selfHpLowerShouldCheckCurrentHpPercent() {
+        Hero hero = new Hero(1919L, 918L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        RobotSelfHPLowerCondition cond = new RobotSelfHPLowerCondition("SelfHPLower", 30);
+
+        hero.setCurrentHealth(200);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "20% < 30% 应成功");
+
+        hero.setCurrentHealth(400);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "40% 不应满足 <30%");
+    }
+
+    @Test
+    @DisplayName("HaveSkillByType(80014)：应按类型白名单过滤候选技能")
+    void haveSkillByTypeShouldFilterCandidatesByTargetCate() {
+        long heroGuid = 1920L;
+        Hero hero = new Hero(heroGuid, 919L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        int enemySkillId = 72001;
+        SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy");
+        enemySkill.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        SkillConfigManager.getInstance().addSkillConfig(enemySkill);
+
+        int teamSkillId = 72002;
+        SkillConfig teamSkill = new SkillConfig(teamSkillId, "team");
+        teamSkill.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
+        SkillConfigManager.getInstance().addSkillConfig(teamSkill);
+
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        mem.setCandidates(java.util.List.of(enemySkillId, teamSkillId), System.currentTimeMillis());
+
+        RobotHaveSkillByTypeCondition teamCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{4});
+        assertEquals(ConditionNode.Result.SUCCESS, teamCond.tick(hero, 16));
+        assertEquals(java.util.List.of(teamSkillId), mem.getCandidates(), "type=4 应仅保留团队向技能");
+
+        mem.setCandidates(java.util.List.of(teamSkillId), System.currentTimeMillis());
+        RobotHaveSkillByTypeCondition enemyCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{3});
+        assertEquals(ConditionNode.Result.FAILURE, enemyCond.tick(hero, 16), "type=3 在仅 team 技能时应失败");
+    }
 }
+
 
 
 
