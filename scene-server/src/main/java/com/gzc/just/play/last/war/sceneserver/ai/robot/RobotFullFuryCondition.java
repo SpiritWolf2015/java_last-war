@@ -25,10 +25,7 @@ public class RobotFullFuryCondition extends ConditionNode {
         if (hero.isFuryRunState()) {
             return Result.FAILURE;
         }
+        return hero.hasFullFuryValue() ? Result.SUCCESS : Result.FAILURE;
 
-        int maxMana = Math.max(0, unit.getMaxMana());
-        int curMana = Math.max(0, unit.getCurrentMana());
-        boolean furyFull = (maxMana > 0) ? (curMana >= maxMana) : (curMana > 0);
-        return furyFull ? Result.SUCCESS : Result.FAILURE;
     }
 }

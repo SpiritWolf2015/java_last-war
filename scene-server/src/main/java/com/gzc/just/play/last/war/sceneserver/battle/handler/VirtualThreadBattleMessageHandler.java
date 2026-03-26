@@ -769,9 +769,26 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
-            hero.setAbsorbSlot(slot, npc.getNpcTypeId(), 0);
+            int absorbSkillId = UnitConfigManager.getInstance().getNpcAbsorbSkillId(npc.getNpcTypeId());
+            if (absorbSkillId <= 0) {
+                return;
+            }
+
+            int absorbCost = UnitConfigManager.getInstance().getNpcAbsorbCost(npc);
+            if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
+                return;
+            }
+            if (absorbCost > 0 && !hero.changePersonalCp(-absorbCost)) {
+                return;
+            }
+
+            hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
             s.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
+            if (absorbCost > 0) {
+                s.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
+            }
             s.notifyHeroInfoChanged(heroObjGuid);
+
         });
     }
 
@@ -807,21 +824,11 @@ public class VirtualThreadBattleMessageHandler {
             if (hero.isUnderControl() || hero.isStunned() || hero.isSilenced()) {
                 return;
             }
-            if (hero.isFuryRunState()) {
+            if (!hero.tryEnterFuryRunState()) {
                 return;
             }
-
-            int curMana = Math.max(0, hero.getCurrentMana());
-            int maxMana = Math.max(0, hero.getMaxMana());
-            boolean furyFull = (maxMana > 0) ? (curMana >= maxMana) : (curMana > 0);
-            if (!furyFull) {
-                return;
-            }
-
-            hero.setFuryRunState(true);
-            hero.setCurrentMana(0);
-            hero.clearSkillSyncState();
             s.notifyHeroInfoChanged(heroObjGuid);
+
         });
     }
 

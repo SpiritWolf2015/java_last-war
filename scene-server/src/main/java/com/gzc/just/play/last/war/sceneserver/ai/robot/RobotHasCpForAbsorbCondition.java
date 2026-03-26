@@ -2,21 +2,21 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasCpForAbsorb(80044)`：
- * 锁定目标必须是野怪，且个人 CP 需满足吸附消耗。
+ * 锁定目标必须是野怪，且个人 CP 需满足 NPCCfg 吸附消耗。
  * <p>
- * 迁移中间态说明：Java 侧尚未接入 C++ `GetAbsorbCost(NPC)` 的完整配置成本模型，
- * 当前先用最小门槛 cost=1 收口“必须有可用 CP”语义，后续可接入真实 NPC 吸附成本表。
+ * Java 现已接入最小真实成本模型：读取 `SNPCCfg.n32ConsumeCP`，并兼容祭坛归属怪翻倍语义。
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
-    private static final int MIN_ABSORB_CP_COST = 1;
 
     public RobotHasCpForAbsorbCondition(String name) {
         super(name);
@@ -40,10 +40,15 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
         }
 
         GameUnit target = session.getUnit(locked);
-        if (!(target instanceof NPC) || target.isDead() || target.getCamp() != GameObjectCamp.MONSTER) {
+        if (!(target instanceof NPC npc) || target.isDead() || target.getCamp() != GameObjectCamp.MONSTER) {
             return Result.FAILURE;
         }
 
-        return hero.getPersonalCp() >= MIN_ABSORB_CP_COST ? Result.SUCCESS : Result.FAILURE;
+        int needCp = UnitConfigManager.getInstance().getNpcAbsorbCost(npc);
+        if (needCp < 0) {
+            return Result.FAILURE;
+        }
+        return hero.getPersonalCp() >= needCp ? Result.SUCCESS : Result.FAILURE;
+
     }
 }

@@ -292,13 +292,17 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
-    @DisplayName("HasCpForAbsorb(80044)：应校验锁定野怪与个人CP门槛")
+    @DisplayName("HasCpForAbsorb(80044)：应按 NPCCfg 真实吸附成本与祭坛翻倍规则判定")
     void hasCpForAbsorbShouldCheckLockedWildNpcAndPersonalCp() {
         TestSession session = new TestSession(20006L, "robot-has-cp-for-absorb");
 
         long playerGuid = 904L;
         long heroGuid = 1905L;
         long monsterGuid = 2905L;
+
+        UnitConfigManager.UnitConfig monsterCfg = new UnitConfigManager.UnitConfig();
+        monsterCfg.absorbConsumeCp = 2;
+        UnitConfigManager.getInstance().registerNpcConfig(30002, monsterCfg);
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
         NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.MONSTER, 500, 0, 10, 0, 1) {
@@ -314,11 +318,18 @@ class RobotHighFreqNodesSemanticTest {
 
         RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
 
-        hero.setPersonalCp(0);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 不足应失败");
-
         hero.setPersonalCp(1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到门槛应成功");
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于 NPCCfg 吸附成本应失败");
+
+        hero.setPersonalCp(2);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到基础吸附成本应成功");
+
+        monster.setBelongAltar(7);
+        hero.setPersonalCp(3);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "祭坛归属怪应按翻倍成本判定");
+
+        hero.setPersonalCp(4);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "满足翻倍后的吸附成本应成功");
 
         session.setLockedTarget(playerGuid, 0L);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
@@ -326,6 +337,7 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(monsterGuid, "end");
     }
+
 
     @Test
     @DisplayName("HasSelfAltar(80028)：应按己方祭坛与有无怪状态过滤并锁定目标")

@@ -699,8 +699,9 @@ public class BattleNotifyService {
                 .setGuid(hero.getObjectId())
                 .setLevel(Math.max(0, hero.getLevel()))
                 .setExp(exp)
-                .setFury(hero.isFuryRunState() ? 1 : 0)
+                .setFury(hero.getHeroInfoFuryFlag())
                 .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
+
                 .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
                 .build();
     }

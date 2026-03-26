@@ -5,10 +5,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+
 import org.junit.jupiter.api.BeforeEach;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -104,15 +108,21 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     }
 
     @Test
-    @DisplayName("AskAbsorbMonster：应消费锁定野怪并写入吸附槽")
+    @DisplayName("AskAbsorbMonster：应扣真实 CP、写吸附技能并消费锁定野怪")
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(5);
         NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.MONSTER, 500, 0, 10, 5, 3) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }
         };
+
+        UnitConfigManager.UnitConfig npcCfg = new UnitConfigManager.UnitConfig();
+        npcCfg.absorbConsumeCp = 3;
+        npcCfg.absorbSkillId = 93001;
+        UnitConfigManager.getInstance().registerNpcConfig(33001, npcCfg);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -129,7 +139,63 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         cmd.execute(battleSession);
 
         assertEquals(33001, hero.getAbsorbMonsterTypeId(1));
+        assertEquals(93001, hero.getAbsorbSkillId(1));
+        assertEquals(2, hero.getPersonalCp());
         verify(battleSession).unregisterUnit(2001L, "ask-absorb-monster");
+        verify(battleSession).notifyCurCp(1001L, 2, 0);
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
+
+    @Test
+    @DisplayName("AskGasExplosion：满 Fury 时应进入怒气运行态并清空代理值")
+    void gasExplosionShouldEnterFuryRunStateWhenFuryFull() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        hero.setCurrentMana(100);
+        hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleGasExplosion(1L);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(0, hero.getCurrentMana());
+        assertEquals(0, hero.getCurrentFuryValue());
+        assertEquals(SkillState.FREE, hero.getSkillSyncState());
+        assertEquals(true, hero.isFuryRunState());
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("AskGasExplosion：Fury 未满时不应进入怒气运行态")
+    void gasExplosionShouldIgnoreWhenFuryNotFull() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        hero.setCurrentMana(40);
+        hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleGasExplosion(1L);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(40, hero.getCurrentMana());
+        assertEquals(SkillState.USING, hero.getSkillSyncState());
+        assertEquals(false, hero.isFuryRunState());
+        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+    }
+
 }
+

@@ -32,8 +32,11 @@ public class UnitConfigManager {
         // NPC 分类（对齐 C++ SNPCCfg）
         public int npcCate;
         public int npcCateChild;
+        public int absorbConsumeCp;
+        public int absorbSkillId;
 
         // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
+
 
         // 对齐 C++ `SHeroCfg`：仅解析“机器人需要的子集”。
         // - heroSkillList：aun32SkillList[c_n32MaxHeroSkillNum]（C++ 为 7）
@@ -117,9 +120,31 @@ public class UnitConfigManager {
         return npcCfgByTypeId.get(npcTypeId);
     }
 
+    public int getNpcAbsorbSkillId(int npcTypeId) {
+        UnitConfig cfg = getNpcConfigByTypeId(npcTypeId);
+        return cfg != null ? Math.max(0, cfg.absorbSkillId) : 0;
+    }
+
+    public int getNpcAbsorbCost(NPC npc) {
+        if (npc == null) {
+            return -1;
+        }
+        UnitConfig cfg = getNpcConfigByTypeId(npc.getNpcTypeId());
+        if (cfg == null) {
+            return -1;
+        }
+        int consumeCp = Math.max(0, cfg.absorbConsumeCp);
+        if (consumeCp > 0 && npc.getBelongAltar() > 0) {
+            return consumeCp * 2;
+        }
+        return consumeCp;
+    }
+
+
     /**
      * 获取英雄购买序列（对齐 C++ SHeroCfg::aun32BuyItemList[32]）。
      */
+
 
     public int[] getHeroBuyItemList(int heroTypeId) {
         UnitConfig cfg = heroCfgByTypeId.get(heroTypeId);
@@ -298,7 +323,13 @@ public class UnitConfigManager {
         if (raw == null) {
             return null;
         }
-        // SNPCCfg: eOT offset=0, eNPCCate offset=16, n32CollideRadius offset=148
+        // SNPCCfg:
+        // - eOT offset=0
+        // - eNPCCate offset=16
+        // - eNPCCateChild offset=20
+        // - n32ConsumeCP offset=140
+        // - n32CollideRadius offset=148
+        // - aun32SkillList[1] offset=156
         if (raw.size() < 152) {
             return null;
         }
@@ -306,12 +337,16 @@ public class UnitConfigManager {
         int npcTypeId = parseIntLE(raw, 0);
         int npcCate = parseIntLE(raw, 16);
         int npcCateChild = parseIntLE(raw, 20);
+        int absorbConsumeCp = raw.size() >= 144 ? Math.max(0, parseIntLE(raw, 140)) : 0;
         int collideRadiusRaw = parseIntLE(raw, 148);
+        int absorbSkillId = raw.size() >= 160 ? Math.max(0, parseIntLE(raw, 156)) : 0;
 
         UnitConfig cfg = new UnitConfig();
         cfg.collisionRadius = toWorldRadius(collideRadiusRaw);
         cfg.npcCate = npcCate;
         cfg.npcCateChild = npcCateChild;
+        cfg.absorbConsumeCp = absorbConsumeCp;
+        cfg.absorbSkillId = absorbSkillId;
 
 
         // ENPCCate: 1=WideAnimal, 2=Solider, 3=Building
@@ -336,6 +371,7 @@ public class UnitConfigManager {
 
         return new ParsedNpcCfg(npcTypeId, cfg);
     }
+
 
     private static int parseIntLE(ByteString raw, int offset) {
         ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);

@@ -57,8 +57,11 @@ class UnitCollisionConfigFromCsCfgTest {
         byte[] npcBytes = new byte[180];
         ByteBuffer nb = ByteBuffer.wrap(npcBytes).order(ByteOrder.LITTLE_ENDIAN);
         nb.putInt(0, npcTypeId);
-        nb.putInt(16, 3);    // ENPCCate_Building
-        nb.putInt(148, 150); // 1.50
+        nb.putInt(16, 3);      // ENPCCate_Building
+        nb.putInt(140, 80);    // n32ConsumeCP
+        nb.putInt(148, 150);   // 1.50
+        nb.putInt(156, 70002); // aun32SkillList[1]
+
 
         CSToSS.NotifyNPCCfgList npcMsg = CSToSS.NotifyNPCCfgList.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
@@ -71,5 +74,11 @@ class UnitCollisionConfigFromCsCfgTest {
         assertEquals(1.50, npc.getCollisionRadius(), 1e-9);
         assertEquals(GameUnit.ImpactType.ALL, npc.getImpactType());
         assertEquals(GameUnit.ImpactGroup.ALL, npc.getImpactGroupId());
+        assertEquals(70002, mgr.getNpcAbsorbSkillId(npcTypeId));
+        assertEquals(80, mgr.getNpcAbsorbCost(npc));
+
+        npc.setBelongAltar(9);
+        assertEquals(160, mgr.getNpcAbsorbCost(npc), "祭坛归属怪的吸附成本应翻倍");
+
     }
 }

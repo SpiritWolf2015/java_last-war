@@ -341,9 +341,47 @@ public class Hero extends GameUnit {
     }
 
     /**
+     * Java 当前仍以 mana 近似 C++ FuryValue；统一由 Hero helper 收口，便于后续切换到独立 furyValue。
+     */
+    public int getCurrentFuryValue() {
+        return Math.max(0, getCurrentMana());
+    }
+
+    public int getMaxFuryValue() {
+        return Math.max(0, getMaxMana());
+    }
+
+    public boolean hasFullFuryValue() {
+        int maxFuryValue = getMaxFuryValue();
+        int currentFuryValue = getCurrentFuryValue();
+        return (maxFuryValue > 0) ? (currentFuryValue >= maxFuryValue) : (currentFuryValue > 0);
+    }
+
+    /**
+     * 对齐爆气入口的最小 Fury runtime：仅在“非怒气运行态 + Fury 满值”时进入怒气态，并消费当前代理值。
+     */
+    public boolean tryEnterFuryRunState() {
+        if (isDead() || furyRunState || !hasFullFuryValue()) {
+            return false;
+        }
+        furyRunState = true;
+        setCurrentMana(0);
+        clearSkillSyncState();
+        return true;
+    }
+
+    /**
+     * 当前 NotifyHeroInfo.fury 仍是布尔态近似值：怒气运行中=1，否则=0。
+     */
+    public int getHeroInfoFuryFlag() {
+        return furyRunState ? 1 : 0;
+    }
+
+    /**
      * 增加助攻
      */
     public void addAssist() {
+
         assistCount++;
         log.debug("英雄 {} 助攻数 {}", userId, assistCount);
     }
