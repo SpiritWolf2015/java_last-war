@@ -827,7 +827,10 @@ public class VirtualThreadBattleMessageHandler {
             if (!hero.tryEnterFuryRunState()) {
                 return;
             }
+            s.notifyFuryStateChanged(heroObjGuid);
+            s.notifyFuryValueChanged(heroObjGuid);
             s.notifyHeroInfoChanged(heroObjGuid);
+
 
         });
     }

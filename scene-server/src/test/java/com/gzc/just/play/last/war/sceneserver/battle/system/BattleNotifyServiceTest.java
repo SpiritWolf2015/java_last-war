@@ -65,8 +65,69 @@ class BattleNotifyServiceTest {
     }
 
     @Test
+    @DisplayName("notifyFuryValueChanged/notifyFuryStateChanged：应向可见 watcher 广播独立怒气协议")
+    void notifyFuryProtocolsShouldBroadcastToVisibleWatchers() throws Exception {
+        BattleSession session = new BattleSession(20L, "notify-fury");
+
+        long playerGuid = 301L;
+        long heroGuid = 5001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.FuryVal>> furyVals = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.FuryState>> furyStates = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE) {
+                    GSToGC.FuryVal msg = GSToGC.FuryVal.parseFrom(payload);
+                    furyVals.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE) {
+                    GSToGC.FuryState msg = GSToGC.FuryState.parseFrom(payload);
+                    furyStates.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 100);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+        hero.setCurrentFuryValue(100);
+        hero.tryEnterFuryRunState(1000L);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.getSightSystem().tick(1000L,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        furyVals.clear();
+        furyStates.clear();
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.notifyFuryStateChanged(heroGuid);
+        notifyService.notifyFuryValueChanged(heroGuid);
+
+        List<GSToGC.FuryState> stateMsgs = furyStates.get(playerGuid);
+        assertNotNull(stateMsgs, "可见 watcher 应收到 FuryState 广播");
+        GSToGC.FuryState stateMsg = stateMsgs.get(stateMsgs.size() - 1);
+        assertEquals(heroGuid, stateMsg.getGuid());
+        assertEquals(Hero.FURY_STATE_RUN, stateMsg.getState());
+
+        List<GSToGC.FuryVal> valueMsgs = furyVals.get(playerGuid);
+        assertNotNull(valueMsgs, "可见 watcher 应收到 FuryVal 广播");
+        GSToGC.FuryVal valueMsg = valueMsgs.get(valueMsgs.size() - 1);
+        assertEquals(heroGuid, valueMsg.getGuid());
+        assertEquals(0, valueMsg.getFury());
+    }
+
+    @Test
     @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
     void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
+
 
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;

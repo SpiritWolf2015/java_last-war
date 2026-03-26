@@ -498,7 +498,40 @@ public class BattleNotifyService {
         sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
     }
 
+    public void notifyFuryValueChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        sendToVisibleOrBroadcast(
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
+                buildFuryValueMessage(hero));
+    }
+
+    public void notifyFuryStateChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        sendToVisibleOrBroadcast(
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE,
+                buildFuryStateMessage(hero));
+    }
+
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+
         if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
             return;
         }
@@ -706,7 +739,24 @@ public class BattleNotifyService {
                 .build();
     }
 
+    private GSToGC.FuryVal buildFuryValueMessage(Hero hero) {
+        return GSToGC.FuryVal.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue)
+                .setGuid(hero.getObjectId())
+                .setFury(hero.getCurrentFuryValue())
+                .build();
+    }
+
+    private GSToGC.FuryState buildFuryStateMessage(Hero hero) {
+        return GSToGC.FuryState.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState)
+                .setGuid(hero.getObjectId())
+                .setState(hero.getFuryState())
+                .build();
+    }
+
     private boolean hasOutbound() {
+
         return session.getBattleUnicastOutboundInternal() != null || session.getBattleOutboundInternal() != null;
     }
 

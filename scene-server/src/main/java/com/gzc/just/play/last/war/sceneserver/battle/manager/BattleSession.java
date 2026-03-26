@@ -805,7 +805,16 @@ public class BattleSession {
         notifyService.notifyHeroInfoChanged(heroObjGuid);
     }
 
+    public void notifyFuryValueChanged(long heroObjGuid) {
+        notifyService.notifyFuryValueChanged(heroObjGuid);
+    }
+
+    public void notifyFuryStateChanged(long heroObjGuid) {
+        notifyService.notifyFuryStateChanged(heroObjGuid);
+    }
+
     public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
+
         notifyService.notifyHeroRebornTimes(userId, hero, remainTimes, includeGold);
     }
 
