@@ -530,7 +530,32 @@ public class BattleNotifyService {
                 buildFuryStateMessage(hero));
     }
 
+    public void sendFuryValueSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
+            return;
+        }
+
+        GSToGC.FuryVal msg = buildFuryValueMessage(hero);
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
+                msg.toByteArray());
+    }
+
+    public void sendFuryStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
+            return;
+        }
+
+        GSToGC.FuryState msg = buildFuryStateMessage(hero);
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE,
+                msg.toByteArray());
+    }
+
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+
 
         if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
             return;

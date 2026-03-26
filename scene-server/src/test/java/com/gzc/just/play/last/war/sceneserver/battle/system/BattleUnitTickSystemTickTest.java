@@ -1,21 +1,28 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+
 
 @DisplayName("BattleUnitTickSystem tick 编排拆分回归")
 class BattleUnitTickSystemTickTest {
@@ -67,8 +74,80 @@ class BattleUnitTickSystemTickTest {
     }
 
     @Test
+    @DisplayName("tick 应在 Fury 运行态超时后发送 FuryState 并退出怒气态")
+    void tickShouldNotifyFuryStateWhenFuryRunTimesOut() throws Exception {
+        BattleSession session = new BattleSession(8806L, "unit-tick-fury-timeout");
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
+                session,
+                session.getUnitRegistry(),
+                session.getPlayerRegistry(),
+                session.getPassiveSkillManager(),
+                null,
+                session.getSightSystem(),
+                movementSyncSystem,
+                actionStateSyncSystem,
+                skillStateSyncSystem);
+        BattleUnitTickSystem system = new BattleUnitTickSystem(
+                session,
+                session.getUnitRegistry(),
+                lifecycleService,
+                skillStateSyncSystem,
+                actionStateSyncSystem,
+                movementSyncSystem);
+
+        long playerGuid = 901L;
+        long heroGuid = 902L;
+        ConcurrentHashMap<Long, List<GSToGC.FuryState>> furyStates = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.FuryVal>> furyVals = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE) {
+                    furyStates.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.FuryState.parseFrom(payload));
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE) {
+                    furyVals.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.FuryVal.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroTimeout", "P3", GameObjectCamp.RED, 1000, 100);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+        hero.setCurrentFuryValue(100);
+        hero.tryEnterFuryRunState(1L);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.getSightSystem().tick(1L,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+        furyStates.clear();
+        furyVals.clear();
+
+        system.tick(Hero.FURY_RUN_DURATION_MS + 2L, 50L);
+
+        assertFalse(hero.isFuryRunState());
+        assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
+        List<GSToGC.FuryState> stateMsgs = furyStates.get(playerGuid);
+        assertNotNull(stateMsgs);
+        assertEquals(1, stateMsgs.size());
+        assertEquals(Hero.FURY_STATE_NULL, stateMsgs.get(0).getState());
+        assertEquals(heroGuid, stateMsgs.get(0).getGuid());
+        assertNull(furyVals.get(playerGuid), "超时退出只应补发 FuryState，不应重复补发 FuryValue");
+    }
+
+    @Test
     @DisplayName("tick 应按生命周期规则自动移除死亡超时召唤物")
     void tickShouldAutoRemoveDeadSummonByLifecycleRule() {
+
         BattleSession session = new BattleSession(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());

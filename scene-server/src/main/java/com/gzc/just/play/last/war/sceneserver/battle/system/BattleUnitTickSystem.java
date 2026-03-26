@@ -5,7 +5,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleS
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -91,8 +93,14 @@ public class BattleUnitTickSystem {
         if (skillManager != null) {
             skillManager.heartBeat(nowMillis, (int) deltaMillis);
         }
+
+        if (unit instanceof Hero hero && hero.checkFuryRunTimeout(nowMillis)) {
+            session.notifyFuryStateChanged(hero.getObjectId());
+        }
+
         skillStateSyncSystem.syncIfNeeded(unit);
     }
+
 
     protected void processUnitStateAndMovementSync(GameUnit unit, long nowMillis) {
         actionStateSyncSystem.syncIfNeeded(unit);

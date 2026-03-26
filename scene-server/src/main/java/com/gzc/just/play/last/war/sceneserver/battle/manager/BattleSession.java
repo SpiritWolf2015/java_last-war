@@ -813,10 +813,32 @@ public class BattleSession {
         notifyService.notifyFuryStateChanged(heroObjGuid);
     }
 
+    /**
+     * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前 FuryValue/FuryState。
+     */
+    public void sendReconnectHeroFurySnapshots(long playerGuid) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (enqueueWriteIfNeeded(s -> s.sendReconnectHeroFurySnapshots(playerGuid))) {
+            return;
+        }
+
+        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = getUnit(heroObjGuid);
+        notifyService.sendFuryValueSnapshotToWatcher(playerGuid, unit);
+        notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
+    }
+
     public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
 
         notifyService.notifyHeroRebornTimes(userId, hero, remainTimes, includeGold);
     }
+
 
     /**
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。

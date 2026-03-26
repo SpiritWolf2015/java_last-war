@@ -125,8 +125,49 @@ class BattleNotifyServiceTest {
     }
 
     @Test
+    @DisplayName("sendFuryValueSnapshotToWatcher/sendFuryStateSnapshotToWatcher：应向重连玩家单播自己英雄怒气快照")
+    void sendFurySnapshotsToWatcherShouldUnicastHeroFuryStateAndValue() throws Exception {
+        BattleSession session = new BattleSession(23L, "notify-fury-reconnect");
+
+        long playerGuid = 302L;
+        long heroGuid = 5002L;
+        List<GSToGC.FuryVal> furyVals = new ArrayList<>();
+        List<GSToGC.FuryState> furyStates = new ArrayList<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE) {
+                    furyVals.add(GSToGC.FuryVal.parseFrom(payload));
+                } else if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE) {
+                    furyStates.add(GSToGC.FuryState.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.BLUE, 1000, 100);
+        hero.initialize();
+        hero.setCurrentFuryValue(77);
+        hero.setFuryState(Hero.FURY_STATE_FULL);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.sendFuryValueSnapshotToWatcher(playerGuid, hero);
+        notifyService.sendFuryStateSnapshotToWatcher(playerGuid, hero);
+
+        assertEquals(1, furyVals.size());
+        assertEquals(heroGuid, furyVals.get(0).getGuid());
+        assertEquals(hero.getCurrentFuryValue(), furyVals.get(0).getFury());
+
+        assertEquals(1, furyStates.size());
+        assertEquals(heroGuid, furyStates.get(0).getGuid());
+        assertEquals(Hero.FURY_STATE_FULL, furyStates.get(0).getState());
+    }
+
+    @Test
     @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
     void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
+
 
 
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();

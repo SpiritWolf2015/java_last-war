@@ -157,6 +157,8 @@
 - **Java 对齐补充（2026-03-24，AskEnterBattle / 重连最小闭环）**：
   - `BattleService.joinBattle(...)` 已放宽为允许 `SELECTING_HERO` 阶段补位加入，修复“`handleAskEnterBattle` 先把 `WAITING` 切到 `SELECTING_HERO`，随后 `joinBattle` 又因非 `WAITING` 拒绝”的阶段语义冲突。
   - `BattleService.handlePlayerDisconnection(...)` 不再直接把玩家从 battle/session 映射移除，而是保留 battle 成员关系并写入 `offline/reconnected/offlineTime` 运行态，供后续 `handleAskEnterBattle` 复用最小重连语义。
+  - **补充收口（2026-03-26，Fury 重连快照）**：`handleAskEnterBattle` 在识别为 `isReconnect` 后，会调用 `BattleSession.sendReconnectHeroFurySnapshots(userId)`；当前先按本轮范围补齐 C++ `UserAskReconnect()` 中的 `FuryValue(51)` / `FuryState(52)` 两条独立协议单播。
+
 - **Java 对齐补充（2026-03-24，AskBuyRebornHero 资源语义闭环）**：
   - `AskBuyRebornHero(16401)` 已完整打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由链路。
   - handler 已在 battle command 内补齐 C++ 主流程：死亡校验、`GetBuyRebornCost` 阶梯成本、复活次数与可用钻石校验、成功后 `diamondUsed`/复活次数扣减，再执行“回出生点 -> `revive(100)` -> `NotifyHeroReborn/RebornSuccess` -> `FreeState/HeroInfo` 同步”。

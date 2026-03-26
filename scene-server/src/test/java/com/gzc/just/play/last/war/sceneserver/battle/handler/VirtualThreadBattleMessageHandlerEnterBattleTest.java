@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,13 +30,21 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
     @Mock
     private BattleService battleService;
 
+    @Mock
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    @Mock
+    private BattleSession battleSession;
+
     private VirtualThreadBattleMessageHandler handler;
 
     @BeforeEach
     void setUp() {
         handler = new VirtualThreadBattleMessageHandler();
         ReflectionTestUtils.setField(handler, "battleService", battleService);
+        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
     }
+
 
     @Test
     @DisplayName("WAITING：自动切到 SELECTING_HERO 后仍应成功补位进入")
@@ -89,9 +100,11 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
 
         when(battleService.getBattleInfo(battleId)).thenReturn(battle);
         when(battleService.getPlayerBattleStats(userId)).thenReturn(userInfo);
+        when(enhancedBattleSessionManager.getBattleSession(battleId)).thenReturn(battleSession);
 
         VirtualThreadBattleMessageHandler.EnterBattleResult result =
                 handler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
+
 
         assertTrue(result.isSuccess());
         assertTrue(result.isReconnect());
@@ -101,5 +114,7 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         assertNotNull(result.getBattleStateChange());
         assertEquals(5, result.getBattleStateChange().getState());
         verify(battleService, never()).joinBattle(battleId, userId, "bob", 80001L);
+        verify(battleSession).sendReconnectHeroFurySnapshots(userId);
     }
 }
+

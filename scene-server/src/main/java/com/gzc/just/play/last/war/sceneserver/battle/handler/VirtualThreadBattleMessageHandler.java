@@ -203,9 +203,17 @@ public class VirtualThreadBattleMessageHandler {
             .setStatetimeleft(estimateStateTimeLeft(battle));
         result.setBattleStateChange(stateBuilder.build());
 
+        if (isReconnect) {
+            var session = enhancedBattleSessionManager.getBattleSession(battleId);
+            if (session != null) {
+                session.sendReconnectHeroFurySnapshots(userId);
+            }
+        }
+
         result.setErrorCode(ERR_OK);
         return result;
     }
+
 
     /**
      * 处理玩家移动方向（GCToSS.AskMoveDir）
