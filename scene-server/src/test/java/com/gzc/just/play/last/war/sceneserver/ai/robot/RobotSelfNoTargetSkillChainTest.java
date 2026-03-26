@@ -8,8 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import io.netty.channel.ChannelHandlerContext;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -47,16 +47,18 @@ class RobotSelfNoTargetSkillChainTest {
     void shouldUseNoTargetGoodsSkillWithoutLockedTarget() throws Exception {
         var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
 
-        int noTargetSkillId = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(c -> !c.isRequiresTarget())
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElse(0);
+        int noTargetSkillId = 932401;
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig noTargetSkill =
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(noTargetSkillId, "测试用 no-target 物品技能");
+        noTargetSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.AOE);
+        noTargetSkill.setCooldownTime(0);
+        noTargetSkill.setManaCost(0);
+        noTargetSkill.setHealthCost(0);
+        noTargetSkill.setCastRange(200f);
+        noTargetSkill.setRequiresTarget(false);
+        noTargetSkill.setCanTargetEnemy(true);
+        cfgMgr.addSkillConfig(noTargetSkill);
 
-        Assumptions.assumeTrue(noTargetSkillId > 0, "未找到 requiresTarget=false 的技能配置，跳过该用例");
 
         RecordingSession session = new RecordingSession(21001L, "self-no-target");
 

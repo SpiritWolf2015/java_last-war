@@ -198,7 +198,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 ### 7.2 与 C++ 的关键差异（仍需对齐）
 
 - **UseSkill 参数语义（已补齐）**：`UseSkill(90003)` 已对齐 C++ `parameters[0]` 的目标语义（1=对自己、2=敌方、3=友方、4=不校验），并在技能来自物品槽时改走 `AskUseGoods(16390)`。
-- **PrepareSkill 候选集（已补齐 self/no-target）**：候选来源已扩展为：HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽，并放开了 `canTargetEnemy` 限制（允许 enemy/ally/self/no-target）。配合 `SkillInDist` 的“无锁定目标时仅保留 no-target/self 技能”过滤，避免自施法/无目标技能在战斗分支里误抢占优先级。
+- **PrepareSkill 候选集（已补齐，2026-03-26）**：对齐 C++ `PrepareSkill(80034)` 的同帧候选构造语义：Java 现合并 `SkillManager` 已学习技能 + HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽，并按 `skillId` 去重；同时已放开 `canTargetEnemy` 限制（允许 enemy/ally/self/no-target）。配合 `SkillInDist` 的“无锁定目标时仅保留 no-target/self 技能”过滤，避免自施法/无目标技能在战斗分支里误抢占优先级。
 - **SkillNotCD / SkillHasCost 语义拆分（已补齐，2026-03-12）**：对齐 C++ `SkillNotCD(80015)` 与 `SkillHasCost(80016)` 的职责边界：Java 现改为 `RobotSkillNotCdCondition` 仅过滤冷却中技能，新增 `RobotSkillHasCostCondition` 单独过滤 `mana/health` 消耗，并把默认硬编码技能链同步为 `PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist -> UseSkill`。
 - **BuyItem / Absorb 守门条件（已补齐，2026-03-16）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`，分别对齐 C++ 的“购买序列当前位置仍有物品”与“3 级开第一吸附槽 / 7 级开第二吸附槽”语义；同时收紧 `RobotBuyItemAction`，避免购买序列越界后回绕到列表开头。
 - **已补齐（2026-03-24，NoEnemy 系列与吸附占用判定）**：配置树新增 `RobotNoEnemyHeroCondition(80019)`、`RobotNoEnemyCondition(80026)`、`RobotHasAbsorbMonsterCondition(80027)`，分别对齐“范围内无敌方英雄”“范围内无任意敌方单位”“任一吸附槽存在怪物”的 C++ 语义；并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。

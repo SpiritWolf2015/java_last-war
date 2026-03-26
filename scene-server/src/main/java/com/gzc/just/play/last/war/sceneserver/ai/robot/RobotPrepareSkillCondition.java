@@ -13,13 +13,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
+import java.util.LinkedHashMap;
+
+
 
 /**
  * 对齐 C++ `PrepareSkill`：准备本帧候选技能表。
  * <p>
- * C++ 语义：从“该英雄当前帧可用的技能集合”构造候选，再交给后续节点做 CD/距离过滤。
- * Java 侧的最小对齐落点：从 battle 内该单位的 {@link SkillManager} 中取已加载的技能（而不是扫全局配置表）。
+ * C++ 语义：同帧合并英雄当前可用的多来源技能候选（运行时技能 / HeroCfg / 物品 / 吸附），
+ * 再交给后续节点做 CD/距离过滤。
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
@@ -52,15 +54,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         }
 
         SkillManager sm = session.getSkillManager(unit.getObjectId());
-        if (sm == null) {
-            mem.setCandidates(List.of(), now);
-            mem.clearSelected();
-            return Result.FAILURE;
-        }
-
         SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
-
-        ArrayList<SkillConfig> tmp = new ArrayList<>();
+        LinkedHashMap<Integer, SkillConfig> candidateBySkillId = new LinkedHashMap<>();
 
         // ===== self/no-target 补齐：放开候选集的目标类型过滤 =====
         // 说明：
@@ -94,25 +89,14 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
 
 
-        // 0) 优先使用 SkillManager 已学习技能（对齐 C++ PrepareSkill 的运行时口径）
-        for (Skill s : sm.getAllSkills()) {
-            if (s == null) {
-                continue;
+        // 0) 运行时技能：优先纳入 SkillManager 已加载技能（对齐 Java battle 运行态口径）
+        if (sm != null) {
+            for (Skill s : sm.getAllSkills()) {
+                addCandidate(candidateBySkillId, s != null ? s.getConfig() : null);
             }
-            SkillConfig cfg = s.getConfig();
-            if (cfg == null || cfg.getSkillId() <= 0 || isScriptExcludedSkill(cfg.getSkillId())) {
-                continue;
-            }
-
-            // 跳过普攻：普攻由其他节点（InAttackRange/AutoAttack）处理
-            if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                continue;
-            }
-            tmp.add(cfg);
         }
 
-        // fallback：当 SkillManager 还没有学习技能时，再从 hero 运行时与配置推导候选
-        if (tmp.isEmpty() && unit instanceof Hero hero) {
+        if (unit instanceof Hero hero) {
             // 1) 物品技能：来自 Hero 运行时物品格（pos->skillId + count）
             for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
                 int sid = hero.getGoodsSkillIdAt(pos);
@@ -120,14 +104,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 if (sid <= 0 || cnt <= 0) {
                     continue;
                 }
-                SkillConfig cfg = cfgMgr.getSkillConfig(sid);
-                if (cfg == null || cfg.getSkillId() <= 0) {
-                    continue;
-                }
-                if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                    continue;
-                }
-                tmp.add(cfg);
+                addCandidate(candidateBySkillId, cfgMgr.getSkillConfig(sid));
             }
 
             // 2) 英雄技能：按 HeroCfg 的 skillList 槽位选取（对齐 C++ fury 槽位过滤）
@@ -140,18 +117,10 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                         continue;
                     }
                     int sid = heroSkills[i];
-                    if (sid <= 0 || isScriptExcludedSkill(sid)) {
+                    if (sid <= 0) {
                         continue;
                     }
-
-                    SkillConfig cfg = cfgMgr.getSkillConfig(sid);
-                    if (cfg == null || cfg.getSkillId() <= 0) {
-                        continue;
-                    }
-                    if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                        continue;
-                    }
-                    tmp.add(cfg);
+                    addCandidate(candidateBySkillId, cfgMgr.getSkillConfig(sid));
                 }
             }
 
@@ -162,16 +131,12 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 if (monsterTypeId <= 0 || sid <= 0) {
                     continue;
                 }
-                SkillConfig cfg = cfgMgr.getSkillConfig(sid);
-                if (cfg == null || cfg.getSkillId() <= 0) {
-                    continue;
-                }
-                if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                    continue;
-                }
-                tmp.add(cfg);
+                addCandidate(candidateBySkillId, cfgMgr.getSkillConfig(sid));
             }
         }
+
+        ArrayList<SkillConfig> tmp = new ArrayList<>(candidateBySkillId.values());
+
 
 
         // 排序策略：
@@ -227,9 +192,23 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         return ids.isEmpty() ? Result.FAILURE : Result.SUCCESS;
     }
 
+    private static void addCandidate(LinkedHashMap<Integer, SkillConfig> candidateBySkillId, SkillConfig cfg) {
+        if (candidateBySkillId == null || cfg == null || cfg.getSkillId() <= 0) {
+            return;
+        }
+        if (isScriptExcludedSkill(cfg.getSkillId())) {
+            return;
+        }
+        if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
+            return;
+        }
+        candidateBySkillId.putIfAbsent(cfg.getSkillId(), cfg);
+    }
+
     private static boolean isScriptExcludedSkill(int skillId) {
         return skillId == TRANS_HOME_SKILL_ID;
     }
 }
+
 
 

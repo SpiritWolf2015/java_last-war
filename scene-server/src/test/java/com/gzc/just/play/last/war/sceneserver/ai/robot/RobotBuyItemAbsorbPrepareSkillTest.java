@@ -393,8 +393,57 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     @Test
+    @DisplayName("PrepareSkill(80034)：SkillManager 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
+    void prepareSkillShouldMergeRuntimeHeroGoodsAndAbsorbCandidates() {
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        int runtimeSkillId = 934101;
+        int heroCfgSkillId = 934102;
+        int goodsSkillId = 934103;
+        int absorbSkillId = 934104;
+        cfgMgr.addSkillConfig(mockPrepareSkillConfig(runtimeSkillId, "运行时技能"));
+        cfgMgr.addSkillConfig(mockPrepareSkillConfig(heroCfgSkillId, "配置技能"));
+        cfgMgr.addSkillConfig(mockPrepareSkillConfig(goodsSkillId, "物品技能"));
+        cfgMgr.addSkillConfig(mockPrepareSkillConfig(absorbSkillId, "吸附技能"));
+
+        int heroTypeId = 9341;
+        UnitConfigManager.getInstance().loadHeroCfgList(
+                mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0})
+        );
+
+        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged");
+        long playerGuid = 701L;
+        long heroGuid = 7101L;
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setGoodsSlot(0, goodsSkillId, 1);
+        hero.setAbsorbSlot(0, 30001, absorbSkillId);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+
+        var skillManager = session.getSkillManager(heroGuid);
+        assertNotNull(skillManager, "注册 Hero 后应初始化 SkillManager");
+        skillManager.learnSkill(new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero));
+
+        RobotSkillMemory.clear(heroGuid);
+        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0));
+
+        var mem = RobotSkillMemory.of(heroGuid);
+        assertNotNull(mem);
+        assertTrue(mem.getCandidates().containsAll(List.of(runtimeSkillId, heroCfgSkillId, goodsSkillId, absorbSkillId)),
+                "运行时技能、HeroCfg、物品槽和吸附槽候选都应被合并进本帧候选集");
+        assertEquals(4, mem.getCandidates().size(), "重复 skillId 应在候选集中去重");
+        assertEquals(1L, mem.getCandidates().stream().filter(id -> id == runtimeSkillId).count(),
+                "SkillManager 与 HeroCfg 的重复技能只应保留一份");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
     @DisplayName("PrepareSkill(80034)：脚本化回城技能(100001)不应进入通用候选")
     void prepareSkillShouldExcludeTransHomeScriptSkill() {
+
         var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
 
         int transHomeSkillId = 100001;
@@ -511,7 +560,21 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.unregisterUnit(heroGuid, "end");
     }
 
+    private static com.gzc.just.play.last.war.sceneserver.config.SkillConfig mockPrepareSkillConfig(int skillId, String name) {
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg =
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(skillId, name);
+        cfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCastRange(200f);
+        cfg.setCanTargetEnemy(true);
+        cfg.setRequiresTarget(true);
+        return cfg;
+    }
+
     private static CSToSS.NotifyHeroCfgList mockHeroCfgList(int heroTypeId, int[] skillSlots, int[] buyItemsPrefix) {
+
 
 
         // 构造一段“足够长”的 struct bytes：
