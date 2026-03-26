@@ -24,7 +24,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.doNothing;
-
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -51,9 +51,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
 
-        when(battleInfo.getBattleId()).thenReturn(101L);
-        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
-        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
+        lenient().when(battleInfo.getBattleId()).thenReturn(101L);
+        lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
     }
 
     @Test
@@ -165,11 +165,45 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(0, hero.getCurrentMana());
+        assertEquals(100, hero.getCurrentMana(), "独立 Fury runtime 不应再误消费 MP");
         assertEquals(0, hero.getCurrentFuryValue());
+        assertEquals(Hero.FURY_STATE_RUN, hero.getFuryState());
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
         assertEquals(true, hero.isFuryRunState());
         verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("Hero Fury：18 秒运行态结束后应回到 NullState 并清空 FuryValue")
+    void furyRunStateShouldTimeoutAfter18Seconds() {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        hero.setCurrentFuryValue(100);
+
+        long start = 10_000L;
+        assertEquals(true, hero.tryEnterFuryRunState(start));
+        assertEquals(false, hero.checkFuryRunTimeout(start + Hero.FURY_RUN_DURATION_MS - 1));
+        assertEquals(true, hero.isFuryRunState());
+
+        assertEquals(true, hero.checkFuryRunTimeout(start + Hero.FURY_RUN_DURATION_MS));
+        assertEquals(0, hero.getCurrentFuryValue());
+        assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
+        assertEquals(false, hero.isFuryRunState());
+    }
+
+    @Test
+    @DisplayName("Hero Fury：入场重置应清空 FuryValue/State")
+    void resetFuryOnEnterBattleShouldClearFuryValueAndState() {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        hero.setCurrentFuryValue(100);
+        hero.setFuryRunState(true);
+        hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
+
+        hero.resetFuryOnEnterBattle();
+
+        assertEquals(0, hero.getCurrentFuryValue());
+        assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
+        assertEquals(false, hero.isFuryRunState());
+        assertEquals(SkillState.FREE, hero.getSkillSyncState());
     }
 
     @Test

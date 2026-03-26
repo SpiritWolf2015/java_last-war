@@ -70,8 +70,20 @@ public class Hero extends GameUnit {
 
     // ==================== 机器人 AI 扩展运行时（P1：BuyItem/Absorb/PrepareSkill） ====================
 
-    /** 对齐 C++ GetFuryState()/eFuryRunState：是否处于“怒气状态运行中”。当前由外部系统驱动/测试注入。 */
-    private volatile boolean furyRunState;
+    public static final int FURY_STATE_NULL = 0;
+    public static final int FURY_STATE_FULL = 1;
+    public static final int FURY_STATE_RUN = 2;
+    public static final long FURY_RUN_DURATION_MS = 18_000L;
+
+    /**
+     * Fury 运行时：
+     * - 迁移中间态下，未显式初始化前仍允许沿用 mana 近似值，避免既有最小闭环全部失效；
+     * - 一旦进入 battle reset / 显式设置 FuryValue，就切换为独立 Fury runtime。
+     */
+    private volatile boolean furyRuntimeInitialized;
+    private volatile int furyValue;
+    private volatile int furyState;
+    private volatile long furyRunStartTimeMillis;
 
     /** 对齐 C++ GetAbsorbMonsterID(i)：吸附槽位（0/1）里当前怪物类型（0 表示空）。 */
     private volatile int absorbMonsterTypeId1;
@@ -341,10 +353,25 @@ public class Hero extends GameUnit {
     }
 
     /**
-     * Java 当前仍以 mana 近似 C++ FuryValue；统一由 Hero helper 收口，便于后续切换到独立 furyValue。
+     * Fury 当前值。
+     * 迁移中间态下，在 battle 入场前仍允许沿用 mana 近似，避免既有最小闭环直接失效；
+     * 一旦显式初始化 Fury runtime，则完全按独立 FuryValue 运行。
      */
     public int getCurrentFuryValue() {
-        return Math.max(0, getCurrentMana());
+        return furyRuntimeInitialized ? Math.max(0, furyValue) : Math.max(0, getCurrentMana());
+    }
+
+    public void setCurrentFuryValue(int furyValue) {
+        furyRuntimeInitialized = true;
+        int maxFuryValue = getMaxFuryValue();
+        if (maxFuryValue > 0) {
+            this.furyValue = Math.max(0, Math.min(maxFuryValue, furyValue));
+        } else {
+            this.furyValue = Math.max(0, furyValue);
+        }
+        if (!isFuryRunState()) {
+            this.furyState = hasFullFuryValue() ? FURY_STATE_FULL : FURY_STATE_NULL;
+        }
     }
 
     public int getMaxFuryValue() {
@@ -357,24 +384,127 @@ public class Hero extends GameUnit {
         return (maxFuryValue > 0) ? (currentFuryValue >= maxFuryValue) : (currentFuryValue > 0);
     }
 
+    public int getFuryState() {
+        if (isFuryRunState()) {
+            return FURY_STATE_RUN;
+        }
+        return hasFullFuryValue() ? FURY_STATE_FULL : FURY_STATE_NULL;
+    }
+
+    public void setFuryState(int furyState) {
+        furyRuntimeInitialized = true;
+        int normalizedState = normalizeFuryState(furyState);
+        this.furyState = normalizedState;
+        if (normalizedState == FURY_STATE_RUN) {
+            if (furyRunStartTimeMillis <= 0L) {
+                furyRunStartTimeMillis = System.currentTimeMillis();
+            }
+            this.furyValue = 0;
+            return;
+        }
+
+        furyRunStartTimeMillis = 0L;
+        if (normalizedState == FURY_STATE_NULL) {
+            this.furyValue = 0;
+            return;
+        }
+
+        int maxFuryValue = getMaxFuryValue();
+        this.furyValue = maxFuryValue > 0 ? maxFuryValue : Math.max(1, this.furyValue);
+    }
+
+    public boolean isFuryRunState() {
+        return furyState == FURY_STATE_RUN;
+    }
+
+    public void setFuryRunState(boolean furyRunState) {
+        if (furyRunState) {
+            setFuryState(FURY_STATE_RUN);
+            return;
+        }
+
+        furyRunStartTimeMillis = 0L;
+        if (!furyRuntimeInitialized) {
+            furyState = FURY_STATE_NULL;
+            return;
+        }
+        furyState = hasFullFuryValue() ? FURY_STATE_FULL : FURY_STATE_NULL;
+    }
+
+    public void resetFuryOnEnterBattle() {
+        furyRuntimeInitialized = true;
+        furyValue = 0;
+        furyState = FURY_STATE_NULL;
+        furyRunStartTimeMillis = 0L;
+        clearSkillSyncState();
+    }
+
     /**
-     * 对齐爆气入口的最小 Fury runtime：仅在“非怒气运行态 + Fury 满值”时进入怒气态，并消费当前代理值。
+     * 对齐爆气入口：仅在“非怒气运行态 + Fury 满值”时进入怒气态，并清空 FuryValue。
      */
     public boolean tryEnterFuryRunState() {
-        if (isDead() || furyRunState || !hasFullFuryValue()) {
+        return tryEnterFuryRunState(System.currentTimeMillis());
+    }
+
+    public boolean tryEnterFuryRunState(long currentTime) {
+        if (isDead() || isFuryRunState() || !hasFullFuryValue()) {
             return false;
         }
-        furyRunState = true;
-        setCurrentMana(0);
+        furyRuntimeInitialized = true;
+        furyState = FURY_STATE_RUN;
+        furyValue = 0;
+        furyRunStartTimeMillis = currentTime > 0L ? currentTime : System.currentTimeMillis();
         clearSkillSyncState();
         return true;
     }
 
+    public boolean checkFuryRunTimeout(long currentTime) {
+        if (!isFuryRunState()) {
+            return false;
+        }
+
+        long now = currentTime > 0L ? currentTime : System.currentTimeMillis();
+        if (furyRunStartTimeMillis <= 0L) {
+            furyRunStartTimeMillis = now;
+            return false;
+        }
+        if (now - furyRunStartTimeMillis < FURY_RUN_DURATION_MS) {
+            return false;
+        }
+
+        furyRuntimeInitialized = true;
+        furyValue = 0;
+        furyState = FURY_STATE_NULL;
+        furyRunStartTimeMillis = 0L;
+        resetSelfSkillCooldowns();
+        return true;
+    }
+
+    private void resetSelfSkillCooldowns() {
+        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
+                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(getObjectId());
+        if (session == null) {
+            return;
+        }
+        com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager = session.getSkillManager(getObjectId());
+        if (skillManager != null) {
+            skillManager.resetAllCooldowns();
+        }
+    }
+
+    private int normalizeFuryState(int furyState) {
+        return switch (furyState) {
+            case FURY_STATE_FULL -> FURY_STATE_FULL;
+            case FURY_STATE_RUN -> FURY_STATE_RUN;
+            default -> FURY_STATE_NULL;
+        };
+    }
+
     /**
-     * 当前 NotifyHeroInfo.fury 仍是布尔态近似值：怒气运行中=1，否则=0。
+     * 对齐 C++ `NotifyHeroInfo.fury=GetFuryState()`：直接回传 Null/Full/Run 三态。
      */
     public int getHeroInfoFuryFlag() {
-        return furyRunState ? 1 : 0;
+        return getFuryState();
     }
 
     /**

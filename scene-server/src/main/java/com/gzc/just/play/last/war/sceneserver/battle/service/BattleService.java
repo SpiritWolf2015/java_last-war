@@ -735,6 +735,7 @@ public class BattleService {
                     heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
                     heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : 100);
+                    heroUnit.resetFuryOnEnterBattle();
 
                     session.registerUnit(heroUnit);
                 }

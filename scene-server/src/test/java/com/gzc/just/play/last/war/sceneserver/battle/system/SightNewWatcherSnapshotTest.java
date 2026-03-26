@@ -227,7 +227,7 @@ class SightNewWatcherSnapshotTest {
         assertNotNull(heroInfoSnapshot, "新 watcher 看到已存在 Hero 时应收到其 NotifyHeroInfo 快照");
         assertEquals(7, heroInfoSnapshot.getLevel());
         assertEquals(345, heroInfoSnapshot.getExp());
-        assertEquals(1, heroInfoSnapshot.getFury());
+        assertEquals(Hero.FURY_STATE_RUN, heroInfoSnapshot.getFury());
         assertEquals(501, heroInfoSnapshot.getAbsorb1());
         assertEquals(502, heroInfoSnapshot.getAbsorb2());
 
