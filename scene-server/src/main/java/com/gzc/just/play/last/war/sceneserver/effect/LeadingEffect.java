@@ -89,8 +89,9 @@ public class LeadingEffect extends SkillEffect {
             return true;
         }
 
-        // 眩晕/沉默：失败中断（对齐 C++ Leading）
-        if (caster.isStunned() || caster.isSilenced() || caster.isSilent()) {
+        // 被动态/控制态：失败中断（对齐 C++ Leading 的特殊态收敛）
+        if (caster.isReliving() || caster.isUnderControl()
+                || caster.isStunned() || caster.isSilenced() || caster.isSilent()) {
             success = false;
             forceStop();
             return true;

@@ -99,6 +99,8 @@ class LinkEffectTest {
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
@@ -135,6 +137,59 @@ class LinkEffectTest {
         // 到期自然结束
         session.getEffectManager().tick(2000, 500);
         assertEquals(List.of(List.of(90022)), session.triggeredEffectIds);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("可打断链路：UnderControl 状态应触发linkBreakNextEffectIds")
+    void underControlShouldBreakLinkWhenCanBeBreak() {
+        RecordingSession session = new RecordingSession(9L, "link-test-under-control");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(90001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(90002L);
+        when(target.isDead()).thenReturn(false);
+        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(94003);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(5000);
+        cfg.setRange(50);
+        cfg.setLinkCanBeBreak(true);
+        cfg.setLinkUseCasterPosAsStartPoint(true);
+        cfg.setLinkBreakNextEffectIds(List.of(90011));
+        cfg.setLinkFinishNextEffectIds(List.of(90022));
+
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(link, 1000);
+
+        session.getEffectManager().tick(1100, 100);
+        assertEquals(List.of(List.of(90011)), session.triggeredEffectIds);
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");

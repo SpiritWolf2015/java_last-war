@@ -96,6 +96,8 @@ class LeadingEffectTest {
         when(caster.isStunned()).thenReturn(true); // 被控
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
@@ -120,6 +122,53 @@ class LeadingEffectTest {
         session.addEffect(leading, 1000);
 
         // 第一帧就被中断：不触发 endNext
+        session.getEffectManager().tick(1100, 100);
+        assertEquals(List.of(), session.triggeredEffectIds);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("引导中断：Reliving 状态应失败并且不触发endNextEffectIds")
+    void relivingShouldInterruptLeadingWithoutEndNext() {
+        RecordingSession session = new RecordingSession(8L, "leading-test-reliving");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(80001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(true);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(80002L);
+        when(target.isDead()).thenReturn(false);
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(93003);
+        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setDuration(1000);
+        cfg.setEndNextEffectIds(List.of(90001));
+
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(leading, 1000);
+
         session.getEffectManager().tick(1100, 100);
         assertEquals(List.of(), session.triggeredEffectIds);
 

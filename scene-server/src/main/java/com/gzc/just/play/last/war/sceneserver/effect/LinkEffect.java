@@ -93,8 +93,10 @@ public class LinkEffect extends SkillEffect {
             return true;
         }
 
-        // 可打断：眩晕/沉默/沉默标记等
-        if (config.isLinkCanBeBreak() && (caster.isStunned() || caster.isSilenced() || caster.isSilent())) {
+        // 可打断：被动态/控制态（含眩晕/沉默）下断开
+        if (config.isLinkCanBeBreak()
+                && (caster.isReliving() || caster.isUnderControl()
+                || caster.isStunned() || caster.isSilenced() || caster.isSilent())) {
             state = LinkState.BREAK;
             return true;
         }
