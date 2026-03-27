@@ -29,8 +29,9 @@ class UnitCollisionConfigFromCsCfgTest {
     }
 
     @Test
-    @DisplayName("NotifyHeroCfgList/NotifyNPCCfgList -> UnitConfigManager.applyTo 生效")
+    @DisplayName("NotifyHeroCfgList/NotifyNPCCfgList/NotifyGoodsCfgList -> UnitConfigManager 生效")
     void shouldApplyCollisionParamsFromNotifyCfgLists() {
+
         UnitConfigManager mgr = UnitConfigManager.getInstance();
 
         // ---- hero cfg ----
@@ -80,5 +81,25 @@ class UnitCollisionConfigFromCsCfgTest {
         npc.setBelongAltar(9);
         assertEquals(160, mgr.getNpcAbsorbCost(npc), "祭坛归属怪的吸附成本应翻倍");
 
+        // ---- goods cfg ----
+        int goodsTypeId = 30066;
+        byte[] goodsBytes = new byte[336];
+        ByteBuffer gb = ByteBuffer.wrap(goodsBytes).order(ByteOrder.LITTLE_ENDIAN);
+        gb.putInt(4, goodsTypeId);   // eOT
+        gb.putInt(224, 1);           // n32CPCostType -> personal
+        gb.putInt(228, 1200);        // n32CPCost
+        goodsBytes[332] = 1;         // bIfCanBuyWhenDeath
+
+        CSToSS.NotifyGoodsCfgList goodsMsg = CSToSS.NotifyGoodsCfgList.newBuilder()
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList)
+                .addCfgBytes(ByteString.copyFrom(goodsBytes))
+                .build();
+        mgr.loadGoodsCfgList(goodsMsg);
+
+        assertEquals(1200, mgr.getGoodsBuyCost(goodsTypeId));
+        assertEquals(UnitConfigManager.GoodsCostType.PERSONAL, mgr.getGoodsBuyCostType(goodsTypeId));
+        assertEquals(true, mgr.canBuyGoodsWhenDead(goodsTypeId));
+
     }
 }
+

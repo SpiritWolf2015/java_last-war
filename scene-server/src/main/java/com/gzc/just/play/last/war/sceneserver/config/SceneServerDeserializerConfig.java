@@ -88,11 +88,18 @@ import org.springframework.stereotype.Component;
     name = "NotifyHeroCfgListDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList_VALUE, // 16396
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyGoodsCfgList.class,
+    module = "scene-server",
+    name = "NotifyGoodsCfgListDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, // 16405
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifySkillModelAccountCfgCfgList.class,
     module = "scene-server",
     name = "NotifySkillModelAccountCfgCfgListDeserializer"
 )
+
 
 @MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList_VALUE, // 16406

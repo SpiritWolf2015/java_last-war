@@ -7,11 +7,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasCpToBuyItem(80004)`：
- * 当前购买序列位置存在物品，且个人 CP 足够购买。
- * <p>
- * 说明：Java 侧暂未接入逐物品 CP 成本表，先采用最小兜底语义：`personalCp >= 1`。
+ * 当前购买序列位置存在物品，且个人 CP 足够覆盖该物品的真实配置成本。
  */
 public class RobotHasCpToBuyItemCondition extends ConditionNode {
+
 
     public RobotHasCpToBuyItemCondition(String name) {
         super(name);
@@ -43,6 +42,12 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        return hero.getPersonalCp() >= 1 ? Result.SUCCESS : Result.FAILURE;
+        int needCp = UnitConfigManager.getInstance().getGoodsBuyCost(itemId);
+        if (needCp < 0) {
+            return Result.FAILURE;
+        }
+
+        return hero.getPersonalCp() >= needCp ? Result.SUCCESS : Result.FAILURE;
+
     }
 }

@@ -574,7 +574,15 @@ public class VirtualThreadBattleMessageHandler {
             }
 
             GameUnit unit = s.getUnit(heroObjGuid);
-            if (!(unit instanceof Hero hero) || hero.isDead()) {
+            if (!(unit instanceof Hero hero)) {
+                return;
+            }
+
+            UnitConfigManager.GoodsBuyConfig goodsCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(itemTypeId);
+            if (goodsCfg == null) {
+                return;
+            }
+            if (hero.isDead() && !goodsCfg.canBuyWhenDead) {
                 return;
             }
 
@@ -617,10 +625,41 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
+            int cost = Math.max(0, goodsCfg.cpCost);
+            boolean cpChanged = false;
+            UnitConfigManager.GoodsCostType costType = UnitConfigManager.getInstance().getGoodsBuyCostType(itemTypeId);
+            switch (costType) {
+                case PERSONAL -> {
+                    if (hero.getPersonalCp() < cost) {
+                        return;
+                    }
+                    if (cost > 0 && !hero.changePersonalCp(-cost)) {
+                        return;
+                    }
+                    cpChanged = cost > 0;
+                }
+                case TEAM -> {
+                    if (hero.getTeamCp() < cost) {
+                        return;
+                    }
+                    if (cost > 0 && !hero.changeTeamCp(-cost)) {
+                        return;
+                    }
+                    cpChanged = cost > 0;
+                }
+                default -> {
+                    return;
+                }
+            }
+
             int nextCount = Math.min(99, Math.max(0, hero.getGoodsCountAt(slot)) + 1);
             hero.setGoodsSlot(slot, itemTypeId, nextCount);
+            if (cpChanged) {
+                s.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
+            }
             s.notifyHeroInfoChanged(heroObjGuid);
         });
+
     }
 
     /**

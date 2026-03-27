@@ -55,6 +55,38 @@ public class UnitConfigManager {
         }
     }
 
+    public enum GoodsCostType {
+        INVALID(0),
+        PERSONAL(1),
+        TEAM(2);
+
+        private final int code;
+
+        GoodsCostType(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static GoodsCostType fromCode(int code) {
+            return switch (code) {
+                case 1 -> PERSONAL;
+                case 2 -> TEAM;
+                default -> INVALID;
+            };
+        }
+    }
+
+    public static final class GoodsBuyConfig {
+        public int goodsTypeId;
+        public int cpCostType;
+        public int cpCost;
+        public boolean canBuyWhenDead;
+    }
+
+
     private static final UnitConfigManager INSTANCE = new UnitConfigManager();
 
     public static UnitConfigManager getInstance() {
@@ -63,7 +95,9 @@ public class UnitConfigManager {
 
     private final Map<Integer, UnitConfig> heroCfgByTypeId = new ConcurrentHashMap<>();
     private final Map<Integer, UnitConfig> npcCfgByTypeId = new ConcurrentHashMap<>();
+    private final Map<Integer, GoodsBuyConfig> goodsCfgByTypeId = new ConcurrentHashMap<>();
     private final Map<GameObjectType, UnitConfig> defaultCfgByObjType = new ConcurrentHashMap<>();
+
 
     private UnitConfigManager() {
     }
@@ -140,10 +174,40 @@ public class UnitConfigManager {
         return consumeCp;
     }
 
+    public void registerGoodsBuyConfig(int goodsTypeId, GoodsBuyConfig cfg) {
+        if (goodsTypeId > 0 && cfg != null) {
+            cfg.goodsTypeId = goodsTypeId;
+            goodsCfgByTypeId.put(goodsTypeId, cfg);
+        }
+    }
+
+    public GoodsBuyConfig getGoodsBuyConfig(int goodsTypeId) {
+        if (goodsTypeId <= 0) {
+            return null;
+        }
+        return goodsCfgByTypeId.get(goodsTypeId);
+    }
+
+    public int getGoodsBuyCost(int goodsTypeId) {
+        GoodsBuyConfig cfg = getGoodsBuyConfig(goodsTypeId);
+        return cfg != null ? Math.max(0, cfg.cpCost) : -1;
+    }
+
+    public GoodsCostType getGoodsBuyCostType(int goodsTypeId) {
+        GoodsBuyConfig cfg = getGoodsBuyConfig(goodsTypeId);
+        return cfg != null ? GoodsCostType.fromCode(cfg.cpCostType) : GoodsCostType.INVALID;
+    }
+
+    public boolean canBuyGoodsWhenDead(int goodsTypeId) {
+        GoodsBuyConfig cfg = getGoodsBuyConfig(goodsTypeId);
+        return cfg != null && cfg.canBuyWhenDead;
+    }
+
 
     /**
      * 获取英雄购买序列（对齐 C++ SHeroCfg::aun32BuyItemList[32]）。
      */
+
 
 
     public int[] getHeroBuyItemList(int heroTypeId) {
@@ -266,7 +330,31 @@ public class UnitConfigManager {
         // 同上：日志由 handler/外层统一处理。
     }
 
+    /**
+     * 对齐 C++：CS 下发 `NotifyGoodsCfgList`，cfg[i] 为二进制 struct `SGoodsCfg` 的内存镜像。
+     * <p>
+     * 当前只落地 BuyItem/AskBuyGoods 所需的最小子集：goodsTypeId(eOT) + n32CPCostType + n32CPCost + bIfCanBuyWhenDeath。
+     */
+    public void loadGoodsCfgList(CSToSS.NotifyGoodsCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        goodsCfgByTypeId.clear();
+
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            ParsedGoodsCfg parsed = parseGoodsCfg(raw);
+            if (parsed == null || parsed.goodsTypeId <= 0) {
+                continue;
+            }
+
+            registerGoodsBuyConfig(parsed.goodsTypeId, parsed.goodsCfg);
+        }
+    }
+
     private static UnitConfig parseHeroCfg(ByteString raw) {
+
         if (raw == null) {
             return null;
         }
@@ -309,6 +397,42 @@ public class UnitConfigManager {
         return cfg;
     }
 
+    private static final class ParsedGoodsCfg {
+        final int goodsTypeId;
+        final GoodsBuyConfig goodsCfg;
+
+        private ParsedGoodsCfg(int goodsTypeId, GoodsBuyConfig goodsCfg) {
+            this.goodsTypeId = goodsTypeId;
+            this.goodsCfg = goodsCfg;
+        }
+    }
+
+    private static ParsedGoodsCfg parseGoodsCfg(ByteString raw) {
+        if (raw == null) {
+            return null;
+        }
+        // SGoodsCfg（32-bit 对齐）当前只解析 BuyItem 所需的最小子集：
+        // - eOT offset=4（客户端/AskBuyGoods 的 typeId 口径）
+        // - n32CPCostType offset=224
+        // - n32CPCost offset=228
+        // - bIfCanBuyWhenDeath offset=332
+        if (raw.size() <= 332) {
+            return null;
+        }
+
+        int goodsTypeId = parseIntLE(raw, 4);
+        if (goodsTypeId <= 0) {
+            return null;
+        }
+
+        GoodsBuyConfig cfg = new GoodsBuyConfig();
+        cfg.goodsTypeId = goodsTypeId;
+        cfg.cpCostType = parseIntLE(raw, 224);
+        cfg.cpCost = Math.max(0, parseIntLE(raw, 228));
+        cfg.canBuyWhenDead = raw.byteAt(332) != 0;
+        return new ParsedGoodsCfg(goodsTypeId, cfg);
+    }
+
     private static final class ParsedNpcCfg {
         final int npcTypeId;
         final UnitConfig unitCfg;
@@ -320,6 +444,7 @@ public class UnitConfigManager {
     }
 
     private static ParsedNpcCfg parseNpcCfg(ByteString raw) {
+
         if (raw == null) {
             return null;
         }

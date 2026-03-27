@@ -57,10 +57,17 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     }
 
     @Test
-    @DisplayName("AskBuyGoods：应在 battle command 中写入物品槽并通知 HeroInfo")
-    void buyGoodsShouldUpdateGoodsSlotInBattleCommand() throws Exception {
+    @DisplayName("AskBuyGoods：应按 GoodsCfg 扣真实 CP、写入物品槽并同步 CurCP")
+    void buyGoodsShouldConsumeRealCpAndUpdateGoodsSlotInBattleCommand() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(3);
+
+        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCost = 2;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(5566, goodsCfg);
+
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
 
@@ -75,8 +82,11 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         assertEquals(5566, hero.getGoodsSkillIdAt(0));
         assertEquals(1, hero.getGoodsCountAt(0));
+        assertEquals(1, hero.getPersonalCp());
+        verify(battleSession).notifyCurCp(1001L, 1, 0);
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
+
 
     @Test
     @DisplayName("AskUseGoods：应在 battle command 执行时触发技能链路，避免外层异步竞态")

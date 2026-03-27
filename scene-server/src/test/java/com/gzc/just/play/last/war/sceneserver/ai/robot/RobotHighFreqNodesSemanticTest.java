@@ -738,22 +738,29 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
-    @DisplayName("HasCpToBuyItem(80004)：应在有可购物品且个人CP>0时成功")
-    void hasCpToBuyItemShouldCheckBuyListAndPersonalCp() {
+    @DisplayName("HasCpToBuyItem(80004)：应按 GoodsCfg 真实物品成本判定个人CP")
+    void hasCpToBuyItemShouldCheckRealGoodsCost() {
         int heroTypeId = 91001;
+        int goodsTypeId = 60001;
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
-        heroCfg.buyItemList = new int[]{60001, 0};
+        heroCfg.buyItemList = new int[]{goodsTypeId, 0};
         UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+
+        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCost = 2;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
 
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 0);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
-        hero.setPersonalCp(0);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "CP 不足应失败");
-
         hero.setPersonalCp(1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "CP 足够应成功");
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于真实物品成本应失败");
+
+        hero.setPersonalCp(2);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到真实物品成本应成功");
     }
+
 
     @Test
     @DisplayName("Restrain(80008)：应按 rooted 状态判定")
