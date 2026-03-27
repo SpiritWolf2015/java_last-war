@@ -18,15 +18,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleUnitEventBridgeService 统一收口单位事件副作用")
@@ -160,7 +164,54 @@ class BattleUnitEventBridgeServiceTest {
         verify(notifyService, never()).broadcastHpChange(55001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
     }
 
+    @Test
+    @DisplayName("击杀事件应按 10 秒窗口统计助攻并支持召唤物归属主人英雄")
+    void killAchievedShouldGrantAssistToRecentDamagersExceptKiller() {
+        long killerHeroObjGuid = 55001L;
+        long assistHeroObjGuid = 55002L;
+        long summonObjGuid = 66001L;
+        long summonOwnerHeroObjGuid = 55003L;
+        long victimObjGuid = 77001L;
+
+        when(session.resolvePlayerGuidByHeroObjGuid(killerHeroObjGuid)).thenReturn(3L);
+        BattleUserInfo killerStats = createStats(3L);
+        statsByUserId.put(3L, killerStats);
+
+        Hero killer = mock(Hero.class);
+        when(killer.getObjectId()).thenReturn(killerHeroObjGuid);
+
+        Hero assistHero = mock(Hero.class);
+        when(assistHero.getObjectId()).thenReturn(assistHeroObjGuid);
+
+        Hero summonOwnerHero = mock(Hero.class);
+        when(summonOwnerHero.getObjectId()).thenReturn(summonOwnerHeroObjGuid);
+
+        NPC summon = mock(NPC.class);
+        when(summon.getMasterGuid()).thenReturn(summonOwnerHeroObjGuid);
+
+
+        GameUnit victim = mock(GameUnit.class);
+        when(victim.getObjectId()).thenReturn(victimObjGuid);
+        when(victim.getRecentAttackerObjGuidsForAssist(eq(10_000L), anyLong()))
+                .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));
+
+        when(session.getUnit(killerHeroObjGuid)).thenReturn(killer);
+        when(session.getUnit(assistHeroObjGuid)).thenReturn(assistHero);
+        when(session.getUnit(summonObjGuid)).thenReturn(summon);
+        when(session.getUnit(summonOwnerHeroObjGuid)).thenReturn(summonOwnerHero);
+
+        GameUnitListener listener = service.createListener(killerHeroObjGuid);
+        listener.onKillAchieved(killer, victim);
+
+        assertEquals(1, killerStats.getKills());
+        verify(session).addHeroAssist(assistHeroObjGuid);
+        verify(session).addHeroAssist(summonOwnerHeroObjGuid);
+        verify(session, never()).addHeroAssist(killerHeroObjGuid);
+        verify(victim).clearRecentDamageTakenRecords();
+    }
+
     private BattleUserInfo createStats(long userId) {
+
         BattleUserInfo stats = new BattleUserInfo(userId, 1000L + userId, "u" + userId);
         stats.setCurrentHealth(1000);
         stats.setAlive(true);

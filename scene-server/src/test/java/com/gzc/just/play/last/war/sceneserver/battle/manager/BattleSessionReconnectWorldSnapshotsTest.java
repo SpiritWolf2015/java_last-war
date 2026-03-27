@@ -11,8 +11,10 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 
 @DisplayName("BattleSession：重连世界恢复")
 class BattleSessionReconnectWorldSnapshotsTest {
@@ -27,19 +29,27 @@ class BattleSessionReconnectWorldSnapshotsTest {
         BattleSession session = new BattleSession(battleId, "reconnect-world");
         List<Integer> unicastMsgIds = new ArrayList<>();
         List<Integer> broadcastMsgIds = new ArrayList<>();
+        List<GSToGC.BroadcastBattleHeroInfo> heroBroadcasts = new ArrayList<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (guid == playerGuid) {
                 unicastMsgIds.add(otherMsgId);
             }
             return true;
         });
-        session.setBattleOutbound((id, msg, otherMsgId) -> broadcastMsgIds.add(otherMsgId));
+        session.setBattleOutbound((id, msg, otherMsgId) -> {
+            broadcastMsgIds.add(otherMsgId);
+            if (msg instanceof GSToGC.BroadcastBattleHeroInfo heroInfo) {
+                heroBroadcasts.add(heroInfo);
+            }
+        });
 
         BattleUserInfo playerStats = new BattleUserInfo();
         playerStats.setUserId(playerGuid);
         playerStats.setNickname("alice");
         playerStats.setPosition(1);
         playerStats.setCharacterTypeId(10001);
+        playerStats.setAssists(2);
+
         session.setPlayerBattleStatsProvider(guid -> guid == playerGuid ? playerStats : null);
 
         session.setBattleRushDelayMillis(0L);
@@ -58,8 +68,10 @@ class BattleSessionReconnectWorldSnapshotsTest {
         session.sendReconnectWorldSnapshots(playerGuid);
         unicastMsgIds.clear();
         broadcastMsgIds.clear();
+        heroBroadcasts.clear();
 
         session.sendReconnectWorldSnapshots(playerGuid);
+
 
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE));
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE));
@@ -70,7 +82,10 @@ class BattleSessionReconnectWorldSnapshotsTest {
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE));
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE));
         assertTrue(broadcastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo_VALUE));
+        assertFalse(heroBroadcasts.isEmpty());
+        assertEquals(2, heroBroadcasts.get(heroBroadcasts.size() - 1).getHeroinfo(0).getAssist());
     }
+
 
     @Test
     @DisplayName("应在冲线未解锁时补 BattleDelayTime")

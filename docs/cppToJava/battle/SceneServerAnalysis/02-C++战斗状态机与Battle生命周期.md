@@ -158,10 +158,10 @@
   - `BattleService.joinBattle(...)` 已放宽为允许 `SELECTING_HERO` 阶段补位加入，修复“`handleAskEnterBattle` 先把 `WAITING` 切到 `SELECTING_HERO`，随后 `joinBattle` 又因非 `WAITING` 拒绝”的阶段语义冲突。
   - `BattleService.handlePlayerDisconnection(...)` 不再直接把玩家从 battle/session 映射移除，而是保留 battle 成员关系并写入 `offline/reconnected/offlineTime` 运行态，供后续 `handleAskEnterBattle` 复用最小重连语义。
   - **补充收口（2026-03-26，重连私有快照）**：`handleAskEnterBattle` 在识别为 `isReconnect` 后，会调用 `BattleSession.sendReconnectHeroPrivateSnapshots(userId)`；当前已按 C++ `UserAskReconnect()` 的固定顺序补齐玩家自己英雄的 `NotifyGoodsInfo(89)` -> `NotifySkillInfo(39)` -> `FuryValue(51)` -> `FuryState(52)` -> `AbsorbRes(67)` 单播快照，其中 `NotifySkillInfo` 已补齐 Fury 运行态下 `NormalSkill1/2 -> GasSkill1/2` 的槽位 remap，`BattleNotifyServiceTest` 已覆盖 payload 回归。
-  - **继续补齐（2026-03-27，AskEnterBattle + LoadBattleComplete 重连恢复）**：Java 已把 C++ `PostMsgToGC_EnterBattleState + UserReconnectToBattleSS` 的剩余协议骨架补齐到两段链路：
-    - `handleAskEnterBattle(...)` 在识别为 `isReconnect` 后，会额外构造 `NotifyReconnectInfo`（当前沿用 proto 默认的 `eMsgToGCFromCS_NotifyReconnectInfo(115)` 口径），补发 battleState / ifOB / 各座位 `pos/guid/nickname/heroid/ifselected`。
+  - **已补齐（2026-03-27，AskEnterBattle + LoadBattleComplete 重连恢复）**：Java 已把 C++ `PostMsgToGC_EnterBattleState + UserReconnectToBattleSS` 的剩余协议骨架补齐到两段链路：
+    - `handleAskEnterBattle(...)` 在识别为 `isReconnect` 后，会额外构造 `NotifyReconnectInfo`，并由 `VirtualThreadBattleMessageProcessor` 先于 `HeroList/BattleStateChange` 下发；结合共享 proto 默认值、C++ 生成代码与客户端实际分发表，当前运行时口径已确认统一为 `eMsgToGCFromCS_NotifyReconnectInfo(115)`。
     - `handleLoadBattleComplete(...)` 在 battle command 内若发现玩家仍带 `reconnected` 标记且 battle 已处于 `IN_PROGRESS`，则进入 `BattleSession.sendReconnectWorldSnapshots(uid)`：先补 `BattleDelayTime(235)` 或 `BattleSpanTime(129)`，再重建 watcher AOI、显式回放 self `GOAppear`，复用现有 sight tick / `sendAppear(...)` 链补发当前可见对象的 `GOAppear -> HeroInfo -> SummonLife -> State -> AltarIcon`，随后广播 `BroadcastBattleHeroInfo(55)`，若自己英雄处于死亡/回生中则额外单播 `NotifyHeroRebornTimes(53)`，最后再接 `sendReconnectHeroPrivateSnapshots(...)` 补齐私有快照。
-    - 当前重连链路的剩余注意点已收敛为两项长尾一致性：`NotifyReconnectInfo` 的 `88/115` 客户端口径需继续验收，以及 `BroadcastBattleHeroInfo.assist` 目前仍复用 Java 现有 Hero/User 运行态统计。
+    - `BroadcastBattleHeroInfo.assist` 现已按 C++ 主干补齐：重连榜单优先读取 `BattleUserInfo.assists`，击杀时通过 10 秒最近受伤窗口归因 assist，排除 killer，召唤物回溯主人英雄，并单播 `HeroAssist(131)` 做实时增量；回归由 `BattleUnitEventBridgeServiceTest` 与 `BattleSessionReconnectWorldSnapshotsTest` 锁定。
 
 
 

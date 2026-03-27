@@ -949,7 +949,52 @@ public class BattleSession {
                 msg.toByteArray());
     }
 
+    /**
+     * 对齐 C++ `CSSHero::CalculateAssit`：累计助攻并单播 `HeroAssist(131)`。
+     */
+    public void addHeroAssist(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        Long playerGuid = resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        GameUnit unit = getUnit(heroObjGuid);
+        Hero hero = unit instanceof Hero h ? h : null;
+        BattleUserInfo playerStats = playerGuid != null && playerGuid > 0 && playerBattleStatsProvider != null
+                ? playerBattleStatsProvider.apply(playerGuid)
+                : null;
+
+        int assistCount;
+        if (playerStats != null) {
+            playerStats.addAssist();
+            assistCount = Math.max(0, playerStats.getAssists());
+            if (hero != null) {
+                hero.setAssistCount(assistCount);
+            }
+        } else if (hero != null) {
+            hero.addAssist();
+            assistCount = Math.max(0, hero.getAssistCount());
+        } else {
+            return;
+        }
+
+        if (playerGuid == null || playerGuid <= 0 || battleUnicastOutbound == null) {
+            return;
+        }
+
+        GSToGC.HeroAssist msg = GSToGC.HeroAssist.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist)
+                .setGuid(heroObjGuid)
+                .setAssist(assistCount)
+                .build();
+        battleUnicastOutbound.sendToUser(
+                playerGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist_VALUE,
+                msg.toByteArray());
+    }
+
     private void broadcastBattleHeroInfoSnapshot() {
+
         if (battleOutbound == null) {
             return;
         }
@@ -976,9 +1021,10 @@ public class BattleSession {
             int heroTypeId = playerStats != null && playerStats.getCharacterTypeId() != null && playerStats.getCharacterTypeId() > 0
                     ? playerStats.getCharacterTypeId()
                     : hero.getHeroTypeId();
-            int assist = hero.getAssistCount() > 0
-                    ? hero.getAssistCount()
-                    : (playerStats != null ? Math.max(0, playerStats.getAssists()) : 0);
+            int assist = playerStats != null
+                    ? Math.max(0, playerStats.getAssists())
+                    : Math.max(0, hero.getAssistCount());
+
 
             msg.addHeroinfo(GSToGC.BroadcastBattleHeroInfo.HeroInfo.newBuilder()
                     .setGuid(hero.getObjectId())

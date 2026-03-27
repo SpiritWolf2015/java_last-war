@@ -1251,8 +1251,52 @@ public abstract class GameUnit extends GameObject {
         return result;
     }
 
+    /**
+     * 获取时间窗内的最近伤害来源对象 GUID 集合（用于助攻结算）。
+     */
+    public Set<Long> getRecentAttackerObjGuidsForAssist(long windowMs, long nowMillis) {
+        if (windowMs < 0) {
+            windowMs = 0;
+        }
+        if (nowMillis <= 0) {
+            nowMillis = System.currentTimeMillis();
+        }
+
+        long from = nowMillis - windowMs;
+        Set<Long> result = new HashSet<>();
+
+        synchronized (hurtRecordLock) {
+            for (int i = 0; i < hurtTimesMillis.length; i++) {
+                long t = hurtTimesMillis[i];
+                if (t <= 0 || t < from || t > nowMillis) {
+                    continue;
+                }
+                long guid = hurtAttackerObjGuids[i];
+                if (guid > 0) {
+                    result.add(guid);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * 清空最近受击记录，避免跨死亡/复活周期串脏数据。
+     */
+    public void clearRecentDamageTakenRecords() {
+        synchronized (hurtRecordLock) {
+            java.util.Arrays.fill(hurtTimesMillis, 0L);
+            java.util.Arrays.fill(hurtAmounts, 0);
+            java.util.Arrays.fill(hurtSourceTypes, 0);
+            java.util.Arrays.fill(hurtAttackerObjGuids, 0L);
+            hurtRecordPos = 0;
+        }
+    }
+
 
     // ==================== 护盾（吸收伤害） ====================
+
 
 
 

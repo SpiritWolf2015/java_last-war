@@ -8,8 +8,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
-
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.function.LongFunction;
+
 
 /**
  * 战斗单位事件桥：承接 GameUnitListener 事件与 battle 内副作用编排。
@@ -23,8 +25,10 @@ import java.util.function.LongFunction;
 public class BattleUnitEventBridgeService {
 
     private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER = ignored -> null;
+    private static final long ASSIST_WINDOW_MILLIS = 10_000L;
 
     private final BattleSession session;
+
     private final BattleNotifyService notifyService;
     private final BattleSpawnSystem spawnSystem;
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
@@ -107,6 +111,7 @@ public class BattleUnitEventBridgeService {
             if (unit == null) {
                 return;
             }
+            unit.clearRecentDamageTakenRecords();
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             int currentMana = unit.getCurrentMana();
             syncPlayerRevive(unit, currentHealth);
@@ -122,7 +127,9 @@ public class BattleUnitEventBridgeService {
         @Override
         public void onKillAchieved(GameUnit attacker, GameUnit victim) {
             syncPlayerKill(attacker);
+            syncPlayerAssist(attacker, victim);
         }
+
 
         private void handleNpcDead(NPC npc) {
             if (npc.getBelongAltar() > 0) {
@@ -175,7 +182,54 @@ public class BattleUnitEventBridgeService {
             playerStats.addKill();
         }
 
+        private void syncPlayerAssist(GameUnit attacker, GameUnit victim) {
+            if (victim == null) {
+                return;
+            }
+
+            long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
+            Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
+            for (Long attackerObjGuid : victim.getRecentAttackerObjGuidsForAssist(ASSIST_WINDOW_MILLIS, System.currentTimeMillis())) {
+                long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
+                if (assistHeroObjGuid <= 0L
+                        || assistHeroObjGuid == killerHeroObjGuid
+                        || assistHeroObjGuid == victim.getObjectId()) {
+                    continue;
+                }
+                assistHeroObjGuids.add(assistHeroObjGuid);
+            }
+
+            for (Long assistHeroObjGuid : assistHeroObjGuids) {
+                session.addHeroAssist(assistHeroObjGuid);
+            }
+            victim.clearRecentDamageTakenRecords();
+        }
+
+        private long resolveAssistHeroObjGuid(long sourceObjGuid) {
+            if (sourceObjGuid <= 0) {
+                return 0L;
+            }
+            GameUnit sourceUnit = session.getUnit(sourceObjGuid);
+            return resolveAssistHeroObjGuid(sourceUnit);
+        }
+
+        private long resolveAssistHeroObjGuid(GameUnit sourceUnit) {
+            if (sourceUnit == null) {
+                return 0L;
+            }
+            if (sourceUnit instanceof Hero) {
+                return sourceUnit.getObjectId();
+            }
+            long masterGuid = sourceUnit.getMasterGuid();
+            if (masterGuid <= 0) {
+                return 0L;
+            }
+            GameUnit masterUnit = session.getUnit(masterGuid);
+            return masterUnit instanceof Hero ? masterUnit.getObjectId() : 0L;
+        }
+
         private BattleUserInfo resolvePlayerBattleStats(GameUnit unit) {
+
             if (unit == null) {
                 return null;
             }
