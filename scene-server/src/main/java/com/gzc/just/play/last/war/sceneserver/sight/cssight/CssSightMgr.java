@@ -241,7 +241,31 @@ public final class CssSightMgr {
     }
 
     /**
+     * 主动移除一个 watcher 的全部视野状态（用于断线重连后强制重建 AOI）。
+     */
+    public void removeWatcher(long watcherGuid) {
+        if (watcherGuid <= 0 || sights.isEmpty()) {
+            return;
+        }
+        for (Sight sight : sights.values()) {
+            if (sight == null || sight.watchers.isEmpty()) {
+                continue;
+            }
+            WatcherState removed = sight.watchers.remove(watcherGuid);
+            if (removed == null || removed.visible == null || removed.visible.isEmpty()) {
+                continue;
+            }
+            for (Long obj : removed.visible) {
+                if (obj != null && obj > 0) {
+                    removeWatcherFromObjIndex(obj, watcherGuid);
+                }
+            }
+        }
+    }
+
+    /**
      * 执行一次视野 diff。
+
      *
      * @param nowMillis   当前时间戳
      * @param fullUpdate  true=全量 diff；false=仅更新敏感对象（insensitive 的 diff 延迟到下一次 fullUpdate）

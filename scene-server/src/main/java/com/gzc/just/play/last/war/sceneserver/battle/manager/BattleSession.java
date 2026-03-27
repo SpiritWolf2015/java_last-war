@@ -814,6 +814,36 @@ public class BattleSession {
     }
 
     /**
+     * 对齐 C++ `CSSBattle::UserReconnectToBattleSS`：重连后先重建世界可见快照，再补自己英雄的私有快照。
+     */
+    public void sendReconnectWorldSnapshots(long playerGuid) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (enqueueWriteIfNeeded(s -> s.sendReconnectWorldSnapshots(playerGuid))) {
+            return;
+        }
+
+        sightSystem.rebuildWatcherVisibilityForReconnect(
+                playerGuid,
+                playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                unitRegistry.getUnitsMap());
+
+        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid != null && heroObjGuid > 0) {
+            GameUnit unit = getUnit(heroObjGuid);
+            if (unit instanceof Hero hero && (hero.isDead() || hero.isReliving())) {
+                long nowMillis = System.currentTimeMillis();
+                long remainMillis = Math.max(0L, hero.getReliveEndTimeMillis() - nowMillis);
+                int remainTimes = (int) Math.min(Integer.MAX_VALUE, remainMillis);
+                notifyHeroRebornTimes(playerGuid, hero, remainTimes, false);
+            }
+        }
+
+        sendReconnectHeroPrivateSnapshots(playerGuid);
+    }
+
+    /**
      * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前私有快照（GoodsInfo/SkillInfo/Fury/AbsorbInfo）。
      */
     public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
@@ -836,6 +866,7 @@ public class BattleSession {
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
         notifyService.sendAbsorbInfoSnapshotToWatcher(playerGuid, unit);
     }
+
 
     /**
      * 对齐 C++ `CSSHero::UserAskReconnect`：仅给重连玩家单播自己英雄当前 FuryValue/FuryState。

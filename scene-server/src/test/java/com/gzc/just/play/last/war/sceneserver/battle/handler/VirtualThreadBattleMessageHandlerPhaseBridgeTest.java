@@ -4,6 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,7 +50,6 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
     @Test
     @DisplayName("AskSelectRunePage：应在 battle command 中桥接到 BattleService.selectRunePage")
     void selectRunePageShouldBridgeToBattleServiceInsideCommand() throws Exception {
-
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
@@ -63,6 +65,25 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
     @Test
     @DisplayName("ReportLoadBattleComplete：应在 battle command 中桥接到 BattleService.markPlayerLoadComplete")
     void loadCompleteShouldBridgeToBattleServiceInsideCommand() throws Exception {
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleLoadBattleComplete(1L);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        verify(battleService).markPlayerLoadComplete(1L);
+    }
+
+    @Test
+    @DisplayName("ReportLoadBattleComplete：Playing 阶段重连应补发世界恢复并清空重连标记")
+    void loadCompleteShouldReplayReconnectWorldSnapshotsWhenBattleAlreadyPlaying() throws Exception {
+        BattleUserInfo userInfo = new BattleUserInfo();
+        userInfo.setReconnected(true);
+        when(battleService.getPlayerBattleStats(1L)).thenReturn(userInfo);
+        when(battleSession.getBattleState()).thenReturn(BattleState.IN_PROGRESS);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -74,5 +95,7 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
         cmd.execute(battleSession);
 
         verify(battleService).markPlayerLoadComplete(1L);
+        verify(battleSession).sendReconnectWorldSnapshots(1L);
+        assertFalse(userInfo.getReconnected());
     }
 }

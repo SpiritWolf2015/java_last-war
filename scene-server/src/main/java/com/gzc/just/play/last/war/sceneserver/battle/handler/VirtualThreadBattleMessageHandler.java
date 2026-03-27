@@ -4,8 +4,10 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 
@@ -465,12 +467,27 @@ public class VirtualThreadBattleMessageHandler {
         // 强 A 形态：只投递 command。
         session.submitCommand(s -> {
             try {
+                BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
+                boolean shouldReplayReconnectWorld = userInfo != null && userInfo.getReconnected();
+
                 battleService.markPlayerLoadComplete(uid);
+
+                BattleInfo currentBattle = battleService.getUserBattle(uid);
+                boolean battleAlreadyPlaying = s.getBattleState() == BattleState.IN_PROGRESS
+                        || (currentBattle != null && currentBattle.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS);
+                if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
+                    s.sendReconnectWorldSnapshots(uid);
+                    if (userInfo != null) {
+                        userInfo.setReconnected(false);
+                    }
+                }
+
             } catch (Exception e) {
                 log.error("处理加载完成异常", e);
             }
         });
     }
+
 
     /**
      * 祭坛业务触发入口：对齐 C++ `ReportAltarStrawSolder -> ReportStrawSolder/StrawSolder`。

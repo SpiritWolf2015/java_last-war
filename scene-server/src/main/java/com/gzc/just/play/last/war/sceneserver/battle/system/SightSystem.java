@@ -99,15 +99,62 @@ public class SightSystem {
     }
 
     public void onPlayerRemoved(long playerGuid) {
-        if (playerGuid > 0) {
-            playerVisibleObjGuids.remove(playerGuid);
-            watcherSightOverrides.remove(playerGuid);
+        clearWatcherVisibility(playerGuid, true);
+    }
+
+    /**
+     * 重连时强制重建指定 watcher 的可见集，并立即补发 GOAppear / HeroInfo / State 等世界快照。
+     */
+    public void rebuildWatcherVisibilityForReconnect(long watcherGuid,
+                                                    ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
+                                                    ConcurrentHashMap<Long, GameUnit> units) {
+        if (watcherGuid <= 0
+                || playerToHeroObjGuid == null
+                || units == null
+                || !playerToHeroObjGuid.containsKey(watcherGuid)
+                || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        clearWatcherVisibility(watcherGuid, false);
+
+        Long observerObjGuid = playerToHeroObjGuid.get(watcherGuid);
+        if (observerObjGuid != null && observerObjGuid > 0) {
+            GameUnit observer = units.get(observerObjGuid);
+            if (observer != null && observer.isVisible()) {
+                Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+                if (visible.add(observerObjGuid)) {
+                    cssSightMgr.onExternalVisibilityAdded(watcherGuid, observerObjGuid);
+                    ArrayList<Long> selfOnly = new ArrayList<>(1);
+                    selfOnly.add(observerObjGuid);
+                    sendAppear(watcherGuid, selfOnly, units);
+                }
+            }
+        }
+
+        long nowMillis = System.currentTimeMillis();
+        lastSightSyncMillis = 0;
+        lastSightFullUpdateMillis = 0;
+        lastTickNowMillis = nowMillis;
+        tick(nowMillis, playerToHeroObjGuid, units);
+    }
+
+
+    private void clearWatcherVisibility(long watcherGuid, boolean clearSightOverride) {
+        if (watcherGuid <= 0) {
+            return;
+        }
+        playerVisibleObjGuids.remove(watcherGuid);
+        cssSightMgr.removeWatcher(watcherGuid);
+        if (clearSightOverride) {
+            watcherSightOverrides.remove(watcherGuid);
         }
     }
 
     /**
      * 绑定 watcher 到专用 sightKey（非 CAMP/OB）。
      */
+
     public void bindWatcherToSpecialSight(long watcherGuid, int specialGroup) {
         if (watcherGuid <= 0 || specialGroup <= 0) {
             return;
