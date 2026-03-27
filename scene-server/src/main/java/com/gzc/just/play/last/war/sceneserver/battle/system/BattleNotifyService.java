@@ -4,11 +4,19 @@ import com.google.protobuf.Message;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+
 
 
 /**
@@ -554,6 +562,43 @@ public class BattleNotifyService {
                 msg.toByteArray());
     }
 
+    public void sendSkillInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
+            return;
+        }
+
+        for (GSToGC.NotifySkillInfo msg : buildSkillInfoMessages(hero)) {
+            session.getBattleUnicastOutboundInternal().sendToUser(
+                    watcherGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE,
+                    msg.toByteArray());
+        }
+    }
+
+    public void sendGoodsInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
+            return;
+        }
+
+        GSToGC.NotifyGoodsInfo msg = buildGoodsInfoMessage(hero);
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
+                msg.toByteArray());
+    }
+
+    public void sendAbsorbInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
+            return;
+        }
+
+        GSToGC.AbsorbRes msg = buildAbsorbInfoMessage(hero);
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE,
+                msg.toByteArray());
+    }
+
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
 
 
@@ -567,6 +612,7 @@ public class BattleNotifyService {
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
                 msg.toByteArray());
     }
+
 
     public void notifyHeroInfoChanged(long heroObjGuid) {
         if (heroObjGuid <= 0) {
@@ -780,10 +826,93 @@ public class BattleNotifyService {
                 .build();
     }
 
+    private List<GSToGC.NotifySkillInfo> buildSkillInfoMessages(Hero hero) {
+        int[] heroSkillList = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
+        if (heroSkillList == null || heroSkillList.length == 0) {
+            return Collections.emptyList();
+        }
+
+        List<GSToGC.NotifySkillInfo> messages = new ArrayList<>(heroSkillList.length);
+        for (int slot = 0; slot < heroSkillList.length; slot++) {
+            int sourceSkillId = Math.max(0, heroSkillList[slot]);
+            int displaySkillId = resolveDisplayedSkillId(hero, heroSkillList, slot, sourceSkillId);
+            if (displaySkillId <= 0) {
+                continue;
+            }
+
+            messages.add(GSToGC.NotifySkillInfo.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo)
+                    .setGuid(hero.getObjectId())
+                    .setSkillslot(slot)
+                    .setSkillid(displaySkillId)
+                    .setTime(getSkillCooldownMillis(hero.getObjectId(), sourceSkillId))
+                    .build());
+        }
+        return messages;
+    }
+
+    private int resolveDisplayedSkillId(Hero hero, int[] heroSkillList, int slot, int defaultSkillId) {
+        if (!hero.isFuryRunState()) {
+            return defaultSkillId;
+        }
+        if (slot == 0 && heroSkillList.length > 2 && heroSkillList[2] > 0) {
+            return heroSkillList[2];
+        }
+        if (slot == 1 && heroSkillList.length > 3 && heroSkillList[3] > 0) {
+            return heroSkillList[3];
+        }
+        return defaultSkillId;
+    }
+
+    private GSToGC.NotifyGoodsInfo buildGoodsInfoMessage(Hero hero) {
+        GSToGC.NotifyGoodsInfo.Builder builder = GSToGC.NotifyGoodsInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroGoodsInfo)
+                .setGuid(hero.getObjectId());
+
+        for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
+            int goodsSkillId = hero.getGoodsSkillIdAt(pos);
+            int goodsCount = hero.getGoodsCountAt(pos);
+            if (goodsSkillId <= 0 || goodsCount <= 0) {
+                continue;
+            }
+
+            builder.addInfo(GSToGC.NotifyGoodsInfo.GoodsInfo.newBuilder()
+                    .setPos(pos)
+                    .setTyepid(goodsSkillId)
+                    .setNum(goodsCount)
+                    .setStatetime(getSkillCooldownMillis(hero.getObjectId(), goodsSkillId))
+                    .build());
+        }
+        return builder.build();
+    }
+
+    private GSToGC.AbsorbRes buildAbsorbInfoMessage(Hero hero) {
+        return GSToGC.AbsorbRes.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult)
+                .setGuid(hero.getObjectId())
+                .setRes(true)
+                .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
+                .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
+                .build();
+    }
+
+    private int getSkillCooldownMillis(long objGuid, int skillId) {
+        if (objGuid <= 0 || skillId <= 0) {
+            return 0;
+        }
+        SkillManager skillManager = session.getSkillManager(objGuid);
+        if (skillManager == null) {
+            return 0;
+        }
+        long remainMillis = Math.max(0L, skillManager.getSkillCooldown(skillId));
+        return remainMillis > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) remainMillis;
+    }
+
     private boolean hasOutbound() {
 
         return session.getBattleUnicastOutboundInternal() != null || session.getBattleOutboundInternal() != null;
     }
+
 
     private void sendToVisibleOrBroadcast(long anchorGuid, int otherMsgId, Message msg) {
         if (anchorGuid <= 0 || msg == null) {

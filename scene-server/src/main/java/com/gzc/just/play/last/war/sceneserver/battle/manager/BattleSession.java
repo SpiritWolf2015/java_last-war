@@ -814,7 +814,31 @@ public class BattleSession {
     }
 
     /**
-     * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前 FuryValue/FuryState。
+     * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前私有快照（GoodsInfo/SkillInfo/Fury/AbsorbInfo）。
+     */
+    public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (enqueueWriteIfNeeded(s -> s.sendReconnectHeroPrivateSnapshots(playerGuid))) {
+            return;
+        }
+
+        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = getUnit(heroObjGuid);
+        notifyService.sendGoodsInfoSnapshotToWatcher(playerGuid, unit);
+        notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, unit);
+        notifyService.sendFuryValueSnapshotToWatcher(playerGuid, unit);
+        notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
+        notifyService.sendAbsorbInfoSnapshotToWatcher(playerGuid, unit);
+    }
+
+    /**
+     * 对齐 C++ `CSSHero::UserAskReconnect`：仅给重连玩家单播自己英雄当前 FuryValue/FuryState。
      */
     public void sendReconnectHeroFurySnapshots(long playerGuid) {
         if (playerGuid <= 0) {
@@ -833,6 +857,7 @@ public class BattleSession {
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, unit);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
     }
+
 
     public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
 

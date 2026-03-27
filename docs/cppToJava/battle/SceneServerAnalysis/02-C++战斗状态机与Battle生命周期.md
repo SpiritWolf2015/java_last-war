@@ -157,7 +157,8 @@
 - **Java 对齐补充（2026-03-24，AskEnterBattle / 重连最小闭环）**：
   - `BattleService.joinBattle(...)` 已放宽为允许 `SELECTING_HERO` 阶段补位加入，修复“`handleAskEnterBattle` 先把 `WAITING` 切到 `SELECTING_HERO`，随后 `joinBattle` 又因非 `WAITING` 拒绝”的阶段语义冲突。
   - `BattleService.handlePlayerDisconnection(...)` 不再直接把玩家从 battle/session 映射移除，而是保留 battle 成员关系并写入 `offline/reconnected/offlineTime` 运行态，供后续 `handleAskEnterBattle` 复用最小重连语义。
-  - **补充收口（2026-03-26，Fury 重连快照）**：`handleAskEnterBattle` 在识别为 `isReconnect` 后，会调用 `BattleSession.sendReconnectHeroFurySnapshots(userId)`；当前先按本轮范围补齐 C++ `UserAskReconnect()` 中的 `FuryValue(51)` / `FuryState(52)` 两条独立协议单播。
+  - **补充收口（2026-03-26，重连私有快照）**：`handleAskEnterBattle` 在识别为 `isReconnect` 后，会调用 `BattleSession.sendReconnectHeroPrivateSnapshots(userId)`；当前已按 C++ `UserAskReconnect()` 的固定顺序补齐玩家自己英雄的 `NotifyGoodsInfo(89)` -> `NotifySkillInfo(39)` -> `FuryValue(51)` -> `FuryState(52)` -> `AbsorbRes(67)` 单播快照，其中 `NotifySkillInfo` 已补齐 Fury 运行态下 `NormalSkill1/2 -> GasSkill1/2` 的槽位 remap，`BattleNotifyServiceTest` 已覆盖 payload 回归。仍未补齐的是 `UserReconnectToBattleSS()` 级别的 AOI/GOAppear/世界恢复主链。
+
 
 - **Java 对齐补充（2026-03-24，AskBuyRebornHero 资源语义闭环）**：
   - `AskBuyRebornHero(16401)` 已完整打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由链路。

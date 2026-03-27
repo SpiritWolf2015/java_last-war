@@ -114,7 +114,8 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         assertNotNull(result.getBattleStateChange());
         assertEquals(5, result.getBattleStateChange().getState());
         verify(battleService, never()).joinBattle(battleId, userId, "bob", 80001L);
-        verify(battleSession).sendReconnectHeroFurySnapshots(userId);
+        verify(battleSession).sendReconnectHeroPrivateSnapshots(userId);
+
     }
 }
 

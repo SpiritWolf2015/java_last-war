@@ -307,7 +307,8 @@
 
   - **已补齐（2026-03-25，开局/兵力/血量/技能类型侧条件）**：新增 `RobotGameInStartTimeCondition(80001)`、`RobotHeroNumLowerCondition(80011)`、`RobotSelfHPLowerCondition(80012)`、`RobotHaveSkillByTypeCondition(80014)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
   - **已补齐（2026-03-25，购买/定身/保护友军侧条件）**：新增 `RobotHasCpToBuyItemCondition(80004)`、`RobotRestrainCondition(80008)`、`RobotFriendHeroHurtedCondition(80020)`、`RobotEnemyHeroAttackFriendHeroCondition(80021)`；其中 `80004` 在 Java 迁移中间态先用“存在可购物品 + personalCp>=1”兜底（待后续接入逐物品 CP 成本模型）。
-  - **已补齐（2026-03-25，爆气/祭坛投放动作）**：新增 `RobotFuryExpersionAction(90007)`、`RobotPutAltarMonsterAction(90008)`，并打通 `AskGasExplosion(16400)` 的 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由闭环。**补充收口（2026-03-26）**：成功爆气后已补发 `FuryState -> FuryValue -> NotifyHeroInfo`；怒气运行态超时结束时，`BattleUnitTickSystem` 会按 C++ `CheckFuryRunEnd` 语义仅补发 `FuryState`；重连路径 `handleAskEnterBattle` 则会触发 `sendReconnectHeroFurySnapshots(userId)`，给玩家自己单播当前 `FuryValue/FuryState`。
+  - **已补齐（2026-03-25，爆气/祭坛投放动作）**：新增 `RobotFuryExpersionAction(90007)`、`RobotPutAltarMonsterAction(90008)`，并打通 `AskGasExplosion(16400)` 的 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由闭环。**补充收口（2026-03-26）**：成功爆气后已补发 `FuryState -> FuryValue -> NotifyHeroInfo`；怒气运行态超时结束时，`BattleUnitTickSystem` 会按 C++ `CheckFuryRunEnd` 语义仅补发 `FuryState`；重连路径 `handleAskEnterBattle` 现已升级为触发 `sendReconnectHeroPrivateSnapshots(userId)`，给玩家自己单播 `NotifyGoodsInfo(89)`、`NotifySkillInfo(39)`、`FuryValue(51)`、`FuryState(52)`、`AbsorbRes(67)` 五段私有快照，其中 `NotifySkillInfo` 已按 C++ 对齐 Fury 运行态槽位 remap，回归锁定在 `BattleNotifyServiceTest` + `VirtualThreadBattleMessageHandlerEnterBattleTest`。
+
 
 
 

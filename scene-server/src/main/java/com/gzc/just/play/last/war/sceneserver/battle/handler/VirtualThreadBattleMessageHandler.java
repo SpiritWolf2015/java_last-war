@@ -206,9 +206,10 @@ public class VirtualThreadBattleMessageHandler {
         if (isReconnect) {
             var session = enhancedBattleSessionManager.getBattleSession(battleId);
             if (session != null) {
-                session.sendReconnectHeroFurySnapshots(userId);
+                session.sendReconnectHeroPrivateSnapshots(userId);
             }
         }
+
 
         result.setErrorCode(ERR_OK);
         return result;

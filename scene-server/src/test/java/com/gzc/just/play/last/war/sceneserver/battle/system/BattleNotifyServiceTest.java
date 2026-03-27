@@ -2,15 +2,20 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,8 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("BattleNotifyService：祭坛 icon 收口")
+@DisplayName("BattleNotifyService：协议通知收口")
 class BattleNotifyServiceTest {
+
 
     static class TestNpc extends NPC {
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
@@ -165,8 +171,103 @@ class BattleNotifyServiceTest {
     }
 
     @Test
+    @DisplayName("sendSkillInfoSnapshotToWatcher/sendGoodsInfoSnapshotToWatcher/sendAbsorbInfoSnapshotToWatcher：应向重连玩家单播私有快照")
+    void sendReconnectPrivateSnapshotsShouldUnicastSkillGoodsAndAbsorbInfo() throws Exception {
+        BattleSession session = new BattleSession(24L, "notify-reconnect-private");
+
+        long playerGuid = 303L;
+        long heroGuid = 5003L;
+        int heroTypeId = 13002;
+
+        List<GSToGC.NotifySkillInfo> skillInfos = new ArrayList<>();
+        List<GSToGC.NotifyGoodsInfo> goodsInfos = new ArrayList<>();
+        List<GSToGC.AbsorbRes> absorbInfos = new ArrayList<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE) {
+                    skillInfos.add(GSToGC.NotifySkillInfo.parseFrom(payload));
+                } else if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE) {
+                    goodsInfos.add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
+                } else if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE) {
+                    absorbInfos.add(GSToGC.AbsorbRes.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        heroCfg.heroSkillList = new int[]{91001, 91002, 91011, 91012, 91003, 0, 0};
+        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+        registerSkillConfig(91001, 5000);
+        registerSkillConfig(91002, 5000);
+        registerSkillConfig(91011, 5000);
+        registerSkillConfig(91012, 5000);
+        registerSkillConfig(91003, 5000);
+        registerSkillConfig(93001, 3000);
+        registerSkillConfig(93002, 3000);
+
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.RED, 1000, 100);
+        hero.setGoodsSlot(0, 93001, 2);
+        hero.setGoodsSlot(2, 93002, 1);
+        hero.setAbsorbSlot(0, 30001, 94001);
+        hero.setAbsorbSlot(1, 30002, 94002);
+        hero.setCurrentFuryValue(hero.getMaxFuryValue());
+        assertTrue(hero.tryEnterFuryRunState(1000L));
+        session.registerUnit(hero);
+
+        Skill skillSlot1 = session.getSkillManager(heroGuid).ensureSkill(91001);
+        Skill goodsSkill2 = session.getSkillManager(heroGuid).ensureSkill(93002);
+        assertNotNull(skillSlot1);
+        assertNotNull(goodsSkill2);
+        long now = System.currentTimeMillis();
+        skillSlot1.cast(now);
+        goodsSkill2.cast(now);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, hero);
+        notifyService.sendGoodsInfoSnapshotToWatcher(playerGuid, hero);
+        notifyService.sendAbsorbInfoSnapshotToWatcher(playerGuid, hero);
+
+        assertEquals(5, skillInfos.size());
+        Map<Integer, GSToGC.NotifySkillInfo> skillBySlot = new HashMap<>();
+        for (GSToGC.NotifySkillInfo info : skillInfos) {
+            skillBySlot.put(info.getSkillslot(), info);
+        }
+        assertEquals(91011, skillBySlot.get(0).getSkillid(), "爆气运行态下 1 号技能槽应映射为 GasSkill1");
+        assertTrue(skillBySlot.get(0).getTime() > 0, "爆气映射后仍应沿用原普通槽位的冷却快照");
+        assertEquals(91012, skillBySlot.get(1).getSkillid(), "爆气运行态下 2 号技能槽应映射为 GasSkill2");
+        assertEquals(91011, skillBySlot.get(2).getSkillid());
+        assertEquals(91012, skillBySlot.get(3).getSkillid());
+        assertEquals(91003, skillBySlot.get(4).getSkillid());
+
+        assertEquals(1, goodsInfos.size());
+        GSToGC.NotifyGoodsInfo goodsMsg = goodsInfos.get(0);
+        assertEquals(heroGuid, goodsMsg.getGuid());
+        assertEquals(2, goodsMsg.getInfoCount());
+        Map<Integer, GSToGC.NotifyGoodsInfo.GoodsInfo> goodsByPos = new HashMap<>();
+        for (GSToGC.NotifyGoodsInfo.GoodsInfo info : goodsMsg.getInfoList()) {
+            goodsByPos.put(info.getPos(), info);
+        }
+        assertEquals(93001, goodsByPos.get(0).getTyepid());
+        assertEquals(2, goodsByPos.get(0).getNum());
+        assertEquals(93002, goodsByPos.get(2).getTyepid());
+        assertEquals(1, goodsByPos.get(2).getNum());
+        assertTrue(goodsByPos.get(2).getStatetime() > 0, "已进入冷却的物品技能应回填剩余时间");
+
+        assertEquals(1, absorbInfos.size());
+        GSToGC.AbsorbRes absorbMsg = absorbInfos.get(0);
+        assertEquals(heroGuid, absorbMsg.getGuid());
+        assertTrue(absorbMsg.getRes());
+        assertEquals(30001, absorbMsg.getAbsorb1());
+        assertEquals(30002, absorbMsg.getAbsorb2());
+    }
+
+    @Test
     @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
     void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
+
 
 
 
@@ -241,4 +342,17 @@ class BattleNotifyServiceTest {
         assertEquals(holdNpcType, delMsg.getObjtype());
         assertEquals(BattleSession.ALTAR_ICON_OP_DEL, delMsg.getOptype());
     }
+
+    private static void registerSkillConfig(int skillId, int cooldownMs) {
+        SkillConfig cfg = new SkillConfig();
+        cfg.setSkillId(skillId);
+        cfg.setSkillName("test-skill-" + skillId);
+        cfg.setCooldownTime(cooldownMs);
+        cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+
+        SkillConfigManager.getInstance().addSkillConfig(cfg);
+    }
 }
+
+
