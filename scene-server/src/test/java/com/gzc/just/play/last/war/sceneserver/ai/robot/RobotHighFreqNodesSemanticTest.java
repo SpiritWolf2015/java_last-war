@@ -738,28 +738,37 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
-    @DisplayName("HasCpToBuyItem(80004)：应按 GoodsCfg 真实物品成本判定个人CP")
+    @DisplayName("HasCpToBuyItem(80004)：应按补差价后的真实购买成本判定个人CP")
     void hasCpToBuyItemShouldCheckRealGoodsCost() {
         int heroTypeId = 91001;
         int goodsTypeId = 60001;
+        int childGoodsTypeId = 60002;
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.buyItemList = new int[]{goodsTypeId, 0};
         UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
-        goodsCfg.cpCost = 2;
+        goodsCfg.cpCost = 4;
+        goodsCfg.downChild1Type = childGoodsTypeId;
         UnitConfigManager.getInstance().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
 
+        UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
+        childCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        childCfg.cpCost = 1;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(childGoodsTypeId, childCfg);
+
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setGoodsSlot(0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
-        hero.setPersonalCp(1);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于真实物品成本应失败");
-
         hero.setPersonalCp(2);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到真实物品成本应成功");
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于补差价后的真实成本应失败");
+
+        hero.setPersonalCp(3);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "已有子件时，应按补差价后的真实成本成功");
     }
+
 
 
     @Test

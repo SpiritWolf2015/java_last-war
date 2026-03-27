@@ -86,9 +86,21 @@ class UnitCollisionConfigFromCsCfgTest {
         byte[] goodsBytes = new byte[336];
         ByteBuffer gb = ByteBuffer.wrap(goodsBytes).order(ByteOrder.LITTLE_ENDIAN);
         gb.putInt(4, goodsTypeId);   // eOT
+        gb.putInt(136, 1);           // bUsedDestory
+        gb.putInt(140, 70001);       // un32SkillID
+        gb.putInt(208, 1);           // bUsedAfterBuyed
+        gb.putInt(216, 1);           // bUniqueID
+        gb.putInt(220, 3);           // n32OverlapTimes
         gb.putInt(224, 1);           // n32CPCostType -> personal
         gb.putInt(228, 1200);        // n32CPCost
+        gb.putInt(236, 9);           // un32UniqueTypeID
+        gb.putInt(240, 0);           // n32CombineCPCost
+        gb.putInt(244, 30011);       // sDownInfo.child1
+        gb.putInt(248, 30012);       // sDownInfo.child2
+        gb.putInt(252, 30099);       // sUpInfo[0].parent
+        gb.putInt(256, 30100);       // sUpInfo[0].brother
         goodsBytes[332] = 1;         // bIfCanBuyWhenDeath
+
 
         CSToSS.NotifyGoodsCfgList goodsMsg = CSToSS.NotifyGoodsCfgList.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList)
@@ -99,6 +111,19 @@ class UnitCollisionConfigFromCsCfgTest {
         assertEquals(1200, mgr.getGoodsBuyCost(goodsTypeId));
         assertEquals(UnitConfigManager.GoodsCostType.PERSONAL, mgr.getGoodsBuyCostType(goodsTypeId));
         assertEquals(true, mgr.canBuyGoodsWhenDead(goodsTypeId));
+        UnitConfigManager.GoodsBuyConfig parsedGoodsCfg = mgr.getGoodsBuyConfig(goodsTypeId);
+        assertEquals(70001, parsedGoodsCfg.skillId);
+        assertEquals(true, parsedGoodsCfg.usedDestroy);
+        assertEquals(true, parsedGoodsCfg.usedAfterBuyed);
+        assertEquals(true, parsedGoodsCfg.uniqueId);
+        assertEquals(3, parsedGoodsCfg.overlapTimes);
+        assertEquals(9, parsedGoodsCfg.uniqueTypeId);
+        assertEquals(30011, parsedGoodsCfg.downChild1Type);
+        assertEquals(30012, parsedGoodsCfg.downChild2Type);
+        assertEquals(1, parsedGoodsCfg.upComposeList.size());
+        assertEquals(30099, parsedGoodsCfg.upComposeList.get(0).parentTypeId);
+        assertEquals(30100, parsedGoodsCfg.upComposeList.get(0).brotherTypeId);
+
 
     }
 }

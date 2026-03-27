@@ -3,10 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.handler;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
 
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
@@ -34,9 +36,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 /**
  * 战斗消息处理器
@@ -549,7 +554,7 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     /**
-     * AskBuyGoods：对齐 C++ 最小闭环，接入到 battle 线程并更新英雄物品槽位运行态。
+     * AskBuyGoods：对齐 C++ 购买长尾语义，统一收口补差价、免费上合成、唯一限制与 GoodsInfo 同步。
      */
     public void handleBuyGoods(Long userId, Integer typeId) {
         if (userId == null || userId <= 0 || typeId == null || typeId <= 0) {
@@ -578,89 +583,54 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
-            UnitConfigManager.GoodsBuyConfig goodsCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(itemTypeId);
-            if (goodsCfg == null) {
+            UnitConfigManager cfgMgr = UnitConfigManager.getInstance();
+            UnitConfigManager.GoodsBuyPlan buyPlan = cfgMgr.buildGoodsBuyPlan(hero, itemTypeId);
+            if (buyPlan == null || buyPlan.originalGoods == null || buyPlan.finalGoods == null) {
                 return;
             }
-            if (hero.isDead() && !goodsCfg.canBuyWhenDead) {
-                return;
-            }
-
-            // 若英雄配置里存在购买序列，则只接受序列内物品；避免脏包写入本地运行态。
-            int[] buyList = UnitConfigManager.getInstance().getHeroBuyItemList(hero.getHeroTypeId());
-            if (buyList != null && buyList.length > 0) {
-                boolean matched = false;
-                for (int id : buyList) {
-                    if (id <= 0) {
-                        break;
-                    }
-                    if (id == itemTypeId) {
-                        matched = true;
-                        break;
-                    }
-                }
-                if (!matched) {
-                    return;
-                }
-            }
-
-            int slot = -1;
-            for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
-                int skillId = hero.getGoodsSkillIdAt(i);
-                int count = hero.getGoodsCountAt(i);
-                if (skillId == itemTypeId && count > 0) {
-                    slot = i;
-                    break;
-                }
-            }
-            if (slot < 0) {
-                for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
-                    if (hero.getGoodsSkillIdAt(i) <= 0 || hero.getGoodsCountAt(i) <= 0) {
-                        slot = i;
-                        break;
-                    }
-                }
-            }
-            if (slot < 0) {
+            if (hero.isDead() && !buyPlan.originalGoods.canBuyWhenDead) {
                 return;
             }
 
-            int cost = Math.max(0, goodsCfg.cpCost);
-            boolean cpChanged = false;
-            UnitConfigManager.GoodsCostType costType = UnitConfigManager.getInstance().getGoodsBuyCostType(itemTypeId);
-            switch (costType) {
-                case PERSONAL -> {
-                    if (hero.getPersonalCp() < cost) {
-                        return;
-                    }
-                    if (cost > 0 && !hero.changePersonalCp(-cost)) {
-                        return;
-                    }
-                    cpChanged = cost > 0;
-                }
-                case TEAM -> {
-                    if (hero.getTeamCp() < cost) {
-                        return;
-                    }
-                    if (cost > 0 && !hero.changeTeamCp(-cost)) {
-                        return;
-                    }
-                    cpChanged = cost > 0;
-                }
-                default -> {
-                    return;
+            Set<Integer> consumeSlots = new HashSet<>(buyPlan.consumeSlots);
+            if (hasGoodsUniqueConflict(hero, buyPlan.finalGoods, consumeSlots)) {
+                return;
+            }
+
+            int insertSlot = resolveBuyGoodsInsertSlot(hero, buyPlan.finalGoods, consumeSlots);
+            if (insertSlot < 0) {
+                return;
+            }
+
+            int cost = Math.max(0, buyPlan.consumeCp);
+            UnitConfigManager.GoodsCostType costType = UnitConfigManager.GoodsCostType.fromCode(buyPlan.cpCostType);
+            if (!consumeBuyGoodsCp(hero, costType, cost)) {
+                return;
+            }
+
+            for (Integer slot : buyPlan.consumeSlots) {
+                if (slot != null) {
+                    decreaseGoodsInSlot(hero, slot);
                 }
             }
 
-            int nextCount = Math.min(99, Math.max(0, hero.getGoodsCountAt(slot)) + 1);
-            hero.setGoodsSlot(slot, itemTypeId, nextCount);
-            if (cpChanged) {
+            insertBoughtGoods(hero, insertSlot, buyPlan.finalGoods);
+            if (buyPlan.finalGoods.usedAfterBuyed) {
+                boolean used = tryAutoUseBoughtGoods(s, hero, buyPlan.finalGoods);
+                if (used && buyPlan.finalGoods.usedDestroy) {
+                    decreaseGoodsInSlot(hero, insertSlot);
+                }
+            }
+
+            if (cost > 0) {
                 s.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
             }
+            s.notifyGoodsInfoChanged(heroObjGuid);
             s.notifyHeroInfoChanged(heroObjGuid);
         });
 
     }
+
 
     /**
      * AskUseGoods：按物品槽位取技能并复用技能释放链路（与 AskUseSkill 共用校验/冷却/状态语义）。
@@ -701,16 +671,148 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
-            hero.setGoodsSlot(pos, skillId, count - 1);
+            decreaseGoodsInSlot(hero, pos);
+            s.notifyGoodsInfoChanged(heroObjGuid);
             s.notifyHeroInfoChanged(heroObjGuid);
 
             // 关键修正：在 battle command 执行点直接衔接技能释放链路，避免外层异步竞态导致丢释放。
             handlePlayerAttack(uid, 0L, skillId);
+
         });
+    }
+
+    private boolean consumeBuyGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int cost) {
+        if (hero == null || cost < 0) {
+            return false;
+        }
+        if (cost == 0) {
+            return costType != UnitConfigManager.GoodsCostType.INVALID;
+        }
+
+        return switch (costType) {
+            case PERSONAL -> hero.getPersonalCp() >= cost && hero.changePersonalCp(-cost);
+            case TEAM -> hero.getTeamCp() >= cost && hero.changeTeamCp(-cost);
+            default -> false;
+        };
+    }
+
+    private boolean hasGoodsUniqueConflict(Hero hero,
+                                           UnitConfigManager.GoodsBuyConfig finalGoods,
+                                           Set<Integer> consumeSlots) {
+        if (hero == null || finalGoods == null) {
+            return true;
+        }
+
+        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+            int projectedCount = getProjectedGoodsCount(hero, i, consumeSlots);
+            if (projectedCount <= 0) {
+                continue;
+            }
+
+            int projectedTypeId = hero.getGoodsSkillIdAt(i);
+            if (finalGoods.uniqueId && projectedTypeId == finalGoods.goodsTypeId) {
+                return true;
+            }
+
+            if (finalGoods.uniqueTypeId <= 0) {
+                continue;
+            }
+
+            UnitConfigManager.GoodsBuyConfig ownedCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(projectedTypeId);
+            if (ownedCfg != null && ownedCfg.uniqueTypeId == finalGoods.uniqueTypeId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int resolveBuyGoodsInsertSlot(Hero hero,
+                                          UnitConfigManager.GoodsBuyConfig finalGoods,
+                                          Set<Integer> consumeSlots) {
+        if (hero == null || finalGoods == null) {
+            return -1;
+        }
+
+        int maxOverlap = Math.max(1, finalGoods.overlapTimes);
+        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+            int projectedCount = getProjectedGoodsCount(hero, i, consumeSlots);
+            if (projectedCount <= 0) {
+                continue;
+            }
+            if (hero.getGoodsSkillIdAt(i) == finalGoods.goodsTypeId && projectedCount < maxOverlap) {
+                return i;
+            }
+        }
+
+        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+            if (getProjectedGoodsCount(hero, i, consumeSlots) <= 0) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int getProjectedGoodsCount(Hero hero, int slot, Set<Integer> consumeSlots) {
+        if (hero == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+            return 0;
+        }
+        int currentCount = hero.getGoodsCountAt(slot);
+        if (consumeSlots != null && consumeSlots.contains(slot) && currentCount > 0) {
+            return currentCount - 1;
+        }
+        return currentCount;
+    }
+
+    private void insertBoughtGoods(Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+        if (hero == null || goodsCfg == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+            return;
+        }
+
+        int currentCount = hero.getGoodsCountAt(slot);
+        int currentTypeId = hero.getGoodsSkillIdAt(slot);
+        int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
+        if (currentCount > 0 && currentTypeId == goodsCfg.goodsTypeId) {
+            hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, Math.min(maxOverlap, currentCount + 1));
+            return;
+        }
+        hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, 1);
+    }
+
+    private void decreaseGoodsInSlot(Hero hero, int slot) {
+        if (hero == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+            return;
+        }
+        int currentCount = hero.getGoodsCountAt(slot);
+        if (currentCount <= 0) {
+            return;
+        }
+        if (currentCount == 1) {
+            hero.setGoodsSlot(slot, 0, 0);
+            return;
+        }
+        hero.setGoodsSlot(slot, hero.getGoodsSkillIdAt(slot), currentCount - 1);
+    }
+
+    private boolean tryAutoUseBoughtGoods(BattleSession session,
+                                          Hero hero,
+                                          UnitConfigManager.GoodsBuyConfig goodsCfg) {
+        if (session == null || hero == null || goodsCfg == null || goodsCfg.skillId <= 0) {
+            return false;
+        }
+
+        var skillManager = session.getSkillManager(hero.getObjectId());
+        return skillManager != null && skillManager.startCastSkill(
+                goodsCfg.skillId,
+                hero,
+                (float) hero.getPosX(),
+                (float) hero.getPosY(),
+                (float) hero.getPosZ(),
+                System.currentTimeMillis());
     }
 
     /**
      * AskBuyRebornHero：对齐 C++ `AskBuyReborn -> AskRebornHero`。
+
      * <p>
      * 当前已收口 Scene 内核心资源语义：死亡校验、剩余复活次数校验、钻石余额校验、成功后 `diamondUsed`
      * / `heroRebornTimes` / `buyRebornTimes` 扣减，以及回出生点、FullHP/MP、SyncState、NotifyHeroReborn/RebornSuccess。

@@ -9,8 +9,14 @@ import com.google.protobuf.ByteString;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 
 /**
@@ -79,12 +85,37 @@ public class UnitConfigManager {
         }
     }
 
+    public static final class GoodsComposeUpConfig {
+        public int parentTypeId;
+        public int brotherTypeId;
+    }
+
     public static final class GoodsBuyConfig {
         public int goodsTypeId;
+        public int skillId;
         public int cpCostType;
         public int cpCost;
         public boolean canBuyWhenDead;
+        public boolean usedDestroy;
+        public boolean usedAfterBuyed;
+        public boolean uniqueId;
+        public int overlapTimes;
+        public int uniqueTypeId;
+        public int combineCpCost;
+        public int downChild1Type;
+        public int downChild2Type;
+        public List<GoodsComposeUpConfig> upComposeList = new ArrayList<>();
     }
+
+    public static final class GoodsBuyPlan {
+        public GoodsBuyConfig originalGoods;
+        public GoodsBuyConfig finalGoods;
+        public int consumeCp;
+        public int cpCostType;
+        public boolean composed;
+        public List<Integer> consumeSlots = new ArrayList<>();
+    }
+
 
 
     private static final UnitConfigManager INSTANCE = new UnitConfigManager();
@@ -193,6 +224,11 @@ public class UnitConfigManager {
         return cfg != null ? Math.max(0, cfg.cpCost) : -1;
     }
 
+    public int getGoodsBuyCost(Hero hero, int goodsTypeId) {
+        GoodsBuyPlan plan = buildGoodsBuyPlan(hero, goodsTypeId);
+        return plan != null ? Math.max(0, plan.consumeCp) : -1;
+    }
+
     public GoodsCostType getGoodsBuyCostType(int goodsTypeId) {
         GoodsBuyConfig cfg = getGoodsBuyConfig(goodsTypeId);
         return cfg != null ? GoodsCostType.fromCode(cfg.cpCostType) : GoodsCostType.INVALID;
@@ -202,6 +238,40 @@ public class UnitConfigManager {
         GoodsBuyConfig cfg = getGoodsBuyConfig(goodsTypeId);
         return cfg != null && cfg.canBuyWhenDead;
     }
+
+    public GoodsBuyPlan buildGoodsBuyPlan(Hero hero, int goodsTypeId) {
+        GoodsBuyConfig originalCfg = getGoodsBuyConfig(goodsTypeId);
+        if (originalCfg == null) {
+            return null;
+        }
+
+        GoodsBuyPlan plan = new GoodsBuyPlan();
+        plan.originalGoods = originalCfg;
+        plan.finalGoods = originalCfg;
+        plan.consumeCp = Math.max(0, originalCfg.cpCost);
+        plan.cpCostType = originalCfg.cpCostType;
+        if (hero == null) {
+            return plan;
+        }
+
+        LinkedHashSet<Integer> consumeSlots = new LinkedHashSet<>();
+        boolean downComposed = collectDownComposeSlots(hero, originalCfg, consumeSlots, new HashSet<>());
+        if (downComposed) {
+            plan.consumeCp = Math.max(0, originalCfg.cpCost - calculateConsumedGoodsCost(hero, consumeSlots));
+        }
+
+        GoodsBuyConfig upComposedCfg = tryUpCompose(hero, originalCfg, consumeSlots, new HashSet<>());
+        if (upComposedCfg != null) {
+            plan.finalGoods = upComposedCfg;
+        }
+
+        plan.cpCostType = plan.finalGoods.cpCostType;
+        plan.composed = downComposed || plan.finalGoods.goodsTypeId != originalCfg.goodsTypeId;
+        plan.consumeSlots = new ArrayList<>(consumeSlots);
+        return plan;
+
+    }
+
 
 
     /**
@@ -333,8 +403,12 @@ public class UnitConfigManager {
     /**
      * 对齐 C++：CS 下发 `NotifyGoodsCfgList`，cfg[i] 为二进制 struct `SGoodsCfg` 的内存镜像。
      * <p>
-     * 当前只落地 BuyItem/AskBuyGoods 所需的最小子集：goodsTypeId(eOT) + n32CPCostType + n32CPCost + bIfCanBuyWhenDeath。
+     * 当前承载 BuyItem/AskBuyGoods 所需的购买长尾语义：
+     * goodsTypeId / skillId / n32CPCostType / n32CPCost / bIfCanBuyWhenDeath /
+     * bUniqueID / un32UniqueTypeID / n32OverlapTimes / bUsedAfterBuyed / bDestroyAfterUsed /
+     * n32CombineCPCost / sGoodsCompose。
      */
+
     public void loadGoodsCfgList(CSToSS.NotifyGoodsCfgList msg) {
         if (msg == null) {
             return;
@@ -411,10 +485,19 @@ public class UnitConfigManager {
         if (raw == null) {
             return null;
         }
-        // SGoodsCfg（32-bit 对齐）当前只解析 BuyItem 所需的最小子集：
-        // - eOT offset=4（客户端/AskBuyGoods 的 typeId 口径）
+        // SGoodsCfg（32-bit 对齐）当前解析购买链所需字段：
+        // - eOT offset=4
+        // - bUsedDestory offset=136
+        // - un32SkillID offset=140
+        // - bUsedAfterBuyed offset=208
+        // - bUniqueID offset=216
+        // - n32OverlapTimes offset=220
         // - n32CPCostType offset=224
         // - n32CPCost offset=228
+        // - un32UniqueTypeID offset=236
+        // - n32CombineCPCost offset=240
+        // - sGoodsCompose.sDownInfo offset=244 / 248
+        // - sGoodsCompose.sUpInfo[10] offset=252 + i * 8
         // - bIfCanBuyWhenDeath offset=332
         if (raw.size() <= 332) {
             return null;
@@ -427,11 +510,33 @@ public class UnitConfigManager {
 
         GoodsBuyConfig cfg = new GoodsBuyConfig();
         cfg.goodsTypeId = goodsTypeId;
+        cfg.usedDestroy = parseBooleanLE(raw, 136);
+        cfg.skillId = Math.max(0, parseIntLE(raw, 140));
+        cfg.usedAfterBuyed = parseBooleanLE(raw, 208);
+        cfg.uniqueId = parseBooleanLE(raw, 216);
+        cfg.overlapTimes = Math.max(1, parseIntLE(raw, 220));
         cfg.cpCostType = parseIntLE(raw, 224);
         cfg.cpCost = Math.max(0, parseIntLE(raw, 228));
-        cfg.canBuyWhenDead = raw.byteAt(332) != 0;
+        cfg.uniqueTypeId = Math.max(0, parseIntLE(raw, 236));
+        cfg.combineCpCost = Math.max(0, parseIntLE(raw, 240));
+        cfg.downChild1Type = Math.max(0, parseIntLE(raw, 244));
+        cfg.downChild2Type = Math.max(0, parseIntLE(raw, 248));
+        cfg.canBuyWhenDead = parseBooleanLE(raw, 332);
+
+        for (int i = 0; i < 10; i++) {
+            int parentTypeId = Math.max(0, parseIntLE(raw, 252 + i * 8));
+            int brotherTypeId = Math.max(0, parseIntLE(raw, 256 + i * 8));
+            if (parentTypeId <= 0 || brotherTypeId <= 0) {
+                continue;
+            }
+            GoodsComposeUpConfig upCfg = new GoodsComposeUpConfig();
+            upCfg.parentTypeId = parentTypeId;
+            upCfg.brotherTypeId = brotherTypeId;
+            cfg.upComposeList.add(upCfg);
+        }
         return new ParsedGoodsCfg(goodsTypeId, cfg);
     }
+
 
     private static final class ParsedNpcCfg {
         final int npcTypeId;
@@ -498,10 +603,124 @@ public class UnitConfigManager {
     }
 
 
+    private boolean collectDownComposeSlots(Hero hero,
+                                            GoodsBuyConfig cfg,
+                                            Set<Integer> consumeSlots,
+                                            Set<Integer> visitingTypeIds) {
+        if (hero == null || cfg == null || !visitingTypeIds.add(cfg.goodsTypeId)) {
+            return false;
+        }
+
+        boolean found = false;
+        if (cfg.downChild1Type > 0) {
+            found |= collectDownComposeChild(hero, cfg.downChild1Type, consumeSlots, visitingTypeIds);
+        }
+        if (cfg.downChild2Type > 0) {
+            found |= collectDownComposeChild(hero, cfg.downChild2Type, consumeSlots, visitingTypeIds);
+        }
+        visitingTypeIds.remove(cfg.goodsTypeId);
+        return found;
+    }
+
+    private boolean collectDownComposeChild(Hero hero,
+                                            int childTypeId,
+                                            Set<Integer> consumeSlots,
+                                            Set<Integer> visitingTypeIds) {
+        if (hero == null || childTypeId <= 0) {
+            return false;
+        }
+
+        int slot = findGoodsSlot(hero, childTypeId, consumeSlots);
+        if (slot >= 0) {
+            consumeSlots.add(slot);
+            return true;
+        }
+
+        GoodsBuyConfig childCfg = getGoodsBuyConfig(childTypeId);
+        return childCfg != null && collectDownComposeSlots(hero, childCfg, consumeSlots, visitingTypeIds);
+    }
+
+    private GoodsBuyConfig tryUpCompose(Hero hero,
+                                        GoodsBuyConfig cfg,
+                                        Set<Integer> consumeSlots,
+                                        Set<Integer> visitingTypeIds) {
+        if (hero == null
+                || cfg == null
+                || cfg.upComposeList == null
+                || cfg.upComposeList.isEmpty()
+                || !visitingTypeIds.add(cfg.goodsTypeId)) {
+            return null;
+        }
+
+        for (GoodsComposeUpConfig upCfg : cfg.upComposeList) {
+            if (upCfg == null || upCfg.parentTypeId <= 0 || upCfg.brotherTypeId <= 0) {
+                continue;
+            }
+
+            int brotherSlot = findGoodsSlot(hero, upCfg.brotherTypeId, consumeSlots);
+            if (brotherSlot < 0) {
+                continue;
+            }
+
+            GoodsBuyConfig parentCfg = getGoodsBuyConfig(upCfg.parentTypeId);
+            if (parentCfg == null || parentCfg.combineCpCost > 0) {
+                continue;
+            }
+
+            consumeSlots.add(brotherSlot);
+            GoodsBuyConfig nextCfg = tryUpCompose(hero, parentCfg, consumeSlots, visitingTypeIds);
+            visitingTypeIds.remove(cfg.goodsTypeId);
+            return nextCfg != null ? nextCfg : parentCfg;
+        }
+
+        visitingTypeIds.remove(cfg.goodsTypeId);
+        return null;
+    }
+
+    private int calculateConsumedGoodsCost(Hero hero, Set<Integer> consumeSlots) {
+        if (hero == null || consumeSlots == null || consumeSlots.isEmpty()) {
+            return 0;
+        }
+
+        int reducedCp = 0;
+        for (Integer slot : consumeSlots) {
+            if (slot == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+                continue;
+            }
+
+            GoodsBuyConfig cfg = getGoodsBuyConfig(hero.getGoodsSkillIdAt(slot));
+            if (cfg != null) {
+                reducedCp += Math.max(0, cfg.cpCost);
+            }
+        }
+        return reducedCp;
+    }
+
+    private int findGoodsSlot(Hero hero, int goodsTypeId, Set<Integer> excludedSlots) {
+        if (hero == null || goodsTypeId <= 0) {
+            return -1;
+        }
+
+        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+            if (excludedSlots != null && excludedSlots.contains(i)) {
+                continue;
+            }
+            if (hero.getGoodsSkillIdAt(i) == goodsTypeId && hero.getGoodsCountAt(i) > 0) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean parseBooleanLE(ByteString raw, int offset) {
+        return raw != null && offset >= 0 && raw.size() >= offset + 4 && parseIntLE(raw, offset) != 0;
+    }
+
     private static int parseIntLE(ByteString raw, int offset) {
         ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
         return buf.getInt(offset);
     }
+
 
     /**
      * C++ 配置表中的 collideRadius 多为 50/70/150... 更像“厘米”；Java 坐标系当前按 1.0=1m 验收。

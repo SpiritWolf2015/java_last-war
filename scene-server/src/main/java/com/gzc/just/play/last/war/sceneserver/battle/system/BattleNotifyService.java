@@ -630,6 +630,23 @@ public class BattleNotifyService {
                 buildHeroInfoMessage(hero));
     }
 
+    public void notifyGoodsInfoChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        sendToVisibleOrBroadcast(
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
+                buildGoodsInfoMessage(hero));
+    }
+
+
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
         if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || unit == null) {
             return;

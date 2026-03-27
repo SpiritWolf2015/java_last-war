@@ -42,12 +42,13 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int needCp = UnitConfigManager.getInstance().getGoodsBuyCost(itemId);
+        int needCp = UnitConfigManager.getInstance().getGoodsBuyCost(hero, itemId);
         if (needCp < 0) {
             return Result.FAILURE;
         }
 
         return hero.getPersonalCp() >= needCp ? Result.SUCCESS : Result.FAILURE;
+
 
     }
 }

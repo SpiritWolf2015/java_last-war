@@ -84,13 +84,111 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertEquals(1, hero.getGoodsCountAt(0));
         assertEquals(1, hero.getPersonalCp());
         verify(battleSession).notifyCurCp(1001L, 1, 0);
+        verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
+
     }
 
 
     @Test
+    @DisplayName("AskBuyGoods：应按补差价消耗旧件，并在免费上合成时插入父物品")
+    void buyGoodsShouldConsumeComposeMaterialsAndUpgradeToParentGoods() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(3);
+        hero.setGoodsSlot(1, 5101, 1);
+        hero.setGoodsSlot(2, 5102, 1);
+
+        UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
+        childCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        childCfg.cpCost = 1;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(5101, childCfg);
+
+        UnitConfigManager.GoodsBuyConfig brotherCfg = new UnitConfigManager.GoodsBuyConfig();
+        brotherCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        brotherCfg.cpCost = 1;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(5102, brotherCfg);
+
+        UnitConfigManager.GoodsBuyConfig originCfg = new UnitConfigManager.GoodsBuyConfig();
+        originCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        originCfg.cpCost = 4;
+        originCfg.downChild1Type = 5101;
+        UnitConfigManager.GoodsComposeUpConfig upCfg = new UnitConfigManager.GoodsComposeUpConfig();
+        upCfg.parentTypeId = 7101;
+        upCfg.brotherTypeId = 5102;
+        originCfg.upComposeList.add(upCfg);
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(6101, originCfg);
+
+        UnitConfigManager.GoodsBuyConfig parentCfg = new UnitConfigManager.GoodsBuyConfig();
+        parentCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        parentCfg.cpCost = 5;
+        parentCfg.combineCpCost = 0;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(7101, parentCfg);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyGoods(1L, 6101);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(7101, hero.getGoodsSkillIdAt(0));
+        assertEquals(1, hero.getGoodsCountAt(0));
+        assertEquals(0, hero.getGoodsCountAt(1));
+        assertEquals(0, hero.getGoodsCountAt(2));
+        assertEquals(0, hero.getPersonalCp(), "应按补差价 3 点扣个人 CP");
+        verify(battleSession).notifyCurCp(1001L, 0, 0);
+        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("AskBuyGoods：唯一类型冲突时不应购买成功")
+    void buyGoodsShouldRejectWhenUniqueTypeAlreadyOwned() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(5);
+        hero.setGoodsSlot(0, 8201, 1);
+
+        UnitConfigManager.GoodsBuyConfig ownedCfg = new UnitConfigManager.GoodsBuyConfig();
+        ownedCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        ownedCfg.cpCost = 1;
+        ownedCfg.uniqueTypeId = 9;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(8201, ownedCfg);
+
+        UnitConfigManager.GoodsBuyConfig buyCfg = new UnitConfigManager.GoodsBuyConfig();
+        buyCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        buyCfg.cpCost = 2;
+        buyCfg.uniqueTypeId = 9;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(8202, buyCfg);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyGoods(1L, 8202);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(8201, hero.getGoodsSkillIdAt(0));
+        assertEquals(1, hero.getGoodsCountAt(0));
+        assertEquals(5, hero.getPersonalCp(), "唯一类型冲突时不应扣 CP");
+        verify(battleSession, never()).notifyCurCp(1001L, 3, 0);
+        verify(battleSession, never()).notifyGoodsInfoChanged(1001L);
+        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
     @DisplayName("AskUseGoods：应在 battle command 执行时触发技能链路，避免外层异步竞态")
     void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
+
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
         hero.setGoodsSlot(2, 9001, 2);
@@ -114,7 +212,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         verify(spyHandler).handlePlayerAttack(1L, 0L, 9001);
         assertEquals(1, hero.getGoodsCountAt(2));
+        verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
+
     }
 
     @Test
