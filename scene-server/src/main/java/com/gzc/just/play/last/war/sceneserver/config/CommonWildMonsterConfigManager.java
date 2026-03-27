@@ -45,8 +45,11 @@ public class CommonWildMonsterConfigManager {
     ) {
     }
 
-    public record WildMonsterDelayCfg(long primaryMonsterDelayMillis, long highMonsterDelayMillis) {
+    public record WildMonsterDelayCfg(long primaryMonsterDelayMillis,
+                                      long highMonsterDelayMillis,
+                                      long batmanDelayMillis) {
     }
+
 
     private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new ConcurrentHashMap<>();
     private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
@@ -80,7 +83,9 @@ public class CommonWildMonsterConfigManager {
             // 对齐 C++：eDelay_PrimaryMonster -> low(1), eDelay_HightMonster -> middle(2)
             session.setCommonWildMonsterLevelDelay(1, delayCfg.primaryMonsterDelayMillis());
             session.setCommonWildMonsterLevelDelay(2, delayCfg.highMonsterDelayMillis());
+            session.setBattleRushDelayMillis(delayCfg.batmanDelayMillis());
         }
+
     }
 
     public List<CommonWildMonsterSpawnCfg> getSpawnConfigs(int mapId) {
@@ -106,14 +111,23 @@ public class CommonWildMonsterConfigManager {
     }
 
     public void registerDelay(int mapId, long primaryMonsterDelayMillis, long highMonsterDelayMillis) {
+        registerDelay(mapId, primaryMonsterDelayMillis, highMonsterDelayMillis, 0L);
+    }
+
+    public void registerDelay(int mapId,
+                              long primaryMonsterDelayMillis,
+                              long highMonsterDelayMillis,
+                              long batmanDelayMillis) {
         if (mapId <= 0) {
             return;
         }
         delayCfgByMap.put(mapId, new WildMonsterDelayCfg(
                 Math.max(0, primaryMonsterDelayMillis),
-                Math.max(0, highMonsterDelayMillis)
+                Math.max(0, highMonsterDelayMillis),
+                Math.max(0, batmanDelayMillis)
         ));
     }
+
 
     private void loadDefaults() {
         boolean spawnLoaded = loadSpawnFromClasspathXml("map/SS_CreepsConfig.xml");
@@ -179,7 +193,9 @@ public class CommonWildMonsterConfigManager {
                 int mapId = parseInt(info.getAttribute("MapID"));
                 long primaryDelay = parseLong(text(info, "MonsterDelay"));
                 long highDelay = parseLong(text(info, "AdvancedmonsterDelay"));
-                registerDelay(mapId, primaryDelay, highDelay);
+                long batmanDelay = parseLong(text(info, "BatmanDelay"));
+                registerDelay(mapId, primaryDelay, highDelay, batmanDelay);
+
             }
             log.info("Loaded common wild monster delay config: mapCount={}", delayCfgByMap.size());
             return true;
@@ -288,7 +304,8 @@ public class CommonWildMonsterConfigManager {
                 new Vector3(0.4, 0, -0.9),
                 60000
         ));
-        registerDelay(1000, 0, 60000);
+        registerDelay(1000, 0, 60000, 0);
+
         log.warn("Common wild monster fallback defaults loaded: spawnMapCount={}, delayMapCount={}", spawnCfgByMap.size(), delayCfgByMap.size());
     }
 }

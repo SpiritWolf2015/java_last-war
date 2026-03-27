@@ -90,8 +90,12 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
                 return;
             }
 
+            if (result.isReconnect()) {
+                sendReconnectInfo(playerId, result.getReconnectInfo());
+            }
             sendHeroList(playerId, result.getHeroList());
             sendBattleStateChange(playerId, result.getBattleStateChange());
+
         } catch (Exception e) {
             log.error("handleAskEnterBattle failed", e);
         }
@@ -333,10 +337,18 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
         return true;
     }
 
+    private void sendReconnectInfo(long guid, GSToGC.NotifyReconnectInfo reconnectInfo) {
+        if (reconnectInfo == null) {
+            return;
+        }
+        sendToUser(guid, GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo_VALUE, reconnectInfo.toByteArray());
+    }
+
     private void sendHeroList(long guid, GSToGC.HeroList heroList) {
         if (heroList == null) return;
         sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE, heroList.toByteArray());
     }
+
 
     private void sendBattleStateChange(long guid, GSToGC.BattleStateChange stateChange) {
         if (stateChange == null) return;

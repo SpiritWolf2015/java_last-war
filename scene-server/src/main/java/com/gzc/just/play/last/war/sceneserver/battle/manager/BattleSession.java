@@ -47,6 +47,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
@@ -174,7 +176,23 @@ public class BattleSession {
     // 单播回包（GS->GC），用于视野增量等定向同步
     private volatile BattleUnicastOutbound battleUnicastOutbound;
 
+    /** playerGuid -> BattleUserInfo 查询入口（用于重连补包和战斗内统计）。 */
+    private volatile LongFunction<BattleUserInfo> playerBattleStatsProvider = guid -> null;
+
+    /** 对齐 C++ `eDelay_Solder/BatmanDelay`：正式开打后的冲线解锁延时。 */
+    private volatile long battleRushDelayMillis;
+
+    /** 对齐 C++ `GetBattleStateStartTime()`：正式开打时间。 */
+    private volatile long battleInProgressStartTimeMillis;
+
+    /** 对齐 C++ `m_bIsCanRushNpc`：是否已解锁冲线/出兵。 */
+    private volatile boolean battleRushNpcUnlocked;
+
+    /** 对齐 C++ `m_BattleRushNpcTime`：解锁瞬间固化给客户端的时间戳。 */
+    private volatile long battleRushNpcTimeMillis;
+
     /** 战斗内系统：AOI/视野增量。 */
+
     private final SightSystem sightSystem = new SightSystem(this);
 
     /** 玩家成员与离场联动清理服务。 */
@@ -441,8 +459,15 @@ public class BattleSession {
             return;
         }
 
+        boolean enteringInProgress = lifecycleCoordinator.getBattleState() != BattleState.IN_PROGRESS;
         lifecycleCoordinator.startBattle();
+        if (enteringInProgress && lifecycleCoordinator.getBattleState() == BattleState.IN_PROGRESS) {
+            battleInProgressStartTimeMillis = System.currentTimeMillis();
+            battleRushNpcUnlocked = battleRushDelayMillis <= 0;
+            battleRushNpcTimeMillis = battleRushNpcUnlocked ? battleInProgressStartTimeMillis : 0L;
+        }
     }
+
     
     /**
      * 暂停战斗
@@ -776,8 +801,10 @@ public class BattleSession {
     }
 
     public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
-        unitEventBridgeService.setPlayerBattleStatsProvider(playerBattleStatsProvider);
+        this.playerBattleStatsProvider = playerBattleStatsProvider != null ? playerBattleStatsProvider : guid -> null;
+        unitEventBridgeService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
     }
+
 
     /**
      * 仅供 battle 内系统层调用，避免把 outbound 下沉到每个 system 的构造参数中。
@@ -814,6 +841,14 @@ public class BattleSession {
     }
 
     /**
+     * 对齐 C++ `GetSSMapFuncDelayTimeCfg(eDelay_Solder)`：配置 battle 内冲线解锁延时。
+     */
+    public void setBattleRushDelayMillis(long battleRushDelayMillis) {
+        this.battleRushDelayMillis = Math.max(0L, battleRushDelayMillis);
+    }
+
+
+    /**
      * 对齐 C++ `CSSBattle::UserReconnectToBattleSS`：重连后先重建世界可见快照，再补自己英雄的私有快照。
      */
     public void sendReconnectWorldSnapshots(long playerGuid) {
@@ -824,10 +859,14 @@ public class BattleSession {
             return;
         }
 
+        sendReconnectBattleTimingSnapshots(playerGuid);
+
         sightSystem.rebuildWatcherVisibilityForReconnect(
                 playerGuid,
                 playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
                 unitRegistry.getUnitsMap());
+
+        broadcastBattleHeroInfoSnapshot();
 
         Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
@@ -843,9 +882,135 @@ public class BattleSession {
         sendReconnectHeroPrivateSnapshots(playerGuid);
     }
 
+    private void sendReconnectBattleTimingSnapshots(long playerGuid) {
+        if (playerGuid <= 0 || battleUnicastOutbound == null) {
+            return;
+        }
+
+        long nowMillis = System.currentTimeMillis();
+        refreshBattleRushTimingState(nowMillis);
+        sendBattleDelayTimeSnapshotToUser(playerGuid, nowMillis);
+        sendBattleSpanTimeSnapshotToUser(playerGuid);
+    }
+
+    private void refreshBattleRushTimingState(long nowMillis) {
+        if (battleInProgressStartTimeMillis <= 0 || battleRushNpcUnlocked) {
+            return;
+        }
+        if (battleRushDelayMillis <= 0) {
+            battleRushNpcUnlocked = true;
+            battleRushNpcTimeMillis = battleInProgressStartTimeMillis;
+            return;
+        }
+
+        long elapsedMillis = Math.max(0L, nowMillis - battleInProgressStartTimeMillis);
+        if (elapsedMillis >= battleRushDelayMillis) {
+            battleRushNpcUnlocked = true;
+            battleRushNpcTimeMillis = nowMillis;
+        }
+    }
+
+    private void sendBattleDelayTimeSnapshotToUser(long playerGuid, long nowMillis) {
+        if (battleUnicastOutbound == null
+                || battleInProgressStartTimeMillis <= 0
+                || battleRushNpcUnlocked
+                || battleRushDelayMillis <= 0) {
+            return;
+        }
+
+        long elapsedMillis = Math.max(0L, nowMillis - battleInProgressStartTimeMillis);
+        long delayMillis = battleRushDelayMillis - elapsedMillis;
+        if (delayMillis <= 0) {
+            return;
+        }
+
+        GSToGC.BattleDelayTime msg = GSToGC.BattleDelayTime.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime)
+                .setDelayTime(delayMillis)
+                .build();
+        battleUnicastOutbound.sendToUser(
+                playerGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime_VALUE,
+                msg.toByteArray());
+    }
+
+    private void sendBattleSpanTimeSnapshotToUser(long playerGuid) {
+        if (battleUnicastOutbound == null || !battleRushNpcUnlocked || battleRushNpcTimeMillis <= 0) {
+            return;
+        }
+
+        GSToGC.BattleSpanTime msg = GSToGC.BattleSpanTime.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime)
+                .setSpanTime(battleRushNpcTimeMillis)
+                .build();
+        battleUnicastOutbound.sendToUser(
+                playerGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE,
+                msg.toByteArray());
+    }
+
+    private void broadcastBattleHeroInfoSnapshot() {
+        if (battleOutbound == null) {
+            return;
+        }
+
+        GSToGC.BroadcastBattleHeroInfo.Builder msg = GSToGC.BroadcastBattleHeroInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo);
+
+        for (var entry : playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap().entrySet()) {
+            Long playerGuid = entry.getKey();
+            Long heroObjGuid = entry.getValue();
+            if (playerGuid == null || playerGuid <= 0 || heroObjGuid == null || heroObjGuid <= 0) {
+                continue;
+            }
+
+            GameUnit unit = getUnit(heroObjGuid);
+            if (!(unit instanceof Hero hero)) {
+                continue;
+            }
+
+            BattleUserInfo playerStats = playerBattleStatsProvider != null ? playerBattleStatsProvider.apply(playerGuid) : null;
+            String nickname = playerStats != null && playerStats.getNickname() != null && !playerStats.getNickname().isBlank()
+                    ? playerStats.getNickname()
+                    : hero.getNickname();
+            int heroTypeId = playerStats != null && playerStats.getCharacterTypeId() != null && playerStats.getCharacterTypeId() > 0
+                    ? playerStats.getCharacterTypeId()
+                    : hero.getHeroTypeId();
+            int assist = hero.getAssistCount() > 0
+                    ? hero.getAssistCount()
+                    : (playerStats != null ? Math.max(0, playerStats.getAssists()) : 0);
+
+            msg.addHeroinfo(GSToGC.BroadcastBattleHeroInfo.HeroInfo.newBuilder()
+                    .setGuid(hero.getObjectId())
+                    .setMasterguid(playerGuid)
+                    .setNickname(nickname != null ? nickname : "")
+                    .setLevel(Math.max(1, hero.getLevel()))
+                    .setCampid(hero.getCamp() != null ? hero.getCamp().getCode() : 0)
+                    .setKills(playerStats != null ? Math.max(0, playerStats.getKills()) : 0)
+                    .setDeadtimes(playerStats != null ? Math.max(0, playerStats.getDeaths()) : 0)
+                    .setHp(Math.max(0, hero.getCurrentHealth()))
+                    .setMp(Math.max(0, hero.getCurrentMana()))
+                    .setHeroid(Math.max(0, heroTypeId))
+                    .setHeadid(Math.max(0, heroTypeId))
+                    .setPos(playerStats != null ? Math.max(0, playerStats.getPosition()) : 0)
+                    .setAssist(Math.max(0, assist))
+                    .build());
+        }
+
+        if (msg.getHeroinfoCount() <= 0) {
+            return;
+        }
+
+        battleOutbound.broadcast(
+                battleId,
+                msg.build(),
+                GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo_VALUE);
+    }
+
     /**
      * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前私有快照（GoodsInfo/SkillInfo/Fury/AbsorbInfo）。
      */
+
     public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
         if (playerGuid <= 0) {
             return;

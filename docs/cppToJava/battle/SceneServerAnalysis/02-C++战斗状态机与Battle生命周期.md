@@ -158,7 +158,11 @@
   - `BattleService.joinBattle(...)` 已放宽为允许 `SELECTING_HERO` 阶段补位加入，修复“`handleAskEnterBattle` 先把 `WAITING` 切到 `SELECTING_HERO`，随后 `joinBattle` 又因非 `WAITING` 拒绝”的阶段语义冲突。
   - `BattleService.handlePlayerDisconnection(...)` 不再直接把玩家从 battle/session 映射移除，而是保留 battle 成员关系并写入 `offline/reconnected/offlineTime` 运行态，供后续 `handleAskEnterBattle` 复用最小重连语义。
   - **补充收口（2026-03-26，重连私有快照）**：`handleAskEnterBattle` 在识别为 `isReconnect` 后，会调用 `BattleSession.sendReconnectHeroPrivateSnapshots(userId)`；当前已按 C++ `UserAskReconnect()` 的固定顺序补齐玩家自己英雄的 `NotifyGoodsInfo(89)` -> `NotifySkillInfo(39)` -> `FuryValue(51)` -> `FuryState(52)` -> `AbsorbRes(67)` 单播快照，其中 `NotifySkillInfo` 已补齐 Fury 运行态下 `NormalSkill1/2 -> GasSkill1/2` 的槽位 remap，`BattleNotifyServiceTest` 已覆盖 payload 回归。
-  - **继续补齐（2026-03-27，LoadBattleComplete 重连世界恢复）**：`handleLoadBattleComplete(...)` 在 battle command 内已新增 Playing 阶段重连分支：先调用 `BattleService.markPlayerLoadComplete(uid)`，随后若玩家仍带 `reconnected` 标记且 `BattleSession/BattleInfo` 已处于 `IN_PROGRESS`，则进入 `BattleSession.sendReconnectWorldSnapshots(uid)`。该 facade 会先通过 `SightSystem.rebuildWatcherVisibilityForReconnect(...)` 清空该 watcher 的旧 AOI 状态、显式回放自己英雄的 `GOAppear`，再复用现有 sight tick / `sendAppear(...)` 链补发当前可见世界对象的 `GOAppear -> HeroInfo -> SummonLife -> State -> AltarIcon`；若自己英雄处于死亡/回生中，则额外单播 `NotifyHeroRebornTimes(53)`；最后再接 `sendReconnectHeroPrivateSnapshots(...)` 补齐私有快照。当前仍未对齐的主要是 `NotifyReconnectInfo(88)`、`BattleDelayTime(235)`、`BattleSpanTime(129)`、`BroadcastBattleHeroInfo(55)` 等协议空洞。
+  - **继续补齐（2026-03-27，AskEnterBattle + LoadBattleComplete 重连恢复）**：Java 已把 C++ `PostMsgToGC_EnterBattleState + UserReconnectToBattleSS` 的剩余协议骨架补齐到两段链路：
+    - `handleAskEnterBattle(...)` 在识别为 `isReconnect` 后，会额外构造 `NotifyReconnectInfo`（当前沿用 proto 默认的 `eMsgToGCFromCS_NotifyReconnectInfo(115)` 口径），补发 battleState / ifOB / 各座位 `pos/guid/nickname/heroid/ifselected`。
+    - `handleLoadBattleComplete(...)` 在 battle command 内若发现玩家仍带 `reconnected` 标记且 battle 已处于 `IN_PROGRESS`，则进入 `BattleSession.sendReconnectWorldSnapshots(uid)`：先补 `BattleDelayTime(235)` 或 `BattleSpanTime(129)`，再重建 watcher AOI、显式回放 self `GOAppear`，复用现有 sight tick / `sendAppear(...)` 链补发当前可见对象的 `GOAppear -> HeroInfo -> SummonLife -> State -> AltarIcon`，随后广播 `BroadcastBattleHeroInfo(55)`，若自己英雄处于死亡/回生中则额外单播 `NotifyHeroRebornTimes(53)`，最后再接 `sendReconnectHeroPrivateSnapshots(...)` 补齐私有快照。
+    - 当前重连链路的剩余注意点已收敛为两项长尾一致性：`NotifyReconnectInfo` 的 `88/115` 客户端口径需继续验收，以及 `BroadcastBattleHeroInfo.assist` 目前仍复用 Java 现有 Hero/User 运行态统计。
+
 
 
 

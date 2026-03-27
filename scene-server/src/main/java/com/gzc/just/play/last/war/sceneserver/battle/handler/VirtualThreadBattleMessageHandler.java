@@ -206,11 +206,13 @@ public class VirtualThreadBattleMessageHandler {
         result.setBattleStateChange(stateBuilder.build());
 
         if (isReconnect) {
+            result.setReconnectInfo(buildReconnectInfo(battle, userInfo));
             var session = enhancedBattleSessionManager.getBattleSession(battleId);
             if (session != null) {
                 session.sendReconnectHeroPrivateSnapshots(userId);
             }
         }
+
 
 
         result.setErrorCode(ERR_OK);
@@ -1571,13 +1573,50 @@ public class VirtualThreadBattleMessageHandler {
         return (int) Math.max(0, left / 1000);
     }
 
+    private GSToGC.NotifyReconnectInfo buildReconnectInfo(BattleInfo battle, BattleUserInfo currentUserInfo) {
+        GSToGC.NotifyReconnectInfo.Builder builder = GSToGC.NotifyReconnectInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo)
+                .setBattlestate(mapBattleState(battle != null ? battle.getStatus() : null))
+                .setRemainTimes(estimateStateTimeLeft(battle))
+                .setIfob(currentUserInfo != null && Boolean.TRUE.equals(currentUserInfo.getIsObserver()));
+
+        if (battle == null || battle.getBattleUsers() == null) {
+            return builder.build();
+        }
+
+        int fallbackSeat = 1;
+        for (BattleUserInfo info : battle.getBattleUsers().values()) {
+            if (info == null || info.getUserId() <= 0) {
+                continue;
+            }
+            int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
+            boolean heroSelected = info.getHeroChoosed()
+                    || (battle.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS
+                    && info.getCharacterTypeId() != null
+                    && info.getCharacterTypeId() > 0);
+            builder.addReconnectinfo(GSToGC.NotifyReconnectInfo.ReconnectInfo.newBuilder()
+                    .setPos(seat)
+                    .setGuid(info.getUserId())
+                    .setNickname(info.getNickname() != null ? info.getNickname() : "")
+                    .setHeroid(info.getCharacterTypeId() != null ? Math.max(0, info.getCharacterTypeId()) : 0)
+                    .setIfselected(heroSelected)
+                    .build());
+            fallbackSeat++;
+        }
+
+
+        return builder.build();
+    }
 
     // ===== 结果封装 =====
+
     public static class EnterBattleResult {
         private int errorCode;
         private boolean reconnect;
+        private GSToGC.NotifyReconnectInfo reconnectInfo;
         private GSToGC.HeroList heroList;
         private GSToGC.BattleStateChange battleStateChange;
+
 
         public int getErrorCode() {
             return errorCode;
@@ -1595,6 +1634,14 @@ public class VirtualThreadBattleMessageHandler {
             this.reconnect = reconnect;
         }
 
+        public GSToGC.NotifyReconnectInfo getReconnectInfo() {
+            return reconnectInfo;
+        }
+
+        public void setReconnectInfo(GSToGC.NotifyReconnectInfo reconnectInfo) {
+            this.reconnectInfo = reconnectInfo;
+        }
+
         public GSToGC.HeroList getHeroList() {
             return heroList;
         }
@@ -1602,6 +1649,7 @@ public class VirtualThreadBattleMessageHandler {
         public void setHeroList(GSToGC.HeroList heroList) {
             this.heroList = heroList;
         }
+
 
         public GSToGC.BattleStateChange getBattleStateChange() {
             return battleStateChange;

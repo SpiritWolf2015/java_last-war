@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -94,9 +96,12 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         userInfo.setBattleId(battleId);
         userInfo.setUserId(userId);
         userInfo.setCharacterTypeId(32001);
+        userInfo.setPosition(3);
+        userInfo.setHeroChoosed(true);
         userInfo.setOffline(true);
         userInfo.setOfflineTime(123456L);
         battle.getBattleUsers().put(userId, userInfo);
+
 
         when(battleService.getBattleInfo(battleId)).thenReturn(battle);
         when(battleService.getPlayerBattleStats(userId)).thenReturn(userInfo);
@@ -111,10 +116,21 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         assertFalse(userInfo.getOffline());
         assertTrue(userInfo.getReconnected());
         assertNull(userInfo.getOfflineTime());
+        assertNotNull(result.getReconnectInfo());
+        assertEquals(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo, result.getReconnectInfo().getMsgid());
+        assertEquals(5, result.getReconnectInfo().getBattlestate());
+        assertEquals(1, result.getReconnectInfo().getReconnectinfoCount());
+        GSToGC.NotifyReconnectInfo.ReconnectInfo reconnectInfo = result.getReconnectInfo().getReconnectinfo(0);
+        assertEquals(3, reconnectInfo.getPos());
+        assertEquals(userId, reconnectInfo.getGuid());
+        assertEquals("bob", reconnectInfo.getNickname());
+        assertEquals(32001, reconnectInfo.getHeroid());
+        assertTrue(reconnectInfo.getIfselected());
         assertNotNull(result.getBattleStateChange());
         assertEquals(5, result.getBattleStateChange().getState());
         verify(battleService, never()).joinBattle(battleId, userId, "bob", 80001L);
         verify(battleSession).sendReconnectHeroPrivateSnapshots(userId);
+
 
     }
 }
