@@ -22,7 +22,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -218,8 +220,76 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     }
 
     @Test
+    @DisplayName("AskSellGoods：应返还一半 CP 并同步物品与英雄信息")
+    void sellGoodsShouldRefundHalfCpAndNotify() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(1);
+        hero.setGoodsSlot(3, 9301, 2, true);
+        hero.setGoodsStateAt(3, SkillState.USING.getValue(), System.currentTimeMillis());
+
+        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCost = 5;
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(9301, goodsCfg);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleSellGoods(1L, 3);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(1, hero.getGoodsCountAt(3));
+        assertEquals(3, hero.getPersonalCp(), "应返还原价一半的个人 CP");
+        assertFalse(hero.isGoodsComposedAt(3), "卖出后保留的同槽物品不应继续带 composed 展示态");
+        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(3));
+        verify(battleSession).notifyCurCp(1001L, 3, 0);
+        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("AskMoveGoods：应交换槽位并清空 composed 展示态")
+    void moveGoodsShouldSwapSlotsAndResetGoodsRuntime() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setGoodsSlot(1, 9401, 1, true);
+        hero.setGoodsStateAt(1, SkillState.USING.getValue(), System.currentTimeMillis());
+        hero.setGoodsSlot(4, 9402, 2);
+        hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), System.currentTimeMillis());
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleMoveGoods(1L, 1, 4);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(9402, hero.getGoodsSkillIdAt(1));
+        assertEquals(2, hero.getGoodsCountAt(1));
+        assertEquals(9401, hero.getGoodsSkillIdAt(4));
+        assertEquals(1, hero.getGoodsCountAt(4));
+        assertFalse(hero.isGoodsComposedAt(1));
+        assertFalse(hero.isGoodsComposedAt(4));
+        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(1));
+        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(4));
+        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
     @DisplayName("AskAbsorbMonster：应扣真实 CP、写吸附技能并消费锁定野怪")
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
+
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
         hero.setPersonalCp(5);

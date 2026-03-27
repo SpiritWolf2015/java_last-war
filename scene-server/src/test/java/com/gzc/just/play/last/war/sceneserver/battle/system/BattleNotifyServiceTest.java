@@ -209,8 +209,11 @@ class BattleNotifyServiceTest {
         registerSkillConfig(93002, 3000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.RED, 1000, 100);
-        hero.setGoodsSlot(0, 93001, 2);
+        hero.setGoodsSlot(0, 93001, 2, true);
+        hero.setGoodsComposedAt(0, true);
+        hero.setGoodsStateAt(0, 2, 1234L);
         hero.setGoodsSlot(2, 93002, 1);
+
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
@@ -252,7 +255,10 @@ class BattleNotifyServiceTest {
         }
         assertEquals(93001, goodsByPos.get(0).getTyepid());
         assertEquals(2, goodsByPos.get(0).getNum());
+        assertTrue(goodsByPos.get(0).getIfComposed(), "新合成出的物品应透传 ifComposed 展示位");
+        assertEquals(2, goodsByPos.get(0).getState());
         assertEquals(93002, goodsByPos.get(2).getTyepid());
+
         assertEquals(1, goodsByPos.get(2).getNum());
         assertTrue(goodsByPos.get(2).getStatetime() > 0, "已进入冷却的物品技能应回填剩余时间");
 

@@ -93,9 +93,16 @@ public class Hero extends GameUnit {
     private volatile int absorbSkillId1;
     private volatile int absorbSkillId2;
 
-    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->skillId + count）。当前仅用于 PrepareSkill 候选。 */
+    /** 对齐 C++ SGoodsRunTimeData：物品运行态默认空闲。 */
+    public static final int GOODS_STATE_FREE = 0;
+
+    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->skillId + count + 最小展示运行态）。 */
     private final int[] goodsSkillIds = new int[16];
     private final int[] goodsCounts = new int[16];
+    private final boolean[] goodsComposedFlags = new boolean[16];
+    private final int[] goodsStates = new int[16];
+    private final long[] goodsStateBeginTimeMillis = new long[16];
+
 
     /**
      * 构造函数
@@ -316,13 +323,109 @@ public class Hero extends GameUnit {
         return goodsCounts[pos];
     }
 
+    public boolean isGoodsComposedAt(int pos) {
+        if (pos < 0 || pos >= goodsComposedFlags.length) {
+            return false;
+        }
+        return goodsComposedFlags[pos];
+    }
+
+    public int getGoodsStateAt(int pos) {
+        if (pos < 0 || pos >= goodsStates.length) {
+            return GOODS_STATE_FREE;
+        }
+        return goodsStates[pos];
+    }
+
+    public long getGoodsStateBeginTimeMillisAt(int pos) {
+        if (pos < 0 || pos >= goodsStateBeginTimeMillis.length) {
+            return 0L;
+        }
+        return goodsStateBeginTimeMillis[pos];
+    }
+
     public void setGoodsSlot(int pos, int skillId, int count) {
+        setGoodsSlot(pos, skillId, count, false);
+    }
+
+    public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed) {
         if (pos < 0 || pos >= goodsSkillIds.length) {
             return;
         }
-        goodsSkillIds[pos] = Math.max(0, skillId);
-        goodsCounts[pos] = Math.max(0, count);
+
+        int normalizedSkillId = Math.max(0, skillId);
+        int normalizedCount = Math.max(0, count);
+        if (normalizedSkillId <= 0 || normalizedCount <= 0) {
+            clearGoodsSlot(pos);
+            return;
+        }
+
+        boolean keepRuntime = goodsSkillIds[pos] == normalizedSkillId && goodsCounts[pos] > 0;
+        goodsSkillIds[pos] = normalizedSkillId;
+        goodsCounts[pos] = normalizedCount;
+        if (!keepRuntime) {
+            goodsStates[pos] = GOODS_STATE_FREE;
+            goodsStateBeginTimeMillis[pos] = 0L;
+        }
+        goodsComposedFlags[pos] = ifComposed;
     }
+
+    public void clearGoodsSlot(int pos) {
+        if (pos < 0 || pos >= goodsSkillIds.length) {
+            return;
+        }
+        goodsSkillIds[pos] = 0;
+        goodsCounts[pos] = 0;
+        goodsComposedFlags[pos] = false;
+        goodsStates[pos] = GOODS_STATE_FREE;
+        goodsStateBeginTimeMillis[pos] = 0L;
+    }
+
+    public void setGoodsComposedAt(int pos, boolean ifComposed) {
+        if (pos < 0 || pos >= goodsComposedFlags.length) {
+            return;
+        }
+        goodsComposedFlags[pos] = ifComposed && goodsCounts[pos] > 0 && goodsSkillIds[pos] > 0;
+    }
+
+    public void setGoodsStateAt(int pos, int state, long stateBeginTimeMillis) {
+        if (pos < 0 || pos >= goodsStates.length) {
+            return;
+        }
+        goodsStates[pos] = Math.max(0, state);
+        goodsStateBeginTimeMillis[pos] = Math.max(0L, stateBeginTimeMillis);
+    }
+
+    public void resetGoodsStateAt(int pos) {
+        setGoodsStateAt(pos, GOODS_STATE_FREE, 0L);
+    }
+
+    public void swapGoodsSlots(int fromPos, int toPos) {
+        if (fromPos < 0 || fromPos >= goodsSkillIds.length || toPos < 0 || toPos >= goodsSkillIds.length || fromPos == toPos) {
+            return;
+        }
+
+        int tmpSkillId = goodsSkillIds[fromPos];
+        goodsSkillIds[fromPos] = goodsSkillIds[toPos];
+        goodsSkillIds[toPos] = tmpSkillId;
+
+        int tmpCount = goodsCounts[fromPos];
+        goodsCounts[fromPos] = goodsCounts[toPos];
+        goodsCounts[toPos] = tmpCount;
+
+        boolean tmpComposed = goodsComposedFlags[fromPos];
+        goodsComposedFlags[fromPos] = goodsComposedFlags[toPos];
+        goodsComposedFlags[toPos] = tmpComposed;
+
+        int tmpState = goodsStates[fromPos];
+        goodsStates[fromPos] = goodsStates[toPos];
+        goodsStates[toPos] = tmpState;
+
+        long tmpBegin = goodsStateBeginTimeMillis[fromPos];
+        goodsStateBeginTimeMillis[fromPos] = goodsStateBeginTimeMillis[toPos];
+        goodsStateBeginTimeMillis[toPos] = tmpBegin;
+    }
+
 
     public int getAbsorbMonsterTypeId(int slot) {
         return switch (slot) {

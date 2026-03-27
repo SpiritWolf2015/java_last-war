@@ -883,7 +883,7 @@ public class BattleNotifyService {
 
     private GSToGC.NotifyGoodsInfo buildGoodsInfoMessage(Hero hero) {
         GSToGC.NotifyGoodsInfo.Builder builder = GSToGC.NotifyGoodsInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroGoodsInfo)
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf)
                 .setGuid(hero.getObjectId());
 
         for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
@@ -897,11 +897,14 @@ public class BattleNotifyService {
                     .setPos(pos)
                     .setTyepid(goodsSkillId)
                     .setNum(goodsCount)
+                    .setIfComposed(hero.isGoodsComposedAt(pos))
+                    .setState(hero.getGoodsStateAt(pos))
                     .setStatetime(getSkillCooldownMillis(hero.getObjectId(), goodsSkillId))
                     .build());
         }
         return builder.build();
     }
+
 
     private GSToGC.AbsorbRes buildAbsorbInfoMessage(Hero hero) {
         return GSToGC.AbsorbRes.newBuilder()

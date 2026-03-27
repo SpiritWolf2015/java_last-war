@@ -614,7 +614,8 @@ public class VirtualThreadBattleMessageHandler {
                 }
             }
 
-            insertBoughtGoods(hero, insertSlot, buyPlan.finalGoods);
+            insertBoughtGoods(hero, insertSlot, buyPlan.finalGoods, buyPlan.composed);
+
             if (buyPlan.finalGoods.usedAfterBuyed) {
                 boolean used = tryAutoUseBoughtGoods(s, hero, buyPlan.finalGoods);
                 if (used && buyPlan.finalGoods.usedDestroy) {
@@ -681,7 +682,114 @@ public class VirtualThreadBattleMessageHandler {
         });
     }
 
+    /**
+     * AskSellGoods：对齐 C++ `AskSelGoods`，卖出单个物品并返还一半 CP。
+     */
+    public void handleSellGoods(Long userId, Integer goodsPos) {
+        if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int pos = goodsPos;
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+            GameUnit unit = s.getUnit(heroObjGuid);
+            if (!(unit instanceof Hero hero)) {
+                return;
+            }
+            if (pos >= hero.getGoodsSlotSize()) {
+                return;
+            }
+
+            int goodsTypeId = hero.getGoodsSkillIdAt(pos);
+            int goodsCount = hero.getGoodsCountAt(pos);
+            if (goodsTypeId <= 0 || goodsCount <= 0) {
+                return;
+            }
+
+            UnitConfigManager.GoodsBuyConfig goodsCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(goodsTypeId);
+            if (goodsCfg == null) {
+                return;
+            }
+            if (hero.isDead() && !goodsCfg.canBuyWhenDead) {
+                return;
+            }
+
+            int refundCp = Math.max(0, goodsCfg.cpCost) / 2;
+            UnitConfigManager.GoodsCostType costType = UnitConfigManager.GoodsCostType.fromCode(goodsCfg.cpCostType);
+            if (refundCp > 0 && !grantGoodsCp(hero, costType, refundCp)) {
+                return;
+            }
+
+            decreaseGoodsInSlot(hero, pos);
+            if (refundCp > 0) {
+                s.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
+            }
+            s.notifyGoodsInfoChanged(heroObjGuid);
+            s.notifyHeroInfoChanged(heroObjGuid);
+        });
+    }
+
+    /**
+     * AskMoveGoods：对齐 C++ `AskMoveGoods`，交换两个槽位并同步物品快照。
+     */
+    public void handleMoveGoods(Long userId, Integer fromPos, Integer toPos) {
+        if (userId == null || userId <= 0 || fromPos == null || fromPos < 0 || toPos == null || toPos < 0) {
+            return;
+        }
+
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            return;
+        }
+
+        final long uid = userId;
+        final int from = fromPos;
+        final int to = toPos;
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+            GameUnit unit = s.getUnit(heroObjGuid);
+            if (!(unit instanceof Hero hero)) {
+                return;
+            }
+            if (from >= hero.getGoodsSlotSize() || to >= hero.getGoodsSlotSize() || from == to) {
+                return;
+            }
+            if (hero.getGoodsSkillIdAt(from) <= 0 || hero.getGoodsCountAt(from) <= 0) {
+                return;
+            }
+
+            hero.swapGoodsSlots(from, to);
+            hero.setGoodsComposedAt(from, false);
+            hero.setGoodsComposedAt(to, false);
+            hero.resetGoodsStateAt(from);
+            hero.resetGoodsStateAt(to);
+            s.notifyGoodsInfoChanged(heroObjGuid);
+        });
+    }
+
     private boolean consumeBuyGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int cost) {
+
         if (hero == null || cost < 0) {
             return false;
         }
@@ -695,6 +803,22 @@ public class VirtualThreadBattleMessageHandler {
             default -> false;
         };
     }
+
+    private boolean grantGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int amount) {
+        if (hero == null || amount < 0) {
+            return false;
+        }
+        if (amount == 0) {
+            return true;
+        }
+
+        return switch (costType) {
+            case PERSONAL -> hero.changePersonalCp(amount);
+            case TEAM -> hero.changeTeamCp(amount);
+            default -> false;
+        };
+    }
+
 
     private boolean hasGoodsUniqueConflict(Hero hero,
                                            UnitConfigManager.GoodsBuyConfig finalGoods,
@@ -763,7 +887,7 @@ public class VirtualThreadBattleMessageHandler {
         return currentCount;
     }
 
-    private void insertBoughtGoods(Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private void insertBoughtGoods(Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean ifComposed) {
         if (hero == null || goodsCfg == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
             return;
         }
@@ -772,11 +896,14 @@ public class VirtualThreadBattleMessageHandler {
         int currentTypeId = hero.getGoodsSkillIdAt(slot);
         int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
         if (currentCount > 0 && currentTypeId == goodsCfg.goodsTypeId) {
-            hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, Math.min(maxOverlap, currentCount + 1));
+            hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, Math.min(maxOverlap, currentCount + 1), ifComposed);
+            hero.resetGoodsStateAt(slot);
             return;
         }
-        hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, 1);
+        hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, 1, ifComposed);
+        hero.resetGoodsStateAt(slot);
     }
+
 
     private void decreaseGoodsInSlot(Hero hero, int slot) {
         if (hero == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
@@ -787,11 +914,13 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
         if (currentCount == 1) {
-            hero.setGoodsSlot(slot, 0, 0);
+            hero.clearGoodsSlot(slot);
             return;
         }
-        hero.setGoodsSlot(slot, hero.getGoodsSkillIdAt(slot), currentCount - 1);
+        hero.setGoodsSlot(slot, hero.getGoodsSkillIdAt(slot), currentCount - 1, false);
+        hero.resetGoodsStateAt(slot);
     }
+
 
     private boolean tryAutoUseBoughtGoods(BattleSession session,
                                           Hero hero,

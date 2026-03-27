@@ -213,7 +213,8 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **已补齐（2026-03-25，开局/兵力/血量/技能类型侧条件）**：配置树新增 `RobotGameInStartTimeCondition(80001)`、`RobotHeroNumLowerCondition(80011)`、`RobotSelfHPLowerCondition(80012)`、`RobotHaveSkillByTypeCondition(80014)`；分别对齐 C++“开局随机等待窗”“半径内敌我英雄数量比较”“自身血量百分比阈值”“按目标类型白名单过滤候选技能”语义，并在回归中覆盖关键边界。
 - **已补齐（2026-03-25，购买/定身/保护友军侧条件）**：配置树新增 `RobotHasCpToBuyItemCondition(80004)`、`RobotRestrainCondition(80008)`、`RobotFriendHeroHurtedCondition(80020)`、`RobotEnemyHeroAttackFriendHeroCondition(80021)`；分别对齐 C++“购买序列 CP 门槛”“Restrain 状态”“友军受击后锁定敌方英雄”“攻击友军敌方英雄进入观察圈”语义，并在回归中覆盖关键边界。
 - **已补齐（2026-03-27，购买长尾语义）**：`RobotHasCpToBuyItemCondition(80004)` 已进一步复用 `UnitConfigManager.buildGoodsBuyPlan(...)`，从“真实表里原价”升级为“补差价后的真实购买成本”；`VirtualThreadBattleMessageHandler.handleBuyGoods(...)` 则去掉了过紧的 `HeroCfg.buyItemList` 手动购买白名单，补齐 `TryDownCompose/TryUpCompose` 等价购买计划、`bUniqueID/un32UniqueTypeID` 唯一限制、`n32OverlapTimes` 叠堆插入、`bUsedAfterBuyed/bUsedDestory` 自动使用，以及成功后的 `NotifyGoodsInfo + NotifyCurCP + NotifyHeroInfo` 同步。定向回归已扩展到 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest`、`RobotHighFreqNodesSemanticTest`、`UnitCollisionConfigFromCsCfgTest`，`80004 -> 90002 -> AskBuyGoods` 的购买主链现已完成二次收口。
-- **节点覆盖面差距**：C++ 条件节点 `80001~80044` 与动作节点 `90001~90009` 已在 Java 配置树映射闭环（含 `90007/90008`）；后续主要收口方向转为更长尾的卖装/换格与 `NotifyGoodsInfo.ifComposed/state` 展示细节。
+- **节点覆盖面差距**：C++ 条件节点 `80001~80044` 与动作节点 `90001~90009` 已在 Java 配置树映射闭环（含 `90007/90008`）；本轮已继续补齐 `AskSellGoods/AskMoveGoods` 与 `NotifyGoodsInfo.ifComposed/state` 的最小展示/输入闭环，后续主要收口方向转为更细粒度的物品状态机联动细节，而非协议主链缺口。
+
 
 
 
