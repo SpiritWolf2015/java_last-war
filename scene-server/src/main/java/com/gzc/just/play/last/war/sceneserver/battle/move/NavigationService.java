@@ -8,7 +8,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,9 +34,11 @@ public class NavigationService {
     private final BattlePathCacheService battlePathCacheService;
     private final AStarPathFinder pathFinder;
 
+    @Autowired
     public NavigationService(BattlePathCacheService battlePathCacheService) {
         this(battlePathCacheService, new AStarPathFinder());
     }
+
 
     NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder) {
         this.battlePathCacheService = battlePathCacheService;
