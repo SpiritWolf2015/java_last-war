@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -36,11 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,8 +74,11 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleService", battleService);
         ReflectionTestUtils.setField(battleSpecialActionAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
+        ReflectionTestUtils.setField(handler, "battleCombatAppService", org.mockito.Mockito.mock(BattleCombatAppService.class));
+
 
         PassiveSkillConfigManager.getInstance().clearAll();
+
 
 
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
@@ -361,18 +365,17 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        VirtualThreadBattleMessageHandler spyHandler = spy(handler);
-        doNothing().when(spyHandler).handlePlayerAttack(1L, 0L, 9001);
+        handler.handleUseGoods(1L, 2);
 
-        spyHandler.handleUseGoods(1L, 2);
-
-        verify(spyHandler, never()).handlePlayerAttack(1L, 0L, 9001);
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never()).attack(1L, 9001);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify(spyHandler).handlePlayerAttack(1L, 0L, 9001);
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L, 9001);
+
+
         assertEquals(1, hero.getGoodsCountAt(2));
         verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
@@ -393,16 +396,19 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        VirtualThreadBattleMessageHandler spyHandler = spy(handler);
-        doNothing().when(spyHandler).handlePlayerAttack(1L, 0L, 9002);
 
-        spyHandler.handleUseGoods(1L, 2);
+
+
+        handler.handleUseGoods(1L, 2);
+
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify(spyHandler).handlePlayerAttack(1L, 0L, 9002);
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L, 9002);
+
+
         assertEquals(1, hero.getGoodsCountAt(2));
         assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, hero.getGoodsSpecialFlagAt(2));
         assertFalse(hero.isGoodsComposedAt(2));
@@ -424,15 +430,15 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        VirtualThreadBattleMessageHandler spyHandler = spy(handler);
-
-        spyHandler.handleUseGoods(1L, 2);
+        handler.handleUseGoods(1L, 2);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify(spyHandler, never()).handlePlayerAttack(1L, 0L, 9003);
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never()).attack(1L, 9003);
+
+
         assertEquals(1, hero.getGoodsCountAt(2));
         assertEquals(Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, hero.getGoodsSpecialFlagAt(2));
         verify(battleSession, never()).notifyGoodsInfoChanged(1001L);

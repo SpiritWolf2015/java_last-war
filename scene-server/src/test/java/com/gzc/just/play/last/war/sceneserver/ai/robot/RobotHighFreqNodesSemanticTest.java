@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -25,11 +28,30 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("RobotAi：高频节点语义对齐")
 class RobotHighFreqNodesSemanticTest {
 
-    private static final class TestSession extends BattleSession {
+    private static class TestSession extends BattleSession {
         private TestSession(long battleId, String battleName) {
             super(battleId, battleName);
         }
     }
+
+    private static final class RecordingSession extends TestSession {
+        private long lastPlayerId;
+        private int lastMessageId;
+        private byte[] lastMessageBytes;
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
+            this.lastPlayerId = playerId;
+            this.lastMessageId = messageId;
+            this.lastMessageBytes = messageBytes;
+            return true;
+        }
+    }
+
 
     private static final class TestUnit extends GameUnit {
 
@@ -217,7 +239,44 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
+    @DisplayName("AcquireTarget：应复用共享 TargetSelectionService 按仇恨规则锁定目标")
+    void acquireTargetShouldUseSharedTargetSelectionService() throws Exception {
+        RecordingSession session = new RecordingSession(20004L, "robot-acquire-target");
+
+        long playerGuid = 902L;
+        long heroGuid = 1902L;
+        long enemyHeroGuid = 2902L;
+        long enemyBuildingGuid = 2903L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemyHero = new Hero(enemyHeroGuid, 999L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemyHero.setPosition(new Position(25, 0, 0));
+        enemyHero.setCurrentAttackerObjGuid(heroGuid);
+
+        TestUnit enemyBuilding = new TestUnit(enemyBuildingGuid, GameObjectType.BUILDING, GameObjectCamp.BLUE, 2000, false, false, true);
+        enemyBuilding.setPosition(new Position(5, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemyHero);
+        session.registerUnit(enemyBuilding);
+
+        RobotAcquireTargetAction action = new RobotAcquireTargetAction(
+                "AcquireTarget",
+                new com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService(
+                        new com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy()));
+
+        assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16));
+        assertEquals(playerGuid, session.lastPlayerId);
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, session.lastMessageId);
+        assertEquals(enemyHeroGuid, GCToSS.LockTar.parseFrom(session.lastMessageBytes).getGuid());
+    }
+
+    @Test
     @DisplayName("NoEnemy(80026)：范围内存在任意敌方单位则失败")
+
     void noEnemyShouldFailWhenAnyEnemyInRange() {
         TestSession session = new TestSession(20004L, "robot-no-enemy");
 

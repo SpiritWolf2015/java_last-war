@@ -4,12 +4,14 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
 
 
 
@@ -121,7 +123,11 @@ public class VirtualThreadBattleMessageHandler {
     @Autowired
     private BattleSpecialActionAppService battleSpecialActionAppService;
 
+    @Autowired
+    private BattleCombatAppService battleCombatAppService;
+
     /**
+
      * 处理玩家进入战斗请求（GCToSS.AskEnterBattle）
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskEnterBattle -> CSSBattle::PostMsgToGC_EnterBattleState
      */
@@ -582,8 +588,9 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
             return;
         }
-        battleGoodsService.useGoods(userId, goodsPos, (uid, skillId) -> handlePlayerAttack(uid, 0L, skillId));
+        battleGoodsService.useGoods(userId, goodsPos, battleCombatAppService::attack);
     }
+
 
 
     /**
@@ -787,120 +794,9 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        if (battle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
-            return;
-        }
-
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        final int sid = (skillId != null) ? skillId : 0;
-
-        // 强 A 形态：这里只投递 command，真正的伤害/技能/统计写入统一在 command 执行阶段完成。
-        session.submitCommand(s -> {
-            BattleInfo curBattle = battleService.getUserBattle(uid);
-            if (curBattle == null || curBattle.getBattleId() != s.getBattleId()) {
-                return;
-            }
-            if (curBattle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
-                return;
-            }
-
-            Long attackerObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (attackerObjGuid == null || attackerObjGuid <= 0) {
-                return;
-            }
-
-            var attacker = s.getUnit(attackerObjGuid);
-            if (attacker == null || attacker.isDead()) {
-                return;
-            }
-
-            // 对齐 C++：被控/眩晕时不能发起攻击。
-            if (attacker.isUnderControl() || attacker.isStunned()) {
-                return;
-            }
-
-
-            long targetObjGuid = resolveAttackTargetObjGuid(s, attacker, uid);
-            if (targetObjGuid <= 0) {
-                return;
-            }
-
-            var target = s.getUnit(targetObjGuid);
-            if (target == null || target.isDead()) {
-                return;
-            }
-
-            // 防止友伤（最小规则：不同阵营才可攻击）
-            if (!com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
-                return;
-            }
-
-            int beforeHp = target.getCurrentHealth();
-
-            boolean handledBySkillSystem = false;
-            if (sid > 0) {
-                try {
-                    var sm = s.getSkillManager(attackerObjGuid);
-                    if (sm != null) {
-                        handledBySkillSystem = sm.startCastSkill(
-                                sid,
-                                target,
-                                (float) target.getPosX(),
-                                (float) target.getPosY(),
-                                (float) target.getPosZ(),
-                                System.currentTimeMillis()
-                        );
-                    }
-                } catch (Exception e) {
-                    log.debug("startCastSkill failed: battleId={} attacker={} target={} skillId={}",
-                            s.getBattleId(), attackerObjGuid, targetObjGuid, sid, e);
-                }
-            }
-
-            // 兜底：仅在“普攻（sid<=0）”时使用，避免绕过技能系统的状态/冷却/沉默校验。
-            if (!handledBySkillSystem && sid <= 0) {
-                com.gzc.just.play.last.war.sceneserver.damage.DamageResult dmg = com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator
-                        .calculateNormalAttackDamage(attacker, target);
-                target.takeFinalDamageWithPassive(
-                        Math.max(0, dmg.getFinalDamage()),
-                        attacker,
-                        true,
-                        dmg != null && dmg.isCritical(),
-                        Math.max(0, dmg.getBaseDamage()),
-                        System.currentTimeMillis()
-                );
-
-
-            }
-
-
-            int afterHp = target.getCurrentHealth();
-
-            if (target.isDead() && beforeHp > 0) {
-                if (log.isInfoEnabled()) {
-                    log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
-                            s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, handledBySkillSystem);
-                }
-            } else {
-
-
-                if (log.isDebugEnabled()) {
-                    log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",
-                            s.getBattleId(), attackerObjGuid, targetObjGuid, sid, beforeHp, afterHp, handledBySkillSystem);
-                }
-            }
-        });
+        battleCombatAppService.attack(userId, skillId != null ? skillId : 0);
     }
+
 
     /**
      * GCToSS.LockTar：锁定目标。
@@ -909,25 +805,9 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        final long tid = (targetObjGuid != null) ? targetObjGuid : 0L;
-
-        // 强 A 形态：写锁定目标统一收口到 battle command。
-        session.submitCommand(s -> s.setLockedTarget(uid, tid));
-
-        if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_TARGET] userId={} lockTarget={}", uid, tid);
-        }
+        battleCombatAppService.lockTarget(userId, targetObjGuid != null ? targetObjGuid : 0L);
     }
+
 
     /**
      * MoveTar：目标点移动。
@@ -1094,126 +974,7 @@ public class VirtualThreadBattleMessageHandler {
         });
     }
 
-    private long resolveAttackTargetObjGuid(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
-                                           com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit attacker,
-                                           long playerGuid) {
-        Long locked = session.getLockedTarget(playerGuid);
-        if (locked != null && locked > 0) {
-            var t = session.getUnit(locked);
-            if (t != null && !t.isDead() && com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), t.getCamp())) {
-                return locked;
-            }
-        }
 
-        // 兜底：选择“敌方单位”，优先级按 C++ `CSSGameUnit::GetHateLevel` 对齐；同优先级下取最近。
-        double ax = attacker.getPosX();
-        double az = attacker.getPosZ();
-
-        double maxAcquireRange = 60.0;
-        double maxR2 = maxAcquireRange * maxAcquireRange;
-
-        long bestObjGuid = 0;
-        int bestHate = Integer.MAX_VALUE;
-        double bestD2 = Double.MAX_VALUE;
-
-        for (var unit : session.getAllUnits()) {
-            if (unit == null || unit.isDead()) {
-                continue;
-            }
-            if (unit.getObjectId() == attacker.getObjectId()) {
-                continue;
-            }
-            if (!com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(attacker.getCamp(), unit.getCamp())) {
-                continue;
-            }
-
-            double dx = unit.getPosX() - ax;
-            double dz = unit.getPosZ() - az;
-            double d2 = dx * dx + dz * dz;
-            if (d2 > maxR2) {
-                continue;
-            }
-
-            int hate = getHateLevel(session, attacker, unit);
-            if (hate < bestHate || (hate == bestHate && d2 < bestD2)) {
-                bestHate = hate;
-                bestD2 = d2;
-                bestObjGuid = unit.getObjectId();
-            }
-        }
-
-        return bestObjGuid;
-
-    }
-
-    /**
-     * 对齐 C++ `CSSGameUnit::GetHateLevel`：在“无锁定目标”时，为自动选敌提供类型优先级。
-     */
-    private static int getHateLevel(com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session,
-                                   com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit self,
-                                   com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit enemy) {
-        if (session == null || self == null || enemy == null) {
-            return Integer.MAX_VALUE;
-        }
-
-        com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit beAtkOurTeamGo = null;
-        long atkGuid = enemy.getCurrentAttackerObjGuid();
-        if (atkGuid > 0) {
-            beAtkOurTeamGo = session.getUnit(atkGuid);
-        }
-
-        boolean selfIsBuilding = enemyIsBuilding(self);
-
-        boolean enemyIsHero = enemy.isHero();
-        boolean enemyIsNpc = enemy.isNPC();
-        boolean enemyIsSoldier = enemy.isSoldier();
-        boolean enemyIsWild = enemy.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.MONSTER;
-        boolean enemyIsBuilding = enemyIsBuilding(enemy);
-
-        if (selfIsBuilding) {
-            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
-                if (enemyIsHero) {
-                    return 1;
-                }
-                if (enemyIsNpc) {
-                    return 2;
-                }
-            }
-
-            if (enemyIsNpc) {
-                return 3;
-            }
-            if (enemyIsHero) {
-                return 4;
-            }
-
-        } else {
-            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
-                if (enemyIsHero) {
-                    return 1;
-                }
-                if (enemyIsSoldier) {
-                    return 2;
-                }
-            }
-
-            if (enemyIsSoldier || enemyIsWild) {
-                return 6;
-            }
-            if (enemyIsBuilding) {
-                return 7;
-            }
-            if (enemyIsHero) {
-                return 8;
-            }
-        }
-
-        return Integer.MAX_VALUE - 1;
-    }
-
-    private static boolean enemyIsBuilding(com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit unit) {
-        return unit != null && unit.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
-    }
 
     /**
      * 输入被拒绝后，显式做一次状态回显（USING/RELEASING/... 或 Free）并节流，压低客户端表现抖动。
