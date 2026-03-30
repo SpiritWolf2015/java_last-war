@@ -32,6 +32,8 @@
 - `useGoods` 已不再反向依赖 `handler` 主体实现，而是通过 bridge 直接衔接 `BattleCombatAppService`。
 - `combat/target` 第一刀已完成：`handlePlayerAttack(...)`、`handleLockTarget(...)` 从 `handler` 迁到 `BattleCombatAppService`，`resolveAttackTargetObjGuid(...)` / `getHateLevel(...)` 已下沉到 `TargetSelectionService` + `DefaultHatePolicy`，`RobotAcquireTargetAction` 也已复用同一套规则源。
 - `recovery/special action` 继续收口：`handleBuyRebornHero(...)`、`handleAbsorbMonster(...)` 已改成薄委托，实际 battle 语义由 `BattleRecoveryAppService`、`BattleSpecialActionAppService` 承载；`gasExplosion(...)` 入口也已归入 special action 子域。
+- `movement` 第一刀已落地：`MoveRejectStateSyncService` 已接管 `MoveDir/MoveTar` 被拒绝后的节流与技能态/自由态即时回显，`handleStopMove(...)` 也已复用同一服务；A* 寻路、动态阻挡收集与路径缓存主体仍暂留 `handler`，作为下一阶段拆分目标。
+
 
 
 ---

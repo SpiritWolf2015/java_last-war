@@ -4,6 +4,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -58,7 +60,12 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         ReflectionTestUtils.setField(battleRecoveryAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
 
+        MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
+        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
+
         when(battleInfo.getBattleId()).thenReturn(101L);
+
 
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
