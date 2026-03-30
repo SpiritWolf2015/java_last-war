@@ -3,11 +3,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.handler;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
 
 
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -111,6 +114,12 @@ public class VirtualThreadBattleMessageHandler {
 
     @Autowired
     private BattleGoodsService battleGoodsService;
+
+    @Autowired
+    private BattleRecoveryAppService battleRecoveryAppService;
+
+    @Autowired
+    private BattleSpecialActionAppService battleSpecialActionAppService;
 
     /**
      * 处理玩家进入战斗请求（GCToSS.AskEnterBattle）
@@ -567,54 +576,15 @@ public class VirtualThreadBattleMessageHandler {
 
 
     /**
-     * AskUseGoods：按物品槽位取技能并复用技能释放链路（与 AskUseSkill 共用校验/冷却/状态语义）。
+     * AskUseGoods：入口层仅保留参数校验，并通过 goods 子域服务 + combat bridge 复用技能释放链路。
      */
     public void handleUseGoods(Long userId, Integer goodsPos) {
         if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
             return;
         }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        final int pos = goodsPos;
-
-        session.submitCommand(s -> {
-            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-            GameUnit u = s.getUnit(heroObjGuid);
-            if (!(u instanceof Hero hero) || hero.isDead()) {
-                return;
-            }
-            if (pos >= hero.getGoodsSlotSize()) {
-                return;
-            }
-
-            int skillId = hero.getGoodsSkillIdAt(pos);
-            if (skillId <= 0 || !hero.hasGoodsAt(pos) || hero.isGoodsInvalidButNotDestroyAt(pos)) {
-                return;
-            }
-
-            s.getGoodsRuleService().consumeGoodsForUse(hero, pos);
-
-
-            s.notifyGoodsInfoChanged(heroObjGuid);
-            s.notifyHeroInfoChanged(heroObjGuid);
-
-            // 关键修正：在 battle command 执行点直接衔接技能释放链路，避免外层异步竞态导致丢释放。
-            handlePlayerAttack(uid, 0L, skillId);
-
-        });
+        battleGoodsService.useGoods(userId, goodsPos, (uid, skillId) -> handlePlayerAttack(uid, 0L, skillId));
     }
+
 
     /**
      * AskSellGoods：对齐 C++ `AskSelGoods`，入口层仅保留参数校验并委托给 goods 子域服务。
@@ -799,41 +769,9 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        session.submitCommand(s -> {
-            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            GameUnit heroUnit = s.getUnit(heroObjGuid);
-            if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
-                return;
-            }
-
-            if (hero.isUnderControl() || hero.isStunned() || hero.isSilenced()) {
-                return;
-            }
-            if (!hero.tryEnterFuryRunState()) {
-                return;
-            }
-            s.notifyFuryStateChanged(heroObjGuid);
-            s.notifyFuryValueChanged(heroObjGuid);
-            s.notifyHeroInfoChanged(heroObjGuid);
-
-
-        });
+        battleSpecialActionAppService.gasExplosion(userId);
     }
+
 
     /**
      * 正式开打后：处理玩家攻击/用技能。

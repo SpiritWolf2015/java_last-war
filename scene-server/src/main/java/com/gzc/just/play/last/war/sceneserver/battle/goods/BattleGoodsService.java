@@ -59,11 +59,26 @@ public class BattleGoodsService {
         });
     }
 
-    /** 第一阶段收尾项仍由 handler 持有技能桥接逻辑，这里先保留占位。 */
-    public void useGoods(long userId, int goodsPos) {
+    /**
+     * 第一阶段收尾项：通过显式 bridge 把 goods 使用后的技能释放衔接回 combat 入口，避免 goods 反向依赖 handler。
+     */
+    public void useGoods(long userId, int goodsPos, GoodsUseBridge goodsUseBridge) {
+        executeInBattle(userId, session -> {
+            Hero hero = resolveHero(session, userId);
+            if (hero == null) {
+                return;
+            }
+
+            BattleGoodsRuleService.GoodsUseResult result = session.getGoodsRuleService().useGoods(hero, goodsPos);
+            syncUseResult(session, hero, result);
+            if (result.success() && goodsUseBridge != null && result.skillId() > 0) {
+                goodsUseBridge.useSkill(userId, result.skillId());
+            }
+        });
     }
 
     private void executeInBattle(long userId, Consumer<BattleSession> action) {
+
         if (userId <= 0 || action == null) {
             return;
         }
@@ -117,4 +132,30 @@ public class BattleGoodsService {
             session.notifyHeroInfoChanged(heroObjGuid);
         }
     }
+
+    private void syncUseResult(BattleSession session,
+                               Hero hero,
+                               BattleGoodsRuleService.GoodsUseResult result) {
+        if (session == null || hero == null || result == null || !result.success()) {
+            return;
+        }
+
+        long heroObjGuid = hero.getObjectId();
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        if (result.goodsChanged()) {
+            session.notifyGoodsInfoChanged(heroObjGuid);
+        }
+        if (result.heroChanged()) {
+            session.notifyHeroInfoChanged(heroObjGuid);
+        }
+    }
+
+    @FunctionalInterface
+    public interface GoodsUseBridge {
+        void useSkill(long userId, int skillId);
+    }
 }
+

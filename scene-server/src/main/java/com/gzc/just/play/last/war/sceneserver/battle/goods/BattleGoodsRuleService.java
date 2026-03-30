@@ -117,8 +117,18 @@ public class BattleGoodsRuleService {
         return GoodsMutationResult.changed(false, true, false);
     }
 
-    public void consumeGoodsForUse(Hero hero, int slot) {
-        decreaseGoodsInSlot(hero, slot, GoodsDecreaseReason.USE);
+    public GoodsUseResult useGoods(Hero hero, int goodsPos) {
+        if (hero == null || hero.isDead() || goodsPos < 0 || goodsPos >= hero.getGoodsSlotSize()) {
+            return GoodsUseResult.noop();
+        }
+
+        int skillId = hero.getGoodsSkillIdAt(goodsPos);
+        if (skillId <= 0 || !hero.hasGoodsAt(goodsPos) || hero.isGoodsInvalidButNotDestroyAt(goodsPos)) {
+            return GoodsUseResult.noop();
+        }
+
+        decreaseGoodsInSlot(hero, goodsPos, GoodsDecreaseReason.USE);
+        return GoodsUseResult.changed(skillId, true, true);
     }
 
     public record GoodsMutationResult(
@@ -126,6 +136,7 @@ public class BattleGoodsRuleService {
             boolean cpChanged,
             boolean goodsChanged,
             boolean heroChanged) {
+
 
         public static GoodsMutationResult noop() {
             return new GoodsMutationResult(false, false, false, false);
@@ -138,7 +149,25 @@ public class BattleGoodsRuleService {
         }
     }
 
+    public record GoodsUseResult(
+            boolean success,
+            int skillId,
+            boolean goodsChanged,
+            boolean heroChanged) {
+
+        public static GoodsUseResult noop() {
+            return new GoodsUseResult(false, 0, false, false);
+        }
+
+        public static GoodsUseResult changed(int skillId,
+                                             boolean goodsChanged,
+                                             boolean heroChanged) {
+            return new GoodsUseResult(true, skillId, goodsChanged, heroChanged);
+        }
+    }
+
     private enum GoodsDecreaseReason {
+
         USE,
         SELL,
         COMPOSE

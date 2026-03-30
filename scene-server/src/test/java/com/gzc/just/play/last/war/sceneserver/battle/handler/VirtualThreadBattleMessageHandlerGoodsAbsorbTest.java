@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -67,7 +69,13 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ReflectionTestUtils.setField(battleGoodsService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "battleGoodsService", battleGoodsService);
 
+        BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
+        ReflectionTestUtils.setField(battleSpecialActionAppService, "battleService", battleService);
+        ReflectionTestUtils.setField(battleSpecialActionAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
+
         PassiveSkillConfigManager.getInstance().clearAll();
+
 
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);

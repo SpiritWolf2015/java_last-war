@@ -5,7 +5,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -51,8 +53,13 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         ReflectionTestUtils.setField(handler, "battleService", (Object) battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", (Object) enhancedBattleSessionManager);
 
+        BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
+        ReflectionTestUtils.setField(battleRecoveryAppService, "battleService", battleService);
+        ReflectionTestUtils.setField(battleRecoveryAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
+
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
 
