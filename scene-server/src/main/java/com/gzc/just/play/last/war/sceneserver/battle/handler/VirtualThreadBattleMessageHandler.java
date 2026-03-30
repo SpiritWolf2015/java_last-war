@@ -11,25 +11,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-
-
-
-
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-
-
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-
-
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+
 
 
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
@@ -57,8 +41,8 @@ public class VirtualThreadBattleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
 
     private static final int ERR_OK = 0;
-    private static final int ERR_PARSE = 1;
     private static final int ERR_INVALID_BATTLE = 2;
+
     private static final int ERR_JOIN_FAILED = 3;
     private static final int ERR_NOT_IN_BATTLE = 4;
     private static final int ERR_INVALID_DIR = 5;
@@ -211,12 +195,11 @@ public class VirtualThreadBattleMessageHandler {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
             .setTimeDiff(timeDiff);
 
-        int pos = 0;
         for (BattleUserInfo u : battle.getBattleUsers().values()) {
             int heroId = u.getCharacterTypeId() == null ? 0 : u.getCharacterTypeId();
             heroListBuilder.addHeroid(heroId);
-            pos++;
         }
+
         result.setHeroList(heroListBuilder.build());
 
         // 组装 BattleStateChange：用 BattleInfo.Status 映射 C++ 状态值
@@ -618,156 +601,26 @@ public class VirtualThreadBattleMessageHandler {
 
 
     /**
-     * AskBuyRebornHero：对齐 C++ `AskBuyReborn -> AskRebornHero`。
-
-
-     * <p>
-     * 当前已收口 Scene 内核心资源语义：死亡校验、剩余复活次数校验、钻石余额校验、成功后 `diamondUsed`
-     * / `heroRebornTimes` / `buyRebornTimes` 扣减，以及回出生点、FullHP/MP、SyncState、NotifyHeroReborn/RebornSuccess。
+     * AskBuyRebornHero：入口层仅保留参数校验，并委托给 recovery 子域服务。
      */
-
     public void handleBuyRebornHero(Long userId) {
         if (userId == null || userId <= 0) {
             return;
         }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        session.submitCommand(s -> {
-            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            GameUnit unit = s.getUnit(heroObjGuid);
-            if (!(unit instanceof Hero hero) || !hero.isDead()) {
-                return;
-            }
-
-            int rebornCost = hero.getBuyRebornCost();
-            if (!hero.canBuyRebornWithCost(rebornCost)) {
-                return;
-            }
-
-            HeroRuntime heroRuntime = s.getHeroRuntime(heroObjGuid);
-            int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
-            if (heroRuntime != null) {
-                hero.setPosition(new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
-                double radians = Math.toRadians(heroRuntime.getBornAngle());
-                hero.setDirection(new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
-                targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
-            }
-
-            sendNotifyHeroReborn(uid);
-            hero.revive(100);
-            hero.applyBuyRebornSuccess(rebornCost);
-
-            int posX = (int) Math.round(hero.getPosX());
-            int posZ = (int) Math.round(hero.getPosZ());
-            s.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
-            s.notifyHeroInfoChanged(heroObjGuid);
-            s.notifyHeroRebornTimes(uid, hero, 0, true);
-            sendFreeStateSnapshotNow(s, heroObjGuid, hero);
-            sendBuyRebornSuccess(uid, heroObjGuid);
-
-        });
-    }
-
-    private void sendNotifyHeroReborn(long userId) {
-        GSToGC.NotifyHeroReborn msg = GSToGC.NotifyHeroReborn.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn)
-                .build();
-        enhancedBattleSessionManager.sendToUser(
-                userId,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE,
-                msg.toByteArray());
-    }
-
-    private void sendBuyRebornSuccess(long userId, long heroObjGuid) {
-        GSToGC.RebornSuccess msg = GSToGC.RebornSuccess.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess)
-                .setGuid(heroObjGuid)
-                .build();
-        enhancedBattleSessionManager.sendToUser(
-                userId,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE,
-                msg.toByteArray());
+        battleRecoveryAppService.buyRebornHero(userId, this::sendFreeStateSnapshotNow);
     }
 
     /**
-     * AskAbsorbMonster：对齐机器人吸附链路，消费锁定野怪并写入吸附槽位。
+     * AskAbsorbMonster：入口层仅保留参数校验，并委托给 special action 子域服务。
      */
-
     public void handleAbsorbMonster(Long userId, Integer removeSlot) {
         if (userId == null || userId <= 0) {
             return;
         }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        final int slot = (removeSlot != null && removeSlot >= 0) ? Math.min(removeSlot, 1) : 0;
-        session.submitCommand(s -> {
-            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            GameUnit heroUnit = s.getUnit(heroObjGuid);
-            if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
-                return;
-            }
-
-            Long lockedTarget = s.getLockedTarget(uid);
-            if (lockedTarget == null || lockedTarget <= 0) {
-                return;
-            }
-
-            GameUnit targetUnit = s.getUnit(lockedTarget);
-            if (!(targetUnit instanceof NPC npc) || npc.isDead()) {
-                return;
-            }
-            if (npc.getCamp() != GameObjectCamp.MONSTER) {
-                return;
-            }
-
-            int absorbSkillId = UnitConfigManager.getInstance().getNpcAbsorbSkillId(npc.getNpcTypeId());
-            if (absorbSkillId <= 0) {
-                return;
-            }
-
-            int absorbCost = UnitConfigManager.getInstance().getNpcAbsorbCost(npc);
-            if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
-                return;
-            }
-            if (absorbCost > 0 && !hero.changePersonalCp(-absorbCost)) {
-                return;
-            }
-
-            hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
-            s.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
-            if (absorbCost > 0) {
-                s.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
-            }
-            s.notifyHeroInfoChanged(heroObjGuid);
-
-        });
+        int slot = (removeSlot != null && removeSlot >= 0) ? removeSlot : 0;
+        battleSpecialActionAppService.absorbMonster(userId, slot);
     }
+
 
     /**
      * AskGasExplosion：最小闭环对齐 C++ 爆气入口。
@@ -1425,36 +1278,21 @@ public class VirtualThreadBattleMessageHandler {
         private double speed;
         private long lastUpdateMillis;
 
-        public double getDirX() {
-            return dirX;
-        }
-
         public void setDirX(double dirX) {
             this.dirX = dirX;
-        }
-
-        public double getDirZ() {
-            return dirZ;
         }
 
         public void setDirZ(double dirZ) {
             this.dirZ = dirZ;
         }
 
-        public double getSpeed() {
-            return speed;
-        }
-
         public void setSpeed(double speed) {
             this.speed = speed;
-        }
-
-        public long getLastUpdateMillis() {
-            return lastUpdateMillis;
         }
 
         public void setLastUpdateMillis(long lastUpdateMillis) {
             this.lastUpdateMillis = lastUpdateMillis;
         }
     }
+
 }

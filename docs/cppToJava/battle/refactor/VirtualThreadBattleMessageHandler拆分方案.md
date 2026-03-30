@@ -30,8 +30,9 @@
 ### 当前迁移进展（2026-03-30）
 - `goods` 子域已完成第一阶段下沉：`BattleGoodsService` + `BattleGoodsRuleService` 已接管 `buy/sell/move/use` 主流程。
 - `useGoods` 已不再反向依赖 `handler` 主体实现，而是通过 bridge 直接衔接 `BattleCombatAppService`。
-- `reborn / absorb / gasExplosion` 已开始向 `BattleRecoveryAppService`、`BattleSpecialActionAppService` 收口，但这两块仍有后续瘦身空间。
-- 本轮已完成 `combat/target` 第一刀：`handlePlayerAttack(...)`、`handleLockTarget(...)` 从 `handler` 迁到 `BattleCombatAppService`，`resolveAttackTargetObjGuid(...)` / `getHateLevel(...)` 已下沉到 `TargetSelectionService` + `DefaultHatePolicy`，`RobotAcquireTargetAction` 也已复用同一套规则源。
+- `combat/target` 第一刀已完成：`handlePlayerAttack(...)`、`handleLockTarget(...)` 从 `handler` 迁到 `BattleCombatAppService`，`resolveAttackTargetObjGuid(...)` / `getHateLevel(...)` 已下沉到 `TargetSelectionService` + `DefaultHatePolicy`，`RobotAcquireTargetAction` 也已复用同一套规则源。
+- `recovery/special action` 继续收口：`handleBuyRebornHero(...)`、`handleAbsorbMonster(...)` 已改成薄委托，实际 battle 语义由 `BattleRecoveryAppService`、`BattleSpecialActionAppService` 承载；`gasExplosion(...)` 入口也已归入 special action 子域。
+
 
 ---
 
