@@ -95,10 +95,15 @@ public class Hero extends GameUnit {
 
     /** 对齐 C++ SGoodsRunTimeData：物品运行态默认空闲。 */
     public static final int GOODS_STATE_FREE = 0;
+    public static final int GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY = -2;
+    public static final int GOODS_SPECIFICA_FLAG_INFINITE_USE = -1;
+    public static final int GOODS_SPECIFICA_FLAG_NO_SPECIFICAL = 0;
+    public static final int GOODS_SPECIFICA_FLAG_PENDING = 1;
 
-    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->skillId + count + 最小展示运行态）。 */
+    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->skillId + count + specialFlag + 最小展示运行态）。 */
     private final int[] goodsSkillIds = new int[16];
     private final int[] goodsCounts = new int[16];
+    private final int[] goodsSpecialFlags = new int[16];
     private final boolean[] goodsComposedFlags = new boolean[16];
     private final int[] goodsStates = new int[16];
     private final long[] goodsStateBeginTimeMillis = new long[16];
@@ -309,6 +314,10 @@ public class Hero extends GameUnit {
         return goodsSkillIds.length;
     }
 
+    public boolean hasGoodsAt(int pos) {
+        return pos >= 0 && pos < goodsSkillIds.length && goodsSkillIds[pos] > 0 && goodsCounts[pos] > 0;
+    }
+
     public int getGoodsSkillIdAt(int pos) {
         if (pos < 0 || pos >= goodsSkillIds.length) {
             return 0;
@@ -323,11 +332,36 @@ public class Hero extends GameUnit {
         return goodsCounts[pos];
     }
 
+    public int getGoodsNotifyCountAt(int pos) {
+        if (pos < 0 || pos >= goodsCounts.length) {
+            return 0;
+        }
+        if (goodsSpecialFlags[pos] == GOODS_SPECIFICA_FLAG_INFINITE_USE) {
+            return GOODS_SPECIFICA_FLAG_INFINITE_USE;
+        }
+        return goodsCounts[pos];
+    }
+
+    public int getGoodsSpecialFlagAt(int pos) {
+        if (pos < 0 || pos >= goodsSpecialFlags.length) {
+            return GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        }
+        return goodsSpecialFlags[pos];
+    }
+
+    public boolean isGoodsInfiniteUseAt(int pos) {
+        return getGoodsSpecialFlagAt(pos) == GOODS_SPECIFICA_FLAG_INFINITE_USE;
+    }
+
+    public boolean isGoodsInvalidButNotDestroyAt(int pos) {
+        return getGoodsSpecialFlagAt(pos) == GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY;
+    }
+
     public boolean isGoodsComposedAt(int pos) {
         if (pos < 0 || pos >= goodsComposedFlags.length) {
             return false;
         }
-        return goodsComposedFlags[pos];
+        return goodsComposedFlags[pos] && hasGoodsAt(pos);
     }
 
     public int getGoodsStateAt(int pos) {
@@ -345,29 +379,35 @@ public class Hero extends GameUnit {
     }
 
     public void setGoodsSlot(int pos, int skillId, int count) {
-        setGoodsSlot(pos, skillId, count, false);
+        setGoodsSlot(pos, skillId, count, false, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed) {
+        setGoodsSlot(pos, skillId, count, ifComposed, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+    }
+
+    public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed, int specialFlag) {
         if (pos < 0 || pos >= goodsSkillIds.length) {
             return;
         }
 
         int normalizedSkillId = Math.max(0, skillId);
-        int normalizedCount = Math.max(0, count);
+        int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
+        int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
         if (normalizedSkillId <= 0 || normalizedCount <= 0) {
             clearGoodsSlot(pos);
             return;
         }
 
-        boolean keepRuntime = goodsSkillIds[pos] == normalizedSkillId && goodsCounts[pos] > 0;
+        boolean keepRuntime = goodsSkillIds[pos] == normalizedSkillId && hasGoodsAt(pos);
         goodsSkillIds[pos] = normalizedSkillId;
         goodsCounts[pos] = normalizedCount;
+        goodsSpecialFlags[pos] = normalizedSpecialFlag;
         if (!keepRuntime) {
             goodsStates[pos] = GOODS_STATE_FREE;
             goodsStateBeginTimeMillis[pos] = 0L;
         }
-        goodsComposedFlags[pos] = ifComposed;
+        goodsComposedFlags[pos] = ifComposed && hasGoodsAt(pos);
     }
 
     public void clearGoodsSlot(int pos) {
@@ -376,6 +416,7 @@ public class Hero extends GameUnit {
         }
         goodsSkillIds[pos] = 0;
         goodsCounts[pos] = 0;
+        goodsSpecialFlags[pos] = GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
         goodsComposedFlags[pos] = false;
         goodsStates[pos] = GOODS_STATE_FREE;
         goodsStateBeginTimeMillis[pos] = 0L;
@@ -385,7 +426,7 @@ public class Hero extends GameUnit {
         if (pos < 0 || pos >= goodsComposedFlags.length) {
             return;
         }
-        goodsComposedFlags[pos] = ifComposed && goodsCounts[pos] > 0 && goodsSkillIds[pos] > 0;
+        goodsComposedFlags[pos] = ifComposed && hasGoodsAt(pos);
     }
 
     public void setGoodsStateAt(int pos, int state, long stateBeginTimeMillis) {
@@ -413,6 +454,10 @@ public class Hero extends GameUnit {
         goodsCounts[fromPos] = goodsCounts[toPos];
         goodsCounts[toPos] = tmpCount;
 
+        int tmpSpecialFlag = goodsSpecialFlags[fromPos];
+        goodsSpecialFlags[fromPos] = goodsSpecialFlags[toPos];
+        goodsSpecialFlags[toPos] = tmpSpecialFlag;
+
         boolean tmpComposed = goodsComposedFlags[fromPos];
         goodsComposedFlags[fromPos] = goodsComposedFlags[toPos];
         goodsComposedFlags[toPos] = tmpComposed;
@@ -425,6 +470,23 @@ public class Hero extends GameUnit {
         goodsStateBeginTimeMillis[fromPos] = goodsStateBeginTimeMillis[toPos];
         goodsStateBeginTimeMillis[toPos] = tmpBegin;
     }
+
+    private static int normalizeGoodsSpecialFlag(int specialFlag) {
+        return switch (specialFlag) {
+            case GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY,
+                    GOODS_SPECIFICA_FLAG_INFINITE_USE,
+                    GOODS_SPECIFICA_FLAG_PENDING -> specialFlag;
+            default -> GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        };
+    }
+
+    private static int normalizeGoodsCount(int count, int specialFlag) {
+        if (specialFlag == GOODS_SPECIFICA_FLAG_INFINITE_USE || specialFlag == GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
+            return Math.max(1, count);
+        }
+        return Math.max(0, count);
+    }
+
 
 
     public int getAbsorbMonsterTypeId(int slot) {

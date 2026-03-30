@@ -888,15 +888,14 @@ public class BattleNotifyService {
 
         for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
             int goodsSkillId = hero.getGoodsSkillIdAt(pos);
-            int goodsCount = hero.getGoodsCountAt(pos);
-            if (goodsSkillId <= 0 || goodsCount <= 0) {
+            if (goodsSkillId <= 0 || !hero.hasGoodsAt(pos)) {
                 continue;
             }
 
             builder.addInfo(GSToGC.NotifyGoodsInfo.GoodsInfo.newBuilder()
                     .setPos(pos)
                     .setTyepid(goodsSkillId)
-                    .setNum(goodsCount)
+                    .setNum(hero.getGoodsNotifyCountAt(pos))
                     .setIfComposed(hero.isGoodsComposedAt(pos))
                     .setState(hero.getGoodsStateAt(pos))
                     .setStatetime(getSkillCooldownMillis(hero.getObjectId(), goodsSkillId))

@@ -93,6 +93,7 @@ public class UnitConfigManager {
     public static final class GoodsBuyConfig {
         public int goodsTypeId;
         public int skillId;
+        public int useTimes;
         public int cpCostType;
         public int cpCost;
         public boolean canBuyWhenDead;
@@ -403,10 +404,11 @@ public class UnitConfigManager {
     /**
      * 对齐 C++：CS 下发 `NotifyGoodsCfgList`，cfg[i] 为二进制 struct `SGoodsCfg` 的内存镜像。
      * <p>
-     * 当前承载 BuyItem/AskBuyGoods 所需的购买长尾语义：
-     * goodsTypeId / skillId / n32CPCostType / n32CPCost / bIfCanBuyWhenDeath /
+     * 当前承载 BuyItem/AskBuyGoods 与物品特殊使用态所需字段：
+     * goodsTypeId / skillId / n32UseTimes / n32CPCostType / n32CPCost / bIfCanBuyWhenDeath /
      * bUniqueID / un32UniqueTypeID / n32OverlapTimes / bUsedAfterBuyed / bDestroyAfterUsed /
      * n32CombineCPCost / sGoodsCompose。
+
      */
 
     public void loadGoodsCfgList(CSToSS.NotifyGoodsCfgList msg) {
@@ -485,8 +487,9 @@ public class UnitConfigManager {
         if (raw == null) {
             return null;
         }
-        // SGoodsCfg（32-bit 对齐）当前解析购买链所需字段：
+        // SGoodsCfg（32-bit 对齐）当前解析购买链与特殊使用态所需字段：
         // - eOT offset=4
+        // - n32UseTimes offset=132
         // - bUsedDestory offset=136
         // - un32SkillID offset=140
         // - bUsedAfterBuyed offset=208
@@ -499,6 +502,7 @@ public class UnitConfigManager {
         // - sGoodsCompose.sDownInfo offset=244 / 248
         // - sGoodsCompose.sUpInfo[10] offset=252 + i * 8
         // - bIfCanBuyWhenDeath offset=332
+
         if (raw.size() <= 332) {
             return null;
         }
@@ -510,6 +514,7 @@ public class UnitConfigManager {
 
         GoodsBuyConfig cfg = new GoodsBuyConfig();
         cfg.goodsTypeId = goodsTypeId;
+        cfg.useTimes = parseIntLE(raw, 132);
         cfg.usedDestroy = parseBooleanLE(raw, 136);
         cfg.skillId = Math.max(0, parseIntLE(raw, 140));
         cfg.usedAfterBuyed = parseBooleanLE(raw, 208);

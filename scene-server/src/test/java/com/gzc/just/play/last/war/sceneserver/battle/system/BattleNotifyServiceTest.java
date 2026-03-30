@@ -212,7 +212,8 @@ class BattleNotifyServiceTest {
         hero.setGoodsSlot(0, 93001, 2, true);
         hero.setGoodsComposedAt(0, true);
         hero.setGoodsStateAt(0, 2, 1234L);
-        hero.setGoodsSlot(2, 93002, 1);
+        hero.setGoodsSlot(2, 93002, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+
 
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
@@ -258,8 +259,7 @@ class BattleNotifyServiceTest {
         assertTrue(goodsByPos.get(0).getIfComposed(), "新合成出的物品应透传 ifComposed 展示位");
         assertEquals(2, goodsByPos.get(0).getState());
         assertEquals(93002, goodsByPos.get(2).getTyepid());
-
-        assertEquals(1, goodsByPos.get(2).getNum());
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, goodsByPos.get(2).getNum(), "无限使用物品应沿用 C++ 的 -1 数量展示口径");
         assertTrue(goodsByPos.get(2).getStatetime() > 0, "已进入冷却的物品技能应回填剩余时间");
 
         assertEquals(1, absorbInfos.size());

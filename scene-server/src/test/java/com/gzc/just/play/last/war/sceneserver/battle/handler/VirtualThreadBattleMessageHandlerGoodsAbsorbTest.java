@@ -24,6 +24,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.lenient;
@@ -220,8 +222,67 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     }
 
     @Test
+    @DisplayName("AskUseGoods：无限使用物品成功释放后不应扣减槽位")
+    void useGoodsShouldKeepInfiniteUseItemAfterCommandExecutes() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setGoodsSlot(2, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        hero.setGoodsStateAt(2, SkillState.USING.getValue(), 1234L);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        VirtualThreadBattleMessageHandler spyHandler = spy(handler);
+        doNothing().when(spyHandler).handlePlayerAttack(1L, 0L, 9002);
+
+        spyHandler.handleUseGoods(1L, 2);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        verify(spyHandler).handlePlayerAttack(1L, 0L, 9002);
+        assertEquals(1, hero.getGoodsCountAt(2));
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, hero.getGoodsSpecialFlagAt(2));
+        assertFalse(hero.isGoodsComposedAt(2));
+        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(2));
+        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(battleSession).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
+    @DisplayName("AskUseGoods：InvalidButNotDestory 物品不应走普通使用链")
+    void useGoodsShouldRejectInvalidButNotDestroyItem() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setGoodsSlot(2, 9003, 1, false, Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        VirtualThreadBattleMessageHandler spyHandler = spy(handler);
+
+        spyHandler.handleUseGoods(1L, 2);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        verify(spyHandler, never()).handlePlayerAttack(1L, 0L, 9003);
+        assertEquals(1, hero.getGoodsCountAt(2));
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, hero.getGoodsSpecialFlagAt(2));
+        verify(battleSession, never()).notifyGoodsInfoChanged(1001L);
+        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+    }
+
+    @Test
     @DisplayName("AskSellGoods：应返还一半 CP 并同步物品与英雄信息")
     void sellGoodsShouldRefundHalfCpAndNotify() throws Exception {
+
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
         hero.setPersonalCp(1);
         hero.setGoodsSlot(3, 9301, 2, true);
@@ -254,13 +315,13 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     }
 
     @Test
-    @DisplayName("AskMoveGoods：应交换槽位并清空 composed 展示态")
-    void moveGoodsShouldSwapSlotsAndResetGoodsRuntime() throws Exception {
+    @DisplayName("AskMoveGoods：应交换整段物品运行态而不是重置展示字段")
+    void moveGoodsShouldSwapFullGoodsRuntime() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
-        hero.setGoodsSlot(1, 9401, 1, true);
-        hero.setGoodsStateAt(1, SkillState.USING.getValue(), System.currentTimeMillis());
+        hero.setGoodsSlot(1, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        hero.setGoodsStateAt(1, SkillState.USING.getValue(), 1111L);
         hero.setGoodsSlot(4, 9402, 2);
-        hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), System.currentTimeMillis());
+        hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), 2222L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -276,15 +337,20 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         assertEquals(9402, hero.getGoodsSkillIdAt(1));
         assertEquals(2, hero.getGoodsCountAt(1));
+        assertFalse(hero.isGoodsComposedAt(1));
+        assertEquals(SkillState.RELEASING.getValue(), hero.getGoodsStateAt(1));
+        assertEquals(2222L, hero.getGoodsStateBeginTimeMillisAt(1));
+
         assertEquals(9401, hero.getGoodsSkillIdAt(4));
         assertEquals(1, hero.getGoodsCountAt(4));
-        assertFalse(hero.isGoodsComposedAt(1));
-        assertFalse(hero.isGoodsComposedAt(4));
-        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(1));
-        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(4));
+        assertTrue(hero.isGoodsComposedAt(4));
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, hero.getGoodsSpecialFlagAt(4));
+        assertEquals(SkillState.USING.getValue(), hero.getGoodsStateAt(4));
+        assertEquals(1111L, hero.getGoodsStateBeginTimeMillisAt(4));
         verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
     }
+
 
     @Test
     @DisplayName("AskAbsorbMonster：应扣真实 CP、写吸附技能并消费锁定野怪")
