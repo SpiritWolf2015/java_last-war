@@ -90,6 +90,12 @@ public class UnitConfigManager {
         public int brotherTypeId;
     }
 
+    public static final class GoodsEffectConfig {
+        public int attrType;
+        public int value;
+        public int percent;
+    }
+
     public static final class GoodsBuyConfig {
         public int goodsTypeId;
         public int skillId;
@@ -105,8 +111,11 @@ public class UnitConfigManager {
         public int combineCpCost;
         public int downChild1Type;
         public int downChild2Type;
+        public List<GoodsEffectConfig> effects = new ArrayList<>();
+        public List<Integer> passiveSkillIds = new ArrayList<>();
         public List<GoodsComposeUpConfig> upComposeList = new ArrayList<>();
     }
+
 
     public static final class GoodsBuyPlan {
         public GoodsBuyConfig originalGoods;
@@ -404,10 +413,11 @@ public class UnitConfigManager {
     /**
      * 对齐 C++：CS 下发 `NotifyGoodsCfgList`，cfg[i] 为二进制 struct `SGoodsCfg` 的内存镜像。
      * <p>
-     * 当前承载 BuyItem/AskBuyGoods 与物品特殊使用态所需字段：
-     * goodsTypeId / skillId / n32UseTimes / n32CPCostType / n32CPCost / bIfCanBuyWhenDeath /
-     * bUniqueID / un32UniqueTypeID / n32OverlapTimes / bUsedAfterBuyed / bDestroyAfterUsed /
-     * n32CombineCPCost / sGoodsCompose。
+     * 当前承载 BuyItem/AskBuyGoods 与物品运行态所需字段：
+     * goodsTypeId / skillId / sGoodsEffect[] / n32UseTimes / n32CPCostType / n32CPCost /
+     * bIfCanBuyWhenDeath / bUniqueID / un32UniqueTypeID / n32OverlapTimes /
+     * bUsedAfterBuyed / bDestroyAfterUsed / lun32PassiveSkillID[] / n32CombineCPCost / sGoodsCompose。
+
 
      */
 
@@ -487,11 +497,13 @@ public class UnitConfigManager {
         if (raw == null) {
             return null;
         }
-        // SGoodsCfg（32-bit 对齐）当前解析购买链与特殊使用态所需字段：
+        // SGoodsCfg（32-bit 对齐）当前解析购买链与运行态所需字段：
         // - eOT offset=4
+        // - sGoodsEffect[10] offset=12 + i * 12
         // - n32UseTimes offset=132
         // - bUsedDestory offset=136
         // - un32SkillID offset=140
+        // - lun32PassiveSkillID[16] offset=144 + i * 4
         // - bUsedAfterBuyed offset=208
         // - bUniqueID offset=216
         // - n32OverlapTimes offset=220
@@ -502,6 +514,7 @@ public class UnitConfigManager {
         // - sGoodsCompose.sDownInfo offset=244 / 248
         // - sGoodsCompose.sUpInfo[10] offset=252 + i * 8
         // - bIfCanBuyWhenDeath offset=332
+
 
         if (raw.size() <= 332) {
             return null;
@@ -514,9 +527,25 @@ public class UnitConfigManager {
 
         GoodsBuyConfig cfg = new GoodsBuyConfig();
         cfg.goodsTypeId = goodsTypeId;
+        for (int i = 0; i < 10; i++) {
+            GoodsEffectConfig effectCfg = new GoodsEffectConfig();
+            effectCfg.attrType = parseIntLE(raw, 12 + i * 12);
+            effectCfg.value = parseIntLE(raw, 16 + i * 12);
+            effectCfg.percent = parseIntLE(raw, 20 + i * 12);
+            if (effectCfg.attrType <= 0 || (effectCfg.value == 0 && effectCfg.percent == 0)) {
+                continue;
+            }
+            cfg.effects.add(effectCfg);
+        }
         cfg.useTimes = parseIntLE(raw, 132);
         cfg.usedDestroy = parseBooleanLE(raw, 136);
         cfg.skillId = Math.max(0, parseIntLE(raw, 140));
+        for (int i = 0; i < 16; i++) {
+            int passiveSkillId = Math.max(0, parseIntLE(raw, 144 + i * 4));
+            if (passiveSkillId > 0) {
+                cfg.passiveSkillIds.add(passiveSkillId);
+            }
+        }
         cfg.usedAfterBuyed = parseBooleanLE(raw, 208);
         cfg.uniqueId = parseBooleanLE(raw, 216);
         cfg.overlapTimes = Math.max(1, parseIntLE(raw, 220));
@@ -539,6 +568,7 @@ public class UnitConfigManager {
             upCfg.brotherTypeId = brotherTypeId;
             cfg.upComposeList.add(upCfg);
         }
+
         return new ParsedGoodsCfg(goodsTypeId, cfg);
     }
 

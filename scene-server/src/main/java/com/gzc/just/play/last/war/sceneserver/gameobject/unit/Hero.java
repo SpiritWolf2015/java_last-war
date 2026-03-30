@@ -109,6 +109,10 @@ public class Hero extends GameUnit {
     private final int[] goodsStates = new int[16];
     private final long[] goodsStateBeginTimeMillis = new long[16];
 
+    /** 物品被动运行态：passiveSkillId -> uniqueId。用于对齐 C++ `ln32PassSkillUniqueID[]` 的最小卸载语义。 */
+    private final java.util.Map<Integer, Long> goodsPassiveUniqueIds = new java.util.HashMap<>();
+
+
 
 
     /**
@@ -449,8 +453,34 @@ public class Hero extends GameUnit {
         goodsStateBeginTimeMillis[pos] = 0L;
     }
 
+    public long getGoodsPassiveUniqueId(int passiveSkillId) {
+        if (passiveSkillId <= 0) {
+            return 0L;
+        }
+        return goodsPassiveUniqueIds.getOrDefault(passiveSkillId, 0L);
+    }
+
+    public void bindGoodsPassiveUniqueId(int passiveSkillId, long uniqueId) {
+        if (passiveSkillId <= 0 || uniqueId <= 0) {
+            return;
+        }
+        goodsPassiveUniqueIds.put(passiveSkillId, uniqueId);
+    }
+
+    public long unbindGoodsPassiveUniqueId(int passiveSkillId) {
+        if (passiveSkillId <= 0) {
+            return 0L;
+        }
+        Long removed = goodsPassiveUniqueIds.remove(passiveSkillId);
+        return removed != null ? removed : 0L;
+    }
+
+    public java.util.Map<Integer, Long> snapshotGoodsPassiveUniqueIds() {
+        return new java.util.HashMap<>(goodsPassiveUniqueIds);
+    }
 
     public void setGoodsComposedAt(int pos, boolean ifComposed) {
+
         if (pos < 0 || pos >= goodsComposedFlags.length) {
             return;
         }

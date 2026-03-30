@@ -610,16 +610,18 @@ public class VirtualThreadBattleMessageHandler {
 
             for (Integer slot : buyPlan.consumeSlots) {
                 if (slot != null) {
-                    decreaseGoodsInSlot(hero, slot, GoodsDecreaseReason.COMPOSE);
+                    decreaseGoodsInSlot(s, hero, slot, GoodsDecreaseReason.COMPOSE);
                 }
             }
 
-            insertBoughtGoods(hero, insertSlot, buyPlan.finalGoods, buyPlan.composed);
+            insertBoughtGoods(s, hero, insertSlot, buyPlan.finalGoods, buyPlan.composed);
+
 
             if (buyPlan.finalGoods.usedAfterBuyed) {
                 boolean used = tryAutoUseBoughtGoods(s, hero, buyPlan.finalGoods);
                 if (used && buyPlan.finalGoods.usedDestroy) {
-                    decreaseGoodsInSlot(hero, insertSlot, GoodsDecreaseReason.USE);
+                    decreaseGoodsInSlot(s, hero, insertSlot, GoodsDecreaseReason.USE);
+
                 }
             }
 
@@ -671,7 +673,8 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
-            decreaseGoodsInSlot(hero, pos, GoodsDecreaseReason.USE);
+            decreaseGoodsInSlot(s, hero, pos, GoodsDecreaseReason.USE);
+
             s.notifyGoodsInfoChanged(heroObjGuid);
             s.notifyHeroInfoChanged(heroObjGuid);
 
@@ -734,7 +737,8 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
-            decreaseGoodsInSlot(hero, pos, GoodsDecreaseReason.SELL);
+            decreaseGoodsInSlot(s, hero, pos, GoodsDecreaseReason.SELL);
+
             if (refundCp > 0) {
                 s.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
             }
@@ -927,7 +931,7 @@ public class VirtualThreadBattleMessageHandler {
         return Math.max(0, goodsCfg.skillId);
     }
 
-    private void insertBoughtGoods(Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean ifComposed) {
+    private void insertBoughtGoods(BattleSession session, Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean ifComposed) {
 
         if (hero == null || goodsCfg == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
             return;
@@ -951,6 +955,7 @@ public class VirtualThreadBattleMessageHandler {
                     ifComposed,
                     Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
             hero.resetGoodsStateAt(slot);
+            applyGoodsRuntimeOnInsert(session, hero, goodsCfg);
             return;
         }
         hero.setGoodsSlot(slot,
@@ -960,11 +965,119 @@ public class VirtualThreadBattleMessageHandler {
                 ifComposed,
                 newSpecialFlag);
         hero.resetGoodsStateAt(slot);
+        applyGoodsRuntimeOnInsert(session, hero, goodsCfg);
 
     }
 
+    private void applyGoodsRuntimeOnInsert(BattleSession session, Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+        applyGoodsEffects(hero, goodsCfg, true);
+        mountGoodsPassiveSkills(session, hero, goodsCfg);
+    }
 
-    private void decreaseGoodsInSlot(Hero hero, int slot, GoodsDecreaseReason reason) {
+    private void mountGoodsPassiveSkills(BattleSession session, Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+        if (session == null || hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null || goodsCfg.passiveSkillIds.isEmpty()) {
+            return;
+        }
+        for (Integer passiveSkillId : goodsCfg.passiveSkillIds) {
+            if (passiveSkillId == null || passiveSkillId <= 0 || hero.getGoodsPassiveUniqueId(passiveSkillId) > 0) {
+                continue;
+            }
+            long uniqueId = session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
+            if (uniqueId > 0) {
+                hero.bindGoodsPassiveUniqueId(passiveSkillId, uniqueId);
+            }
+        }
+    }
+
+    private void unmountGoodsPassiveSkills(BattleSession session, Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+        if (session == null || hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null || goodsCfg.passiveSkillIds.isEmpty()) {
+            return;
+        }
+        for (Integer passiveSkillId : goodsCfg.passiveSkillIds) {
+            if (passiveSkillId == null || passiveSkillId <= 0 || hasRemainingGoodsPassive(hero, passiveSkillId)) {
+                continue;
+            }
+            long uniqueId = hero.unbindGoodsPassiveUniqueId(passiveSkillId);
+            if (uniqueId > 0) {
+                session.getPassiveSkillManager().removePassiveSkill(uniqueId);
+            }
+        }
+    }
+
+    private boolean hasRemainingGoodsPassive(Hero hero, int passiveSkillId) {
+        if (hero == null || passiveSkillId <= 0) {
+            return false;
+        }
+        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+            if (!hero.hasGoodsAt(i)) {
+                continue;
+            }
+            UnitConfigManager.GoodsBuyConfig slotCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
+            if (slotCfg != null && slotCfg.passiveSkillIds != null && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void applyGoodsEffects(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean add) {
+        if (hero == null || goodsCfg == null || goodsCfg.effects == null || goodsCfg.effects.isEmpty()) {
+            return;
+        }
+        for (UnitConfigManager.GoodsEffectConfig effectCfg : goodsCfg.effects) {
+            if (effectCfg == null || effectCfg.attrType <= 0) {
+                continue;
+            }
+            switch (effectCfg.attrType) {
+                case 5 -> hero.setPhysicalAttack(hero.getPhysicalAttack() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 6 -> hero.setMagicAttack(hero.getMagicAttack() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 7 -> hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 8 -> hero.setMagicDefense(hero.getMagicDefense() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 9 -> hero.addMoveSpeed(signedGoodsEffectDelta(effectCfg.value, add));
+                case 10 -> hero.addAttackSpeed(signedGoodsEffectDelta(effectCfg.value, add));
+                case 11 -> hero.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
+                        signedGoodsEffectDelta(effectCfg.value, add));
+                case 12 -> hero.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
+                        signedGoodsEffectDelta(effectCfg.value, add));
+                case 13 -> hero.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.HEALTH_RECOVER_RATE,
+                        signedGoodsEffectDelta(effectCfg.value, add));
+                case 14 -> hero.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MANA_RECOVER_RATE,
+                        signedGoodsEffectDelta(effectCfg.value, add));
+                case 20 -> hero.setLifeSteal(hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 23 -> hero.setCritRate(hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 24 -> hero.setCritDamage(hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 30 -> hero.setArmorPenetration(hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 31 -> hero.setArmorPenetrationPercentPermille(
+                        hero.getArmorPenetrationPercentPermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 32 -> hero.setMagicPenetration(hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 33 -> hero.setMagicPenetrationPercentPermille(
+                        hero.getMagicPenetrationPercentPermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 34 -> hero.setCooldownReducePermille(hero.getCooldownReducePermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 35 -> hero.setPhysicalDamageReduceRate(hero.getPhysicalDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 36 -> hero.setMagicDamageReduceRate(hero.getMagicDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 37 -> hero.setTrueDamageReduceRate(hero.getTrueDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 38 -> hero.setPhysicalDamageReduceNum(hero.getPhysicalDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 39 -> hero.setMagicDamageReduceNum(hero.getMagicDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 40 -> hero.setTrueDamageReduceNum(hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 41 -> hero.setSpellVamp(hero.getSpellVampPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                default -> {
+                }
+            }
+        }
+    }
+
+    private int resolveGoodsRateDelta(UnitConfigManager.GoodsEffectConfig effectCfg) {
+        if (effectCfg == null) {
+            return 0;
+        }
+        return effectCfg.value != 0 ? effectCfg.value : effectCfg.percent;
+    }
+
+    private int signedGoodsEffectDelta(int delta, boolean add) {
+        return add ? delta : -delta;
+    }
+
+    private void decreaseGoodsInSlot(BattleSession session, Hero hero, int slot, GoodsDecreaseReason reason) {
         if (hero == null || slot < 0 || slot >= hero.getGoodsSlotSize() || !hero.hasGoodsAt(slot)) {
             return;
         }
@@ -973,7 +1086,7 @@ public class VirtualThreadBattleMessageHandler {
         int currentTypeId = hero.getGoodsTypeIdAt(slot);
         int currentSkillId = hero.getGoodsSkillIdAt(slot);
         int specialFlag = hero.getGoodsSpecialFlagAt(slot);
-
+        UnitConfigManager.GoodsBuyConfig goodsCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
@@ -986,15 +1099,17 @@ public class VirtualThreadBattleMessageHandler {
             }
         }
 
-        if (specialFlag != Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
+        if (specialFlag != Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
+            applyGoodsEffects(hero, goodsCfg, false);
+        }
+
+        boolean clearSlot = specialFlag != Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL || currentCount <= 1;
+        if (clearSlot) {
             hero.clearGoodsSlot(slot);
+            unmountGoodsPassiveSkills(session, hero, goodsCfg);
             return;
         }
 
-        if (currentCount <= 1) {
-            hero.clearGoodsSlot(slot);
-            return;
-        }
         hero.setGoodsSlot(slot,
                 currentTypeId,
                 currentSkillId,
@@ -1004,6 +1119,7 @@ public class VirtualThreadBattleMessageHandler {
         hero.resetGoodsStateAt(slot);
 
     }
+
 
 
     private boolean tryAutoUseBoughtGoods(BattleSession session,

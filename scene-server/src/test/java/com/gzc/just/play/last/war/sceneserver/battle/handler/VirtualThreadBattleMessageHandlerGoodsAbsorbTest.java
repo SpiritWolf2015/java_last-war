@@ -9,7 +9,12 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+
 
 import org.junit.jupiter.api.BeforeEach;
 
@@ -54,11 +59,13 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         handler = new VirtualThreadBattleMessageHandler();
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        PassiveSkillConfigManager.getInstance().clearAll();
 
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
     }
+
 
     @Test
     @DisplayName("AskBuyGoods：应按 GoodsCfg 扣真实 CP、写入物品槽并同步 CurCP")
@@ -99,8 +106,121 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
 
     @Test
+    @DisplayName("AskBuyGoods：应同步物品属性效果并挂上 goods passive")
+    void buyGoodsShouldApplyGoodsEffectsAndMountGoodsPassive() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(5);
+
+        int passiveSkillId = 98501;
+        PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
+        passiveCfg.setPassiveSkillId(passiveSkillId);
+        passiveCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+
+        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        goodsCfg.skillId = 9588;
+        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCost = 1;
+        UnitConfigManager.GoodsEffectConfig attackEffect = new UnitConfigManager.GoodsEffectConfig();
+        attackEffect.attrType = 5;
+        attackEffect.value = 15;
+        goodsCfg.effects.add(attackEffect);
+        UnitConfigManager.GoodsEffectConfig hpEffect = new UnitConfigManager.GoodsEffectConfig();
+        hpEffect.attrType = 11;
+        hpEffect.value = 120;
+        goodsCfg.effects.add(hpEffect);
+        goodsCfg.passiveSkillIds.add(passiveSkillId);
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(5588, goodsCfg);
+
+        PassiveSkillManager realPassiveManager = new BattleSession(5001L, "goods-passive").getPassiveSkillManager();
+        when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyGoods(1L, 5588);
+
+        BattleCommand cmd = commandCaptor.getValue();
+        assertNotNull(cmd, "应提交 battle command");
+        cmd.execute(battleSession);
+
+        assertEquals(115, hero.getPhysicalAttack(), "物品 `sGoodsEffect[PhyAttack]` 应在买入时生效");
+        assertEquals(1120, hero.getMaxHealth(), "物品 `sGoodsEffect[MaxHP]` 应在买入时抬高最大生命值");
+        assertTrue(hero.getGoodsPassiveUniqueId(passiveSkillId) > 0, "goods passive uniqueId 应写入 Hero 运行态");
+        assertEquals(1, realPassiveManager.snapshotInstances().size(), "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
+
+        handler.handleSellGoods(1L, 0);
+        commandCaptor.getAllValues().get(1).execute(battleSession);
+        realPassiveManager.tick(System.currentTimeMillis(), 0);
+
+        assertEquals(100, hero.getPhysicalAttack(), "卖出最后一件后，物品攻击加成应回退");
+        assertEquals(1000, hero.getMaxHealth(), "卖出最后一件后，物品生命加成应回退");
+        assertEquals(0L, hero.getGoodsPassiveUniqueId(passiveSkillId), "最后一件离槽后 goods passive uniqueId 应被清理");
+        assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后 goods passive 应从管理器卸载");
+    }
+
+
+    @Test
+    @DisplayName("Goods passive：同被动 ID 不应重复挂载，最后一件离槽时才卸载")
+    void goodsPassiveShouldDeduplicateAndOnlyRemoveOnLastGoods() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(10);
+
+        int passiveSkillId = 98502;
+        PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
+        passiveCfg.setPassiveSkillId(passiveSkillId);
+        passiveCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+
+        UnitConfigManager.GoodsBuyConfig firstGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        firstGoodsCfg.skillId = 98211;
+        firstGoodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        firstGoodsCfg.cpCost = 1;
+        firstGoodsCfg.passiveSkillIds.add(passiveSkillId);
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(88211, firstGoodsCfg);
+
+        UnitConfigManager.GoodsBuyConfig secondGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        secondGoodsCfg.skillId = 98212;
+        secondGoodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        secondGoodsCfg.cpCost = 1;
+        secondGoodsCfg.passiveSkillIds.add(passiveSkillId);
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(88212, secondGoodsCfg);
+
+        PassiveSkillManager realPassiveManager = new BattleSession(5002L, "goods-passive-dedupe").getPassiveSkillManager();
+        when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyGoods(1L, 88211);
+        commandCaptor.getValue().execute(battleSession);
+        assertEquals(1, realPassiveManager.snapshotInstances().size());
+
+        handler.handleBuyGoods(1L, 88212);
+        commandCaptor.getAllValues().get(1).execute(battleSession);
+        assertEquals(1, realPassiveManager.snapshotInstances().size(), "相同 passiveSkillId 的第二件物品不应重复挂载被动");
+
+        handler.handleSellGoods(1L, 0);
+        commandCaptor.getAllValues().get(2).execute(battleSession);
+        realPassiveManager.tick(System.currentTimeMillis(), 0);
+        assertEquals(1, realPassiveManager.snapshotInstances().size(), "仍有同被动物品在背包里时，不应提前卸载被动");
+        assertTrue(hero.getGoodsPassiveUniqueId(passiveSkillId) > 0);
+
+        handler.handleSellGoods(1L, 1);
+        commandCaptor.getAllValues().get(3).execute(battleSession);
+        realPassiveManager.tick(System.currentTimeMillis(), 0);
+        assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后才应卸载 goods passive");
+        assertEquals(0L, hero.getGoodsPassiveUniqueId(passiveSkillId));
+    }
+
+    @Test
     @DisplayName("AskBuyGoods：应按补差价消耗旧件，并在免费上合成时插入父物品")
     void buyGoodsShouldConsumeComposeMaterialsAndUpgradeToParentGoods() throws Exception {
+
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
         hero.setPersonalCp(3);
         hero.setGoodsSlot(1, 5101, 1);
