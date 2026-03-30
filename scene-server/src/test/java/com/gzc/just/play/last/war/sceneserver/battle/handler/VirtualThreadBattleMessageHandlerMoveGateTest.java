@@ -5,6 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -52,8 +54,11 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     private GameUnit unit;
     @Mock
     private SkillManager skillManager;
+    @Mock
+    private NavigationService navigationService;
 
     private VirtualThreadBattleMessageHandler handler;
+
 
     @BeforeEach
     void setUp() throws Exception {
@@ -64,14 +69,17 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
         ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
+        ReflectionTestUtils.setField(handler, "navigationService", navigationService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
+
 
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
 
 
-        when(battleSession.getBattleId()).thenReturn(101L);
+        lenient().when(battleSession.getBattleId()).thenReturn(101L);
+
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(unit);
         lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
@@ -222,6 +230,17 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         );
     }
 
+    @Test
+    @DisplayName("MoveTar：通过门禁后应委托 NavigationService 执行导航")
+    void moveTarShouldDelegateNavigationAfterGatePassed() {
+        when(skillManager.tryPrepareForMove()).thenReturn(true);
+
+        handler.handleMoveToPosition(1L, 11.0, 21.0);
+
+        verify(unit, never()).stopMove(false);
+        verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);
+    }
 
 
 }
+

@@ -1,0 +1,130 @@
+package com.gzc.just.play.last.war.sceneserver.battle.move;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("NavigationService MoveTar 导航")
+class NavigationServiceTest {
+
+    @Mock
+    private BattleSession session;
+    @Mock
+    private GameUnit unit;
+    @Mock
+    private GameUnit obstacle;
+
+    private BattlePathCacheService battlePathCacheService;
+    private NavigationService navigationService;
+
+    @BeforeEach
+    void setUp() {
+        battlePathCacheService = new BattlePathCacheService();
+        navigationService = new NavigationService(battlePathCacheService);
+    }
+
+    @Test
+    @DisplayName("无动态阻挡时应缓存路径并复用 waypoint 移动")
+    void shouldCachePathWhenNoDynamicObstacle() {
+        GridNavMap map = createEmptyMap(12, 12);
+        when(session.getNavMap()).thenReturn(map);
+        when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
+        when(unit.getPosX()).thenReturn(1.5);
+        when(unit.getPosZ()).thenReturn(1.5);
+        when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
+
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<WorldPoint>> pathCaptor = (ArgumentCaptor<List<WorldPoint>>) (ArgumentCaptor<?>) ArgumentCaptor.forClass(List.class);
+
+
+        navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
+        navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
+
+        verify(unit, times(2)).moveToPositionWithPath(pathCaptor.capture(), eq(8.5), eq(1.5), eq(6.0));
+        verify(unit, never()).moveToPosition(8.5, 1.5, 6.0);
+        assertEquals(1, pathCaptor.getAllValues().get(0).size(), "直线路径应只保留一个终点 waypoint");
+        assertEquals(1, battlePathCacheService.entryCount(map), "无动态阻挡时应写入一条缓存");
+    }
+
+    @Test
+    @DisplayName("存在动态阻挡时应绕行且不写路径缓存")
+    void shouldBypassCacheWhenDynamicObstacleExists() {
+        GridNavMap map = createEmptyMap(12, 12);
+        when(session.getNavMap()).thenReturn(map);
+        when(session.getAllUnits()).thenReturn(List.of(unit, obstacle));
+        when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
+        when(unit.getPosX()).thenReturn(1.5);
+        when(unit.getPosZ()).thenReturn(1.5);
+        when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.ALL);
+
+        when(unit.getCollisionRadius()).thenReturn(0.4);
+        when(unit.canCollideWith(obstacle)).thenReturn(true);
+
+        when(obstacle.isMoving()).thenReturn(false);
+        when(obstacle.ifCanImpact()).thenReturn(true);
+        when(obstacle.isDead()).thenReturn(false);
+        when(obstacle.isDestroyed()).thenReturn(false);
+        when(obstacle.isActive()).thenReturn(true);
+        when(obstacle.getPosX()).thenReturn(4.5);
+        when(obstacle.getPosZ()).thenReturn(1.5);
+        when(obstacle.getCollisionRadius()).thenReturn(0.4);
+
+        navigationService.moveToPosition(session, 1002L, unit, 8.5, 1.5, 6.0);
+
+        verify(unit).moveToPositionWithPath(anyList(), eq(8.5), eq(1.5), eq(6.0));
+        assertEquals(0, battlePathCacheService.entryCount(map), "动态阻挡参与寻路时不应落缓存");
+    }
+
+    @Test
+    @DisplayName("无可达路径时应标记失败并回退直线移动")
+    void shouldFallbackToDirectMoveWhenPathNotFound() {
+        GridNavMap map = createWallMap(12, 12, 5);
+        when(session.getNavMap()).thenReturn(map);
+        when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
+        when(unit.getPosX()).thenReturn(1.5);
+        when(unit.getPosZ()).thenReturn(1.5);
+        when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
+
+
+        navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
+
+        verify(unit).markPathFindFailed(anyLong());
+        verify(unit).moveToPosition(9.5, 1.5, 6.0);
+        verify(unit, never()).moveToPositionWithPath(anyList(), anyDouble(), anyDouble(), anyDouble());
+        assertEquals(0, battlePathCacheService.entryCount(map), "失败路径不应写入缓存");
+    }
+
+    private static GridNavMap createEmptyMap(int width, int height) {
+        return new GridNavMap(0.0, 0.0, 1.0, width, height, new boolean[width * height], null);
+    }
+
+    private static GridNavMap createWallMap(int width, int height, int wallX) {
+        boolean[] blocked = new boolean[width * height];
+        for (int y = 0; y < height; y++) {
+            blocked[wallX + y * width] = true;
+        }
+        return new GridNavMap(0.0, 0.0, 1.0, width, height, blocked, null);
+    }
+}
