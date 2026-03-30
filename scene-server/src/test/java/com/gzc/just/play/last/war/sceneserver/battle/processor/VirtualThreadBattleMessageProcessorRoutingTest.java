@@ -190,6 +190,41 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     }
 
     @Test
+    @DisplayName("AskSellGoods 应路由到 handler.handleSellGoods")
+    void shouldRouteSellGoodsToHandler() throws Exception {
+        GCToSS.SellGoods msg = GCToSS.SellGoods.newBuilder()
+                .setGoodspos(4)
+                .build();
+
+        newProcessor().process(
+                1008L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleSellGoods(1008L, 4);
+    }
+
+    @Test
+    @DisplayName("AskMoveGoods 应路由到 handler.handleMoveGoods")
+    void shouldRouteMoveGoodsToHandler() throws Exception {
+        GCToSS.MoveGoods msg = GCToSS.MoveGoods.newBuilder()
+                .setFrompos(1)
+                .setTopos(5)
+                .build();
+
+        newProcessor().process(
+                1009L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
+                msg.toByteArray(),
+                null
+        );
+
+        verify(battleMessageHandler).handleMoveGoods(1009L, 1, 5);
+    }
+
+    @Test
     @DisplayName("AskUseGoods 应路由到 handler.handleUseGoods")
     void shouldRouteUseGoodsToHandler() throws Exception {
         GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder()
@@ -197,14 +232,15 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
                 .build();
 
         newProcessor().process(
-                1008L,
+                1010L,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
                 msg.toByteArray(),
                 null
         );
 
-        verify(battleMessageHandler).handleUseGoods(1008L, 3);
+        verify(battleMessageHandler).handleUseGoods(1010L, 3);
     }
+
 
     @Test
     @DisplayName("AskAbsorbMonster 应路由到 handler.handleAbsorbMonster")

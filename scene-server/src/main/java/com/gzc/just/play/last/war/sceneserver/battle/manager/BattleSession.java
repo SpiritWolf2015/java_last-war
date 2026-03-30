@@ -4,6 +4,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -224,6 +225,9 @@ public class BattleSession {
 
     /** battle 级空间放置与碰撞服务。 */
     private final BattleSpaceService spaceService = new BattleSpaceService(this);
+
+    /** battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行与 runtime 变化。 */
+    private final BattleGoodsRuleService goodsRuleService = new BattleGoodsRuleService(this);
 
     /** 战斗世界生命周期服务。 */
     private final BattleWorldLifecycleService worldLifecycleService = new BattleWorldLifecycleService(
@@ -1587,6 +1591,10 @@ public class BattleSession {
 
     public PassiveSkillManager getPassiveSkillManager() {
         return passiveSkillManager;
+    }
+
+    public BattleGoodsRuleService getGoodsRuleService() {
+        return goodsRuleService;
     }
 
     public SightSystem getSightSystem() {
