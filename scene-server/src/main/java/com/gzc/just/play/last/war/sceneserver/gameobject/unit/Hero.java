@@ -100,13 +100,15 @@ public class Hero extends GameUnit {
     public static final int GOODS_SPECIFICA_FLAG_NO_SPECIFICAL = 0;
     public static final int GOODS_SPECIFICA_FLAG_PENDING = 1;
 
-    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->skillId + count + specialFlag + 最小展示运行态）。 */
+    /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->goodsTypeId + skillId + count + specialFlag + 最小展示运行态）。 */
+    private final int[] goodsTypeIds = new int[16];
     private final int[] goodsSkillIds = new int[16];
     private final int[] goodsCounts = new int[16];
     private final int[] goodsSpecialFlags = new int[16];
     private final boolean[] goodsComposedFlags = new boolean[16];
     private final int[] goodsStates = new int[16];
     private final long[] goodsStateBeginTimeMillis = new long[16];
+
 
 
     /**
@@ -311,11 +313,18 @@ public class Hero extends GameUnit {
     // ==================== AI 扩展：工具方法 ====================
 
     public int getGoodsSlotSize() {
-        return goodsSkillIds.length;
+        return goodsTypeIds.length;
     }
 
     public boolean hasGoodsAt(int pos) {
-        return pos >= 0 && pos < goodsSkillIds.length && goodsSkillIds[pos] > 0 && goodsCounts[pos] > 0;
+        return pos >= 0 && pos < goodsTypeIds.length && goodsTypeIds[pos] > 0 && goodsCounts[pos] > 0;
+    }
+
+    public int getGoodsTypeIdAt(int pos) {
+        if (pos < 0 || pos >= goodsTypeIds.length) {
+            return 0;
+        }
+        return goodsTypeIds[pos];
     }
 
     public int getGoodsSkillIdAt(int pos) {
@@ -324,6 +333,7 @@ public class Hero extends GameUnit {
         }
         return goodsSkillIds[pos];
     }
+
 
     public int getGoodsCountAt(int pos) {
         if (pos < 0 || pos >= goodsCounts.length) {
@@ -379,27 +389,43 @@ public class Hero extends GameUnit {
     }
 
     public void setGoodsSlot(int pos, int skillId, int count) {
-        setGoodsSlot(pos, skillId, count, false, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        setGoodsSlot(pos, skillId, skillId, count, false, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed) {
-        setGoodsSlot(pos, skillId, count, ifComposed, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        setGoodsSlot(pos, skillId, skillId, count, ifComposed, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed, int specialFlag) {
-        if (pos < 0 || pos >= goodsSkillIds.length) {
+        setGoodsSlot(pos, skillId, skillId, count, ifComposed, specialFlag);
+    }
+
+    public void setGoodsSlot(int pos, int goodsTypeId, int skillId, int count) {
+        setGoodsSlot(pos, goodsTypeId, skillId, count, false, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+    }
+
+    public void setGoodsSlot(int pos, int goodsTypeId, int skillId, int count, boolean ifComposed) {
+        setGoodsSlot(pos, goodsTypeId, skillId, count, ifComposed, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+    }
+
+    public void setGoodsSlot(int pos, int goodsTypeId, int skillId, int count, boolean ifComposed, int specialFlag) {
+        if (pos < 0 || pos >= goodsTypeIds.length) {
             return;
         }
 
+        int normalizedGoodsTypeId = Math.max(0, goodsTypeId);
         int normalizedSkillId = Math.max(0, skillId);
         int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
         int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
-        if (normalizedSkillId <= 0 || normalizedCount <= 0) {
+        if (normalizedGoodsTypeId <= 0 || normalizedCount <= 0) {
             clearGoodsSlot(pos);
             return;
         }
 
-        boolean keepRuntime = goodsSkillIds[pos] == normalizedSkillId && hasGoodsAt(pos);
+        boolean keepRuntime = goodsTypeIds[pos] == normalizedGoodsTypeId
+                && goodsSkillIds[pos] == normalizedSkillId
+                && hasGoodsAt(pos);
+        goodsTypeIds[pos] = normalizedGoodsTypeId;
         goodsSkillIds[pos] = normalizedSkillId;
         goodsCounts[pos] = normalizedCount;
         goodsSpecialFlags[pos] = normalizedSpecialFlag;
@@ -411,9 +437,10 @@ public class Hero extends GameUnit {
     }
 
     public void clearGoodsSlot(int pos) {
-        if (pos < 0 || pos >= goodsSkillIds.length) {
+        if (pos < 0 || pos >= goodsTypeIds.length) {
             return;
         }
+        goodsTypeIds[pos] = 0;
         goodsSkillIds[pos] = 0;
         goodsCounts[pos] = 0;
         goodsSpecialFlags[pos] = GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
@@ -421,6 +448,7 @@ public class Hero extends GameUnit {
         goodsStates[pos] = GOODS_STATE_FREE;
         goodsStateBeginTimeMillis[pos] = 0L;
     }
+
 
     public void setGoodsComposedAt(int pos, boolean ifComposed) {
         if (pos < 0 || pos >= goodsComposedFlags.length) {
@@ -442,9 +470,13 @@ public class Hero extends GameUnit {
     }
 
     public void swapGoodsSlots(int fromPos, int toPos) {
-        if (fromPos < 0 || fromPos >= goodsSkillIds.length || toPos < 0 || toPos >= goodsSkillIds.length || fromPos == toPos) {
+        if (fromPos < 0 || fromPos >= goodsTypeIds.length || toPos < 0 || toPos >= goodsTypeIds.length || fromPos == toPos) {
             return;
         }
+
+        int tmpTypeId = goodsTypeIds[fromPos];
+        goodsTypeIds[fromPos] = goodsTypeIds[toPos];
+        goodsTypeIds[toPos] = tmpTypeId;
 
         int tmpSkillId = goodsSkillIds[fromPos];
         goodsSkillIds[fromPos] = goodsSkillIds[toPos];
@@ -453,6 +485,7 @@ public class Hero extends GameUnit {
         int tmpCount = goodsCounts[fromPos];
         goodsCounts[fromPos] = goodsCounts[toPos];
         goodsCounts[toPos] = tmpCount;
+
 
         int tmpSpecialFlag = goodsSpecialFlags[fromPos];
         goodsSpecialFlags[fromPos] = goodsSpecialFlags[toPos];

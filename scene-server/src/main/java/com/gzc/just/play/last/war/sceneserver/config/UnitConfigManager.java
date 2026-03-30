@@ -693,7 +693,8 @@ public class UnitConfigManager {
                 continue;
             }
 
-            GoodsBuyConfig cfg = getGoodsBuyConfig(hero.getGoodsSkillIdAt(slot));
+            GoodsBuyConfig cfg = getGoodsBuyConfig(hero.getGoodsTypeIdAt(slot));
+
             if (cfg != null) {
                 reducedCp += Math.max(0, cfg.cpCost);
             }
@@ -710,7 +711,8 @@ public class UnitConfigManager {
             if (excludedSlots != null && excludedSlots.contains(i)) {
                 continue;
             }
-            if (hero.getGoodsSkillIdAt(i) == goodsTypeId && hero.getGoodsCountAt(i) > 0) {
+            if (hero.getGoodsTypeIdAt(i) == goodsTypeId && hero.getGoodsCountAt(i) > 0) {
+
                 return i;
             }
         }

@@ -205,14 +205,15 @@ class BattleNotifyServiceTest {
         registerSkillConfig(91011, 5000);
         registerSkillConfig(91012, 5000);
         registerSkillConfig(91003, 5000);
-        registerSkillConfig(93001, 3000);
-        registerSkillConfig(93002, 3000);
+        registerSkillConfig(93101, 3000);
+        registerSkillConfig(93102, 3000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.RED, 1000, 100);
-        hero.setGoodsSlot(0, 93001, 2, true);
+        hero.setGoodsSlot(0, 93001, 93101, 2, true);
         hero.setGoodsComposedAt(0, true);
         hero.setGoodsStateAt(0, 2, 1234L);
-        hero.setGoodsSlot(2, 93002, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        hero.setGoodsSlot(2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+
 
 
         hero.setAbsorbSlot(0, 30001, 94001);
@@ -222,7 +223,8 @@ class BattleNotifyServiceTest {
         session.registerUnit(hero);
 
         Skill skillSlot1 = session.getSkillManager(heroGuid).ensureSkill(91001);
-        Skill goodsSkill2 = session.getSkillManager(heroGuid).ensureSkill(93002);
+        Skill goodsSkill2 = session.getSkillManager(heroGuid).ensureSkill(93102);
+
         assertNotNull(skillSlot1);
         assertNotNull(goodsSkill2);
         long now = System.currentTimeMillis();

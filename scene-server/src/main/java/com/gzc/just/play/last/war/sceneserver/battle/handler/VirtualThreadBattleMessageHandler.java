@@ -713,9 +713,10 @@ public class VirtualThreadBattleMessageHandler {
                 return;
             }
 
-            int goodsTypeId = hero.getGoodsSkillIdAt(pos);
+            int goodsTypeId = hero.getGoodsTypeIdAt(pos);
             int goodsCount = hero.getGoodsCountAt(pos);
             if (goodsTypeId <= 0 || goodsCount <= 0) {
+
                 return;
             }
 
@@ -774,9 +775,10 @@ public class VirtualThreadBattleMessageHandler {
             if (from >= hero.getGoodsSlotSize() || to >= hero.getGoodsSlotSize() || from == to) {
                 return;
             }
-            if (hero.getGoodsSkillIdAt(from) <= 0 || hero.getGoodsCountAt(from) <= 0) {
+            if (!hero.hasGoodsAt(from)) {
                 return;
             }
+
 
             hero.swapGoodsSlots(from, to);
             s.notifyGoodsInfoChanged(heroObjGuid);
@@ -835,7 +837,8 @@ public class VirtualThreadBattleMessageHandler {
                 continue;
             }
 
-            int projectedTypeId = hero.getGoodsSkillIdAt(i);
+            int projectedTypeId = hero.getGoodsTypeIdAt(i);
+
             if (finalGoods.uniqueId && projectedTypeId == finalGoods.goodsTypeId) {
                 return true;
             }
@@ -866,10 +869,11 @@ public class VirtualThreadBattleMessageHandler {
             if (projectedCount <= 0) {
                 continue;
             }
-            if (hero.getGoodsSkillIdAt(i) == finalGoods.goodsTypeId
+            if (hero.getGoodsTypeIdAt(i) == finalGoods.goodsTypeId
                     && hero.getGoodsSpecialFlagAt(i) == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                     && finalSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                     && projectedCount < maxOverlap) {
+
                 return i;
             }
         }
@@ -916,15 +920,24 @@ public class VirtualThreadBattleMessageHandler {
         return 1;
     }
 
+    private int resolveGoodsSkillId(UnitConfigManager.GoodsBuyConfig goodsCfg) {
+        if (goodsCfg == null) {
+            return 0;
+        }
+        return Math.max(0, goodsCfg.skillId);
+    }
+
     private void insertBoughtGoods(Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean ifComposed) {
+
         if (hero == null || goodsCfg == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
             return;
         }
 
         int currentCount = hero.getGoodsCountAt(slot);
-        int currentTypeId = hero.getGoodsSkillIdAt(slot);
+        int currentTypeId = hero.getGoodsTypeIdAt(slot);
         int currentSpecialFlag = hero.getGoodsSpecialFlagAt(slot);
         int newSpecialFlag = resolveGoodsSpecialFlag(goodsCfg);
+        int newSkillId = resolveGoodsSkillId(goodsCfg);
         int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
         if (currentCount > 0
                 && currentTypeId == goodsCfg.goodsTypeId
@@ -933,14 +946,21 @@ public class VirtualThreadBattleMessageHandler {
             hero.setGoodsSlot(
                     slot,
                     goodsCfg.goodsTypeId,
+                    newSkillId,
                     Math.min(maxOverlap, currentCount + 1),
                     ifComposed,
                     Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
             hero.resetGoodsStateAt(slot);
             return;
         }
-        hero.setGoodsSlot(slot, goodsCfg.goodsTypeId, resolveBoughtGoodsCount(goodsCfg), ifComposed, newSpecialFlag);
+        hero.setGoodsSlot(slot,
+                goodsCfg.goodsTypeId,
+                newSkillId,
+                resolveBoughtGoodsCount(goodsCfg),
+                ifComposed,
+                newSpecialFlag);
         hero.resetGoodsStateAt(slot);
+
     }
 
 
@@ -950,8 +970,10 @@ public class VirtualThreadBattleMessageHandler {
         }
 
         int currentCount = hero.getGoodsCountAt(slot);
-        int currentTypeId = hero.getGoodsSkillIdAt(slot);
+        int currentTypeId = hero.getGoodsTypeIdAt(slot);
+        int currentSkillId = hero.getGoodsSkillIdAt(slot);
         int specialFlag = hero.getGoodsSpecialFlagAt(slot);
+
 
         if (reason == GoodsDecreaseReason.USE) {
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
@@ -973,8 +995,14 @@ public class VirtualThreadBattleMessageHandler {
             hero.clearGoodsSlot(slot);
             return;
         }
-        hero.setGoodsSlot(slot, currentTypeId, currentCount - 1, false, Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        hero.setGoodsSlot(slot,
+                currentTypeId,
+                currentSkillId,
+                currentCount - 1,
+                false,
+                Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
         hero.resetGoodsStateAt(slot);
+
     }
 
 

@@ -313,7 +313,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .orElseThrow();
 
         int goodsPos = 3;
-        hero.setGoodsSlot(goodsPos, goodsSkillId, 1);
+        int goodsTypeId = 835001;
+        hero.setGoodsSlot(goodsPos, goodsTypeId, goodsSkillId, 1);
+
 
         RobotSkillMemory.clear(heroGuid);
         RobotSkillMemory.of(heroGuid).setSelectedSkillId(goodsSkillId);
@@ -399,8 +401,10 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int runtimeSkillId = 934101;
         int heroCfgSkillId = 934102;
+        int goodsTypeId = 834103;
         int goodsSkillId = 934103;
         int absorbSkillId = 934104;
+
         cfgMgr.addSkillConfig(mockPrepareSkillConfig(runtimeSkillId, "运行时技能"));
         cfgMgr.addSkillConfig(mockPrepareSkillConfig(heroCfgSkillId, "配置技能"));
         cfgMgr.addSkillConfig(mockPrepareSkillConfig(goodsSkillId, "物品技能"));
@@ -415,8 +419,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 500);
-        hero.setGoodsSlot(0, goodsSkillId, 1);
+        hero.setGoodsSlot(0, goodsTypeId, goodsSkillId, 1);
         hero.setAbsorbSlot(0, 30001, absorbSkillId);
+
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
@@ -433,7 +438,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertNotNull(mem);
         assertTrue(mem.getCandidates().containsAll(List.of(runtimeSkillId, heroCfgSkillId, goodsSkillId, absorbSkillId)),
                 "运行时技能、HeroCfg、物品槽和吸附槽候选都应被合并进本帧候选集");
+        assertFalse(mem.getCandidates().contains(goodsTypeId), "物品候选应使用 skillId，而不是 goodsTypeId");
         assertEquals(4, mem.getCandidates().size(), "重复 skillId 应在候选集中去重");
+
         assertEquals(1L, mem.getCandidates().stream().filter(id -> id == runtimeSkillId).count(),
                 "SkillManager 与 HeroCfg 的重复技能只应保留一份");
 
