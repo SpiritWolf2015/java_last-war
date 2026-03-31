@@ -22,8 +22,8 @@ import java.util.Set;
  * - 穿透 / 重复命中控制（与 C++ 同步：非重复时同一目标只命中一次）
  * - Boomerang 到期转向（下行 `NotifySkillModelEmitTurn`）
  *
- * <p>注意：C++ 侧 `CheckSimpleSkillEntityImpact` 本质是“按当前点做圆形碰撞”，
- * 并未真正做 segment 交点；因此本实现也按“每 tick 在当前位置做半径判定”的方式对齐。
+ * <p>注意：C++ 侧 `CheckSimpleSkillEntityImpact` 本质是"按当前点做圆形碰撞"，
+ * 并未真正做 segment 交点；因此本实现也按"每 tick 在当前位置做半径判定"的方式对齐。
  */
 public class FlyEffect extends SkillEffect {
 
@@ -58,11 +58,11 @@ public class FlyEffect extends SkillEffect {
          * Bounce 命中历史数量（对齐 C++ `lHitTargetsArr.GetCurSize()` 的计数语义）。
          * <p>
          * 说明：即使允许重复命中，C++ 也会把命中目标追加到 `lHitTargetsArr`，
-         * 并用其 size 做“弹跳次数”判断。
+         * 并用其 size 做"弹跳次数"判断。
          */
         int hitHistoryCount;
 
-        /** 已命中目标集合：仅用于 BOUNCE_NO_REPEAT（以及 Direct/Boomerang 的“同目标不重复命中”）。 */
+        /** 已命中目标集合：仅用于 BOUNCE_NO_REPEAT（以及 Direct/Boomerang 的"同目标不重复命中"）。 */
         final Set<Long> hitTargets = new HashSet<>();
      }
 
@@ -91,7 +91,7 @@ public class FlyEffect extends SkillEffect {
 
     @Override
     protected void onBegin() {
-        if (caster == null || config == null) {
+        if (caster == null || config == null || caster.isDestroyed()) {
             return;
         }
 
@@ -137,9 +137,10 @@ public class FlyEffect extends SkillEffect {
                 || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
                 && config.getFlyPar3() == 2;
 
-        // 对齐 C++：Bounce 系列当 flyPar3==2 时，“从目标身上开始弹跳”（先结算一次，再寻找下一跳）。
+        // 对齐 C++：Bounce 系列当 flyPar3==2 时，"从目标身上开始弹跳"（先结算一次，再寻找下一跳）。
         if (bounceStartFromTarget) {
-            if (primaryTarget == null || primaryTarget.isDead() || !isTargetAllowed(primaryTarget)) {
+            if (primaryTarget == null || primaryTarget.isDead() || primaryTarget.isDestroyed()
+                    || !isTargetAllowed(primaryTarget)) {
                 return;
             }
             Position tp = primaryTarget.getPosition();
@@ -161,14 +162,14 @@ public class FlyEffect extends SkillEffect {
             p.ended = false;
             p.turningBack = false;
 
-            // 对齐 C++：已命中历史先包含“起点目标”。
+            // 对齐 C++：已命中历史先包含"起点目标"。
             p.hitHistoryCount = 1;
             if (!canRepeat) {
                 p.hitTargets.add(primaryTarget.getObjectId());
             }
 
             GameUnit next = findNextBounceTarget(tp, primaryTarget, p.hitTargets, canRepeat);
-            if (next == null || next.isDead() || next.getPosition() == null) {
+            if (next == null || next.isDead() || next.isDestroyed() || next.getPosition() == null) {
                 return;
             }
 
@@ -177,7 +178,7 @@ public class FlyEffect extends SkillEffect {
             p.dirZ = nd.getZ();
             p.target = next;
 
-            // 对齐 C++：创建弹跳投射物时，startUnit 是“当前被命中的目标”。
+            // 对齐 C++：创建弹跳投射物时，startUnit 是"当前被命中的目标"。
             notifyNewEmitObject(primaryTarget, p, nd, next);
             projectiles.add(p);
             return;
@@ -240,7 +241,7 @@ public class FlyEffect extends SkillEffect {
                     || emitType == EffectConfig.FlyEmitType.BOUNCE
                     || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT
                     || emitType == EffectConfig.FlyEmitType.AUTO_FIND)
-                    && (p.target == null || p.target.isDead())) {
+                    && (p.target == null || p.target.isDead() || p.target.isDestroyed())) {
                 continue;
             }
 
@@ -252,7 +253,7 @@ public class FlyEffect extends SkillEffect {
 
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
-        if (caster == null || config == null) {
+        if (caster == null || config == null || caster.isDestroyed()) {
             return true;
         }
         if (session == null) {
@@ -357,7 +358,7 @@ public class FlyEffect extends SkillEffect {
 
     private void updateFollow(Projectile p, long nowMillis, double moveDist) {
         GameUnit target = p.target;
-        if (target == null || target.isDead() || !isTargetAllowed(target)) {
+        if (target == null || target.isDead() || target.isDestroyed() || !isTargetAllowed(target)) {
             p.ended = true;
             return;
         }
@@ -372,7 +373,7 @@ public class FlyEffect extends SkillEffect {
         double dz = tp.getZ() - p.z;
         double dist = Math.sqrt(dx * dx + dz * dz);
 
-        // 对齐 C++：命中判定使用“目标半径”。
+        // 对齐 C++：命中判定使用"目标半径"。
         double targetRadius = safeCollisionRadius(target);
         double distToHit = dist - targetRadius;
         if (distToHit < 0) {
@@ -410,7 +411,7 @@ public class FlyEffect extends SkillEffect {
 
     private void updateBounce(Projectile p, EffectConfig.FlyEmitType emitType, long nowMillis, double moveDist) {
         GameUnit target = p.target;
-        if (target == null || target.isDead() || !isTargetAllowed(target)) {
+        if (target == null || target.isDead() || target.isDestroyed() || !isTargetAllowed(target)) {
             p.ended = true;
             return;
         }
@@ -470,7 +471,7 @@ public class FlyEffect extends SkillEffect {
         queueHit(hitTarget);
 
 
-        // 2) 判断是否需要继续弹跳（对齐 C++：判断发生在“把本次命中写入历史”之前）
+        // 2) 判断是否需要继续弹跳（对齐 C++：判断发生在"把本次命中写入历史"之前）
         int maxBounce = Math.max(0, config.getBounceMaxCount());
         boolean canRepeat = emitType == EffectConfig.FlyEmitType.BOUNCE;
 
@@ -486,7 +487,7 @@ public class FlyEffect extends SkillEffect {
             }
 
             GameUnit next = findNextBounceTarget(hitPos, hitTarget, nextHitSet != null ? nextHitSet : p.hitTargets, canRepeat);
-            if (next != null && !next.isDead() && next.getPosition() != null) {
+            if (next != null && !next.isDead() && !next.isDestroyed() && next.getPosition() != null) {
                 Projectile np = new Projectile();
                 np.projectileId = allocProjectileId();
                 np.x = hitPos.getX();
@@ -505,13 +506,13 @@ public class FlyEffect extends SkillEffect {
                 if (!canRepeat && nextHitSet != null) {
                     np.hitTargets.addAll(nextHitSet);
                 } else {
-                    // repeat：不需要去重，但仍可用于 Direct/Boomerang 风格的“同目标不重复命中”兜底
+                    // repeat：不需要去重，但仍可用于 Direct/Boomerang 风格的"同目标不重复命中"兜底
                     np.hitTargets.addAll(p.hitTargets);
                 }
 
                 np.target = next;
 
-                // 对齐 C++：新投射物从“本次命中目标”作为起点进行表现同步。
+                // 对齐 C++：新投射物从"本次命中目标"作为起点进行表现同步。
                 notifyNewEmitObject(hitTarget, np, nd, next);
                 projectiles.add(np);
             }
@@ -531,7 +532,7 @@ public class FlyEffect extends SkillEffect {
         List<GameUnit> hit = collectHitTargetsAtPoint(p.x, p.z, penetrate, canRepeatHit, p);
         if (!hit.isEmpty()) {
             for (GameUnit t : hit) {
-                if (t == null || t.isDead()) {
+                if (t == null || t.isDead() || t.isDestroyed()) {
                     continue;
                 }
                 queueHit(t);
@@ -574,7 +575,7 @@ public class FlyEffect extends SkillEffect {
         }
 
         // 回旋返回阶段：追踪 caster，并沿途做碰撞检测（对齐 C++ 回旋分支）。
-        if (caster == null || caster.isDead() || caster.getPosition() == null) {
+        if (caster == null || caster.isDead() || caster.isDestroyed() || caster.getPosition() == null) {
             p.ended = true;
             return;
         }
@@ -647,7 +648,7 @@ public class FlyEffect extends SkillEffect {
             // Area：默认穿透 + 可重复命中
             List<GameUnit> hit = collectHitTargetsAtPoint(p.x, p.z, true, true, p);
             for (GameUnit t : hit) {
-                if (t == null || t.isDead()) {
+                if (t == null || t.isDead() || t.isDestroyed()) {
                     continue;
                 }
                 queueHit(t);
@@ -679,7 +680,7 @@ public class FlyEffect extends SkillEffect {
             if (u == null || u == caster) {
                 continue;
             }
-            if (u.isDead()) {
+            if (u.isDead() || u.isDestroyed()) {
                 continue;
             }
             if (!isTargetAllowed(u)) {
@@ -733,7 +734,7 @@ public class FlyEffect extends SkillEffect {
         pendingHits.clear();
 
         for (PendingHit h : copy) {
-            if (h == null || h.target == null || h.target.isDead()) {
+            if (h == null || h.target == null || h.target.isDead() || h.target.isDestroyed()) {
                 continue;
             }
             triggerHit(h.target, nowMillis);
@@ -808,7 +809,7 @@ public class FlyEffect extends SkillEffect {
             return null;
         }
         for (GameUnit t : targets) {
-            if (t == null || t.isDead()) {
+            if (t == null || t.isDead() || t.isDestroyed()) {
                 continue;
             }
             if (!isTargetAllowed(t)) {
@@ -838,7 +839,7 @@ public class FlyEffect extends SkillEffect {
 
         List<GameUnit> out = new ArrayList<>();
         for (GameUnit u : session.getAllUnits()) {
-            if (u == null || u == caster || u.isDead()) {
+            if (u == null || u == caster || u.isDead() || u.isDestroyed()) {
                 continue;
             }
             if (!isTargetAllowed(u)) {
@@ -873,7 +874,7 @@ public class FlyEffect extends SkillEffect {
 
         List<GameUnit> candidates = new ArrayList<>();
         for (GameUnit u : session.getAllUnits()) {
-            if (u == null || u == caster || u == except || u.isDead()) {
+            if (u == null || u == caster || u == except || u.isDead() || u.isDestroyed()) {
                 continue;
             }
             if (!isTargetAllowed(u)) {

@@ -31,6 +31,16 @@ public class LeadingEffect extends SkillEffect {
     private boolean success;
     private boolean beginNotified;
 
+    /**
+     * 对齐 C++ `m_isUsingSkill`：Begin 设 TRUE，End 设 FALSE。
+     * <p>
+     * C++ 技能状态机 HeartBeat 通过轮询 `IsUsingSkill()` 驱动 USING→LASTING 转换；
+     * Java 虽然靠 `usingDuration` 时间驱动，但 `isUsingSkillEffect()` 仍被
+     * `Skill.canMoveWhileRunning()`、`Skill.tryCancelInternal()` 等路径消费，
+     * 因此需要保持语义一致。
+     */
+    private boolean usingSkill = true;
+
     private long casterGuid;
     private int effectId;
     private long leadingTargetGuid;
@@ -52,6 +62,7 @@ public class LeadingEffect extends SkillEffect {
     protected void onBegin() {
         this.success = false;
         this.beginNotified = false;
+        this.usingSkill = true;
         this.casterGuid = caster != null ? caster.getObjectId() : 0L;
         this.effectId = config != null ? config.getEffectId() : 0;
 
@@ -144,6 +155,7 @@ public class LeadingEffect extends SkillEffect {
 
     @Override
     protected void onEnd() {
+        this.usingSkill = false;
         // endNextEffectIds 由 SkillEffect.end() 统一触发（forceStop 时自动跳过）
         if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0) {
             return;
@@ -163,7 +175,7 @@ public class LeadingEffect extends SkillEffect {
 
     @Override
     public boolean isUsingSkillEffect() {
-        return true;
+        return usingSkill;
     }
 
     @Override

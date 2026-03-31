@@ -439,6 +439,7 @@
 | BOUNCE 链路 | `FlyEffect.updateBounce/onBounceHit/findNextBounceTarget` | 命中后按范围选下一跳；`BOUNCE_NO_REPEAT` 去重 | `FlyEffectTest.bounceNoRepeatChainsToNextTarget` |
 | BOOMERANG 回旋 | `FlyEffect.updateBoomerang` | lifeTime 到期转向并下行 turn；返回施法者后结束 | `FlyEffectTest.boomerangTurnsBackAndEndsWhenReturned` |
 | AREA interval | `FlyEffect.updateArea` | `nextAreaEffectTime` 固定步长推进；周期 AoE 可重复命中 | `FlyEffectTest.areaHitsTargetsByInterval` |
+| FLY isDestroyed 守卫 | `FlyEffect` 全 18 处 `isDead()` 检查 | 对齐 C++ `GetExpire()`：在所有目标/施法者存活判断处补充 `isDestroyed()` 前置检查，防止"已标记 destroyed 但 dead 尚未设置"时间窗口内继续命中/追踪 | `FlyEffectTest.followEndsWhenTargetDestroyed`、`FlyEffectTest.directSkipsDestroyedTargetInCollision` |
 
 ### 11.3 与视野/广播耦合回归（RANGE 相关）
 
@@ -446,3 +447,9 @@
 |---|---|---|---|
 | RANGE CAMP 可见性 | `BattleSession.notifySkillModelRange/RangeEnd` + `SightSystem.registerOrUpdateRangeModel` | 场域挂载 CAMP sight 后同阵营可见 | `SightRangeLightLifecycleTest` |
 | RANGE SPECIAL 路由 | `BattleSession.notifySkillModelRangeInSpecialSight/RangeEndInSpecialSight` + `SightSystem.registerOrUpdateSpecialRangeModel` | SPECIAL sightKey 分组可见与下行路由一致 | `SightSpecialRangeRoutingTest` |
+
+### 11.4 LEADING（`CSSSkillEffect_Leading` ↔ `LeadingEffect`）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义 | 回归测试 |
+|---|---|---|---|
+| LEADING isUsingSkill 生命周期 | `LeadingEffect.isUsingSkillEffect` | 对齐 C++ `m_isUsingSkill`：构造 TRUE → Begin TRUE → End FALSE（动态状态量，不再硬编码 `return true`） | `LeadingEffectTest.isUsingSkillEffectLifecycle`、`LeadingEffectTest.isUsingSkillEffectFalseAfterInterrupt` |

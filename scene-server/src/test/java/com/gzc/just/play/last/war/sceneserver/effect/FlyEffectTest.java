@@ -370,6 +370,101 @@ class FlyEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(t1.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("FOLLOW：目标 destroyed 后投射物应提前结束（对齐 C++ GetExpire）")
+    void followEndsWhenTargetDestroyed() {
+        RecordingSession session = new RecordingSession(91L, "fly-follow-destroyed");
+
+        GameUnit caster = mockUnit(91001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit target = mockUnit(91002L, 20, 0);
+        when(caster.isEnemy(target)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92091);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+        cfg.setProjectileSpeed(10f); // dist=20, 2s 到达
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(fly, 1000);
+
+        // 0.5s：正常推进
+        session.getEffectManager().tick(1500, 500);
+        assertEquals(1, session.getEffectManager().getActiveEffectCount());
+
+        // 标记目标 destroyed（对齐 C++ SetExpire(TRUE)）
+        when(target.isDestroyed()).thenReturn(true);
+
+        // 1.0s：发现目标 destroyed，投射物应提前结束
+        session.getEffectManager().tick(2000, 500);
+        assertEquals(0, session.getEffectManager().getActiveEffectCount());
+
+        // 不应有任何命中触发
+        assertEquals(List.of(), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("DIRECT：碰撞检测跳过 destroyed 目标（对齐 C++ GetExpire 过滤）")
+    void directSkipsDestroyedTargetInCollision() {
+        RecordingSession session = new RecordingSession(92L, "fly-direct-destroyed");
+
+        GameUnit caster = mockUnit(92001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        // t1 在 x=5 且 destroyed，t2 在 x=10 正常
+        GameUnit t1 = mockUnit(92002L, 5, 0);
+        GameUnit t2 = mockUnit(92003L, 10, 0);
+
+        when(caster.isEnemy(t1)).thenReturn(true);
+        when(caster.isEnemy(t2)).thenReturn(true);
+
+        // t1 标记 destroyed
+        when(t1.isDestroyed()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(t1);
+        session.registerUnit(t2);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92092);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setProjectileSpeed(10f);
+        cfg.setProjectileCollideRadius(0.2f);
+        cfg.setProjectilePenetrate(true);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        // 多帧推进，穿过 t1(destroyed) 和 t2(alive)
+        for (int i = 1; i <= 20; i++) {
+            session.getEffectManager().tick(1000L + i * 100L, 100);
+        }
+
+        // 只有 t2 被命中，t1(destroyed) 应被跳过
+        assertEquals(List.of(92003L), session.triggeredTargets);
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(t1.getObjectId(), "end");
+        session.unregisterUnit(t2.getObjectId(), "end");
+    }
 }
+
+
+
 
 

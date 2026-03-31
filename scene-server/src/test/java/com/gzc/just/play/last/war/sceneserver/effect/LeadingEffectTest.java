@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -175,4 +177,117 @@ class LeadingEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("isUsingSkillEffect 生命周期：begin=true → update=true → end=false（对齐 C++ m_isUsingSkill）")
+    void isUsingSkillEffectLifecycle() {
+        RecordingSession session = new RecordingSession(9L, "leading-test-using-lifecycle");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(90001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(90002L);
+        when(target.isDead()).thenReturn(false);
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(93004);
+        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setDuration(1000);
+        cfg.setEndNextEffectIds(List.of(90001));
+
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+
+        // 构造后（对齐 C++ 构造函数中 m_isUsingSkill = TRUE）
+        assertTrue(leading.isUsingSkillEffect(), "构造后应返回 true（对齐 C++ 构造初始化）");
+
+        session.addEffect(leading, 1000);
+
+        // begin 后仍为 true
+        assertTrue(leading.isUsingSkillEffect(), "begin 后应返回 true");
+
+        // 引导中仍为 true
+        session.getEffectManager().tick(1500, 500);
+        assertTrue(leading.isUsingSkillEffect(), "引导中应返回 true");
+
+        // 引导到期结束后为 false（对齐 C++ End 中 m_isUsingSkill = FALSE）
+        session.getEffectManager().tick(2000, 500);
+        assertFalse(leading.isUsingSkillEffect(), "结束后应返回 false（对齐 C++ End 设 FALSE）");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("isUsingSkillEffect 中断生命周期：forceStop 后应返回 false（对齐 C++ End 设 FALSE）")
+    void isUsingSkillEffectFalseAfterInterrupt() {
+        RecordingSession session = new RecordingSession(10L, "leading-test-using-interrupt");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(100001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(100002L);
+        when(target.isDead()).thenReturn(false);
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(93005);
+        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setDuration(5000); // 5s，足够长
+        cfg.setEndNextEffectIds(List.of(90001));
+
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(leading, 1000);
+
+        // 引导中
+        session.getEffectManager().tick(1500, 500);
+        assertTrue(leading.isUsingSkillEffect(), "引导中应返回 true");
+
+        // 模拟被眩晕中断
+        when(caster.isStunned()).thenReturn(true);
+        session.getEffectManager().tick(2000, 500);
+        assertFalse(leading.isUsingSkillEffect(), "被中断后应返回 false");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
 }
+
