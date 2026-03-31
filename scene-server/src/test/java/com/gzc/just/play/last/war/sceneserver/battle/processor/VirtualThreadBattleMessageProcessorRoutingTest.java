@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.processor;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @Test
     @DisplayName("AskMoveDir 应路由到 handler.handlePlayerMove")
     void shouldRouteMoveDirToHandler() throws Exception {
-        VirtualThreadBattleMessageHandler.MoveDirResult ok = new VirtualThreadBattleMessageHandler.MoveDirResult();
+        MoveDirResult ok = new MoveDirResult();
         when(battleMessageHandler.handlePlayerMove(eq(1001L), eq(3.0), eq(4.0))).thenReturn(ok);
 
         GCToSS.MoveDir moveDir = GCToSS.MoveDir.newBuilder()

@@ -22,49 +22,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class BattleMovementAppService {
 
-    public static class MoveDirResult {
-        private int errorCode;
-        private double normalizedDirX;
-        private double normalizedDirZ;
-        private double speed;
-
-        public int getErrorCode() {
-            return errorCode;
-        }
-
-        public void setErrorCode(int errorCode) {
-            this.errorCode = errorCode;
-        }
-
-        public double getNormalizedDirX() {
-            return normalizedDirX;
-        }
-
-        public void setNormalizedDirX(double normalizedDirX) {
-            this.normalizedDirX = normalizedDirX;
-        }
-
-        public double getNormalizedDirZ() {
-            return normalizedDirZ;
-        }
-
-        public void setNormalizedDirZ(double normalizedDirZ) {
-            this.normalizedDirZ = normalizedDirZ;
-        }
-
-        public double getSpeed() {
-            return speed;
-        }
-
-        public void setSpeed(double speed) {
-            this.speed = speed;
-        }
-
-        public boolean isSuccess() {
-            return errorCode == ERR_OK;
-        }
-    }
-
     private static final int ERR_OK = 0;
     private static final int ERR_NOT_IN_BATTLE = 4;
     private static final int ERR_INVALID_DIR = 5;

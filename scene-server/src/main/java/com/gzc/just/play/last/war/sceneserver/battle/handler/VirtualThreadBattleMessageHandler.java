@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
@@ -99,15 +100,7 @@ public class VirtualThreadBattleMessageHandler {
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskMoveDir -> CSSAI_Hero::AskMoveDir
      */
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
-        com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService.MoveDirResult appResult = 
-            battleMovementAppService.handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
-        
-        MoveDirResult result = new MoveDirResult();
-        result.setErrorCode(appResult.getErrorCode());
-        result.setNormalizedDirX(appResult.getNormalizedDirX());
-        result.setNormalizedDirZ(appResult.getNormalizedDirZ());
-        result.setSpeed(appResult.getSpeed());
-        return result;
+        return battleMovementAppService.handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
     }
 
 
@@ -549,48 +542,7 @@ public class VirtualThreadBattleMessageHandler {
         }
     }
 
-    public static class MoveDirResult {
-        private int errorCode;
-        private double normalizedDirX;
-        private double normalizedDirZ;
-        private double speed;
 
-        public int getErrorCode() {
-            return errorCode;
-        }
-
-        public void setErrorCode(int errorCode) {
-            this.errorCode = errorCode;
-        }
-
-        public double getNormalizedDirX() {
-            return normalizedDirX;
-        }
-
-        public void setNormalizedDirX(double normalizedDirX) {
-            this.normalizedDirX = normalizedDirX;
-        }
-
-        public double getNormalizedDirZ() {
-            return normalizedDirZ;
-        }
-
-        public void setNormalizedDirZ(double normalizedDirZ) {
-            this.normalizedDirZ = normalizedDirZ;
-        }
-
-        public double getSpeed() {
-            return speed;
-        }
-
-        public void setSpeed(double speed) {
-            this.speed = speed;
-        }
-
-        public boolean isSuccess() {
-            return errorCode == ERR_OK;
-        }
-    }
 
 
 
