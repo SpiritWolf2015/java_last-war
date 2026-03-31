@@ -23,12 +23,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 
 
 /**
+
  * 战斗消息处理器
  * 处理来自客户端和其他服务器的战斗相关消息
  * 对应 C++ SSBattleMgr 中的核心逻辑（进入战斗、移动方向等）。
@@ -48,12 +46,9 @@ public class VirtualThreadBattleMessageHandler {
     private static final double EPS = 1e-6;
     private static final double DEFAULT_MOVE_SPEED = 6.0; // m/s，粗略值
 
-    /** 记录玩家最近一次移动方向与时间，用于模拟 C++ AskMoveDir 的持续移动意图 */
-
-    private final Map<Long, MoveState> moveStates = new ConcurrentHashMap<>();
-
     @Autowired
     private BattleService battleService;
+
 
 
     @Autowired
@@ -228,84 +223,14 @@ public class VirtualThreadBattleMessageHandler {
         double nx = dirX / len;
         double nz = dirZ / len;
 
-        result.setErrorCode(ERR_OK);
         result.setNormalizedDirX(nx);
         result.setNormalizedDirZ(nz);
         result.setSpeed(DEFAULT_MOVE_SPEED);
 
-        // 强 A 形态：消息处理层只做解析与投递，写操作统一收口到 battle command。
-        if (battle.getBattleId() > 0) {
-            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-            if (session != null) {
-                final long uid = userId;
-                final double fNx = nx;
-                final double fNz = nz;
-
-                session.submitCommand(s -> {
-                    // 记录玩家为在线、可控状态
-                    userInfo.setOffline(false);
-                    userInfo.setReconnected(false);
-
-                    // 若已进入 battle session 世界，驱动单位持续移动（由 BattleSession tick 推进）
-                    Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-                    if (heroObjGuid != null && heroObjGuid > 0) {
-                        var unit = s.getUnit(heroObjGuid);
-                        if (unit != null) {
-                            // 对齐 C++：被控/眩晕/定身时不记录持续移动意图，避免控制结束后“自动续走”。
-                            if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
-                                moveStates.remove(uid);
-                                unit.stopMove(false);
-                                moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
-                                return;
-                            }
-
-
-                            // 对齐 C++ `StopAllSkill + IfMasterMoveAble`：
-                            // 若 running 技能不允许移动，则尝试取消；取消失败则拒绝本次移动。
-                            var sm = s.getSkillManager(heroObjGuid);
-                            if (sm != null && !sm.tryPrepareForMove()) {
-                                // 对齐 C++：USING 且不可停时，本次移动输入被拒绝，并立即清理本地持续移动状态。
-                                moveStates.remove(uid);
-                                unit.stopMove(false);
-                                moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
-                                return;
-                            }
-
-
-
-                        }
-
-                    }
-
-                    MoveState state = moveStates.computeIfAbsent(uid, k -> new MoveState());
-                    state.setDirX(fNx);
-                    state.setDirZ(fNz);
-                    state.setSpeed(DEFAULT_MOVE_SPEED);
-                    state.setLastUpdateMillis(System.currentTimeMillis());
-
-                    if (heroObjGuid != null && heroObjGuid > 0) {
-                        var unit = s.getUnit(heroObjGuid);
-                        if (unit != null) {
-                            unit.startMove(new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3((float) fNx, 0f, (float) fNz), DEFAULT_MOVE_SPEED);
-                        }
-                    }
-                });
-
-            } else {
-                // battle session 尚未就绪：只记录输入（后续可在入场后由 AI/客户端继续驱动）。
-                MoveState state = moveStates.computeIfAbsent(userId, k -> new MoveState());
-                state.setDirX(nx);
-                state.setDirZ(nz);
-                state.setSpeed(DEFAULT_MOVE_SPEED);
-                state.setLastUpdateMillis(System.currentTimeMillis());
-
-                userInfo.setOffline(false);
-                userInfo.setReconnected(false);
-            }
-        }
-
+        battleMovementAppService.moveByDirection(userId, nx, nz, DEFAULT_MOVE_SPEED);
         return result;
     }
+
 
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
         if (userId == null || userId <= 0) {
@@ -654,8 +579,9 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-        battleMovementAppService.stopMove(userId, () -> moveStates.remove(userId));
+        battleMovementAppService.stopMove(userId);
     }
+
 
 
 
@@ -664,6 +590,7 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
+        battleMovementAppService.clearMovementIntent(userId);
         BattleInfo battle = battleService.getUserBattle(userId);
         if (battle != null && battle.getBattleId() > 0) {
             var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
@@ -671,18 +598,14 @@ public class VirtualThreadBattleMessageHandler {
                 final long uid = userId;
 
                 // 强 A 形态：断线清理也尽量收口到 battle command。
-                session.submitCommand(s -> {
-                    moveStates.remove(uid);
-                    battleService.handlePlayerDisconnection(uid);
-                });
+                session.submitCommand(s -> battleService.handlePlayerDisconnection(uid));
                 return;
             }
         }
 
-        // 无 battle session 时，退化为直接清理（通常表示已离场或未入场）。
-        moveStates.remove(userId);
         battleService.handlePlayerDisconnection(userId);
     }
+
 
     public void handleQuickBattleEnd(Long userId) {
         BattleInfo battle = battleService.getUserBattle(userId);
@@ -863,27 +786,6 @@ public class VirtualThreadBattleMessageHandler {
 
 
 
-    private static class MoveState {
-        private double dirX;
-        private double dirZ;
-        private double speed;
-        private long lastUpdateMillis;
-
-        public void setDirX(double dirX) {
-            this.dirX = dirX;
-        }
-
-        public void setDirZ(double dirZ) {
-            this.dirZ = dirZ;
-        }
-
-        public void setSpeed(double speed) {
-            this.speed = speed;
-        }
-
-        public void setLastUpdateMillis(long lastUpdateMillis) {
-            this.lastUpdateMillis = lastUpdateMillis;
-        }
-    }
 
 }
+

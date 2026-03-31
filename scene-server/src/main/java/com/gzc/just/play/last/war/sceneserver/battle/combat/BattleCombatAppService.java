@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -27,21 +27,15 @@ public class BattleCombatAppService {
     private BattleService battleService;
 
     @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private BattleCommandExecutor battleCommandExecutor;
 
     @Autowired
     private TargetSelectionService targetSelectionService;
 
     public void attack(long userId, int skillId) {
-        BattleSession session = resolveInProgressSession(userId);
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
         final int sid = skillId;
-        session.submitCommand(s -> {
-            BattleInfo curBattle = battleService.getUserBattle(uid);
+        battleCommandExecutor.executeInProgressBattle(userId, s -> {
+            BattleInfo curBattle = battleService.getUserBattle(userId);
             if (curBattle == null || curBattle.getBattleId() != s.getBattleId()) {
                 return;
             }
@@ -49,7 +43,7 @@ public class BattleCombatAppService {
                 return;
             }
 
-            Long attackerObjGuid = s.getPlayerHeroObjGuid(uid);
+            Long attackerObjGuid = s.getPlayerHeroObjGuid(userId);
             if (attackerObjGuid == null || attackerObjGuid <= 0) {
                 return;
             }
@@ -62,7 +56,7 @@ public class BattleCombatAppService {
                 return;
             }
 
-            long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(s, attacker, uid);
+            long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(s, attacker, userId);
             if (targetObjGuid <= 0) {
                 return;
             }
@@ -110,17 +104,11 @@ public class BattleCombatAppService {
     }
 
     public void lockTarget(long userId, long targetObjGuid) {
-        BattleSession session = resolveBattleSession(userId);
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
         final long tid = Math.max(0L, targetObjGuid);
-        session.submitCommand(s -> s.setLockedTarget(uid, tid));
+        battleCommandExecutor.executeInBattle(userId, s -> s.setLockedTarget(userId, tid));
 
         if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_TARGET] userId={} lockTarget={}", uid, tid);
+            log.debug("[BATTLE_TARGET] userId={} lockTarget={}", userId, tid);
         }
     }
 
@@ -148,27 +136,5 @@ public class BattleCombatAppService {
             return false;
         }
     }
-
-    private BattleSession resolveInProgressSession(long userId) {
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return null;
-        }
-        if (battle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
-            return null;
-        }
-        return enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-    }
-
-    private BattleSession resolveBattleSession(long userId) {
-        if (userId <= 0) {
-            return null;
-        }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return null;
-        }
-        return enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-    }
 }
+

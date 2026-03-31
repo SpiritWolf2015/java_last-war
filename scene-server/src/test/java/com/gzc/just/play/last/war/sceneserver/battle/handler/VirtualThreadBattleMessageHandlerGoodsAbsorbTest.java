@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -65,15 +67,18 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
 
+        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
+        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
         BattleGoodsService battleGoodsService = new BattleGoodsService();
-        ReflectionTestUtils.setField(battleGoodsService, "battleService", battleService);
-        ReflectionTestUtils.setField(battleGoodsService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleGoodsService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleGoodsService", battleGoodsService);
 
         BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
-        ReflectionTestUtils.setField(battleSpecialActionAppService, "battleService", battleService);
-        ReflectionTestUtils.setField(battleSpecialActionAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
+
         ReflectionTestUtils.setField(handler, "battleCombatAppService", org.mockito.Mockito.mock(BattleCombatAppService.class));
 
 

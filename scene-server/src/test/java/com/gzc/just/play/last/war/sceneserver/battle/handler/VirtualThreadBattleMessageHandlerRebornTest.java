@@ -5,6 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
@@ -55,10 +57,15 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         ReflectionTestUtils.setField(handler, "battleService", (Object) battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", (Object) enhancedBattleSessionManager);
 
+        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
+        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
         BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
-        ReflectionTestUtils.setField(battleRecoveryAppService, "battleService", battleService);
+        ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(battleRecoveryAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
+
 
         MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
         ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);

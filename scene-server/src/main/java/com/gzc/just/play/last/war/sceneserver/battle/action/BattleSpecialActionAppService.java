@@ -1,9 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.action;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -12,8 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.function.Consumer;
-
 /**
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
@@ -21,14 +17,11 @@ import java.util.function.Consumer;
 public class BattleSpecialActionAppService {
 
     @Autowired
-    private BattleService battleService;
-
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private BattleCommandExecutor battleCommandExecutor;
 
     public void absorbMonster(long userId, int removeSlot) {
         final int slot = Math.max(0, Math.min(removeSlot, 1));
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
@@ -72,7 +65,7 @@ public class BattleSpecialActionAppService {
     }
 
     public void gasExplosion(long userId) {
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
@@ -95,24 +88,6 @@ public class BattleSpecialActionAppService {
         });
     }
 
-    private void executeInBattle(long userId, Consumer<BattleSession> action) {
-        if (userId <= 0 || action == null) {
-            return;
-        }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        session.submitCommand(action::accept);
-    }
-
     private Hero resolveHero(BattleSession session, long heroObjGuid) {
         if (session == null || heroObjGuid <= 0) {
             return null;
@@ -122,3 +97,4 @@ public class BattleSpecialActionAppService {
         return heroUnit instanceof Hero hero ? hero : null;
     }
 }
+

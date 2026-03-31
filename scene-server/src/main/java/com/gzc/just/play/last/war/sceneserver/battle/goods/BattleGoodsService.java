@@ -1,15 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.function.Consumer;
 
 /**
  * battle goods 入口编排服务：负责 battle/session 定位、提交 command 与同步通知。
@@ -18,13 +14,10 @@ import java.util.function.Consumer;
 public class BattleGoodsService {
 
     @Autowired
-    private BattleService battleService;
-
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private BattleCommandExecutor battleCommandExecutor;
 
     public void buyGoods(long userId, int typeId) {
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Hero hero = resolveHero(session, userId);
             if (hero == null) {
                 return;
@@ -36,7 +29,7 @@ public class BattleGoodsService {
     }
 
     public void sellGoods(long userId, int goodsPos) {
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Hero hero = resolveHero(session, userId);
             if (hero == null) {
                 return;
@@ -48,7 +41,7 @@ public class BattleGoodsService {
     }
 
     public void moveGoods(long userId, int fromPos, int toPos) {
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Hero hero = resolveHero(session, userId);
             if (hero == null) {
                 return;
@@ -63,7 +56,7 @@ public class BattleGoodsService {
      * 第一阶段收尾项：通过显式 bridge 把 goods 使用后的技能释放衔接回 combat 入口，避免 goods 反向依赖 handler。
      */
     public void useGoods(long userId, int goodsPos, GoodsUseBridge goodsUseBridge) {
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Hero hero = resolveHero(session, userId);
             if (hero == null) {
                 return;
@@ -75,25 +68,6 @@ public class BattleGoodsService {
                 goodsUseBridge.useSkill(userId, result.skillId());
             }
         });
-    }
-
-    private void executeInBattle(long userId, Consumer<BattleSession> action) {
-
-        if (userId <= 0 || action == null) {
-            return;
-        }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        session.submitCommand(action::accept);
     }
 
     private Hero resolveHero(BattleSession session, long userId) {
@@ -158,4 +132,5 @@ public class BattleGoodsService {
         void useSkill(long userId, int skillId);
     }
 }
+
 

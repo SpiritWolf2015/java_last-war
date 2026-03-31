@@ -3,8 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.recovery;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -13,8 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.function.Consumer;
-
 /**
  * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
  */
@@ -22,13 +19,13 @@ import java.util.function.Consumer;
 public class BattleRecoveryAppService {
 
     @Autowired
-    private BattleService battleService;
+    private BattleCommandExecutor battleCommandExecutor;
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
-        executeInBattle(userId, session -> {
+        battleCommandExecutor.executeInBattle(userId, session -> {
             Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
@@ -67,24 +64,6 @@ public class BattleRecoveryAppService {
             }
             sendBuyRebornSuccess(userId, heroObjGuid);
         });
-    }
-
-    private void executeInBattle(long userId, Consumer<BattleSession> action) {
-        if (userId <= 0 || action == null) {
-            return;
-        }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        session.submitCommand(action::accept);
     }
 
     private Hero resolveHero(BattleSession session, long heroObjGuid) {
@@ -130,3 +109,4 @@ public class BattleRecoveryAppService {
         void syncFreeState(BattleSession session, long objGuid, GameUnit unit);
     }
 }
+

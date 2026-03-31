@@ -123,12 +123,15 @@
 
 - **Java（当前实现落点）**：
   - 寻路基础设施：`move/astar/*`（`AStarPathFinder`、`GridNavMap`、动态阻挡 provider）
-  - 入口接入：`battle/handler/VirtualThreadBattleMessageHandler` + `battle/move/BattleMovementAppService`（handler 只保留薄适配；MoveTar/StopMove 的 battle-command 编排、门禁与 heroRuntime 写入已下沉到 app service）
+  - 入口接入：`battle/handler/VirtualThreadBattleMessageHandler` + `battle/move/BattleMovementAppService` + `battle/util/BattleCommandExecutor`（handler 只保留薄适配；`MoveDir/MoveTar/StopMove` 的 battle-command 编排、持续移动意图、门禁与 heroRuntime 写入已下沉到 app service，共用 command 壳层由 `BattleCommandExecutor` 统一承接）
+
 
   - 路径执行与移动推进：`gameobject/unit/GameUnit`（`processHeartbeat/updateMove`）
 
 - **对齐程度**：已对齐（主体语义）
-  - **已补齐（2026-03-31）**：新增 `BattleMovementAppService`，`handleMoveToPosition(...)` 与 `handleStopMove(...)` 现已从 handler 继续收口为薄委托；MoveTar/StopMove 的 battle-command 编排、heroRuntime 写入与状态回显协调统一下沉到 app service。
+  - **已补齐（2026-03-31）**：`handlePlayerMove(...)` / `handleMoveToPosition(...)` / `handleStopMove(...)` 现已统一收口为 handler 薄委托；`MoveDir/MoveTar/StopMove` 的 battle-command 编排、持续移动意图、heroRuntime 写入与状态回显协调统一下沉到 `BattleMovementAppService`。
+  - **已补齐（2026-03-31）**：新增 `BattleCommandExecutor`，并接入 `movement/goods/recovery/action/combat`，统一 battle/session 查询与 `submitCommand(...)` 模板壳。
+
   - A* 核心语义已对齐：8 邻接代价、对角启发式、`ifToTarget`/`nearTargetManhattanDist=2`、二叉堆 open 表、路径压缩。
 
   - 动态阻挡（寻路阶段）已对齐：站立单位作为“阻挡圆”参与寻路，并保留“远距离不计入动态阻挡”。

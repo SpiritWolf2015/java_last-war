@@ -7,6 +7,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+
 
 
 
@@ -72,12 +74,17 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
 
+        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
+        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService();
         ReflectionTestUtils.setField(battleMovementAppService, "battleService", battleService);
-        ReflectionTestUtils.setField(battleMovementAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleMovementAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(battleMovementAppService, "navigationService", navigationService);
         ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService", moveRejectStateSyncService);
         ReflectionTestUtils.setField(handler, "battleMovementAppService", battleMovementAppService);
+
 
 
         when(battleInfo.getBattleId()).thenReturn(101L);

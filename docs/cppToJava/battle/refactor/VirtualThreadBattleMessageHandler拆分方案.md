@@ -488,16 +488,20 @@
 当前落地状态：
 - 第一刀已完成“移动拒绝节流 + 状态回显”下沉：`MoveRejectStateSyncService` 已从 `handler` 抽出，`handleStopMove(...)` 已切到统一快照服务。
 - 第二刀已完成 `handleMoveToPosition(...)` 内导航主体下沉：A*、动态阻挡、路径缓存已迁往 `NavigationService / BattlePathCacheService`，并补了独立导航测试与 handler 委托测试。
-- 本轮已完成更高层编排收口：`BattleMovementAppService` 已接管 MoveTar 的剩余门禁/heroRuntime 写入以及 `StopMove` 的停移动作编排；下一刀可继续评估 `MoveDir` 的持续移动意图与模板化 `battle/session + submitCommand(...)` 壳层收口。
+- 本轮已继续完成 movement 高层编排收口：`BattleMovementAppService` 已统一接管 `MoveDir/MoveTar/StopMove` 的 battle-command 编排、持续移动意图、门禁拒绝与状态回显协调；`VirtualThreadBattleMessageHandler` 的对应入口已收缩为参数校验 + app service 委托。
+- 横向模板收口也已落地：新增 `BattleCommandExecutor`，并接入 `movement/goods/recovery/action/combat`，统一 battle/session 查询与 `submitCommand(...)` 壳层。
+
 
 
 建议迁移关系：
 
+- `handlePlayerMove(...)` -> `BattleMovementAppService.moveByDirection(...)`
 - `handleMoveToPosition(...)` -> `BattleMovementAppService.moveTo(...)`
 - 路径计算 -> `NavigationService`
 - 路径缓存 -> `BattlePathCacheService`
 - 移动拒绝节流 -> `MoveRejectStateSyncService`
 - `handleStopMove(...)` -> `BattleMovementAppService.stopMove(...)`
+
 - `sendFreeStateSnapshotNow(...)` -> `BattleNotificationFacade`
 
 #### 第三优先级：攻击与选敌拆分
