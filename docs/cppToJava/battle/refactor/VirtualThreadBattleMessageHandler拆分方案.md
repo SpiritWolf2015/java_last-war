@@ -32,7 +32,8 @@
 - `useGoods` 已不再反向依赖 `handler` 主体实现，而是通过 bridge 直接衔接 `BattleCombatAppService`。
 - `combat/target` 第一刀已完成：`handlePlayerAttack(...)`、`handleLockTarget(...)` 从 `handler` 迁到 `BattleCombatAppService`，`resolveAttackTargetObjGuid(...)` / `getHateLevel(...)` 已下沉到 `TargetSelectionService` + `DefaultHatePolicy`，`RobotAcquireTargetAction` 也已复用同一套规则源。
 - `recovery/special action` 继续收口：`handleBuyRebornHero(...)`、`handleAbsorbMonster(...)` 已改成薄委托，实际 battle 语义由 `BattleRecoveryAppService`、`BattleSpecialActionAppService` 承载；`gasExplosion(...)` 入口也已归入 special action 子域。
-- `movement` 第二刀已继续推进：`MoveRejectStateSyncService` 已接管拒绝移动后的状态回显；`NavigationService` + `BattlePathCacheService` 已从 `handler` 抽出 `MoveTar` 的 A* 寻路、动态阻挡收集与路径缓存复用，`handleMoveToPosition(...)` 当前只保留门禁、heroRuntime 写入与导航服务委托。
+- `movement` 第三刀已继续推进：`MoveRejectStateSyncService` 已接管拒绝移动后的状态回显；`NavigationService` + `BattlePathCacheService` 已从 `handler` 抽出 `MoveTar` 的 A* 寻路、动态阻挡收集与路径缓存复用；本轮再新增 `BattleMovementAppService`，把 `handleMoveToPosition(...)` 的剩余门禁/heroRuntime 写入以及 `handleStopMove(...)` 的停移动作编排统一从 `handler` 收口。
+
 
 
 
@@ -487,7 +488,8 @@
 当前落地状态：
 - 第一刀已完成“移动拒绝节流 + 状态回显”下沉：`MoveRejectStateSyncService` 已从 `handler` 抽出，`handleStopMove(...)` 已切到统一快照服务。
 - 第二刀已完成 `handleMoveToPosition(...)` 内导航主体下沉：A*、动态阻挡、路径缓存已迁往 `NavigationService / BattlePathCacheService`，并补了独立导航测试与 handler 委托测试。
-- 下一刀继续聚焦更高层编排：把 MoveTar 的剩余门禁/heroRuntime 写入进一步收口到 `BattleMovementAppService`。
+- 本轮已完成更高层编排收口：`BattleMovementAppService` 已接管 MoveTar 的剩余门禁/heroRuntime 写入以及 `StopMove` 的停移动作编排；下一刀可继续评估 `MoveDir` 的持续移动意图与模板化 `battle/session + submitCommand(...)` 壳层收口。
+
 
 建议迁移关系：
 

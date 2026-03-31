@@ -9,8 +9,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
@@ -74,7 +75,8 @@ public class VirtualThreadBattleMessageHandler {
     private MoveRejectStateSyncService moveRejectStateSyncService;
 
     @Autowired
-    private NavigationService navigationService;
+    private BattleMovementAppService battleMovementAppService;
+
 
 
     /**
@@ -640,118 +642,21 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-        final double fx = x;
-        final double fz = z;
-
-        // 强 A 形态：消息处理层只做解析与投递，移动/寻路/heroRuntime 写入统一收口到 battle command。
-        session.submitCommand(s -> {
-            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            int ix = (int) Math.round(fx);
-            int iz = (int) Math.round(fz);
-
-            var rt = s.getHeroRuntime(heroObjGuid);
-            int angle = (rt != null) ? rt.getAngle() : 0;
-            s.updateHeroPos(heroObjGuid, ix, iz, angle);
-
-            var unit = s.getUnit(heroObjGuid);
-            if (unit == null) {
-                return;
-            }
-
-            // 对齐 C++：被控/眩晕/定身时不允许自主移动。
-            if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
-                unit.stopMove(false);
-                moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
-                return;
-            }
-
-
-            // 对齐 C++ `StopAllSkill + IfMasterMoveAble`：
-            // 若 running 技能不允许移动，则尝试取消；取消失败则拒绝本次移动。
-            var sm = s.getSkillManager(heroObjGuid);
-            if (sm != null && !sm.tryPrepareForMove()) {
-                // 对齐 C++：USING 且不可停时，拒绝本次 MoveTar，并停止当前自主移动。
-                unit.stopMove(false);
-                moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(s, uid, heroObjGuid, unit);
-                return;
-            }
-
-
-
-
-
-
-
-
-            // MoveTar：目标点移动。A* / 动态阻挡 / 路径缓存已下沉到 NavigationService。
-            navigationService.moveToPosition(s, uid, unit, fx, fz, DEFAULT_MOVE_SPEED);
-
-        });
+        battleMovementAppService.moveTo(userId, x, z, DEFAULT_MOVE_SPEED);
     }
+
 
 
 
 
 
     public void handleStopMove(Long userId) {
-
         if (userId == null || userId <= 0) {
             return;
         }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return;
-        }
-
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null) {
-            return;
-        }
-
-        final long uid = userId;
-
-        // 强 A 形态：StopMove 只投递 command。
-        session.submitCommand(s -> {
-            moveStates.remove(uid);
-
-            Long heroObjGuid = s.getPlayerHeroObjGuid(uid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            var unit = s.getUnit(heroObjGuid);
-            if (unit == null) {
-                return;
-            }
-
-            unit.stopMove();
-
-            int ix = (int) Math.round(unit.getPosX());
-            int iz = (int) Math.round(unit.getPosZ());
-            int angle = (int) Math.round(Math.toDegrees(unit.getDirectionAngle()));
-            angle %= 360;
-            if (angle < 0) {
-                angle += 360;
-            }
-            s.updateHeroPos(heroObjGuid, ix, iz, angle);
-            moveRejectStateSyncService.sendFreeStateSnapshotNow(s, heroObjGuid, unit);
-        });
+        battleMovementAppService.stopMove(userId, () -> moveStates.remove(userId));
     }
+
 
 
     public void handlePlayerDisconnect(Long userId) {

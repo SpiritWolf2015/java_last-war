@@ -123,11 +123,14 @@
 
 - **Java（当前实现落点）**：
   - 寻路基础设施：`move/astar/*`（`AStarPathFinder`、`GridNavMap`、动态阻挡 provider）
-  - 入口接入：`battle/handler/VirtualThreadBattleMessageHandler`（MoveTar 先寻路，失败回退直线）
+  - 入口接入：`battle/handler/VirtualThreadBattleMessageHandler` + `battle/move/BattleMovementAppService`（handler 只保留薄适配；MoveTar/StopMove 的 battle-command 编排、门禁与 heroRuntime 写入已下沉到 app service）
+
   - 路径执行与移动推进：`gameobject/unit/GameUnit`（`processHeartbeat/updateMove`）
 
 - **对齐程度**：已对齐（主体语义）
+  - **已补齐（2026-03-31）**：新增 `BattleMovementAppService`，`handleMoveToPosition(...)` 与 `handleStopMove(...)` 现已从 handler 继续收口为薄委托；MoveTar/StopMove 的 battle-command 编排、heroRuntime 写入与状态回显协调统一下沉到 app service。
   - A* 核心语义已对齐：8 邻接代价、对角启发式、`ifToTarget`/`nearTargetManhattanDist=2`、二叉堆 open 表、路径压缩。
+
   - 动态阻挡（寻路阶段）已对齐：站立单位作为“阻挡圆”参与寻路，并保留“远距离不计入动态阻挡”。
   - **碰撞参数配置覆盖（2026-02-10）**：`BattleSession.registerUnit` 会通过 `UnitConfigManager` 把 `Radius/ImpactType/ImpactGroup` 写入 `GameUnit`（不覆盖则走默认推导/常量 fallback）。
   - **碰撞参数数据源接入（2026-02-10）**：新增 CS->SS `NotifyHeroCfgList/NotifyNPCCfgList` 处理器，把 `SHeroCfg/SNPCCfg` 的 collideRadius/eNPCCate 解析写入 `UnitConfigManager`。
