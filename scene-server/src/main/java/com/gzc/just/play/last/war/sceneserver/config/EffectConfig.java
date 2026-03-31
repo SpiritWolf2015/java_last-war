@@ -75,6 +75,10 @@ public class EffectConfig {
     /** Range 是否有表现/作为视野对象（对齐 C++ bIfHasEffect）。 */
     private boolean rangeHasEffect;
 
+    /** Range 释放延迟（ms，对齐 C++ SSkillEffectlBaseCfg.n32ReleaseTimeDelay）。
+     *  Begin 后在此时间段内 Update 不执行任何命中扫描，仅静默等待。 */
+    private int releaseTimeDelay;
+
     // 投射物/飞行效果（对齐 C++ SSSkillEffect_Fly）
 
     private float projectileSpeed;          // 投射物速度（单位/秒），<=0 表示瞬时命中
@@ -388,6 +392,7 @@ public class EffectConfig {
         this.releaseDist = 0.0f;
         this.rangeTimes = 0;
         this.rangeHasEffect = true;
+        this.releaseTimeDelay = 0;
 
         // Fly 默认配置：保持最小闭环可用（Follow + 单投射物 + 不穿透）
 
@@ -1101,6 +1106,14 @@ public class EffectConfig {
 
     public void setRangeHasEffect(boolean rangeHasEffect) {
         this.rangeHasEffect = rangeHasEffect;
+    }
+
+    public int getReleaseTimeDelay() {
+        return releaseTimeDelay;
+    }
+
+    public void setReleaseTimeDelay(int releaseTimeDelay) {
+        this.releaseTimeDelay = Math.max(0, releaseTimeDelay);
     }
 
 

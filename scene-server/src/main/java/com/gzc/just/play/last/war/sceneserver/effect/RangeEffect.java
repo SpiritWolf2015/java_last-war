@@ -119,7 +119,7 @@ public class RangeEffect extends SkillEffect {
             }
         }
 
-        // 下行：范围效果模型（对齐 C++：仅当 `bIfHasEffect` 时才作为“有表现的场域”对外同步）
+        // 下行：范围效果模型（对齐 C++：仅当 `bIfHasEffect` 时才作为"有表现的场域"对外同步）
         if (session != null && config != null && config.isRangeHasEffect()) {
             this.rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
             if (this.rangeUniqueId <= 0) {
@@ -147,11 +147,26 @@ public class RangeEffect extends SkillEffect {
             return true;
         }
 
+        // 对齐 C++ n32ReleaseTimeDelay：Begin 后在延迟期内不执行任何命中扫描，仅静默等待。
+        int releaseDelay = config.getReleaseTimeDelay();
+        if (releaseDelay > 0 && (currentTime - startTime) < releaseDelay) {
+            return false;
+        }
+
         long durationMs = Math.max(0L, (long) config.getDuration());
-        // 对齐 C++：使用严格 >（而不是 >=），且 lifeTime=0 时在 begin 之后下一帧结束。
+        // 对齐 C++ 三段式检查：
+        // 1) lifeTime 超时 → eEC_TimeOut（无条件结束）
+        // 2) 次数用完 + lifeTime 超时 → eEC_EffectEnd（次数用完但 lifeTime 未到时 Range 继续存活作为视野对象）
+        // 注意：C++ 两个分支都检查 lifeTime，因此统一合并为 "lifeTime 到期即结束"。
         if ((durationMs > 0 && (currentTime - startTime) > durationMs)
                 || (durationMs <= 0 && currentTime > startTime)) {
             return true;
+        }
+
+        // 对齐 C++：次数用完后不再执行命中扫描，但 Range 仍保持存活（作为视野对象），直到 lifeTime 到期。
+        int maxTimes = config.getRangeTimes();
+        if (maxTimes > 0 && triggeredTimes >= maxTimes) {
+            return false;
         }
 
         if (currentTime < nextIntervalAt) {
@@ -193,7 +208,7 @@ public class RangeEffect extends SkillEffect {
         if (maxTimes <= 0 || triggeredTimes >= maxTimes) {
             return;
         }
-        // 对齐 C++：次数计数按“interval 触发次数”递增（与是否命中目标无关）。
+        // 对齐 C++：次数计数按"interval 触发次数"递增（与是否命中目标无关）。
         triggeredTimes++;
 
         List<EffectConfig.NextEffectCfg> nextCfgs = config.getIntervalNextEffects();
@@ -242,14 +257,21 @@ public class RangeEffect extends SkillEffect {
                     break;
                 }
                 case SECTOR: {
-                    double r = Math.max(0.0, (par1 > 0f) ? (double) par1 : (double) radius);
-                    double fullAngle = Math.max(0.0, (double) par2);
-                    if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
-                        // 兼容：若配置给的是“度”，自动转弧度
-                        fullAngle = Math.toRadians(fullAngle);
+                    // 对齐 C++：目标与 AOE 中心重合时直接判定命中（避免零向量导致 isInCircularSector 失败）。
+                    double dx = up.getX() - centerX;
+                    double dz = up.getZ() - centerZ;
+                    if (dx * dx + dz * dz < 1e-12) {
+                        in = true;
+                    } else {
+                        double r = Math.max(0.0, (par1 > 0f) ? (double) par1 : (double) radius);
+                        double fullAngle = Math.max(0.0, (double) par2);
+                        if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
+                            // 兼容：若配置给的是"度"，自动转弧度
+                            fullAngle = Math.toRadians(fullAngle);
+                        }
+                        double halfTheta = fullAngle * 0.5;
+                        in = BattleMath.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r, shapeDir);
                     }
-                    double halfTheta = fullAngle * 0.5;
-                    in = BattleMath.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r, shapeDir);
                     break;
                 }
                 case CIRCLE:
@@ -287,7 +309,7 @@ public class RangeEffect extends SkillEffect {
 
         for (GameUnit t : selected) {
             try {
-                // 非伤害命中也应触发“命中类被动”（例如 SkillAttack/Attacked）。
+                // 非伤害命中也应触发"命中类被动"（例如 SkillAttack/Attacked）。
                 triggerHitPassive(t, nowMillis);
 
                 // 对齐 C++ Range->AddEffectsFromCfg：pos=命中目标位置，dir=从中心指向目标（用于扇形/矩形/飞行起点等）。

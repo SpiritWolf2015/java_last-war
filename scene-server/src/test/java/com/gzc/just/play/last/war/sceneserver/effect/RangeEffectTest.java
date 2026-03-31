@@ -414,6 +414,184 @@ class RangeEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("扇形：目标与AOE中心重合时直接命中（对齐 C++ checkPos.Equal(m_CurPos)）")
+    void sectorCenterOverlapShouldHit() {
+        RecordingSession session = new RecordingSession(8L, "sector-center-overlap");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(80001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(5, 0, 5));
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        // 目标恰好站在 AOE 中心（与施法者位置重合）
+        GameUnit targetAtCenter = mock(GameUnit.class);
+        when(targetAtCenter.getObjectId()).thenReturn(80002L);
+        when(targetAtCenter.isDead()).thenReturn(false);
+        when(targetAtCenter.getPosition()).thenReturn(new Position(5, 0, 5));
+        when(caster.isEnemy(targetAtCenter)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(targetAtCenter);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91010);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRangeShapeType(EffectConfig.RangeShapeType.SECTOR);
+        cfg.setRangePar1(10.0f);  // 半径
+        cfg.setRangePar2(1.0f);   // 弧度（约57度）
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(1000);
+        cfg.setRangeTimes(1);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        // 目标在中心应直接命中
+        assertEquals(List.of(80002L), session.triggeredTargets,
+                "Target at AOE center should be hit in SECTOR shape (C++ center-overlap special case)");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(targetAtCenter.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("releaseTimeDelay：Begin后延迟期内不触发命中扫描（对齐 C++ n32ReleaseTimeDelay）")
+    void releaseTimeDelayShouldSuppressEarlyScans() {
+        RecordingSession session = new RecordingSession(9L, "release-time-delay");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(90001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(90002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91011);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(5000);
+        cfg.setIntervalTime(500);
+        cfg.setRangeTimes(3);
+        cfg.setReleaseTimeDelay(2000);  // 2秒前摇
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        long t0 = 1000;
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
+        session.addEffect(range, t0);
+
+        // begin 触发一次（begin 内的 tryTriggerInterval 不受 releaseTimeDelay 影响，
+        // 但 C++ 的 Begin 末尾也是调 Update，而 Update 中 releaseTimeDelay 检查在前。
+        // Java 的 onBegin 直接调 tryTriggerInterval 跳过了 onUpdate 的 delay check，
+        // 所以 begin 仍会触发一次 interval。这里验证 onUpdate 层面的延迟。
+        int beginHits = session.triggeredTargets.size();
+
+        // t0+500=1500：在 releaseTimeDelay(2000) 范围内，不应触发
+        session.getEffectManager().tick(t0 + 500, 500);
+        assertEquals(beginHits, session.triggeredTargets.size(),
+                "Should NOT trigger interval during releaseTimeDelay period (500ms into delay)");
+
+        // t0+1500=2500：仍在 releaseTimeDelay(2000) 范围内
+        session.getEffectManager().tick(t0 + 1500, 1000);
+        assertEquals(beginHits, session.triggeredTargets.size(),
+                "Should NOT trigger interval during releaseTimeDelay period (1500ms into delay)");
+
+        // t0+2500=3500：已过 releaseTimeDelay(2000)，应恢复正常触发
+        session.getEffectManager().tick(t0 + 2500, 1000);
+        assertTrue(session.triggeredTargets.size() > beginHits,
+                "Should trigger interval AFTER releaseTimeDelay period expires");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("次数用完后仍保持lifeTime存活（对齐 C++ m_RangeTimes >= n32RangeTimes 但 lifeTime 未到）")
+    void rangeTimesExhaustedStillAliveDuringLifeTime() {
+        RecordingSession session = new RecordingSession(10L, "times-exhausted-alive");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(100001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getObjectId()).thenReturn(100002L);
+        when(inRange.isDead()).thenReturn(false);
+        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(caster.isEnemy(inRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91012);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setRange(6);
+        cfg.setDuration(5000);    // lifeTime=5秒
+        cfg.setIntervalTime(500);
+        cfg.setRangeTimes(1);     // 只触发1次
+        cfg.setRangeHasEffect(true);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        long t0 = 1000;
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
+        session.addEffect(range, t0);
+
+        // begin 触发 1 次（次数用完）
+        assertEquals(List.of(100002L), session.triggeredTargets);
+
+        // t0+1000=2000：次数已用完，但 lifeTime 未到，Range 不应结束（仍作为视野对象存活）
+        session.getEffectManager().tick(t0 + 1000, 1000);
+        assertTrue(range.isActive(), "Range should still be active when times exhausted but lifeTime not expired");
+        // 不应再触发更多命中
+        assertEquals(List.of(100002L), session.triggeredTargets,
+                "No more interval triggers after rangeTimes exhausted");
+
+        // t0+3000=4000：lifeTime 仍未到（5000ms），Range 应继续存活
+        session.getEffectManager().tick(t0 + 3000, 2000);
+        assertTrue(range.isActive(), "Range should still be alive at 3000ms (lifeTime=5000ms)");
+
+        // t0+5001=6001：lifeTime 已过（>5000ms），Range 应结束
+        session.getEffectManager().tick(t0 + 5001, 2001);
+        assertTrue(!range.isActive(), "Range should end after lifeTime expired");
+
+        // 有视野表现时，结束应下行 RangeEffectEnd
+        assertTrue(session.rangeModelEnds.size() > 0,
+                "Should emit RangeEffectEnd when rangeHasEffect=true and lifeTime expires");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+    }
 }
 
 
