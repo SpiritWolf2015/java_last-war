@@ -289,5 +289,130 @@ class LeadingEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
+    // ── P0 回归：引导中断时依赖效果必须被 stopDependentEffects 停止 ──
+
+    @Test
+    @DisplayName("P0回归：引导被眩晕中断 → 依赖效果应被正常停止（非泄漏）")
+    void interruptShouldStopDependentEffects() {
+        RecordingSession session = new RecordingSession(11L, "leading-dep-stop");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(110001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(110002L);
+        when(target.isDead()).thenReturn(false);
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        // Leading 效果（5s 引导）
+        EffectConfig leadCfg = new EffectConfig();
+        leadCfg.setEffectId(93010);
+        leadCfg.setEffectType(EffectConfig.EffectType.LEADING);
+        leadCfg.setDuration(5000);
+        leadCfg.setEndNextEffectIds(List.of(90001));
+
+        LeadingEffect leading = new LeadingEffect(leadCfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(leading, 1000);
+
+        // 手动创建一个依赖效果（长引导作为依赖者）
+        EffectConfig depCfg = new EffectConfig();
+        depCfg.setEffectId(93011);
+        depCfg.setEffectType(EffectConfig.EffectType.LEADING);
+        depCfg.setDuration(10000);
+
+        LeadingEffect depEffect = new LeadingEffect(depCfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(depEffect, 1000);
+
+        // 建立依赖关系：leading 结束时应停止 depEffect
+        leading.addDependentEffect(depEffect);
+
+        // 正常 tick，两者都活跃
+        session.getEffectManager().tick(1500, 500);
+        assertTrue(leading.isActive(), "leading 应仍活跃");
+        assertTrue(depEffect.isActive(), "依赖效果应仍活跃");
+
+        // 模拟被眩晕：中断路径走 return true（非 forceStop），end() 应调 stopDependentEffects
+        when(caster.isStunned()).thenReturn(true);
+        session.getEffectManager().tick(2000, 500);
+
+        // 关键断言：leading 已结束
+        assertFalse(leading.isActive(), "leading 应已结束");
+        assertFalse(leading.isForceStop(), "leading 中断不应走 forceStop 路径");
+
+        // 关键断言：依赖效果也应被停止（通过 stopDependentEffects → forceStop）
+        assertFalse(depEffect.isActive(), "依赖效果应被 stopDependentEffects 停止");
+        assertTrue(depEffect.isForceStop(), "依赖效果应被 forceStop 标记");
+
+        // 中断时不应触发 endNext
+        assertEquals(List.of(), session.triggeredEffectIds, "中断不应触发 endNextEffectIds");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    // ── P1 回归：目标丢失直接中断，不惰性重选 ──
+
+    @Test
+    @DisplayName("P1回归：checkTargetState 时目标为 null → 直接中断（不重选）")
+    void nullTargetShouldInterruptDirectly_noReselection() {
+        RecordingSession session = new RecordingSession(12L, "leading-no-reselect");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(120001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+
+        session.registerUnit(caster);
+
+        // 配置：启用 checkTargetState，无目标传入（targets 为空列表）
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(93020);
+        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setDuration(5000);
+        cfg.setLeadingCheckTargetState(true);
+        cfg.setEndNextEffectIds(List.of(90001));
+
+        // 传入空目标列表：selectTarget() 返回 null，对齐 C++ target==NULL 直接中断
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(leading, 1000);
+
+        // 第一帧就应中断
+        session.getEffectManager().tick(1100, 100);
+
+        assertFalse(leading.isActive(), "目标为 null + checkTargetState → 应立即中断");
+        assertFalse(leading.isUsingSkillEffect(), "中断后 isUsingSkillEffect 应为 false");
+        assertEquals(List.of(), session.triggeredEffectIds, "失败中断不触发 endNext");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+    }
 }
+
 

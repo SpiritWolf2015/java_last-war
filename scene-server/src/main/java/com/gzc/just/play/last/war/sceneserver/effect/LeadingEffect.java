@@ -93,18 +93,16 @@ public class LeadingEffect extends SkillEffect {
             session = BattleSession.getSessionByUnitId(caster.getObjectId());
         }
 
-        // 施法者死亡：失败中断
-        if (caster.isDead()) {
-            success = false;
-            forceStop();
-            return true;
-        }
+        // ── 对齐 C++ Leading::Update 中断门 ──
+        // C++ 中断时直接 return eEC_EffectEnd（走正常 End 路径），End() 无条件
+        // StopDependedEffect()，仅 Success 时触发 AddEffectsFromCfg（endNext）。
+        // Java 修复：移除 forceStop()，直接 return true 走正常 end() 路径，
+        // 由 onEnd() 根据 !success 抑制 endNext。
 
-        // 被动态/控制态：失败中断（对齐 C++ Leading 的特殊态收敛）
-        if (caster.isReliving() || caster.isUnderControl()
+        // 对齐 C++ Dizziness/Silence 计数器检查 + Java 额外安全检查
+        if (caster.isDead() || caster.isReliving() || caster.isUnderControl()
                 || caster.isStunned() || caster.isSilenced() || caster.isSilent()) {
             success = false;
-            forceStop();
             return true;
         }
 
@@ -114,13 +112,9 @@ public class LeadingEffect extends SkillEffect {
 
         // 对齐 C++ bIsCheckTargetSta：检查目标状态与锁定目标变化
         if (config.isLeadingCheckTargetState()) {
-            if (leadingTarget == null) {
-                leadingTarget = selectTarget();
-                leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : leadingTargetGuid;
-            }
+            // C++ 不做惰性重选：target==NULL 直接中断
             if (leadingTarget == null || leadingTarget.isDead()) {
                 success = false;
-                forceStop();
                 return true;
             }
 
@@ -131,7 +125,6 @@ public class LeadingEffect extends SkillEffect {
                     Long locked = session.getLockedTarget(playerGuid);
                     if (locked != null && locked > 0 && locked.longValue() != leadingTarget.getObjectId()) {
                         success = false;
-                        forceStop();
                         return true;
                     }
                 }
@@ -156,7 +149,13 @@ public class LeadingEffect extends SkillEffect {
     @Override
     protected void onEnd() {
         this.usingSkill = false;
-        // endNextEffectIds 由 SkillEffect.end() 统一触发（forceStop 时自动跳过）
+
+        // 对齐 C++ Leading::End：仅 eLeading_Success 时 AddEffectsFromCfg（endNext 链）。
+        // 失败时抑制 endNext，但 stopDependentEffects 已由 end() 无条件执行（!forceStop 路径）。
+        if (!success) {
+            this.suppressEndNextEffects = true;
+        }
+
         if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0) {
             return;
         }

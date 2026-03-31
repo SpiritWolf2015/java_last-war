@@ -453,3 +453,5 @@
 | 模块 | Java函数（迁移承载点） | 对齐语义 | 回归测试 |
 |---|---|---|---|
 | LEADING isUsingSkill 生命周期 | `LeadingEffect.isUsingSkillEffect` | 对齐 C++ `m_isUsingSkill`：构造 TRUE → Begin TRUE → End FALSE（动态状态量，不再硬编码 `return true`） | `LeadingEffectTest.isUsingSkillEffectLifecycle`、`LeadingEffectTest.isUsingSkillEffectFalseAfterInterrupt` |
+| **P0 LEADING 中断路径 stopDependentEffects 修复** | `LeadingEffect.onUpdate` + `LeadingEffect.onEnd` | **修复前**：中断条件调 `forceStop()` → `end()` 跳过 `stopDependentEffects()` → 依赖效果泄漏。**修复后**：中断条件直接 `return true`（走正常 `end()` 路径），`end()` 无条件执行 `stopDependentEffects()`；失败时 `onEnd()` 设 `suppressEndNextEffects=true` 对齐 C++ 仅 `eLeading_Success` 时 `AddEffectsFromCfg` | `LeadingEffectTest.interruptShouldStopDependentEffects` |
+| **P1 LEADING 目标惰性重选删除** | `LeadingEffect.onUpdate` | 删除 `checkTargetState` 块内 `leadingTarget==null` 时的 `selectTarget()` 重选逻辑，对齐 C++ `target==NULL` 直接 `return eEC_EffectEnd` | `LeadingEffectTest.nullTargetShouldInterruptDirectly_noReselection` |
