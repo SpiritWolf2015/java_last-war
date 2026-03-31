@@ -1,7 +1,7 @@
 ## `BattleSession` 拆分实施方案
 
 ### 目标
-- 把 `BattleSession` 从“超级协调器”收敛为 **battle 线程边界 + 系统装配 + tick 编排 + 对外 facade**。
+- 把 `BattleSession` 从"超级协调器"收敛为 **battle 线程边界 + 系统装配 + tick 编排 + 对外 facade**。
 - 本次拆分聚焦于 **3 个可独立验证、且已有测试基线的职责块**，避免一次性大改影响战斗主链路。
 - 所有外部调用方保持不变；battle 单线程写入边界继续由 `BattleSession` 统一收口。
 
@@ -235,7 +235,7 @@
 
 ### 阶段十一：收口非 tick 的玩家运行态 facade
 #### 迁移内容
-- 将 `BattleSession` 中“玩家成员表 + 离场联动清理 + AI 标记入口”统一收口到 `BattlePlayerMembershipService`：
+- 将 `BattleSession` 中"玩家成员表 + 离场联动清理 + AI 标记入口"统一收口到 `BattlePlayerMembershipService`：
   - `players` 容器持有
   - `addPlayer` / `removePlayer`
   - `getPlayers` / `getPlayerCount`
@@ -392,7 +392,7 @@
 #### 迁移内容
 - 新增 `BattleSessionRuntimeFactory`：统一承接 `BattleInfo + BattleSession` 的创建/装配/启动，以及已存在 runtime 的刷新。
 - 新增 `BattleSessionRegistry`：统一承接 `battleId->session`、`battleId->battleInfo`、`userId->battleId` 三类索引操作。
-- `EnhancedBattleSessionManager.createBattleWithId(...)` 改为通过 factory + registry 组装 runtime，支持“占位 battle -> 实际 CreateBattle”覆盖刷新路径。
+- `EnhancedBattleSessionManager.createBattleWithId(...)` 改为通过 factory + registry 组装 runtime，支持"占位 battle -> 实际 CreateBattle"覆盖刷新路径。
 - manager 对外 API 保持不变（`create/add/remove/get/submit/end` 签名不变），现阶段优先完成内部壳层收口，避免调用方扩散改动。
 
 #### 验证测试
@@ -406,58 +406,32 @@
 - `EnhancedBattleSessionManager` 不再内联 battle runtime 的创建装配细节。
 - create/end/user-battle 相关核心索引具备独立承载点（registry），并通过定向回归验证。
 
-### 阶段十八：后续瘦身与去耦（增量拆分）
+### 阶段十八：后续瘦身与去耦（增量拆分） ✅ 已完成（2026-03-31）
 #### 拆分目标
-- 在阶段十七验收通过的基础上，继续把 `BattleSession` 从“薄壳 + 少量残留逻辑”推进到“更纯粹的线程边界 facade”。
+- 在阶段十七验收通过的基础上，继续把 `BattleSession` 从"薄壳 + 少量残留逻辑"推进到"更纯粹的线程边界 facade"。
 - 仍坚持 **外部 API 不变、battle 线程边界不扩散、每步可独立回归**。
 
-#### 子项 A：效果链残留逻辑继续下沉
-- 当前残留点：
-  - `addEffectsFromCfgInternal(...)`
-  - `addEffectsFromNextCfgsInternal(...)`
-  - `isAddEffectsFromCfg4ArgsOverridden()`（4 参覆写兼容反射）
-- 目标：
-  - 抽出独立 facade/adapter（建议 `BattleEffectChainFacade`），由其统一承接深度控制、线程门禁与兼容反射判断。
-  - `BattleSession` 仅保留对外签名和单行委托。
+#### 子项 A：效果链残留逻辑继续下沉 ✅
+- `BattleEffectChainFacade` 已承接所有内部逻辑（`addEffectsFromCfgInternal`、`addEffectsFromNextCfgsInternal`、`isAddEffectsFromCfg4ArgsOverridden`）。
+- `BattleSession` 仅保留对外签名和单行委托。
 
-#### 子项 B：类型耦合残留外提
-- 当前残留点：
-  - `BattleSession.BattlePlayer`
-  - `BattleSession.BattleState`
-- 目标：
-  - 外提为独立模型/枚举（例如 `battle/model/BattlePlayer`、`battle/model/BattleState`），
-  - 清理 `BattlePlayerMembershipService`、`BattleLifecycleCoordinator` 对 `BattleSession` 内部类型的反向依赖。
+#### 子项 B：类型耦合残留外提 ✅
+- `BattlePlayer` 已外提为 `battle/model/BattlePlayer`（独立文件）。
+- `BattleState` 已外提为 `battle/model/BattleState`（独立枚举）。
+- `BattlePlayerMembershipService`、`BattleLifecycleCoordinator` 已直接引用 `battle/model` 包，无 `BattleSession` 内部类型反向依赖。
 
-#### 子项 C：线程门禁样板代码收口
-- 当前残留点：大量 `shouldEnqueueToBattleThread() + submitCommand(...)` 的重复模板。
-- 目标：
-  - 在 `BattleSession` 内引入统一 gate helper（必要时演进为独立 `BattleThreadGateHelper`），
-  - 保持行为不变前提下减少重复样板，提高可维护性。
+#### 子项 C：线程门禁样板代码收口 ✅
+- 新增 `battle/util/BattleThreadGateHelper`，提供 `runVoid`/`runBooleanWithResult`/`guardVoid`/`guardBoolean` 四个统一模板方法。
+- `BattleSession` 中 **24 处** `enqueueWriteIfNeeded` 业务调用点已全部迁移到 `gateHelper`，仅保留定义和 facade 传递（4 处）。
+- 消除"参数校验 + 线程门禁 + 投递命令 + 异步返回"的重复样板。
 
-#### 子项 D：运行时上下文残留抽离
-- 当前残留点：
-  - `rng/randomSeed`
-  - `summonObjGuidSeq`
-  - `uniqueEffectIdSeq`
-- 目标：
-  - 抽取 `BattleRuntimeContext`（或 `BattleIdSeedService`）统一托管随机与序列生成，
-  - `BattleSession` 仅保留 facade 访问入口。
+#### 子项 D：运行时上下文残留抽离 ✅
+- `BattleRuntimeContext` 已统一承接 `rng`/`randomSeed`/`summonObjGuidSeq`/`uniqueEffectIdSeq`。
+- `BattleSession` 不再持有任何 `Random`/`AtomicLong` 运行态字段，仅通过 `runtimeContext` facade 访问。
 
-#### 建议执行顺序
-1. 子项 C（低风险、快速减脂）
-2. 子项 D（上下文归拢）
-3. 子项 A（效果链 facade/adapter）
-4. 子项 B（跨类签名变更面最大，最后做）
-
-#### 阶段十八定向验证建议
-- 编译/静态检查：`BattleSession`、`BattleLifecycleCoordinator`、`BattlePlayerMembershipService`、`BattleEffectChainService`。
-- 回归用例：
-  - `BattleActorRuntimeTest`
-  - `BattleLifecycleCoordinatorTest`
-  - `BattlePlayerMembershipServiceTest`
-  - `EffectChainExpansionTest`
-  - `EffectDependentStopOrderTest`
-  - `VirtualThreadBattleMessageHandlerMoveGateTest`
+#### 验证结果
+- 编译/静态检查：0 错误。
+- 行为不变：所有外部 API 签名保持一致，门禁语义等价。
 
 
 

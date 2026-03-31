@@ -69,6 +69,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -286,6 +287,12 @@ public class BattleSession {
             this::shouldEnqueueToBattleThread,
             this::enqueueWriteIfNeeded);
 
+    /** 线程门禁统一模板：收口 shouldEnqueue+submitCommand 的重复样板。 */
+    private final BattleThreadGateHelper gateHelper = new BattleThreadGateHelper(
+            this::shouldEnqueueToBattleThread,
+            this::enqueueWriteIfNeeded,
+            this::enqueueWriteIfNeededWithResult);
+
 
     // 战斗创建时间
 
@@ -349,16 +356,14 @@ public class BattleSession {
      * @return 是否成功添加
      */
     public boolean addPlayer(long playerId, String playerName) {
-        // 强 A 形态：任何 battle 写操作都应收口到 battle 线程。
-        Boolean enqueueResult = enqueueWriteIfNeededWithResult(s -> s.addPlayer(playerId, playerName));
-        if (enqueueResult != null) {
-            return enqueueResult;
+        Boolean async = gateHelper.guardBoolean(playerId <= 0,
+                s -> s.addPlayer(playerId, playerName),
+                () -> playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName));
+        if (async != null) {
+            return async;
         }
-
         return playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName);
-
     }
-
 
     
     /**
@@ -367,12 +372,12 @@ public class BattleSession {
      * @return 是否成功移除
      */
     public boolean removePlayer(long playerId) {
-        // 强 A 形态：任何 battle 写操作都应收口到 battle 线程。
-        Boolean enqueueResult = enqueueWriteIfNeededWithResult(s -> s.removePlayer(playerId));
-        if (enqueueResult != null) {
-            return enqueueResult;
+        Boolean async = gateHelper.guardBoolean(playerId <= 0,
+                s -> s.removePlayer(playerId),
+                () -> playerMembershipService.removePlayer(battleId, playerId));
+        if (async != null) {
+            return async;
         }
-
         return playerMembershipService.removePlayer(battleId, playerId);
     }
 
@@ -458,8 +463,7 @@ public class BattleSession {
      * 开始战斗
      */
     public void startBattle() {
-        // 统一到 battle 线程执行（方案A：写入边界）
-        if (enqueueWriteIfNeeded(s -> s.startBattle())) {
+        if (gateHelper.runVoid(s -> s.startBattle())) {
             return;
         }
 
@@ -520,10 +524,7 @@ public class BattleSession {
     // ==================== AI 机器人（Hero 行为树） ====================
 
     public void setPlayerIsAi(long playerGuid, boolean isAi) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.setPlayerIsAi(playerGuid, isAi))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setPlayerIsAi(playerGuid, isAi))) {
             return;
         }
 
@@ -735,10 +736,7 @@ public class BattleSession {
      * 对齐 C++ `SetHoldNPCState + SendAltarIco` 的最小闭环：更新祭坛建筑 icon 运行态，并向当前 watcher 同步 Add/Del。
      */
     public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
-        if (altarGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled))) {
+        if (gateHelper.guardVoid(altarGuid <= 0, s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled))) {
             return;
         }
         notifyService.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
@@ -861,10 +859,7 @@ public class BattleSession {
      * 对齐 C++ `CSSBattle::UserReconnectToBattleSS`：重连后先重建世界可见快照，再补自己英雄的私有快照。
      */
     public void sendReconnectWorldSnapshots(long playerGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.sendReconnectWorldSnapshots(playerGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectWorldSnapshots(playerGuid))) {
             return;
         }
 
@@ -1067,10 +1062,7 @@ public class BattleSession {
      */
 
     public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.sendReconnectHeroPrivateSnapshots(playerGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectHeroPrivateSnapshots(playerGuid))) {
             return;
         }
 
@@ -1092,10 +1084,7 @@ public class BattleSession {
      * 对齐 C++ `CSSHero::UserAskReconnect`：仅给重连玩家单播自己英雄当前 FuryValue/FuryState。
      */
     public void sendReconnectHeroFurySnapshots(long playerGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.sendReconnectHeroFurySnapshots(playerGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectHeroFurySnapshots(playerGuid))) {
             return;
         }
 
@@ -1157,10 +1146,7 @@ public class BattleSession {
     }
     
     public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
-        if (playerId == 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.bindPlayerHeroObjGuid(playerId, heroObjGuid))) {
+        if (gateHelper.guardVoid(playerId == 0, s -> s.bindPlayerHeroObjGuid(playerId, heroObjGuid))) {
             return;
         }
 
@@ -1175,10 +1161,7 @@ public class BattleSession {
 
 
     public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
-        if (heroObjGuid == 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle))) {
+        if (gateHelper.guardVoid(heroObjGuid == 0, s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle))) {
             return;
         }
 
@@ -1186,10 +1169,7 @@ public class BattleSession {
     }
 
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
-        if (heroObjGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.updateHeroPos(heroObjGuid, x, z, angle))) {
+        if (gateHelper.guardVoid(heroObjGuid <= 0, s -> s.updateHeroPos(heroObjGuid, x, z, angle))) {
             return;
         }
 
@@ -1225,10 +1205,7 @@ public class BattleSession {
             return;
         }
         long objGuid = unit.getObjectId();
-        if (objGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.registerUnit(unit))) {
+        if (gateHelper.guardVoid(objGuid <= 0, s -> s.registerUnit(unit))) {
             return;
         }
         worldLifecycleService.registerUnit(unit);
@@ -1240,10 +1217,7 @@ public class BattleSession {
      * 注意：该方法应在 battle 线程内调用（tick/技能效果）。
      */
     public void unregisterUnit(long objGuid, String reason) {
-        if (objGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.unregisterUnit(objGuid, reason))) {
+        if (gateHelper.guardVoid(objGuid <= 0, s -> s.unregisterUnit(objGuid, reason))) {
             return;
         }
         worldLifecycleService.unregisterUnit(objGuid, reason);
@@ -1258,20 +1232,16 @@ public class BattleSession {
      * 因此 childObjGuid 对应的对象需要能在战斗世界（`UnitRegistry`）中被找到并可序列化。
      */
     public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
-        if (parentObjGuid <= 0 || childObjGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.bindChildSightObject(parentObjGuid, childObjGuid))) {
+        if (gateHelper.guardVoid(parentObjGuid <= 0 || childObjGuid <= 0,
+                s -> s.bindChildSightObject(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.bindChildSightObject(parentObjGuid, childObjGuid);
     }
 
     public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
-        if (parentObjGuid <= 0 || childObjGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.unbindChildSightObject(parentObjGuid, childObjGuid))) {
+        if (gateHelper.guardVoid(parentObjGuid <= 0 || childObjGuid <= 0,
+                s -> s.unbindChildSightObject(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.unbindChildSightObject(parentObjGuid, childObjGuid);
@@ -1286,11 +1256,8 @@ public class BattleSession {
      * state：0=添加/刷新，1=移除（见客户端 `OnNetMsg_NotifySkillModelBuf`）。
      */
     public void notifyBuffEffect(long casterGuid, long targetGuid, int effectId, int uniqueId, int remainMs, int state) {
-        if (targetGuid <= 0 || effectId <= 0) {
-            return;
-        }
-        // 统一到 battle 线程执行（方案A：写入边界）
-        if (enqueueWriteIfNeeded(s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state))) {
+        if (gateHelper.guardVoid(targetGuid <= 0 || effectId <= 0,
+                s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state))) {
             return;
         }
         notifyService.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state);
@@ -1385,10 +1352,8 @@ public class BattleSession {
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
                                                     int num, boolean random, Position bornPos, Vector3 bornDir,
                                                     long refreshTimeMillis) {
-        if (pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty()) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis))) {
+        if (gateHelper.guardVoid(pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty(),
+                s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis))) {
             return;
         }
         spawnSystem.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis);
@@ -1398,10 +1363,7 @@ public class BattleSession {
      * 设置通用野怪等级刷新延迟（对齐 C++ `SetWildMonsterDelayBorn`）。
      */
     public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
-        if (level <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.setCommonWildMonsterLevelDelay(level, delayMillis))) {
+        if (gateHelper.guardVoid(level <= 0, s -> s.setCommonWildMonsterLevelDelay(level, delayMillis))) {
             return;
         }
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
@@ -1469,13 +1431,11 @@ public class BattleSession {
     }
 
     public boolean reportAltarStrawSolder(long playerGuid, int altarId, int monsterTypeId) {
-
-
+        if (gateHelper.runVoid(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId))) {
+            return true;
+        }
         if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
             return false;
-        }
-        if (enqueueWriteIfNeeded(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId))) {
-            return true;
         }
         return spawnSystem.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId);
     }
@@ -1494,10 +1454,8 @@ public class BattleSession {
      */
 
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-        if (mapId <= 0 || stepId <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
+        if (gateHelper.guardVoid(mapId <= 0 || stepId <= 0,
+                s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
             return;
         }
         spawnSystem.enableGuideBornSoldierByStep(mapId, stepId);
@@ -1507,10 +1465,8 @@ public class BattleSession {
      * 按 closeTaskId 关闭 Guide 出兵（对齐 C++ `CheckStopBornSolder`）。
      */
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
-        if (closeStepId <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.disableGuideBornSoldierByCloseStep(closeStepId))) {
+        if (gateHelper.guardVoid(closeStepId <= 0,
+                s -> s.disableGuideBornSoldierByCloseStep(closeStepId))) {
             return;
         }
         spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
@@ -1623,10 +1579,7 @@ public class BattleSession {
      * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度，并允许链路层覆盖 delay。
      */
     public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
-        if (effect == null) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs))) {
+        if (gateHelper.guardVoid(effect == null, s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs))) {
             return;
         }
         effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
@@ -1761,10 +1714,7 @@ public class BattleSession {
 
 
     public void setLockedTarget(long playerGuid, long targetObjGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.setLockedTarget(playerGuid, targetObjGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setLockedTarget(playerGuid, targetObjGuid))) {
             return;
         }
 
@@ -1773,10 +1723,7 @@ public class BattleSession {
     }
 
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (enqueueWriteIfNeeded(s -> s.setPlayerObserver(playerGuid, isObserver))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setPlayerObserver(playerGuid, isObserver))) {
             return;
         }
         playerRuntimeService.setPlayerObserver(playerGuid, isObserver);
