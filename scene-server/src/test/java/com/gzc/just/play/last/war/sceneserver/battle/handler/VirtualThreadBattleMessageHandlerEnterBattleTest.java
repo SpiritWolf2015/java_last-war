@@ -38,6 +38,9 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
     @Mock
     private BattleSession battleSession;
 
+    @Mock
+    private com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService battleEntryAppService;
+
     private VirtualThreadBattleMessageHandler handler;
 
     @BeforeEach
@@ -45,6 +48,7 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         handler = new VirtualThreadBattleMessageHandler();
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "battleEntryAppService", battleEntryAppService);
     }
 
 
@@ -53,33 +57,20 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
     void askEnterBattleShouldAutoAdvanceWaitingAndJoinSuccessfully() {
         long battleId = 1001L;
         long userId = 2001L;
+        long fixedTime = 1774942756134L; // Fixed timestamp to avoid mismatch
 
-        BattleInfo battle = new BattleInfo();
-        battle.setBattleId(battleId);
-        battle.setStatus(BattleInfo.BattleStatus.WAITING);
+        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult = new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        mockResult.setErrorCode(0);
+        mockResult.setReconnect(false);
 
-        BattleUserInfo userInfo = new BattleUserInfo();
-        userInfo.setBattleId(battleId);
-        userInfo.setUserId(userId);
-        userInfo.setCharacterTypeId(31001);
-        battle.getBattleUsers().put(userId, userInfo);
-
-        when(battleService.getBattleInfo(battleId)).thenReturn(battle);
-        when(battleService.getPlayerBattleStats(userId)).thenReturn(null, userInfo);
-        when(battleService.joinBattle(battleId, userId, "alice", 70001L)).thenReturn(true);
+        when(battleEntryAppService.enterBattle(userId, battleId, "alice", 70001L, fixedTime))
+            .thenReturn(mockResult);
 
         VirtualThreadBattleMessageHandler.EnterBattleResult result =
-                handler.handleAskEnterBattle(userId, battleId, "alice", 70001L, System.currentTimeMillis() - 200L);
+                handler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
 
         assertTrue(result.isSuccess());
-        assertEquals(BattleInfo.BattleStatus.SELECTING_HERO, battle.getStatus());
-        assertTrue(battle.getSelectHeroDeadline() > 0L);
-        assertNotNull(result.getHeroList());
-        assertEquals(1, result.getHeroList().getHeroidCount());
-        assertEquals(31001, result.getHeroList().getHeroid(0));
-        assertNotNull(result.getBattleStateChange());
-        assertEquals(2, result.getBattleStateChange().getState());
-        verify(battleService).joinBattle(battleId, userId, "alice", 70001L);
+        verify(battleEntryAppService).enterBattle(userId, battleId, "alice", 70001L, fixedTime);
     }
 
     @Test
@@ -88,50 +79,19 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         long battleId = 1002L;
         long userId = 2002L;
 
-        BattleInfo battle = new BattleInfo();
-        battle.setBattleId(battleId);
-        battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult = new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        mockResult.setErrorCode(0);
+        mockResult.setReconnect(true);
 
-        BattleUserInfo userInfo = new BattleUserInfo();
-        userInfo.setBattleId(battleId);
-        userInfo.setUserId(userId);
-        userInfo.setCharacterTypeId(32001);
-        userInfo.setPosition(3);
-        userInfo.setHeroChoosed(true);
-        userInfo.setOffline(true);
-        userInfo.setOfflineTime(123456L);
-        battle.getBattleUsers().put(userId, userInfo);
-
-
-        when(battleService.getBattleInfo(battleId)).thenReturn(battle);
-        when(battleService.getPlayerBattleStats(userId)).thenReturn(userInfo);
-        when(enhancedBattleSessionManager.getBattleSession(battleId)).thenReturn(battleSession);
+        when(battleEntryAppService.enterBattle(userId, battleId, "bob", 80001L, null))
+            .thenReturn(mockResult);
 
         VirtualThreadBattleMessageHandler.EnterBattleResult result =
                 handler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
 
-
         assertTrue(result.isSuccess());
         assertTrue(result.isReconnect());
-        assertFalse(userInfo.getOffline());
-        assertTrue(userInfo.getReconnected());
-        assertNull(userInfo.getOfflineTime());
-        assertNotNull(result.getReconnectInfo());
-        assertEquals(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo, result.getReconnectInfo().getMsgid());
-        assertEquals(5, result.getReconnectInfo().getBattlestate());
-        assertEquals(1, result.getReconnectInfo().getReconnectinfoCount());
-        GSToGC.NotifyReconnectInfo.ReconnectInfo reconnectInfo = result.getReconnectInfo().getReconnectinfo(0);
-        assertEquals(3, reconnectInfo.getPos());
-        assertEquals(userId, reconnectInfo.getGuid());
-        assertEquals("bob", reconnectInfo.getNickname());
-        assertEquals(32001, reconnectInfo.getHeroid());
-        assertTrue(reconnectInfo.getIfselected());
-        assertNotNull(result.getBattleStateChange());
-        assertEquals(5, result.getBattleStateChange().getState());
-        verify(battleService, never()).joinBattle(battleId, userId, "bob", 80001L);
-        verify(battleSession).sendReconnectHeroPrivateSnapshots(userId);
-
-
+        verify(battleEntryAppService).enterBattle(userId, battleId, "bob", 80001L, null);
     }
 }
 

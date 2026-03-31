@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
+import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -21,6 +22,54 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class BattleMovementAppService {
 
+    public static class MoveDirResult {
+        private int errorCode;
+        private double normalizedDirX;
+        private double normalizedDirZ;
+        private double speed;
+
+        public int getErrorCode() {
+            return errorCode;
+        }
+
+        public void setErrorCode(int errorCode) {
+            this.errorCode = errorCode;
+        }
+
+        public double getNormalizedDirX() {
+            return normalizedDirX;
+        }
+
+        public void setNormalizedDirX(double normalizedDirX) {
+            this.normalizedDirX = normalizedDirX;
+        }
+
+        public double getNormalizedDirZ() {
+            return normalizedDirZ;
+        }
+
+        public void setNormalizedDirZ(double normalizedDirZ) {
+            this.normalizedDirZ = normalizedDirZ;
+        }
+
+        public double getSpeed() {
+            return speed;
+        }
+
+        public void setSpeed(double speed) {
+            this.speed = speed;
+        }
+
+        public boolean isSuccess() {
+            return errorCode == ERR_OK;
+        }
+    }
+
+    private static final int ERR_OK = 0;
+    private static final int ERR_NOT_IN_BATTLE = 4;
+    private static final int ERR_INVALID_DIR = 5;
+    private static final double EPS = 1e-6;
+
     @Autowired
     private BattleService battleService;
 
@@ -34,6 +83,32 @@ public class BattleMovementAppService {
     private MoveRejectStateSyncService moveRejectStateSyncService;
 
     private final Map<Long, DirectionalMoveIntent> directionalMoveIntents = new ConcurrentHashMap<>();
+
+    public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
+        MoveDirResult result = new MoveDirResult();
+        result.setErrorCode(ERR_OK);
+
+        if (userId == null || userId <= 0) {
+            result.setErrorCode(ERR_NOT_IN_BATTLE);
+            return result;
+        }
+
+        if (dirX == null || dirZ == null || (Math.abs(dirX) < EPS && Math.abs(dirZ) < EPS)) {
+            result.setErrorCode(ERR_INVALID_DIR);
+            return result;
+        }
+
+        double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
+        double nx = dirX / len;
+        double nz = dirZ / len;
+
+        result.setNormalizedDirX(nx);
+        result.setNormalizedDirZ(nz);
+        result.setSpeed(defaultSpeed);
+
+        moveByDirection(userId, nx, nz, defaultSpeed);
+        return result;
+    }
 
     public void moveByDirection(long userId, double normalizedDirX, double normalizedDirZ, double speed) {
         if (userId <= 0) {

@@ -5,13 +5,14 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-
+import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
@@ -72,7 +73,11 @@ public class VirtualThreadBattleMessageHandler {
     @Autowired
     private BattleMovementAppService battleMovementAppService;
 
+    @Autowired
+    private BattleEntryAppService battleEntryAppService;
 
+    @Autowired
+    private BattlePhaseAppService battlePhaseAppService;
 
     /**
 
@@ -85,107 +90,7 @@ public class VirtualThreadBattleMessageHandler {
                                                   String nickname,
                                                   Long characterId,
                                                   Long clientTimeMillis) {
-        EnterBattleResult result = new EnterBattleResult();
-        result.setErrorCode(ERR_OK);
-
-        if (battleId == null || battleId <= 0) {
-            result.setErrorCode(ERR_INVALID_BATTLE);
-            return result;
-        }
-
-        BattleInfo battle = battleService.getBattleInfo(battleId);
-        if (battle == null) {
-            // 兜底：如果未收到 CreateBattle，尝试创建占位战斗，避免状态机卡死
-            battle = battleService.ensureBattleForEnter(battleId, userId);
-        }
-        if (battle == null) {
-            result.setErrorCode(ERR_INVALID_BATTLE);
-            return result;
-        }
-
-        // 修正：如果战斗处于 WAITING 状态，自动切换到 SELECTING_HERO 阶段，
-        // 否则后续的 TrySelectHero 请求会被拒绝导致机器人超时。
-        if (battle.getStatus() == BattleInfo.BattleStatus.WAITING) {
-            long now = System.currentTimeMillis();
-            battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
-            battle.setStateStartTime(now);
-            battle.setSelectHeroDeadline(now + BattleService.SELECT_HERO_DURATION_MS);
-            // SelectRune 阶段尚未开始，deadline 先置 0；进入 SELECTING_RUNE 时再写入。
-            battle.setSelectRuneDeadline(0L);
-
-            log.info("Auto-switch battle {} status from WAITING to SELECTING_HERO on player enter", battleId);
-        }
-
-
-        // 尝试获取/创建玩家战斗信息
-        BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
-        if (userInfo == null) {
-            boolean joined = battleService.joinBattle(battleId, userId, nickname, characterId);
-            if (!joined) {
-                result.setErrorCode(ERR_JOIN_FAILED);
-                return result;
-            }
-            userInfo = battleService.getPlayerBattleStats(userId);
-        }
-
-        if (userInfo == null) {
-            result.setErrorCode(ERR_JOIN_FAILED);
-            return result;
-        }
-
-        // 更新用户基础信息（昵称/角色）
-        if (nickname != null) {
-            userInfo.setNickname(nickname);
-        }
-        if (characterId != null) {
-            userInfo.setCharacterId(characterId);
-        }
-
-        // 处理重连标记，参考 C++ m_asBattleUserInfo[pos-1].bIfReconnect
-        boolean isReconnect = Boolean.TRUE.equals(userInfo.getOffline());
-        userInfo.setOffline(false);
-        userInfo.setReconnected(isReconnect);
-        userInfo.setOfflineTime(null);
-        result.setReconnect(isReconnect);
-
-        // 计算时差（服务器 UTC 毫秒 - 客户端），保持与 C++ HeroList.timeDiff 语义一致
-        long serverTime = System.currentTimeMillis();
-        long timeDiff = clientTimeMillis != null ? serverTime - clientTimeMillis : 0L;
-        if (timeDiff < 0) {
-            timeDiff = 0;
-        }
-
-        // 组装 HeroList：使用战斗中的所有玩家 HeroTypeId 占位
-        GSToGC.HeroList.Builder heroListBuilder = GSToGC.HeroList.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
-            .setTimeDiff(timeDiff);
-
-        for (BattleUserInfo u : battle.getBattleUsers().values()) {
-            int heroId = u.getCharacterTypeId() == null ? 0 : u.getCharacterTypeId();
-            heroListBuilder.addHeroid(heroId);
-        }
-
-        result.setHeroList(heroListBuilder.build());
-
-        // 组装 BattleStateChange：用 BattleInfo.Status 映射 C++ 状态值
-        GSToGC.BattleStateChange.Builder stateBuilder = GSToGC.BattleStateChange.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(mapBattleState(battle.getStatus()))
-            .setStatetimeleft(estimateStateTimeLeft(battle));
-        result.setBattleStateChange(stateBuilder.build());
-
-        if (isReconnect) {
-            result.setReconnectInfo(buildReconnectInfo(battle, userInfo));
-            var session = enhancedBattleSessionManager.getBattleSession(battleId);
-            if (session != null) {
-                session.sendReconnectHeroPrivateSnapshots(userId);
-            }
-        }
-
-
-
-        result.setErrorCode(ERR_OK);
-        return result;
+        return battleEntryAppService.enterBattle(userId, battleId, nickname, characterId, clientTimeMillis);
     }
 
 
@@ -194,40 +99,14 @@ public class VirtualThreadBattleMessageHandler {
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskMoveDir -> CSSAI_Hero::AskMoveDir
      */
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
+        com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService.MoveDirResult appResult = 
+            battleMovementAppService.handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+        
         MoveDirResult result = new MoveDirResult();
-        result.setErrorCode(ERR_OK);
-
-        if (userId == null || userId <= 0) {
-            result.setErrorCode(ERR_NOT_IN_BATTLE);
-            return result;
-        }
-
-        if (dirX == null || dirZ == null || (Math.abs(dirX) < EPS && Math.abs(dirZ) < EPS)) {
-            result.setErrorCode(ERR_INVALID_DIR);
-            return result;
-        }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null) {
-            result.setErrorCode(ERR_NOT_IN_BATTLE);
-            return result;
-        }
-
-        BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
-        if (userInfo == null) {
-            result.setErrorCode(ERR_NOT_IN_BATTLE);
-            return result;
-        }
-
-        double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
-        double nx = dirX / len;
-        double nz = dirZ / len;
-
-        result.setNormalizedDirX(nx);
-        result.setNormalizedDirZ(nz);
-        result.setSpeed(DEFAULT_MOVE_SPEED);
-
-        battleMovementAppService.moveByDirection(userId, nx, nz, DEFAULT_MOVE_SPEED);
+        result.setErrorCode(appResult.getErrorCode());
+        result.setNormalizedDirX(appResult.getNormalizedDirX());
+        result.setNormalizedDirZ(appResult.getNormalizedDirZ());
+        result.setSpeed(appResult.getSpeed());
         return result;
     }
 
@@ -612,77 +491,6 @@ public class VirtualThreadBattleMessageHandler {
         if (battle != null) {
             log.info("玩家请求快速结束战斗: userId={}, battleId={}", userId, battle.getBattleId());
         }
-    }
-
-    // ===== 辅助方法 =====
-    private int mapBattleState(BattleInfo.BattleStatus status) {
-        if (status == null) {
-            return 0;
-        }
-        return switch (status) {
-            case WAITING -> 1;      // 预留，未使用
-            case SELECTING_HERO -> 2; // 选英雄
-            case SELECTING_RUNE -> 4; // 选符文（对齐 C++）
-            case LOADING -> 3;      // 加载中
-            case IN_PROGRESS -> 5;  // 战斗中
-            case FINISHED, CANCELLED -> 7; // 已结束
-        };
-
-    }
-
-    private int estimateStateTimeLeft(BattleInfo battle) {
-        if (battle == null) {
-            return 0;
-        }
-        long now = System.currentTimeMillis();
-        return switch (battle.getStatus()) {
-            case SELECTING_HERO -> calcTimeLeft(battle.getSelectHeroDeadline(), now);
-            case SELECTING_RUNE -> calcTimeLeft(battle.getSelectRuneDeadline(), now);
-            case LOADING -> calcTimeLeft(battle.getLoadingDeadline(), now);
-            default -> 0;
-        };
-
-    }
-
-    private int calcTimeLeft(Long deadline, long now) {
-        if (deadline == null) return 0;
-        long left = deadline - now;
-        return (int) Math.max(0, left / 1000);
-    }
-
-    private GSToGC.NotifyReconnectInfo buildReconnectInfo(BattleInfo battle, BattleUserInfo currentUserInfo) {
-        GSToGC.NotifyReconnectInfo.Builder builder = GSToGC.NotifyReconnectInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo)
-                .setBattlestate(mapBattleState(battle != null ? battle.getStatus() : null))
-                .setRemainTimes(estimateStateTimeLeft(battle))
-                .setIfob(currentUserInfo != null && Boolean.TRUE.equals(currentUserInfo.getIsObserver()));
-
-        if (battle == null || battle.getBattleUsers() == null) {
-            return builder.build();
-        }
-
-        int fallbackSeat = 1;
-        for (BattleUserInfo info : battle.getBattleUsers().values()) {
-            if (info == null || info.getUserId() <= 0) {
-                continue;
-            }
-            int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
-            boolean heroSelected = info.getHeroChoosed()
-                    || (battle.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS
-                    && info.getCharacterTypeId() != null
-                    && info.getCharacterTypeId() > 0);
-            builder.addReconnectinfo(GSToGC.NotifyReconnectInfo.ReconnectInfo.newBuilder()
-                    .setPos(seat)
-                    .setGuid(info.getUserId())
-                    .setNickname(info.getNickname() != null ? info.getNickname() : "")
-                    .setHeroid(info.getCharacterTypeId() != null ? Math.max(0, info.getCharacterTypeId()) : 0)
-                    .setIfselected(heroSelected)
-                    .build());
-            fallbackSeat++;
-        }
-
-
-        return builder.build();
     }
 
     // ===== 结果封装 =====
