@@ -1,0 +1,485 @@
+package com.gzc.just.play.last.war.sceneserver.passive;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 被动技能 ChildSightObject 视野快照补发回归测试。
+ * <p>
+ * 对齐 C++ {@code CSSPassiveSkill::OnAppearInSight / OnDisappearInSight}：
+ * <ul>
+ *   <li>新 watcher 进入 unit 视野时，应收到该 unit 身上所有 hasStartEffect=true 被动的
+ *       {@code NotifyPassitiveSkillLoad(82)} 补发</li>
+ *   <li>unit 离开 watcher 视野时，应收到 {@code NotifyPassitiveSkillUnLoad(83)} 补发</li>
+ *   <li>hasStartEffect=false 的被动技能不参与视野快照补发</li>
+ * </ul>
+ *
+ * @see PassiveSkillInstance#onAdd(long)
+ * @see com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService#sendPassiveSkillSnapshotToWatcher(long, GameUnit)
+ */
+@DisplayName("被动技能 ChildSight 视野快照补发")
+class PassiveSkillSightSnapshotTest {
+
+    private static final int PASSIVE_ID_WITH_START_EFFECT = 6001;
+    private static final int PASSIVE_ID_WITHOUT_START_EFFECT = 6002;
+    private static final int PASSIVE_ID_WITH_START_EFFECT_2 = 6003;
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {}
+
+        @Override
+        public boolean isHero() {
+            return getObjectType() == GameObjectType.HERO;
+        }
+
+        @Override
+        public boolean isNPC() {
+            GameObjectType t = getObjectType();
+            return t == GameObjectType.MONSTER || t == GameObjectType.NPC || t == GameObjectType.BUILDING;
+        }
+
+        @Override
+        public boolean isSoldier() {
+            return getObjectType() == GameObjectType.SOLDIER;
+        }
+    }
+
+    @AfterEach
+    void cleanup() {
+        PassiveSkillConfigManager.getInstance().unregister(PASSIVE_ID_WITH_START_EFFECT);
+        PassiveSkillConfigManager.getInstance().unregister(PASSIVE_ID_WITHOUT_START_EFFECT);
+        PassiveSkillConfigManager.getInstance().unregister(PASSIVE_ID_WITH_START_EFFECT_2);
+    }
+
+    private void registerPassiveConfig(int passiveSkillId, boolean hasStartEffect) {
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(passiveSkillId);
+        cfg.setHasStartEffect(hasStartEffect);
+        cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigManager.getInstance().register(cfg);
+    }
+
+    // ==================== 补发场景测试 ====================
+
+    @Test
+    @DisplayName("新 watcher 进入视野时，应收到 unit 身上已有 hasStartEffect=true 被动的 Load 补发")
+    void newWatcherShouldReceivePassiveSkillLoadSnapshot() throws Exception {
+        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
+
+        BattleSession session = new BattleSession(10L, "passive-snapshot-appear");
+
+        long watcherPlayerGuid = 301L;
+        long watcherHeroGuid = 3001L;
+        long unitOwnerPlayerGuid = 302L;
+        long unitOwnerGuid = 3002L;
+
+        // 收集定向发送的消息
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE) {
+                    GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.parseFrom(payload);
+                    loads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE) {
+                    GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.parseFrom(payload);
+                    unloads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        // 创建 unit owner（先进场，带被动技能）
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+                1000, 200, 10, 10, 10);
+        unitOwner.initialize();
+        unitOwner.setVisible(true);
+        unitOwner.setActive(true);
+        unitOwner.setPosX(10);
+        unitOwner.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.registerUnit(unitOwner);
+
+        // 给 unitOwner 挂载 hasStartEffect=true 的被动技能
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid = pm.addPassiveSkill(unitOwner, PASSIVE_ID_WITH_START_EFFECT);
+        assertTrue(uid > 0, "addPassiveSkill 应返回有效 uniqueId");
+
+        // 清除 onAdd 时产生的一次性广播消息
+        loads.clear();
+        unloads.clear();
+
+        // 创建 watcher hero（迟到进场）
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        watcherHero.initialize();
+        watcherHero.setVisible(true);
+        watcherHero.setActive(true);
+        watcherHero.setPosX(10); // 与 unitOwner 位置接近，能看到
+        watcherHero.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.registerUnit(watcherHero);
+
+        // tick 触发视野计算：新 watcher 应看到 unitOwner，并通过 sendAppear 补发被动技能快照
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 验证：watcherPlayerGuid 应收到 NotifyPassitiveSkillLoad 补发
+        List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
+        assertNotNull(receivedLoads, "新 watcher 进入视野时应收到已有被动技能的 Load 补发");
+        assertEquals(1, receivedLoads.size(), "应恰好收到 1 条 Load 消息");
+
+        GSToGC.NotifyPassitiveSkillLoad msg = receivedLoads.get(0);
+        assertEquals(unitOwnerGuid, msg.getGuid(), "Load 消息的 guid 应为 unit owner");
+        assertEquals(PASSIVE_ID_WITH_START_EFFECT, msg.getSkillid(), "Load 消息的 skillId 应匹配");
+        assertEquals((int) uid, msg.getUniqueid(), "Load 消息的 uniqueId 应匹配");
+
+        session.unregisterUnit(watcherHeroGuid, "test");
+        session.unregisterUnit(unitOwnerGuid, "test");
+    }
+
+    @Test
+    @DisplayName("unit 离开 watcher 视野时，应收到被动技能 UnLoad 补发")
+    void unitLeavingSightShouldSendPassiveSkillUnloadToWatcher() throws Exception {
+        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
+
+        BattleSession session = new BattleSession(11L, "passive-snapshot-disappear");
+
+        long watcherPlayerGuid = 401L;
+        long watcherHeroGuid = 4001L;
+        long unitOwnerPlayerGuid = 402L;
+        long unitOwnerGuid = 4002L;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE) {
+                    GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.parseFrom(payload);
+                    loads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE) {
+                    GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.parseFrom(payload);
+                    unloads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        // 双方初始位置接近（互相可见）
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        watcherHero.initialize();
+        watcherHero.setVisible(true);
+        watcherHero.setActive(true);
+        watcherHero.setPosX(0);
+        watcherHero.setPosZ(0);
+
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+                1000, 200, 10, 10, 10);
+        unitOwner.initialize();
+        unitOwner.setVisible(true);
+        unitOwner.setActive(true);
+        unitOwner.setPosX(10);
+        unitOwner.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.registerUnit(watcherHero);
+        session.registerUnit(unitOwner);
+
+        // 挂载被动技能
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid = pm.addPassiveSkill(unitOwner, PASSIVE_ID_WITH_START_EFFECT);
+        assertTrue(uid > 0);
+
+        // 初始 tick：建立可见性（watcher 看到 unitOwner + 收到 Load 补发）
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 清除所有已有消息
+        loads.clear();
+        unloads.clear();
+
+        // unitOwner 移动到很远的位置（离开 watcher 视野）
+        unitOwner.setPosX(10_000);
+
+        // tick 触发视野更新：unitOwner 应离开 watcher 视野
+        session.getSightSystem().tick(2000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 验证：watcherPlayerGuid 应收到 NotifyPassitiveSkillUnLoad
+        List<GSToGC.NotifyPassitiveSkillUnLoad> receivedUnloads = unloads.get(watcherPlayerGuid);
+        assertNotNull(receivedUnloads, "unit 离开视野时应收到被动技能 UnLoad 补发");
+        assertEquals(1, receivedUnloads.size(), "应恰好收到 1 条 UnLoad 消息");
+
+        GSToGC.NotifyPassitiveSkillUnLoad unloadMsg = receivedUnloads.get(0);
+        assertEquals(unitOwnerGuid, unloadMsg.getGuid(), "UnLoad 消息的 guid 应为 unit owner");
+        assertEquals(PASSIVE_ID_WITH_START_EFFECT, unloadMsg.getSkillid(), "UnLoad 消息的 skillId 应匹配");
+        assertEquals((int) uid, unloadMsg.getUniqueid(), "UnLoad 消息的 uniqueId 应匹配");
+
+        session.unregisterUnit(watcherHeroGuid, "test");
+        session.unregisterUnit(unitOwnerGuid, "test");
+    }
+
+    @Test
+    @DisplayName("hasStartEffect=false 的被动技能不参与视野快照补发")
+    void noStartEffectPassiveShouldNotBeSentInSnapshot() throws Exception {
+        registerPassiveConfig(PASSIVE_ID_WITHOUT_START_EFFECT, false);
+
+        BattleSession session = new BattleSession(12L, "passive-snapshot-noeffect");
+
+        long watcherPlayerGuid = 501L;
+        long watcherHeroGuid = 5001L;
+        long unitOwnerPlayerGuid = 502L;
+        long unitOwnerGuid = 5002L;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE) {
+                    GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.parseFrom(payload);
+                    loads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        // unitOwner 带 hasStartEffect=false 的被动
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+                1000, 200, 10, 10, 10);
+        unitOwner.initialize();
+        unitOwner.setVisible(true);
+        unitOwner.setActive(true);
+        unitOwner.setPosX(10);
+        unitOwner.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.registerUnit(unitOwner);
+
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        pm.addPassiveSkill(unitOwner, PASSIVE_ID_WITHOUT_START_EFFECT);
+
+        loads.clear();
+
+        // watcher 迟到进场
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        watcherHero.initialize();
+        watcherHero.setVisible(true);
+        watcherHero.setActive(true);
+        watcherHero.setPosX(10);
+        watcherHero.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.registerUnit(watcherHero);
+
+        // tick 触发视野计算
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 验证：不应收到任何 Load 补发
+        List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
+        assertNull(receivedLoads, "hasStartEffect=false 的被动技能不应参与视野快照补发");
+
+        session.unregisterUnit(watcherHeroGuid, "test");
+        session.unregisterUnit(unitOwnerGuid, "test");
+    }
+
+    @Test
+    @DisplayName("同一 unit 身上多个 hasStartEffect=true 被动，新 watcher 应全部收到 Load 补发")
+    void multiplePassivesShouldAllBeSentInSnapshot() throws Exception {
+        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
+        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT_2, true);
+
+        BattleSession session = new BattleSession(13L, "passive-snapshot-multi");
+
+        long watcherPlayerGuid = 601L;
+        long watcherHeroGuid = 6001L;
+        long unitOwnerPlayerGuid = 602L;
+        long unitOwnerGuid = 6002L;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE) {
+                    GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.parseFrom(payload);
+                    loads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+                1000, 200, 10, 10, 10);
+        unitOwner.initialize();
+        unitOwner.setVisible(true);
+        unitOwner.setActive(true);
+        unitOwner.setPosX(10);
+        unitOwner.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.registerUnit(unitOwner);
+
+        // 挂载 2 个 hasStartEffect=true 的被动
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid1 = pm.addPassiveSkill(unitOwner, PASSIVE_ID_WITH_START_EFFECT);
+        long uid2 = pm.addPassiveSkill(unitOwner, PASSIVE_ID_WITH_START_EFFECT_2);
+        assertTrue(uid1 > 0 && uid2 > 0);
+
+        loads.clear();
+
+        // watcher 迟到进场
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        watcherHero.initialize();
+        watcherHero.setVisible(true);
+        watcherHero.setActive(true);
+        watcherHero.setPosX(10);
+        watcherHero.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.registerUnit(watcherHero);
+
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 验证：应收到 2 条 Load 补发
+        List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
+        assertNotNull(receivedLoads, "新 watcher 应收到多个被动的 Load 补发");
+        assertEquals(2, receivedLoads.size(), "应收到 2 条 Load 消息（2 个不同被动）");
+
+        // 验证不同的 skillId
+        Set<Integer> skillIds = new HashSet<>();
+        for (GSToGC.NotifyPassitiveSkillLoad m : receivedLoads) {
+            skillIds.add(m.getSkillid());
+            assertEquals(unitOwnerGuid, m.getGuid(), "每条 Load 消息的 guid 都应指向 unit owner");
+        }
+        assertTrue(skillIds.contains(PASSIVE_ID_WITH_START_EFFECT), "应包含第一个被动的 skillId");
+        assertTrue(skillIds.contains(PASSIVE_ID_WITH_START_EFFECT_2), "应包含第二个被动的 skillId");
+
+        session.unregisterUnit(watcherHeroGuid, "test");
+        session.unregisterUnit(unitOwnerGuid, "test");
+    }
+
+    // ==================== getActiveStartEffectPassivesForOwner 单元测试 ====================
+
+    @Test
+    @DisplayName("getActiveStartEffectPassivesForOwner：只返回 hasStartEffect=true 的活跃被动")
+    void getActiveStartEffectPassivesForOwnerFiltersCorrectly() {
+        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
+        registerPassiveConfig(PASSIVE_ID_WITHOUT_START_EFFECT, false);
+
+        BattleSession session = new BattleSession(14L, "passive-query-test");
+
+        long ownerGuid = 7001L;
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
+
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        owner.initialize();
+        owner.setVisible(true);
+        owner.setActive(true);
+
+        session.bindPlayerHeroObjGuid(701L, ownerGuid);
+        session.registerUnit(owner);
+
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid1 = pm.addPassiveSkill(owner, PASSIVE_ID_WITH_START_EFFECT);
+        long uid2 = pm.addPassiveSkill(owner, PASSIVE_ID_WITHOUT_START_EFFECT);
+        assertTrue(uid1 > 0 && uid2 > 0);
+
+        // 查询
+        List<PassiveSkillInstance> result = pm.getActiveStartEffectPassivesForOwner(ownerGuid);
+        assertEquals(1, result.size(), "应只返回 1 个 hasStartEffect=true 的被动");
+        assertEquals(uid1, result.get(0).getUniqueId(), "返回的应是 hasStartEffect=true 的那个");
+        assertEquals(PASSIVE_ID_WITH_START_EFFECT, result.get(0).getCfg().getPassiveSkillId());
+
+        // 不相关 owner 应返回空
+        List<PassiveSkillInstance> empty = pm.getActiveStartEffectPassivesForOwner(99999L);
+        assertTrue(empty.isEmpty(), "不相关 owner 应返回空列表");
+
+        // ownerObjGuid <= 0 应返回空
+        List<PassiveSkillInstance> invalidOwner = pm.getActiveStartEffectPassivesForOwner(0L);
+        assertTrue(invalidOwner.isEmpty(), "ownerObjGuid=0 应返回空列表");
+
+        session.unregisterUnit(ownerGuid, "test");
+    }
+
+    @Test
+    @DisplayName("getActiveStartEffectPassivesForOwner：被动被删除后不再返回")
+    void removedPassiveShouldNotAppearInQuery() {
+        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
+
+        BattleSession session = new BattleSession(15L, "passive-remove-query");
+
+        long ownerGuid = 8001L;
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
+
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        owner.initialize();
+        owner.setVisible(true);
+        owner.setActive(true);
+
+        session.bindPlayerHeroObjGuid(801L, ownerGuid);
+        session.registerUnit(owner);
+
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid = pm.addPassiveSkill(owner, PASSIVE_ID_WITH_START_EFFECT);
+        assertTrue(uid > 0);
+
+        // 删除前应能查到
+        assertEquals(1, pm.getActiveStartEffectPassivesForOwner(ownerGuid).size());
+
+        // 删除并 tick 处理延迟删除
+        pm.removePassiveSkill(uid);
+        pm.tick(2000, 100);
+
+        // 删除后应查不到
+        List<PassiveSkillInstance> afterRemove = pm.getActiveStartEffectPassivesForOwner(ownerGuid);
+        assertTrue(afterRemove.isEmpty(), "被动删除后，getActiveStartEffectPassivesForOwner 应返回空");
+
+        session.unregisterUnit(ownerGuid, "test");
+    }
+}

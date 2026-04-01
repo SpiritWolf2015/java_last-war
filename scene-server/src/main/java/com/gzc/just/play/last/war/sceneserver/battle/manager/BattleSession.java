@@ -846,6 +846,22 @@ public class BattleSession {
         notifyService.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
     }
 
+    /**
+     * 给指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能快照
+     * （对齐 C++ ChildSightObject `CSSPassiveSkill::OnAppearInSight`）。
+     */
+    public void sendPassiveSkillSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        notifyService.sendPassiveSkillSnapshotToWatcher(watcherGuid, unit);
+    }
+
+    /**
+     * 给指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 UnLoad
+     * （对齐 C++ ChildSightObject `CSSPassiveSkill::OnDisappearInSight`）。
+     */
+    public void sendPassiveSkillUnloadToWatcher(long watcherGuid, GameUnit unit) {
+        notifyService.sendPassiveSkillUnloadToWatcher(watcherGuid, unit);
+    }
+
     public void notifyHeroInfoChanged(long heroObjGuid) {
         notifyService.notifyHeroInfoChanged(heroObjGuid);
     }

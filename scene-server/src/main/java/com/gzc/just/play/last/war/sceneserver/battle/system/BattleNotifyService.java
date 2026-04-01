@@ -986,4 +986,71 @@ public class BattleNotifyService {
             session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, otherMsgId);
         }
     }
+
+    // ==================== 被动技能 ChildSightObject 视野快照补发 ====================
+
+    /**
+     * 向指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 Load 消息。
+     * <p>
+     * 对齐 C++ {@code CSSPassiveSkill::OnAppearInSight}：当新 watcher 进入 unit 视野时，
+     * 需为该 unit 上的每个持久化 ChildSightObject（被动技能）发送 {@code NotifyPassitiveSkillLoad(82)}，
+     * 确保迟到的 watcher 也能看到已存在的被动技能视觉效果。
+     */
+    public void sendPassiveSkillSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || unit == null || !hasOutbound()) {
+            return;
+        }
+        var pm = session.getPassiveSkillManager();
+        if (pm == null) {
+            return;
+        }
+        var passives = pm.getActiveStartEffectPassivesForOwner(unit.getObjectId());
+        if (passives.isEmpty()) {
+            return;
+        }
+        for (var inst : passives) {
+            GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
+                    .setGuid(unit.getObjectId())
+                    .setSkillid(inst.getCfg().getPassiveSkillId())
+                    .setUniqueid((int) inst.getUniqueId())
+                    .build();
+            session.getBattleUnicastOutboundInternal().sendToUser(
+                    watcherGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE,
+                    msg.toByteArray());
+        }
+    }
+
+    /**
+     * 向指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 UnLoad 消息。
+     * <p>
+     * 对齐 C++ {@code CSSPassiveSkill::OnDisappearInSight}：当 unit 离开 watcher 视野时，
+     * 需为该 unit 上的每个持久化 ChildSightObject 发送 {@code NotifyPassitiveSkillUnLoad(83)}。
+     */
+    public void sendPassiveSkillUnloadToWatcher(long watcherGuid, GameUnit unit) {
+        if (watcherGuid <= 0 || unit == null || !hasOutbound()) {
+            return;
+        }
+        var pm = session.getPassiveSkillManager();
+        if (pm == null) {
+            return;
+        }
+        var passives = pm.getActiveStartEffectPassivesForOwner(unit.getObjectId());
+        if (passives.isEmpty()) {
+            return;
+        }
+        for (var inst : passives) {
+            GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
+                    .setGuid(unit.getObjectId())
+                    .setSkillid(inst.getCfg().getPassiveSkillId())
+                    .setUniqueid((int) inst.getUniqueId())
+                    .build();
+            session.getBattleUnicastOutboundInternal().sendToUser(
+                    watcherGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE,
+                    msg.toByteArray());
+        }
+    }
 }

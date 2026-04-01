@@ -258,4 +258,35 @@ public class PassiveSkillManager {
     public Map<Long, PassiveSkillInstance> snapshotInstances() {
         return Collections.unmodifiableMap(instances);
     }
+
+    /**
+     * 返回指定 owner 身上所有 hasStartEffect=true 的活跃被动实例（用于视野快照补发）。
+     * <p>
+     * 对齐 C++ `AddWatcherAndCheck` / `CheckObjectInSight`：新 watcher 进入视野时，
+     * 需为每个持久化 ChildSightObject（被动技能）补发 {@code NotifyPassitiveSkillLoad}。
+     */
+    public List<PassiveSkillInstance> getActiveStartEffectPassivesForOwner(long ownerObjGuid) {
+        if (ownerObjGuid <= 0 || instances.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<PassiveSkillInstance> result = new ArrayList<>();
+        for (PassiveSkillInstance inst : instances.values()) {
+            if (inst == null || inst.isExpired()) {
+                continue;
+            }
+            GameUnit owner = inst.getOwner();
+            if (owner == null || owner.getObjectId() != ownerObjGuid) {
+                continue;
+            }
+            PassiveSkillConfig cfg = inst.getCfg();
+            if (cfg == null || !cfg.isHasStartEffect()) {
+                continue;
+            }
+            if (inst.getUniqueId() <= 0) {
+                continue;
+            }
+            result.add(inst);
+        }
+        return result;
+    }
 }

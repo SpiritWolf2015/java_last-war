@@ -292,6 +292,7 @@
   - 已收口被动触发细粒度口径：`bIfAffectBuilding/Hero/Monster` 目标过滤、`n32Cooldown/n32TriggerRate/n32TriggerInterval` 流水线、以及"仅 Hero 校验/扣除 CP/HP/MP（`HP==cost` 可触发）"。
   - 已补齐 `ConsumeCP` 运行时扣除与表现同步：触发后扣除个人 CP、下发 `NotifyCurCP`，并在 `bIfHasReleaseEffect || bIfSendColdDown` 时下发 `NotifyPassitiveSkillRelease(timeLeft)`。
   - **已补齐（2026-04-01，被动 ChildSight 视野同步）**：`PassiveSkillConfig` 新增 `hasStartEffect` 字段（对齐 `bIfHasStartEffect`），`PassiveSkillInstance.onAdd/onRemove` 在 `hasStartEffect=true` 时通过 `notifyPassitiveSkillLoad/UnLoad` 向 watcher 发送协议通知，对齐 C++ 被动作为 `ISSightObject` + `ChildSightObject` 的可见性语义。回归由 `PassiveSkillChildSightTest` 覆盖。
+  - **已补齐（2026-04-01，被动 ChildSight 视野快照补发）**：对齐 C++ `AddWatcherAndCheck / CheckObjectInSight` 的 childSet 遍历 `OnAppearInSight / OnDisappearInSight` 语义：`BattleNotifyService` 新增 `sendPassiveSkillSnapshotToWatcher(watcherGuid, unit)` / `sendPassiveSkillUnloadToWatcher(watcherGuid, unit)`，`PassiveSkillManager` 新增 `getActiveStartEffectPassivesForOwner(ownerObjGuid)` 查询方法；`SightSystem.sendAppear` 在 AltarIcon 快照之后遍历 unit 身上所有 `hasStartEffect=true` 被动并补发 `NotifyPassitiveSkillLoad(82)`，`SightSystem.sendDisappear` 在 buff disappear 之后补发 `NotifyPassitiveSkillUnLoad(83)`。回归由 `PassiveSkillSightSnapshotTest`（6 条用例）覆盖。
 
 ---
 

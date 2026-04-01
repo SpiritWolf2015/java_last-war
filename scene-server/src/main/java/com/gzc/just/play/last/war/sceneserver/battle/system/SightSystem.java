@@ -1761,6 +1761,22 @@ public class SightSystem {
             }
         }
 
+        // 对齐 C++ ChildSightObject `CSSPassiveSkill::OnDisappearInSight`：
+        // unit 离开 watcher 视野时，需为该 unit 身上所有 hasStartEffect=true 被动技能
+        // 发送 NotifyPassitiveSkillUnLoad(83)（child 在 parent 之前 disappear）。
+        if (units != null) {
+            for (Long id : unitIds) {
+                if (id == null || id <= 0) {
+                    continue;
+                }
+                GameUnit u = units.get(id);
+                if (u == null) {
+                    continue;
+                }
+                session.sendPassiveSkillUnloadToWatcher(playerGuid, u);
+            }
+        }
+
         GSToGC.DisappearInfo.Builder b = GSToGC.DisappearInfo.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear);
         for (Long id : unitIds) {
@@ -1956,6 +1972,20 @@ public class SightSystem {
                 continue;
             }
             session.sendAltarIconSnapshotToWatcher(playerGuid, u);
+        }
+
+        // 对齐 C++ ChildSightObject `CSSPassiveSkill::OnAppearInSight`：
+        // unit 刚进入 watcher 视野时，需要补发该 unit 身上所有 hasStartEffect=true 被动技能的
+        // NotifyPassitiveSkillLoad(82)，确保迟到的 watcher 也能看到已存在的被动技能视觉效果。
+        for (Long id : unitIds) {
+            if (id == null || id <= 0) {
+                continue;
+            }
+            GameUnit u = units.get(id);
+            if (u == null) {
+                continue;
+            }
+            session.sendPassiveSkillSnapshotToWatcher(playerGuid, u);
         }
     }
 
