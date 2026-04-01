@@ -14,7 +14,8 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-03-31**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-04-01**。
+
 
 ---
 
@@ -68,6 +69,8 @@
   - **已补齐（2026-03-27，Buy/Use/Sell/Move/Absorb 资源语义三次收口）**：`VirtualThreadBattleMessageHandler` 在同模块继续补齐物品处理链：`AskBuyGoods` 已从"最小物品槽位写入"升级为"`NotifyGoodsCfgList(16396)` 驱动的 `GoodsBuyPlan` 执行链 + `TryDownCompose/TryUpCompose` 等价计划 + `bUniqueID/un32UniqueTypeID` 唯一限制 + `n32OverlapTimes` 叠堆插入 + `bUsedAfterBuyed/bUsedDestory` 自动使用 + `NotifyGoodsInfo/NotifyCurCP/NotifyHeroInfo` 同步"；`AskUseGoods` 已复用统一的物品扣减与 `NotifyGoodsInfo` 通知口径；本轮再补 `AskSellGoods` 的半价返还与 `AskMoveGoods` 的槽位交换，并给 `Hero` 增加最小物品运行态，使 `NotifyGoodsInfo` 能正确透传 `msgid/ifComposed/state`。回归由 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest` 与 `BattleNotifyServiceTest` 覆盖。
   - **已补齐（2026-03-30，物品 runtime `typeId/skillId` 语义拆分）**：`Hero` 物品槽运行态已从"槽位单值混用"升级为 `goodsTypeId + skillId` 双字段；`AskUseGoods` 改为读取槽位 `skillId` 进入释放链，`AskSellGoods/TryDownCompose/TryUpCompose/唯一限制` 改为读取 `goodsTypeId` 查配置；`BattleNotifyService.buildGoodsInfoMessage(...)` 现已对齐 C++ 语义：`tyepid` 展示物品类型，`statetime` 读取物品技能冷却；机器人 `PrepareSkill(80034)` / `UseSkill(90003)` 也继续按物品 `skillId` 组候选与反查 `goodspos`。回归新增/补强 `RobotBuyItemAbsorbPrepareSkillTest`，并扩展 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest`、`BattleNotifyServiceTest` 覆盖"typeId != skillId"场景。
   - **已补齐（2026-03-30，物品属性效果 / goods passive 挂载卸载）**：`UnitConfigManager.GoodsBuyConfig` 已新增 `effects/passiveSkillIds`，并在 `loadGoodsCfgList` 中解析 `SGoodsCfg.sGoodsEffect[]` / `lun32PassiveSkillID[]`；`VirtualThreadBattleMessageHandler.insertBoughtGoods(...)` 现会在买入时同步物品属性效果并挂载 goods passive，`decreaseGoodsInSlot(...)` 会在卖出/合成/自动使用销毁时回退属性，并按"全背包 passiveId 去重、最后一件离槽才卸载"清理物品被动；`Hero` 新增最小 `goodsPassiveUniqueIds` 运行态用于承接物品被动 uniqueId。回归新增覆盖物品效果生效回退与 goods passive 去重卸载。
+  - **已补齐（2026-04-01，goods rate 的 `value + percent` 联合生效）**：`BattleGoodsRuleService.resolveGoodsRateDelta(...)` 已从"固定值与百分比二选一"改为同时累加 `SGoodsCfg.sGoodsEffect.n32ChangeNum + n32Percent`，对齐 C++ `ChangeFPData` 对 rate 类属性的精细 FP 重算口径；`VirtualThreadBattleMessageHandlerGoodsAbsorbTest.buyGoodsShouldApplyRateValueAndPercentTogether` 已锁定买入物品后暴击/吸血/穿透/减伤等 rate 属性的联合生效回归。
+
 
 
 
@@ -451,7 +454,9 @@
 | 模块 | Java函数（迁移承载点） | 对齐语义（本轮/P0） | 回归测试 |
 |---|---|---|---|
 | FLY 发射与分支 | `FlyEffect.onBegin` | 覆盖 `FOLLOW/DIRECT/BOOMERANG/BOUNCE/BOUNCE_NO_REPEAT/AREA/AUTO_FIND`；多投射物角度散射 | `FlyEffectTest.triggersHitNextEffectsWhenArrived_follow` |
+| FLY 表现层取点 | `UnitConfigManager.parseHeroCfg/parseNpcCfg/applyTo` + `GameUnit.getEmitPosition/getOnHitPosition` + `FlyEffect.onBegin/updateFollow/updateBounce/updateBoomerang` | 对齐 C++ `GetEmitPos/GetOnHitPos`：Hero/NPC 的 `cEmitPos/cOnHitPos` 已接入运行态，投射物起飞点、追踪命中点、回旋返手点与 emit 协议 targetPos 均改走 `emitPos/onHitPos`（含基类 fallback） | `FlyEffectTest.directShouldStartFromCasterEmitPosition`、`FlyEffectTest.followShouldTrackTargetOnHitPosition` |
 | FLY Warmup | `FlyEffect.onUpdate` | 发射后 50ms 内不推进（对齐 C++ 保护窗） | `FlyEffectTest.directShouldHitTargetWithSmallTicks` |
+
 | FLY 命中结算时序 | `FlyEffect.processPendingHits/queueHit` | 对齐 C++ `m_lEmitHitTargetArr`：本帧碰撞仅入队，下一帧统一触发命中被动与 `hitNext` 链 | `FlyEffectTest.triggersHitNextEffectsWhenArrived_follow`、`FlyEffectTest.bounceNoRepeatChainsToNextTarget` |
 | DIRECT 碰撞 | `FlyEffect.updateDirect` + `collectHitTargetsAtPoint` | 先碰撞后移动；穿透可多目标，非穿透首目标即结束 | `FlyEffectTest.directPenetrateHitsMultipleTargets`、`FlyEffectTest.directNonPenetrateStopsAtFirstHit` |
 

@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.google.protobuf.ByteString;
@@ -55,7 +57,14 @@ public class UnitConfigManager {
         /** 对齐 C++ ChangeFPInAbsorb：吸附时的属性加成列表（n32AbsorbAttriChange + n32ConsumePer）。 */
         public List<AbsorbFpEntry> absorbFpEntries = new ArrayList<>();
 
+        /** 对齐 C++ `GetEmitPos`：单位表现层发射偏移（`cEmitPos`）。 */
+        public Vector3 emitPosOffset = new Vector3(0, 0, 0);
+
+        /** 对齐 C++ `GetOnHitPos`：单位表现层命中偏移（`cOnHitPos`）。 */
+        public Vector3 onHitPosOffset = new Vector3(0, 0, 0);
+
         // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
+
 
 
         // 对齐 C++ `SHeroCfg`：仅解析“机器人需要的子集”。
@@ -484,6 +493,13 @@ public class UnitConfigManager {
             cfg.heroSkillList = skills;
         }
 
+        // 对齐 C++ SHeroCfg：`aun32BuyItemList[32]` 前就是 `cEmitPos/cOnHitPos` 两个 `CVector3D`。
+        if (raw.size() >= 32 * 4 + 24) {
+            int buyOffset = raw.size() - 32 * 4;
+            cfg.emitPosOffset = parseVector3LE(raw, buyOffset - 24);
+            cfg.onHitPosOffset = parseVector3LE(raw, buyOffset - 12);
+        }
+
         // 解析购买序列（结构体尾部，避免硬编码 offset）
         if (raw.size() >= 32 * 4) {
             int buyOffset = raw.size() - 32 * 4;
@@ -493,6 +509,7 @@ public class UnitConfigManager {
             }
             cfg.buyItemList = buy;
         }
+
 
         return cfg;
     }
@@ -647,8 +664,13 @@ public class UnitConfigManager {
             }
         }
 
+        if (raw.size() >= 460) {
+            cfg.emitPosOffset = parseVector3LE(raw, 436);
+            cfg.onHitPosOffset = parseVector3LE(raw, 448);
+        }
 
         // ENPCCate: 1=WideAnimal, 2=Solider, 3=Building
+
         // 对齐 C++ SSNPC::GetImpactType/GetDefalutImpactGruopID 的主干。
         if (npcCate == 3) {
             cfg.impactType = GameUnit.ImpactType.ALL;
@@ -787,6 +809,21 @@ public class UnitConfigManager {
         return raw != null && offset >= 0 && raw.size() >= offset + 4 && parseIntLE(raw, offset) != 0;
     }
 
+    private static Vector3 parseVector3LE(ByteString raw, int offset) {
+        if (raw == null || offset < 0 || raw.size() < offset + 12) {
+            return new Vector3(0, 0, 0);
+        }
+        return new Vector3(
+                parseFloatLE(raw, offset),
+                parseFloatLE(raw, offset + 4),
+                parseFloatLE(raw, offset + 8));
+    }
+
+    private static float parseFloatLE(ByteString raw, int offset) {
+        ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
+        return buf.getFloat(offset);
+    }
+
     private static int parseIntLE(ByteString raw, int offset) {
         ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
         return buf.getInt(offset);
@@ -794,6 +831,7 @@ public class UnitConfigManager {
 
 
     /**
+
      * C++ 配置表中的 collideRadius 多为 50/70/150... 更像“厘米”；Java 坐标系当前按 1.0=1m 验收。
      */
     private static double toWorldRadius(int collideRadiusRaw) {

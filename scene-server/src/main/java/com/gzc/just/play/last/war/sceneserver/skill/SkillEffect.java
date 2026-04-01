@@ -52,8 +52,11 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
     protected transient Position chainPos;
     protected transient Vector3 chainDir;
 
+    /** 显式绑定的 battle session：优先于 `unitId -> session` 静态反查。 */
+    protected transient BattleSession boundSession;
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
+
     protected long uniqueId;
 
 
@@ -128,6 +131,21 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         return onUpdate(currentTime, tickSpan);
     }
 
+    public void bindBattleSession(BattleSession battleSession) {
+        this.boundSession = battleSession;
+    }
+
+    protected BattleSession resolveBattleSession() {
+        if (boundSession != null) {
+            return boundSession;
+        }
+        if (caster == null) {
+            return null;
+        }
+        return BattleSession.getSessionByUnitId(caster.getObjectId());
+    }
+
+
     /**
      * 结束效果
      */
@@ -177,10 +195,11 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session = resolveBattleSession();
         if (session == null) {
             return;
         }
+
 
         // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
         Position hp = hitTarget.getPosition();
@@ -229,10 +248,11 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session = resolveBattleSession();
         if (session == null) {
             return;
         }
+
         PassiveSkillManager pm = session.getPassiveSkillManager();
         if (pm == null) {
             return;
@@ -278,12 +298,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session = resolveBattleSession();
         if (session == null) {
             return;
         }
         session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill, chainPos, chainDir);
+
 
     }
 

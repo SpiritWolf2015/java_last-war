@@ -95,7 +95,8 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        this.session = resolveBattleSession();
+
         this.projectiles.clear();
         this.pendingHits.clear();
 
@@ -118,20 +119,21 @@ public class FlyEffect extends SkillEffect {
         // 追踪/弹跳类：主目标（对齐 C++ Begin 时 m_pcTarGU / AutoFind 的随机目标）。
         GameUnit primaryTarget = selectPrimaryTarget();
 
-        // 起点：默认使用链路层传入的 pos 快照；否则回退到 caster。
+        // 起点：默认使用链路层传入的 pos 快照；否则回退到 caster 的 `GetEmitPos`。
         // Direct/Boomerang 可被 startSkillUnit 覆盖（对齐 C++ m_pcStartSkillGU 的常见用法）。
         GameUnit startUnit = caster;
-        Position startPos = getChainPos() != null ? getChainPos() : caster.getPosition();
+        Position startPos = getChainPos() != null ? getChainPos() : resolveEmitPosition(caster);
         if (startPos == null) {
             return;
         }
 
         if ((emitType == EffectConfig.FlyEmitType.DIRECT || emitType == EffectConfig.FlyEmitType.BOOMERANG)
                 && startSkillUnit != null
-                && startSkillUnit.getPosition() != null) {
+                && resolveEmitPosition(startSkillUnit) != null) {
             startUnit = startSkillUnit;
-            startPos = startSkillUnit.getPosition();
+            startPos = resolveEmitPosition(startSkillUnit);
         }
+
 
         boolean bounceStartFromTarget = (emitType == EffectConfig.FlyEmitType.BOUNCE
                 || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
@@ -143,8 +145,9 @@ public class FlyEffect extends SkillEffect {
                     || !isTargetAllowed(primaryTarget)) {
                 return;
             }
-            Position tp = primaryTarget.getPosition();
-            if (tp == null) {
+            Position hitPos = resolveOnHitPosition(primaryTarget);
+            Position emitPos = resolveEmitPosition(primaryTarget);
+            if (hitPos == null || emitPos == null) {
                 return;
             }
 
@@ -155,8 +158,8 @@ public class FlyEffect extends SkillEffect {
 
             Projectile p = new Projectile();
             p.projectileId = allocProjectileId();
-            p.x = tp.getX();
-            p.z = tp.getZ();
+            p.x = emitPos.getX();
+            p.z = emitPos.getZ();
             p.launchTimeMillis = startTime;
             p.nextAreaEffectTimeMillis = startTime;
             p.ended = false;
@@ -168,12 +171,15 @@ public class FlyEffect extends SkillEffect {
                 p.hitTargets.add(primaryTarget.getObjectId());
             }
 
-            GameUnit next = findNextBounceTarget(tp, primaryTarget, p.hitTargets, canRepeat);
-            if (next == null || next.isDead() || next.isDestroyed() || next.getPosition() == null) {
+            GameUnit next = findNextBounceTarget(emitPos, primaryTarget, p.hitTargets, canRepeat);
+            Position nextOnHitPos = resolveOnHitPosition(next);
+            if (next == null || next.isDead() || next.isDestroyed() || nextOnHitPos == null) {
                 return;
             }
 
-            Vector3 nd = directionTo(p.x, p.z, next.getPosition());
+            Vector3 nd = directionTo(p.x, p.z, nextOnHitPos);
+
+
             p.dirX = nd.getX();
             p.dirZ = nd.getZ();
             p.target = next;
@@ -220,12 +226,14 @@ public class FlyEffect extends SkillEffect {
                         pick = 0;
                     }
                     p.target = autoFindCandidates.remove(pick);
-                    if (p.target != null && p.target.getPosition() != null) {
-                        Vector3 nd = directionTo(p.x, p.z, p.target.getPosition());
+                    Position targetOnHitPos = resolveOnHitPosition(p.target);
+                    if (p.target != null && targetOnHitPos != null) {
+                        Vector3 nd = directionTo(p.x, p.z, targetOnHitPos);
                         p.dirX = nd.getX();
                         p.dirZ = nd.getZ();
                         dir = nd;
                     }
+
                     break;
                 case DIRECT:
                 case BOOMERANG:
@@ -257,8 +265,9 @@ public class FlyEffect extends SkillEffect {
             return true;
         }
         if (session == null) {
-            session = BattleSession.getSessionByUnitId(caster.getObjectId());
+            session = resolveBattleSession();
         }
+
         if (session == null) {
             return true;
         }
@@ -363,11 +372,12 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        Position tp = target.getPosition();
+        Position tp = resolveOnHitPosition(target);
         if (tp == null) {
             p.ended = true;
             return;
         }
+
 
         double dx = tp.getX() - p.x;
         double dz = tp.getZ() - p.z;
@@ -415,11 +425,12 @@ public class FlyEffect extends SkillEffect {
             p.ended = true;
             return;
         }
-        Position tp = target.getPosition();
+        Position tp = resolveOnHitPosition(target);
         if (tp == null) {
             p.ended = true;
             return;
         }
+
 
         double dx = tp.getX() - p.x;
         double dz = tp.getZ() - p.z;
@@ -487,15 +498,17 @@ public class FlyEffect extends SkillEffect {
             }
 
             GameUnit next = findNextBounceTarget(hitPos, hitTarget, nextHitSet != null ? nextHitSet : p.hitTargets, canRepeat);
-            if (next != null && !next.isDead() && !next.isDestroyed() && next.getPosition() != null) {
+            Position nextOnHitPos = resolveOnHitPosition(next);
+            if (next != null && !next.isDead() && !next.isDestroyed() && nextOnHitPos != null) {
                 Projectile np = new Projectile();
                 np.projectileId = allocProjectileId();
                 np.x = hitPos.getX();
                 np.z = hitPos.getZ();
 
-                Vector3 nd = directionTo(np.x, np.z, next.getPosition());
+                Vector3 nd = directionTo(np.x, np.z, nextOnHitPos);
                 np.dirX = nd.getX();
                 np.dirZ = nd.getZ();
+
 
                 np.launchTimeMillis = nowMillis;
                 np.nextAreaEffectTimeMillis = nowMillis;
@@ -575,12 +588,12 @@ public class FlyEffect extends SkillEffect {
         }
 
         // 回旋返回阶段：追踪 caster，并沿途做碰撞检测（对齐 C++ 回旋分支）。
-        if (caster == null || caster.isDead() || caster.isDestroyed() || caster.getPosition() == null) {
+        Position cp = resolveOnHitPosition(caster);
+        if (caster == null || caster.isDead() || caster.isDestroyed() || cp == null) {
             p.ended = true;
             return;
         }
 
-        Position cp = caster.getPosition();
 
         double dx = cp.getX() - p.x;
         double dz = cp.getZ() - p.z;
@@ -746,7 +759,8 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession s = session != null ? session : resolveBattleSession();
+
         if (s != null) {
             s.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(), hitTarget.getObjectId());
         }
@@ -761,7 +775,8 @@ public class FlyEffect extends SkillEffect {
             return;
         }
         long targGuid = (target != null) ? target.getObjectId() : 0L;
-        Position tarPos = (target != null) ? target.getPosition() : null;
+        Position tarPos = resolveOnHitPosition(target);
+
 
         session.notifySkillModelEmit(
                 startUnit.getObjectId(),
@@ -926,16 +941,17 @@ public class FlyEffect extends SkillEffect {
             }
         }
 
-        // 2) 再用 caster -> primaryTarget
+        // 2) 再用 caster.emitPos -> primaryTarget.onHitPos
         GameUnit t = selectPrimaryTarget();
         if (t != null) {
-            Position cp = caster.getPosition();
-            Position tp = t.getPosition();
+            Position cp = resolveEmitPosition(caster);
+            Position tp = resolveOnHitPosition(t);
             Vector3 nd = directionTo(cp, tp);
             if (nd != null) {
                 return nd;
             }
         }
+
 
         // 3) 默认向 +X
         return new Vector3(1, 0, 0);
@@ -1008,6 +1024,23 @@ public class FlyEffect extends SkillEffect {
         }
     }
 
+    private static Position resolveEmitPosition(GameUnit unit) {
+        if (unit == null) {
+            return null;
+        }
+        Position emitPos = unit.getEmitPosition();
+        return emitPos != null ? emitPos : unit.getPosition();
+    }
+
+    private static Position resolveOnHitPosition(GameUnit unit) {
+        if (unit == null) {
+            return null;
+        }
+        Position onHitPos = unit.getOnHitPosition();
+        return onHitPos != null ? onHitPos : unit.getPosition();
+    }
+
+
     private static double safeCollisionRadius(GameUnit u) {
         if (u == null) {
             return 0.0;
@@ -1020,3 +1053,4 @@ public class FlyEffect extends SkillEffect {
         }
     }
 }
+

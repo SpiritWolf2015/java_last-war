@@ -63,9 +63,13 @@ public class BattleEffectManager {
         if (effect.isForceStop()) {
             return;
         }
+        if (session != null) {
+            effect.bindBattleSession(session);
+        }
         if (effect.getUniqueId() == 0 && session != null) {
             effect.setUniqueId(session.nextUniqueEffectId());
         }
+
 
         int delayMs;
         if (triggerDelayOverrideMs >= 0) {

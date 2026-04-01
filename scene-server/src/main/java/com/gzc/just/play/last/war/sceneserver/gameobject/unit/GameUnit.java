@@ -178,9 +178,16 @@ public abstract class GameUnit extends GameObject {
     /** 可选覆盖：碰撞组（null 表示未覆盖）。 */
     private volatile ImpactGroup impactGroupOverride;
 
+    /** 可选覆盖：表现层投射物发射偏移（对齐 C++ `GetEmitPos`）。 */
+    private volatile Vector3 emitPosOffsetOverride = Vector3.ZERO;
+
+    /** 可选覆盖：表现层投射物命中偏移（对齐 C++ `GetOnHitPos`）。 */
+    private volatile Vector3 onHitPosOffsetOverride = Vector3.ZERO;
+
     /**
      * 对齐 C++ `SSMoveObjectImpactType`：动态碰撞的碰撞类型。
      */
+
     public enum ImpactType {
         NO_IMPACT,
         GROUP,
@@ -221,7 +228,55 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
+     * 配置覆盖投射物发射偏移（对齐 C++ `GetEmitPos`）。
+     */
+    public void setEmitPosOffset(Vector3 emitPosOffset) {
+        this.emitPosOffsetOverride = sanitizeOffset(emitPosOffset);
+    }
+
+    /**
+     * 配置覆盖投射物命中偏移（对齐 C++ `GetOnHitPos`）。
+     */
+    public void setOnHitPosOffset(Vector3 onHitPosOffset) {
+        this.onHitPosOffsetOverride = sanitizeOffset(onHitPosOffset);
+    }
+
+    /**
+     * 对齐 C++：默认发射位置 = 当前坐标 + `cEmitPos`。
+     */
+    public Position getEmitPosition() {
+        return applyPositionOffset(getPosition(), emitPosOffsetOverride);
+    }
+
+    /**
+     * 对齐 C++：默认命中位置 = 当前坐标 + `cOnHitPos`。
+     */
+    public Position getOnHitPosition() {
+        return applyPositionOffset(getPosition(), onHitPosOffsetOverride);
+    }
+
+    private static Vector3 sanitizeOffset(Vector3 offset) {
+        if (offset == null) {
+            return Vector3.ZERO;
+        }
+        return new Vector3(offset.getX(), offset.getY(), offset.getZ());
+    }
+
+    private static Position applyPositionOffset(Position basePos, Vector3 offset) {
+        if (basePos == null) {
+            return null;
+        }
+        Vector3 safeOffset = sanitizeOffset(offset);
+        return new Position(
+                basePos.getX() + safeOffset.getX(),
+                basePos.getY() + safeOffset.getY(),
+                basePos.getZ() + safeOffset.getZ());
+    }
+
+    /**
      * 默认碰撞类型：
+
+
      * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
      * - 其他：组碰撞
      */

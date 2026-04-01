@@ -190,8 +190,45 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
 
     @Test
+    @DisplayName("AskBuyGoods：rate 类物品效果应让 value 与 percent 同时生效")
+    void buyGoodsShouldApplyRateValueAndPercentTogether() throws Exception {
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        hero.setPersonalCp(5);
+        hero.setCritRate(0);
+
+
+        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        goodsCfg.skillId = 9590;
+        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCost = 1;
+        UnitConfigManager.GoodsEffectConfig critEffect = new UnitConfigManager.GoodsEffectConfig();
+        critEffect.attrType = 23;
+        critEffect.value = 120;
+        critEffect.percent = 80;
+        goodsCfg.effects.add(critEffect);
+        UnitConfigManager.getInstance().registerGoodsBuyConfig(5590, goodsCfg);
+
+        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getUnit(1001L)).thenReturn(hero);
+
+        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
+        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
+
+        handler.handleBuyGoods(1L, 5590);
+        commandCaptor.getValue().execute(battleSession);
+
+        assertEquals(200, hero.getCritRate(), "rate 类 goods effect 应同时叠加 value + percent");
+
+        handler.handleSellGoods(1L, 0);
+        commandCaptor.getAllValues().get(1).execute(battleSession);
+
+        assertEquals(0, hero.getCritRate(), "卖出后应完整回退 value + percent 的联合加成");
+    }
+
+    @Test
     @DisplayName("Goods passive：同被动 ID 不应重复挂载，最后一件离槽时才卸载")
     void goodsPassiveShouldDeduplicateAndOnlyRemoveOnLastGoods() throws Exception {
+
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
         hero.setPersonalCp(10);
 

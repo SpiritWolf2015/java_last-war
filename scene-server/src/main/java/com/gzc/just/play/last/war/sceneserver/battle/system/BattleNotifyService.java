@@ -163,9 +163,10 @@ public class BattleNotifyService {
     }
 
     public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
-        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0) {
+        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0 || !hasOutbound()) {
             return;
         }
+
 
         GSToGC.HitTar msg = GSToGC.HitTar.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget)

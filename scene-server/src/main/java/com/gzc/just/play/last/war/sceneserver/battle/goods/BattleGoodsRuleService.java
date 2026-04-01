@@ -436,8 +436,11 @@ public class BattleGoodsRuleService {
         if (effectCfg == null) {
             return 0;
         }
-        return effectCfg.value != 0 ? effectCfg.value : effectCfg.percent;
+        // 对齐 C++ ChangeFPData：固定值（value/n32ChangeNum）与百分比（percent/n32Percent）可同时生效，
+        // Java 这里对 rate 类属性统一累加后再按 add/remove 取符号。
+        return effectCfg.value + effectCfg.percent;
     }
+
 
     private int signedGoodsEffectDelta(int delta, boolean add) {
         return add ? delta : -delta;

@@ -31,18 +31,56 @@ class FlyEffectTest {
 
         @Override
         public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
-            if (targets != null) {
-                for (GameUnit t : targets) {
-                    if (t != null) {
-                        triggeredTargets.add(t.getObjectId());
-                    }
+            recordTargets(targets);
+        }
+
+        @Override
+        public void addEffectsFromCfg(List<Integer> effectIds,
+                                      GameUnit caster,
+                                      List<GameUnit> targets,
+                                      long nowMillis,
+                                      GameUnit startSkillUnit,
+                                      com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill,
+                                      Position chainPos,
+                                      Vector3 chainDir) {
+            recordTargets(targets);
+        }
+
+        private void recordTargets(List<GameUnit> targets) {
+            if (targets == null) {
+                return;
+            }
+            for (GameUnit t : targets) {
+                if (t != null) {
+                    triggeredTargets.add(t.getObjectId());
                 }
             }
         }
+
+        @Override
+        public void addEffect(com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effect, long nowMillis) {
+
+            if (effect != null) {
+                effect.bindBattleSession(this);
+            }
+            super.addEffect(effect, nowMillis);
+        }
+
+        @Override
+        public void addEffect(com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effect,
+                              long nowMillis,
+                              int triggerDelayOverrideMs) {
+            if (effect != null) {
+                effect.bindBattleSession(this);
+            }
+            super.addEffect(effect, nowMillis, triggerDelayOverrideMs);
+        }
     }
+
 
     private static GameUnit mockUnit(long id, double x, double z) {
         GameUnit u = mock(GameUnit.class);
+        Position pos = new Position(x, 0, z);
         when(u.getObjectId()).thenReturn(id);
         when(u.isHero()).thenReturn(false);
         when(u.getMasterGuid()).thenReturn(0L);
@@ -50,9 +88,12 @@ class FlyEffectTest {
         when(u.isDestroyed()).thenReturn(false);
         when(u.isActive()).thenReturn(true);
         doNothing().when(u).initialize();
-        when(u.getPosition()).thenReturn(new Position(x, 0, z));
+        when(u.getPosition()).thenReturn(pos);
+        when(u.getEmitPosition()).thenReturn(pos);
+        when(u.getOnHitPosition()).thenReturn(pos);
         return u;
     }
+
 
     @Test
     @DisplayName("FOLLOW：到达命中时刻后触发hitNextEffectIds（最小闭环）")
@@ -415,8 +456,86 @@ class FlyEffectTest {
     }
 
     @Test
+    @DisplayName("FOLLOW：目标 onHitPos 偏移应影响追踪命中时刻")
+    void followShouldTrackTargetOnHitPosition() {
+        RecordingSession session = new RecordingSession(920L, "fly-follow-onhit-pos");
+
+        GameUnit caster = mockUnit(92011L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit target = mockUnit(92012L, 10, 0);
+        when(target.getOnHitPosition()).thenReturn(new Position(6, 0, 0));
+        when(caster.isEnemy(target)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92191);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+        cfg.setProjectileSpeed(10f);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(fly, 1000);
+
+        session.getEffectManager().tick(1500, 500);
+        assertEquals(List.of(), session.triggeredTargets);
+        session.getEffectManager().tick(2000, 500);
+        assertEquals(List.of(), session.triggeredTargets);
+        session.getEffectManager().tick(2500, 500);
+        assertEquals(List.of(92012L), session.triggeredTargets, "应按 onHitPos=6 提前命中，而不是继续追到普通站位 x=10");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
+    @DisplayName("DIRECT：施法者 emitPos 偏移应影响投射物起飞点")
+    void directShouldStartFromCasterEmitPosition() {
+        RecordingSession session = new RecordingSession(921L, "fly-direct-emit-pos");
+
+
+        GameUnit caster = mockUnit(92101L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getEmitPosition()).thenReturn(new Position(9, 0, 0));
+
+        GameUnit target = mockUnit(92102L, 10, 0);
+        when(caster.isEnemy(target)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92192);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setProjectileSpeed(10f);
+        cfg.setProjectileCollideRadius(0.2f);
+        cfg.setProjectilePenetrate(false);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        session.getEffectManager().tick(1100, 100);
+        session.getEffectManager().tick(1200, 100);
+        session.getEffectManager().tick(1300, 100);
+
+        assertEquals(List.of(92102L), session.triggeredTargets, "应从 emitPos=9 起飞并在短时间内命中 x=10 目标");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
+
+    @Test
     @DisplayName("DIRECT：碰撞检测跳过 destroyed 目标（对齐 C++ GetExpire 过滤）")
     void directSkipsDestroyedTargetInCollision() {
+
         RecordingSession session = new RecordingSession(92L, "fly-direct-destroyed");
 
         GameUnit caster = mockUnit(92001L, 0, 0);
