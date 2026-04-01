@@ -29,6 +29,17 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class UnitConfigManager {
 
+    /**
+     * 对齐 C++ `ChangeFPInAbsorb`：吸附时的属性加成条目。
+     * <p>
+     * 每条对应 C++ `SNPCCfg.n32AbsorbAttriChange[i]`（固定值）+ `n32ConsumePer[i]`（百分比千分比）。
+     */
+    public static final class AbsorbFpEntry {
+        public int effectCate;   // EEffectCate 索引
+        public int changeNum;    // 固定值加减（n32AbsorbAttriChange）
+        public int percent;      // 百分比千分比（n32ConsumePer）
+    }
+
     public static final class UnitConfig {
         public double collisionRadius;
         public GameUnit.ImpactType impactType;
@@ -40,6 +51,9 @@ public class UnitConfigManager {
         public int npcCateChild;
         public int absorbConsumeCp;
         public int absorbSkillId;
+
+        /** 对齐 C++ ChangeFPInAbsorb：吸附时的属性加成列表（n32AbsorbAttriChange + n32ConsumePer）。 */
+        public List<AbsorbFpEntry> absorbFpEntries = new ArrayList<>();
 
         // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
 
@@ -612,6 +626,26 @@ public class UnitConfigManager {
         cfg.npcCateChild = npcCateChild;
         cfg.absorbConsumeCp = absorbConsumeCp;
         cfg.absorbSkillId = absorbSkillId;
+
+        // 对齐 C++ ChangeFPInAbsorb：解析 n32ConsumePer[eEffectCate_Restrain+1] 和 n32AbsorbAttriChange[eEffectCate_Restrain+1]
+        // eEffectCate_Restrain=22, 数组大小=23, 每元素4字节
+        // 偏移计算：aun32SkillList[5]=20B(156-176) + lun32PassiveSkillID[16]=64B(176-240) + n32CampID(4B) + un32ShopID(4B) + eWMGroupCate(4B) = 252
+        final int ABSORB_FP_ARRAY_SIZE = 23;
+        final int ABSORB_FP_CONSUME_PER_OFFSET = 252;
+        final int ABSORB_FP_ATTRI_CHANGE_OFFSET = 344;
+        if (raw.size() >= ABSORB_FP_ATTRI_CHANGE_OFFSET + ABSORB_FP_ARRAY_SIZE * 4) {
+            for (int i = 0; i < ABSORB_FP_ARRAY_SIZE; i++) {
+                int changeNum = parseIntLE(raw, ABSORB_FP_ATTRI_CHANGE_OFFSET + i * 4);
+                int percent = parseIntLE(raw, ABSORB_FP_CONSUME_PER_OFFSET + i * 4);
+                if (changeNum != 0 || percent != 0) {
+                    AbsorbFpEntry entry = new AbsorbFpEntry();
+                    entry.effectCate = i;
+                    entry.changeNum = changeNum;
+                    entry.percent = percent;
+                    cfg.absorbFpEntries.add(entry);
+                }
+            }
+        }
 
 
         // ENPCCate: 1=WideAnimal, 2=Solider, 3=Building

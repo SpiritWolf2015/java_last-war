@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -358,6 +360,10 @@ public class BattleSpawnSystem {
         boolean removed = false;
         for (int slot = 0; slot < 2; slot++) {
             if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
+                // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
+                UnitConfigManager.UnitConfig npcCfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(monsterTypeId);
+                BattleSpecialActionAppService.applyAbsorbFpChanges(hero,
+                        npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 hero.setAbsorbSlot(slot, 0, 0);
                 removed = true;
             }

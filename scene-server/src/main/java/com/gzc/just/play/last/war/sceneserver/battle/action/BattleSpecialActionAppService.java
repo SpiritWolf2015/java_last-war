@@ -7,8 +7,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
@@ -55,7 +58,19 @@ public class BattleSpecialActionAppService {
                 return;
             }
 
+            // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
+            int oldMonsterTypeId = hero.getAbsorbMonsterTypeId(slot);
+            if (oldMonsterTypeId > 0) {
+                UnitConfigManager.UnitConfig oldNpcCfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(oldMonsterTypeId);
+                applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
+            }
+
             hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
+
+            // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
+            UnitConfigManager.UnitConfig npcCfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npc.getNpcTypeId());
+            applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
+
             session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
             if (absorbCost > 0) {
                 session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
@@ -86,6 +101,52 @@ public class BattleSpecialActionAppService {
             session.notifyFuryValueChanged(heroObjGuid);
             session.notifyHeroInfoChanged(heroObjGuid);
         });
+    }
+
+    /**
+     * 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, bAdd)：
+     * 遍历 n32AbsorbAttriChange[] + n32ConsumePer[]，对每个非零条目做属性加减。
+     * <p>
+     * C++ 语义：n32ChangeNum 做固定值加减，n32Persent 做百分比千分比加减。
+     * Java 当前无 FP 管理器，采用与 goods effect 相同的直接属性修改模式。
+     */
+    public static void applyAbsorbFpChanges(Hero hero, List<UnitConfigManager.AbsorbFpEntry> entries, boolean add) {
+        if (hero == null || entries == null || entries.isEmpty()) {
+            return;
+        }
+        for (UnitConfigManager.AbsorbFpEntry entry : entries) {
+            int ec = entry.effectCate;
+            int delta = add ? entry.changeNum : -entry.changeNum;
+            int percentDelta = add ? entry.percent : -entry.percent;
+            switch (ec) {
+                case 5 -> hero.setPhysicalAttack(hero.getPhysicalAttack() + delta);
+                case 6 -> hero.setMagicAttack(hero.getMagicAttack() + delta);
+                case 7 -> hero.setPhysicalDefense(hero.getPhysicalDefense() + delta);
+                case 8 -> hero.setMagicDefense(hero.getMagicDefense() + delta);
+                case 9 -> hero.addMoveSpeed(delta);
+                case 10 -> hero.addAttackSpeed(delta);
+                case 11 -> hero.modifyAttribute(AttributeType.MAX_HEALTH, delta);
+                case 12 -> hero.modifyAttribute(AttributeType.MAX_MANA, delta);
+                case 13 -> hero.modifyAttribute(AttributeType.HEALTH_RECOVER_RATE, delta);
+                case 14 -> hero.modifyAttribute(AttributeType.MANA_RECOVER_RATE, delta);
+                case 20 -> hero.setLifeSteal(hero.getLifeStealPermilleInt() + percentDelta);
+                case 23 -> hero.setCritRate(hero.getCritRate() + percentDelta);
+                case 24 -> hero.setCritDamage(hero.getCritDamage() + percentDelta);
+                case 30 -> hero.setArmorPenetration(hero.getArmorPenetration() + delta);
+                case 31 -> hero.setArmorPenetrationPercentPermille(hero.getArmorPenetrationPercentPermille() + percentDelta);
+                case 32 -> hero.setMagicPenetration(hero.getMagicPenetration() + delta);
+                case 33 -> hero.setMagicPenetrationPercentPermille(hero.getMagicPenetrationPercentPermille() + percentDelta);
+                case 34 -> hero.setCooldownReducePermille(hero.getCooldownReducePermille() + percentDelta);
+                case 35 -> hero.setPhysicalDamageReduceRate(hero.getPhysicalDamageReduceRate() + percentDelta);
+                case 36 -> hero.setMagicDamageReduceRate(hero.getMagicDamageReduceRate() + percentDelta);
+                case 37 -> hero.setTrueDamageReduceRate(hero.getTrueDamageReduceRate() + percentDelta);
+                case 38 -> hero.setPhysicalDamageReduceNum(hero.getPhysicalDamageReduceNum() + delta);
+                case 39 -> hero.setMagicDamageReduceNum(hero.getMagicDamageReduceNum() + delta);
+                case 40 -> hero.setTrueDamageReduceNum(hero.getTrueDamageReduceNum() + delta);
+                case 41 -> hero.setSpellVamp(hero.getSpellVampPermilleInt() + percentDelta);
+                default -> { }
+            }
+        }
     }
 
     private Hero resolveHero(BattleSession session, long heroObjGuid) {

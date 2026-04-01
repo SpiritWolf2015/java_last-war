@@ -16,8 +16,6 @@
 
 > 更新记录：本表已按当前仓库代码修订至 **2026-03-31**。
 
-
-
 ---
 
 ## 2. 战斗容器与线程/消息模型
@@ -393,7 +391,28 @@
 
 ---
 
-## 10. 我建议你 review 时的"定位套路"
+## 10. 吸附属性加成（ChangeFPInAbsorb）
+
+### 10.1 C++ 语义
+
+- **C++**：`CSSHero::ChangeFPInAbsorb(const SNPCCfg& pNPCCfg, bool bAdd)`
+  - 遍历 `pNPCCfg.n32AbsorbAttriChange[eEffectCate_None..eEffectCate_Restrain]`（固定值加减）
+  - 遍历 `pNPCCfg.n32ConsumePer[eEffectCate_None..eEffectCate_Restrain]`（百分比千分比加减）
+  - 调用 `ChangeFPData((EEffectCate)i, n32ChangeNum, n32Persent, bAdd)` 做属性修改
+  - 吸附时 `bAdd=TRUE`（加属性），解吸时 `bAdd=FALSE`（减属性）
+  - 调用方：吸附成功时 `SSAI_Hero.cpp:403` 调 `ChangeFPInAbsorb(*cfg, TRUE)`；解除吸附时 `SSHero.cpp:1067` 调 `ChangeFPInAbsorb(*cfg, FALSE)`
+
+- **Java**：
+  - `UnitConfigManager.parseNpcCfg()`：解析 `SNPCCfg.n32ConsumePer[23]`（offset=252）与 `n32AbsorbAttriChange[23]`（offset=344），存入 `UnitConfig.absorbFpEntries`
+  - `BattleSpecialActionAppService.applyAbsorbFpChanges(hero, entries, add)`：静态方法，按 `effectCate` 映射到 Hero 属性做加减
+  - `BattleSpecialActionAppService.absorbMonster()`：吸附成功后调 `applyAbsorbFpChanges(hero, entries, true)`；覆盖旧槽前先调 `applyAbsorbFpChanges(hero, oldEntries, false)` 回退旧属性
+  - `BattleSpawnSystem.removeHeroAbsorbByMonsterType()`：祭坛出兵覆盖吸附槽时，清槽前先回退属性
+
+- **对齐程度**：已对齐（2026-03-31）
+  - C++ `n32ChangeNum`（固定值）→ Java 直接属性加减（如 `setPhysicalAttack(getPhysicalAttack() + delta)`）
+  - C++ `n32Persent`（百分比千分比）→ Java 百分比属性加减（如 `setLifeSteal(getLifeStealPermilleInt() + percentDelta)`）
+  - 覆盖范围：effectCate 5(PhyAttack)~41(SpellVamp) 的所有主干属性类型
+  - **回归测试**：`AbsorbFpChangeTest`（5 条：固定值加减、百分比加减、空列表守卫、null 守卫、覆盖槽回退）
 
 当你看到某段 Java 逻辑时，可以用下面的关键词反查 C++ 源码：
 
