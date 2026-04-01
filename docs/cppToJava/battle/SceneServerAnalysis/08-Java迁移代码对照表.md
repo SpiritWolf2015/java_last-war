@@ -264,7 +264,7 @@
 - **C++**：`CSSSkillEffect_Buf`
   - 互斥 `RejectId` / 覆盖 `ReplaceId` / 堆叠 `ReplaceType`（Forbit/Reset/SingleCaculate）
   - 周期触发（IntervalModelList）
-  - 作为 ChildSightObject 同步给 watcher
+  - 作为 ChildSightObject 同步给 watcher（被动技能也支持，见 §7）
 
 - **Java**：`buff/BuffManager` + `buff/BuffInstance`
   - 支持叠层/驱散/剩余时间计算
@@ -291,6 +291,7 @@
   - 已补齐伤害/命中链路中 `ATTACK/ATTACKED/SKILL_ATTACK` 触发边界去重：`ATTACK` 仅在施法前触发、`ATTACKED` 仅在普攻结算前触发、`SKILL_ATTACK` 仅在非普攻命中触发。
   - 已收口被动触发细粒度口径：`bIfAffectBuilding/Hero/Monster` 目标过滤、`n32Cooldown/n32TriggerRate/n32TriggerInterval` 流水线、以及"仅 Hero 校验/扣除 CP/HP/MP（`HP==cost` 可触发）"。
   - 已补齐 `ConsumeCP` 运行时扣除与表现同步：触发后扣除个人 CP、下发 `NotifyCurCP`，并在 `bIfHasReleaseEffect || bIfSendColdDown` 时下发 `NotifyPassitiveSkillRelease(timeLeft)`。
+  - **已补齐（2026-04-01，被动 ChildSight 视野同步）**：`PassiveSkillConfig` 新增 `hasStartEffect` 字段（对齐 `bIfHasStartEffect`），`PassiveSkillInstance.onAdd/onRemove` 在 `hasStartEffect=true` 时通过 `notifyPassitiveSkillLoad/UnLoad` 向 watcher 发送协议通知，对齐 C++ 被动作为 `ISSightObject` + `ChildSightObject` 的可见性语义。回归由 `PassiveSkillChildSightTest` 覆盖。
 
 ---
 

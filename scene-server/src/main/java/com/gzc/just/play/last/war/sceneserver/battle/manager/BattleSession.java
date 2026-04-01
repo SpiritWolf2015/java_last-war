@@ -780,6 +780,22 @@ public class BattleSession {
         notifyService.notifyPassitiveSkillRelease(guid, passiveSkillId, timeLeftMillis);
     }
 
+    /**
+     * 通知被动技能加载（对齐 C++ NotifyPassitiveSkillLoad）。
+     * 当 bIfHasStartEffect=true 的被动被挂载时调用。
+     */
+    public void notifyPassitiveSkillLoad(long guid, int passiveSkillId, long passiveUniqueid) {
+        notifyService.notifyPassitiveSkillLoad(guid, passiveSkillId, passiveUniqueid);
+    }
+
+    /**
+     * 通知被动技能卸载（对齐 C++ NotifyPassitiveSkillUnLoad）。
+     * 当 bIfHasStartEffect=true 的被动被移除时调用。
+     */
+    public void notifyPassitiveSkillUnLoad(long guid, int passiveSkillId, long passiveUniqueid) {
+        notifyService.notifyPassitiveSkillUnLoad(guid, passiveSkillId, passiveUniqueid);
+    }
+
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         notifyService.notifyCurCp(targetGuid, personCp, teamCp);
     }

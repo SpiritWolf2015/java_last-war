@@ -492,6 +492,44 @@ public class BattleNotifyService {
         sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE, msg);
     }
 
+    /**
+     * 通知被动技能加载（对齐 C++ NotifyPassitiveSkillLoad）。
+     * 当 {@code bIfHasStartEffect=true} 的被动被挂载时，向能看到施法者的 watcher 发送此通知。
+     */
+    public void notifyPassitiveSkillLoad(long guid, int passiveSkillId, long passiveUniqueid) {
+        if (guid <= 0 || passiveSkillId <= 0 || passiveUniqueid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
+                .setGuid(guid)
+                .setSkillid(passiveSkillId)
+                .setUniqueid((int) passiveUniqueid)
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE, msg);
+    }
+
+    /**
+     * 通知被动技能卸载（对齐 C++ NotifyPassitiveSkillUnLoad）。
+     * 当 {@code bIfHasStartEffect=true} 的被动被移除时，向能看到施法者的 watcher 发送此通知。
+     */
+    public void notifyPassitiveSkillUnLoad(long guid, int passiveSkillId, long passiveUniqueid) {
+        if (guid <= 0 || passiveSkillId <= 0 || passiveUniqueid <= 0 || !hasOutbound()) {
+            return;
+        }
+
+        GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
+                .setGuid(guid)
+                .setSkillid(passiveSkillId)
+                .setUniqueid((int) passiveUniqueid)
+                .build();
+
+        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE, msg);
+    }
+
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         if (targetGuid <= 0 || !hasOutbound()) {
             return;

@@ -77,6 +77,9 @@ public class PassiveSkillConfig {
     /** 是否向客户端发送冷却消息（bIfSendColdDown）。 */
     private boolean sendCooldown;
 
+    /** 挂载后是否作为 ChildSightObject 同步给 watcher（对齐 C++ bIfHasStartEffect）。 */
+    private boolean hasStartEffect;
+
 
     public PassiveSkillConfig() {
         this.cooldownMs = 0;
@@ -97,6 +100,7 @@ public class PassiveSkillConfig {
         this.passiveEffects = new ArrayList<>();
         this.hasReleaseEffect = false;
         this.sendCooldown = false;
+        this.hasStartEffect = false;
 
     }
 
@@ -266,6 +270,14 @@ public class PassiveSkillConfig {
 
     public void setSendCooldown(boolean sendCooldown) {
         this.sendCooldown = sendCooldown;
+    }
+
+    public boolean isHasStartEffect() {
+        return hasStartEffect;
+    }
+
+    public void setHasStartEffect(boolean hasStartEffect) {
+        this.hasStartEffect = hasStartEffect;
     }
 }
 

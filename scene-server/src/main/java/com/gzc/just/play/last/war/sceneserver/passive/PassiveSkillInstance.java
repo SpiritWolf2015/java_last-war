@@ -79,6 +79,12 @@ public class PassiveSkillInstance {
         if (session == null || owner == null || cfg == null) {
             return;
         }
+
+        // 对齐 C++ bIfHasStartEffect：被动挂载后作为 ChildSightObject 通知 watcher。
+        if (cfg.isHasStartEffect() && uniqueId > 0) {
+            session.notifyPassitiveSkillLoad(owner.getObjectId(), cfg.getPassiveSkillId(), uniqueId);
+        }
+
         List<Integer> start = cfg.getStartNextEffectIds();
         if (start != null && !start.isEmpty()) {
             session.addEffectsFromCfg(start, owner, Collections.singletonList(owner), nowMillis);
@@ -93,6 +99,12 @@ public class PassiveSkillInstance {
         if (session == null || owner == null || cfg == null) {
             return;
         }
+
+        // 对齐 C++ bIfHasStartEffect：被动卸载时通知 watcher。
+        if (cfg.isHasStartEffect() && uniqueId > 0) {
+            session.notifyPassitiveSkillUnLoad(owner.getObjectId(), cfg.getPassiveSkillId(), uniqueId);
+        }
+
         List<Integer> end = cfg.getEndNextEffectIds();
         if (end != null && !end.isEmpty()) {
             session.addEffectsFromCfg(end, owner, Collections.singletonList(owner), nowMillis);

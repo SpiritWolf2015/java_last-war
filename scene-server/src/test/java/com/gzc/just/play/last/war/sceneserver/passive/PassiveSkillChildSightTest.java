@@ -1,0 +1,197 @@
+package com.gzc.just.play.last.war.sceneserver.passive;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 被动技能 ChildSightObject 视野同步回归测试。
+ * <p>
+ * 对齐 C++ {@code CSSPassiveSkill} 实现 {@code ISSightObject}、
+ * 当 {@code bIfHasStartEffect=true} 时作为 ChildSightObject 挂到施法者身上的语义：
+ * <ul>
+ *   <li>挂载时发送 {@code NotifyPassitiveSkillLoad(82)}</li>
+ *   <li>卸载时发送 {@code NotifyPassitiveSkillUnLoad(83)}</li>
+ *   <li>{@code hasStartEffect=false} 时不发送任何通知</li>
+ * </ul>
+ */
+@DisplayName("被动 ChildSight 视野同步")
+class PassiveSkillChildSightTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {}
+
+        @Override
+        public boolean isHero() {
+            return getObjectType() == GameObjectType.HERO;
+        }
+
+        @Override
+        public boolean isNPC() {
+            GameObjectType t = getObjectType();
+            return t == GameObjectType.MONSTER || t == GameObjectType.NPC || t == GameObjectType.BUILDING;
+        }
+
+        @Override
+        public boolean isSoldier() {
+            return getObjectType() == GameObjectType.SOLDIER;
+        }
+    }
+
+    @AfterEach
+    void cleanup() {
+        // 清理测试注册的被动配置，避免跨测试污染
+        PassiveSkillConfigManager.getInstance().unregister(5001);
+        PassiveSkillConfigManager.getInstance().unregister(5002);
+    }
+
+    @Test
+    @DisplayName("hasStartEffect=true：挂载时应发 NotifyPassitiveSkillLoad，卸载时应发 NotifyPassitiveSkillUnLoad")
+    void hasStartEffectShouldSendLoadAndUnloadOnAddRemove() throws Exception {
+        BattleSession session = new BattleSession(1L, "passive-child-sight");
+
+        long ownerPlayerGuid = 201L;
+        long ownerGuid = 2001L;
+
+        // 记录收到的协议消息
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE) {
+                    GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.parseFrom(payload);
+                    loads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE) {
+                    GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.parseFrom(payload);
+                    unloads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        // 注册 owner hero 并绑定到 playerGuid
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        owner.initialize();
+        owner.setVisible(true);
+        owner.setActive(true);
+        owner.setPosX(10);
+        owner.setPosZ(0);
+
+        // owner 绑定 playerGuid：aoiSendToVisibleWatchers 兜底逻辑会确保 owner 的 player 能收到
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
+        session.registerUnit(owner);
+
+        // 创建 hasStartEffect=true 的被动配置并注册到 ConfigManager
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(5001);
+        cfg.setHasStartEffect(true);
+        cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigManager.getInstance().register(cfg);
+
+        // 挂载被动
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid = pm.addPassiveSkill(owner, 5001);
+        assertTrue(uid > 0, "addPassiveSkill 应返回有效 uniqueId");
+
+        // 验证：应收到 NotifyPassitiveSkillLoad（key 为 owner 的 playerGuid）
+        List<GSToGC.NotifyPassitiveSkillLoad> loadMsgs = loads.get(ownerPlayerGuid);
+        assertNotNull(loadMsgs, "hasStartEffect=true 时应发送 NotifyPassitiveSkillLoad");
+        assertEquals(1, loadMsgs.size());
+        GSToGC.NotifyPassitiveSkillLoad loadMsg = loadMsgs.get(0);
+        assertEquals(ownerGuid, loadMsg.getGuid());
+        assertEquals(5001, loadMsg.getSkillid());
+        assertEquals((int) uid, loadMsg.getUniqueid());
+
+        // 卸载被动
+        pm.removePassiveSkill(uid);
+        pm.tick(1100, 100);
+
+        // 验证：应收到 NotifyPassitiveSkillUnLoad（key 为 owner 的 playerGuid）
+        List<GSToGC.NotifyPassitiveSkillUnLoad> unloadMsgs = unloads.get(ownerPlayerGuid);
+        assertNotNull(unloadMsgs, "hasStartEffect=true 时应发送 NotifyPassitiveSkillUnLoad");
+        assertEquals(1, unloadMsgs.size());
+        GSToGC.NotifyPassitiveSkillUnLoad unloadMsg = unloadMsgs.get(0);
+        assertEquals(ownerGuid, unloadMsg.getGuid());
+        assertEquals(5001, unloadMsg.getSkillid());
+        assertEquals((int) uid, unloadMsg.getUniqueid());
+
+        session.unregisterUnit(ownerGuid, "test");
+    }
+
+    @Test
+    @DisplayName("hasStartEffect=false：挂载/卸载时不应发送 Load/UnLoad 通知")
+    void hasStartEffectFalseShouldNotSendNotifications() throws Exception {
+        BattleSession session = new BattleSession(2L, "passive-child-sight-noeffect");
+
+        long ownerPlayerGuid = 202L;
+        long ownerGuid = 2002L;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE) {
+                    GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.parseFrom(payload);
+                    loads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE) {
+                    GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.parseFrom(payload);
+                    unloads.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+                1000, 200, 10, 10, 10);
+        owner.initialize();
+        owner.setVisible(true);
+        owner.setActive(true);
+        owner.setPosX(10);
+        owner.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
+        session.registerUnit(owner);
+
+        // 创建 hasStartEffect=false 的被动配置并注册到 ConfigManager
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(5002);
+        cfg.setHasStartEffect(false);
+        cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigManager.getInstance().register(cfg);
+
+        PassiveSkillManager pm = session.getPassiveSkillManager();
+        long uid = pm.addPassiveSkill(owner, 5002);
+        pm.removePassiveSkill(uid);
+        pm.tick(1100, 100);
+
+        // 验证：不应收到任何 Load/UnLoad 通知
+        assertNull(loads.get(ownerPlayerGuid), "hasStartEffect=false 时不应发送 NotifyPassitiveSkillLoad");
+        assertNull(unloads.get(ownerPlayerGuid), "hasStartEffect=false 时不应发送 NotifyPassitiveSkillUnLoad");
+
+        session.unregisterUnit(ownerGuid, "test");
+    }
+}

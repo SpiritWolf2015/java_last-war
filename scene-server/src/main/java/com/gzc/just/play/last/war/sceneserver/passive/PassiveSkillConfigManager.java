@@ -70,6 +70,12 @@ public class PassiveSkillConfigManager {
         log.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(), cfg.getTriggerTypes());
     }
 
+    public void unregister(int passiveSkillId) {
+        if (passiveSkillId > 0) {
+            configs.remove(passiveSkillId);
+        }
+    }
+
     public void registerPassiveEffect(PassiveEffectConfig cfg) {
         if (cfg == null || cfg.getEffectId() <= 0) {
             return;
