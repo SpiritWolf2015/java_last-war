@@ -231,7 +231,8 @@
 - **对齐程度**：部分对齐
   - Java 已具备 waiting/active 两队列与统一生命周期驱动（主干对齐）。
   - **已补齐**：C++ `AddEffectsFromCfg` 的"cfg 链式展开 + 依赖效果 `StopDependedEffect`"核心语义（含顺序挂接与非级联停止边界）。
-  - 仍缺：父英雄重映射及个别复杂链路细节的全量一致性验收。
+  - **已补齐（2026-04-01，父英雄重映射验收）**：`BattleEffectChainService.resolveMasterAsHero(...)` 已统一承接 `AddEffectsFromCfg/AddEffectsFromNextCfgs` 的父英雄重映射；`Skill.createSkillEffects/triggerIntervalEffects` 直连主链也已在召唤物/士兵施法时复用 `BattleSession.resolveMasterAsHeroForEffects(...)`，确保主效果、间隔效果与 `USE_SKILL/ATTACK` 被动触发统一归属父英雄。回归由 `BattleEffectChainServiceTest` 与 `SkillMasterRemapTest` 覆盖。
+  - 剩余差异主要是个别复杂链路细节的全量一致性验收。
 
 
 ### 6.2 效果类型覆盖

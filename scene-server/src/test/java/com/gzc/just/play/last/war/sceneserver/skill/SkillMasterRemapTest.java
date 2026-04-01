@@ -1,0 +1,214 @@
+package com.gzc.just.play.last.war.sceneserver.skill;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("Skill 主链父英雄重映射回归测试")
+class SkillMasterRemapTest {
+
+    private static final class RecordingSession extends BattleSession {
+        private final List<SkillEffect> recordedEffects = new ArrayList<>();
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
+            if (effect != null) {
+                recordedEffects.add(effect);
+            }
+        }
+    }
+
+    @AfterEach
+    void cleanupPassiveConfigs() {
+        PassiveSkillConfigManager.getInstance().clearAll();
+    }
+
+    @Test
+    @DisplayName("startCast：召唤物释放技能时，主效果与 USE_SKILL 被动都应重映射到父英雄")
+    void startCastShouldRemapSummonCasterToHeroForMainEffectsAndUseSkillPassive() {
+        RecordingSession session = new RecordingSession(98100L, "skill-master-remap-main");
+
+        GameUnit hero = mockUnit(98101L, true, 0L);
+        when(hero.getPosition()).thenReturn(new Position(101, 0, 202));
+        when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
+
+        GameUnit summon = mockUnit(98102L, false, hero.getObjectId());
+        when(summon.getPosition()).thenReturn(new Position(7, 0, 8));
+        when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        session.registerUnit(hero);
+        session.registerUnit(summon);
+
+        int passiveEffectId = 98111;
+        EffectConfig passiveEffectCfg = healEffect(passiveEffectId, "use-skill-passive-heal");
+        SkillConfigManager.getInstance().registerEffectConfig(passiveEffectCfg);
+
+        int passiveSkillId = 98121;
+        PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
+        passiveCfg.setPassiveSkillId(passiveSkillId);
+        passiveCfg.addTriggerType(PassiveSkillTriggerType.USE_SKILL);
+        passiveCfg.setTriggerRatePermille(1000);
+        passiveCfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        passiveCfg.setTriggerNextEffectIds(List.of(passiveEffectId));
+        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+        session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, 900L);
+
+        int mainEffectId = 98112;
+        Skill skill = new Skill(instantSelfSkill(98131, "summon-cast-skill", List.of(healEffect(mainEffectId, "main-heal"))), summon);
+
+        try {
+            assertTrue(skill.startCast(1000L, null, 0, 0, 0));
+
+            SkillEffect passiveTriggered = findEffectById(session.recordedEffects, passiveEffectId);
+            SkillEffect mainEffect = findEffectById(session.recordedEffects, mainEffectId);
+
+            assertNotNull(passiveTriggered, "父英雄上的 USE_SKILL 被动应被召唤物施法触发");
+            assertNotNull(mainEffect, "主技能效果应被创建并交给 battle effect manager");
+            assertSame(hero, passiveTriggered.getCaster(), "被动展开的效果施法者应重映射到父英雄");
+            assertSame(hero, mainEffect.getCaster(), "主技能效果施法者应重映射到父英雄");
+            assertSame(skill, mainEffect.getSourceSkill(), "主技能效果应保留源技能上下文");
+        } finally {
+            session.unregisterUnit(summon.getObjectId(), "test-end");
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    @Test
+    @DisplayName("heartBeat：引导/间隔效果也应沿父英雄重映射展开")
+    void heartBeatShouldRemapSummonCasterToHeroForIntervalEffects() {
+        RecordingSession session = new RecordingSession(98200L, "skill-master-remap-interval");
+
+        GameUnit hero = mockUnit(98201L, true, 0L);
+        when(hero.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
+
+        GameUnit summon = mockUnit(98202L, false, hero.getObjectId());
+        when(summon.getPosition()).thenReturn(new Position(3, 0, 4));
+        when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        session.registerUnit(hero);
+        session.registerUnit(summon);
+
+        int intervalEffectId = 98211;
+        SkillConfig cfg = new SkillConfig(98231, "channel-interval-remap");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(200);
+        cfg.setLastingDuration(0);
+        cfg.setChanneling(true);
+        cfg.setIntervalTime(50);
+        cfg.setIntervalEffects(List.of(healEffect(intervalEffectId, "interval-heal")));
+
+        Skill skill = new Skill(cfg, summon);
+
+        try {
+            assertTrue(skill.startCast(2000L, null, 0, 0, 0));
+
+            session.recordedEffects.clear();
+            skill.heartBeat(2000L, 0);
+            skill.heartBeat(2050L, 50);
+
+            SkillEffect intervalEffect = findEffectById(session.recordedEffects, intervalEffectId);
+            assertNotNull(intervalEffect, "引导/间隔效果应在 USING tick 被创建");
+            assertSame(hero, intervalEffect.getCaster(), "间隔效果施法者也应重映射到父英雄");
+            assertSame(skill, intervalEffect.getSourceSkill(), "间隔效果应保留源技能上下文");
+        } finally {
+            session.unregisterUnit(summon.getObjectId(), "test-end");
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    private static SkillConfig instantSelfSkill(int skillId, String skillName, List<EffectConfig> effects) {
+        SkillConfig cfg = new SkillConfig(skillId, skillName);
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setEffects(effects);
+        return cfg;
+    }
+
+    private static EffectConfig healEffect(int effectId, String effectName) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectType(EffectConfig.EffectType.HEAL);
+        cfg.setEffectName(effectName);
+        cfg.setTriggerChance(1.0f);
+        cfg.setBaseValue(1);
+        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        return cfg;
+    }
+
+    private static SkillEffect findEffectById(List<SkillEffect> effects, int effectId) {
+        if (effects == null) {
+            return null;
+        }
+        for (SkillEffect effect : effects) {
+            if (effect != null && effect.getConfig() != null && effect.getConfig().getEffectId() == effectId) {
+                return effect;
+            }
+        }
+        return null;
+    }
+
+    private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid) {
+        GameUnit unit = mock(GameUnit.class);
+        when(unit.getObjectId()).thenReturn(objGuid);
+        when(unit.isHero()).thenReturn(hero);
+        when(unit.getMasterGuid()).thenReturn(masterGuid);
+        when(unit.isDead()).thenReturn(false);
+        when(unit.isDestroyed()).thenReturn(false);
+        when(unit.isReliving()).thenReturn(false);
+        when(unit.isUnderControl()).thenReturn(false);
+        when(unit.isStunned()).thenReturn(false);
+        when(unit.isSilent()).thenReturn(false);
+        when(unit.isSilenced()).thenReturn(false);
+        when(unit.isBlinded()).thenReturn(false);
+        when(unit.isDisarmed()).thenReturn(false);
+        when(unit.getCurrentMana()).thenReturn(1000);
+        when(unit.getCurrentHealth()).thenReturn(1000);
+        when(unit.getCooldownReducePermille()).thenReturn(0);
+        when(unit.getAttackSpeed()).thenReturn(100);
+        when(unit.isActive()).thenReturn(true);
+        doNothing().when(unit).initialize();
+        return unit;
+    }
+}
