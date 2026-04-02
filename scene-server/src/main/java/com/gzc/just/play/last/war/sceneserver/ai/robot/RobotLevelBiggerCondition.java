@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 对齐 C++ `SSBTreeCon_LevelBigger(80030)`：
- * 英雄等级 >= parameters[0] 时成功。
+ * 瀵归綈 C++ `SSBTreeCon_LevelBigger(80030)`锛?
+ * 鑻遍泟绛夌骇 >= parameters[0] 鏃舵垚鍔熴€?
  */
 public class RobotLevelBiggerCondition extends ConditionNode {
 

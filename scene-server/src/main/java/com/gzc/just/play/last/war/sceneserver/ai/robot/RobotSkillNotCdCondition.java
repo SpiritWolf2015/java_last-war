@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 对齐 C++ `SkillNotCD`：仅过滤掉冷却中的技能。
+ * 瀵归綈 C++ `SkillNotCD`锛氫粎杩囨护鎺夊喎鍗翠腑鐨勬妧鑳姐€?
  * <p>
- * 注意：消耗判定由后续 `SkillHasCost(80016)` 单独负责，避免把两个节点语义混在一起。
+ * 娉ㄦ剰锛氭秷鑰楀垽瀹氱敱鍚庣画 `SkillHasCost(80016)` 鍗曠嫭璐熻矗锛岄伩鍏嶆妸涓や釜鑺傜偣璇箟娣峰湪涓€璧枫€?
  */
 public class RobotSkillNotCdCondition extends ConditionNode {
 
@@ -45,7 +45,7 @@ public class RobotSkillNotCdCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
 
         ArrayList<Integer> ok = new ArrayList<>();
         for (Integer idObj : candidates) {
@@ -69,3 +69,4 @@ public class RobotSkillNotCdCondition extends ConditionNode {
         return ok.isEmpty() ? Result.FAILURE : Result.SUCCESS;
     }
 }
+

@@ -4,8 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_Restrain(80008)`：
- * 是否处于“Restrain（定身）”状态。
+ * 瀵归綈 C++ `SSBTreeCon_Restrain(80008)`锛?
+ * 鏄惁澶勪簬鈥淩estrain锛堝畾韬級鈥濈姸鎬併€?
  */
 public class RobotRestrainCondition extends ConditionNode {
 

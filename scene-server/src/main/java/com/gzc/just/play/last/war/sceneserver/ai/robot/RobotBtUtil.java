@@ -26,6 +26,14 @@ final class RobotBtUtil {
         return session.resolvePlayerGuidByHeroObjGuid(objGuid);
     }
 
+    static long nowMillis(BattleSession session, GameUnit unit) {
+        long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
+        if (battleNow > 0L) {
+            return battleNow;
+        }
+        return System.currentTimeMillis();
+    }
+
     static double dist2(GameUnit a, GameUnit b) {
         if (a == null || b == null) {
             return Double.MAX_VALUE;

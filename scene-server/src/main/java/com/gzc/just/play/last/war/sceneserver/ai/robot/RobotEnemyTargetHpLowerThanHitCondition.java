@@ -6,8 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_EnemyTargetHpLowerThanHit(80036)`：
- * 锁定目标需为敌方且目标当前血量 <= 英雄当前物理攻击。
+ * 瀵归綈 C++ `SSBTreeCon_EnemyTargetHpLowerThanHit(80036)`锛?
+ * 閿佸畾鐩爣闇€涓烘晫鏂逛笖鐩爣褰撳墠琛€閲?<= 鑻遍泟褰撳墠鐗╃悊鏀诲嚮銆?
  */
 public class RobotEnemyTargetHpLowerThanHitCondition extends ConditionNode {
 

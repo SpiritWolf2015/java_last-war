@@ -12,19 +12,19 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 对齐 C++ `CSSBTreeAct_MoveByPath`：沿配置路径移动（进攻/回家）。
+ * 瀵归綈 C++ `CSSBTreeAct_MoveByPath`锛氭部閰嶇疆璺緞绉诲姩锛堣繘鏀?鍥炲锛夈€?
  * <p>
- * - parameters[0] == 1：进攻（forward）
- * - parameters[0] == 2：回家（backward）
+ * - parameters[0] == 1锛氳繘鏀伙紙forward锛?
+ * - parameters[0] == 2锛氬洖瀹讹紙backward锛?
  */
 public class RobotMoveByPathAction extends ActionNode {
 
     private static final long MOVE_COOLDOWN_MS = 350;
 
-    /** C++ CanWatch(500, bornPos) 的近似：在出生点 500 范围内认为“在家”。 */
+    /** C++ CanWatch(500, bornPos) 鐨勮繎浼硷細鍦ㄥ嚭鐢熺偣 500 鑼冨洿鍐呰涓衡€滃湪瀹垛€濄€?*/
     private static final double HOME_RANGE2 = 500.0 * 500.0;
 
-    /** 认为已到达某个路径点的距离阈值（平方）。 */
+    /** 璁や负宸插埌杈炬煇涓矾寰勭偣鐨勮窛绂婚槇鍊硷紙骞虫柟锛夈€?*/
     private static final double REACH_NODE_DIST2 = 1.0 * 1.0;
 
     private final int mode;
@@ -59,12 +59,12 @@ public class RobotMoveByPathAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         if (now - lastMoveAt < MOVE_COOLDOWN_MS) {
             return Result.RUNNING;
         }
 
-        // 选择“最近的路径点”，然后按模式选择前/后一个节点。
+        // 閫夋嫨鈥滄渶杩戠殑璺緞鐐光€濓紝鐒跺悗鎸夋ā寮忛€夋嫨鍓?鍚庝竴涓妭鐐广€?
         NearestNode nearest = findNearestPathNode(unit, paths);
         if (nearest == null) {
             return Result.FAILURE;
@@ -74,7 +74,7 @@ public class RobotMoveByPathAction extends ActionNode {
         int nodeIndex = nearest.nodeIndex;
 
         if (mode == 1) {
-            // 进攻：如果在家则随机选一条路从 0 号节点开始，否则从最近点的下一个点开始。
+            // 杩涙敾锛氬鏋滃湪瀹跺垯闅忔満閫変竴鏉¤矾浠?0 鍙疯妭鐐瑰紑濮嬶紝鍚﹀垯浠庢渶杩戠偣鐨勪笅涓€涓偣寮€濮嬨€?
             if (isAtHome(session, unit)) {
                 Random rng = session.getRandom();
                 int choose = (rng != null) ? rng.nextInt(paths.size()) : (int) (Math.random() * paths.size());
@@ -87,7 +87,7 @@ public class RobotMoveByPathAction extends ActionNode {
                 }
             }
         } else if (mode == 2) {
-            // 回家：从最近点的前一个点开始。
+            // 鍥炲锛氫粠鏈€杩戠偣鐨勫墠涓€涓偣寮€濮嬨€?
             List<Position> p = paths.get(pathIndex);
             if (p != null && nodeIndex > 0) {
                 nodeIndex--;
@@ -105,7 +105,7 @@ public class RobotMoveByPathAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        // 如果已经很接近目标点，则认为“本次动作完成”。
+        // 濡傛灉宸茬粡寰堟帴杩戠洰鏍囩偣锛屽垯璁や负鈥滄湰娆″姩浣滃畬鎴愨€濄€?
         if (dist2(unit, dest) <= REACH_NODE_DIST2) {
             return Result.SUCCESS;
         }
@@ -184,3 +184,4 @@ public class RobotMoveByPathAction extends ActionNode {
 
     }
 }
+

@@ -4,11 +4,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_BeHurted(80013)`：
+ * 瀵归綈 C++ `SSBTreeCon_BeHurted(80013)`锛?
  * <pre>
- * parameters[0]：时间窗（秒）
- * parameters[1]：伤害来源过滤：1 任意 / 2 兵 / 3 英雄 / 4 建筑
- * parameters[2]：阈值（按目标 MaxHP 百分比）
+ * parameters[0]锛氭椂闂寸獥锛堢锛?
+ * parameters[1]锛氫激瀹虫潵婧愯繃婊わ細1 浠绘剰 / 2 鍏?/ 3 鑻遍泟 / 4 寤虹瓚
+ * parameters[2]锛氶槇鍊硷紙鎸夌洰鏍?MaxHP 鐧惧垎姣旓級
  * </pre>
  */
 public class RobotBeHurtedCondition extends ConditionNode {
@@ -30,7 +30,7 @@ public class RobotBeHurtedCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
 
         int sum = unit.sumDamageTakenForRobotAi(windowMs, sourceFilter, now);
@@ -43,3 +43,4 @@ public class RobotBeHurtedCondition extends ConditionNode {
         return percent >= hpPercentThreshold ? Result.SUCCESS : Result.FAILURE;
     }
 }
+

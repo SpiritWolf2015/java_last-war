@@ -12,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class RobotAiSystem {
 
+    /** 对齐 C++ battle actor 100ms 心跳：机器人行为树总驱动不应比基线更粗。 */
+    private static final long AI_TICK_INTERVAL_MS = 100L;
+
     private final BattleSession session;
 
     /** 标记玩家是否为 AI 机器人（由 BattleService/CreateBattle 下发）。 */
@@ -85,7 +88,7 @@ public class RobotAiSystem {
             }
 
             long last = playerRobotLastTickMillis.getOrDefault(playerGuid, 0L);
-            if (nowMillis - last < 150) {
+            if (nowMillis - last < AI_TICK_INTERVAL_MS) {
                 continue;
             }
 

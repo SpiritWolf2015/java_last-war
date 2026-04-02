@@ -51,12 +51,26 @@ class BattleLifecycleCoordinatorTest {
 
         session.startBattle();
         session.getLifecycleCoordinator().processActorTick(1050L);
-        assertEquals(List.of("unit", "passive", "effect", "spawn", "sight", "robot"), session.events);
+        assertEquals(List.of("robot", "unit", "passive", "effect", "spawn", "sight"), session.events);
 
         session.events.clear();
         session.pauseBattle();
         session.getLifecycleCoordinator().processActorTick(1100L);
         assertEquals(List.of(), session.events);
+    }
+
+    @Test
+    @DisplayName("robot phase 的同帧输入应被后续 unit phase 立即看见")
+    void robotPhaseShouldExposeSameTickInputsToUnitPhase() {
+        RecordingBattleSession session = new RecordingBattleSession(9203L, "lifecycle-robot-before-unit");
+        assertTrue(session.addPlayer(1L, "P1"));
+        assertTrue(session.addPlayer(2L, "P2"));
+
+        session.startBattle();
+        session.getLifecycleCoordinator().processActorTick(1200L);
+
+        assertTrue(session.didUnitSeeSameTickRobotInput(), "robot phase 在本帧发起的输入应被同帧 unit phase 看见");
+        assertEquals(List.of("robot", "unit", "passive", "effect", "spawn", "sight"), session.events);
     }
 
     @Test
@@ -77,6 +91,8 @@ class BattleLifecycleCoordinatorTest {
 
     private static class RecordingBattleSession extends BattleSession {
         private final List<String> events = new ArrayList<>();
+        private long sameTickRobotInputAt = -1L;
+        private boolean unitSawSameTickRobotInput;
 
         private RecordingBattleSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -85,6 +101,7 @@ class BattleLifecycleCoordinatorTest {
         @Override
         void processUnitTick(long nowMillis, long deltaMillis) {
             events.add("unit");
+            unitSawSameTickRobotInput = (sameTickRobotInputAt == nowMillis);
         }
 
         @Override
@@ -110,6 +127,11 @@ class BattleLifecycleCoordinatorTest {
         @Override
         void processRobotAiTick(long nowMillis) {
             events.add("robot");
+            sameTickRobotInputAt = nowMillis;
+        }
+
+        private boolean didUnitSeeSameTickRobotInput() {
+            return unitSawSameTickRobotInput;
         }
     }
 }

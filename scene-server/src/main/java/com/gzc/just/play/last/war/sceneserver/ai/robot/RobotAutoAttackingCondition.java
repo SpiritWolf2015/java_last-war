@@ -4,9 +4,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_AutoAttacking(80037)`：是否处于自动普攻流程。
+ * 瀵归綈 C++ `SSBTreeCon_AutoAttacking(80037)`锛氭槸鍚﹀浜庤嚜鍔ㄦ櫘鏀绘祦绋嬨€?
  * <p>
- * Java 侧最小对齐：若处于技能态且 skillId==普攻技能，则认为在自动普攻。
+ * Java 渚ф渶灏忓榻愶細鑻ュ浜庢妧鑳芥€佷笖 skillId==鏅敾鎶€鑳斤紝鍒欒涓哄湪鑷姩鏅敾銆?
  */
 public class RobotAutoAttackingCondition extends ConditionNode {
 

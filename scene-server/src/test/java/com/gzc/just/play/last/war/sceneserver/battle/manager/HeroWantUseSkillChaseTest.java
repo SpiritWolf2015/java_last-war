@@ -39,6 +39,7 @@ class HeroWantUseSkillChaseTest {
                 .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)
                 .filter(c -> c.getSkillId() != 100001)
                 .filter(SkillConfig::isCanTargetEnemy)
+                .filter(SkillConfig::isRequiresTarget)
                 .filter(c -> c.getCastRange() > 0f)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("未找到可用于 Hero 追击施法链回归的对敌技能配置"));

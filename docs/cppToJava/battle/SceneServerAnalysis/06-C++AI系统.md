@@ -252,7 +252,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **Wild/Building 边界补齐（2026-03-12）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 攻击来源会在 AI 心跳中清空 `CurEnemyGUID`）；`Building` 增加代码级禁止移动保护（即使配置误开 `canChase/canPatrol` 也保持站桩）。
 - **Building 召唤例外补齐（2026-03-12）**：对齐 C++ `LookForEnemy(..., ifChooseWildMonster)` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`，对应 C++ `FatherHeroGUID>0`）允许攻击 `Wild`；并将该过滤收口到威胁选目标阶段，避免旁路威胁表条目绕过策略过滤。
 
-- **剩余长尾**：继续验收 battle phase 顺序与 robot 节流对 Hero 链同拍衔接的影响，并补齐更细的仇恨衰减、特殊技能与个别状态切换边界。
+- **剩余长尾**：继续验收 `effect/passive` 相序与节点级 cooldown 对 Hero/robot 更细粒度节拍的影响，并补齐更细的仇恨衰减、特殊技能与个别状态切换边界。
 
 
 

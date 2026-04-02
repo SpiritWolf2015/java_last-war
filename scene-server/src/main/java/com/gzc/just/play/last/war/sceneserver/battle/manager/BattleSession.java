@@ -301,6 +301,9 @@ public class BattleSession {
 
 
     private final long creationTime = System.currentTimeMillis();
+
+    /** 当前 battle actor tick 的权威时间；供机器人节点在同一 battle 时钟下做节流/时间窗判断。 */
+    private volatile long currentBattleTimeMillis = 0L;
     
     // 战斗最大玩家数
     private final int maxPlayers = 10; // 默认最大玩家数为10
@@ -1212,6 +1215,14 @@ public class BattleSession {
     
     public long getCreateTime() {
         return creationTime;
+    }
+
+    public long getCurrentBattleTimeMillis() {
+        return currentBattleTimeMillis;
+    }
+
+    void setCurrentBattleTimeMillis(long currentBattleTimeMillis) {
+        this.currentBattleTimeMillis = Math.max(0L, currentBattleTimeMillis);
     }
     
     public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {

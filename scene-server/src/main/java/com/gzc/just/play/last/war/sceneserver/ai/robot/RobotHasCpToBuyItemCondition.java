@@ -6,8 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 对齐 C++ `SSBTreeCon_HasCpToBuyItem(80004)`：
- * 当前购买序列位置存在物品，且个人 CP 足够覆盖该物品的真实配置成本。
+ * 瀵归綈 C++ `SSBTreeCon_HasCpToBuyItem(80004)`锛?
+ * 褰撳墠璐拱搴忓垪浣嶇疆瀛樺湪鐗╁搧锛屼笖涓汉 CP 瓒冲瑕嗙洊璇ョ墿鍝佺殑鐪熷疄閰嶇疆鎴愭湰銆?
  */
 public class RobotHasCpToBuyItemCondition extends ConditionNode {
 

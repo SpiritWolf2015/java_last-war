@@ -10,10 +10,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 对齐 C++ `SSBTreeCon_HasCpForAbsorb(80044)`：
- * 锁定目标必须是野怪，且个人 CP 需满足 NPCCfg 吸附消耗。
+ * 瀵归綈 C++ `SSBTreeCon_HasCpForAbsorb(80044)`锛?
+ * 閿佸畾鐩爣蹇呴』鏄噹鎬紝涓斾釜浜?CP 闇€婊¤冻 NPCCfg 鍚搁檮娑堣€椼€?
  * <p>
- * Java 现已接入最小真实成本模型：读取 `SNPCCfg.n32ConsumeCP`，并兼容祭坛归属怪翻倍语义。
+ * Java 鐜板凡鎺ュ叆鏈€灏忕湡瀹炴垚鏈ā鍨嬶細璇诲彇 `SNPCCfg.n32ConsumeCP`锛屽苟鍏煎绁潧褰掑睘鎬炕鍊嶈涔夈€?
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
 

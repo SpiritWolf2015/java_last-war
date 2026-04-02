@@ -6,12 +6,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_NoEnemyHero(80019)`：
- * 在半径内不存在“敌方 Hero”时返回 SUCCESS。
+ * 瀵归綈 C++ `SSBTreeCon_NoEnemyHero(80019)`锛?
+ * 鍦ㄥ崐寰勫唴涓嶅瓨鍦ㄢ€滄晫鏂?Hero鈥濇椂杩斿洖 SUCCESS銆?
  */
 public class RobotNoEnemyHeroCondition extends ConditionNode {
 
-    /** C++ 语义：parameters[0] * 100。 */
+    /** C++ 璇箟锛歱arameters[0] * 100銆?*/
     private final int radiusFactor;
 
     public RobotNoEnemyHeroCondition(String name, int radiusFactor) {

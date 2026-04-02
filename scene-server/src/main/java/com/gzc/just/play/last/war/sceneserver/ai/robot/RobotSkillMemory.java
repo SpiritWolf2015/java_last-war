@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 机器人行为树运行时小内存：用于跨节点传递“准备技能/过滤结果/选择结果”。
+ * 鏈哄櫒浜鸿涓烘爲杩愯鏃跺皬鍐呭瓨锛氱敤浜庤法鑺傜偣浼犻€掆€滃噯澶囨妧鑳?杩囨护缁撴灉/閫夋嫨缁撴灉鈥濄€?
  * <p>
- * 说明：当前 BehaviorTree 节点 tick 入参只有 unit，因此用 objGuid 做 key 存一份轻量黑板。
+ * 璇存槑锛氬綋鍓?BehaviorTree 鑺傜偣 tick 鍏ュ弬鍙湁 unit锛屽洜姝ょ敤 objGuid 鍋?key 瀛樹竴浠借交閲忛粦鏉裤€?
  */
 public final class RobotSkillMemory {
 
@@ -20,11 +20,11 @@ public final class RobotSkillMemory {
         private volatile int selectedSkillId;
         private volatile List<Integer> candidateSkillIds = Collections.emptyList();
 
-        // ==================== BuyItem(90002) 状态（对齐 C++ AI::GetNextBuyItemIndex/OnBoughtOneItem） ====================
+        // ==================== BuyItem(90002) 鐘舵€侊紙瀵归綈 C++ AI::GetNextBuyItemIndex/OnBoughtOneItem锛?====================
         private volatile int nextBuyItemIndex;
         private volatile long lastBuyAtMillis;
 
-        // ==================== GameInStartTime(80001) 状态 ====================
+        // ==================== GameInStartTime(80001) 鐘舵€?====================
         private volatile int startWaitMillis;
 
 

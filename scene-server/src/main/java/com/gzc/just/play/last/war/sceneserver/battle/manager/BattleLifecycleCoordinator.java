@@ -40,6 +40,7 @@ public class BattleLifecycleCoordinator {
         tickCount = 0;
         lastDebugLogMillis = 0;
         lastTickMillis = 0;
+        session.setCurrentBattleTimeMillis(0L);
     }
 
     public BattleState getBattleState() {
@@ -93,13 +94,14 @@ public class BattleLifecycleCoordinator {
             deltaMillis = Math.max(0, nowMillis - lastTickMillis);
         }
         lastTickMillis = nowMillis;
+        session.setCurrentBattleTimeMillis(nowMillis);
 
+        session.processRobotAiTick(nowMillis);
         session.processUnitTick(nowMillis, deltaMillis);
         session.processPassiveTick(nowMillis, (int) deltaMillis);
         session.processEffectTick(nowMillis, (int) deltaMillis);
         session.processSpawnTick(nowMillis);
         session.processSightTick(nowMillis);
-        session.processRobotAiTick(nowMillis);
 
         if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;

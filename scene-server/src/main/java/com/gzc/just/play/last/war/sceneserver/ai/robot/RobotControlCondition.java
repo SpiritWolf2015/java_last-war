@@ -4,9 +4,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_Control(80005)`：是否处于“被控”状态。
+ * 瀵归綈 C++ `SSBTreeCon_Control(80005)`锛氭槸鍚﹀浜庘€滆鎺р€濈姸鎬併€?
  * <p>
- * Java 侧最小对齐：underControl/stunned/rooted 任一成立即视为被控。
+ * Java 渚ф渶灏忓榻愶細underControl/stunned/rooted 浠讳竴鎴愮珛鍗宠涓鸿鎺с€?
  */
 public class RobotControlCondition extends ConditionNode {
 

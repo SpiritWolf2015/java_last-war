@@ -6,8 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_HeroInSpring(80039)`：
- * 英雄在出生点 500 半径内时成功。
+ * 瀵归綈 C++ `SSBTreeCon_HeroInSpring(80039)`锛?
+ * 鑻遍泟鍦ㄥ嚭鐢熺偣 500 鍗婂緞鍐呮椂鎴愬姛銆?
  */
 public class RobotHeroInSpringCondition extends ConditionNode {
 

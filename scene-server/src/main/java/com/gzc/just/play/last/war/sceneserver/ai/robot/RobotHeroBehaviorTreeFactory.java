@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * Hero 机器人行为树工厂：输出 GCToSS 输入消息，复用玩家输入执行链路。
+ * Hero 鏈哄櫒浜鸿涓烘爲宸ュ巶锛氳緭鍑?GCToSS 杈撳叆娑堟伅锛屽鐢ㄧ帺瀹惰緭鍏ユ墽琛岄摼璺€?
  */
 public final class RobotHeroBehaviorTreeFactory {
 
@@ -18,8 +18,8 @@ public final class RobotHeroBehaviorTreeFactory {
             throw new IllegalArgumentException("heroUnit is null");
         }
 
-        // 配置驱动只对“AI 玩家”生效：避免非 AI（尤其是单测）被外部 RobotAICfg 影响。
-        // 对齐 RobotAiSystem：仅当 player 被标记为 AI 才会在 battle tick 内驱动该行为树。
+        // 閰嶇疆椹卞姩鍙鈥淎I 鐜╁鈥濈敓鏁堬細閬垮厤闈?AI锛堝挨鍏舵槸鍗曟祴锛夎澶栭儴 RobotAICfg 褰卞搷銆?
+        // 瀵归綈 RobotAiSystem锛氫粎褰?player 琚爣璁颁负 AI 鎵嶄細鍦?battle tick 鍐呴┍鍔ㄨ琛屼负鏍戙€?
         var session = RobotBtUtil.sessionOf(heroUnit);
         if (session != null) {
             Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(heroUnit.getObjectId());
@@ -31,9 +31,9 @@ public final class RobotHeroBehaviorTreeFactory {
             }
         }
 
-        // 对齐当前 Java 组合节点语义：
-        // - 每个复合节点本轮只产出一个动作
-        // - 避免在同一 selector 下直接并排多个 action，否则会落到 C++ 的“最后 action 作为 fallback”语义
+        // 瀵归綈褰撳墠 Java 缁勫悎鑺傜偣璇箟锛?
+        // - 姣忎釜澶嶅悎鑺傜偣鏈疆鍙骇鍑轰竴涓姩浣?
+        // - 閬垮厤鍦ㄥ悓涓€ selector 涓嬬洿鎺ュ苟鎺掑涓?action锛屽惁鍒欎細钀藉埌 C++ 鐨勨€滄渶鍚?action 浣滀负 fallback鈥濊涔?
         SelectorNode root = new SelectorNode("HeroRobotRoot");
 
         SequenceNode useSkill = new SequenceNode("UseSkill");

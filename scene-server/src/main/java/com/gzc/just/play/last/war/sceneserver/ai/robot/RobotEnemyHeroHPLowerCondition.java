@@ -6,9 +6,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_EnemyHeroHPLower(80024)`：
+ * 瀵归綈 C++ `SSBTreeCon_EnemyHeroHPLower(80024)`锛?
  * <pre>
- * parameters[0]：敌方英雄血量百分比阈值（例如 30 表示 <30%）
+ * parameters[0]锛氭晫鏂硅嫳闆勮閲忕櫨鍒嗘瘮闃堝€硷紙渚嬪 30 琛ㄧず <30%锛?
  * </pre>
  */
 public class RobotEnemyHeroHPLowerCondition extends ConditionNode {

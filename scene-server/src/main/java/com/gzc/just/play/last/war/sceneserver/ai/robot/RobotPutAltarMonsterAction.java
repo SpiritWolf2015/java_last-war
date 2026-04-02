@@ -7,12 +7,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 对齐 C++ `SSBTreeAct_PutAltarMonster(90008)`：向锁定祭坛投放已吸附怪物。
+ * 瀵归綈 C++ `SSBTreeAct_PutAltarMonster(90008)`锛氬悜閿佸畾绁潧鎶曟斁宸插惛闄勬€墿銆?
  * <p>
- * C++ 语义要点：
- * - 从吸附槽位中取第一个非空怪物类型；
- * - 读取当前锁定目标作为祭坛；
- * - 发起 ReportAltarStrawSolder(altarId, monsterTypeId)。
+ * C++ 璇箟瑕佺偣锛?
+ * - 浠庡惛闄勬Ы浣嶄腑鍙栫涓€涓潪绌烘€墿绫诲瀷锛?
+ * - 璇诲彇褰撳墠閿佸畾鐩爣浣滀负绁潧锛?
+ * - 鍙戣捣 ReportAltarStrawSolder(altarId, monsterTypeId)銆?
  */
 public class RobotPutAltarMonsterAction extends ActionNode {
 
@@ -36,7 +36,7 @@ public class RobotPutAltarMonsterAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         if (now - lastPutAt < PUT_ALTAR_COOLDOWN_MS) {
             return Result.RUNNING;
         }
@@ -69,3 +69,4 @@ public class RobotPutAltarMonsterAction extends ActionNode {
         return Result.RUNNING;
     }
 }
+

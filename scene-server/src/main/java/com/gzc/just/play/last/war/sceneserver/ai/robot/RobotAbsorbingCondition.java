@@ -8,9 +8,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 对齐 C++ `SSBTreeCon_Absorbing(80033)`：判断机器人当前是否处于“吸附执行中”状态。
+ * 瀵归綈 C++ `SSBTreeCon_Absorbing(80033)`锛氬垽鏂満鍣ㄤ汉褰撳墠鏄惁澶勪簬鈥滃惛闄勬墽琛屼腑鈥濈姸鎬併€?
  * <p>
- * 迁移中间态说明：Java 侧尚未独立建模 C++ 的 `IfAbsorbing()` 运行态标记，当前用“技能态运行中 + 锁定目标为野怪”近似。
+ * 杩佺Щ涓棿鎬佽鏄庯細Java 渚у皻鏈嫭绔嬪缓妯?C++ 鐨?`IfAbsorbing()` 杩愯鎬佹爣璁帮紝褰撳墠鐢ㄢ€滄妧鑳芥€佽繍琛屼腑 + 閿佸畾鐩爣涓洪噹鎬€濊繎浼笺€?
  */
 public class RobotAbsorbingCondition extends ConditionNode {
 

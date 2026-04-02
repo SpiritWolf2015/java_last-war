@@ -4,9 +4,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_TransHome(80010)`：是否处于回城技能流程。
+ * 瀵归綈 C++ `SSBTreeCon_TransHome(80010)`锛氭槸鍚﹀浜庡洖鍩庢妧鑳芥祦绋嬨€?
  * <p>
- * Java 侧最小对齐：用 SkillSyncState 快照判断当前 running skillId 是否为指定技能。
+ * Java 渚ф渶灏忓榻愶細鐢?SkillSyncState 蹇収鍒ゆ柇褰撳墠 running skillId 鏄惁涓烘寚瀹氭妧鑳姐€?
  */
 public class RobotTransHomeCondition extends ConditionNode {
 

@@ -9,12 +9,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 对齐 C++ `SSBTreeAct_Absorb(90009)`：吸附/捕获野怪。
+ * 瀵归綈 C++ `SSBTreeAct_Absorb(90009)`锛氬惛闄?鎹曡幏閲庢€€?
  * <p>
- * C++ 逻辑要点：
- * - 必须锁定目标且目标为 WildNPC
- * - 根据当前吸附槽占用情况选择 remove slot（C++ 实现为“最后一个非空槽位，否则 0”）
- * - 发送 AskAbsorbMonster(absorbSlot)
+ * C++ 閫昏緫瑕佺偣锛?
+ * - 蹇呴』閿佸畾鐩爣涓旂洰鏍囦负 WildNPC
+ * - 鏍规嵁褰撳墠鍚搁檮妲藉崰鐢ㄦ儏鍐甸€夋嫨 remove slot锛圕++ 瀹炵幇涓衡€滄渶鍚庝竴涓潪绌烘Ы浣嶏紝鍚﹀垯 0鈥濓級
+ * - 鍙戦€?AskAbsorbMonster(absorbSlot)
  */
 public class RobotAbsorbAction extends ActionNode {
 
@@ -42,7 +42,7 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         if (now - lastAbsorbAt < ABSORB_COOLDOWN_MS) {
             return Result.RUNNING;
         }
@@ -57,13 +57,13 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        // 近似对齐 C++ IfWildNPC：目标为怪物阵营的 NPC
+        // 杩戜技瀵归綈 C++ IfWildNPC锛氱洰鏍囦负鎬墿闃佃惀鐨?NPC
         if (target.getCamp() != GameObjectCamp.MONSTER) {
             return Result.FAILURE;
         }
 
         int absorbSlot = 0;
-        // 对齐 C++：选择“最后一个非空槽位，否则 0”
+        // 瀵归綈 C++锛氶€夋嫨鈥滄渶鍚庝竴涓潪绌烘Ы浣嶏紝鍚﹀垯 0鈥?
         if (hero.getAbsorbMonsterTypeId(0) != 0) {
             absorbSlot = 0;
         }
@@ -78,3 +78,4 @@ public class RobotAbsorbAction extends ActionNode {
         return Result.RUNNING;
     }
 }
+

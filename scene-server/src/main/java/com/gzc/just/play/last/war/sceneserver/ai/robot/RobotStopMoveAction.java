@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 进入攻击距离后尝试 StopMove，避免绕圈。
+ * 杩涘叆鏀诲嚮璺濈鍚庡皾璇?StopMove锛岄伩鍏嶇粫鍦堛€?
  */
 public class RobotStopMoveAction extends ActionNode {
 
@@ -30,14 +30,15 @@ public class RobotStopMoveAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         if (now - lastStopAt < STOP_COOLDOWN_MS) {
             return Result.SUCCESS;
         }
 
-        // StopMove 消息当前阶段不解析 payload，可为空。
+        // StopMove 娑堟伅褰撳墠闃舵涓嶈В鏋?payload锛屽彲涓虹┖銆?
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
         lastStopAt = now;
         return Result.SUCCESS;
     }
 }
+

@@ -7,20 +7,20 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_HasTarget(80025)`：
+ * 瀵归綈 C++ `SSBTreeCon_HasTarget(80025)`锛?
  * <pre>
- * parameters[0]：半径系数（C++ 语义：*100）
- * parameters[1]：目标类型：1 敌建筑 / 2 敌英雄 / 3 敌兵 / 4 野怪
+ * parameters[0]锛氬崐寰勭郴鏁帮紙C++ 璇箟锛?100锛?
+ * parameters[1]锛氱洰鏍囩被鍨嬶細1 鏁屽缓绛?/ 2 鏁岃嫳闆?/ 3 鏁屽叺 / 4 閲庢€?
  * </pre>
  *
- * <p>注意：该节点在 C++ 中会直接挑选并更新 LockedTarget（非纯判断）。</p>
+ * <p>娉ㄦ剰锛氳鑺傜偣鍦?C++ 涓細鐩存帴鎸戦€夊苟鏇存柊 LockedTarget锛堥潪绾垽鏂級銆?/p>
  */
 public class RobotHasTargetCondition extends ConditionNode {
 
-    /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
+    /** 鏂囨。璇箟锛歱arameters[0] * 100銆傝嫢 <=0 鍒欏洖閫€榛樿鑼冨洿銆?*/
     private final int radiusFactor;
 
-    /** 1 敌建筑 / 2 敌英雄 / 3 敌兵 / 4 野怪。 */
+    /** 1 鏁屽缓绛?/ 2 鏁岃嫳闆?/ 3 鏁屽叺 / 4 閲庢€€?*/
     private final int targetType;
 
     public RobotHasTargetCondition(String name, int radiusFactor, int targetType) {
@@ -44,7 +44,7 @@ public class RobotHasTargetCondition extends ConditionNode {
         double r = radiusFactor > 0 ? (double) radiusFactor * 100.0 : 60.0;
         double r2 = r * r;
 
-        // 1) 已有锁定目标且满足条件，直接通过
+        // 1) 宸叉湁閿佸畾鐩爣涓旀弧瓒虫潯浠讹紝鐩存帴閫氳繃
         Long locked = session.getLockedTarget(playerGuid);
         if (locked != null && locked > 0) {
             GameUnit t = session.getUnit(locked);
@@ -55,7 +55,7 @@ public class RobotHasTargetCondition extends ConditionNode {
             }
         }
 
-        // 2) 在范围内找最近的目标并锁定
+        // 2) 鍦ㄨ寖鍥村唴鎵炬渶杩戠殑鐩爣骞堕攣瀹?
         GameUnit best = null;
         double bestD2 = Double.MAX_VALUE;
 
@@ -84,7 +84,7 @@ public class RobotHasTargetCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 对齐 C++：直接更新锁定目标（不依赖输入消息被消费）。
+        // 瀵归綈 C++锛氱洿鎺ユ洿鏂伴攣瀹氱洰鏍囷紙涓嶄緷璧栬緭鍏ユ秷鎭娑堣垂锛夈€?
         session.setLockedTarget(playerGuid, best.getObjectId());
         return Result.SUCCESS;
     }

@@ -7,8 +7,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 对齐 C++ `SSBTreeCon_Random(80029)`：
- * `parameters[0] <= Random(0..100)` 时成功。
+ * 瀵归綈 C++ `SSBTreeCon_Random(80029)`锛?
+ * `parameters[0] <= Random(0..100)` 鏃舵垚鍔熴€?
  */
 public class RobotRandomCondition extends ConditionNode {
 

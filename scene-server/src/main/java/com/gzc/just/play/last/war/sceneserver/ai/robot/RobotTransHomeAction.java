@@ -6,9 +6,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeAct_TransHome(90004)`：回城。
+ * 瀵归綈 C++ `SSBTreeAct_TransHome(90004)`锛氬洖鍩庛€?
  * <p>
- * C++ 内部会调用 Hero AI 的 Ask 接口；Java 侧保持一致：发起 `AskUseSkill(transHomeSkillId)`。
+ * C++ 鍐呴儴浼氳皟鐢?Hero AI 鐨?Ask 鎺ュ彛锛汮ava 渚т繚鎸佷竴鑷达細鍙戣捣 `AskUseSkill(transHomeSkillId)`銆?
  */
 public class RobotTransHomeAction extends ActionNode {
 

@@ -96,6 +96,18 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
+    @DisplayName("RobotBtUtil.nowMillis：battle tick 内应优先复用 battle 权威时间")
+    void robotNowMillisShouldPreferBattleTickTime() throws Exception {
+        TestSession session = new TestSession(20000L, "robot-battle-now");
+        var setter = BattleSession.class.getDeclaredMethod("setCurrentBattleTimeMillis", long.class);
+        setter.setAccessible(true);
+        setter.invoke(session, 1234L);
+
+        Hero hero = new Hero(1401L, 401L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        assertEquals(1234L, RobotBtUtil.nowMillis(session, hero));
+    }
+
+    @Test
     @DisplayName("HasTarget(80025)：应在范围内按类型选最近并写入 LockedTarget")
     void hasTargetShouldLockNearestEnemyHero() {
         TestSession session = new TestSession(20001L, "robot-has-target");

@@ -7,15 +7,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_HasEnemyHero(80023)`：在一定半径内寻找敌方 Hero 并锁定。
+ * 瀵归綈 C++ `SSBTreeCon_HasEnemyHero(80023)`锛氬湪涓€瀹氬崐寰勫唴瀵绘壘鏁屾柟 Hero 骞堕攣瀹氥€?
  * <p>
- * C++ 参数语义：{@code parameters[0] * 100} 作为半径。
+ * C++ 鍙傛暟璇箟锛歿@code parameters[0] * 100} 浣滀负鍗婂緞銆?
  */
 public class RobotHasEnemyHeroCondition extends ConditionNode {
 
     private static final long LOCK_COOLDOWN_MS = 500;
 
-    /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
+    /** 鏂囨。璇箟锛歱arameters[0] * 100銆傝嫢 <=0 鍒欏洖閫€榛樿鑼冨洿銆?*/
     private final int radiusFactor;
 
     private long lastLockAt = 0;
@@ -37,7 +37,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 已有锁定目标且有效，则认为满足
+        // 宸叉湁閿佸畾鐩爣涓旀湁鏁堬紝鍒欒涓烘弧瓒?
         Long locked = session.getLockedTarget(playerGuid);
         GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead() && lockedUnit.isHero() && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
@@ -74,12 +74,12 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         if (now - lastLockAt < LOCK_COOLDOWN_MS) {
             return Result.RUNNING;
         }
 
-        // 通过输入消息走同一套锁定链路（对齐 C++：行为树只发 Ask*）。
+        // 閫氳繃杈撳叆娑堟伅璧板悓涓€濂楅攣瀹氶摼璺紙瀵归綈 C++锛氳涓烘爲鍙彂 Ask*锛夈€?
         GCToSS.LockTar lock = GCToSS.LockTar.newBuilder().setGuid(best.getObjectId()).build();
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, lock.toByteArray());
         lastLockAt = now;
@@ -87,3 +87,4 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         return Result.SUCCESS;
     }
 }
+

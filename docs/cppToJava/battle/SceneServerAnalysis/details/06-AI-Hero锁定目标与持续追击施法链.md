@@ -389,8 +389,8 @@ Java battle actor 已经广泛接入，不适合在这一轮为了 Hero 问题�
 ### 局限
 
 - **C++ want-use-skill 仍与 Hero AI 内部字段紧耦合**：阅读和迁移都不够直观。
-- **Java 当前仍未把 battle phase 顺序完全对齐 C++**：因此更细节的节拍表现仍可能有残余差异。
-- **机器人 action 的节流/cooldown 仍可能叠加节拍影响**：battle 内消息直执行修掉的是“额外再入队”，不是所有机器人节流差异。
+- **Java 当前已把 robot 输入窗口前移到同帧 unit 之前，但 `passive/effect` 相序仍未完全对齐 C++**：因此仍有更细节的 phase 长尾待继续验收。
+- **机器人 action 的节点级 cooldown 仍可能叠加残余粒度差异**：battle 内消息直执行、100ms 总节拍与 battle 时间源已收口，但 350~850ms 的节点级门槛还没有全部按 C++ 逐项验收完。
 
 ### 迁移时最容易踩的坑
 

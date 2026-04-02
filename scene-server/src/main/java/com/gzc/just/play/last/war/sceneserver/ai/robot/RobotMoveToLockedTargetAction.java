@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 追击锁定目标：发送 MoveTar（AskMovePos）。
+ * 杩藉嚮閿佸畾鐩爣锛氬彂閫?MoveTar锛圓skMovePos锛夈€?
  */
 public class RobotMoveToLockedTargetAction extends ActionNode {
 
@@ -40,7 +40,7 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         if (now - lastMoveAt < MOVE_COOLDOWN_MS) {
             return Result.RUNNING;
         }
@@ -54,3 +54,4 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
         return Result.RUNNING;
     }
 }
+

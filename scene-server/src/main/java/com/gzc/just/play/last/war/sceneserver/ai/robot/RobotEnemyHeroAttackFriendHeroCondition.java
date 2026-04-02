@@ -9,8 +9,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * 对齐 C++ `SSBTreeCon_EnemyHeroAttackFriendHero(80021)`：
- * 若“攻击过友方英雄（3 秒内）的敌方英雄”进入观察半径，则返回成功。
+ * 瀵归綈 C++ `SSBTreeCon_EnemyHeroAttackFriendHero(80021)`锛?
+ * 鑻モ€滄敾鍑昏繃鍙嬫柟鑻遍泟锛? 绉掑唴锛夌殑鏁屾柟鑻遍泟鈥濊繘鍏ヨ瀵熷崐寰勶紝鍒欒繑鍥炴垚鍔熴€?
  */
 public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
 
@@ -29,7 +29,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = System.currentTimeMillis();
+        long now = RobotBtUtil.nowMillis(session, unit);
         double watchRadius = radiusFactor * 100.0;
         double watchR2 = watchRadius * watchRadius;
         double scanRadius = watchRadius + 1000.0;
@@ -72,3 +72,4 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
         return Result.FAILURE;
     }
 }
+

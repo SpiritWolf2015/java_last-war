@@ -370,7 +370,7 @@
 
   - 目标选择：锁定目标优先；无锁定目标时按 C++ `GetHateLevel` 类型优先级选敌，同优先级取最近。
 
-- **对齐程度**：部分对齐（配置树、Hero want-use-skill 主链与 battle 内二次入队延迟已完成首轮收口；剩余差距主要在 battle phase 顺序、更细的时序边界以及若干长尾数值/资源语义）
+- **对齐程度**：部分对齐（配置树、Hero want-use-skill 主链、battle 内二次入队延迟，以及 robot 同拍输入窗口/100ms cadence 已完成第二轮收口；剩余差距主要在 `effect/passive` 相序、更细的节点级 cooldown 边界以及若干长尾数值/资源语义）
 
 
 

@@ -4,8 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 对齐 C++ `SSBTreeCon_CpBigger(80031)`：
- * 个人 CP >= parameters[0] 时成功。
+ * 瀵归綈 C++ `SSBTreeCon_CpBigger(80031)`锛?
+ * 涓汉 CP >= parameters[0] 鏃舵垚鍔熴€?
  */
 public class RobotCpBiggerCondition extends ConditionNode {
 
