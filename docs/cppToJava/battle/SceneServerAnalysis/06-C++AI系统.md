@@ -176,7 +176,8 @@ C++ 机器人行为树是“配置驱动”的：配置里 `nodeType` 决定 Sel
 
 ## 7. Java 对照与差异（AI）
 
-### 7.1 最新进度（截至 2026-02-11）
+### 7.1 最新进度（截至 2026-04-02）
+
 
 Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”已经从“硬编码最小闭环”推进到“支持配置驱动树 + 子集节点对齐”：
 
@@ -194,8 +195,14 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
   - **回归用例**：已补齐/修复 `RobotSkillSelectionTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotConfigDrivenModelIdMappingTest`，并新增 `RobotBuyItemAbsorbPrepareSkillTest`，确保“配置树能构建 + 能发出关键 Ask 输入消息”。
   - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
     - 锁定目标优先；无锁定目标时按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近。
+  - **Hero 主动施法 / 持续追击施法链（已补齐，2026-04-02）**：
+    - Java 已新增 `HeroSkillChaseRuntime` 作为 Hero 级 want-use-skill 运行态，并由 `BattlePlayerRuntimeService` 统一托管。
+    - `BattleCombatAppService` 现已对齐 C++ `AskUseSkill(...)` 的主干语义：若当前技能超距，不再立即失败，而是 `setWantUseSkill(...) + moveToPosition(...)` 进入持续追击施法态。
+    - `BattleUnitTickSystem` 现已补入 `processHeroWantUseSkill(...)`，按 C++ `WantUseSkillHeartBeat(...)` 的思路在每帧检查目标/距离，并以 500ms 节奏刷新追击，进入施法距离后自动 `startCastSkill(...)`。
+    - battle 内部自投递的节拍损耗也已首轮收口：`BattleSession.submitMessage(...)` / `submitCommand(...)` 在 battle 线程内直接处理，避免机器人 action 或 handler 内部再次入队导致额外跨拍；回归 `BattleActorRuntimeTest`、`HeroWantUseSkillChaseTest`、`BattlePlayerRuntimeServiceTest`、`RobotSkillSelectionTest` 均已通过。
 
 - **通用 NPC AI（已形成最小闭环，2026-02-11）**
+
   - 承载点：`ai/AIController` + `gameobject/unit/GameUnit.aiController`
   - 驱动收口：由 `GameUnit.processHeartbeat(...)` 在 battle tick 内驱动（避免旁路线程/定时器）。
   - 场景单位查询：`AIController.updateEnemiesInRange()` 已基于 `UnitRegistry` 做“同 battle 容器内单位集合”的范围扫描（不再依赖全局单例）。
@@ -205,7 +212,9 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 
 ### 7.2 与 C++ 的关键差异（仍需对齐）
 
+- **Hero battle 节拍长尾（仍待继续验收）**：本轮已经补齐 Hero want-use-skill 持续追击施法主链，并收口了 battle 线程内 `submitMessage/submitCommand` 的额外二次入队；但 Java battle 总 phase 仍是 `unit -> passive -> effect -> spawn -> sight -> robot`，与 C++ `move -> unit/AI -> effect -> passive -> sight` 不同，因此更细的同拍衔接、robot 节流叠加和 phase 先后关系仍需继续验收。
 - **UseSkill 参数语义（已补齐）**：`UseSkill(90003)` 已对齐 C++ `parameters[0]` 的目标语义（1=对自己、2=敌方、3=友方、4=不校验），并在技能来自物品槽时改走 `AskUseGoods(16390)`。
+
 - **PrepareSkill 候选集（已补齐，2026-03-26）**：对齐 C++ `PrepareSkill(80034)` 的同帧候选构造语义：Java 现合并 `SkillManager` 已学习技能 + HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽，并按 `skillId` 去重；同时已放开 `canTargetEnemy` 限制（允许 enemy/ally/self/no-target）。配合 `SkillInDist` 的“无锁定目标时仅保留 no-target/self 技能”过滤，避免自施法/无目标技能在战斗分支里误抢占优先级。
 - **SkillNotCD / SkillHasCost 语义拆分（已补齐，2026-03-12）**：对齐 C++ `SkillNotCD(80015)` 与 `SkillHasCost(80016)` 的职责边界：Java 现改为 `RobotSkillNotCdCondition` 仅过滤冷却中技能，新增 `RobotSkillHasCostCondition` 单独过滤 `mana/health` 消耗，并把默认硬编码技能链同步为 `PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist -> UseSkill`。
 - **BuyItem / Absorb 守门条件（已补齐，2026-03-16）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`，分别对齐 C++ 的“购买序列当前位置仍有物品”与“3 级开第一吸附槽 / 7 级开第二吸附槽”语义；同时收紧 `RobotBuyItemAction`，避免购买序列越界后回绕到列表开头。
@@ -243,7 +252,8 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **Wild/Building 边界补齐（2026-03-12）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 攻击来源会在 AI 心跳中清空 `CurEnemyGUID`）；`Building` 增加代码级禁止移动保护（即使配置误开 `canChase/canPatrol` 也保持站桩）。
 - **Building 召唤例外补齐（2026-03-12）**：对齐 C++ `LookForEnemy(..., ifChooseWildMonster)` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`，对应 C++ `FatherHeroGUID>0`）允许攻击 `Wild`；并将该过滤收口到威胁选目标阶段，避免旁路威胁表条目绕过策略过滤。
 
-- **剩余长尾**：继续补齐更细的仇恨衰减、特殊技能与个别状态切换边界。
+- **剩余长尾**：继续验收 battle phase 顺序与 robot 节流对 Hero 链同拍衔接的影响，并补齐更细的仇恨衰减、特殊技能与个别状态切换边界。
+
 
 
 

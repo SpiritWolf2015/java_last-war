@@ -13,6 +13,7 @@ public class BattlePlayerRuntimeService {
 
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
     private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new ConcurrentHashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
         return playerRegistry;
@@ -25,11 +26,11 @@ public class BattlePlayerRuntimeService {
     public void removePlayer(long playerGuid) {
         Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         playerRegistry.removePlayer(playerGuid);
+        heroSkillChaseRuntimes.remove(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroRuntimes.remove(heroObjGuid);
         }
     }
-
 
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
@@ -82,5 +83,39 @@ public class BattlePlayerRuntimeService {
 
     public Collection<HeroRuntime> getAllHeroRuntimes() {
         return heroRuntimes.values();
+    }
+
+    public void setWantUseSkill(long playerGuid,
+                                int skillId,
+                                long targetObjGuid,
+                                double targetX,
+                                double targetZ,
+                                long nowMillis) {
+        if (playerGuid <= 0 || skillId <= 0 || targetObjGuid <= 0) {
+            clearWantUseSkill(playerGuid);
+            return;
+        }
+        heroSkillChaseRuntimes.put(playerGuid,
+                new HeroSkillChaseRuntime(playerGuid, skillId, targetObjGuid, targetX, targetZ, nowMillis));
+    }
+
+    public HeroSkillChaseRuntime getWantUseSkill(long playerGuid) {
+        if (playerGuid <= 0) {
+            return null;
+        }
+        return heroSkillChaseRuntimes.get(playerGuid);
+    }
+
+    public void refreshWantUseSkillMoveTarget(long playerGuid, double targetX, double targetZ, long nowMillis) {
+        HeroSkillChaseRuntime runtime = getWantUseSkill(playerGuid);
+        if (runtime != null) {
+            runtime.updateMoveTarget(targetX, targetZ, nowMillis);
+        }
+    }
+
+    public void clearWantUseSkill(long playerGuid) {
+        if (playerGuid > 0) {
+            heroSkillChaseRuntimes.remove(playerGuid);
+        }
     }
 }

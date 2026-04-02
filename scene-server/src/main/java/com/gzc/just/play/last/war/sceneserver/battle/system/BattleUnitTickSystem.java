@@ -1,11 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 import org.slf4j.Logger;
@@ -20,6 +23,7 @@ import java.util.List;
 public class BattleUnitTickSystem {
 
     private static final Logger logger = LoggerFactory.getLogger(BattleUnitTickSystem.class);
+    private static final long WANT_USE_SKILL_MOVE_REFRESH_MS = 500L;
 
     private final BattleSession session;
     private final UnitRegistry unitRegistry;
@@ -72,6 +76,7 @@ public class BattleUnitTickSystem {
             return;
         }
         processUnitHeartbeat(unit, nowMillis, deltaMillis);
+        processHeroWantUseSkill(unit, nowMillis);
         processUnitSkill(unit, nowMillis, deltaMillis);
         processUnitStateAndMovementSync(unit, nowMillis);
         processUnitLifecycle(unit, nowMillis, autoRemoveObjGuids);
@@ -88,6 +93,82 @@ public class BattleUnitTickSystem {
         }
     }
 
+    protected void processHeroWantUseSkill(GameUnit unit, long nowMillis) {
+        if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {
+            return;
+        }
+
+        Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(hero.getObjectId());
+        if (playerGuid == null || playerGuid <= 0) {
+            return;
+        }
+
+        HeroSkillChaseRuntime chase = session.getWantUseSkill(playerGuid);
+        if (chase == null) {
+            return;
+        }
+
+        SkillManager skillManager = session.getSkillManager(hero.getObjectId());
+        Skill skill = skillManager != null ? skillManager.ensureSkill(chase.getSkillId()) : null;
+        if (!HeroSkillChaseSupport.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
+            session.clearWantUseSkill(playerGuid);
+            return;
+        }
+        if (skillManager == null || skillManager.hasOtherRunningSkill(chase.getSkillId())) {
+            session.clearWantUseSkill(playerGuid);
+            return;
+        }
+
+
+        GameUnit target = session.getUnit(chase.getTargetObjGuid());
+        if (target == null || target.isDead() || target.isReliving()) {
+            session.clearWantUseSkill(playerGuid);
+            return;
+        }
+
+        if (HeroSkillChaseSupport.canStartSkillNow(skill, hero, target)) {
+            if (hero.isMoving()) {
+                hero.stopMove(false);
+            }
+            boolean started = skillManager.startCastSkill(
+                    chase.getSkillId(),
+                    target,
+                    (float) target.getPosX(),
+                    (float) target.getPosY(),
+                    (float) target.getPosZ(),
+                    nowMillis
+            );
+            if (started) {
+                session.clearWantUseSkill(playerGuid);
+                return;
+            }
+        }
+
+        if (!HeroSkillChaseSupport.shouldEnterWantUseSkill(skill, hero, target)) {
+            session.clearWantUseSkill(playerGuid);
+            return;
+        }
+
+        if (shouldRefreshWantUseSkillMove(hero, chase, target, nowMillis)) {
+            hero.moveToPosition(target.getPosX(), target.getPosZ(), hero.getSpeed());
+            session.refreshWantUseSkillMoveTarget(playerGuid, target.getPosX(), target.getPosZ(), nowMillis);
+        }
+    }
+
+    private static boolean shouldRefreshWantUseSkillMove(Hero hero,
+                                                         HeroSkillChaseRuntime chase,
+                                                         GameUnit target,
+                                                         long nowMillis) {
+        if (!hero.isMoving()) {
+            return true;
+        }
+        if (nowMillis - chase.getLastMoveIssueTimeMillis() <= WANT_USE_SKILL_MOVE_REFRESH_MS) {
+            return false;
+        }
+        return Double.compare(target.getPosX(), chase.getTargetX()) != 0
+                || Double.compare(target.getPosZ(), chase.getTargetZ()) != 0;
+    }
+
     protected void processUnitSkill(GameUnit unit, long nowMillis, long deltaMillis) {
         SkillManager skillManager = unitRegistry.getSkillManager(unit.getObjectId());
         if (skillManager != null) {
@@ -100,7 +181,6 @@ public class BattleUnitTickSystem {
 
         skillStateSyncSystem.syncIfNeeded(unit);
     }
-
 
     protected void processUnitStateAndMovementSync(GameUnit unit, long nowMillis) {
         actionStateSyncSystem.syncIfNeeded(unit);

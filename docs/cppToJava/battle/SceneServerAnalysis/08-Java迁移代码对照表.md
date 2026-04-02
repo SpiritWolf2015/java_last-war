@@ -36,6 +36,8 @@
   - **已补齐（2026-03-19）**：tick 内剩余的 battle 级总编排阶段已从 `BattleSession` 内联 try/catch 收口到 `BattleEffectTickSystem.tick(nowMillis, deltaMillis)`、`BattleSightTickSystem.tick(nowMillis)`、`BattleRobotAiTickSystem.tick(nowMillis)`，分别承接 effect、AOI/视野增量与 robot AI 行为树心跳的 phase 编排与异常隔离。
   - **已补齐（2026-03-19）**：非 tick 的玩家成员运行态也已从 `BattleSession` 影子表收口到 `BattlePlayerMembershipService`；`BattleSession` 的 `addPlayer/removePlayer/getPlayers/getPlayerCount/setPlayerIsAi/isPlayerAi` 现仅保留 battle 线程边界与 facade，玩家离场时的 runtime / sight / robotAI 联动清理统一由该服务承接，`BattlePlayerRuntimeService.removePlayer(...)` 同步回收 `HeroRuntime`。
   - **已补齐（2026-03-19）**：battle actor 壳层与 `BattleInbox` 的 message-command 边界已从 `BattleSession` 收口到 `BattleActorRuntime`；`start/stop/isRunning/getProcessingThread/getQueueSize/submitMessage/submitCommand` 现均以 `BattleSession` facade 对外，但其 inbox 持有、`command -> message -> tick` drain 顺序、停机清箱与虚拟线程 join 语义已统一由 runtime 承接。
+  - **已补齐（2026-04-02，battle 内即时执行收口）**：`BattleSession.submitMessage(...)` / `submitCommand(...)` 现已在“当前线程就是 battle 线程”时直接处理，不再二次入队到下一帧；对应回归 `BattleActorRuntimeTest` 已补齐并通过。这一步不是改写 `BattleActorRuntime` 的基础模型，而是收口 battle 内部再次自投递导致的额外节拍损耗。
+
   - **已补齐（2026-03-20）**：guide/受击规则运行态已从 `BattleSession` 继续收口到 `BattleHurtRuleService`：`objCanBeHurtChecker`、`GuideBattleEventRule` 的 lazy-init 与 `checkObjCanBeHurt(...)` 异常兜底改由该服务承接；`BattleGuideEventService`、`BattleUnitEventBridgeService`、`EnhancedBattleSessionManager` 统一改走 `BattleSession` facade，不再直接修改 `GuideBattleEventRule`。
   - **已补齐（2026-03-20）**：battle 生命周期总编排壳层已从 `BattleSession` 继续收口到 `BattleLifecycleCoordinator`：`battleState`、`startBattle/pauseBattle/resumeBattle` 状态机、`processActorTick(...)` 的 IN_PROGRESS gate、总 tick phase 顺序与 stop cleanup 统一由 coordinator 承接；`BattleSession` 仅保留 actor runtime facade、消息处理 callback、phase facade 与上下文持有。
   - **已补齐（2026-03-20）**：`EnhancedBattleSessionManager` 的 create/end/registry 壳层继续收口：新增 `BattleSessionRuntimeFactory` 承接 battle runtime 创建与刷新，新增 `BattleSessionRegistry` 承接 battle/user 索引注册与查找，manager 对外 API 保持兼容但内部 orchestration 负担下降。
@@ -312,7 +314,9 @@
   - `battle/system/RobotAiSystem`（已接入 battle tick，仅对 AI 玩家驱动）
   - `ai/robot/RobotAiConfigManager`：支持 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList` 配置驱动构建行为树
   - `ai/BehaviorTree` + `ai/robot/*`：配置树节点实现 + 硬编码兜底树
+  - `battle/combat/BattleCombatAppService` + `battle/world/HeroSkillChaseRuntime` + `battle/system/BattleUnitTickSystem`：承接 Hero `AskUseSkill -> want-use-skill chase -> 进距自动起手` 的 Java 对齐主链
   - `ai/AIController`（通用 NPC AI 最小闭环已落地：在 `GameUnit.processHeartbeat` 驱动，并基于 `UnitRegistry` 扫描同 battle 单位）
+
   - **已补齐（2026-03-12）**：`AIController` 正式按 `Soldier/Wild/Building` 分型挂载：`BattleSession.registerUnit` 改为 `AIController.createForUnit(...)`；`UnitConfigManager` 将 `NPCCfg.eNPCCate` 映射为 `GameObjectType`；`NPC.resolveAiKind/isSoldier` 对齐 C++ `IfSolider`；`Soldier` 改为沿 `occupyPath` 巡逻并在追击超距后回最近路径线段，`Wild` 改为仅在 `CurEnemyGUID` 唤醒并在超距后回出生点清仇恨，`Building` 改为站桩配置（不巡逻/不追击）。
   - **已补齐（2026-03-12，边界）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 来源会清空 `CurEnemyGUID`）；`Building` 新增代码级禁止移动保护，避免配置漂移导致建筑追击/巡逻。
   - **已补齐（2026-03-12，Building 召唤例外）**：对齐 C++ `ifChooseWildMonster` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`）允许锁定 `Wild`；同时在 `AIController.selectTarget` 增加策略过滤，避免威胁表旁路目标被误选。
@@ -324,8 +328,11 @@
 - **进度补充（配置树 + 关键 modelId 子集已补齐）**：
   - 已支持配置驱动树构建，并补齐常用 `modelId`：`80001/80003/80004/80005/80006/80007/80008/80009/80010/80011/80012/80013/80014/80015/80016/80017/80018/80019/80020/80021/80022/80023/80024/80025/80026/80027/80028/80029/80030/80031/80032/80033/80034/80035/80036/80037/80038/80039/80040/80041/80042/80043/80044` 与 `90001/90002/90003/90004/90005/90006/90007/90008/90009`。
   - **已补齐（2026-04-02，组合节点 `Travel` 语义）**：`ai/BehaviorNode` 新增“遍历选动作”协议，`ActionNode` 在遍历阶段只产出自身、`ConditionNode` 只做 guard 判定；`SelectorNode/SequenceNode` 已按 C++ `SSBTreeSelector/SSBTreeSequence::Travel(...)` 改成“guard + fallback action + 最终只执行一个 action”的私有模型，其中 `Sequence` 还显式收口为“必须同时具备非 Action 前置和最终 action”。`RobotHeroBehaviorTreeFactory` 也已改成合法分支结构，避免同一 selector 下多个 direct action 被最后 fallback 覆盖。回归由 `RobotBehaviorTreeCompositeSemanticTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotSkillSelectionTest`、`RobotBuyItemAbsorbPrepareSkillTest` 覆盖。
+  - **已补齐（2026-04-02，Hero 锁定目标 + 持续追击施法主链）**：Java 已新增 `HeroSkillChaseRuntime`，并由 `BattlePlayerRuntimeService` 统一托管 Hero want-use-skill 运行态；`BattleCombatAppService` 现已对齐 C++ `CSSAI_Hero::AskUseSkill(...)` 的“超距不立即失败，而是记忆施法意图并开始追击”语义；`BattleUnitTickSystem` 新增 `processHeroWantUseSkill(...)`，按 500ms 节奏刷新追击，进入施法距离后自动 `startCastSkill(...)`。同时 `BattleMovementAppService` / `lockTarget(...)` 已补齐对 chase state 的主动打断收口，回归由 `HeroWantUseSkillChaseTest` 与 `BattlePlayerRuntimeServiceTest` 覆盖。
+  - **已补齐（2026-04-02，battle 内二次入队延迟收口）**：`BattleSession.submitMessage(...)` / `submitCommand(...)` 在 battle 线程内改为直接处理，避免机器人 action 与 message handler 内部的再次自投递多损失一拍；对应 `BattleActorRuntimeTest` 已新增并通过“inline command / inline message”两条断言。
 
   - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
+
   - **已补齐（2026-03-16，BuyItem/Absorb 守门条件）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`；前者按 `HeroCfg.buyItemList[nextBuyItemIndex] > 0` 判定是否仍有可买物品，后者按"3 级第一槽、7 级第二槽"规则判断吸附槽是否还有空位，并同步收紧 `RobotBuyItemAction` 的购买序列读取为不回绕。
   - **已补齐（2026-03-24，NoEnemy 系列 + 吸附占用）**：新增 `RobotNoEnemyHeroCondition(80019)`、`RobotNoEnemyCondition(80026)`、`RobotHasAbsorbMonsterCondition(80027)`，并补齐配置映射回归 `RobotConfigDrivenModelIdMappingTest` 与语义回归 `RobotHighFreqNodesSemanticTest`。
   - **已补齐（2026-03-26，吸附执行态 + 真实吸附成本）**：新增 `RobotAbsorbingCondition(80033)`、`RobotHasCpForAbsorbCondition(80044)`，并将 `80044` 从"最小 CP 门槛"升级为读取 `SNPCCfg.n32ConsumeCP` 的真实吸附成本模型（祭坛归属怪翻倍）；语义回归扩展到 `RobotHighFreqNodesSemanticTest`，消息处理回归扩展到 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest`。
@@ -363,7 +370,8 @@
 
   - 目标选择：锁定目标优先；无锁定目标时按 C++ `GetHateLevel` 类型优先级选敌，同优先级取最近。
 
-- **对齐程度**：部分对齐（已能配置驱动跑通闭环，`PrepareSkill` 候选语义已收口；剩余差距主要在更细的 CP 成本、时序边界与长尾数值语义）
+- **对齐程度**：部分对齐（配置树、Hero want-use-skill 主链与 battle 内二次入队延迟已完成首轮收口；剩余差距主要在 battle phase 顺序、更细的时序边界以及若干长尾数值/资源语义）
+
 
 
 ---

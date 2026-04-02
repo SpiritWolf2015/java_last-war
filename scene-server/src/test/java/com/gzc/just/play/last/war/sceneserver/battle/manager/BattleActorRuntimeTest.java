@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -92,4 +94,61 @@ class BattleActorRuntimeTest {
         assertFalse(session.submitCommand(s -> {
         }));
     }
+
+    @Test
+    @DisplayName("battle 线程内 submitCommand 应直接执行而非下一帧再入队")
+    void submitCommandInsideBattleThreadShouldExecuteImmediately() throws Exception {
+        BattleSession session = new BattleSession(9104L, "actor-inline-command");
+        CountDownLatch handled = new CountDownLatch(1);
+        List<Integer> events = new CopyOnWriteArrayList<>();
+        AtomicInteger queueSizeAfterInlineCommand = new AtomicInteger(-1);
+
+        session.setBattleMessageProcessor((playerId, messageId, messageBytes, ctx) -> {
+            events.add(messageId);
+            if (messageId == 5001) {
+                assertTrue(session.submitCommand(s -> events.add(9001)));
+                queueSizeAfterInlineCommand.set(session.getQueueSize());
+                handled.countDown();
+            }
+        });
+
+        session.start();
+        try {
+            assertTrue(session.submitMessage(301L, 5001, new byte[0], null));
+            assertTrue(handled.await(2, TimeUnit.SECONDS));
+            assertEquals(List.of(5001, 9001), events);
+            assertEquals(0, queueSizeAfterInlineCommand.get(), "battle 线程内 command 不应再残留到队列");
+        } finally {
+            session.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("battle 线程内 submitMessage 应直接处理而非等下一帧 drain")
+    void submitMessageInsideBattleThreadShouldProcessImmediately() throws Exception {
+        BattleSession session = new BattleSession(9105L, "actor-inline-message");
+        CountDownLatch handled = new CountDownLatch(1);
+        List<Integer> events = new CopyOnWriteArrayList<>();
+        AtomicInteger queueSizeAfterInlineMessage = new AtomicInteger(-1);
+
+        session.setBattleMessageProcessor((playerId, messageId, messageBytes, ctx) -> {
+            events.add(messageId);
+            if (messageId == 5001) {
+                assertTrue(session.submitMessage(playerId, 5002, new byte[0], null));
+                queueSizeAfterInlineMessage.set(session.getQueueSize());
+                handled.countDown();
+            }
+        });
+
+        session.start();
+        try {
+            assertTrue(session.submitMessage(301L, 5001, new byte[0], null));
+            assertTrue(handled.await(2, TimeUnit.SECONDS));
+            assertEquals(List.of(5001, 5002), events);
+            assertEquals(0, queueSizeAfterInlineMessage.get(), "battle 线程内 message 不应再残留到队列");
+        } finally {
+            session.stop();
+        }
+    }
 }
+

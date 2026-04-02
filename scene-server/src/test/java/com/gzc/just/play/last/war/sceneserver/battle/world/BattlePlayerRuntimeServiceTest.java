@@ -35,7 +35,23 @@ class BattlePlayerRuntimeServiceTest {
         service.setLockedTarget(playerGuid, 0L);
         assertNull(service.getLockedTarget(playerGuid), "传入 0 应清空锁定目标");
 
+        service.setWantUseSkill(playerGuid, 7001, targetGuid, 12.5, 34.5, 1234L);
+        HeroSkillChaseRuntime chase = service.getWantUseSkill(playerGuid);
+        assertNotNull(chase);
+        assertEquals(7001, chase.getSkillId());
+        assertEquals(targetGuid, chase.getTargetObjGuid());
+        assertEquals(12.5, chase.getTargetX());
+        assertEquals(34.5, chase.getTargetZ());
+        assertEquals(1234L, chase.getLastMoveIssueTimeMillis());
+        service.refreshWantUseSkillMoveTarget(playerGuid, 18.5, 40.5, 2234L);
+        assertEquals(18.5, chase.getTargetX());
+        assertEquals(40.5, chase.getTargetZ());
+        assertEquals(2234L, chase.getLastMoveIssueTimeMillis());
+        service.clearWantUseSkill(playerGuid);
+        assertNull(service.getWantUseSkill(playerGuid));
+
         service.setPlayerObserver(playerGuid, true);
+
         assertTrue(service.isPlayerObserver(playerGuid));
         service.setPlayerObserver(playerGuid, false);
         assertFalse(service.isPlayerObserver(playerGuid));

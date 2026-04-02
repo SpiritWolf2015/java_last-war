@@ -380,16 +380,25 @@ public class SkillManager {
     }
 
     private boolean isAnySkillRunning() {
-        for (Skill s : skills.values()) {
-            if (s != null && s.isRunning()) {
-                return true;
-            }
-        }
-        return false;
+        return getRunningSkill() != null;
     }
 
+    public Skill getRunningSkill() {
+        for (Skill s : skills.values()) {
+            if (s != null && s.isRunning()) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    public boolean hasOtherRunningSkill(int skillId) {
+        Skill runningSkill = getRunningSkill();
+        return runningSkill != null && runningSkill.getSkillId() != skillId;
+    }
 
     private java.util.List<GameUnit> resolveTargetsForSkill(Skill skill) {
+
         if (skill == null || owner == null) {
             return java.util.Collections.emptyList();
         }

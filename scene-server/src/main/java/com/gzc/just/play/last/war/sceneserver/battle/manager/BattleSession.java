@@ -67,7 +67,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
 import com.google.protobuf.Message;
@@ -403,6 +405,11 @@ public class BattleSession {
                     playerId, battleId, messageId);
         }
 
+        if (actorRuntime.isRunning() && actorRuntime.isInBattleThread()) {
+            processBattleMessage(new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx));
+            return true;
+        }
+
         boolean accepted = actorRuntime.submitMessage(playerId, messageId, messageBytes, ctx);
         if (accepted && logger.isDebugEnabled()) {
             logger.debug("Submitted message {} from player {} to battle {} queue size: {}",
@@ -416,8 +423,21 @@ public class BattleSession {
      * 提交战斗内命令（用于 battle 外线程的写入操作）。
      */
     public boolean submitCommand(BattleCommand cmd) {
+        if (cmd == null) {
+            return false;
+        }
+        if (actorRuntime.isRunning() && actorRuntime.isInBattleThread()) {
+            try {
+                cmd.execute(this);
+                return true;
+            } catch (Exception e) {
+                logger.error("Error executing inline battle command: battleId={}", battleId, e);
+                return false;
+            }
+        }
         return actorRuntime.submitCommand(cmd);
     }
+
 
     /**
      * 方案A：当 battle 已启动且当前线程不是 battle 虚拟线程时，写操作应入队到 battle 线程执行。
@@ -1233,8 +1253,40 @@ public class BattleSession {
         return playerRuntimeService.getAllHeroRuntimes();
     }
 
+    public void setWantUseSkill(long playerId,
+                                int skillId,
+                                long targetObjGuid,
+                                double targetX,
+                                double targetZ,
+                                long nowMillis) {
+        if (gateHelper.guardVoid(playerId <= 0 || skillId <= 0 || targetObjGuid <= 0,
+                s -> s.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
+            return;
+        }
+        playerRuntimeService.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis);
+    }
+
+    public HeroSkillChaseRuntime getWantUseSkill(long playerId) {
+        return playerRuntimeService.getWantUseSkill(playerId);
+    }
+
+    public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
+        if (gateHelper.guardVoid(playerId <= 0,
+                s -> s.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis))) {
+            return;
+        }
+        playerRuntimeService.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis);
+    }
+
+    public void clearWantUseSkill(long playerId) {
+        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearWantUseSkill(playerId))) {
+            return;
+        }
+        playerRuntimeService.clearWantUseSkill(playerId);
+    }
 
     public int getPlayerCount() {
+
         return playerMembershipService.getPlayerCount();
     }
 

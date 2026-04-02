@@ -150,6 +150,8 @@ public class BattleMovementAppService {
                                        double normalizedDirZ,
                                        double speed) {
         markUserActive(userId);
+        session.clearWantUseSkill(userId);
+
 
         Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
