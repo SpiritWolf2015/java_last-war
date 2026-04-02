@@ -163,9 +163,11 @@
     - `speed<=0`：瞬移（先 `resetPos` 再 `teleportTo` 并发 `Teleport` 协议）
     - `speed>0`：ForceMove（先 `tryStartForceMove`，成功后发 `Start` 协议；正常结束才发 `Stop` 协议）
 
-- **对齐程度**：已对齐（2026-02-10）
+- **对齐程度**：部分对齐（主体语义已对齐）
   - Controlled/MoveHolder 与 Start/Stop/Teleport 的协议广播、起步遇阻不发 Stop、以及 ForceMove 结束落点 ResetPos 的核心边界均已补齐。
-  - 回归用例：`ForceMoveNotifyFallbackTest`、`ForceMoveStopOnBlockedTest`。
+  - **新增验收结论（2026-04-02）**：C++ FORCE 停止后会统一走 `ResetPos(..., TRUE)` 做更强的结束态安放，而 Java `GameUnit.stopMove(boolean finished)` 在 `forceMoveImpact=false` 的结束路径里动态修正仍偏弱；因此当前更准确的口径应是“主干已对齐，`ifImpact/ResetPos` 长尾继续验收”。细节沉淀见 `details/04-移动系统-ForceMove边界与ResetPos.md`。
+  - 回归用例：`ForceMoveNotifyFallbackTest`、`ForceMoveStopOnBlockedTest`、`TeleportResetPosTest`、`TriBlockResetPosPrecisionTest`、`GameUnitMovementStabilityTest`。
+
 
 
 
