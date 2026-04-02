@@ -131,7 +131,72 @@ public class BattleSpaceService {
         return cur;
     }
 
+    public Position getLastFreePosByPath(Position start,
+                                         Position end,
+                                         long ignoreObjGuid,
+                                         boolean checkStatic,
+                                         boolean checkDynamic) {
+        if (start == null || end == null) {
+            return null;
+        }
+        double[] fixed = resetPosByPath(ignoreObjGuid,
+                start.getX(),
+                start.getZ(),
+                end.getX(),
+                end.getZ(),
+                checkStatic,
+                checkDynamic);
+        return new Position(fixed[0], end.getY(), fixed[1]);
+    }
+
+    public Position getFirstFreePosByPath(Position start,
+                                          Position end,
+                                          long ignoreObjGuid,
+                                          boolean checkStatic,
+                                          boolean checkDynamic) {
+        if (start == null || end == null) {
+            return null;
+        }
+        if (!ifPosImpact(start.getX(), start.getZ(), ignoreObjGuid, checkStatic, checkDynamic)) {
+            return new Position(start.getX(), start.getY(), start.getZ());
+        }
+
+        double startX = start.getX();
+        double startZ = start.getZ();
+        double endX = end.getX();
+        double endZ = end.getZ();
+        double dx = endX - startX;
+        double dz = endZ - startZ;
+        double dist2 = dx * dx + dz * dz;
+        if (dist2 <= 1e-12) {
+            return null;
+        }
+
+        double dist = Math.sqrt(dist2);
+        GridNavMap map = session.getNavMap();
+        double cell = map != null ? Math.max(1e-6, map.getCellSize()) : 1.0;
+        double step = Math.max(0.1, cell * 0.5);
+        int steps = Math.max(1, (int) Math.ceil(dist / step));
+
+        double blockedX = startX;
+        double blockedZ = startZ;
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double x = startX + dx * t;
+            double z = startZ + dz * t;
+            if (!ifPosImpact(x, z, ignoreObjGuid, checkStatic, checkDynamic)) {
+                double[] fixed = refineFirstFreePoint(blockedX, blockedZ, x, z, ignoreObjGuid, checkStatic, checkDynamic);
+                return new Position(fixed[0], start.getY(), fixed[1]);
+            }
+            blockedX = x;
+            blockedZ = z;
+        }
+
+        return null;
+    }
+
     public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
+
         if (desired == null) {
             return null;
         }
@@ -303,7 +368,32 @@ public class BattleSpaceService {
         return new double[] {endX, endZ};
     }
 
+    private double[] refineFirstFreePoint(double blockedX,
+                                          double blockedZ,
+                                          double freeX,
+                                          double freeZ,
+                                          long ignoreObjGuid,
+                                          boolean checkStatic,
+                                          boolean checkDynamic) {
+        double lo = 0.0;
+        double hi = 1.0;
+        for (int k = 0; k < 18; k++) {
+            double mid = (lo + hi) * 0.5;
+            double mx = blockedX + (freeX - blockedX) * mid;
+            double mz = blockedZ + (freeZ - blockedZ) * mid;
+            if (ifPosImpact(mx, mz, ignoreObjGuid, checkStatic, checkDynamic)) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        double fx = blockedX + (freeX - blockedX) * hi;
+        double fz = blockedZ + (freeZ - blockedZ) * hi;
+        return new double[] {fx, fz};
+    }
+
     private Position pickFreePosInCell(GridNavMap map,
+
                                        int cellX,
                                        int cellY,
                                        Position desired,

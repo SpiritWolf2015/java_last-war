@@ -14,7 +14,8 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-04-01**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-04-02**。
+
 
 
 ---
@@ -159,14 +160,19 @@
 - **Java（当前实现落点）**：
   - `GameUnit.tryStartForceMove/stopMove/teleportTo`：提供 FORCE 位移 + ResetPos 收口 + Controlled/MoveHolder 边界。
   - `BattleSession.notifySkillModelStartForceMove/Stop/Teleport`：按 watcher 可见性广播 ForceMove 三类下行协议。
+  - `BattleSession/BattleSpaceService.getLastFreePosByPath/getFirstFreePosByPath`：显式承载 battle 级“沿路径找可落点”语义。
   - `skill/SkillEffectFactory` 的 MOVE 分支：
-    - `speed<=0`：瞬移（先 `resetPos` 再 `teleportTo` 并发 `Teleport` 协议）
+    - `speed<=0`：瞬移（Absolute/Opposite 优先 `getFirstFreePosByPath(target,current)`，fallback 才走 `resetPos`，随后 `teleportTo` 并发 `Teleport` 协议）
     - `speed>0`：ForceMove（先 `tryStartForceMove`，成功后发 `Start` 协议；正常结束才发 `Stop` 协议）
+
 
 - **对齐程度**：部分对齐（主体语义已对齐）
   - Controlled/MoveHolder 与 Start/Stop/Teleport 的协议广播、起步遇阻不发 Stop、以及 ForceMove 结束落点 ResetPos 的核心边界均已补齐。
-  - **新增验收结论（2026-04-02）**：C++ FORCE 停止后会统一走 `ResetPos(..., TRUE)` 做更强的结束态安放，而 Java `GameUnit.stopMove(boolean finished)` 在 `forceMoveImpact=false` 的结束路径里动态修正仍偏弱；因此当前更准确的口径应是“主干已对齐，`ifImpact/ResetPos` 长尾继续验收”。细节沉淀见 `details/04-移动系统-ForceMove边界与ResetPos.md`。
-  - 回归用例：`ForceMoveNotifyFallbackTest`、`ForceMoveStopOnBlockedTest`、`TeleportResetPosTest`、`TriBlockResetPosPrecisionTest`、`GameUnitMovementStabilityTest`。
+  - **新增验收结论（2026-04-02）**：battle 级 `GetLastFreePosByPath/GetFirstFreePosByPath` 语义已在 Java 显式补齐；`MOVE speed<=0` 的 Absolute/Opposite 分支现已优先沿原路径回退到首个可落点，而不是只在目标点周围找位。细节沉淀见 `details/04-移动系统-沿路径找可落点（GetFirstFreePosByPath 与 GetLastFreePosByPath）.md`。
+  - **仍待继续验收（2026-04-02）**：C++ FORCE 停止后会统一走 `ResetPos(..., TRUE)` 做更强的结束态安放，而 Java `GameUnit.stopMove(boolean finished)` 在 `forceMoveImpact=false` 的结束路径里动态修正仍偏弱；因此当前更准确的口径应是“主干已对齐，`ifImpact/ResetPos` 长尾继续验收”。细节沉淀见 `details/04-移动系统-ForceMove边界与ResetPos.md`。
+  - 回归用例：`ForceMoveNotifyFallbackTest`、`ForceMoveStopOnBlockedTest`、`TeleportResetPosTest`、`TriBlockResetPosPrecisionTest`、`GameUnitMovementStabilityTest`、`MoveEffectInstantPathLandingTest`。
+
+
 
 
 

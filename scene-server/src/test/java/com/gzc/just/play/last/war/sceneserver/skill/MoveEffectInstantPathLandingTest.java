@@ -1,0 +1,67 @@
+package com.gzc.just.play.last.war.sceneserver.skill;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("MOVE 瞬时位移：目标点阻挡时沿原路径回退")
+class MoveEffectInstantPathLandingTest {
+
+    @Test
+    @DisplayName("Absolute speed<=0：应优先沿路径退回首个可落点，而不是横向跳格")
+    void absoluteInstantMoveShouldBacktrackAlongPathWhenTargetBlocked() {
+        int w = 5;
+        int h = 1;
+        boolean[] blocked = new boolean[w * h];
+        blocked[2] = true;
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+
+        BattleSession session = new BattleSession(94001L, "move-instant-path");
+        session.setNavMap(map);
+
+        Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.RED, 1000, 100);
+        caster.setNavMap(map);
+        caster.setPosition(new Position(0.5, 0, 0.5));
+        caster.setDirection(new Vector3(1, 0, 0));
+        session.registerUnit(caster);
+
+        Hero target = new Hero(9400102L, 2L, 1, "Target", "target", GameObjectCamp.BLUE, 1000, 100);
+        target.setPosition(new Position(2.5, 0, 0.5));
+
+        try {
+            EffectConfig cfg = new EffectConfig();
+            cfg.setEffectId(94011);
+            cfg.setEffectName("instant-move-path");
+            cfg.setEffectType(EffectConfig.EffectType.MOVE);
+            cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+            cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+            cfg.setMoveType(2); // MOVE_TYPE_ABSOLUTE
+            cfg.setMoveToTargetType(2); // MOVE_TO_TARGET
+            cfg.setMoveSpeed(0);
+
+            SkillEffect effect = SkillEffectFactory.createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
+            assertNotNull(effect);
+            effect.begin();
+
+            assertFalse(session.isStaticBlockedAt(caster.getPosX(), caster.getPosZ()));
+            assertTrue(caster.getPosX() < 2.0, "瞬时 MOVE 应停在阻挡边界之前");
+            assertTrue(caster.getPosX() > 1.8, "瞬时 MOVE 应沿原路径贴近边界，而不是横向跳格");
+            assertEquals(0.5, caster.getPosZ(), 1e-6);
+        } finally {
+            session.unregisterUnit(caster.getObjectId(), "test-cleanup");
+        }
+    }
+}

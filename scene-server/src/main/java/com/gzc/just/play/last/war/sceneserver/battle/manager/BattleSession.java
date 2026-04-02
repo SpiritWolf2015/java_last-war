@@ -606,9 +606,26 @@ public class BattleSession {
         return spaceService.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
     }
 
+    public Position getLastFreePosByPath(Position start,
+                                         Position end,
+                                         long ignoreObjGuid,
+                                         boolean checkStatic,
+                                         boolean checkDynamic) {
+        return spaceService.getLastFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
+    }
+
+    public Position getFirstFreePosByPath(Position start,
+                                          Position end,
+                                          long ignoreObjGuid,
+                                          boolean checkStatic,
+                                          boolean checkDynamic) {
+        return spaceService.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
+    }
+
     public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
         return spaceService.getAroundFreePos(desired, ignoreObjGuid, maxRadiusCells, checkDynamic);
     }
+
 
 
 

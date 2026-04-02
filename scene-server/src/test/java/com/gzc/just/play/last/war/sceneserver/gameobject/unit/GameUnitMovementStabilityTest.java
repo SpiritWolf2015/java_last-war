@@ -147,8 +147,55 @@ class GameUnitMovementStabilityTest {
     }
 
     @Test
+    @DisplayName("GetLastFreePosByPath：沿路径前进时返回撞墙前最后可落点")
+    void testGetLastFreePosByPathReturnsBoundaryPointBeforeBlockedCell() {
+        int w = 5;
+        int h = 1;
+        boolean[] blocked = new boolean[w * h];
+        blocked[2] = true;
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+        BattleSession session = new BattleSession(43, "last-free");
+        session.setNavMap(map);
+
+        Position start = new Position(0.5, 0, 0.5);
+        Position end = new Position(4.5, 0, 0.5);
+        Position fixed = session.getLastFreePosByPath(start, end, 9999L, true, false);
+
+        assertNotNull(fixed);
+        assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()));
+        assertTrue(fixed.getX() < 2.0, "最后可落点应停在阻挡边界之前");
+        assertTrue(fixed.getX() > 1.8, "最后可落点应贴近阻挡边界，而不是跳到更远位置");
+        assertEquals(0.5, fixed.getZ(), 1e-6);
+    }
+
+    @Test
+    @DisplayName("GetFirstFreePosByPath：阻挡目标会沿原路径回退到首个可落点")
+    void testGetFirstFreePosByPathBacktracksAlongPathInsteadOfJumpingSideways() {
+        int w = 5;
+        int h = 1;
+        boolean[] blocked = new boolean[w * h];
+        blocked[2] = true;
+        GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
+        BattleSession session = new BattleSession(44, "first-free");
+        session.setNavMap(map);
+
+        Position blockedTarget = new Position(2.5, 0, 0.5);
+        Position current = new Position(0.5, 0, 0.5);
+        assertTrue(session.isStaticBlockedAt(blockedTarget.getX(), blockedTarget.getZ()));
+
+        Position fixed = session.getFirstFreePosByPath(blockedTarget, current, 9999L, true, false);
+
+        assertNotNull(fixed);
+        assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()));
+        assertTrue(fixed.getX() < 2.0, "首个可落点应沿原路径退回到阻挡边界之前");
+        assertTrue(fixed.getX() > 1.8, "首个可落点应贴近阻挡边界，而不是横向跳到其他格");
+        assertEquals(0.5, fixed.getZ(), 1e-6);
+    }
+
+    @Test
     @DisplayName("Teleport：落点在静态阻挡格时会被 ResetPos 修正")
     void testTeleportToStaticBlockedIsFixedByResetPos() {
+
         int w = 40;
         int h = 40;
         boolean[] blocked = new boolean[w * h];

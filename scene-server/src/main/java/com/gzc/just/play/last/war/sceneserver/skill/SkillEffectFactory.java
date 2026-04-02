@@ -541,7 +541,7 @@ public class SkillEffectFactory {
                                 Position finalPos = targetPos;
 
                                 if (session != null) {
-                                    finalPos = session.resetPos(targetPos, movedUnit.getObjectId(), true, true, 8);
+                                    finalPos = resolveInstantMoveLanding(session, targetPos);
                                     if (effectId > 0 && beginCopy != null) {
                                         session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
                                     }
@@ -553,6 +553,7 @@ public class SkillEffectFactory {
                                 suppressEndNextEffects = true;
                                 return;
                             }
+
 
                             // speed>0：强制位移
                             forceSpeed = Math.max(0.0, speed);
@@ -677,6 +678,27 @@ public class SkillEffectFactory {
                         }
                     }
 
+                    private Position resolveInstantMoveLanding(BattleSession session, Position targetPos) {
+                        if (session == null || targetPos == null) {
+                            return targetPos;
+                        }
+                        Position currentPos = movedUnit.getPosition();
+                        if (currentPos == null) {
+                            currentPos = new Position(movedUnit.getPosX(), movedUnit.getPosY(), movedUnit.getPosZ());
+                        }
+                        if (config.getMoveType() == MOVE_TYPE_ABSOLUTE || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
+                            Position byPath = session.getFirstFreePosByPath(targetPos,
+                                    currentPos,
+                                    movedUnit.getObjectId(),
+                                    true,
+                                    true);
+                            if (byPath != null) {
+                                return byPath;
+                            }
+                        }
+                        return session.resetPos(targetPos, movedUnit.getObjectId(), true, true, 8);
+                    }
+
                     private Vector3 computeDirTo(Position pos) {
                         if (pos == null) {
                             return null;
@@ -690,6 +712,7 @@ public class SkillEffectFactory {
                         double d = Math.sqrt(d2);
                         return new Vector3(dx / d, 0, dz / d);
                     }
+
 
                     private Position computeAbsoluteTargetPos() {
                         int t = config.getMoveToTargetType();
