@@ -99,11 +99,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         UnitConfigManager.getInstance().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{itemId1, 0}));
 
-        // 2) 配置树：Root(Selector)->BuyItem + Idle
+        // 2) 配置树：Root(Selector)->BuyItem(Sequence: HasItemToBuy -> BuyItem) + Idle
+        //    对齐新的 C++ 组合节点语义：避免在同一 selector 下直接并排多个 action。
         CSToSS.NotifyRobotAICfgList cfg = CSToSS.NotifyRobotAICfgList.newBuilder()
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90002, 3, 1))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 90001, 3, 1))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80003, 2, 2))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 90002, 3, 2))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 90001, 3, 1))
                 .build();
         RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);
 

@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
@@ -32,40 +31,34 @@ public final class RobotHeroBehaviorTreeFactory {
             }
         }
 
-
-        // Root: Selector( CombatSequence, Idle )
+        // 对齐当前 Java 组合节点语义：
+        // - 每个复合节点本轮只产出一个动作
+        // - 避免在同一 selector 下直接并排多个 action，否则会落到 C++ 的“最后 action 作为 fallback”语义
         SelectorNode root = new SelectorNode("HeroRobotRoot");
 
-        SequenceNode combat = new SequenceNode("Combat");
-        combat.addChild(new RobotAcquireTargetAction("AcquireTarget"));
-
-        SelectorNode combatSelector = new SelectorNode("CombatSelector");
-
-        // 优先尝试释放技能（对齐 C++：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist -> UseSkill）。
         SequenceNode useSkill = new SequenceNode("UseSkill");
         useSkill.addChild(new RobotPrepareSkillCondition("PrepareSkill"));
         useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCD"));
-        useSkill.addChild(new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost"));
-
+        useSkill.addChild(new RobotSkillHasCostCondition("SkillHasCost"));
         useSkill.addChild(new RobotSkillInDistCondition("SkillInDist"));
-
-        useSkill.addChild(new RobotStopMoveAction("StopMoveBeforeSkill"));
-        // hardcoded 树默认对敌（对齐 C++ 大多数战斗配置）
         useSkill.addChild(new RobotUseSkillAction("UseSkill", 2));
 
         SequenceNode inRange = new SequenceNode("InRange");
         inRange.addChild(new RobotInAttackRangeCondition("InAttackRange"));
-        inRange.addChild(new RobotStopMoveAction("StopMove"));
         inRange.addChild(new RobotAutoAttackAction("AutoAttack"));
 
-        combatSelector.addChild(useSkill);
-        combatSelector.addChild(inRange);
-        combatSelector.addChild(new RobotMoveToLockedTargetAction("MoveToTarget"));
+        SequenceNode moveToTarget = new SequenceNode("MoveToTarget");
+        moveToTarget.addChild(new RobotHasLockedTargetCondition("HasLockedTarget"));
+        moveToTarget.addChild(new RobotMoveToLockedTargetAction("MoveToTarget"));
 
+        SequenceNode acquireTarget = new SequenceNode("AcquireTarget");
+        acquireTarget.addChild(new RobotAlwaysCondition("AlwaysAcquire"));
+        acquireTarget.addChild(new RobotAcquireTargetAction("AcquireTarget"));
 
-        combat.addChild(combatSelector);
-
-        root.addChild(combat);
+        root.addChild(useSkill);
+        root.addChild(inRange);
+        root.addChild(moveToTarget);
+        root.addChild(acquireTarget);
         root.addChild(new RobotIdleAction("Idle"));
 
         BehaviorTree tree = new BehaviorTree("HeroRobotBT", heroUnit, root);

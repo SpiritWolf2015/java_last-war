@@ -1,0 +1,40 @@
+package com.gzc.just.play.last.war.sceneserver.ai.robot;
+
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
+/**
+ * Java 侧硬编码兜底树辅助条件：当前仍持有一个有效敌方锁定目标。
+ */
+final class RobotHasLockedTargetCondition extends ConditionNode {
+
+    RobotHasLockedTargetCondition(String name) {
+        super(name);
+    }
+
+    @Override
+    public Result tick(GameUnit unit, long deltaTime) {
+        BattleSession session = RobotBtUtil.sessionOf(unit);
+        if (session == null || unit == null || unit.isDead()) {
+            lastResult = Result.FAILURE;
+            return lastResult;
+        }
+
+        Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
+        if (playerGuid == null || playerGuid <= 0) {
+            lastResult = Result.FAILURE;
+            return lastResult;
+        }
+
+        Long locked = session.getLockedTarget(playerGuid);
+        GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        lastResult = (lockedUnit != null
+                && !lockedUnit.isDead()
+                && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
+                ? Result.SUCCESS
+                : Result.FAILURE;
+        return lastResult;
+    }
+}

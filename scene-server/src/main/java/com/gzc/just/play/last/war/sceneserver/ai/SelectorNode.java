@@ -1,44 +1,32 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 选择器节点 - 执行第一个成功的子节点
- * 
- * 映射自C++ SelectorNode
- * 会依次执行子节点，直到某个子节点返回SUCCESS或RUNNING
- * 
- * @author AI编程助手
- * @version 1.0
+ * 选择器节点。
+ *
+ * 对齐 C++ `CSSBTreeSelector::Travel(...)`：
+ * - Condition 是前置 guard，任一失败直接终止本 selector
+ * - Action 先缓存为 fallback，不在扫描阶段立即执行
+ * - 复合子树成功后，若本层已有 fallback action，则优先返回该动作
  */
 public class SelectorNode extends BehaviorNode {
-    
-    private List<BehaviorNode> children = new ArrayList<>();
-    private int currentChildIndex = 0;
-    
-    /**
-     * 构造函数
-     * 
-     * @param name 节点名称
-     */
+
+    private final List<BehaviorNode> children = new ArrayList<>();
+
     public SelectorNode(String name) {
         super(name, NodeType.SELECTOR);
     }
-    
-    /**
-     * 添加子节点
-     * 
-     * @param child 子节点
-     */
+
     public void addChild(BehaviorNode child) {
         if (child == null) {
             return;
         }
 
         // 对齐 C++ `CSSBTreeNode::AddChild`：Condition 尽量靠前，Action 永远靠后。
-        // 这样遍历子节点时，会先判条件，再执行动作，避免“动作抢跑”。
         if (child.getNodeType() == NodeType.ACTION) {
             children.add(child);
             return;
@@ -50,13 +38,11 @@ public class SelectorNode extends BehaviorNode {
                 continue;
             }
 
-            // Condition 插到第一个非 Condition 前
             if (child.getNodeType() == NodeType.CONDITION && existing.getNodeType() != NodeType.CONDITION) {
                 children.add(i, child);
                 return;
             }
 
-            // 复合节点（Selector/Sequence/Parallel）插到第一个 Action 前
             if (existing.getNodeType() == NodeType.ACTION
                     && (child.getNodeType() == NodeType.SELECTOR
                     || child.getNodeType() == NodeType.SEQUENCE
@@ -68,68 +54,66 @@ public class SelectorNode extends BehaviorNode {
 
         children.add(child);
     }
-    
-    /**
-     * 移除子节点
-     * 
-     * @param child 子节点
-     */
+
     public void removeChild(BehaviorNode child) {
         children.remove(child);
     }
-    
-    /**
-     * 获取所有子节点
-     * 
-     * @return 子节点列表
-     */
+
     public List<BehaviorNode> getChildren() {
         return new ArrayList<>(children);
     }
-    
+
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        // 如果没有子节点，返回失败
-        if (children.isEmpty()) {
-            lastResult = Result.FAILURE;
-            return lastResult;
-        }
-        
-        // 从当前子节点开始执行
-        for (int i = currentChildIndex; i < children.size(); i++) {
-            BehaviorNode child = children.get(i);
-            Result childResult = child.tick(unit, deltaTime);
-            
-            // 如果子节点成功或运行中，更新当前索引并返回结果
-            if (childResult == Result.SUCCESS || childResult == Result.RUNNING) {
-                currentChildIndex = i;
-                lastResult = childResult;
-                return lastResult;
-            }
-            // 如果子节点失败，继续执行下一个子节点
-        }
-        
-        // 所有子节点都失败
-        currentChildIndex = 0;
-        lastResult = Result.FAILURE;
-        return lastResult;
+        return executeTraversal(unit, deltaTime, traverse(unit, deltaTime));
     }
-    
+
+    @Override
+    protected TraversalResult onTraverse(GameUnit unit, long deltaTime) {
+        if (children.isEmpty()) {
+            return TraversalResult.failure();
+        }
+
+        ActionNode fallbackAction = null;
+        for (BehaviorNode child : children) {
+            if (child == null) {
+                continue;
+            }
+
+            if (child.getNodeType() == NodeType.ACTION) {
+                fallbackAction = (ActionNode) child;
+                continue;
+            }
+
+            TraversalResult childResult = child.traverse(unit, deltaTime);
+            if (child.getNodeType() == NodeType.CONDITION) {
+                if (!childResult.isMatched()) {
+                    return TraversalResult.failure();
+                }
+                continue;
+            }
+
+            if (childResult.isMatched()) {
+                return TraversalResult.success(fallbackAction != null ? fallbackAction : childResult.getActionNode());
+            }
+        }
+
+        return fallbackAction != null ? TraversalResult.success(fallbackAction) : TraversalResult.failure();
+    }
+
     @Override
     public void initialize(GameUnit unit) {
         super.initialize(unit);
-        currentChildIndex = 0;
         for (BehaviorNode child : children) {
             child.initialize(unit);
         }
     }
-    
+
     @Override
     public void terminate(GameUnit unit) {
         super.terminate(unit);
         for (BehaviorNode child : children) {
             child.terminate(unit);
         }
-        currentChildIndex = 0;
     }
 }

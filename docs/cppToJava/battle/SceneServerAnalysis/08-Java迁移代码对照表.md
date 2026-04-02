@@ -323,7 +323,7 @@
 
 - **进度补充（配置树 + 关键 modelId 子集已补齐）**：
   - 已支持配置驱动树构建，并补齐常用 `modelId`：`80001/80003/80004/80005/80006/80007/80008/80009/80010/80011/80012/80013/80014/80015/80016/80017/80018/80019/80020/80021/80022/80023/80024/80025/80026/80027/80028/80029/80030/80031/80032/80033/80034/80035/80036/80037/80038/80039/80040/80041/80042/80043/80044` 与 `90001/90002/90003/90004/90005/90006/90007/90008/90009`。
-
+  - **已补齐（2026-04-02，组合节点 `Travel` 语义）**：`ai/BehaviorNode` 新增“遍历选动作”协议，`ActionNode` 在遍历阶段只产出自身、`ConditionNode` 只做 guard 判定；`SelectorNode/SequenceNode` 已按 C++ `SSBTreeSelector/SSBTreeSequence::Travel(...)` 改成“guard + fallback action + 最终只执行一个 action”的私有模型，其中 `Sequence` 还显式收口为“必须同时具备非 Action 前置和最终 action”。`RobotHeroBehaviorTreeFactory` 也已改成合法分支结构，避免同一 selector 下多个 direct action 被最后 fallback 覆盖。回归由 `RobotBehaviorTreeCompositeSemanticTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotSkillSelectionTest`、`RobotBuyItemAbsorbPrepareSkillTest` 覆盖。
 
   - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
   - **已补齐（2026-03-16，BuyItem/Absorb 守门条件）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`；前者按 `HeroCfg.buyItemList[nextBuyItemIndex] > 0` 判定是否仍有可买物品，后者按"3 级第一槽、7 级第二槽"规则判断吸附槽是否还有空位，并同步收紧 `RobotBuyItemAction` 的购买序列读取为不回绕。
