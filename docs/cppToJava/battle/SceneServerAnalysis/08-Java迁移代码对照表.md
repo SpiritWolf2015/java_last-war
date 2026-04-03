@@ -344,7 +344,8 @@
 
   - **已补齐（2026-03-24，目标/资源侧长尾条件）**：新增 `RobotHasSelfAltarCondition(80028)`、`RobotRandomCondition(80029)`、`RobotLevelBiggerCondition(80030)`、`RobotCpBiggerCondition(80031)`，并在 `RobotConfigDrivenModelIdMappingTest` 与 `RobotHighFreqNodesSemanticTest` 同步补齐映射与语义回归。
   - **已补齐（2026-03-24，战斗判定侧长尾条件）**：新增 `RobotEnemyTargetHpLowerThanHitCondition(80036)`、`RobotNotBeHurtCondition(80040)`、`RobotSkillTypeCheckCondition(80041)`、`RobotCheckAttackTargetCondition(80043)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
-  - **已补齐（2026-03-25，怒气/回城/野怪类型侧长尾条件）**：新增 `RobotFullFuryCondition(80035)`、`RobotHeroInSpringCondition(80039)`、`RobotMonsterTypeCondition(80042)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。**补充收口（2026-03-26）**：`80035` 的 Fury 满值判定已统一走 `Hero.hasFullFuryValue()`，不再在 AI 节点内重复展开 `mana` 近似逻辑；`NotifyFuryValue(51)` / `NotifyFuryState(52)` 的 Java 下行构包也已收口到 `BattleNotifyService`，其中 watcher 广播与重连单播复用同一套 `FuryVal/FuryState` 构包 helper。
+  - **已补齐（2026-03-25，怒气/回城/野怪类型侧长尾条件）**：新增 `RobotFullFuryCondition(80035)`、`RobotHeroInSpringCondition(80039)`、`RobotMonsterTypeCondition(80042)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。**补充收口（2026-03-26）**：`80035` 的 Fury 满值判定已统一走 `Hero.hasFullFuryValue()`，不再在 AI 节点内重复展开 `mana` 近似逻辑；`NotifyFuryValue(51)` / `NotifyFuryState(52)` 的 Java 下行构包已收口到 `BattleNotifyService`，其中 `FuryState` 继续走 AOI watcher 广播，而 `FuryValue` 与重连单播则通过 `sendToHeroOwnerAndObservers(...)` / `sendFuryValueSnapshotToWatcher(...)` 区分 public/private 两类路由。
+
 
 
 

@@ -71,12 +71,15 @@ class BattleNotifyServiceTest {
     }
 
     @Test
-    @DisplayName("notifyFuryValueChanged/notifyFuryStateChanged：应向可见 watcher 广播独立怒气协议")
-    void notifyFuryProtocolsShouldBroadcastToVisibleWatchers() throws Exception {
+    @DisplayName("notifyFuryValueChanged/notifyFuryStateChanged：应区分 self+OB 私有路由与可见 watcher 广播")
+    void notifyFuryProtocolsShouldSeparateSelfObAndVisibleWatcherRoutes() throws Exception {
         BattleSession session = new BattleSession(20L, "notify-fury");
 
-        long playerGuid = 301L;
-        long heroGuid = 5001L;
+        long ownerPlayerGuid = 301L;
+        long ownerHeroGuid = 5001L;
+        long visiblePlayerGuid = 302L;
+        long visibleHeroGuid = 5002L;
+        long observerPlayerGuid = 303L;
 
         ConcurrentHashMap<Long, List<GSToGC.FuryVal>> furyVals = new ConcurrentHashMap<>();
         ConcurrentHashMap<Long, List<GSToGC.FuryState>> furyStates = new ConcurrentHashMap<>();
@@ -95,17 +98,28 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 100);
-        hero.initialize();
-        hero.setVisible(true);
-        hero.setActive(true);
-        hero.setPosX(0);
-        hero.setPosZ(0);
-        hero.setCurrentFuryValue(100);
-        hero.tryEnterFuryRunState(1000L);
+        Hero ownerHero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 100);
+        ownerHero.initialize();
+        ownerHero.setVisible(true);
+        ownerHero.setActive(true);
+        ownerHero.setPosX(0);
+        ownerHero.setPosZ(0);
+        ownerHero.setCurrentFuryValue(100);
+        ownerHero.tryEnterFuryRunState(1000L);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.RED, 1000, 100);
+        visibleHero.initialize();
+        visibleHero.setVisible(true);
+        visibleHero.setActive(true);
+        visibleHero.setPosX(20);
+        visibleHero.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, visibleHeroGuid);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(ownerHero);
+        session.registerUnit(visibleHero);
         session.getSightSystem().tick(1000L,
                 session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
                 session.getUnitRegistry().getUnitsMap());
@@ -114,25 +128,84 @@ class BattleNotifyServiceTest {
         furyStates.clear();
 
         BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
-        notifyService.notifyFuryStateChanged(heroGuid);
-        notifyService.notifyFuryValueChanged(heroGuid);
+        notifyService.notifyFuryStateChanged(ownerHeroGuid);
+        notifyService.notifyFuryValueChanged(ownerHeroGuid);
 
-        List<GSToGC.FuryState> stateMsgs = furyStates.get(playerGuid);
-        assertNotNull(stateMsgs, "可见 watcher 应收到 FuryState 广播");
-        GSToGC.FuryState stateMsg = stateMsgs.get(stateMsgs.size() - 1);
-        assertEquals(heroGuid, stateMsg.getGuid());
-        assertEquals(Hero.FURY_STATE_RUN, stateMsg.getState());
+        List<GSToGC.FuryState> ownerStateMsgs = furyStates.get(ownerPlayerGuid);
+        assertNotNull(ownerStateMsgs, "英雄本人应收到 FuryState 广播");
+        assertEquals(Hero.FURY_STATE_RUN, ownerStateMsgs.get(ownerStateMsgs.size() - 1).getState());
+        List<GSToGC.FuryState> visibleStateMsgs = furyStates.get(visiblePlayerGuid);
+        assertNotNull(visibleStateMsgs, "普通可见 watcher 应收到 FuryState 广播");
+        List<GSToGC.FuryState> observerStateMsgs = furyStates.get(observerPlayerGuid);
+        assertNotNull(observerStateMsgs, "OB watcher 应收到 FuryState 广播");
 
-        List<GSToGC.FuryVal> valueMsgs = furyVals.get(playerGuid);
-        assertNotNull(valueMsgs, "可见 watcher 应收到 FuryVal 广播");
-        GSToGC.FuryVal valueMsg = valueMsgs.get(valueMsgs.size() - 1);
-        assertEquals(heroGuid, valueMsg.getGuid());
-        assertEquals(0, valueMsg.getFury());
+        List<GSToGC.FuryVal> ownerValueMsgs = furyVals.get(ownerPlayerGuid);
+        assertNotNull(ownerValueMsgs, "英雄本人应收到 FuryValue 私有同步");
+        GSToGC.FuryVal ownerValueMsg = ownerValueMsgs.get(ownerValueMsgs.size() - 1);
+        assertEquals(ownerHeroGuid, ownerValueMsg.getGuid());
+        assertEquals(0, ownerValueMsg.getFury());
+        assertFalse(furyVals.containsKey(visiblePlayerGuid), "普通可见 watcher 不应收到 FuryValue 私有同步");
+        List<GSToGC.FuryVal> observerValueMsgs = furyVals.get(observerPlayerGuid);
+        assertNotNull(observerValueMsgs, "OB watcher 应收到 FuryValue 私有同步");
+        assertEquals(ownerHeroGuid, observerValueMsgs.get(observerValueMsgs.size() - 1).getGuid());
+    }
+
+
+    @Test
+    @DisplayName("notifyCurCp/notifyGoodsInfoChanged：应仅发给英雄本人和 OB watcher")
+    void notifyPrivateHeroRuntimeShouldSendToSelfAndObserversOnly() throws Exception {
+        BattleSession session = new BattleSession(25L, "notify-private-self-ob");
+
+        long ownerPlayerGuid = 311L;
+        long ownerHeroGuid = 5101L;
+        long visiblePlayerGuid = 312L;
+        long observerPlayerGuid = 313L;
+
+        ConcurrentHashMap<Long, List<GSToGC.CurCP>> cpMsgs = new ConcurrentHashMap<>();
+        ConcurrentHashMap<Long, List<GSToGC.NotifyGoodsInfo>> goodsMsgs = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE) {
+                    cpMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.CurCP.parseFrom(payload));
+                } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE) {
+                    goodsMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.BLUE, 1000, 100);
+        hero.setGoodsSlot(0, 93011, 93111, 2, false);
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(hero);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.notifyCurCp(ownerHeroGuid, 23, 45);
+        notifyService.notifyGoodsInfoChanged(ownerHeroGuid);
+
+        assertNotNull(cpMsgs.get(ownerPlayerGuid), "英雄本人应收到 CurCP");
+        assertNotNull(cpMsgs.get(observerPlayerGuid), "OB watcher 应收到 CurCP");
+        assertFalse(cpMsgs.containsKey(visiblePlayerGuid), "普通玩家不应收到 CurCP 私有同步");
+
+        List<GSToGC.NotifyGoodsInfo> ownerGoodsMsgs = goodsMsgs.get(ownerPlayerGuid);
+        assertNotNull(ownerGoodsMsgs, "英雄本人应收到 GoodsInfo");
+        GSToGC.NotifyGoodsInfo ownerGoods = ownerGoodsMsgs.get(ownerGoodsMsgs.size() - 1);
+        assertEquals(ownerHeroGuid, ownerGoods.getGuid());
+        assertEquals(1, ownerGoods.getInfoCount());
+        assertEquals(93011, ownerGoods.getInfo(0).getTyepid());
+        assertNotNull(goodsMsgs.get(observerPlayerGuid), "OB watcher 应收到 GoodsInfo");
+        assertFalse(goodsMsgs.containsKey(visiblePlayerGuid), "普通玩家不应收到 GoodsInfo 私有同步");
     }
 
     @Test
     @DisplayName("sendFuryValueSnapshotToWatcher/sendFuryStateSnapshotToWatcher：应向重连玩家单播自己英雄怒气快照")
     void sendFurySnapshotsToWatcherShouldUnicastHeroFuryStateAndValue() throws Exception {
+
         BattleSession session = new BattleSession(23L, "notify-fury-reconnect");
 
         long playerGuid = 302L;

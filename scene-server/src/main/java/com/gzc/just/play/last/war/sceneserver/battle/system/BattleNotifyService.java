@@ -14,7 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+
 
 
 
@@ -542,7 +544,8 @@ public class BattleNotifyService {
                 .setTeamCp(Math.max(0, teamCp))
                 .build();
 
-        sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
+        sendToHeroOwnerAndObservers(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
+
     }
 
     public void notifyFuryValueChanged(long heroObjGuid) {
@@ -555,11 +558,12 @@ public class BattleNotifyService {
             return;
         }
 
-        sendToVisibleOrBroadcast(
+        sendToHeroOwnerAndObservers(
                 heroObjGuid,
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
                 buildFuryValueMessage(hero));
     }
+
 
     public void notifyFuryStateChanged(long heroObjGuid) {
         if (heroObjGuid <= 0 || !hasOutbound()) {
@@ -679,10 +683,11 @@ public class BattleNotifyService {
             return;
         }
 
-        sendToVisibleOrBroadcast(
+        sendToHeroOwnerAndObservers(
                 heroObjGuid,
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
                 buildGoodsInfoMessage(hero));
+
     }
 
 
@@ -987,7 +992,64 @@ public class BattleNotifyService {
         }
     }
 
+    /**
+     * 对齐 C++ `SendMsgToSelfAndOB(...)`：英雄私有运行态只发给英雄本人和所有 OB watcher。
+     */
+    private void sendToHeroOwnerAndObservers(long heroObjGuid, int otherMsgId, Message msg) {
+        if (heroObjGuid <= 0 || msg == null || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        LinkedHashSet<Long> recipients = new LinkedHashSet<>();
+        long ownerPlayerGuid = resolveHeroOwnerPlayerGuid(heroObjGuid);
+        if (ownerPlayerGuid > 0) {
+            recipients.add(ownerPlayerGuid);
+        }
+
+        var playerRegistry = session.getPlayerRegistry();
+        if (playerRegistry != null) {
+            for (Long playerGuid : playerRegistry.getPlayerToHeroObjGuidMap().keySet()) {
+                long resolvedGuid = playerGuid != null ? playerGuid : 0L;
+                if (resolvedGuid <= 0 || resolvedGuid == ownerPlayerGuid) {
+                    continue;
+                }
+                if (playerRegistry.isObserver(resolvedGuid)) {
+                    recipients.add(resolvedGuid);
+                }
+            }
+        }
+
+        if (recipients.isEmpty()) {
+            return;
+        }
+
+        byte[] payload = msg.toByteArray();
+        for (Long recipient : recipients) {
+            if (recipient == null || recipient <= 0) {
+                continue;
+            }
+            session.getBattleUnicastOutboundInternal().sendToUser(recipient, otherMsgId, payload);
+        }
+    }
+
+    private long resolveHeroOwnerPlayerGuid(long heroObjGuid) {
+        var playerRegistry = session.getPlayerRegistry();
+        if (playerRegistry != null) {
+            Long playerGuid = playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+            if (playerGuid != null && playerGuid > 0) {
+                return playerGuid;
+            }
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (unit instanceof Hero hero && hero.getUserId() > 0) {
+            return hero.getUserId();
+        }
+        return 0L;
+    }
+
     // ==================== 被动技能 ChildSightObject 视野快照补发 ====================
+
 
     /**
      * 向指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 Load 消息。
