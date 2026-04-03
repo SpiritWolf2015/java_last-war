@@ -25,8 +25,8 @@ import java.util.LinkedHashMap;
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
-    private static final long PREPARE_REFRESH_MS = 800;
     /** 瀵归綈 C++ `SSAI_HeroRobot::c_transHomeSkillID`锛氳剼鏈寲鍥炲煄鎶€鑳戒笉杩涘叆閫氱敤 PrepareSkill 鍊欓€夈€?*/
+
     private static final int TRANS_HOME_SKILL_ID = 100001;
 
 
@@ -48,12 +48,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 鑺傛祦锛氶伩鍏嶆瘡 tick 鍙嶅鏋勫缓锛堝榻?C++锛歱repare 鍒楄〃閫氬父鎸夊績璺宠妭濂忔洿鏂帮級
-        if (now - mem.getLastPrepareAtMillis() < PREPARE_REFRESH_MS && !mem.getCandidates().isEmpty()) {
-            return Result.SUCCESS;
-        }
-
         SkillManager sm = session.getSkillManager(unit.getObjectId());
+
         SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
         LinkedHashMap<Integer, SkillConfig> candidateBySkillId = new LinkedHashMap<>();
 

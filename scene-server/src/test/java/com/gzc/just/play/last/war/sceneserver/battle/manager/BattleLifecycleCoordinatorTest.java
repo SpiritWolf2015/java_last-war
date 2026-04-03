@@ -51,7 +51,8 @@ class BattleLifecycleCoordinatorTest {
 
         session.startBattle();
         session.getLifecycleCoordinator().processActorTick(1050L);
-        assertEquals(List.of("robot", "unit", "passive", "effect", "spawn", "sight"), session.events);
+        assertEquals(List.of("robot", "unit", "effect", "passive", "spawn", "sight"), session.events);
+
 
         session.events.clear();
         session.pauseBattle();
@@ -70,7 +71,8 @@ class BattleLifecycleCoordinatorTest {
         session.getLifecycleCoordinator().processActorTick(1200L);
 
         assertTrue(session.didUnitSeeSameTickRobotInput(), "robot phase 在本帧发起的输入应被同帧 unit phase 看见");
-        assertEquals(List.of("robot", "unit", "passive", "effect", "spawn", "sight"), session.events);
+        assertEquals(List.of("robot", "unit", "effect", "passive", "spawn", "sight"), session.events);
+
     }
 
     @Test

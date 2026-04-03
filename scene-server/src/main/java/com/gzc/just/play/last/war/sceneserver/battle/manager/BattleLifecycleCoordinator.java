@@ -98,10 +98,11 @@ public class BattleLifecycleCoordinator {
 
         session.processRobotAiTick(nowMillis);
         session.processUnitTick(nowMillis, deltaMillis);
-        session.processPassiveTick(nowMillis, (int) deltaMillis);
         session.processEffectTick(nowMillis, (int) deltaMillis);
+        session.processPassiveTick(nowMillis, (int) deltaMillis);
         session.processSpawnTick(nowMillis);
         session.processSightTick(nowMillis);
+
 
         if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;

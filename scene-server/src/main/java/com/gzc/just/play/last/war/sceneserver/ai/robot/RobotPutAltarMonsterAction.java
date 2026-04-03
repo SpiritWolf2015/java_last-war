@@ -16,11 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotPutAltarMonsterAction extends ActionNode {
 
-    private static final long PUT_ALTAR_COOLDOWN_MS = 450;
-
-    private long lastPutAt = 0;
-
     public RobotPutAltarMonsterAction(String name) {
+
         super(name);
     }
 
@@ -36,12 +33,8 @@ public class RobotPutAltarMonsterAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastPutAt < PUT_ALTAR_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         int monsterTypeId = 0;
+
         for (int i = 0; i < 2; i++) {
             int t = hero.getAbsorbMonsterTypeId(i);
             if (t > 0) {
@@ -64,9 +57,8 @@ public class RobotPutAltarMonsterAction extends ActionNode {
                 .setType(monsterTypeId)
                 .build();
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE, msg.toByteArray());
-
-        lastPutAt = now;
         return Result.RUNNING;
+
     }
 }
 

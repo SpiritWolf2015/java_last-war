@@ -13,11 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotFuryExpersionAction extends ActionNode {
 
-    private static final long GAS_EXPLOSION_COOLDOWN_MS = 450;
-
-    private long lastAskAt = 0;
-
     public RobotFuryExpersionAction(String name) {
+
         super(name);
     }
 
@@ -33,15 +30,10 @@ public class RobotFuryExpersionAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastAskAt < GAS_EXPLOSION_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         GCToSS.GasExplosion msg = GCToSS.GasExplosion.newBuilder().build();
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE, msg.toByteArray());
-        lastAskAt = now;
         return Result.RUNNING;
+
     }
 }
 

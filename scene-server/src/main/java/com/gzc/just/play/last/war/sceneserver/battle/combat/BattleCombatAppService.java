@@ -108,14 +108,16 @@ public class BattleCombatAppService {
             if (dmg == null) {
                 return;
             }
+            long nowMillis = resolveBattleNow(session);
             target.takeFinalDamageWithPassive(
                     Math.max(0, dmg.getFinalDamage()),
                     attacker,
                     true,
                     dmg.isCritical(),
                     Math.max(0, dmg.getBaseDamage()),
-                    System.currentTimeMillis()
+                    nowMillis
             );
+
         }
 
         int afterHp = target.getCurrentHealth();
@@ -143,8 +145,9 @@ public class BattleCombatAppService {
         }
 
         Skill skill = skillManager.ensureSkill(skillId);
-        long nowMillis = System.currentTimeMillis();
+        long nowMillis = resolveBattleNow(session);
         if (!HeroSkillChaseSupport.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
+
             session.clearWantUseSkill(userId);
             return false;
         }
@@ -177,12 +180,18 @@ public class BattleCombatAppService {
         attacker.moveToPosition(target.getPosX(), target.getPosZ(), attacker.getSpeed());
     }
 
+    private long resolveBattleNow(BattleSession session) {
+        long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
+        return battleNow > 0L ? battleNow : System.currentTimeMillis();
+    }
+
     private boolean tryStartCastSkill(BattleSession session,
                                       long attackerObjGuid,
                                       long targetObjGuid,
                                       int skillId,
                                       GameUnit target,
                                       long currentTime) {
+
         try {
             SkillManager skillManager = session.getSkillManager(attackerObjGuid);
             if (skillManager == null) {

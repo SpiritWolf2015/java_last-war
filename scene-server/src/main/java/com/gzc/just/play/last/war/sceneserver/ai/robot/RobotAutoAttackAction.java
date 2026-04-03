@@ -10,11 +10,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotAutoAttackAction extends ActionNode {
 
-    private static final long ATTACK_COOLDOWN_MS = 850;
-
-    private long lastAttackAt = 0;
-
     public RobotAutoAttackAction(String name) {
+
         super(name);
     }
 
@@ -30,16 +27,10 @@ public class RobotAutoAttackAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastAttackAt < ATTACK_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         // 鏅€氭敾鍑婚摼璺紙payload 褰撳墠闃舵涓嶈В鏋愶紝鍙负绌猴級
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, new byte[0]);
-
-        lastAttackAt = now;
         return Result.RUNNING;
+
     }
 }
 

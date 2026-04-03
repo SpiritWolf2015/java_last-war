@@ -212,8 +212,12 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 
 ### 7.2 与 C++ 的关键差异（仍需对齐）
 
-- **Hero battle 节拍长尾（仍待继续验收）**：本轮已经补齐 Hero want-use-skill 持续追击施法主链，并收口了 battle 线程内 `submitMessage/submitCommand` 的额外二次入队；但 Java battle 总 phase 仍是 `unit -> passive -> effect -> spawn -> sight -> robot`，与 C++ `move -> unit/AI -> effect -> passive -> sight` 不同，因此更细的同拍衔接、robot 节流叠加和 phase 先后关系仍需继续验收。
+- **Hero battle 节拍长尾（已继续收口，2026-04-03）**：`BattleLifecycleCoordinator` 的总 phase 已从 `robot -> unit -> passive -> effect -> spawn -> sight` 调整为 `robot -> unit -> effect -> passive -> spawn -> sight`，重新对齐 C++ `move -> unit/AI -> effect -> passive -> sight` 中 battle 级 `effect -> passive` 的先后关系；同时 `BattleUnitTickSystem` 现在会在 unit heartbeat 内即时派发 `PassiveSkillTriggerType.HEART_BEAT`，`PassiveSkillManager.tick(...)` 只保留 keeped long-time passive 的推进，缩小了 Java 被动粒度与 C++ `OnPassitiveSkillHeartBeat(...)` 的差异。
+- **伤害致死被动顺序（已补齐，2026-04-03）**：`GameUnit.takeFinalDamageWithPassive(...)` 现已改成 `DIE / TARGET_DIE` 先于 `HURTED / NORMAL_ATTACK_HURT / SKILL_HURT`，对齐 C++ `DoChangeHP(...)` 内部先触发死亡链、再回到 `ApplyHurt(...)` 末尾触发受击链的语义。
+- **节点级额外节流（已首轮清理，2026-04-03）**：Java 机器人节点里原先附加的 `350/450/500/800/850ms` 硬节流已从 `MoveByPath`、`MoveToLockedTarget`、`AcquireTarget`、`HasEnemyHero`、`StopMove`、`PrepareSkill`、`AutoAttack`、`UseSkill`、`BuyItem`、`Absorb`、`FuryExpersion`、`PutAltarMonster` 等高频节点中移除；当前仅保留 C++ 已证实存在的 battle 级节拍（如 Hero want-use-skill 追击 500ms 刷新、move fail backoff 300ms、技能配置自身 CD/prepare/release）。
+- **时间源混用（已继续收口，2026-04-03）**：`BattleCombatAppService` 与 `SkillManager` 的关键冷却/伤害时间口径已改为优先复用 `BattleSession.currentBattleTimeMillis`，避免机器人节点按 battle time 判断而技能/攻击链仍按 wall-clock 落点。
 - **UseSkill 参数语义（已补齐）**：`UseSkill(90003)` 已对齐 C++ `parameters[0]` 的目标语义（1=对自己、2=敌方、3=友方、4=不校验），并在技能来自物品槽时改走 `AskUseGoods(16390)`。
+
 
 - **PrepareSkill 候选集（已补齐，2026-03-26）**：对齐 C++ `PrepareSkill(80034)` 的同帧候选构造语义：Java 现合并 `SkillManager` 已学习技能 + HeroCfg 技能槽（含“怒气槽位过滤”）+ Hero 运行时物品槽/吸附槽，并按 `skillId` 去重；同时已放开 `canTargetEnemy` 限制（允许 enemy/ally/self/no-target）。配合 `SkillInDist` 的“无锁定目标时仅保留 no-target/self 技能”过滤，避免自施法/无目标技能在战斗分支里误抢占优先级。
 - **SkillNotCD / SkillHasCost 语义拆分（已补齐，2026-03-12）**：对齐 C++ `SkillNotCD(80015)` 与 `SkillHasCost(80016)` 的职责边界：Java 现改为 `RobotSkillNotCdCondition` 仅过滤冷却中技能，新增 `RobotSkillHasCostCondition` 单独过滤 `mana/health` 消耗，并把默认硬编码技能链同步为 `PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist -> UseSkill`。

@@ -38,6 +38,7 @@ class RobotHighFreqNodesSemanticTest {
         private long lastPlayerId;
         private int lastMessageId;
         private byte[] lastMessageBytes;
+        private int submitCount;
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -48,9 +49,11 @@ class RobotHighFreqNodesSemanticTest {
             this.lastPlayerId = playerId;
             this.lastMessageId = messageId;
             this.lastMessageBytes = messageBytes;
+            this.submitCount++;
             return true;
         }
     }
+
 
 
     private static final class TestUnit extends GameUnit {
@@ -108,8 +111,70 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
+    @DisplayName("PrepareSkill(80034)：每次遍历都应实时重建候选技能列表")
+    void prepareSkillShouldRefreshCandidatesEveryTick() {
+        TestSession session = new TestSession(20016L, "robot-prepare-skill-refresh");
+
+        long playerGuid = 930L;
+        long heroGuid = 1930L;
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        int firstSkillId = 73001;
+        SkillConfig first = new SkillConfig(firstSkillId, "first");
+        first.setSkillType(SkillType.SINGLE_TARGET);
+        SkillConfigManager.getInstance().addSkillConfig(first);
+
+        int secondSkillId = 73002;
+        SkillConfig second = new SkillConfig(secondSkillId, "second");
+        second.setSkillType(SkillType.HEAL);
+        SkillConfigManager.getInstance().addSkillConfig(second);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        hero.setGoodsSlot(0, firstSkillId, 1);
+
+        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertTrue(mem.getCandidates().contains(firstSkillId));
+
+        hero.clearGoodsSlot(0);
+        hero.setGoodsSlot(0, secondSkillId, 1);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
+        assertTrue(mem.getCandidates().contains(secondSkillId), "应立即看到本帧新的候选技能");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
+    @DisplayName("AutoAttack：不应额外叠加 850ms 节点节流")
+    void autoAttackShouldNotAddNodeCooldown() {
+        RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown");
+
+        long playerGuid = 931L;
+        long heroGuid = 1931L;
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        RobotAutoAttackAction action = new RobotAutoAttackAction("AutoAttack");
+        assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
+        assertEquals(1, session.submitCount);
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId);
+
+        assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
+        assertEquals(2, session.submitCount, "同一短时间窗口内再次 tick 也应继续提交 AskAttack");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
     @DisplayName("HasTarget(80025)：应在范围内按类型选最近并写入 LockedTarget")
     void hasTargetShouldLockNearestEnemyHero() {
+
         TestSession session = new TestSession(20001L, "robot-has-target");
 
         long playerGuid = 501L;

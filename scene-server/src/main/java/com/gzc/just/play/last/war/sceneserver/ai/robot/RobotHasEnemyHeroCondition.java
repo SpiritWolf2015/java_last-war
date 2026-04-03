@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -13,12 +13,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotHasEnemyHeroCondition extends ConditionNode {
 
-    private static final long LOCK_COOLDOWN_MS = 500;
-
     /** 鏂囨。璇箟锛歱arameters[0] * 100銆傝嫢 <=0 鍒欏洖閫€榛樿鑼冨洿銆?*/
     private final int radiusFactor;
 
-    private long lastLockAt = 0;
 
     public RobotHasEnemyHeroCondition(String name, int radiusFactor) {
         super(name);
@@ -74,17 +71,10 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastLockAt < LOCK_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
-        // 閫氳繃杈撳叆娑堟伅璧板悓涓€濂楅攣瀹氶摼璺紙瀵归綈 C++锛氳涓烘爲鍙彂 Ask*锛夈€?
-        GCToSS.LockTar lock = GCToSS.LockTar.newBuilder().setGuid(best.getObjectId()).build();
-        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, lock.toByteArray());
-        lastLockAt = now;
-
+        // 对齐 C++：条件节点命中时立即写入 LockedTargetGUID。
+        session.setLockedTarget(playerGuid, best.getObjectId());
         return Result.SUCCESS;
+
     }
 }
 

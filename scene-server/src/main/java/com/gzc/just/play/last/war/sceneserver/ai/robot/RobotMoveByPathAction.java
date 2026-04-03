@@ -19,9 +19,8 @@ import java.util.Random;
  */
 public class RobotMoveByPathAction extends ActionNode {
 
-    private static final long MOVE_COOLDOWN_MS = 350;
-
     /** C++ CanWatch(500, bornPos) 鐨勮繎浼硷細鍦ㄥ嚭鐢熺偣 500 鑼冨洿鍐呰涓衡€滃湪瀹垛€濄€?*/
+
     private static final double HOME_RANGE2 = 500.0 * 500.0;
 
     /** 璁や负宸插埌杈炬煇涓矾寰勭偣鐨勮窛绂婚槇鍊硷紙骞虫柟锛夈€?*/
@@ -29,9 +28,8 @@ public class RobotMoveByPathAction extends ActionNode {
 
     private final int mode;
 
-    private long lastMoveAt = 0;
-
     public RobotMoveByPathAction(String name, int mode) {
+
         super(name);
         this.mode = mode;
     }
@@ -59,12 +57,8 @@ public class RobotMoveByPathAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastMoveAt < MOVE_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         // 閫夋嫨鈥滄渶杩戠殑璺緞鐐光€濓紝鐒跺悗鎸夋ā寮忛€夋嫨鍓?鍚庝竴涓妭鐐广€?
+
         NearestNode nearest = findNearestPathNode(unit, paths);
         if (nearest == null) {
             return Result.FAILURE;
@@ -115,8 +109,8 @@ public class RobotMoveByPathAction extends ActionNode {
                 .build();
 
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
-        lastMoveAt = now;
         return Result.RUNNING;
+
     }
 
     private static boolean isAtHome(BattleSession session, GameUnit unit) {

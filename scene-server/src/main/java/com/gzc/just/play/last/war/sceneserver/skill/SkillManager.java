@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import java.util.*;
 
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -134,8 +136,9 @@ public class SkillManager {
             return false;
         }
         
-        long currentTime = System.currentTimeMillis();
+        long currentTime = resolveNowMillis();
         return skill.canCast(currentTime, owner.getCurrentMana());
+
     }
     
     /**
@@ -151,9 +154,10 @@ public class SkillManager {
             return false;
         }
         
-        long currentTime = System.currentTimeMillis();
-        
+        long currentTime = resolveNowMillis();
+
         if (!skill.canCast(currentTime, owner.getCurrentMana())) {
+
             log.debug("无法释放技能 {} - 条件不满足", skillId);
             return false;
         }
@@ -208,7 +212,8 @@ public class SkillManager {
         if (skill == null) {
             return 0;
         }
-        return skill.getRemainingCooldown(System.currentTimeMillis());
+        return skill.getRemainingCooldown(resolveNowMillis());
+
     }
     
     /**
@@ -382,6 +387,13 @@ public class SkillManager {
     private boolean isAnySkillRunning() {
         return getRunningSkill() != null;
     }
+
+    private long resolveNowMillis() {
+        BattleSession session = owner != null ? BattleSession.getSessionByUnitId(owner.getObjectId()) : null;
+        long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
+        return battleNow > 0L ? battleNow : System.currentTimeMillis();
+    }
+
 
     public Skill getRunningSkill() {
         for (Skill s : skills.values()) {
@@ -588,8 +600,9 @@ public class SkillManager {
      */
     public List<Skill> getSkillsInCooldown() {
         List<Skill> result = new ArrayList<>();
-        long currentTime = System.currentTimeMillis();
+        long currentTime = resolveNowMillis();
         for (Skill skill : skills.values()) {
+
             if (skill.isInCooldown(currentTime)) {
                 result.add(skill);
             }
@@ -629,9 +642,11 @@ public class SkillManager {
         StringBuilder sb = new StringBuilder();
         sb.append("技能列表:\n");
         
+        long nowMillis = resolveNowMillis();
         for (Skill skill : getAllSkills()) {
-            long cooldown = skill.getRemainingCooldown(System.currentTimeMillis());
+            long cooldown = skill.getRemainingCooldown(nowMillis);
             sb.append(String.format("  - 等级%d %s (冷却: %dms, 魔力: %d)\n",
+
                 skill.getSkillLevel(),
                 skill.getName(),
                 cooldown,

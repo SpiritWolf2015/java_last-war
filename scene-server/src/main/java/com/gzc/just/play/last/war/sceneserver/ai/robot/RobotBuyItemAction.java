@@ -17,9 +17,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotBuyItemAction extends ActionNode {
 
-    private static final long BUY_COOLDOWN_MS = 450;
-
     public RobotBuyItemAction(String name) {
+
         super(name);
     }
 
@@ -44,12 +43,8 @@ public class RobotBuyItemAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - mem.getLastBuyAtMillis() < BUY_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         int[] buyList = UnitConfigManager.getInstance().getHeroBuyItemList(hero.getHeroTypeId());
+
         if (buyList == null || buyList.length == 0) {
             return Result.FAILURE;
         }
@@ -71,9 +66,10 @@ public class RobotBuyItemAction extends ActionNode {
 
         // 瀵归綈 C++锛氭帹杩?index 涓嶄緷璧栬喘涔版槸鍚︽垚鍔?
         mem.advanceBuyItemIndex();
-        mem.setLastBuyAtMillis(now);
+        mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(session, unit));
 
         GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder().setTypeid(itemId).build();
+
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE, msg.toByteArray());
         return Result.RUNNING;
     }

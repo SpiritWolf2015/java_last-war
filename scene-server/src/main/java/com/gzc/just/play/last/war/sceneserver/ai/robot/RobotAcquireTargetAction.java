@@ -15,10 +15,8 @@ import java.util.Objects;
  */
 public class RobotAcquireTargetAction extends ActionNode {
 
-    private static final long LOCK_COOLDOWN_MS = 500;
-
     private final TargetSelectionService targetSelectionService;
-    private long lastLockAt = 0;
+
 
     public RobotAcquireTargetAction(String name) {
         this(name, new TargetSelectionService(new DefaultHatePolicy()));
@@ -41,8 +39,6 @@ public class RobotAcquireTargetAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-
         Long locked = session.getLockedTarget(playerGuid);
         GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
@@ -52,23 +48,18 @@ public class RobotAcquireTargetAction extends ActionNode {
         long bestTargetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, unit, playerGuid);
         GameUnit best = bestTargetObjGuid > 0 ? session.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
-            if (now - lastLockAt >= LOCK_COOLDOWN_MS) {
+            if (locked != null && locked > 0) {
                 session.submitMessage(playerGuid,
                         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
                         GCToSS.LockTar.newBuilder().setGuid(0L).build().toByteArray());
-                lastLockAt = now;
             }
             return Result.FAILURE;
         }
 
-        if (now - lastLockAt < LOCK_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         GCToSS.LockTar lock = GCToSS.LockTar.newBuilder().setGuid(best.getObjectId()).build();
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, lock.toByteArray());
-        lastLockAt = now;
         return Result.SUCCESS;
+
     }
 }
 

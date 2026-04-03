@@ -23,12 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotUseSkillAction extends ActionNode {
 
-    private static final long USE_SKILL_COOLDOWN_MS = 450;
-
     /** 瀵归綈 C++ `m_parameters[0]`锛氱洰鏍囪涔夈€?*/
     private final int targetMode;
 
-    private long lastUseAt = 0;
 
     public RobotUseSkillAction(String name) {
         this(name, 2);
@@ -61,12 +58,8 @@ public class RobotUseSkillAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastUseAt < USE_SKILL_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         Long oldLocked = session.getLockedTarget(playerGuid);
+
 
         SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(skillId);
         if (cfg == null) {
@@ -125,8 +118,8 @@ public class RobotUseSkillAction extends ActionNode {
             session.setLockedTarget(playerGuid, oldLocked);
         }
 
-        lastUseAt = now;
         return Result.RUNNING;
+
     }
 
     /**

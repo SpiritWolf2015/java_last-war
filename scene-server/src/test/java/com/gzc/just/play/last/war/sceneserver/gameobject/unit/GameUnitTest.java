@@ -5,6 +5,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
@@ -12,12 +15,14 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 
 /**
  * GameUnit 单元测试 - 测试 15 个测试用例
@@ -43,6 +48,40 @@ class GameUnitTest {
             // 测试实现
         }
     }
+
+    static class RecordingPassiveSkillManager extends PassiveSkillManager {
+        private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
+
+        RecordingPassiveSkillManager(BattleSession session) {
+            super(session);
+        }
+
+        @Override
+        public void trigger(GameUnit owner,
+                            PassiveSkillTriggerType type,
+                            GameUnit target,
+                            int para1,
+                            int para2,
+                            int para3,
+                            long nowMillis) {
+            triggerOrder.add(type);
+        }
+    }
+
+    static class RecordingBattleSession extends BattleSession {
+        private final RecordingPassiveSkillManager recordingPassiveSkillManager;
+
+        RecordingBattleSession(long battleId, String battleName) {
+            super(battleId, battleName);
+            this.recordingPassiveSkillManager = new RecordingPassiveSkillManager(this);
+        }
+
+        @Override
+        public PassiveSkillManager getPassiveSkillManager() {
+            return recordingPassiveSkillManager;
+        }
+    }
+
 
     @BeforeEach
     void setUp() {
@@ -323,6 +362,23 @@ class GameUnitTest {
     }
 
     @Test
+    @DisplayName("致死被动链顺序：Die/TargetDie 应先于 Hurted/NormalAttackHurt")
+    void testLethalPassiveTriggerOrderShouldMatchCxx() {
+        RecordingBattleSession session = new RecordingBattleSession(1001L, "unit-passive-order");
+        session.registerUnit(gameUnit);
+        session.registerUnit(enemy);
+
+        gameUnit.takeFinalDamageWithPassive(5000, enemy, true, false, 5000, 1000L);
+
+        assertEquals(List.of(
+                PassiveSkillTriggerType.DIE,
+                PassiveSkillTriggerType.TARGET_DIE,
+                PassiveSkillTriggerType.HURTED,
+                PassiveSkillTriggerType.NORMAL_ATTACK_HURT
+        ), session.recordingPassiveSkillManager.triggerOrder);
+    }
+
+    @Test
     @DisplayName("非被动最终伤害致死也应自动记击杀")
     void testTakeFinalDamageShouldAutoRecordKill() {
         gameUnit.takeFinalDamage(5000, enemy);
@@ -330,6 +386,7 @@ class GameUnitTest {
         assertTrue(gameUnit.isDead());
         assertEquals(1, enemy.getKillCount());
     }
+
 
     @Test
     @DisplayName("自损致死不应给自己记击杀")

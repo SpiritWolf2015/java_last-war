@@ -85,6 +85,11 @@ public class BattleUnitTickSystem {
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
         unit.setNavMap(session.getNavMap());
         unit.processHeartbeat(nowMillis, deltaMillis);
+
+        if (session.getPassiveSkillManager() != null) {
+            session.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
+        }
+
         unit.heartBeat(nowMillis, (int) deltaMillis);
 
         StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
@@ -92,6 +97,7 @@ public class BattleUnitTickSystem {
             effects.updateEffects(nowMillis, deltaMillis);
         }
     }
+
 
     protected void processHeroWantUseSkill(GameUnit unit, long nowMillis) {
         if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {

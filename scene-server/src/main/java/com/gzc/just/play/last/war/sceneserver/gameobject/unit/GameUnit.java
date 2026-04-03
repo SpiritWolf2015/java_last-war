@@ -1158,6 +1158,12 @@ public abstract class GameUnit extends GameObject {
             int raw = rawHurtValue > 0 ? rawHurtValue : damage;
             raw = Math.max(0, raw);
 
+            // 对齐 C++：致死链里的 Die / TargetDie 先于 Hurted / NormalAttackHurt / SkillHurt。
+            if (died && beforeHp > 0) {
+                pm.trigger(this, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, now);
+                pm.trigger(attacker, PassiveSkillTriggerType.TARGET_DIE, this, 0, 0, 0, now);
+            }
+
             if (actualDamage > 0) {
                 // 受击者：Hurted
                 pm.trigger(this, PassiveSkillTriggerType.HURTED, attacker, raw, 0, 0, now);
@@ -1168,13 +1174,8 @@ public abstract class GameUnit extends GameObject {
                         this,
                         raw, 0, 0, now);
             }
-
-            // 击杀：Die / TargetDie
-            if (died && beforeHp > 0) {
-                pm.trigger(this, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, now);
-                pm.trigger(attacker, PassiveSkillTriggerType.TARGET_DIE, this, 0, 0, 0, now);
-            }
         }
+
 
         recordKillIfNeeded(attacker, beforeHp, died);
         return actualDamage;

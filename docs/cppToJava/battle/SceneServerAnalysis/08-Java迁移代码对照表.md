@@ -40,7 +40,10 @@
 
   - **已补齐（2026-03-20）**：guide/受击规则运行态已从 `BattleSession` 继续收口到 `BattleHurtRuleService`：`objCanBeHurtChecker`、`GuideBattleEventRule` 的 lazy-init 与 `checkObjCanBeHurt(...)` 异常兜底改由该服务承接；`BattleGuideEventService`、`BattleUnitEventBridgeService`、`EnhancedBattleSessionManager` 统一改走 `BattleSession` facade，不再直接修改 `GuideBattleEventRule`。
   - **已补齐（2026-03-20）**：battle 生命周期总编排壳层已从 `BattleSession` 继续收口到 `BattleLifecycleCoordinator`：`battleState`、`startBattle/pauseBattle/resumeBattle` 状态机、`processActorTick(...)` 的 IN_PROGRESS gate、总 tick phase 顺序与 stop cleanup 统一由 coordinator 承接；`BattleSession` 仅保留 actor runtime facade、消息处理 callback、phase facade 与上下文持有。
+  - **已补齐（2026-04-03，battle phase / passive 粒度长尾收口）**：`BattleLifecycleCoordinator` 已把 battle 主顺序收口为 `robot -> unit -> effect -> passive -> spawn -> sight`，对齐 C++ `move -> unit -> effect -> passive -> sight` 的 battle 级 `effect -> passive` 顺序；同时 `BattleUnitTickSystem` 现会在 unit heartbeat 内即时派发 `PassiveSkillTriggerType.HEART_BEAT`，`PassiveSkillManager.tick(...)` 只保留 keeped long-time passive 推进，`GameUnit.takeFinalDamageWithPassive(...)` 也已对齐为 `DIE / TARGET_DIE` 先于 `HURTED / NORMAL_ATTACK_HURT / SKILL_HURT`。
+  - **已补齐（2026-04-03，robot 节流与 battle time 长尾收口）**：机器人节点里额外附加的 `350/450/500/800/850ms` 硬节流已从 `MoveByPath`、`MoveToLockedTarget`、`AcquireTarget`、`HasEnemyHero`、`StopMove`、`PrepareSkill`、`AutoAttack`、`UseSkill`、`BuyItem`、`Absorb`、`FuryExpersion`、`PutAltarMonster` 等高频节点中移除；`BattleCombatAppService` 与 `SkillManager` 的关键时间口径也已改为优先复用 `BattleSession.currentBattleTimeMillis`，避免 battle time 与 wall-clock 再次混用。
   - **已补齐（2026-03-20）**：`EnhancedBattleSessionManager` 的 create/end/registry 壳层继续收口：新增 `BattleSessionRuntimeFactory` 承接 battle runtime 创建与刷新，新增 `BattleSessionRegistry` 承接 battle/user 索引注册与查找，manager 对外 API 保持兼容但内部 orchestration 负担下降。
+
 
 
 

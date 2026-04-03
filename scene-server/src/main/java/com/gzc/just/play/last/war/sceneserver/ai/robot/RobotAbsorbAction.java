@@ -18,11 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotAbsorbAction extends ActionNode {
 
-    private static final long ABSORB_COOLDOWN_MS = 450;
-
-    private long lastAbsorbAt = 0;
-
     public RobotAbsorbAction(String name) {
+
         super(name);
     }
 
@@ -42,12 +39,8 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastAbsorbAt < ABSORB_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         Long locked = session.getLockedTarget(playerGuid);
+
         if (locked == null || locked <= 0) {
             return Result.FAILURE;
         }
@@ -73,9 +66,8 @@ public class RobotAbsorbAction extends ActionNode {
 
         GCToSS.Absorb msg = GCToSS.Absorb.newBuilder().setRemoveid(absorbSlot).build();
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE, msg.toByteArray());
-
-        lastAbsorbAt = now;
         return Result.RUNNING;
+
     }
 }
 

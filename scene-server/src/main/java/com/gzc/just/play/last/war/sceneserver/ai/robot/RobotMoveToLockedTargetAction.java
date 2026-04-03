@@ -10,11 +10,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotMoveToLockedTargetAction extends ActionNode {
 
-    private static final long MOVE_COOLDOWN_MS = 350;
-
-    private long lastMoveAt = 0;
-
     public RobotMoveToLockedTargetAction(String name) {
+
         super(name);
     }
 
@@ -40,18 +37,14 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
-        if (now - lastMoveAt < MOVE_COOLDOWN_MS) {
-            return Result.RUNNING;
-        }
-
         GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
+
                 .setPos(GCToSS.Pos.newBuilder().setX((float) target.getPosX()).setZ((float) target.getPosZ()).build())
                 .build();
 
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
-        lastMoveAt = now;
         return Result.RUNNING;
+
     }
 }
 

@@ -94,8 +94,10 @@ public class PassiveSkillManager {
     }
 
     public long addPassiveSkill(GameUnit owner, int passiveSkillId) {
-        return addPassiveSkill(owner, passiveSkillId, System.currentTimeMillis());
+        long nowMillis = resolveBattleTime(owner, System.currentTimeMillis());
+        return addPassiveSkill(owner, passiveSkillId, nowMillis);
     }
+
 
     public void removePassiveSkill(long passiveSkillUniqueId) {
         if (passiveSkillUniqueId <= 0) {
@@ -136,9 +138,37 @@ public class PassiveSkillManager {
         tick(nowMillis, 0);
     }
 
+    public void triggerHeartBeat(GameUnit owner, long nowMillis) {
+        if (owner == null || owner.getObjectId() <= 0) {
+            return;
+        }
+        EnumMap<PassiveSkillTriggerType, List<Long>> m = ownerTriggerIndex.get(owner.getObjectId());
+        if (m == null) {
+            return;
+        }
+        List<Long> ids = m.get(PassiveSkillTriggerType.HEART_BEAT);
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+
+        List<Long> snapshot = new ArrayList<>(ids);
+        for (Long uid : snapshot) {
+            PassiveSkillInstance inst = instances.get(uid);
+            if (inst == null) {
+                continue;
+            }
+            GameUnit instOwner = inst.getOwner();
+            if (instOwner == null || instOwner.getObjectId() != owner.getObjectId()) {
+                continue;
+            }
+            inst.trigger(PassiveSkillTriggerType.HEART_BEAT, instOwner, 0, 0, 0, nowMillis, rng());
+        }
+    }
+
     public void tick(long nowMillis, int tickSpan) {
         // 1) 处理延迟删除
         if (!delayDelete.isEmpty()) {
+
             List<Long> deleting = new ArrayList<>(delayDelete);
             delayDelete.clear();
 
@@ -180,35 +210,8 @@ public class PassiveSkillManager {
                 inst.onHeartBeat(nowMillis, tickSpan);
             }
         }
-
-        // 3) HEART_BEAT 触发：只对注册了 HEART_BEAT 的 owner 派发（对齐 C++ OnPassitiveSkillHeartBeat）。
-        for (Map.Entry<Long, EnumMap<PassiveSkillTriggerType, List<Long>>> e : new ArrayList<>(ownerTriggerIndex.entrySet())) {
-
-            EnumMap<PassiveSkillTriggerType, List<Long>> m = e.getValue();
-            if (m == null) {
-                continue;
-            }
-            List<Long> ids = m.get(PassiveSkillTriggerType.HEART_BEAT);
-            if (ids == null || ids.isEmpty()) {
-                continue;
-            }
-
-            List<Long> snapshot = new ArrayList<>(ids);
-            for (Long uid : snapshot) {
-                PassiveSkillInstance inst = instances.get(uid);
-                if (inst == null) {
-                    continue;
-                }
-                GameUnit owner = inst.getOwner();
-                if (owner == null) {
-                    continue;
-                }
-                inst.trigger(PassiveSkillTriggerType.HEART_BEAT, owner, 0, 0, 0, nowMillis, rng());
-
-            }
-
-        }
     }
+
 
     public void trigger(GameUnit owner,
                         PassiveSkillTriggerType type,
@@ -252,8 +255,19 @@ public class PassiveSkillManager {
     }
 
     public void trigger(GameUnit owner, PassiveSkillTriggerType type, GameUnit target, int para1) {
-        trigger(owner, type, target, para1, 0, 0, System.currentTimeMillis());
+        long nowMillis = resolveBattleTime(owner, System.currentTimeMillis());
+        trigger(owner, type, target, para1, 0, 0, nowMillis);
     }
+
+    private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
+        BattleSession battleSession = session;
+        if (battleSession == null && owner != null) {
+            battleSession = BattleSession.getSessionByUnitId(owner.getObjectId());
+        }
+        long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
+        return battleNow > 0L ? battleNow : fallbackMillis;
+    }
+
 
     public Map<Long, PassiveSkillInstance> snapshotInstances() {
         return Collections.unmodifiableMap(instances);
