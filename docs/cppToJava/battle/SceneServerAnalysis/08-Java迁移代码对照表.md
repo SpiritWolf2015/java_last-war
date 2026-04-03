@@ -273,16 +273,21 @@
 
 - **C++**：`CSSSkillEffect_Buf`
   - 互斥 `RejectId` / 覆盖 `ReplaceId` / 堆叠 `ReplaceType`（Forbit/Reset/SingleCaculate）
-  - 周期触发（IntervalModelList）
-  - 作为 ChildSightObject 同步给 watcher（被动技能也支持，见 §7）
+  - 周期触发（`asSkillIntervalModelList`）
+  - start / interval / end 三段子效果链
+  - 作为 target 的 `ChildSightObject` 向 watcher 发送 `BuffEffect`
+  - `eEffectCAte_PassitiveSkill` 时把 Buff 再托管成 `PassiveSkill`
 
-- **Java**：`buff/BuffManager` + `buff/BuffInstance`
-  - 支持叠层/驱散/剩余时间计算
-  - 通过 `BattleSession.notifyBuffEffect` + `SightSystem.aoiSendToVisibleWatchers` 做定向同步
+- **Java**：`buff/BuffManager` + `buff/BuffInstance` + `battle/system/SightSystem`
+  - 已支持 `RejectId/ReplaceId/ReplaceType`、`refresh/SetExpired`、intervalNext/endNext、被动类 buff 挂载/卸载被动技能
+  - 运行时通过 `BattleSession.notifyBuffEffect(...)` 做 AOI 定向同步
+  - 迟到 watcher 进入视野时，通过 `SightSystem.sendBuffSnapshotForUnit(...)` 补发当前 Buff 快照（回归：`SightBuffSyncTest`）
 
-- **对齐程度**：部分对齐（主链已对齐）
+- **对齐程度**：部分对齐（主链较完整）
   - 已按 C++ 收口 `RejectId/ReplaceId/ReplaceType(Forbit/Reset/SingleCaculate)`，并对齐 `ResetTime` 与 `SetExpired` 语义（`ReplaceId` 命中时仅置过期一个旧实例）。
-  - 剩余差异主要在被动类 buff 的长尾触发边界与跨模块覆盖面（主生命周期挂载/卸载已对齐）。
+  - 已对齐 interval 首跳口径：C++ `m_tBeginDotMilsec = now - interval`，Java `lastTickTime = startTime - interval`。
+  - 已明确拆开“Buff 快照补发”和“Passive ChildSight 快照补发”两条链，避免把 `BuffEffect` 与 `NotifyPassitiveSkillLoad/UnLoad` 混成一套实现。
+  - **仍待继续验收**：Java `BuffInstance.update(...)` 里还没看到与 C++ “非英雄施法者死亡则移除” 和 `bIfClearAtDie` 对等的运行时清理边界。细节沉淀见 `details/05-Buff系统-互斥覆盖、周期触发与被动挂载边界.md`。
 
 ---
 
