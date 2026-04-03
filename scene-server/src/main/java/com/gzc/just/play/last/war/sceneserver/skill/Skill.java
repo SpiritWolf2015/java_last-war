@@ -305,10 +305,9 @@ public class Skill {
             applyCooldownAt(currentTime);
         }
 
-        // 对于总时长为0的技能：避免一直停留在 running 状态（单测/调试场景常见）
-        if (config.getTotalDuration() <= 0) {
-            forceEnd();
-        }
+        // 对于 0ms 的准备/前摇/后摇阶段：同帧推进状态机，避免要求额外 heartBeat 才能触发 effect。
+        advanceImmediateStateTransitions(currentTime);
+
 
         
         log.debug("技能 {} 开始释放，目标: {}, 位置: ({}, {}, {})", 
@@ -508,6 +507,7 @@ public class Skill {
             this.running = false;
             this.state = SkillState.END;
             this.interrupted = false;
+            this.usingEffects.clear();
 
             if (caster != null) {
                 caster.clearSkillSyncState();
@@ -517,8 +517,110 @@ public class Skill {
         }
     }
 
+    private void advanceImmediateStateTransitions(long currentTime) {
+        boolean progressed = true;
+        while (progressed && running) {
+            progressed = false;
+            if (state == SkillState.PREPARING && config.getPrepareDuration() <= 0) {
+                enterReleasing(currentTime);
+                progressed = true;
+                continue;
+            }
+            if (state == SkillState.RELEASING && config.getReleaseDuration() <= 0) {
+                completeReleasing(currentTime);
+                progressed = true;
+                continue;
+            }
+            if (state == SkillState.USING && !hasActiveUsingEffects()) {
+                if (shouldUseConfiguredUsingDurationFallback() && config.getUsingDuration() > 0) {
+                    break;
+                }
+                finishUsingState(currentTime);
+                progressed = true;
+                continue;
+            }
+            if (state == SkillState.LASTING && config.getLastingDuration() <= 0) {
+                end();
+                progressed = true;
+            }
+        }
+    }
+
+    void registerUsingEffect(SkillEffect effect) {
+        if (effect == null || !running || effect.isForceStop() || !effect.isActive() || !effect.isUsingSkillEffect()) {
+            return;
+        }
+        if (!usingEffects.contains(effect)) {
+            usingEffects.add(effect);
+        }
+    }
+
+    void unregisterUsingEffect(SkillEffect effect) {
+        if (effect == null) {
+            return;
+        }
+        usingEffects.remove(effect);
+    }
+
+    private boolean hasActiveUsingEffects() {
+        pruneUsingEffects();
+        return !usingEffects.isEmpty();
+    }
+
+    private void pruneUsingEffects() {
+        usingEffects.removeIf(effect -> effect == null
+                || !effect.isActive()
+                || effect.isForceStop()
+                || !effect.isUsingSkillEffect());
+    }
+
+    private boolean shouldUseConfiguredUsingDurationFallback() {
+        return config != null && config.getUsingDuration() > 0 && !hasPrimaryUsingEffectSignalConfig();
+    }
+
+    /**
+     * 主 effect 中若存在能显式托住 USING 生命周期的配置，则优先交给 effect begin/end 驱动退出。
+     * 当前 Java 对齐 C++ 的 using-signal 来源主要是 LeadingEffect；
+     * 仅 intervalEffects/普通结算 effect 的技能，仍保留 usingDuration 兜底。
+     */
+    private boolean hasPrimaryUsingEffectSignalConfig() {
+        if (config == null || config.getEffects() == null || config.getEffects().isEmpty()) {
+            return false;
+        }
+        for (EffectConfig effectConfig : config.getEffects()) {
+            if (effectConfig == null) {
+                continue;
+            }
+            if (effectConfig.getEffectType() == EffectConfig.EffectType.LEADING) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    private void completeReleasing(long currentTime) {
+        createSkillEffects(currentTime);
+        if (hasActiveUsingEffects() || shouldUseConfiguredUsingDurationFallback()) {
+            enterUsing(currentTime);
+        } else if (config.getLastingDuration() > 0) {
+            enterLasting(currentTime);
+        } else {
+            end();
+        }
+    }
+
+    private void finishUsingState(long currentTime) {
+        if (config.getLastingDuration() > 0) {
+            enterLasting(currentTime);
+        } else {
+            end();
+        }
+    }
+
 
     // ==================== 状态机处理方法 ====================
+
     
     /**
      * 进入准备阶段
@@ -561,13 +663,11 @@ public class Skill {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
             caster.setSkillSyncState(SkillState.RELEASING, getSkillId(), tarGuid);
         }
-        
-        // 创建技能效果
-        createSkillEffects(currentTime);
-        
+
         // 触发释放阶段事件
         onEnterReleasing();
     }
+
 
     
     /**
@@ -575,17 +675,12 @@ public class Skill {
      */
     private void handleReleasingState(long currentTime) {
         long elapsed = currentTime - stateStartTime;
-        
+
         if (elapsed >= config.getReleaseDuration()) {
-            if (config.getUsingDuration() > 0) {
-                enterUsing(currentTime);
-            } else if (config.getLastingDuration() > 0) {
-                enterLasting(currentTime);
-            } else {
-                end();
-            }
+            completeReleasing(currentTime);
         }
     }
+
     
     /**
      * 进入使用阶段
@@ -622,14 +717,17 @@ public class Skill {
             lastIntervalTrigger = currentTime;
         }
 
-        if (elapsed >= config.getUsingDuration()) {
-            if (config.getLastingDuration() > 0) {
-                enterLasting(currentTime);
-            } else {
-                end();
-            }
+        if (hasActiveUsingEffects()) {
+            return;
         }
+
+        if (shouldUseConfiguredUsingDurationFallback() && elapsed < config.getUsingDuration()) {
+            return;
+        }
+
+        finishUsingState(currentTime);
     }
+
     
     /**
      * 进入持续阶段
@@ -734,11 +832,8 @@ public class Skill {
 
             // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
             effect.setSourceSkill(this);
-
-            if (effect.isUsingSkillEffect()) {
-                usingEffects.add(effect);
-            }
             createdThisCast.add(effect);
+
 
         }
 

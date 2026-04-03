@@ -608,8 +608,9 @@ class GameUnitTest {
         long t0 = 1000;
         ai.processHeartbeat(t0, 50);
 
-        // AI 普攻现在走技能/效果系统：需要驱动 SkillMgr（推进到 Releasing）+ EffectMgr 才会结算伤害。
-        // 注意：默认普攻技能有 prepareDuration（默认配置 200ms），因此这里要模拟时间推进。
+        // AI 普攻现在走技能/效果系统：
+        // - t0+250：prepare(200ms) 结束，技能进入 RELEASING
+        // - t0+350：release(100ms) 结束，才会创建 damage effect 并在 EffectMgr 中结算
         var sm = session.getSkillManager(ai.getObjectId());
         long t1 = t0 + 250;
         if (sm != null) {
@@ -617,7 +618,14 @@ class GameUnitTest {
         }
         session.getEffectManager().tick(t1, 250);
 
+        long t2 = t0 + 350;
+        if (sm != null) {
+            sm.heartBeat(t2, 100);
+        }
+        session.getEffectManager().tick(t2, 100);
+
         assertTrue(target.getCurrentHealth() < before, "期望 AI 普攻造成伤害");
+
     }
 }
 

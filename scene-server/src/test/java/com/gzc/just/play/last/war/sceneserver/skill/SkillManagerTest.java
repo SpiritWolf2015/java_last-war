@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
@@ -79,6 +81,62 @@ class SkillManagerTest {
 
         return new Skill(cfg, mockOwner);
     }
+
+    private static Hero createBattleHero(long heroGuid, long playerGuid) {
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.RED, 1000, 100);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setCurrentMana(100);
+        return hero;
+    }
+
+    private static SkillConfig buildSelfSkillWithTimings(int skillId,
+                                                         int cooldownMs,
+                                                         int prepareMs,
+                                                         int releaseMs,
+                                                         int usingMs,
+                                                         int lastingMs,
+                                                         List<EffectConfig> effects) {
+        SkillConfig cfg = new SkillConfig(skillId, "skill-" + skillId);
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(cooldownMs);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(prepareMs <= 0);
+        cfg.setPrepareDuration(prepareMs);
+        cfg.setReleaseDuration(releaseMs);
+        cfg.setUsingDuration(usingMs);
+        cfg.setLastingDuration(lastingMs);
+        cfg.setEffects(effects);
+        return cfg;
+    }
+
+    private static EffectConfig buildSelfHealEffect(int effectId, boolean cooldownEnabled) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("heal-" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.HEAL);
+        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setBaseValue(1);
+        cfg.setTriggerChance(1.0f);
+        cfg.setCooldownEnabled(cooldownEnabled);
+        return cfg;
+    }
+
+    private static EffectConfig buildLeadingEffect(int effectId, int durationMs) {
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(effectId);
+        cfg.setEffectName("leading-" + effectId);
+        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setDuration(durationMs);
+        cfg.setTriggerChance(1.0f);
+        return cfg;
+    }
+
 
     @Test
     @DisplayName("测试技能学习")
@@ -772,7 +830,81 @@ class SkillManagerTest {
         assertTrue(s.isRunning());
         assertEquals(SkillState.USING, s.getState());
     }
+
+    @Test
+    @DisplayName("release 结束前不应提前创建 effect，结束后才 begin")
+    void testEffectCreationWaitsUntilReleaseFinishes() {
+        BattleSession session = new BattleSession(98001L, "skill-release-timing");
+        Hero hero = createBattleHero(98002L, 18002L);
+        session.registerUnit(hero);
+
+        Skill skill = new Skill(buildSelfSkillWithTimings(
+                98011,
+                1000,
+                0,
+                500,
+                0,
+                0,
+                List.of(buildSelfHealEffect(98021, true))
+        ), hero);
+
+        try {
+            assertTrue(skill.startCast(1000L, null, 0, 0, 0));
+            assertEquals(SkillState.RELEASING, skill.getState());
+            assertEquals(0, session.getEffectManager().getActiveEffectCount());
+            assertEquals(0L, skill.getRemainingCooldown(1000L));
+
+            skill.heartBeat(1499L, 499);
+            assertEquals(SkillState.RELEASING, skill.getState());
+            assertEquals(0, session.getEffectManager().getActiveEffectCount());
+            assertEquals(0L, skill.getRemainingCooldown(1499L));
+
+            skill.heartBeat(1500L, 1);
+            assertEquals(1, session.getEffectManager().getActiveEffectCount(), "release 完成后才应把 effect 交给 EffectMgr begin");
+            assertEquals(1000L, skill.getRemainingCooldown(1500L), "effect begin 后才应进入冷却");
+        } finally {
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    @Test
+    @DisplayName("USING 应由活动 leading effect 托住，而不是按 usingDuration 提前退出")
+    void testUsingStateIsDrivenByActiveUsingEffect() {
+        BattleSession session = new BattleSession(98101L, "skill-using-effect-driven");
+        Hero hero = createBattleHero(98102L, 18102L);
+        session.registerUnit(hero);
+
+        Skill skill = new Skill(buildSelfSkillWithTimings(
+                98111,
+                0,
+                0,
+                0,
+                100,
+                300,
+                List.of(buildLeadingEffect(98121, 1000))
+        ), hero);
+
+        try {
+            assertTrue(skill.startCast(2000L, null, 0, 0, 0));
+            assertEquals(SkillState.USING, skill.getState(), "release 结束后应因活动 leading effect 进入 USING");
+
+            skill.heartBeat(2100L, 100);
+            assertEquals(SkillState.USING, skill.getState(), "即使 usingDuration 已到，活动 leading effect 仍应托住 USING");
+
+            session.getEffectManager().tick(2500L, 500);
+            skill.heartBeat(2500L, 400);
+            assertEquals(SkillState.USING, skill.getState(), "leading effect 未结束前不应提前进入 LASTING");
+
+            session.getEffectManager().tick(3000L, 500);
+            skill.heartBeat(3001L, 1);
+            assertEquals(SkillState.LASTING, skill.getState(), "leading effect 结束后才应从 USING 进入 LASTING");
+            assertTrue(skill.isRunning());
+        } finally {
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
 }
+
 
 
 

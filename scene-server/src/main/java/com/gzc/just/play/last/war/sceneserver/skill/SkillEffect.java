@@ -109,9 +109,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
                 triggerNextEffects(config != null ? config.getStartNextEffectIds() : null, targets, startTime, startSkillUnit);
             }
 
-
+            if (sourceSkill != null && isUsingSkillEffect()) {
+                sourceSkill.registerUsingEffect(this);
+            }
         }
     }
+
 
     /**
      * 更新效果
@@ -175,8 +178,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
             }
 
+            if (sourceSkill != null) {
+                sourceSkill.unregisterUsingEffect(this);
+            }
         }
     }
+
 
     /**
      * 触发“命中链”效果（用于 Damage/Heal 等结算型效果）。
