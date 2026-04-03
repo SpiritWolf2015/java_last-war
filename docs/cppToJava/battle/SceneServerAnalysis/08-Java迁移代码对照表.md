@@ -409,7 +409,8 @@
 
 
 
-- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"Hero/召唤物/祭坛 icon 三类附加快照"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"Hero/召唤物/祭坛 icon 三类附加快照"+"断线 watcher 当帧退订、重连 world replay 恢复"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+
 
 
 

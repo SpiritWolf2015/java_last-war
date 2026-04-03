@@ -445,8 +445,11 @@
 
 5. **不要把 watcher 离场误实现成强制全量卸载广播**
    - C++ 当前语义更接近退订，而不是事件镜像
+   - Java 当前对齐落点已经收口为 `SightSystem.onPlayerDisconnected(...)`：断线时只移除 watcher 订阅与当前可见缓存，不补一轮人为的全量 `Disappear`
+   - 对应运行态要点是：`SightSystem.tick(...)` 需要跳过离线 watcher，直到 `rebuildWatcherVisibilityForReconnect(...)` 再恢复 AOI 可见集
 
 6. **OB 视角建议继续单独建模**
+
    - 它不是普通 sight 半径更大，而是逻辑上绕过普通裁剪
 
 ---

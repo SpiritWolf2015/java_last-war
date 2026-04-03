@@ -93,18 +93,35 @@ public class SightSystem {
     /** 最近一次 tick 的时间戳（用于 Appear/Disappear 时发送 buff 剩余时间）。 */
     private volatile long lastTickNowMillis = 0;
 
+    /** 断线 watcher 的临时退订集合；重连前不参与 AOI tick。 */
+    private final Set<Long> disconnectedWatchers = ConcurrentHashMap.newKeySet();
 
     public SightSystem(BattleSession session) {
+
         this.session = session;
     }
 
     public void onPlayerRemoved(long playerGuid) {
+        disconnectedWatchers.remove(playerGuid);
         clearWatcherVisibility(playerGuid, true);
+    }
+
+    /**
+     * 对齐 C++ `OnUserOffline -> RemoveISSUserToSight(...)`：
+     * 玩家断线后立即把 watcher 从当前 AOI 订阅中移除，但保留 battle 成员与 sight override，便于重连恢复。
+     */
+    public void onPlayerDisconnected(long playerGuid) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        disconnectedWatchers.add(playerGuid);
+        clearWatcherVisibility(playerGuid, false);
     }
 
     /**
      * 重连时强制重建指定 watcher 的可见集，并立即补发 GOAppear / HeroInfo / State 等世界快照。
      */
+
     public void rebuildWatcherVisibilityForReconnect(long watcherGuid,
                                                     ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
                                                     ConcurrentHashMap<Long, GameUnit> units) {
@@ -116,7 +133,9 @@ public class SightSystem {
             return;
         }
 
+        disconnectedWatchers.remove(watcherGuid);
         clearWatcherVisibility(watcherGuid, false);
+
 
         Long observerObjGuid = playerToHeroObjGuid.get(watcherGuid);
         if (observerObjGuid != null && observerObjGuid > 0) {
@@ -198,7 +217,15 @@ public class SightSystem {
 
 
         // 统一在 tick 时做一次快照，避免并发 map 在遍历时抖动。
-        final ArrayList<Long> watcherSnapshot = new ArrayList<>(playerToHeroObjGuid.keySet());
+        final ArrayList<Long> watcherSnapshot = new ArrayList<>();
+        for (Long watcherGuid : playerToHeroObjGuid.keySet()) {
+            long resolvedWatcherGuid = watcherGuid != null ? watcherGuid : 0L;
+            if (resolvedWatcherGuid <= 0 || disconnectedWatchers.contains(resolvedWatcherGuid)) {
+                continue;
+            }
+            watcherSnapshot.add(resolvedWatcherGuid);
+        }
+
 
         final ArrayList<Long> objSnapshot = new ArrayList<>(units.keySet());
         if (!rangeObjGuidToModel.isEmpty()) {

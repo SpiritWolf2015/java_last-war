@@ -191,8 +191,14 @@ public class BattleService {
         userInfo.setReconnected(false);
         userInfo.setOfflineTime(now);
 
-        log.info("玩家断开连接，标记战斗内离线: userId={}, battleId={}, status={}",
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session != null && session.getSightSystem() != null) {
+            session.getSightSystem().onPlayerDisconnected(userId);
+        }
+
+        log.info("玩家断开连接，标记战斗内离线并清理 watcher 订阅: userId={}, battleId={}, status={}",
                 userId, battle.getBattleId(), battle.getStatus());
+
     }
 
 

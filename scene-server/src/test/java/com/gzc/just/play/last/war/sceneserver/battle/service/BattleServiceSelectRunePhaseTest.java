@@ -1,9 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -152,6 +155,8 @@ class BattleServiceSelectRunePhaseTest {
 
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
+        BattleSession session = mock(BattleSession.class);
+        SightSystem sightSystem = mock(SightSystem.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
@@ -167,6 +172,8 @@ class BattleServiceSelectRunePhaseTest {
         battle.getBattleUsers().put(userId, userInfo);
 
         when(mgr.getUserBattleInfo(userId)).thenReturn(battle);
+        when(mgr.getBattleSession(654L)).thenReturn(session);
+        when(session.getSightSystem()).thenReturn(sightSystem);
 
         svc.handlePlayerDisconnection(userId);
 
@@ -176,7 +183,9 @@ class BattleServiceSelectRunePhaseTest {
         assertNotNull(userInfo.getOfflineTime());
         verify(mgr).clearUserNetInfo(userId);
         verify(mgr, never()).removePlayerFromBattle(userId);
+        verify(sightSystem).onPlayerDisconnected(userId);
     }
+
 
 
     @Test

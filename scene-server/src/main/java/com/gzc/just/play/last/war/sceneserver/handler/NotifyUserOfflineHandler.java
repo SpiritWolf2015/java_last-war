@@ -67,10 +67,14 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
                     u.setOffline(true);
                     u.setReconnected(false);
                     u.setOfflineTime(now);
+                    if (s.getSightSystem() != null) {
+                        s.getSightSystem().onPlayerDisconnected(guid);
+                    }
                     break;
                 }
             }
         });
+
     }
 
     @Override
