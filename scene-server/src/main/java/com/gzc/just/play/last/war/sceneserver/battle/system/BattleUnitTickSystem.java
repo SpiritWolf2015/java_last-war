@@ -183,7 +183,9 @@ public class BattleUnitTickSystem {
 
         if (unit instanceof Hero hero && hero.checkFuryRunTimeout(nowMillis)) {
             session.notifyFuryStateChanged(hero.getObjectId());
+            session.notifySkillInfoChanged(hero.getObjectId());
         }
+
 
         skillStateSyncSystem.syncIfNeeded(unit);
     }

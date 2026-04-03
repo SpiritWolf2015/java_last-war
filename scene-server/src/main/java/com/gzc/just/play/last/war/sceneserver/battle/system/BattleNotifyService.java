@@ -618,7 +618,26 @@ public class BattleNotifyService {
         }
     }
 
+    public void notifySkillInfoChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0 || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        for (GSToGC.NotifySkillInfo msg : buildSkillInfoMessages(hero)) {
+            sendToHeroOwnerAndObservers(
+                    heroObjGuid,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE,
+                    msg);
+        }
+    }
+
     public void sendGoodsInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
+
         if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
             return;
         }

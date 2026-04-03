@@ -99,7 +99,9 @@ public class BattleSpecialActionAppService {
             }
             session.notifyFuryStateChanged(heroObjGuid);
             session.notifyFuryValueChanged(heroObjGuid);
+            session.notifySkillInfoChanged(heroObjGuid);
             session.notifyHeroInfoChanged(heroObjGuid);
+
         });
     }
 

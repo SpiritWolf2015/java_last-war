@@ -906,9 +906,14 @@ public class BattleSession {
         notifyService.notifyHeroInfoChanged(heroObjGuid);
     }
 
+    public void notifySkillInfoChanged(long heroObjGuid) {
+        notifyService.notifySkillInfoChanged(heroObjGuid);
+    }
+
     public void notifyGoodsInfoChanged(long heroObjGuid) {
         notifyService.notifyGoodsInfoChanged(heroObjGuid);
     }
+
 
     public void notifyFuryValueChanged(long heroObjGuid) {
         notifyService.notifyFuryValueChanged(heroObjGuid);

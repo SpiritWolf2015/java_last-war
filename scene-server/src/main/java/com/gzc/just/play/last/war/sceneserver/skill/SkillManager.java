@@ -5,6 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
 
 import java.util.*;
 
@@ -694,6 +696,10 @@ public class SkillManager {
     }
     
     private void notifySkillCasted(Skill skill) {
+        BattleSession session = owner != null ? BattleSession.getSessionByUnitId(owner.getObjectId()) : null;
+        if (session != null && owner instanceof Hero) {
+            session.notifySkillInfoChanged(owner.getObjectId());
+        }
         for (SkillListener listener : listeners) {
             try {
                 listener.onSkillCasted(skill);
@@ -703,3 +709,4 @@ public class SkillManager {
         }
     }
 }
+

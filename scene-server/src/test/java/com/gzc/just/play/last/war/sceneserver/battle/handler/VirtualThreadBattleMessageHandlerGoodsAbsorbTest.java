@@ -690,7 +690,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertEquals(false, hero.isFuryRunState());
         verify(battleSession, never()).notifyFuryStateChanged(1001L);
         verify(battleSession, never()).notifyFuryValueChanged(1001L);
+        verify(battleSession, never()).notifySkillInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+
 
     }
 

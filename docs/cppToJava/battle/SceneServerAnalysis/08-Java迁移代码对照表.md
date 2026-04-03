@@ -354,7 +354,8 @@
   - **已补齐（2026-03-27，购买成本链与合成长尾）**：`RobotHasCpToBuyItemCondition(80004)` 已改为通过 `UnitConfigManager.buildGoodsBuyPlan(...)` 计算补差价后的真实购买成本，继续保持 C++ `HasCpToBuyItem` 使用个人 CP 做门槛判断；`VirtualThreadBattleMessageHandler.handleBuyGoods(...)` 则已进一步对齐 `AskBuyGoods` 的 `TryDownCompose/TryUpCompose`、`bUniqueID/un32UniqueTypeID`、`n32OverlapTimes` 与 `NotifyGoodsInfo` 同步主干，`80004 -> 90002 -> AskBuyGoods` 的购买语义现已完成二次收口。
 
 
-  - **已补齐（2026-03-25，爆气/祭坛投放动作）**：新增 `RobotFuryExpersionAction(90007)`、`RobotPutAltarMonsterAction(90008)`，并打通 `AskGasExplosion(16400)` 的 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由闭环。**补充收口（2026-03-26）**：成功爆气后已补发 `FuryState -> FuryValue -> NotifyHeroInfo`；怒气运行态超时结束时，`BattleUnitTickSystem` 会按 C++ `CheckFuryRunEnd` 语义仅补发 `FuryState`；重连路径 `handleAskEnterBattle` 现已升级为触发 `sendReconnectHeroPrivateSnapshots(userId)`，给玩家自己单播 `NotifyGoodsInfo(89)`、`NotifySkillInfo(39)`、`FuryValue(51)`、`FuryState(52)`、`AbsorbRes(67)` 五段私有快照，其中 `NotifySkillInfo` 已按 C++ 对齐 Fury 运行态槽位 remap，回归锁定在 `BattleNotifyServiceTest` + `VirtualThreadBattleMessageHandlerEnterBattleTest`。
+  - **已补齐（2026-03-25，爆气/祭坛投放动作）**：新增 `RobotFuryExpersionAction(90007)`、`RobotPutAltarMonsterAction(90008)`，并打通 `AskGasExplosion(16400)` 的 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由闭环。**补充收口（2026-04-03）**：成功爆气后现已补发 `FuryState -> FuryValue -> NotifySkillInfo -> NotifyHeroInfo`；怒气运行态超时结束时，`BattleUnitTickSystem` 会按 C++ `CheckFuryRunEnd` 语义补发 `FuryState + NotifySkillInfo`，用于技能槽 remap 回普通槽位并清零私有 CD；重连路径 `handleAskEnterBattle` 继续通过 `sendReconnectHeroPrivateSnapshots(userId)` 给玩家自己单播 `NotifyGoodsInfo(89)`、`NotifySkillInfo(39)`、`FuryValue(51)`、`FuryState(52)`、`AbsorbRes(67)` 五段私有快照。回归锁定在 `BattleNotifyServiceTest`、`BattleUnitTickSystemTickTest`、`VirtualThreadBattleMessageHandlerGoodsAbsorbTest` 与 `VirtualThreadBattleMessageHandlerEnterBattleTest`。
+
 
 
 

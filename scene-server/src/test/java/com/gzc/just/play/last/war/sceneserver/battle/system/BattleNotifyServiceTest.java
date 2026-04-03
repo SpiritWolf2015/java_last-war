@@ -9,6 +9,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -152,8 +154,77 @@ class BattleNotifyServiceTest {
 
 
     @Test
+    @DisplayName("castSkill/notifySkillInfoChanged：应仅向英雄本人和 OB watcher 实时同步 SkillInfo")
+    void castSkillShouldSyncSkillInfoToSelfAndObserversOnly() throws Exception {
+        BattleSession session = new BattleSession(26L, "notify-skill-self-ob");
+
+        long ownerPlayerGuid = 321L;
+        long ownerHeroGuid = 5201L;
+        long visiblePlayerGuid = 322L;
+        long observerPlayerGuid = 323L;
+        int heroTypeId = 13004;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE) {
+                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifySkillInfo.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        heroCfg.heroSkillList = new int[]{92001, 92002, 92011, 92012, 92003, 0, 0};
+        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+        registerSkillConfig(92001, 5000);
+        registerSkillConfig(92002, 5000);
+        registerSkillConfig(92011, 5000);
+        registerSkillConfig(92012, 5000);
+        registerSkillConfig(92003, 5000);
+
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.RED, 1000, 100);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setCurrentMana(100);
+        hero.setCurrentFuryValue(hero.getMaxFuryValue());
+        assertTrue(hero.tryEnterFuryRunState(1000L));
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6202L);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(hero);
+
+        SkillManager skillManager = session.getSkillManager(ownerHeroGuid);
+        assertNotNull(skillManager);
+        assertNotNull(skillManager.ensureSkill(92001));
+        assertTrue(skillManager.castSkill(92001));
+
+        List<GSToGC.NotifySkillInfo> ownerMsgs = skillInfos.get(ownerPlayerGuid);
+        assertNotNull(ownerMsgs, "英雄本人应收到实时 SkillInfo");
+        assertEquals(5, ownerMsgs.size());
+        Map<Integer, GSToGC.NotifySkillInfo> ownerBySlot = new HashMap<>();
+        for (GSToGC.NotifySkillInfo msg : ownerMsgs) {
+            ownerBySlot.put(msg.getSkillslot(), msg);
+        }
+        assertEquals(92011, ownerBySlot.get(0).getSkillid(), "爆气运行态下 1 号槽实时通知应映射为 GasSkill1");
+        assertTrue(ownerBySlot.get(0).getTime() > 0, "实时 SkillInfo 应体现剩余冷却");
+        assertEquals(92012, ownerBySlot.get(1).getSkillid(), "爆气运行态下 2 号槽实时通知应映射为 GasSkill2");
+
+        assertFalse(skillInfos.containsKey(visiblePlayerGuid), "普通 watcher 不应收到实时 SkillInfo 私有同步");
+        List<GSToGC.NotifySkillInfo> observerMsgs = skillInfos.get(observerPlayerGuid);
+        assertNotNull(observerMsgs, "OB watcher 应收到实时 SkillInfo");
+        assertEquals(5, observerMsgs.size());
+    }
+
+    @Test
     @DisplayName("notifyCurCp/notifyGoodsInfoChanged：应仅发给英雄本人和 OB watcher")
     void notifyPrivateHeroRuntimeShouldSendToSelfAndObserversOnly() throws Exception {
+
         BattleSession session = new BattleSession(25L, "notify-private-self-ob");
 
         long ownerPlayerGuid = 311L;
