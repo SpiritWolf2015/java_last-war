@@ -162,6 +162,8 @@
     - `handleAskEnterBattle(...)` 在识别为 `isReconnect` 后，会额外构造 `NotifyReconnectInfo`，并由 `VirtualThreadBattleMessageProcessor` 先于 `HeroList/BattleStateChange` 下发；结合共享 proto 默认值、C++ 生成代码与客户端实际分发表，当前运行时口径已确认统一为 `eMsgToGCFromCS_NotifyReconnectInfo(115)`。
     - `handleLoadBattleComplete(...)` 在 battle command 内若发现玩家仍带 `reconnected` 标记且 battle 已处于 `IN_PROGRESS`，则进入 `BattleSession.sendReconnectWorldSnapshots(uid)`：先补 `BattleDelayTime(235)` 或 `BattleSpanTime(129)`，再重建 watcher AOI、显式回放 self `GOAppear`，复用现有 sight tick / `sendAppear(...)` 链补发当前可见对象的 `GOAppear -> HeroInfo -> SummonLife -> State -> AltarIcon`，随后广播 `BroadcastBattleHeroInfo(55)`，若自己英雄处于死亡/回生中则额外单播 `NotifyHeroRebornTimes(53)`，最后再接 `sendReconnectHeroPrivateSnapshots(...)` 补齐私有快照。
     - `BroadcastBattleHeroInfo.assist` 现已按 C++ 主干补齐：重连榜单优先读取 `BattleUserInfo.assists`，击杀时通过 10 秒最近受伤窗口归因 assist，排除 killer，召唤物回溯主人英雄，并单播 `HeroAssist(131)` 做实时增量；回归由 `BattleUnitEventBridgeServiceTest` 与 `BattleSessionReconnectWorldSnapshotsTest` 锁定。
+  - **分层补充（2026-04-03，文档验收）**：当前又进一步确认，`EnterBattle / Offline / Reconnect` 不能只被写成“重连恢复”的一个大主题，而要拆成三层边界：`NotifyUserOnline|Offline|NetInfoChange / OnUserOnline|OnUserOffline` 只负责 `guid <-> netInfo` 与离线标记，`PostMsgToGC_EnterBattleState / BattleEntryAppService.enterBattle(...)` 只负责 `NotifyReconnectInfo/HeroList/BattleStateChange` 等 phase 快照，而 `LoadBattleComplete -> UserReconnectToBattleSS/sendReconnectWorldSnapshots(...)` 才是 world snapshot replay 真正开始的闸门。细节沉淀见 `details/01-消息与线程模型-EnterBattle、Offline、Reconnect门禁与世界恢复边界.md`。
+
 
 
 
