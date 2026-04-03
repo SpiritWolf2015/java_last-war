@@ -161,9 +161,24 @@ public class BuffInstance {
             return false;
         }
 
+        if (target == null) {
+            return false;
+        }
+
+        // 对齐 C++：非英雄施法者死亡后，其施加的 Buff 会在下一次 tick 结束。
+        if (shouldExpireBecauseDeadCaster()) {
+            remove(currentTime);
+            return false;
+        }
+
+        // 对齐 C++ `bIfClearAtDie`：目标死亡时按配置决定是否清除 Buff。
+        if (shouldExpireBecauseDeadTarget()) {
+            remove(currentTime);
+            return false;
+        }
 
         // 触发间隔效果
-        if (effectConfig.getIntervalTime() > 0) {
+        if (effectConfig != null && effectConfig.getIntervalTime() > 0) {
             long timeSinceLastTick = currentTime - lastTickTime;
             if (timeSinceLastTick >= effectConfig.getIntervalTime()) {
                 triggerIntervalEffect(currentTime);
@@ -175,6 +190,15 @@ public class BuffInstance {
 
         return true;
     }
+
+    private boolean shouldExpireBecauseDeadCaster() {
+        return caster != null && caster.isDead() && !caster.isHero();
+    }
+
+    private boolean shouldExpireBecauseDeadTarget() {
+        return effectConfig != null && effectConfig.isClearAtDie() && target != null && target.isDead();
+    }
+
 
     
     /**

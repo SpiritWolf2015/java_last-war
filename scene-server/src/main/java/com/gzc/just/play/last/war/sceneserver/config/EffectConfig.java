@@ -224,6 +224,9 @@ public class EffectConfig {
     /** 覆盖组（对齐 C++ `n32ReplaceId`；0 表示无覆盖组）。 */
     private int replaceId;
 
+    /** 目标死亡时是否清除（对齐 C++ `bIfClearAtDie`）。 */
+    private boolean clearAtDie;
+
     /** 堆叠策略（对齐 C++ `eReplaceType`）。 */
     private ReplaceType replaceType;
 
@@ -1469,6 +1472,14 @@ public class EffectConfig {
 
     public void setReplaceId(int replaceId) {
         this.replaceId = Math.max(0, replaceId);
+    }
+
+    public boolean isClearAtDie() {
+        return clearAtDie;
+    }
+
+    public void setClearAtDie(boolean clearAtDie) {
+        this.clearAtDie = clearAtDie;
     }
 
     public ReplaceType getReplaceType() {

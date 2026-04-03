@@ -27,6 +27,18 @@ class BuffRuleTest {
         }
     }
 
+    static class HeroLikeTestGameUnit extends TestGameUnit {
+        public HeroLikeTestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                                    int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        public boolean isHero() {
+            return true;
+        }
+    }
+
     private TestGameUnit target;
 
     @BeforeEach
@@ -197,6 +209,79 @@ class BuffRuleTest {
         assertTrue(target.getBuffManager().removeBuff(only.getBuffId(), now));
         assertFalse(target.isStunned(), "控制 debuff 被移除后应解除");
     }
+
+    @Test
+    @DisplayName("非英雄施法者死亡：下一次心跳应移除其 Buff")
+    void deadNonHeroCasterShouldExpireBuffOnHeartbeat() {
+        TestGameUnit caster = new TestGameUnit(2003L, GameObjectType.MONSTER, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+
+        EffectConfig cfg = newBuffCfg(7001, 5000);
+        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+
+        caster.setDead(true);
+        target.getBuffManager().heartBeat(1100, 50);
+
+        assertEquals(0, target.getBuffManager().getTotalBuffCount());
+    }
+
+    @Test
+    @DisplayName("英雄施法者死亡：Buff 不应按 NPC 口径提前移除")
+    void deadHeroCasterShouldNotExpireBuffOnHeartbeat() {
+        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2004L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+
+        EffectConfig cfg = newBuffCfg(7002, 5000);
+        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+
+        caster.setDead(true);
+        target.getBuffManager().heartBeat(1100, 50);
+
+        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+    }
+
+    @Test
+    @DisplayName("clearAtDie=true：目标死亡后应移除 Buff")
+    void clearAtDieTrueShouldExpireBuffWhenTargetDies() {
+        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2005L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+
+        EffectConfig cfg = newBuffCfg(7003, 5000);
+        cfg.setClearAtDie(true);
+
+        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+        target.setDead(true);
+        target.getBuffManager().heartBeat(1100, 50);
+
+        assertEquals(0, target.getBuffManager().getTotalBuffCount());
+    }
+
+    @Test
+    @DisplayName("clearAtDie=false：目标死亡后 Buff 仍保留")
+    void clearAtDieFalseShouldKeepBuffWhenTargetDies() {
+        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2006L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        caster.initialize();
+        caster.setVisible(true);
+        caster.setActive(true);
+
+        EffectConfig cfg = newBuffCfg(7004, 5000);
+        cfg.setClearAtDie(false);
+
+        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+        target.setDead(true);
+        target.getBuffManager().heartBeat(1100, 50);
+
+        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+    }
+
+
 
 }
 

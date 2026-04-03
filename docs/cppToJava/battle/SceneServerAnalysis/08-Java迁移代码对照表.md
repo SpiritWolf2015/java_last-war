@@ -283,11 +283,11 @@
   - 运行时通过 `BattleSession.notifyBuffEffect(...)` 做 AOI 定向同步
   - 迟到 watcher 进入视野时，通过 `SightSystem.sendBuffSnapshotForUnit(...)` 补发当前 Buff 快照（回归：`SightBuffSyncTest`）
 
-- **对齐程度**：部分对齐（主链较完整）
+- **对齐程度**：部分对齐（主链与关键运行态已对齐）
   - 已按 C++ 收口 `RejectId/ReplaceId/ReplaceType(Forbit/Reset/SingleCaculate)`，并对齐 `ResetTime` 与 `SetExpired` 语义（`ReplaceId` 命中时仅置过期一个旧实例）。
   - 已对齐 interval 首跳口径：C++ `m_tBeginDotMilsec = now - interval`，Java `lastTickTime = startTime - interval`。
   - 已明确拆开“Buff 快照补发”和“Passive ChildSight 快照补发”两条链，避免把 `BuffEffect` 与 `NotifyPassitiveSkillLoad/UnLoad` 混成一套实现。
-  - **仍待继续验收**：Java `BuffInstance.update(...)` 里还没看到与 C++ “非英雄施法者死亡则移除” 和 `bIfClearAtDie` 对等的运行时清理边界。细节沉淀见 `details/05-Buff系统-互斥覆盖、周期触发与被动挂载边界.md`。
+  - **已补齐（2026-04-03）**：`BuffInstance.update(...)` 已补上与 C++ 对等的两条运行时清理边界——`非英雄施法者死亡则移除`、`目标死亡且 bIfClearAtDie=true 则移除`；同时 `SkillConfigManager.parseSkillModelBufCfg(...)` 已把 C++ 二进制配置里的 `bIfClearAtDie` 映射到 Java `EffectConfig.clearAtDie`。回归覆盖：`BuffRuleTest`、`SkillConfigManagerBuffCfgParseTest`。细节沉淀见 `details/05-Buff系统-互斥覆盖、周期触发与被动挂载边界.md`。
 
 ---
 

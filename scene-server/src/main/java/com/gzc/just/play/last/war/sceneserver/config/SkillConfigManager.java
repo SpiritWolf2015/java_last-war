@@ -1430,6 +1430,7 @@ public class SkillConfigManager {
         int replaceTimes = buf.getInt(bbase + 28);
         int rejectId = buf.getInt(bbase + 32);
         int replaceId = buf.getInt(bbase + 36);
+        boolean clearAtDie = buf.get(bbase + 40) != 0;
 
         int startListOff = bbase + 44;
         int intervalListOff = startListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
@@ -1474,6 +1475,7 @@ public class SkillConfigManager {
         cfg.setReplaceTimes(Math.max(0, replaceTimes));
         cfg.setRejectId(Math.max(0, rejectId));
         cfg.setReplaceId(Math.max(0, replaceId));
+        cfg.setClearAtDie(clearAtDie);
 
         if (startNext != null && startNext.ids != null && !startNext.ids.isEmpty()) {
             cfg.setStartNextEffectIds(startNext.ids);

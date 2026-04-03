@@ -9,7 +9,8 @@
 - `asSkillStartModelList / asSkillIntervalModelList / asSkillEndModelList` 如何把 Buff 变成一个“持续触发的效果壳”
 - `eEffectCAte_PassitiveSkill` 为什么会把 Buff 再挂成 `PassiveSkill`
 - Buff 作为 `ChildSightObject` 如何对已有 watcher 和迟到 watcher 同步
-- Java `BuffManager / BuffInstance / SightSystem / PassiveSkillManager` 的对应承载点与仍待继续验收的边界
+- Java `BuffManager / BuffInstance / SightSystem / PassiveSkillManager` 的对应承载点与最新对齐结论
+
 
 本文不展开：
 
@@ -28,7 +29,7 @@
 - **被动类 Buff 不是自己实现一套被动逻辑，而是在 `AddBuffEffect` 里转手挂 `PassiveSkill`。** 因此它和被动系统之间是“Buff 生命周期托管 passive”的关系。
 - **Buff 自身也是 target 的 `ChildSightObject`。** C++ 依赖 `SSightMgr` 的 `childSet` 让已有 watcher 收到实时 `BuffEffect`，迟到 watcher 在 `OnAppearInSight` 时也能补到已有 Buff；Java 则拆成运行时 `notifyBuffEffect(...)` + 迟到快照 `SightSystem.sendBuffSnapshotForUnit(...)` 两条线。
 - **`CSSEffectMgr::DirectAddBuff(...)` 说明 Buff 不一定要从完整技能状态机进来。** 它也可能被 battle/effect 层直接安上去，因此把 Buff 视为“技能状态机附属物”会低估它的独立运行态。
-- **Java 主链已经基本对齐，但仍有两个明确长尾差异：** 当前 `BuffInstance.update(...)` 还没看到与 C++ `非英雄施法者死亡则移除`、`目标死亡且 bIfClearAtDie=true 则移除` 对等的运行时清理语义。
+- **Java 主链与关键死亡清理边界现已对齐。** 当前 `BuffInstance.update(...)` 已补上与 C++ `非英雄施法者死亡则移除`、`目标死亡且 bIfClearAtDie=true 则移除` 对等的运行时清理语义；同时 `SkillConfigManager.parseSkillModelBufCfg(...)` 已把 C++ 二进制 Buff 配置里的 `bIfClearAtDie` 映射到 Java `EffectConfig.clearAtDie`。
 
 ---
 
@@ -367,9 +368,10 @@ Java `BuffInstance` 对齐成：
 - **Buff 的运行时 add/remove 与迟到 watcher 快照都要有**；只做运行时 `notifyBuffEffect(...)` 不够，只做 `sendAppear` 快照也不够。
 - **被动类 Buff 要把 passive mount/unmount 当作 Buff 生命周期的一部分**，而不是独立旁路逻辑。
 - **直接安 Buff 的入口也要保持 master 语义正确**；尤其召唤物/士兵来源的 Buff，不能丢掉父英雄归属。
-- **当前 Java 仍待继续验收的长尾点有两个**：
-  - `BuffInstance.update(...)` 还没看到与 C++ “非英雄施法者死亡则移除” 对等的清理
-  - 还没看到与 C++ `bIfClearAtDie` 对等的“目标死亡按配置移除 buff”运行态边界
+- **本轮 Java 已补齐的关键长尾点有两个**：
+  - `BuffInstance.update(...)` 已补上与 C++ “非英雄施法者死亡则移除” 对等的清理
+  - `SkillConfigManager.parseSkillModelBufCfg(...) + EffectConfig.clearAtDie` 已补上与 C++ `bIfClearAtDie` 对等的“目标死亡按配置移除 buff”运行态边界
+- **回归覆盖**：`BuffRuleTest` 覆盖死亡清理分支，`SkillConfigManagerBuffCfgParseTest` 覆盖 `bIfClearAtDie` 二进制配置映射
 
 ---
 
