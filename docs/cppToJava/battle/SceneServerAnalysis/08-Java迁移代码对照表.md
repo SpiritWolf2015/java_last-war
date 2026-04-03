@@ -146,6 +146,7 @@
     - Tar 遇阻重寻路（节流）
     - 静态/动态轨迹采样回退（防穿模）
     - ForceMove 的 `ifImpact` 开关
+  - **新增验收结论（2026-04-03）**：移动稳定性链已进一步拆成四层：`BattleMovementAppService` 负责 `MoveDir/MoveTar` 输入门禁与 `stopMove(false)+状态回显`，`NavigationService` 负责 MoveTar 起手 A*、动态阻挡与 `150ms` 失败节流，`GameUnit` 负责 `100ms` 预检、DIR `TryTurnDir` 与 TARGET `repathToMoveTarget/REPATH_THROTTLE_MS`，`MoveRejectStateSyncService` 负责 `Using/FreeState` 的 100ms 节流回显；对应 C++ 则应分清 `CSSMoveMgr/ISSMoveObject` 的低层门禁，与 `CSSAI::MoveToTar/CSSAI_Hero` 的 `300/500ms` 外层重试边界。细节沉淀见 `details/04-移动系统-起步100ms预检、贴边转向与Tar重寻路节流.md`。
 
 > 验收入口建议：以 `GameUnitMovementStabilityTest`（单测）+ battle 实际 MoveTar/MoveDir 流程回归。
 
