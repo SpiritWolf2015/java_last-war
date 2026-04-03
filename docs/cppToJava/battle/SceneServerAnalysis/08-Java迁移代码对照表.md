@@ -14,7 +14,7 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-04-02**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-04-03**。
 
 
 
@@ -43,16 +43,7 @@
   - **已补齐（2026-04-03，battle phase / passive 粒度长尾收口）**：`BattleLifecycleCoordinator` 已把 battle 主顺序收口为 `robot -> unit -> effect -> passive -> spawn -> sight`，对齐 C++ `move -> unit -> effect -> passive -> sight` 的 battle 级 `effect -> passive` 顺序；同时 `BattleUnitTickSystem` 现会在 unit heartbeat 内即时派发 `PassiveSkillTriggerType.HEART_BEAT`，`PassiveSkillManager.tick(...)` 只保留 keeped long-time passive 推进，`GameUnit.takeFinalDamageWithPassive(...)` 也已对齐为 `DIE / TARGET_DIE` 先于 `HURTED / NORMAL_ATTACK_HURT / SKILL_HURT`。
   - **已补齐（2026-04-03，robot 节流与 battle time 长尾收口）**：机器人节点里额外附加的 `350/450/500/800/850ms` 硬节流已从 `MoveByPath`、`MoveToLockedTarget`、`AcquireTarget`、`HasEnemyHero`、`StopMove`、`PrepareSkill`、`AutoAttack`、`UseSkill`、`BuyItem`、`Absorb`、`FuryExpersion`、`PutAltarMonster` 等高频节点中移除；`BattleCombatAppService` 与 `SkillManager` 的关键时间口径也已改为优先复用 `BattleSession.currentBattleTimeMillis`，避免 battle time 与 wall-clock 再次混用。
   - **已补齐（2026-03-20）**：`EnhancedBattleSessionManager` 的 create/end/registry 壳层继续收口：新增 `BattleSessionRuntimeFactory` 承接 battle runtime 创建与刷新，新增 `BattleSessionRegistry` 承接 battle/user 索引注册与查找，manager 对外 API 保持兼容但内部 orchestration 负担下降。
-
-
-
-
-
-
-
-
-
-
+  - **分层补充（2026-04-03，文档验收）**：当前已进一步确认“线程/消息模型”在 Java 侧至少拆成四层承载：`CreateBattleHandler/ReportGCMsgHandler/NotifyUserOnline|Offline|NetInfoChange/GSUserOfflineHandler` 负责外层收包，`BattleSessionRegistry` 负责 `battle/user` 稳定归属，`UserNetRegistry` 负责 `guid <-> (gsid,gcnid)` 快表，`GateServerManager` 负责 `gsid -> channel` 连接路由；而真正的 battle 线程门禁则由 `BattleSession + BattleActorRuntime + BattleInbox` 承接，并以 `command -> message -> tick` 的固定顺序串行执行。细节沉淀见 `details/01-消息与线程模型-外层路由表、门禁生命周期与出站回推.md`。
 
 - **对齐程度**：部分对齐（线程模型不同，但"同一 battle 串行执行 + 固定步长 tick 驱动"一致）
 
@@ -85,7 +76,9 @@
   - **已补齐（2026-03-24，AskEnterBattle / 重连闭环）**：补齐 `AskEnterBattle` 与 battle phase 的最小一致性：`BattleService.joinBattle(...)` 现允许在 `SELECTING_HERO` 阶段补位加入，修复 `handleAskEnterBattle` 自动推进 phase 后的自拒绝冲突；同时 `BattleService.handlePlayerDisconnection(...)` 改为"保留 battle 成员 + 标记 `offline/reconnected/offlineTime`"而非直接移除，新增 `VirtualThreadBattleMessageHandlerEnterBattleTest` 与 `BattleServiceSelectRunePhaseTest` 锁定进入战场/断线重连回归。
   - **已补齐（2026-03-27，重连附加协议闭环）**：`VirtualThreadBattleMessageHandler.handleAskEnterBattle(...)` 已在 `isReconnect` 分支构造 `NotifyReconnectInfo`，并由 `VirtualThreadBattleMessageProcessor` 在 `HeroList/BattleStateChange` 之前下发；结合共享 proto 默认值、`GSToGC.pb.h` 生成代码与客户端 `CGLCtrl_GameLogic_MsgHandler` 的实际分发 case，当前运行时口径已确认统一走 `eMsgToGCFromCS_NotifyReconnectInfo(115)`。`VirtualThreadBattleMessageHandlerEnterBattleTest` 已锁定 `battleState/seat/nickname/ifselected` 等字段。
   - **已补齐（2026-03-27，LoadBattleComplete / 重连世界恢复）**：`VirtualThreadBattleMessageHandler.handleLoadBattleComplete(...)` 不再只桥接 `BattleService.markPlayerLoadComplete(uid)`；当玩家带 `reconnected` 标记且 battle 已处于 `IN_PROGRESS` 时，会进一步调用 `BattleSession.sendReconnectWorldSnapshots(uid)`。`BattleSession` 现已在 world-restore facade 中补齐 `BattleDelayTime(235)` / `BattleSpanTime(129)`、重建 watcher AOI 并强制重放 self `GOAppear`、复用现有 sight tick / `sendAppear(...)` 链补发当前可见对象的 `GOAppear -> HeroInfo -> State` 等世界快照、广播 `BroadcastBattleHeroInfo(55)`、死亡态补单播 `NotifyHeroRebornTimes(53)`，最后再补 `NotifyGoodsInfo / NotifySkillInfo / FuryValue / FuryState / AbsorbRes` 私有快照。回归已扩展到 `VirtualThreadBattleMessageHandlerPhaseBridgeTest`、`VirtualThreadBattleMessageHandlerEnterBattleTest` 与 `BattleSessionReconnectWorldSnapshotsTest`。
+  - **分层补充（2026-04-03，文档验收）**：当前已进一步确认“消息路由”在 Java 侧要区分四段：`ReportGCMsgHandler` 先做 `ctx.channel -> gsid -> (gsid,nsid) -> guid` 的外层反查，`EnhancedBattleSessionManager` 再把 `guid` 路由到 `battleId/session`，`VirtualThreadBattleMessageProcessor` 在 battle 线程内做 `msgId switch`，`VirtualThreadBattleMessageHandler` 则把真正的运行态写入收口为 `session.submitCommand(...)` 或 battle app service 调用；出站方向再由 `sendToUser(...) / broadcastToBattle(...)` 按 `guid -> netInfo -> gateChannel` 回推，对应 C++ `PostMsgToGCLIULU(...)` 的统一语义。
   - **当前剩余差异**：重连主链协议已完成首轮收口；该链路当前不再遗留 `NotifyReconnectInfo` / `BattleDelayTime` / `BattleSpanTime` / `BroadcastBattleHeroInfo` 的协议缺口，后续重点可转回复杂效果细节、AI 覆盖面与跨端联调清脏配置。
+
 
   - **已补齐（2026-03-24，AskBuyRebornHero 资源语义闭环）**：`AskBuyRebornHero(16401)` 已完成路由 + 业务双闭环：`ReportGCMsgHandler`/`VirtualThreadBattleMessageProcessor` 打通入口；`VirtualThreadBattleMessageHandler.handleBuyRebornHero(...)` 已补齐"死亡校验 -> `GetBuyRebornCost` 阶梯成本 -> 复活次数与可用钻石校验 -> 成功后 `diamondUsed`/`heroRebornTimes`/`buyRebornTimes` 扣减 -> `NotifyHeroReborn/RebornSuccess` + `NotifyHeroRebornTimes(53)` 同步"；`BattleUnitEventBridgeService.onDead(...)` 补齐死亡即时 `RebornTimes(53)`。回归由 `VirtualThreadBattleMessageHandlerRebornTest`、`BattleNotifyServiceTest`、`BattleUnitEventBridgeServiceTest`、`HeroTest` 覆盖。
 
