@@ -537,6 +537,34 @@ class GameUnitTest {
     }
 
     @Test
+    @DisplayName("测试移动: 旧 battle 绑定残留不能覆盖本地 navMap")
+    void testMoveStaticCollisionShouldIgnoreStaleBattleBinding() {
+        BattleSession staleSession = new BattleSession(1001L, "stale-session");
+        TestGameUnit staleUnit = new TestGameUnit(gameUnit.getObjectId(), GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        staleUnit.initialize();
+        staleSession.registerUnit(staleUnit);
+
+        try {
+            boolean[] blocked = new boolean[10 * 10];
+            blocked[0 * 10 + 6] = true;
+            GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
+
+            gameUnit.setNavMap(navMap);
+            gameUnit.setPosX(4.0);
+            gameUnit.setPosY(0.0);
+            gameUnit.setPosZ(0.5);
+            gameUnit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+            gameUnit.processHeartbeat(System.currentTimeMillis(), 300);
+
+            assertFalse(gameUnit.isMoving());
+            assertTrue(gameUnit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
+        } finally {
+            staleSession.getUnitRegistry().unregisterUnit(staleUnit.getObjectId());
+        }
+    }
+
+
+    @Test
     @DisplayName("测试AI: AIController 可在范围内自动普攻敌人")
     void testAIControllerAutoAttackInBattleSession() {
         BattleSession session = new BattleSession(999L, "ai-test");

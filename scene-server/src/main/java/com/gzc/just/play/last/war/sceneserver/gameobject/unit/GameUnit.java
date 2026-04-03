@@ -1130,14 +1130,15 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleSession s = BattleSession.getSessionByUnitId(getObjectId());
+            BattleSession s = findAttachedBattleSession();
             if (s == null && attacker != null) {
-                s = BattleSession.getSessionByUnitId(attacker.getObjectId());
+                s = findAttachedBattleSession(attacker);
             }
             if (s != null) {
                 s.notifyBlastHurt(getObjectId(), actualDamage);
             }
         }
+
 
 
         log.debug("单位 {} 受到最终伤害 {}, 当前血量 {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
@@ -1149,11 +1150,12 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）
-        BattleSession session = BattleSession.getSessionByUnitId(attacker != null ? attacker.getObjectId() : getObjectId());
+        BattleSession session = attacker != null ? findAttachedBattleSession(attacker) : findAttachedBattleSession();
         if (session == null) {
-            session = BattleSession.getSessionByUnitId(getObjectId());
+            session = findAttachedBattleSession();
         }
         PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+
         if (pm != null && attacker != null) {
             int raw = rawHurtValue > 0 ? rawHurtValue : damage;
             raw = Math.max(0, raw);
@@ -1581,7 +1583,7 @@ public abstract class GameUnit extends GameObject {
         this.currentMana = maxMana;
 
         // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         if (session != null) {
             Position desired = getPosition();
             Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
@@ -1589,6 +1591,7 @@ public abstract class GameUnit extends GameObject {
                 setPosition(fixed);
             }
         }
+
 
         // 回生结束（若有）
         this.reliving = false;
@@ -1642,7 +1645,7 @@ public abstract class GameUnit extends GameObject {
         this.currentMana = mp;
 
         // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         if (session != null) {
             Position desired = getPosition();
             Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
@@ -1650,6 +1653,7 @@ public abstract class GameUnit extends GameObject {
                 setPosition(fixed);
             }
         }
+
 
         // 回生结束（若有）
         this.reliving = false;
@@ -1721,9 +1725,10 @@ public abstract class GameUnit extends GameObject {
         log.debug("单位 {} 开始移动(DIR)，方向: {}, 速度: {}", getObjectId(), normalized, moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         boolean checkStatic = navMap != null;
         boolean checkDynamic = session != null;
+
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
                 if (!tryTurnDirForBlocked(moveSpeed, session, checkStatic, checkDynamic)) {
@@ -1776,9 +1781,10 @@ public abstract class GameUnit extends GameObject {
         log.debug("单位 {} 开始移动(TARGET)，target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         boolean checkStatic = navMap != null;
         boolean checkDynamic = session != null;
+
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
                 // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
@@ -1841,9 +1847,10 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         boolean checkStatic = navMap != null;
         boolean checkDynamic = session != null;
+
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
                 boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
@@ -1944,8 +1951,9 @@ public abstract class GameUnit extends GameObject {
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && navMap != null) {
-            BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+            BattleSession session = findAttachedBattleSession();
             if (predictStepBlocked(dir, forceMoveSpeed, session, true, true)) {
+
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
                 stopMove(false);
                 return false;
@@ -1998,8 +2006,9 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
         if (prevMode == MoveMode.FORCE) {
-            BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+            BattleSession session = findAttachedBattleSession();
             if (session != null) {
+
                 com.gzc.just.play.last.war.sceneserver.gameobject.base.Position desired =
                         new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ());
 
@@ -2024,8 +2033,9 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
         if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
-            BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+            BattleSession session = findAttachedBattleSession();
             if (session != null) {
+
                 session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
                         new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ()));
             }
@@ -2063,10 +2073,11 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
         Position finalPos = dst;
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         if (session != null) {
             finalPos = session.resetPos(dst, getObjectId(), true, true, 8);
         }
+
 
         this.setPosition(finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
@@ -2084,9 +2095,25 @@ public abstract class GameUnit extends GameObject {
         return navMap;
     }
 
+    private static BattleSession findAttachedBattleSession(GameUnit unit) {
+        if (unit == null) {
+            return null;
+        }
+        BattleSession session = BattleSession.getSessionByUnitId(unit.getObjectId());
+        if (session == null) {
+            return null;
+        }
+        return session.getUnit(unit.getObjectId()) == unit ? session : null;
+    }
+
+    private BattleSession findAttachedBattleSession() {
+        return findAttachedBattleSession(this);
+    }
+
     public boolean canAttemptPathFind(long nowMillis) {
         return (nowMillis - lastPathFailStartTimeMillis) >= PATHFIND_FAIL_THROTTLE_MS;
     }
+
 
     public void markPathFindFailed(long nowMillis) {
         this.lastPathFailStartTimeMillis = nowMillis;
@@ -2370,8 +2397,9 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = findAttachedBattleSession();
         boolean allowImpact = (moveMode != MoveMode.FORCE) || forceMoveImpact;
+
         boolean checkStatic = allowImpact && navMap != null;
         boolean checkDynamic = allowImpact && session != null;
 
