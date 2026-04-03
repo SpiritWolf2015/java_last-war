@@ -237,9 +237,12 @@ public class EffectConfig {
 
     private TriggerCondition triggerCondition; // 触发条件
     private float triggerChance;            // 触发概率
+    /** 是否在 effect Begin/失败时触发技能冷却（对齐 C++ `SSkillEffectlBaseCfg.bIsCoolDown`）。 */
+    private boolean cooldownEnabled;
 
     /**
      * 下一段效果配置（对齐 C++ `SSNextSkillEffectCfg`：effectId + delay + dependedArr）。
+
      * <p>
      * 注意：C++ 的 delay/dependedArr 是“链路配置”（存储在 `asSkillModelList` 的条目上），
      * 不一定等价于效果模型自身的固定字段；因此 Java 侧需要能在链式展开时携带这份信息。
@@ -1514,8 +1517,17 @@ public class EffectConfig {
     public void setTriggerChance(float triggerChance) {
         this.triggerChance = triggerChance;
     }
+
+    public boolean isCooldownEnabled() {
+        return cooldownEnabled;
+    }
+
+    public void setCooldownEnabled(boolean cooldownEnabled) {
+        this.cooldownEnabled = cooldownEnabled;
+    }
     
     public BuffType getBuffType() {
+
         return buffType;
     }
     

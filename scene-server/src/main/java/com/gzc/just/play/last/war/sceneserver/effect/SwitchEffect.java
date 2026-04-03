@@ -33,7 +33,12 @@ public class SwitchEffect extends SkillEffect {
             return;
         }
 
+        if (sourceSkill != null) {
+            sourceSkill.setCooldownAllowed(false);
+        }
+
         List<Integer> passiveIds = config.getSwitchPassiveSkillIds();
+
         if (passiveIds == null || passiveIds.isEmpty()) {
             return;
         }

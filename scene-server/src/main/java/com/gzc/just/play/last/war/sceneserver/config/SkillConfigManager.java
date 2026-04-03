@@ -683,8 +683,9 @@ public class SkillConfigManager {
             return null;
         }
 
-        // bIsCoolDown 在 offset=8（BOOLEAN），但这里暂不使用
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
+
 
         // asSkillModelList: offset=36（对齐 C++ SSkillEffectlBaseCfg.asSkillModelList[] -> SSNextSkillEffectCfg）
         List<Integer> hitNext = new ArrayList<>();
@@ -733,7 +734,9 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelAccount#" + effectId);
+        cfg.setCooldownEnabled(cooldownEnabled);
         cfg.setBaseValue(baseValue);
+
 
         // 对齐 C++：触发概率为千分比（0 表示必触发）
         if (triggerRatePermille <= 0) {
@@ -809,9 +812,11 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
 
         // asSkillModelList: offset=36（Move 的“结束链”，对齐 C++ MoveEffect 正常结束时触发）
+
         List<Integer> endNext = new ArrayList<>();
         List<EffectConfig.NextEffectCfg> endNextCfgs = new ArrayList<>();
 
@@ -852,8 +857,10 @@ public class SkillConfigManager {
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelMove#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.MOVE);
+        cfg.setCooldownEnabled(cooldownEnabled);
 
         // 对齐 C++：触发概率为千分比（0 表示必触发）
+
         if (triggerRatePermille <= 0) {
             cfg.setTriggerChance(1.0f);
         } else {
@@ -917,10 +924,12 @@ public class SkillConfigManager {
         return new NextListParsed(ids, cfgs);
     }
 
-    private static void applyTriggerRateAndDelay(int triggerRatePermille, int releaseDelayMs, EffectConfig cfg) {
+    private static void applyTriggerRateAndDelay(boolean cooldownEnabled, int triggerRatePermille, int releaseDelayMs, EffectConfig cfg) {
         if (cfg == null) {
             return;
         }
+
+        cfg.setCooldownEnabled(cooldownEnabled);
 
         // 对齐 C++：触发概率为千分比（0 表示必触发）
         if (triggerRatePermille <= 0) {
@@ -931,6 +940,7 @@ public class SkillConfigManager {
 
         cfg.setTriggerDelay(Math.max(0, releaseDelayMs));
     }
+
 
     private EffectConfig parseSkillModelLeadingCfg(ByteString raw) {
         if (raw == null || raw.isEmpty()) {
@@ -950,11 +960,13 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         // Leading：成功结束触发 endModelList（复用 base.asSkillModelList）
         NextListParsed endNext = parseNextList(buf, C_BASE_FIXED_BYTES);
+
 
         int leadingTime = buf.getInt(C_BASE_CFG_BYTES);
         boolean checkTargetState = bytes[C_BASE_CFG_BYTES + 4] != 0;
@@ -975,9 +987,10 @@ public class SkillConfigManager {
         cfg.setEffectCanBreak(canBreak);
 
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
 
         if (endNext != null && endNext.ids != null && !endNext.ids.isEmpty()) {
+
             cfg.setEndNextEffectIds(endNext.ids);
         }
         if (endNext != null && endNext.cfgs != null && !endNext.cfgs.isEmpty()) {
@@ -1005,11 +1018,13 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         // Emit：命中触发 hitModelList（复用 base.asSkillModelList）
         NextListParsed hitNext = parseNextList(buf, C_BASE_FIXED_BYTES);
+
 
         int emitBase = C_BASE_CFG_BYTES;
         int emitType = buf.getInt(emitBase + 12);
@@ -1028,9 +1043,10 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelEmit#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.FLY);
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
 
         cfg.setProjectileSpeed(Math.max(0f, (float) projSpeed));
+
         cfg.setFlyPar3(flyPar3);
         cfg.setProjectilePenetrate(penetrate);
         cfg.setDuration(Math.max(0, projectileLifeTime));
@@ -1096,11 +1112,13 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         // Range：按 interval 命中触发 intervalModelList（复用 base.asSkillModelList）
         NextListParsed intervalNext = parseNextList(buf, C_BASE_FIXED_BYTES);
+
 
         int rangeBase = C_BASE_CFG_BYTES;
         int aoeCate = buf.getInt(rangeBase + 12);
@@ -1118,9 +1136,10 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelRange#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.RANGE);
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
 
         // AOE 中心
+
         switch (aoeCate) {
             case 2:
                 cfg.setSkillAoeCate(EffectConfig.SkillAOECate.TARGET_CENTER);
@@ -1194,10 +1213,12 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         int summonBase = C_BASE_CFG_BYTES;
+
 
         int summonType = buf.getInt(summonBase + 12);
         int summonWayType = buf.getInt(summonBase + 16);
@@ -1228,7 +1249,8 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelSummon#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.SUMMON);
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
+
 
         cfg.setBaseValue(Math.max(1, npcId0));
         cfg.setMaxTargets(Math.max(1, totalNum));
@@ -1263,10 +1285,12 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         int base = C_BASE_CFG_BYTES;
+
         List<Integer> passiveIds = new ArrayList<>();
         int arrBase = base + 12;
         for (int i = 0; i < C_MAX_NEXT; i++) {
@@ -1281,9 +1305,10 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelSwitch#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.SWITCH);
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
 
         cfg.setSwitchPassiveSkillIds(passiveIds);
+
 
         return cfg;
     }
@@ -1306,10 +1331,12 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         int purBase = C_BASE_CFG_BYTES;
+
         int purType = buf.getInt(purBase + 12);
 
         List<Integer> purParams = new ArrayList<>();
@@ -1328,9 +1355,10 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelPurify#" + effectId + "#type" + purType);
         cfg.setEffectType(EffectConfig.EffectType.PURIFY);
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
 
         // 对齐 C++ SSkillModelPurificationCfg：ePurType + lPurParameters[] + n32MaxNum
+
         cfg.setPurificationType(EffectConfig.PurificationType.fromCode(purType));
         cfg.setPurificationParameters(purParams);
         cfg.setPurificationMaxNum(Math.max(0, maxNum));
@@ -1356,11 +1384,13 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         int linkBase = C_BASE_CFG_BYTES;
         boolean canBeBreak = bytes[linkBase + 12] != 0;
+
         int startPointType = buf.getInt(linkBase + 16);
         int farthestDistance = buf.getInt(linkBase + 24);
         int lastTime = buf.getInt(linkBase + 28);
@@ -1376,9 +1406,10 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelLink#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.LINK);
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
 
         cfg.setLinkCanBeBreak(canBeBreak);
+
         cfg.setLinkUseCasterPosAsStartPoint(startPointType == 1);
         cfg.setRange(Math.max(0f, (float) farthestDistance));
         cfg.setDuration(Math.max(0, lastTime));
@@ -1418,10 +1449,12 @@ public class SkillConfigManager {
             return null;
         }
 
+        boolean cooldownEnabled = bytes[8] != 0;
         int triggerRatePermille = buf.getInt(12);
         int releaseDelayMs = buf.getInt(32);
 
         int bbase = C_BASE_CFG_BYTES;
+
 
         int buffType = buf.getInt(bbase + 12);
         int lastTick = buf.getInt(bbase + 16);
@@ -1451,7 +1484,8 @@ public class SkillConfigManager {
             cfg.setEffectType(EffectConfig.EffectType.BUFF);
         }
 
-        applyTriggerRateAndDelay(triggerRatePermille, releaseDelayMs, cfg);
+        applyTriggerRateAndDelay(cooldownEnabled, triggerRatePermille, releaseDelayMs, cfg);
+
 
         cfg.setDuration(Math.max(0, lastTick));
         cfg.setIntervalTime(Math.max(0, interval));

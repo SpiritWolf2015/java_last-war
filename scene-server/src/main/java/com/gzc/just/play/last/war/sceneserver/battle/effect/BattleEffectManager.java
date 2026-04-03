@@ -168,9 +168,11 @@ public class BattleEffectManager {
     }
 
     private void beginAndActivate(SkillEffect effect) {
+        long effectTime = effect != null ? effect.getStartTime() : 0L;
         try {
             effect.begin();
             activeEffects.add(effect);
+            effect.checkAndApplyCooldown(effectTime);
         } catch (Exception e) {
             log.debug("[BATTLE_EFFECT] begin failed: battleId={} effectId={} uniqueId={} caster={}",
                     session != null ? session.getBattleId() : 0,
@@ -179,12 +181,18 @@ public class BattleEffectManager {
                     effect.getCaster() != null ? effect.getCaster().getObjectId() : 0,
                     e);
             try {
+                effect.checkAndApplyCooldown(effectTime);
+            } catch (Exception ignore) {
+                // no-op
+            }
+            try {
                 effect.end();
             } catch (Exception ignore) {
                 // no-op
             }
         }
     }
+
 
     public int getActiveEffectCount() {
         return activeEffects.size();

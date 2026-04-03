@@ -25,8 +25,9 @@ class SkillModelAccountCfgLoadTest {
         // SSkillEffectlBaseCfg
         buf.putInt(0, effectId);
         buf.putInt(4, 1); // eSkillEffectType_Caculate（不影响本测试）
-        buf.put(8, (byte) 0); // bIsCoolDown
+        buf.put(8, (byte) 1); // bIsCoolDown
         buf.putInt(12, 500); // n32TriggerRate: 500/1000
+
 
         // asSkillModelList[0].un32SkillEffectID
         buf.putInt(36, 990002);
@@ -87,8 +88,10 @@ class SkillModelAccountCfgLoadTest {
 
         // 触发概率：500/1000
         assertEquals(0.5f, ec.getTriggerChance(), 0.0001);
+        assertTrue(ec.isCooldownEnabled(), "应从二进制 base cfg 中读出 bIsCoolDown=true");
 
         // 暴击字段：bIfBlastAttack + n32BlastAttPercent/n32BlastAttRate
+
         assertTrue(ec.isCanCrit());
         assertEquals(300, ec.getBlastRatePermille());
         assertEquals(500, ec.getBlastDamageRatePermille());

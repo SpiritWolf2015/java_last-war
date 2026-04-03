@@ -382,7 +382,19 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         return true;
     }
 
+    /** 对齐 C++ `CSSSkillEffect::CheckCooldown()`：effect 层决定是否在当前时刻触发技能冷却。 */
+    public void checkAndApplyCooldown(long currentTimeMillis) {
+        if (sourceSkill == null || config == null) {
+            return;
+        }
+        if (!sourceSkill.isCooldownAllowed() || !config.isCooldownEnabled()) {
+            return;
+        }
+        sourceSkill.applyCooldownAt(currentTimeMillis);
+    }
+
     // Getters / Setters
+
 
     public EffectConfig getConfig() { return config; }
     public GameUnit getCaster() { return caster; }

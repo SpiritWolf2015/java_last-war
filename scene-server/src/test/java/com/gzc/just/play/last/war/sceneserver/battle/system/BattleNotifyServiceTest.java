@@ -375,7 +375,13 @@ class BattleNotifyServiceTest {
         skillSlot1.cast(now);
         goodsSkill2.cast(now);
 
+        // 只统计重连私有快照阶段新增的消息，避免把实时冷却通知混进来。
+        skillInfos.clear();
+        goodsInfos.clear();
+        absorbInfos.clear();
+
         BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+
         notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, hero);
         notifyService.sendGoodsInfoSnapshotToWatcher(playerGuid, hero);
         notifyService.sendAbsorbInfoSnapshotToWatcher(playerGuid, hero);

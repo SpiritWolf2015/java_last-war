@@ -41,10 +41,13 @@ public class Skill {
     private boolean running;            // 是否正在运行
     
     // 运行时数据
-    private long lastCastTime;          // 最后释放时间（Begin 时间）
-    private long cooldownEndTimeMillis; // 冷却结束时间（对齐 C++ DoCoolDown 的时间戳语义）
-    private int currentLevel;           // 当前等级
-    private boolean interrupted;        // 是否被中断
+    private long lastCastTime;              // 最后一次起手时间（对齐 C++ tBeginMilsec）
+    private long currentCastBeginTimeMillis; // 当前这次释放的起手时间（对齐 C++ tBeginMilsec）
+    private long cooldownEndTimeMillis;     // 冷却结束时间（对齐 C++ DoCoolDown 的时间戳语义）
+    private int currentLevel;               // 当前等级
+    private boolean interrupted;            // 是否被中断
+    private boolean cooldownAllowed;        // 当前技能运行时是否允许进入冷却（对齐 C++ bIfCanCooldown）
+
 
     
     // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
@@ -103,10 +106,13 @@ public class Skill {
         this.interrupted = false;
         this.currentLevel = config.getSkillLevel();
         this.lastCastTime = 0;
+        this.currentCastBeginTimeMillis = 0;
         this.cooldownEndTimeMillis = 0;
         this.stateStartTime = 0;
+        this.cooldownAllowed = true;
 
         this.lastIntervalTrigger = 0;
+
         
         this.targets = new ArrayList<>();
 
@@ -283,13 +289,10 @@ public class Skill {
         
         // 开始状态机
         this.running = true;
-        long prevBeginTime = this.lastCastTime;
         this.lastCastTime = currentTime;
+        this.currentCastBeginTimeMillis = currentTime;
+        this.cooldownAllowed = true;
 
-        // 对齐 C++ DoCoolDown：普攻/技能冷却的时间戳算法不同。
-        doCooldown(currentTime, prevBeginTime);
-
-        
         // 瞬发技能直接进入释放阶段
         if (config.isInstant() || config.getPrepareDuration() <= 0) {
             enterReleasing(currentTime);
@@ -297,10 +300,16 @@ public class Skill {
             enterPreparing(currentTime);
         }
 
+        // 无 effect 的简化/单测场景：保留“起手即进 CD”的兜底，避免完全丢失冷却语义。
+        if (!hasRuntimeEffectConfigs()) {
+            applyCooldownAt(currentTime);
+        }
+
         // 对于总时长为0的技能：避免一直停留在 running 状态（单测/调试场景常见）
         if (config.getTotalDuration() <= 0) {
             forceEnd();
         }
+
         
         log.debug("技能 {} 开始释放，目标: {}, 位置: ({}, {}, {})", 
                 config.getSkillName(), target != null ? target.getObjectId() : "无", 
@@ -979,66 +988,64 @@ public class Skill {
     }
 
     /**
-     * 对齐 C++ `DoCoolDown()`：
-     * - 普攻：受攻速影响（C++ eEffectCate_AttackSpeed，千分比/permille），并对“连点/短间隔”做稳定处理（release + 150ms 窗口）
-     * - 技能：支持冷却缩减（C++ eEffectCate_CooldownReduce，千分比/permille）
+     * 对齐 C++ `CheckCooldown -> DoCoolDown()`：
+     * - `currentTimeMillis` 对应 C++ `tStateMilsec/now`
+     * - `currentCastBeginTimeMillis` 对应 C++ `tBeginMilsec`
+     * - 允许把冷却触发点后移到 effect Begin/失败路径，而不是固定写死在 `startCast(...)`
      */
-    private void doCooldown(long beginTimeMillis, long prevBeginTimeMillis) {
-        if (config == null) {
+    public void applyCooldownAt(long currentTimeMillis) {
+        if (config == null || !cooldownAllowed) {
             return;
         }
-
-        // C++：tStateMilsec = now；tBeginMilsec 为本次 Begin 时间。
-        // Java：beginTimeMillis 由调用方传入，语义等价。
 
         int cd = Math.max(0, config.getCooldownTime());
         int releaseMs = Math.max(0, config.getReleaseDuration());
 
         if (getSkillType() == SkillType.NORMAL_ATTACK) {
-            // C++：attackSpeed 为千分比（1000=基准）。历史 Java 配置里可能用百分比（100=基准），这里做兼容。
             int raw = (caster != null) ? caster.getAttackSpeed() : 1000;
             int atkSpeedPermille = normalizeAttackSpeedPermille(raw);
-
-            // C++：INT32 n32ReleaseMilsec = release * attackSpeed / 1000;
-            //      INT32 n32StandCoolDownMilsec = (cooldown + release) * attackSpeed / 1000;
             long scaledRelease = (long) releaseMs * (long) atkSpeedPermille / 1000L;
             long standCooldown = (long) (cd + releaseMs) * (long) atkSpeedPermille / 1000L;
 
-            // C++：if(tCooldown + n32Release + 150 > now) tCooldown += standCooldown; else tCooldown = tBegin + standCooldown;
             long prevCdEnd = cooldownEndTimeMillis;
-            if (prevCdEnd > 0 && (prevCdEnd + scaledRelease + 150L) > beginTimeMillis) {
+            if (prevCdEnd > 0 && (prevCdEnd + scaledRelease + 150L) > currentTimeMillis) {
                 cooldownEndTimeMillis = prevCdEnd + standCooldown;
             } else {
-                cooldownEndTimeMillis = beginTimeMillis + standCooldown;
+                long beginTime = currentCastBeginTimeMillis > 0 ? currentCastBeginTimeMillis : currentTimeMillis;
+                cooldownEndTimeMillis = beginTime + standCooldown;
             }
-
-            if (cooldownEndTimeMillis < 0) {
-                cooldownEndTimeMillis = 0;
-            }
-            return;
-        }
-
-        if (cd <= 0) {
+        } else if (cd <= 0) {
             cooldownEndTimeMillis = 0;
-            return;
+        } else {
+            int reducePermille = 0;
+            if (caster != null) {
+                reducePermille = caster.getCooldownReducePermille();
+            }
+            if (reducePermille < 0) {
+                reducePermille = 0;
+            } else if (reducePermille > 1000) {
+                reducePermille = 1000;
+            }
+
+            long scaledCd = (long) (cd * (1.0 - reducePermille / 1000.0));
+            if (scaledCd < 0) {
+                scaledCd = 0;
+            }
+            cooldownEndTimeMillis = currentTimeMillis + scaledCd;
         }
 
-        int reducePermille = 0;
-        if (caster != null) {
-            reducePermille = caster.getCooldownReducePermille();
-        }
-        if (reducePermille < 0) {
-            reducePermille = 0;
-        } else if (reducePermille > 1000) {
-            reducePermille = 1000;
+        if (cooldownEndTimeMillis < 0) {
+            cooldownEndTimeMillis = 0;
         }
 
-        long scaledCd = (long) (cd * (1.0 - reducePermille / 1000.0));
-        if (scaledCd < 0) {
-            scaledCd = 0;
+        if (caster instanceof Hero hero) {
+            BattleSession session = BattleSession.getSessionByUnitId(hero.getObjectId());
+            if (session != null) {
+                session.notifySkillInfoChanged(hero.getObjectId());
+            }
         }
-        cooldownEndTimeMillis = beginTimeMillis + scaledCd;
     }
+
 
     /**
      * 兼容：把 Java 历史的“百分比攻速（100=基准）”统一成“千分比攻速（1000=基准）”。
@@ -1054,10 +1061,23 @@ public class Skill {
         return raw;
     }
 
+    private boolean hasRuntimeEffectConfigs() {
+        return (config.getEffects() != null && !config.getEffects().isEmpty())
+                || (config.getIntervalEffects() != null && !config.getIntervalEffects().isEmpty());
+    }
+
+    public boolean isCooldownAllowed() {
+        return cooldownAllowed;
+    }
+
+    public void setCooldownAllowed(boolean cooldownAllowed) {
+        this.cooldownAllowed = cooldownAllowed;
+    }
 
     /**
      * 获取剩余冷却时间
      */
+
     public long getRemainingCooldown(long currentTime) {
         if (cooldownEndTimeMillis <= 0) {
             return 0;
@@ -1079,9 +1099,12 @@ public class Skill {
      */
     public void resetCooldown() {
         this.lastCastTime = 0;
+        this.currentCastBeginTimeMillis = 0;
         this.cooldownEndTimeMillis = 0;
+        this.cooldownAllowed = true;
         log.debug("技能 {} 冷却已重置", config.getSkillName());
     }
+
 
     
     /**
@@ -1105,10 +1128,12 @@ public class Skill {
      * 更新技能冷却
      */
     public void updateCooldown(long currentTime) {
-        long prevBeginTime = this.lastCastTime;
         this.lastCastTime = currentTime;
-        doCooldown(currentTime, prevBeginTime);
+        this.currentCastBeginTimeMillis = currentTime;
+        this.cooldownAllowed = true;
+        applyCooldownAt(currentTime);
     }
+
 
     
     /**
