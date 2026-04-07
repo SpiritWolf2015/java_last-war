@@ -1,7 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.battle.model;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+
 
 public class Battle {
     private long battleId;
@@ -11,15 +14,19 @@ public class Battle {
     private int maxPlayers;
     private BattleStatus status;
     private Set<Long> players;
+    private Map<Long, Integer> playerGroupIds;
     private long createTime;
+
     private long startTime;
     private long finishTime;
     private BattleResult result;
     
     public Battle() {
         this.players = new HashSet<>();
+        this.playerGroupIds = new HashMap<>();
         this.status = BattleStatus.WAITING;
     }
+
     
     // Getters and Setters
     public long getBattleId() {
@@ -76,7 +83,22 @@ public class Battle {
     
     public void setPlayers(Set<Long> players) {
         this.players = new HashSet<>(players);
+        if (this.playerGroupIds != null) {
+            this.playerGroupIds.keySet().retainAll(this.players);
+        }
     }
+
+    public Map<Long, Integer> getPlayerGroupIds() {
+        return new HashMap<>(playerGroupIds);
+    }
+
+    public void setPlayerGroupIds(Map<Long, Integer> playerGroupIds) {
+        this.playerGroupIds = playerGroupIds == null ? new HashMap<>() : new HashMap<>(playerGroupIds);
+        if (players != null && !players.isEmpty()) {
+            this.playerGroupIds.keySet().retainAll(players);
+        }
+    }
+
     
     public long getCreateTime() {
         return createTime;
@@ -111,12 +133,26 @@ public class Battle {
     }
     
     public boolean addPlayer(long userId) {
-        return players.add(userId);
+        return addPlayer(userId, 0);
+    }
+
+    public boolean addPlayer(long userId, int groupId) {
+        boolean added = players.add(userId);
+        if (groupId > 0) {
+            playerGroupIds.put(userId, groupId);
+        }
+        return added;
+    }
+
+    public Integer getPlayerGroup(long userId) {
+        return playerGroupIds.get(userId);
     }
     
     public boolean removePlayer(long userId) {
+        playerGroupIds.remove(userId);
         return players.remove(userId);
     }
+
     
     public boolean hasPlayer(long userId) {
         return players.contains(userId);

@@ -6,7 +6,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -76,12 +79,23 @@ class BattleServiceFinishBattleReportTest {
         userInfo.setKills(4);
         userInfo.setDeaths(2);
         userInfo.setAssists(1);
+        userInfo.setDestroyBuildingCount(2);
+        userInfo.setLastHitCount(5);
         userInfo.setIsObserver(false);
         battle.getBattleUsers().put(userId, userInfo);
+
+        Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.RED, 1000, 100);
+        hero.setLevel(7);
+        hero.setGold(500);
+        assertTrue(hero.spendGold(120));
+        hero.setGems(10);
+        hero.applyBuyRebornSuccess(Hero.FIRST_BUY_REBORN_COST);
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
         when(mgr.getBattleSession(battleId)).thenReturn(session);
         when(session.getPlayerHeroObjGuid(userId)).thenReturn(heroObjGuid);
+        when(session.getUnit(heroObjGuid)).thenReturn(hero);
+
 
         ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
         when(serverConnectionManager.trySendMsg(
@@ -108,7 +122,13 @@ class BattleServiceFinishBattleReportTest {
         assertEquals(3, userData.getRunepage());
         assertEquals(4, userData.getHerokills());
         assertEquals(2, userData.getDeadtimes());
+        assertEquals(2, userData.getDestorybuilding());
+        assertEquals(Hero.FIRST_BUY_REBORN_COST, userData.getDiamondused());
+        assertEquals(120L, userData.getGoldused());
+        assertEquals(5, userData.getLasthitnum());
         assertEquals(1, userData.getAsskillnum());
+        assertEquals(7, userData.getHerolv());
         assertTrue(userData.getIfEnd());
     }
 }
+

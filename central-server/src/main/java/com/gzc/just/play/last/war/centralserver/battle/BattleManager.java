@@ -41,6 +41,10 @@ public class BattleManager {
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private BattleMatchManager matchManager;
+
+    @Autowired(required = false)
+    private BattleSettlementService battleSettlementService;
+
     
     private final ConcurrentHashMap<Long, Battle> battleMap = new ConcurrentHashMap<>();
     
@@ -117,6 +121,44 @@ public class BattleManager {
     public Battle getBattle(long battleId) {
         return battleMap.get(battleId);
     }
+
+    /**
+     * 记录已经下发到 Scene 的 battle 快照，保留玩家归属与分组，供 FinishBattle 结算使用。
+     */
+    public Battle registerSceneBattle(long battleId,
+                                      String battleName,
+                                      int mapId,
+                                      int maxPlayers,
+                                      Map<Long, Integer> playerGroupIds) {
+        Battle battle = new Battle();
+        battle.setBattleId(battleId);
+        battle.setBattleName(battleName);
+        battle.setMapId(mapId);
+        battle.setMaxPlayers(Math.max(1, maxPlayers));
+        battle.setStatus(BattleStatus.STARTED);
+        long now = System.currentTimeMillis();
+        battle.setCreateTime(now);
+        battle.setStartTime(now);
+
+        if (playerGroupIds != null) {
+            for (Map.Entry<Long, Integer> entry : playerGroupIds.entrySet()) {
+                if (entry == null || entry.getKey() == null || entry.getKey() <= 0) {
+                    continue;
+                }
+                int groupId = entry.getValue() != null ? entry.getValue() : 0;
+                battle.addPlayer(entry.getKey(), groupId);
+                userToBattleId.put(entry.getKey(), battleId);
+            }
+        }
+
+        battleMap.put(battleId, battle);
+        logger.info("Registered scene battle snapshot: battleId={}, players={}, mapId={}",
+                battleId,
+                battle.getPlayerCount(),
+                mapId);
+        return battle;
+    }
+
     
     public boolean addPlayerToBattle(long battleId, long playerId) {
         Battle battle = battleMap.get(battleId);
@@ -208,7 +250,7 @@ public class BattleManager {
         }
 
         long battleId = finishBattle.getBattleid();
-        Battle battle = battleMap.remove(battleId);
+        Battle battle = battleMap.get(battleId);
         if (battle == null) {
             logger.warn("[BATTLE_FINISH] Battle {} not found when accepting Scene result", battleId);
             return false;
@@ -216,17 +258,30 @@ public class BattleManager {
 
         battle.setStatus(BattleStatus.FINISHED);
         battle.setFinishTime(System.currentTimeMillis());
+
+        int settledUsers = 0;
+        try {
+            if (battleSettlementService != null) {
+                settledUsers = battleSettlementService.settleBattle(battle, finishBattle);
+            }
+        } catch (Exception e) {
+            logger.error("[BATTLE_FINISH] Battle settlement failed after accepting Scene result: battleId={}", battleId, e);
+        }
+
+        battleMap.remove(battleId);
         for (Long playerId : battle.getPlayers()) {
             userToBattleId.remove(playerId);
         }
 
-        logger.info("[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, duration={}ms",
+        logger.info("[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, settledUsers={}, duration={}ms",
                 battleId,
                 finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
                 finishBattle.getBattelUserDataListCount(),
+                settledUsers,
                 battle.getDuration());
         return true;
     }
+
 
     
     public void destroyBattle(long battleId) {

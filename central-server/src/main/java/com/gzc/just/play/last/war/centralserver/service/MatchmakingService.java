@@ -58,6 +58,10 @@ public class MatchmakingService {
     // 战斗 ID 生成器
     private final AtomicLong battleIdGenerator = new AtomicLong(System.currentTimeMillis());
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
+
+
     // 定时匹配任务（虚拟线程版，禁止使用 Spring 的定时注解）
 
     private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-matchmaking");
@@ -384,7 +388,10 @@ public class MatchmakingService {
             return false;
         }
 
+        registerBattleSnapshot(battleId, mapId, players);
+
         // 2. 向所有匹配的玩家发送 BattleBaseInfo
+
         for (PlayerQueueInfo player : players) {
             ChannelHandlerContext gateCtx = player.getGateCtx();
             if (gateCtx != null && gateCtx.channel().isActive()) {
@@ -422,11 +429,8 @@ public class MatchmakingService {
 
                 // 设置队伍ID (GrpID)
                 // 假设前一半是队1，后一半是队2
-                if (seat <= players.size() / 2) {
-                    userBuilder.setGrpID(1);
-                } else {
-                    userBuilder.setGrpID(2);
-                }
+                userBuilder.setGrpID(resolveGroupIdBySeat(seat, players.size()));
+
 
                 builder.addUserinfo(userBuilder);
             }
@@ -450,10 +454,36 @@ public class MatchmakingService {
             return false;
         }
     }
+
+    private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players) {
+        if (battleManager == null || players == null || players.isEmpty()) {
+            return;
+        }
+        Map<Long, Integer> playerGroupIds = new HashMap<>();
+        int seat = 0;
+        for (PlayerQueueInfo player : players) {
+            if (player == null || player.getPlayerId() <= 0) {
+                continue;
+            }
+            seat++;
+            playerGroupIds.put(player.getPlayerId(), resolveGroupIdBySeat(seat, players.size()));
+        }
+        battleManager.registerSceneBattle(
+                battleId,
+                "match-" + battleId,
+                mapId,
+                Math.max(1, players.size()),
+                playerGroupIds);
+    }
+
+    private int resolveGroupIdBySeat(int seat, int playerCount) {
+        return seat <= Math.max(1, playerCount / 2) ? 1 : 2;
+    }
     
     /**
      * 玩家队列信息
      */
+
     public static class PlayerQueueInfo {
         private long playerId;
         private int nsid;

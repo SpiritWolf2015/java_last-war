@@ -148,25 +148,61 @@ class BattleUnitEventBridgeServiceTest {
     }
 
     @Test
-    @DisplayName("击杀事件应统一同步 BattleUserInfo 击杀统计")
+    @DisplayName("击杀英雄事件应统一同步 BattleUserInfo 击杀统计")
     void killAchievedShouldSyncBattleUserKillStats() {
         when(session.resolvePlayerGuidByHeroObjGuid(55001L)).thenReturn(3L);
         BattleUserInfo killerStats = createStats(3L);
         statsByUserId.put(3L, killerStats);
 
-        GameUnit attacker = mock(GameUnit.class);
+        Hero attacker = mock(Hero.class);
         when(attacker.getObjectId()).thenReturn(55001L);
 
+        Hero victim = mock(Hero.class);
+
         GameUnitListener listener = service.createListener(55001L);
-        listener.onKillAchieved(attacker, mock(GameUnit.class));
+
+        listener.onKillAchieved(attacker, victim);
 
         assertEquals(1, killerStats.getKills());
         verify(notifyService, never()).broadcastHpChange(55001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
     }
 
+
     @Test
-    @DisplayName("击杀事件应按 10 秒窗口统计助攻并支持召唤物归属主人英雄")
+    @DisplayName("击杀 NPC 时应区分英雄击杀、拆塔和补刀统计")
+    void killAchievedShouldTrackDestroyBuildingAndLastHitSeparately() {
+        when(session.resolvePlayerGuidByHeroObjGuid(55011L)).thenReturn(11L);
+        BattleUserInfo killerStats = createStats(11L);
+        statsByUserId.put(11L, killerStats);
+
+        Hero killer = mock(Hero.class);
+        when(killer.getObjectId()).thenReturn(55011L);
+
+        NPC building = mock(NPC.class);
+        when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
+
+        NPC laneSoldier = mock(NPC.class);
+        when(laneSoldier.getObjectType()).thenReturn(GameObjectType.SOLDIER);
+        when(laneSoldier.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.RED);
+
+        NPC wildMonster = mock(NPC.class);
+        when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
+        when(wildMonster.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.MONSTER);
+
+        GameUnitListener listener = service.createListener(55011L);
+        listener.onKillAchieved(killer, building);
+        listener.onKillAchieved(killer, laneSoldier);
+        listener.onKillAchieved(killer, wildMonster);
+
+        assertEquals(0, killerStats.getKills());
+        assertEquals(1, killerStats.getDestroyBuildingCount());
+        assertEquals(1, killerStats.getLastHitCount());
+    }
+
+    @Test
+    @DisplayName("击杀英雄事件应按 10 秒窗口统计助攻并支持召唤物归属主人英雄")
     void killAchievedShouldGrantAssistToRecentDamagersExceptKiller() {
+
         long killerHeroObjGuid = 55001L;
         long assistHeroObjGuid = 55002L;
         long summonObjGuid = 66001L;
@@ -189,8 +225,7 @@ class BattleUnitEventBridgeServiceTest {
         NPC summon = mock(NPC.class);
         when(summon.getMasterGuid()).thenReturn(summonOwnerHeroObjGuid);
 
-
-        GameUnit victim = mock(GameUnit.class);
+        Hero victim = mock(Hero.class);
         when(victim.getObjectId()).thenReturn(victimObjGuid);
         when(victim.getRecentAttackerObjGuidsForAssist(eq(10_000L), anyLong()))
                 .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));
@@ -209,6 +244,7 @@ class BattleUnitEventBridgeServiceTest {
         verify(session, never()).addHeroAssist(killerHeroObjGuid);
         verify(victim).clearRecentDamageTakenRecords();
     }
+
 
     private BattleUserInfo createStats(long userId) {
 

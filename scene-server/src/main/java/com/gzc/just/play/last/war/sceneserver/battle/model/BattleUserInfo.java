@@ -19,6 +19,9 @@ public class BattleUserInfo {
     private int kills;
     private int deaths;
     private int assists;
+    private int destroyBuildingCount;
+    private int lastHitCount;
+
 
     private boolean isAlive;
     private boolean isOffline;
@@ -64,6 +67,9 @@ public class BattleUserInfo {
         this.kills = 0;
         this.deaths = 0;
         this.assists = 0;
+        this.destroyBuildingCount = 0;
+        this.lastHitCount = 0;
+
 
         this.isAlive = true;
         this.isOffline = false;
@@ -174,7 +180,24 @@ public class BattleUserInfo {
         this.assists = assists;
     }
 
+    public int getDestroyBuildingCount() {
+        return destroyBuildingCount;
+    }
+
+    public void setDestroyBuildingCount(int destroyBuildingCount) {
+        this.destroyBuildingCount = destroyBuildingCount;
+    }
+
+    public int getLastHitCount() {
+        return lastHitCount;
+    }
+
+    public void setLastHitCount(int lastHitCount) {
+        this.lastHitCount = lastHitCount;
+    }
+
     public boolean isAlive() {
+
         return isAlive;
     }
 
@@ -322,4 +345,13 @@ public class BattleUserInfo {
     public void addAssist() {
         this.assists++;
     }
+
+    public void addDestroyBuilding() {
+        this.destroyBuildingCount++;
+    }
+
+    public void addLastHit() {
+        this.lastHitCount++;
+    }
 }
+

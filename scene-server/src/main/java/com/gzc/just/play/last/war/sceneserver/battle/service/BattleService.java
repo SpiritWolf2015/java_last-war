@@ -624,17 +624,22 @@ public class BattleService {
                     : Math.max(0, userInfo.getCharacterId());
             int heroLevel = 1;
             int totalCp = 0;
+            long diamondUsed = 0L;
+            long goldUsed = 0L;
 
             if (session != null) {
                 GameUnit unit = session.getUnit(heroObjGuid);
                 if (unit instanceof Hero hero) {
                     heroLevel = Math.max(1, hero.getLevel());
                     totalCp = Math.max(0, hero.getPersonalCp());
+                    diamondUsed = Math.max(0L, hero.getDiamondUsed());
+                    goldUsed = Math.max(0L, hero.getGoldSpent());
                     if (heroTypeId <= 0) {
                         heroTypeId = Math.max(0, hero.getHeroTypeId());
                     }
                 }
             }
+
 
             builder.addBattelUserDataList(SSToCS.FinishBattle.BattleUserData.newBuilder()
                     .setGuid(userInfo.getUserId())
@@ -645,11 +650,12 @@ public class BattleService {
                     .setRunepage(Math.max(0, userInfo.getRunePage() != null ? userInfo.getRunePage() : 0))
                     .setDeadtimes(Math.max(0, userInfo.getDeaths()))
                     .setHerokills(Math.max(0, userInfo.getKills()))
-                    .setDestorybuilding(0)
-                    .setDiamondused(0L)
-                    .setGoldused(0L)
-                    .setLasthitnum(Math.max(0, userInfo.getKills()))
+                    .setDestorybuilding(Math.max(0, userInfo.getDestroyBuildingCount()))
+                    .setDiamondused(diamondUsed)
+                    .setGoldused(goldUsed)
+                    .setLasthitnum(Math.max(0, userInfo.getLastHitCount()))
                     .setAsskillnum(Math.max(0, userInfo.getAssists()))
+
                     .setHerolv(Math.max(1, heroLevel))
                     .setTotalcp(Math.max(0, totalCp))
                     .setIfAiRobot(Boolean.TRUE.equals(userInfo.getIsAI()))

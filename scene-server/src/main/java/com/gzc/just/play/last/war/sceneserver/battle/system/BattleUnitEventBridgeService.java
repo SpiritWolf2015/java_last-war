@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -126,9 +128,10 @@ public class BattleUnitEventBridgeService {
 
         @Override
         public void onKillAchieved(GameUnit attacker, GameUnit victim) {
-            syncPlayerKill(attacker);
+            syncPlayerKill(attacker, victim);
             syncPlayerAssist(attacker, victim);
         }
+
 
 
         private void handleNpcDead(NPC npc) {
@@ -174,15 +177,41 @@ public class BattleUnitEventBridgeService {
             playerStats.setAlive(currentHealth > 0 && !unit.isDead());
         }
 
-        private void syncPlayerKill(GameUnit attacker) {
+        private void syncPlayerKill(GameUnit attacker, GameUnit victim) {
             BattleUserInfo playerStats = resolvePlayerBattleStats(attacker);
-            if (playerStats == null) {
+            if (playerStats == null || victim == null) {
                 return;
             }
-            playerStats.addKill();
+            if (victim instanceof Hero) {
+                playerStats.addKill();
+                return;
+            }
+            if (!(victim instanceof NPC npc)) {
+                return;
+            }
+            if (isDestroyBuildingTarget(npc)) {
+                playerStats.addDestroyBuilding();
+                return;
+            }
+            if (shouldCountLastHit(npc)) {
+                playerStats.addLastHit();
+            }
+        }
+
+        private boolean isDestroyBuildingTarget(NPC npc) {
+            return npc != null && npc.getObjectType() == GameObjectType.BUILDING;
+        }
+
+        private boolean shouldCountLastHit(NPC npc) {
+            if (npc == null || npc.getObjectType() == GameObjectType.BUILDING) {
+                return false;
+            }
+            GameObjectCamp camp = npc.getCamp();
+            return camp != null && camp != GameObjectCamp.MONSTER && camp != GameObjectCamp.NEUTRAL;
         }
 
         private void syncPlayerAssist(GameUnit attacker, GameUnit victim) {
+
             if (victim == null) {
                 return;
             }

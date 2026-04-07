@@ -77,9 +77,34 @@ public class User {
     
     @Column(name = "lose_count")
     private Integer loseCount = 0;  // 负场数
+
+    @Column(name = "total_battle_count")
+    private Integer totalBattleCount = 0;
+
+    @Column(name = "total_kills")
+    private Integer totalKills = 0;
+
+    @Column(name = "total_deaths")
+    private Integer totalDeaths = 0;
+
+    @Column(name = "total_assists")
+    private Integer totalAssists = 0;
+
+    @Column(name = "total_destroy_buildings")
+    private Integer totalDestroyBuildings = 0;
+
+    @Column(name = "total_last_hits")
+    private Integer totalLastHits = 0;
+
+    @Column(name = "total_diamond_used")
+    private Long totalDiamondUsed = 0L;
+
+    @Column(name = "total_gold_used")
+    private Long totalGoldUsed = 0L;
     
     @Column(name = "rank_score")
     private Integer rankScore = 0;  // 排名分数
+
     
     @Column(name = "rank_tier")
     private Integer rankTier = 0;  // 排名段位
