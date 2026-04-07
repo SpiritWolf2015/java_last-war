@@ -655,6 +655,7 @@ public class SightSystem {
 
         // Link 绑定到 caster/target 之一被移除时，链路对象也应回收。
         ArrayList<Long> linkSnapshot = new ArrayList<>();
+        java.util.HashMap<Long, LinkSightModel> removedLinkModels = new java.util.HashMap<>();
         for (var e : linkObjGuidToModel.entrySet()) {
             LinkSightModel lm = e.getValue();
             if (lm == null) {
@@ -674,10 +675,12 @@ public class SightSystem {
                 }
                 LinkSightModel lm = linkObjGuidToModel.remove(lid);
                 if (lm != null) {
+                    removedLinkModels.put(lid, lm);
                     linkKeyToObjGuid.remove(new LinkKey(lm.casterGuid, lm.uniqueId));
                 }
             }
         }
+
 
         for (var e : playerVisibleObjGuids.entrySet()) {
 
@@ -709,10 +712,18 @@ public class SightSystem {
                     }
                     if (visible.remove(lid)) {
                         cssSightMgr.onExternalVisibilityRemoved(playerGuid, lid);
-                        toSend.add(lid);
+                        LinkSightModel removedLink = removedLinkModels.get(lid);
+                        if (removedLink != null && session.getBattleUnicastOutboundInternal() != null) {
+                            GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(removedLink.uniqueId);
+                            session.getBattleUnicastOutboundInternal().sendToUser(
+                                    playerGuid,
+                                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
+                                    stopMsg.toByteArray());
+                        }
                     }
                 }
             }
+
 
             if (!toSend.isEmpty()) {
                 sendDisappear(playerGuid, toSend, null);

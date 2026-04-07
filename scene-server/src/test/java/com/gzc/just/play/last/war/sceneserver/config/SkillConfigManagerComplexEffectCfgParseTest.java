@@ -1,0 +1,204 @@
+package com.gzc.just.play.last.war.sceneserver.config;
+
+import com.google.protobuf.ByteString;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("SkillConfigManager 复杂效果配置解析测试")
+class SkillConfigManagerComplexEffectCfgParseTest {
+
+    @Test
+    @DisplayName("parseSkillModelEmitCfg：应解析 AUTO_FIND 与投射物关键字段")
+    void parseSkillModelEmitCfgShouldMapAutoFindFields() throws Exception {
+        int emitCfgBytes = getIntConstant("C_EMIT_CFG_BYTES");
+        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
+        int baseFixedBytes = getIntConstant("C_BASE_FIXED_BYTES");
+
+        ByteBuffer buf = ByteBuffer.allocate(emitCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(0, 92001);
+        buf.put(8, (byte) 1);     // cooldownEnabled
+
+        buf.putInt(12, 500);      // triggerRatePermille
+        buf.putInt(32, 120);      // releaseDelay
+
+        buf.putInt(baseFixedBytes, 99001);          // hit next effect id
+        buf.putInt(baseFixedBytes + 4, 250);        // hit next delay
+        buf.putInt(baseFixedBytes + 8, 88001);      // dependedArr[0]
+
+        int emitBase = baseCfgBytes;
+        buf.putInt(emitBase + 12, 7);   // AUTO_FIND
+        buf.putInt(emitBase + 16, 345); // projectileSpeed
+        buf.putInt(emitBase + 20, 3);   // flyPar1 -> bounceMaxCount
+        buf.putInt(emitBase + 24, 456); // flyPar2 -> bounceSearchRange
+        buf.putInt(emitBase + 28, 2);   // flyPar3
+        buf.put(emitBase + 32, (byte) 1); // penetrate
+        buf.putInt(emitBase + 36, 789); // projectileLifeTime
+        buf.putInt(emitBase + 40, 12);  // collideRadius
+        buf.putInt(emitBase + 44, 4);   // projectileNum
+        buf.putInt(emitBase + 48, 15);  // projectileAngle
+
+        EffectConfig cfg = invokeParse("parseSkillModelEmitCfg", ByteString.copyFrom(buf.array()));
+        assertNotNull(cfg);
+        assertEquals(92001, cfg.getEffectId());
+        assertEquals(EffectConfig.EffectType.FLY, cfg.getEffectType());
+        assertEquals(EffectConfig.FlyEmitType.AUTO_FIND, cfg.getFlyEmitType());
+        assertEquals(345.0f, cfg.getProjectileSpeed());
+        assertEquals(3, cfg.getBounceMaxCount());
+        assertEquals(456.0f, cfg.getBounceSearchRange());
+        assertEquals(2, cfg.getFlyPar3());
+        assertTrue(cfg.isProjectilePenetrate());
+        assertEquals(789, cfg.getDuration());
+        assertEquals(12.0f, cfg.getProjectileCollideRadius());
+        assertEquals(4, cfg.getProjectileNum());
+        assertEquals(15, cfg.getProjectileAngleDeg());
+        assertEquals(120, cfg.getTriggerDelay());
+        assertEquals(0.5f, cfg.getTriggerChance());
+        assertEquals(99001, cfg.getHitNextEffectIds().get(0));
+        assertEquals(250, cfg.getHitNextEffects().get(0).getDelayMs());
+        assertEquals(88001, cfg.getHitNextEffects().get(0).getDependedArr().get(0));
+    }
+
+    @Test
+    @DisplayName("parseSkillModelRangeCfg：应解析范围形状、次数、前摇与表现标志")
+    void parseSkillModelRangeCfgShouldMapCoreFields() throws Exception {
+        int rangeCfgBytes = getIntConstant("C_RANGE_CFG_BYTES");
+        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
+        int baseFixedBytes = getIntConstant("C_BASE_FIXED_BYTES");
+
+        ByteBuffer buf = ByteBuffer.allocate(rangeCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(0, 92002);
+        buf.putInt(12, 1000);
+        buf.putInt(32, 300);
+
+        buf.putInt(baseFixedBytes, 99002);
+        buf.putInt(baseFixedBytes + 4, 0);
+
+        int rangeBase = baseCfgBytes;
+        buf.putInt(rangeBase + 12, 3);   // FIX_DIST_EX
+        buf.putInt(rangeBase + 16, 800); // interval
+        buf.putInt(rangeBase + 20, 2);   // rangeTimes
+        buf.putInt(rangeBase + 24, 3);   // SECTOR
+        buf.putInt(rangeBase + 28, 120); // rangePar1
+        buf.putInt(rangeBase + 32, 90);  // rangePar2
+        buf.putInt(rangeBase + 36, 5);   // maxTargets
+        buf.putInt(rangeBase + 40, 5000);// lifeTime
+        buf.putInt(rangeBase + 76, 250); // releaseDist
+        buf.put(rangeBase + 80, (byte) 1); // rangeHasEffect
+
+        EffectConfig cfg = invokeParse("parseSkillModelRangeCfg", ByteString.copyFrom(buf.array()));
+        assertNotNull(cfg);
+        assertEquals(92002, cfg.getEffectId());
+        assertEquals(EffectConfig.EffectType.RANGE, cfg.getEffectType());
+        assertEquals(EffectConfig.SkillAOECate.FIX_DIST_EX, cfg.getSkillAoeCate());
+        assertEquals(EffectConfig.RangeShapeType.SECTOR, cfg.getRangeShapeType());
+        assertEquals(800, cfg.getIntervalTime());
+        assertEquals(2, cfg.getRangeTimes());
+        assertEquals(120.0f, cfg.getRangePar1());
+        assertEquals(90.0f, cfg.getRangePar2());
+        assertEquals(5, cfg.getMaxTargets());
+        assertEquals(5000, cfg.getDuration());
+        assertEquals(250.0f, cfg.getReleaseDist());
+        assertTrue(cfg.isRangeHasEffect());
+        assertEquals(300, cfg.getTriggerDelay());
+        assertEquals(99002, cfg.getIntervalNextEffectIds().get(0));
+    }
+
+    @Test
+    @DisplayName("parseSkillModelLeadingCfg：应解析引导时长、目标检查与打断/移动标志")
+    void parseSkillModelLeadingCfgShouldMapCoreFields() throws Exception {
+        int leadingCfgBytes = getIntConstant("C_LEADING_CFG_BYTES");
+        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
+        int baseFixedBytes = getIntConstant("C_BASE_FIXED_BYTES");
+
+        ByteBuffer buf = ByteBuffer.allocate(leadingCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(0, 92003);
+        buf.putInt(12, 750);
+        buf.putInt(32, 150);
+        buf.put(19, (byte) 1); // canMove
+        buf.put(20, (byte) 1); // canBreak
+
+        buf.putInt(baseFixedBytes, 99003);
+        buf.putInt(baseFixedBytes + 4, 400);
+
+        int leadingBase = baseCfgBytes;
+        buf.putInt(leadingBase, 2000);
+        buf.put(leadingBase + 4, (byte) 1); // checkTargetState
+
+        EffectConfig cfg = invokeParse("parseSkillModelLeadingCfg", ByteString.copyFrom(buf.array()));
+        assertNotNull(cfg);
+        assertEquals(92003, cfg.getEffectId());
+        assertEquals(EffectConfig.EffectType.LEADING, cfg.getEffectType());
+        assertEquals(2000, cfg.getDuration());
+        assertTrue(cfg.isLeadingCheckTargetState());
+        assertTrue(cfg.isEffectCanMove());
+        assertTrue(cfg.isEffectCanBreak());
+        assertEquals(150, cfg.getTriggerDelay());
+        assertEquals(0.75f, cfg.getTriggerChance());
+        assertEquals(99003, cfg.getEndNextEffectIds().get(0));
+        assertEquals(400, cfg.getEndNextEffects().get(0).getDelayMs());
+    }
+
+    @Test
+    @DisplayName("parseSkillModelLinkCfg：应解析断链/完成链与起点语义")
+    void parseSkillModelLinkCfgShouldMapBreakAndFinishChains() throws Exception {
+        int linkCfgBytes = getIntConstant("C_LINK_CFG_BYTES");
+        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
+        int nextEffectCfgBytes = getIntConstant("C_NEXT_EFFECT_CFG_BYTES");
+        int maxNext = getIntConstant("C_MAX_NEXT");
+
+        ByteBuffer buf = ByteBuffer.allocate(linkCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(0, 92004);
+        buf.putInt(12, 1000);
+        buf.putInt(32, 80);
+
+        int linkBase = baseCfgBytes;
+        buf.put(linkBase + 12, (byte) 1); // canBeBreak
+        buf.putInt(linkBase + 16, 0);     // fixed beginPos
+        buf.putInt(linkBase + 24, 666);   // farthestDistance
+        buf.putInt(linkBase + 28, 777);   // lastTime
+
+        int breakListOff = linkBase + 32;
+        int finishListOff = breakListOff + (nextEffectCfgBytes * maxNext);
+        buf.putInt(breakListOff, 99011);
+        buf.putInt(breakListOff + 4, 300);
+        buf.putInt(breakListOff + 8, 88011);
+        buf.putInt(finishListOff, 99022);
+        buf.putInt(finishListOff + 4, 0);
+
+        EffectConfig cfg = invokeParse("parseSkillModelLinkCfg", ByteString.copyFrom(buf.array()));
+        assertNotNull(cfg);
+        assertEquals(92004, cfg.getEffectId());
+        assertEquals(EffectConfig.EffectType.LINK, cfg.getEffectType());
+        assertTrue(cfg.isLinkCanBeBreak());
+        assertFalse(cfg.isLinkUseCasterPosAsStartPoint());
+        assertEquals(666.0f, cfg.getRange());
+        assertEquals(777, cfg.getDuration());
+        assertEquals(80, cfg.getTriggerDelay());
+        assertEquals(99011, cfg.getLinkBreakNextEffectIds().get(0));
+        assertEquals(300, cfg.getLinkBreakNextEffects().get(0).getDelayMs());
+        assertEquals(88011, cfg.getLinkBreakNextEffects().get(0).getDependedArr().get(0));
+        assertEquals(99022, cfg.getLinkFinishNextEffectIds().get(0));
+    }
+
+    private static int getIntConstant(String fieldName) throws Exception {
+        Field field = SkillConfigManager.class.getDeclaredField(fieldName);
+        field.setAccessible(true);
+        return field.getInt(null);
+    }
+
+    private static EffectConfig invokeParse(String methodName, ByteString raw) throws Exception {
+        Method method = SkillConfigManager.class.getDeclaredMethod(methodName, ByteString.class);
+        method.setAccessible(true);
+        return (EffectConfig) method.invoke(SkillConfigManager.getInstance(), raw);
+    }
+}

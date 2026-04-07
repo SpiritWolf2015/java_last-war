@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -194,4 +196,62 @@ class LinkEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("不可打断链路：UnderControl + linkCanBeBreak=false 时不应提前断开")
+    void underControlShouldNotBreakLinkWhenCannotBeBreak() {
+        RecordingSession session = new RecordingSession(10L, "link-test-not-breakable");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(100001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(false);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(100002L);
+        when(target.isDead()).thenReturn(false);
+        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(94004);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(1000);
+        cfg.setRange(50);
+        cfg.setLinkCanBeBreak(false);
+        cfg.setLinkUseCasterPosAsStartPoint(true);
+        cfg.setLinkBreakNextEffectIds(List.of(90011));
+        cfg.setLinkFinishNextEffectIds(List.of(90022));
+
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(link, 1000);
+
+        session.getEffectManager().tick(1100, 100);
+        assertTrue(link.isActive(), "linkCanBeBreak=false 时，被控不应提前断开 link");
+        assertEquals(List.of(), session.triggeredEffectIds, "不可打断链路不应误触发 break 后继链");
+
+        session.getEffectManager().tick(2000, 900);
+        assertEquals(List.of(List.of(90022)), session.triggeredEffectIds, "链路应在持续时间结束后按 finish 路径收尾");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
 }
+

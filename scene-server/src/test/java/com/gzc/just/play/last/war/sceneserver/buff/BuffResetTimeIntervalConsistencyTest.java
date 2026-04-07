@@ -77,4 +77,27 @@ class BuffResetTimeIntervalConsistencyTest {
         target.getBuffManager().heartBeat(t2, 50);
         assertEquals(t2, inst.getLastTickTime(), "t0+interval 时应触发下一次 interval");
     }
+
+    @Test
+    @DisplayName("大步长心跳后 interval 基准应按固定步长推进，而不是直接跳到当前时刻")
+    void largeTickShouldAdvanceIntervalBaselineByFixedStep() {
+        EffectConfig cfg = newDotDebuffCfg(6002, 8000, 1000);
+
+        long t0 = 1000;
+        assertTrue(target.getBuffManager().addBuff(cfg, target, t0));
+
+        BuffInstance inst = target.getBuffManager().getAllBuffs().iterator().next();
+        assertEquals(0, inst.getLastTickTime(), "构造后应按 startTime-interval 建立首跳基准");
+
+        // 一次大步长心跳跨过多个 interval：对齐 C++，本拍只结算一次，但 lastTickTime 只前进一个 interval。
+        target.getBuffManager().heartBeat(2500, 1500);
+        assertEquals(1000, inst.getLastTickTime(),
+                "大步长 tick 后应只推进一个固定 interval，保留后续逐拍追平 backlog 的能力");
+
+        // 下一拍仍应继续追平 backlog，而不是因为 lastTickTime 被直接设为 now 而跳过。
+        target.getBuffManager().heartBeat(2600, 100);
+        assertEquals(2000, inst.getLastTickTime(),
+                "下一拍应继续按固定 interval 追平 backlog，而不是整体向后漂移");
+    }
+
 }

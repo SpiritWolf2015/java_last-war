@@ -179,14 +179,21 @@ public class BuffInstance {
 
         // 触发间隔效果
         if (effectConfig != null && effectConfig.getIntervalTime() > 0) {
+            long interval = effectConfig.getIntervalTime();
             long timeSinceLastTick = currentTime - lastTickTime;
-            if (timeSinceLastTick >= effectConfig.getIntervalTime()) {
+            if (timeSinceLastTick >= interval) {
                 triggerIntervalEffect(currentTime);
                 triggerIntervalNextEffects(currentTime);
-                lastTickTime = currentTime;
+
+                // 对齐 C++ `m_tBeginDotMilsec += interval`：
+                // interval 基准按固定步长推进，而不是直接跳到 currentTime。
+                // 这样在大步长 tick / 延迟心跳后，后续几拍会逐步追平 backlog，
+                // 不会把整个 DOT/HOT 节奏整体向后漂移。
+                lastTickTime += interval;
             }
 
         }
+
 
         return true;
     }

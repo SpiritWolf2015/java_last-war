@@ -1,10 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
+
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -127,15 +132,21 @@ class SkillManagerTest {
     }
 
     private static EffectConfig buildLeadingEffect(int effectId, int durationMs) {
+        return buildLeadingEffect(effectId, durationMs, false);
+    }
+
+    private static EffectConfig buildLeadingEffect(int effectId, int durationMs, boolean checkTargetState) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("leading-" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.LEADING);
         cfg.setTargetType(EffectConfig.TargetType.SELF);
         cfg.setDuration(durationMs);
+        cfg.setLeadingCheckTargetState(checkTargetState);
         cfg.setTriggerChance(1.0f);
         return cfg;
     }
+
 
 
     @Test
@@ -868,8 +879,143 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("Leading 运行中目标死亡后：技能应退出 USING，RobotUsingSkillCondition 也应失败")
+    void testLeadingTargetDeathClearsSkillSyncStateForRobotUsingSkillCondition() {
+        BattleSession session = new BattleSession(98101L, "leading-target-death");
+        long playerGuid = 18101L;
+        Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.RED, 1000, 100);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setCurrentMana(100);
+        Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.BLUE, 1000, 100);
+        target.initialize();
+        target.setVisible(true);
+        target.setActive(true);
+        target.setCurrentMana(100);
+        hero.setPosition(new Position(0, 0, 0));
+        target.setPosition(new Position(10, 0, 0));
+
+
+        session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
+        session.registerUnit(hero);
+        session.registerUnit(target);
+        session.setLockedTarget(playerGuid, target.getObjectId());
+
+        SkillConfig cfg = new SkillConfig(98111, "leading-target-death-skill");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setRequiresTarget(true);
+        cfg.setCanTargetEnemy(true);
+        cfg.setCanTargetAlly(false);
+        cfg.setCanTargetSelf(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(5000);
+        cfg.setLastingDuration(0);
+        cfg.setCastRange(100);
+        cfg.setEffects(List.of(buildLeadingEffect(98121, 5000, true)));
+
+        Skill skill = new Skill(cfg, hero);
+        RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill");
+
+        try {
+            assertTrue(skill.startCast(2000L, target, 0, 0, 0));
+            assertEquals(SkillState.USING, skill.getState());
+            assertEquals(ConditionNode.Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
+
+            target.die();
+            session.getEffectManager().tick(2100L, 100);
+            skill.heartBeat(2100L, 100);
+
+            assertEquals(SkillState.END, skill.getState(), "Leading 目标死亡后技能应直接结束");
+            assertFalse(hero.isInSkillSyncState(), "Leading 中断后应退出技能同步态");
+            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16), "技能同步态退出后 RobotUsingSkillCondition 应失败");
+        } finally {
+            session.unregisterUnit(target.getObjectId(), "test-end");
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    @Test
+    @DisplayName("Leading 运行中锁定目标变化后：技能应退出 USING，RobotUsingSkillCondition 也应失败")
+    void testLeadingLockedTargetChangeClearsSkillSyncStateForRobotUsingSkillCondition() {
+        BattleSession session = new BattleSession(98104L, "leading-locked-target-change");
+        long playerGuid = 18104L;
+        Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.RED, 1000, 100);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setCurrentMana(100);
+        Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.BLUE, 1000, 100);
+        target.initialize();
+        target.setVisible(true);
+        target.setActive(true);
+        target.setCurrentMana(100);
+        Hero otherTarget = new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.BLUE, 1000, 100);
+        otherTarget.initialize();
+        otherTarget.setVisible(true);
+        otherTarget.setActive(true);
+        otherTarget.setCurrentMana(100);
+        hero.setPosition(new Position(0, 0, 0));
+        target.setPosition(new Position(10, 0, 0));
+        otherTarget.setPosition(new Position(12, 0, 0));
+
+
+        session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
+        session.registerUnit(hero);
+        session.registerUnit(target);
+        session.registerUnit(otherTarget);
+        session.setLockedTarget(playerGuid, target.getObjectId());
+
+        SkillConfig cfg = new SkillConfig(98112, "leading-locked-target-skill");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setRequiresTarget(true);
+        cfg.setCanTargetEnemy(true);
+        cfg.setCanTargetAlly(false);
+        cfg.setCanTargetSelf(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(5000);
+        cfg.setLastingDuration(0);
+        cfg.setCastRange(100);
+        cfg.setEffects(List.of(buildLeadingEffect(98122, 5000, true)));
+
+        Skill skill = new Skill(cfg, hero);
+        RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill");
+
+        try {
+            assertTrue(skill.startCast(2200L, target, 0, 0, 0));
+            assertEquals(SkillState.USING, skill.getState());
+            assertEquals(ConditionNode.Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
+
+            session.setLockedTarget(playerGuid, otherTarget.getObjectId());
+            session.getEffectManager().tick(2300L, 100);
+            skill.heartBeat(2300L, 100);
+
+            assertEquals(SkillState.END, skill.getState(), "锁定目标切换后技能应直接结束");
+            assertFalse(hero.isInSkillSyncState(), "锁定目标变化后应退出技能同步态");
+            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16), "技能同步态退出后 RobotUsingSkillCondition 应失败");
+        } finally {
+            session.unregisterUnit(otherTarget.getObjectId(), "test-end");
+            session.unregisterUnit(target.getObjectId(), "test-end");
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    @Test
     @DisplayName("USING 应由活动 leading effect 托住，而不是按 usingDuration 提前退出")
     void testUsingStateIsDrivenByActiveUsingEffect() {
+
         BattleSession session = new BattleSession(98101L, "skill-using-effect-driven");
         Hero hero = createBattleHero(98102L, 18102L);
         session.registerUnit(hero);

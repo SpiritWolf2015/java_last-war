@@ -98,10 +98,15 @@ class SightBuffSyncTest {
         List<GSToGC.BuffEffect> msgs = received.get(playerGuid);
         assertNotNull(msgs);
 
-        boolean hasAdd = msgs.stream().anyMatch(m -> m.getEffectid() == 7001
-                && m.getTarguid() == targetGuid
-                && m.getState() == 0);
-        assertTrue(hasAdd, "Expect BUFF add snapshot sent on appear");
+        GSToGC.BuffEffect addMsg = msgs.stream()
+                .filter(m -> m.getEffectid() == 7001
+                        && m.getTarguid() == targetGuid
+                        && m.getState() == 0)
+                .findFirst()
+                .orElse(null);
+        assertNotNull(addMsg, "Expect BUFF add snapshot sent on appear");
+        assertEquals(10_000, addMsg.getTime(), "BuffEffect.time 应按 remainingMs 下发给迟到 watcher");
+
 
         // 移出视野：把 hero 拉远
         received.clear();

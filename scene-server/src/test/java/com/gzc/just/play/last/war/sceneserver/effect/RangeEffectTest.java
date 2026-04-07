@@ -465,7 +465,7 @@ class RangeEffectTest {
     }
 
     @Test
-    @DisplayName("releaseTimeDelay：Begin后延迟期内不触发命中扫描（对齐 C++ n32ReleaseTimeDelay）")
+    @DisplayName("releaseTimeDelay：Begin 同拍与延迟期内都不应提前触发命中扫描（对齐 C++ n32ReleaseTimeDelay）")
     void releaseTimeDelayShouldSuppressEarlyScans() {
         RecordingSession session = new RecordingSession(9L, "release-time-delay");
 
@@ -503,30 +503,30 @@ class RangeEffectTest {
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
         session.addEffect(range, t0);
 
-        // begin 触发一次（begin 内的 tryTriggerInterval 不受 releaseTimeDelay 影响，
-        // 但 C++ 的 Begin 末尾也是调 Update，而 Update 中 releaseTimeDelay 检查在前。
-        // Java 的 onBegin 直接调 tryTriggerInterval 跳过了 onUpdate 的 delay check，
-        // 所以 begin 仍会触发一次 interval。这里验证 onUpdate 层面的延迟。
-        int beginHits = session.triggeredTargets.size();
+        // 对齐 C++：Begin 末尾虽然会调用一次 Update，但 releaseTimeDelay 检查在前，
+        // 因此前摇期间连 Begin 同拍都不应提前触发命中扫描。
+        assertEquals(List.of(), session.triggeredTargets,
+                "Begin 同拍不应绕过 releaseTimeDelay 提前触发 interval");
 
-        // t0+500=1500：在 releaseTimeDelay(2000) 范围内，不应触发
+        // t0+500=1500：仍在 releaseTimeDelay(2000) 范围内，不应触发
         session.getEffectManager().tick(t0 + 500, 500);
-        assertEquals(beginHits, session.triggeredTargets.size(),
+        assertEquals(List.of(), session.triggeredTargets,
                 "Should NOT trigger interval during releaseTimeDelay period (500ms into delay)");
 
         // t0+1500=2500：仍在 releaseTimeDelay(2000) 范围内
         session.getEffectManager().tick(t0 + 1500, 1000);
-        assertEquals(beginHits, session.triggeredTargets.size(),
+        assertEquals(List.of(), session.triggeredTargets,
                 "Should NOT trigger interval during releaseTimeDelay period (1500ms into delay)");
 
-        // t0+2500=3500：已过 releaseTimeDelay(2000)，应恢复正常触发
+        // t0+2500=3500：已过 releaseTimeDelay(2000)，此时首个 Update 应立即触发一次
         session.getEffectManager().tick(t0 + 2500, 1000);
-        assertTrue(session.triggeredTargets.size() > beginHits,
-                "Should trigger interval AFTER releaseTimeDelay period expires");
+        assertEquals(List.of(90002L), session.triggeredTargets,
+                "Should trigger first interval immediately after releaseTimeDelay expires");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
     }
+
 
     @Test
     @DisplayName("次数用完后仍保持lifeTime存活（对齐 C++ m_RangeTimes >= n32RangeTimes 但 lifeTime 未到）")

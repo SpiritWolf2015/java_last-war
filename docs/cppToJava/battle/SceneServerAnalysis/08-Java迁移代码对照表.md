@@ -255,7 +255,10 @@
   - 已覆盖：`RANGE/FLY/LEADING/LINK/SWITCH`
 
 - **对齐程度**：部分对齐
-  - 类型"有了"，但复杂类型（投射物/范围/连线/引导）的细节语义与 C++ 仍存在较大差异（例如飞行物的穿透/回旋/弹跳、多投射物等）。
+  - 类型"有了"，但复杂类型（投射物/范围/连线/引导）的细节语义仍需持续验收；当前已进一步收口两类高频误差源：一是 `RangeEffect.releaseTimeDelay` 已对齐到 **Begin 同拍与整个 delay 窗口** 都不提前触发扫描，二是 `SkillConfigManager` 已为 `Emit/Range/Leading/Link` 增补独立二进制 parser 回归，避免配置偏移漂移伪装成运行时效果差异。
+  - **已补齐（2026-04-07，Leading/Link/AI 收尾回归）**：`SkillManagerTest` 已补 `Leading` 在“运行中目标死亡 / Hero locked target 变化”两条 `checkTargetState` 中断链上的组合回归，锁定 `Skill` 退出 `USING` 后 `RobotUsingSkillCondition(80038)` 立即失败；`LinkEffectTest` 已补 `linkCanBeBreak=false` 的被控负例，`LinkSightCouplingTest` 已补 `unregisterUnit()` 时 watcher 必收 `StopLink` 的清理回归，`SightSystem.onUnitRemoved(...)` 也已同步修正为在链路模型移除时即时按 watcher 补发 `StopLink`。
+
+
 
 ### 6.3 伤害效果与数值体系
 
@@ -470,7 +473,8 @@
 |---|---|---|---|
 | RANGE 生命周期 | `RangeEffect.onBegin` | Begin 立即触发一次 interval；首次后 `nextIntervalAt=startTime+interval` | `RangeEffectTest.intervalScanTriggersTargetsInRange` |
 | RANGE 生命周期 | `RangeEffect.onUpdate` | `duration` 用严格 `>`；`duration<=0` 在 begin 后下一帧结束 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
-| RANGE releaseTimeDelay | `RangeEffect.onUpdate` + `EffectConfig.releaseTimeDelay` | 对齐 C++ `n32ReleaseTimeDelay`：Begin 后在延迟期内 onUpdate 不执行命中扫描 | `RangeEffectTest.releaseTimeDelayShouldSuppressEarlyScans` |
+| RANGE releaseTimeDelay | `RangeEffect.onBegin/onUpdate` + `EffectConfig.releaseTimeDelay` | 对齐 C++ `n32ReleaseTimeDelay`：Begin 同拍与整个延迟窗口内都不提前触发命中扫描（C++ `Begin()` 末尾直接调 `Update(now,0)`，而 `Update` 先检查 delay） | `RangeEffectTest.releaseTimeDelayShouldSuppressEarlyScans` |
+
 | RANGE 次数+存活 | `RangeEffect.onUpdate` | 对齐 C++ 三段式：次数用完后仍等 lifeTime 到期才结束（作为视野对象存活） | `RangeEffectTest.rangeTimesExhaustedStillAliveDuringLifeTime` |
 | RANGE 次数语义 | `RangeEffect.tryTriggerInterval` | `rangeTimes<=0` 不触发 interval 链；按"触发次数"计数 | `RangeEffectTest.rangeTimesZeroShouldNotTrigger`、`RangeEffectTest.rangeTimesLimitsIntervalTriggers` |
 | RANGE next 链路 | `RangeEffect.tryTriggerInterval` | `intervalNextEffects`（结构化）优先于 `intervalNextEffectIds` | `RangeEffectTest.intervalStructuredNextShouldBePreferred` |

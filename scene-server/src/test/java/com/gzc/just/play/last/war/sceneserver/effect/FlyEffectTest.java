@@ -413,8 +413,50 @@ class FlyEffectTest {
     }
 
     @Test
+    @DisplayName("AUTO_FIND：仅从搜索范围内的合法目标里选取并命中")
+    void autoFindShouldPickTargetWithinSearchRange() {
+        RecordingSession session = new RecordingSession(93L, "fly-auto-find");
+
+        GameUnit caster = mockUnit(93001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit inRange = mockUnit(93002L, 5, 0);
+        GameUnit outRange = mockUnit(93003L, 30, 0);
+        when(caster.isEnemy(inRange)).thenReturn(true);
+        when(caster.isEnemy(outRange)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(inRange);
+        session.registerUnit(outRange);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92093);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.AUTO_FIND);
+        cfg.setProjectileSpeed(10f);
+        cfg.setBounceSearchRange(10f); // 仅 inRange 落在自动寻敌范围内
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        // 1500：命中 inRange 入队；2000：消费命中队列
+        session.getEffectManager().tick(1500, 500);
+        session.getEffectManager().tick(2000, 500);
+
+        assertEquals(List.of(93002L), session.triggeredTargets,
+                "AUTO_FIND 应只从搜索范围内合法目标里选择，不应误命中范围外单位");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.unregisterUnit(outRange.getObjectId(), "end");
+    }
+
+    @Test
     @DisplayName("FOLLOW：目标 destroyed 后投射物应提前结束（对齐 C++ GetExpire）")
     void followEndsWhenTargetDestroyed() {
+
         RecordingSession session = new RecordingSession(91L, "fly-follow-destroyed");
 
         GameUnit caster = mockUnit(91001L, 0, 0);

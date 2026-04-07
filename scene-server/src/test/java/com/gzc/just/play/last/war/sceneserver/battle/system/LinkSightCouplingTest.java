@@ -117,4 +117,75 @@ class LinkSightCouplingTest {
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }
+
+    @Test
+    @DisplayName("Link 目标被 unregisterUnit 时：watcher 应收到 StopLink 并清理链路可见性")
+    void unregisterTargetShouldStopVisibleLink() {
+        BattleSession session = new BattleSession(64L, "link-sight-unregister");
+
+        long p1 = 801L;
+        long h1 = 8001L;
+        long h2 = 8002L;
+
+        Set<Long> startReceivers = new HashSet<>();
+        Set<Long> stopReceivers = new HashSet<>();
+
+        session.setBattleUnicastOutbound((guid, msgId, payload) -> {
+            if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE) {
+                startReceivers.add(guid);
+            } else if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE) {
+                stopReceivers.add(guid);
+            }
+            return true;
+        });
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(10);
+        hero2.setPosZ(0);
+
+        session.registerUnit(hero1);
+        session.registerUnit(hero2);
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(95002);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(10_000);
+        cfg.setRange(100_000);
+        cfg.setLinkCanBeBreak(true);
+        cfg.setLinkUseCasterPosAsStartPoint(true);
+
+        LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000);
+        session.addEffect(link, 1000);
+        session.getEffectManager().tick(1000, 100);
+
+        assertTrue(startReceivers.contains(p1), "目标已在视野中时，应立即给 watcher 下发 StartLink");
+
+        stopReceivers.clear();
+        session.unregisterUnit(h2, "link-target-removed");
+        assertTrue(stopReceivers.contains(p1), "目标被 unregisterUnit 后，应给 watcher 下发 StopLink");
+
+        stopReceivers.clear();
+        session.getSightSystem().tick(1600,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+        assertFalse(stopReceivers.contains(p1), "链路已清理后，不应在后续 sight tick 重复 StopLink");
+
+        session.unregisterUnit(h1, "end");
+    }
 }
+

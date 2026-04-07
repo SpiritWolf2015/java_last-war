@@ -28,8 +28,10 @@
 - **Buff 的 interval 首跳语义被故意设计成“尽快触发”。** C++ 用 `m_tBeginDotMilsec = now - interval`，Java `BuffInstance` 也对齐成 `lastTickTime = startTime - interval`。
 - **被动类 Buff 不是自己实现一套被动逻辑，而是在 `AddBuffEffect` 里转手挂 `PassiveSkill`。** 因此它和被动系统之间是“Buff 生命周期托管 passive”的关系。
 - **Buff 自身也是 target 的 `ChildSightObject`。** C++ 依赖 `SSightMgr` 的 `childSet` 让已有 watcher 收到实时 `BuffEffect`，迟到 watcher 在 `OnAppearInSight` 时也能补到已有 Buff；Java 则拆成运行时 `notifyBuffEffect(...)` + 迟到快照 `SightSystem.sendBuffSnapshotForUnit(...)` 两条线。
+- **`GSToGC.BuffEffect.time` 的口径应视为“剩余时间 remainingMs”，而不是已流逝时间。** Java 运行时广播 `BattleNotifyService.notifyBuffEffect(...)` 与迟到快照 `SightSystem.sendBuffSnapshotForUnit(...)` 现在都按 `buff.getRemainingTimeMsInt(nowMillis)` 发送；客户端也按 `pMsg.time / 1000.0f` 当作剩余时长消费。
 - **`CSSEffectMgr::DirectAddBuff(...)` 说明 Buff 不一定要从完整技能状态机进来。** 它也可能被 battle/effect 层直接安上去，因此把 Buff 视为“技能状态机附属物”会低估它的独立运行态。
 - **Java 主链与关键死亡清理边界现已对齐。** 当前 `BuffInstance.update(...)` 已补上与 C++ `非英雄施法者死亡则移除`、`目标死亡且 bIfClearAtDie=true 则移除` 对等的运行时清理语义；同时 `SkillConfigManager.parseSkillModelBufCfg(...)` 已把 C++ 二进制 Buff 配置里的 `bIfClearAtDie` 映射到 Java `EffectConfig.clearAtDie`。
+
 
 ---
 

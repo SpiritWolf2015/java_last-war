@@ -130,12 +130,21 @@ public class RangeEffect extends SkillEffect {
         }
 
 
-        // 立即触发一次（对齐 C++：range 可以在 begin 即生效）
-        tryTriggerInterval(startTime);
-
-        // 对齐 C++ Begin->Update：首次触发后，下一次触发时刻应推进到 now + interval。
         long intervalMs = Math.max(0L, (long) config.getIntervalTime());
-        this.nextIntervalAt = startTime + intervalMs;
+        boolean delayedByReleaseTime = config.getReleaseTimeDelay() > 0;
+
+        // 对齐 C++ Begin -> Update：
+        // - 无 releaseTimeDelay：Begin 同拍会立即走一次 Update，因此可立刻触发一次 interval；
+        // - 有 releaseTimeDelay：Begin 只完成建模/入视野，真正的首次命中扫描要等 delay 结束后的首个 Update。
+        if (!delayedByReleaseTime) {
+            tryTriggerInterval(startTime);
+        }
+
+        // 对齐 C++ m_tNextUTCMilsec：
+        // - 已在 Begin 同拍触发过一次时，下一次是 now + interval；
+        // - 若被 releaseTimeDelay 挡住，则保持 startTime，让 delay 结束后的首个 Update 立即触发。
+        this.nextIntervalAt = delayedByReleaseTime ? startTime : (startTime + intervalMs);
+
 
     }
 
