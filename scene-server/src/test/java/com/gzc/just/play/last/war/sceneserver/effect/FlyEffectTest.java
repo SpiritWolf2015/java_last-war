@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.junit.jupiter.api.DisplayName;
@@ -623,7 +625,58 @@ class FlyEffectTest {
         session.unregisterUnit(t1.getObjectId(), "end");
         session.unregisterUnit(t2.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("DIRECT：AffectBuilding=false 时应跳过建筑碰撞并继续命中后续合法目标")
+    void directShouldSkipBuildingTargetsWhenAffectBuildingFalse() {
+        RecordingSession session = new RecordingSession(94L, "fly-direct-filter-building");
+
+        GameUnit caster = mockUnit(94001L, 0, 0);
+        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+
+        GameUnit building = mockUnit(94002L, 5, 0);
+        when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
+
+        GameUnit monster = mockUnit(94003L, 10, 0);
+        when(monster.getObjectType()).thenReturn(GameObjectType.MONSTER);
+        when(monster.isNPC()).thenReturn(true);
+
+        when(caster.isEnemy(building)).thenReturn(true);
+        when(caster.isEnemy(monster)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(building);
+        session.registerUnit(monster);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(92094);
+        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setAffectBuilding(false);
+        cfg.setAffectMonster(true);
+        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setProjectileSpeed(10f);
+        cfg.setProjectileCollideRadius(0.2f);
+        cfg.setProjectilePenetrate(true);
+        cfg.setRange(100);
+        cfg.setHitNextEffectIds(List.of(90001));
+
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        session.addEffect(fly, 1000);
+
+        for (int i = 1; i <= 20; i++) {
+            session.getEffectManager().tick(1000L + i * 100L, 100);
+        }
+
+        assertEquals(List.of(94003L), session.triggeredTargets,
+                "Fly 碰撞应跳过被 AffectBuilding 过滤掉的建筑，仅命中后续合法目标");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(building.getObjectId(), "end");
+        session.unregisterUnit(monster.getObjectId(), "end");
+    }
 }
+
 
 
 

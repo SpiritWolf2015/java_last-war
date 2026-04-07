@@ -1054,22 +1054,9 @@ public class SkillEffectFactory {
     }
 
     private static boolean isTargetAllowed(EffectConfig cfg, GameUnit caster, GameUnit target) {
-        if (cfg == null || caster == null || target == null) {
-            return false;
-        }
-        switch (cfg.getTargetType()) {
-            case ENEMY:
-                return caster.isEnemy(target);
-            case ALLY:
-                return caster.isAlly(target);
-            case SELF:
-                return caster == target;
-            case ALL:
-                return true;
-            default:
-                return false;
-        }
+        return cfg != null && cfg.isTargetAllowed(caster, target);
     }
+
 
     private static int computeShieldAmount(EffectConfig cfg, GameUnit caster, GameUnit target) {
         if (cfg == null || target == null) {

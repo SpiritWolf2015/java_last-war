@@ -383,20 +383,9 @@ public class BuffEffect extends SkillEffect {
      * 检查是否可以对目标应用Buff
      */
     private boolean canApplyBuffToTarget(GameUnit target) {
-        switch (config.getTargetType()) {
-            case ALLY:
-                return caster.isAlly(target);
-            case SELF:
-                return caster == target;
-            case ALL:
-                return true;
-            case ENEMY:
-                // 通常不能给敌人加Buff，除非是特殊技能
-                return false;
-            default:
-                return false;
-        }
+        return config != null && config.isTargetAllowed(caster, target);
     }
+
     
     // 内部类：属性修改器
     private static class AttributeModifier {

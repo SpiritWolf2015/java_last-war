@@ -1007,22 +1007,9 @@ public class FlyEffect extends SkillEffect {
     }
 
     private boolean isTargetAllowed(GameUnit target) {
-        if (caster == null || target == null || config == null) {
-            return false;
-        }
-        switch (config.getTargetType()) {
-            case ENEMY:
-                return caster.isEnemy(target);
-            case ALLY:
-                return caster.isAlly(target);
-            case SELF:
-                return caster == target;
-            case ALL:
-                return true;
-            default:
-                return false;
-        }
+        return config != null && config.isTargetAllowed(caster, target);
     }
+
 
     private static Position resolveEmitPosition(GameUnit unit) {
         if (unit == null) {

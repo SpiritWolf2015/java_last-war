@@ -79,18 +79,7 @@ public class DebuffEffect extends BuffEffect {
      * 检查是否可以对目标应用Debuff
      */
     private boolean canApplyDebuffToTarget(GameUnit target) {
-        // Debuff通常只能应用到敌方
-        switch (config.getTargetType()) {
-            case ENEMY:
-                return caster.isEnemy(target);
-            case ALL:
-                return true;
-            case ALLY:
-            case SELF:
-                // 通常不会给友方或自己加Debuff，除非是特殊技能
-                return false;
-            default:
-                return false;
-        }
+        return config != null && config.isTargetAllowed(caster, target);
     }
+
 }

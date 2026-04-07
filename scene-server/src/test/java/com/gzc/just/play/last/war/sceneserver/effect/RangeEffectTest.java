@@ -2,8 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -592,6 +594,68 @@ class RangeEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("目标类型过滤：AffectBuilding=false 时 Range 不应命中建筑，但仍应命中怪物")
+    void rangeShouldSkipBuildingTargetsWhenAffectBuildingFalse() {
+        RecordingSession session = new RecordingSession(11L, "range-filter-building");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(110001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit building = mock(GameUnit.class);
+        when(building.getObjectId()).thenReturn(110002L);
+        when(building.isDead()).thenReturn(false);
+        when(building.isDestroyed()).thenReturn(false);
+        when(building.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
+
+        GameUnit monster = mock(GameUnit.class);
+        when(monster.getObjectId()).thenReturn(110003L);
+        when(monster.isDead()).thenReturn(false);
+        when(monster.isDestroyed()).thenReturn(false);
+        when(monster.isNPC()).thenReturn(true);
+        when(monster.getPosition()).thenReturn(new Position(2, 0, 0));
+        when(monster.getObjectType()).thenReturn(GameObjectType.MONSTER);
+
+        when(caster.isEnemy(building)).thenReturn(true);
+        when(caster.isEnemy(monster)).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(building);
+        session.registerUnit(monster);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(91013);
+        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setAffectBuilding(false);
+        cfg.setAffectMonster(true);
+        cfg.setRange(6);
+        cfg.setMaxTargets(10);
+        cfg.setDuration(2000);
+        cfg.setIntervalTime(500);
+        cfg.setRangeTimes(1);
+        cfg.setIntervalNextEffectIds(List.of(90001));
+
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        session.addEffect(range, 1000);
+
+        assertEquals(List.of(110003L), session.triggeredTargets,
+                "Range 应跳过建筑目标，只命中仍被允许的怪物/NPC 目标");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(building.getObjectId(), "end");
+        session.unregisterUnit(monster.getObjectId(), "end");
+    }
 }
+
 
 

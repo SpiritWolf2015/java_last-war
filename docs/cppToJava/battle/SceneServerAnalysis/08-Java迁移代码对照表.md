@@ -481,6 +481,8 @@
 | RANGE 表现下行 | `RangeEffect.onBegin/onEnd` | `bIfHasEffect=false` 不下行 `RangeEffect/RangeEffectEnd`，逻辑仍生效 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
 | RANGE 命中被动边界 | `RangeEffect.tryTriggerInterval` + `SkillEffect.triggerHitPassive` | 即使 `intervalNextEffects/Ids` 为空，命中目标仍触发 `OnSkillHitTarget` 语义（`SKILL_ATTACK`）；仅"效果链展开"可为空 | `RangeEffectTest.noIntervalNextShouldStillTriggerHitPassive` |
 | RANGE 扇形中心重合 | `RangeEffect.tryTriggerInterval` SECTOR 分支 | 对齐 C++ `checkPos.Equal(m_CurPos)` 特判：目标与 AOE 中心重合时直接命中 | `RangeEffectTest.sectorCenterOverlapShouldHit` |
+| RANGE effect 级目标过滤 | `EffectConfig.isTargetAllowed` + `RangeEffect.tryTriggerInterval` | 对齐 C++ `CheckHitTargetCamp + CheckHitTargetType`：场域扫描同时按 camp 与 Hero/Monster/Building 三维过滤，不再只看 `targetType` | `RangeEffectTest.rangeShouldSkipBuildingTargetsWhenAffectBuildingFalse` |
+
 
 
 ### 11.2 FLY（`CSSSkillEffect_Fly` ↔ `FlyEffect`）

@@ -29,7 +29,12 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         buf.put(8, (byte) 1);     // cooldownEnabled
 
         buf.putInt(12, 500);      // triggerRatePermille
+        buf.put(16, (byte) 0);    // affectBuilding
+        buf.put(17, (byte) 1);    // affectHero
+        buf.put(18, (byte) 0);    // affectMonster
+        buf.putInt(24, 1);        // targetTypeCode -> ALLY
         buf.putInt(32, 120);      // releaseDelay
+
 
         buf.putInt(baseFixedBytes, 99001);          // hit next effect id
         buf.putInt(baseFixedBytes + 4, 250);        // hit next delay
@@ -63,7 +68,12 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         assertEquals(15, cfg.getProjectileAngleDeg());
         assertEquals(120, cfg.getTriggerDelay());
         assertEquals(0.5f, cfg.getTriggerChance());
+        assertFalse(cfg.isAffectBuilding());
+        assertTrue(cfg.isAffectHero());
+        assertFalse(cfg.isAffectMonster());
+        assertEquals(EffectConfig.TargetType.ALLY, cfg.getTargetType());
         assertEquals(99001, cfg.getHitNextEffectIds().get(0));
+
         assertEquals(250, cfg.getHitNextEffects().get(0).getDelayMs());
         assertEquals(88001, cfg.getHitNextEffects().get(0).getDependedArr().get(0));
     }

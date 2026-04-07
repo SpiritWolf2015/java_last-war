@@ -195,21 +195,9 @@ public class HealEffect extends SkillEffect {
      * 检查是否可以对目标进行治疗
      */
     private boolean canHealTarget(GameUnit target) {
-        // 检查目标类型
-        switch (config.getTargetType()) {
-            case ALLY:
-                return caster.isAlly(target);
-            case SELF:
-                return caster == target;
-            case ALL:
-                return true;
-            case ENEMY:
-                // 通常不能治疗敌人，除非是特殊技能
-                return false;
-            default:
-                return false;
-        }
+        return config != null && config.isTargetAllowed(caster, target);
     }
+
     
     /**
      * 治疗完成后的回调

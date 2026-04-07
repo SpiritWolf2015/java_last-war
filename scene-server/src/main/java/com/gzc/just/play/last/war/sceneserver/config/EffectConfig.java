@@ -1,7 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 import java.util.List;
 import java.util.ArrayList;
+
 
 /**
  * 效果配置类
@@ -49,8 +53,15 @@ public class EffectConfig {
 
     // 目标和范围
     private TargetType targetType;          // 目标类型
+    /** 是否允许影响建筑（对齐 C++ `SSkillEffectlBaseCfg.bIfAffectBuilding`）。 */
+    private boolean affectBuilding;
+    /** 是否允许影响英雄（对齐 C++ `SSkillEffectlBaseCfg.bIfAffectHero`）。 */
+    private boolean affectHero;
+    /** 是否允许影响怪物/NPC（对齐 C++ `SSkillEffectlBaseCfg.bIfAffectMonster`）。 */
+    private boolean affectMonster;
     private float range;                    // 作用范围
     private int maxTargets;                 // 最大目标数
+
 
     // 范围/场域（对齐 C++ SSSkillEffect_Range）
 
@@ -385,7 +396,11 @@ public class EffectConfig {
         this.effectCategory = EffectCategory.DIRECT;
         this.effectCateCode = 0;
         this.targetType = TargetType.ENEMY;
+        this.affectBuilding = true;
+        this.affectHero = true;
+        this.affectMonster = true;
         this.damageType = DamageType.PHYSICAL;
+
         this.buffType = BuffType.NONE;
         this.debuffType = DebuffType.NONE;
         this.maxTargets = 1;
@@ -1045,14 +1060,90 @@ public class EffectConfig {
         return targetType;
     }
 
-    
     public void setTargetType(TargetType targetType) {
-        this.targetType = targetType;
+        this.targetType = targetType != null ? targetType : TargetType.ENEMY;
     }
-    
+
+    public boolean isAffectBuilding() {
+        return affectBuilding;
+    }
+
+    public void setAffectBuilding(boolean affectBuilding) {
+        this.affectBuilding = affectBuilding;
+    }
+
+    public boolean isAffectHero() {
+        return affectHero;
+    }
+
+    public void setAffectHero(boolean affectHero) {
+        this.affectHero = affectHero;
+    }
+
+    public boolean isAffectMonster() {
+        return affectMonster;
+    }
+
+    public void setAffectMonster(boolean affectMonster) {
+        this.affectMonster = affectMonster;
+    }
+
+    public boolean isTargetObjectTypeAllowed(GameUnit target) {
+        if (target == null) {
+            return false;
+        }
+        if (target.isHero()) {
+            return affectHero;
+        }
+
+        GameObjectType type = target.getObjectType();
+        GameUnit.ImpactGroup impactGroup = target.getImpactGroupId();
+        boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == GameUnit.ImpactGroup.ALL;
+        if (buildingLike) {
+            return affectBuilding;
+        }
+
+        boolean monsterLike = target.isNPC()
+                || type == GameObjectType.MONSTER
+                || type == GameObjectType.SOLDIER
+                || type == GameObjectType.NPC;
+        if (monsterLike) {
+            return affectMonster;
+        }
+
+        // 其他非常规对象默认走“怪物/NPC”过滤，避免放行到 C++ 本不应命中的类型。
+        return affectMonster;
+    }
+
+    public boolean isTargetCampAllowed(GameUnit caster, GameUnit target) {
+        if (caster == null || target == null) {
+            return false;
+        }
+        switch (getTargetType()) {
+            case ENEMY:
+                return caster.isEnemy(target);
+            case ALLY:
+                return caster == target || caster.isAlly(target);
+            case SELF:
+                return caster == target;
+            case ALL:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public boolean isTargetAllowed(GameUnit caster, GameUnit target) {
+        if (caster == null || target == null || target.isDead() || target.isDestroyed()) {
+            return false;
+        }
+        return isTargetObjectTypeAllowed(target) && isTargetCampAllowed(caster, target);
+    }
+
     public float getRange() {
         return range;
     }
+
     
     public void setRange(float range) {
         this.range = range;
