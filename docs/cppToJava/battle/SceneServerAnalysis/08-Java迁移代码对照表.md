@@ -46,6 +46,15 @@
   - **分层补充（2026-04-03，文档验收）**：当前已进一步确认“线程/消息模型”在 Java 侧至少拆成四层承载：`CreateBattleHandler/ReportGCMsgHandler/NotifyUserOnline|Offline|NetInfoChange/GSUserOfflineHandler` 负责外层收包，`BattleSessionRegistry` 负责 `battle/user` 稳定归属，`UserNetRegistry` 负责 `guid <-> (gsid,gcnid)` 快表，`GateServerManager` 负责 `gsid -> channel` 连接路由；而真正的 battle 线程门禁则由 `BattleSession + BattleActorRuntime + BattleInbox` 承接，并以 `command -> message -> tick` 的固定顺序串行执行。细节沉淀见 `details/01-消息与线程模型-外层路由表、门禁生命周期与出站回推.md`。
   - **分层补充（2026-04-07，`CS <-> SS` 协议边界补完）**：在线程/路由层之外，Java 侧还应把 `CS -> SS -> CS` 的跨服务协议单独看成一层明确的应用边界：`CreateBattleHandler` 对应的是“接收 `CS` 下发的运行输入快照并建立 battle runtime”，不应退化成 `scene-server` 内部再去查用户与配置；而 `FinishBattle` 对应的结果回收则更适合收口到独立的 `BattleResultAppService/BattleSettlementAppService`，由其消费 `BattleUserData[]` 做账户、成长、战绩与后处理。当前更合理的保留协议是 `CreateBattle/CreateBattleResponse/FinishBattle/SyncAllBattleInfo`，`NotifyUserOnline/Offline` 则可逐步统一成净化后的在线态接口；`AskAllCfgList + Notify*CfgList`、`GameLogSwitch`、`AskAddGold/AskChangeFirstWinTime` 这类消息则应继续从 battle 协议面退出，分别收口到 `SceneConfigSyncService`、运维配置面与结算应用服务。细节沉淀见 `details/01-消息与线程模型-CS到SS到CS协议主链、支线与迁移收敛.md`。
 
+#### 协议去留建议（评审速览）
+
+| 协议保留 | 服务收敛 | 可废弃兼容壳 |
+| - | - | - |
+| `CreateBattle`：继续作为 `CS -> SS` 建战输入快照主协议 | `AskAllCfgList + Notify*CfgList`：收口到 `SceneConfigSyncService` 或版本化配置快照服务 | `NotifyUserReconnect` / `NotifyUserReconnectGame`：保留兼容解析即可，不再作为 Java 主设计中心 |
+| `CreateBattleResponse`：保留建战成功/失败确认，便于快速收口与重试 | `GameLogSwitch` / `AskPing`：收口到运维配置面、健康检查或统一控制面 | `FinishBattleResponse`：若结果回收已走可靠事件/outbox + 幂等消费，可退化为兼容壳 |
+| `FinishBattle`：继续作为 `SS -> CS` 战斗结果快照主协议，由 `BattleResultAppService/BattleSettlementAppService` 消费 | `AskAddGold` / `AskChangeFirstWinTime`：并入结算应用服务或成长/活动服务，不再单独占 battle 协议面 | `ReportUserOffline`：若在线态已统一走 `UserPresenceService` / 在线事件流，可逐步退出 battle 协议面 |
+| `SyncAllBattleInfo`：继续作为恢复阶段的 battle 差集对账协议 | `NotifyUserOnline / NotifyUserOffline`：逐步统一为净化后的 `NotifyUserNetStateChange` 应用接口 |  |
+
 - **对齐程度**：部分对齐（线程模型不同，但"同一 battle 串行执行 + 固定步长 tick 驱动"一致）
 
 ### 2.2 消息路由
