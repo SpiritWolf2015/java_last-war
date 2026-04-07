@@ -248,14 +248,14 @@
 ```plantuml
 @startuml
 autonumber
-participant CS as CentralServer
-participant SS as SceneServer
-participant GC as Gate/Client
+participant "CentralServer" as CS
+participant "SceneServer" as SS
+participant "Gate/Client" as GC
 
 CS -> CS: 选定 SS，创建 CCSBattle
 CS -> CS: 组装 CreateBattle 输入快照\nuserinfo[] / aiRobotList[]
 CS -> SS: CSToSS.CreateBattle
-SS -> SS: 创建 CSSBattle/CSSGuideBattle
+SS -> SS: 创建 CSSBattle / CSSGuideBattle
 SS -> SS: LoadMapData(mapId)
 SS -> SS: 绑定 CSSUser 与 battle runtime
 SS --> CS: SSToCS.CreateBattleResponse(rst)
@@ -273,7 +273,7 @@ SS -> SS: Finish() / PostMsgToCS_BattleEnd()
 SS -> CS: SSToCS.FinishBattle\n(winGrpId, battelUserDataList[])
 CS --> SS: CSToSS.FinishBattleResponse(rst=true)
 CS -> CS: CaculateResult()
-CS -> CS: 更新胜负/经验/金币/等级/统计
+CS -> CS: 更新胜负 / 经验 / 金币 / 等级 / 统计
 CS -> CS: 清 battle 归属与用户 SS 绑定
 @enduml
 ```
