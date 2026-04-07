@@ -1,0 +1,114 @@
+package com.gzc.just.play.last.war.sceneserver.battle.service;
+
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@DisplayName("BattleService：FinishBattle 结果上报")
+class BattleServiceFinishBattleReportTest {
+
+    private static void setField(Object target, String fieldName, Object value) {
+        try {
+            Field f = target.getClass().getDeclaredField(fieldName);
+            f.setAccessible(true);
+            f.set(target, value);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to set field: " + fieldName, e);
+        }
+    }
+
+    private static Object invoke(Object target, String methodName, Class<?>[] parameterTypes, Object... args) {
+        try {
+            Method method = target.getClass().getDeclaredMethod(methodName, parameterTypes);
+            method.setAccessible(true);
+            return method.invoke(target, args);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to invoke method: " + methodName, e);
+        }
+    }
+
+    @Test
+    @DisplayName("finishBattle：应在清理前向 Central 上报 FinishBattle 结果快照")
+    void finishBattleShouldReportToCentralBeforeCleanup() {
+        BattleService svc = new BattleService();
+
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+        ServerConnectionManager serverConnectionManager = mock(ServerConnectionManager.class);
+        BattleSession session = mock(BattleSession.class);
+
+        setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "gateServerManager", gateServerManager);
+        setField(svc, "serverConnectionManager", serverConnectionManager);
+
+        long battleId = 88L;
+        long userId = 1001L;
+        long heroObjGuid = 70001L;
+        long now = System.currentTimeMillis();
+
+        BattleInfo battle = new BattleInfo();
+        battle.setBattleId(battleId);
+        battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        battle.setWinnerTeamId(2);
+        battle.setStartTime(now - 12_000L);
+
+        BattleUserInfo userInfo = new BattleUserInfo();
+        userInfo.setBattleId(battleId);
+        userInfo.setUserId(userId);
+        userInfo.setCharacterTypeId(11001);
+        userInfo.setRunePage(3);
+        userInfo.setKills(4);
+        userInfo.setDeaths(2);
+        userInfo.setAssists(1);
+        userInfo.setIsObserver(false);
+        battle.getBattleUsers().put(userId, userInfo);
+
+        when(mgr.getUserNetInfo(userId)).thenReturn(null);
+        when(mgr.getBattleSession(battleId)).thenReturn(session);
+        when(session.getPlayerHeroObjGuid(userId)).thenReturn(heroObjGuid);
+
+        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
+        when(serverConnectionManager.trySendMsg(
+                eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+                eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
+                payloadCaptor.capture()
+        )).thenReturn(true);
+
+        invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, String.class}, battle, now, "unitTest");
+
+        verify(mgr).endBattle(battleId);
+        Object payload = payloadCaptor.getValue();
+        assertInstanceOf(SSToCS.FinishBattle.class, payload);
+
+        SSToCS.FinishBattle finishBattle = (SSToCS.FinishBattle) payload;
+        assertEquals(battleId, finishBattle.getBattleid());
+        assertEquals(2, finishBattle.getWinGrpID());
+        assertEquals(1, finishBattle.getBattelUserDataListCount());
+
+        SSToCS.FinishBattle.BattleUserData userData = finishBattle.getBattelUserDataList(0);
+        assertEquals(userId, userData.getGuid());
+        assertEquals(heroObjGuid, userData.getHeroguid());
+        assertEquals(11001, userData.getHeroid());
+        assertEquals(3, userData.getRunepage());
+        assertEquals(4, userData.getHerokills());
+        assertEquals(2, userData.getDeadtimes());
+        assertEquals(1, userData.getAsskillnum());
+        assertTrue(userData.getIfEnd());
+    }
+}

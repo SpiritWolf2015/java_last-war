@@ -6,6 +6,8 @@ import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -195,6 +197,37 @@ public class BattleManager {
         
         return true;
     }
+
+    /**
+     * 对齐 C++ `CCSBattleMgr::OnMsgFromSS_FinishedBattle(...)`：消费 Scene 上报的战斗结果并清理 battle 归属。
+     */
+    public boolean completeBattleFromSceneResult(SSToCS.FinishBattle finishBattle) {
+        if (finishBattle == null || !finishBattle.hasBattleid()) {
+            logger.warn("[BATTLE_FINISH] FinishBattle message missing battleId");
+            return false;
+        }
+
+        long battleId = finishBattle.getBattleid();
+        Battle battle = battleMap.remove(battleId);
+        if (battle == null) {
+            logger.warn("[BATTLE_FINISH] Battle {} not found when accepting Scene result", battleId);
+            return false;
+        }
+
+        battle.setStatus(BattleStatus.FINISHED);
+        battle.setFinishTime(System.currentTimeMillis());
+        for (Long playerId : battle.getPlayers()) {
+            userToBattleId.remove(playerId);
+        }
+
+        logger.info("[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, duration={}ms",
+                battleId,
+                finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
+                finishBattle.getBattelUserDataListCount(),
+                battle.getDuration());
+        return true;
+    }
+
     
     public void destroyBattle(long battleId) {
         Battle battle = battleMap.remove(battleId);

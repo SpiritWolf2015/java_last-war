@@ -70,11 +70,18 @@ import org.springframework.stereotype.Component;
     name = "OneUserOfflineDeserializer"
 )
 @MessageDeserializer(
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse_VALUE, // 16510
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.FinishBattleResponse.class,
+    module = "scene-server",
+    name = "FinishBattleResponseDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyUsetNetInfoChange_VALUE, // 16390
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyUsetNetInfoChange.class,
     module = "scene-server",
     name = "UserNetInfoChangeDeserializer"
 )
+
 @MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, // 16393
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyNPCCfgList.class,

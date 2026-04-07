@@ -26,6 +26,8 @@
 - **启动注册与配置同步是 battle 主链的前置地基。** 没有 `AskRegisteRet + AskAllCfgList + Notify*CfgList`，`SS` 不具备完整建战所需的配置与环境。
 - **proto 里有少量“已声明但不在当前主运行链核心消费”的消息。** 例如 `NotifyUserReconnectGame`、`ReportUserOffline`、`FinishBattleResponse` 在当前源码里都更像预留/弱依赖消息，而不是主链中心节点。
 - **Java 迁移时真正应该保住的是“边界语义”，而不是照抄所有细碎消息。** 跨所有权边界的协议要保留；配置拉取、日志开关、零散账户回写更适合收敛到服务接口或基础设施。
+- **实现状态补充（2026-04-07）**：Java 已补齐 `scene-server.BattleService.finishBattle(...) -> SSToCS.FinishBattle -> central-server.FinishBattleHandler -> BattleManager.completeBattleFromSceneResult(...) -> CSToSS.FinishBattleResponse -> scene-server.FinishBattleResponseHandler` 的最小闭环，并新增两条定向单测锁定 Scene 上报与 Central 清理；但 `BattleUserData` 中的 `diamondused/goldused/destorybuilding/lasthitnum` 仍先按最小占位输出，`central-server` 侧也还未接入真正的 `CaculateResult/持久化` 结算链。
+
 
 ---
 

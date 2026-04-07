@@ -1,13 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 
 /**
  * 战斗业务服务层
@@ -42,8 +48,12 @@ public class BattleService {
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
+    @Autowired(required = false)
+    private ServerConnectionManager serverConnectionManager;
+
     @PostConstruct
     public void startBroadcaster() {
+
         if (messageBroadcaster != null) {
             messageBroadcaster.start();
         }
@@ -548,12 +558,125 @@ public class BattleService {
             log.error("[BATTLE_FINISH] broadcast failed: battleId={} reason={}", battleId, reason, e);
         }
 
+        reportFinishBattleToCentral(battle, now, reason);
+
         // 3) 清理 battle session/映射
         enhancedBattleSessionManager.endBattle(battleId);
 
         // 4) battle 对象会在 manager 内被移除；此处仅记日志
         log.info("[BATTLE_FINISH] ended: battleId={}, reason={}, now={}", battleId, reason, now);
     }
+
+    private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason) {
+        if (battle == null || battle.getBattleId() <= 0) {
+            return;
+        }
+
+        SSToCS.FinishBattle finishBattle = buildFinishBattleReport(battle, now);
+        boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
+                ServerConnectionManager.ServerType.CENTRAL_SERVER,
+                SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE,
+                finishBattle
+        );
+
+        if (ok) {
+            log.info("[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
+                    battle.getBattleId(),
+                    finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
+                    finishBattle.getBattelUserDataListCount(),
+                    reason);
+        } else {
+            log.warn("[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
+                    battle.getBattleId(),
+                    finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
+                    finishBattle.getBattelUserDataListCount(),
+                    reason);
+        }
+    }
+
+    private SSToCS.FinishBattle buildFinishBattleReport(BattleInfo battle, long now) {
+        SSToCS.FinishBattle.Builder builder = SSToCS.FinishBattle.newBuilder()
+                .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
+                .setBattleid(battle.getBattleId())
+                .setWinGrpID(Math.max(0, battle.getWinnerTeamId() != null ? battle.getWinnerTeamId() : 0));
+
+        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        long battleDurationSeconds = battle.getStartTime() > 0
+                ? Math.max(0L, (now - battle.getStartTime()) / 1000L)
+                : 0L;
+        int safeDurationSeconds = (int) Math.min(Integer.MAX_VALUE, battleDurationSeconds);
+
+        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
+            if (userInfo == null) {
+                continue;
+            }
+            if (userInfo.getUserId() <= 0 || Boolean.TRUE.equals(userInfo.getIsObserver())) {
+                continue;
+            }
+
+            long heroObjGuid = resolveHeroObjGuid(session, userInfo);
+            if (heroObjGuid <= 0) {
+                continue;
+            }
+
+            int heroTypeId = userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() > 0
+                    ? userInfo.getCharacterTypeId()
+                    : Math.max(0, userInfo.getCharacterId());
+            int heroLevel = 1;
+            int totalCp = 0;
+
+            if (session != null) {
+                GameUnit unit = session.getUnit(heroObjGuid);
+                if (unit instanceof Hero hero) {
+                    heroLevel = Math.max(1, hero.getLevel());
+                    totalCp = Math.max(0, hero.getPersonalCp());
+                    if (heroTypeId <= 0) {
+                        heroTypeId = Math.max(0, hero.getHeroTypeId());
+                    }
+                }
+            }
+
+            builder.addBattelUserDataList(SSToCS.FinishBattle.BattleUserData.newBuilder()
+                    .setGuid(userInfo.getUserId())
+                    .setHeroguid(heroObjGuid)
+                    .setTimeinsecond(safeDurationSeconds)
+                    .setIfEnd(true)
+                    .setHeroid(Math.max(0, heroTypeId))
+                    .setRunepage(Math.max(0, userInfo.getRunePage() != null ? userInfo.getRunePage() : 0))
+                    .setDeadtimes(Math.max(0, userInfo.getDeaths()))
+                    .setHerokills(Math.max(0, userInfo.getKills()))
+                    .setDestorybuilding(0)
+                    .setDiamondused(0L)
+                    .setGoldused(0L)
+                    .setLasthitnum(Math.max(0, userInfo.getKills()))
+                    .setAsskillnum(Math.max(0, userInfo.getAssists()))
+                    .setHerolv(Math.max(1, heroLevel))
+                    .setTotalcp(Math.max(0, totalCp))
+                    .setIfAiRobot(Boolean.TRUE.equals(userInfo.getIsAI()))
+                    .build());
+        }
+        return builder.build();
+    }
+
+    private long resolveHeroObjGuid(BattleSession session, BattleUserInfo userInfo) {
+        if (userInfo == null) {
+            return 0L;
+        }
+        if (userInfo.getHeroId() > 0) {
+            return userInfo.getHeroId();
+        }
+        if (session == null || userInfo.getUserId() <= 0) {
+            return 0L;
+        }
+
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userInfo.getUserId());
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return 0L;
+        }
+        userInfo.setHeroId(heroObjGuid);
+        return heroObjGuid;
+    }
+
 
     /**
      * 进入 IN_PROGRESS 的统一入口（收敛心跳推进与事件推进），保证：

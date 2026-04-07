@@ -27,5 +27,12 @@ import org.springframework.stereotype.Component;
     module = "central-server",
     name = "CreateBattleResponseDeserializer"
 )
+@MessageDeserializer(
+    messageId = SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE, // 8310
+    messageType = SSToCS.FinishBattle.class,
+    module = "central-server",
+    name = "FinishBattleDeserializer"
+)
 public class CentralServerDeserializerConfig {
 }
+
