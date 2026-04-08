@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import com.google.protobuf.ByteString;
-import com.google.protobuf.MessageLite;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+
+import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
+
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
@@ -20,7 +21,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
+
 
 /**
  * 用户服务
@@ -35,6 +36,10 @@ public class UserStatusService {
     private final StatusCache statusCache;
     private final AsyncPersistenceManager asyncPersistenceManager;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private QuestManager questManager;
+
+
     // 用户名索引 (Name -> UserID)
     // In a distributed system, this should also be in Redis
     private final Map<String, Long> nameIndex = new ConcurrentHashMap<>();
@@ -45,6 +50,11 @@ public class UserStatusService {
     
     // 在线用户（用户ID -> 登录时间）
     private final Map<Long, Long> onlineUsers = new ConcurrentHashMap<>();
+
+    // Gate 会话身份链：nsid <-> userId
+    private final Map<Integer, Long> nsidToUserId = new ConcurrentHashMap<>();
+    private final Map<Long, Integer> userIdToNsid = new ConcurrentHashMap<>();
+
     
     public UserStatusService(StatusRepository statusRepository, 
                            StatusCache statusCache,
@@ -115,13 +125,17 @@ public class UserStatusService {
             
             logger.info("New user registered: ID={}, Name={}", user.getUserId(), name);
         }
+
+        bindUserSession(nsid, user.getUserId());
         
         // 设置在线状态
         setOnline(user.getUserId());
+        initializeUserQuestState(user.getUserId());
         
         // 发送登录成功消息给客户端 (UserBaseInfo)
         sendLoginSuccess(gateCtx, nsid, user);
     }
+
 
     private User findUserByName(String name) {
         // 1. Try local index
@@ -239,10 +253,33 @@ public class UserStatusService {
         
         logger.info("Processing complete user info for nsid {}: nickname={}, headId={}, sex={}", 
                 nsid, nickname, headId, sex);
-        
-        // TODO: 根据 nsid 查找对应的用户并更新信息
-        // 目前简化处理，直接发送成功响应
+
+        Long userId = resolveUserIdByNsid(nsid);
+        if (userId == null || userId <= 0) {
+            logger.warn("No bound user for nsid {}, reject complete info request", nsid);
+            sendAskRet(gateCtx, nsid, 8195, 1);
+            return;
+        }
+
+        User user = getUser(userId);
+        if (user == null) {
+            logger.warn("Bound user {} for nsid {} not found while completing profile", userId, nsid);
+            sendAskRet(gateCtx, nsid, 8195, 2);
+            return;
+        }
+
+        if (nickname != null && !nickname.isBlank()) {
+            user.setNickname(nickname);
+        }
+        if (headId > 0) {
+            user.setHeadId(headId);
+        }
+        if (sex > 0) {
+            user.setGender(sex);
+        }
+        saveUser(user);
         sendAskRet(gateCtx, nsid, 8195, 0);
+
     }
     
     /**
@@ -465,12 +502,63 @@ public class UserStatusService {
         logger.debug("User {} is now offline", userId);
     }
     
+    public void bindUserSession(int nsid, Long userId) {
+        if (userId == null || userId <= 0) {
+            return;
+        }
+        Long previousUserId = nsidToUserId.put(nsid, userId);
+        if (previousUserId != null && !previousUserId.equals(userId)) {
+            userIdToNsid.remove(previousUserId);
+        }
+        Integer previousNsid = userIdToNsid.put(userId, nsid);
+        if (previousNsid != null && previousNsid != nsid) {
+            nsidToUserId.remove(previousNsid, userId);
+        }
+    }
+
+    public Long resolveUserIdByNsid(int nsid) {
+        return nsidToUserId.get(nsid);
+    }
+
+    public Integer resolveNsidByUserId(Long userId) {
+        return userId != null ? userIdToNsid.get(userId) : null;
+    }
+
+    public void clearSessionBindingByNsid(int nsid) {
+        Long userId = nsidToUserId.remove(nsid);
+        if (userId != null) {
+            userIdToNsid.remove(userId, nsid);
+        }
+    }
+
+    public void clearSessionBindingByUserId(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        Integer nsid = userIdToNsid.remove(userId);
+        if (nsid != null) {
+            nsidToUserId.remove(nsid, userId);
+        }
+    }
+
+    private void initializeUserQuestState(Long userId) {
+        if (questManager == null || userId == null || userId <= 0) {
+            return;
+        }
+        try {
+            questManager.initializePlayerQuests(userId);
+        } catch (Exception e) {
+            logger.warn("Failed to initialize quests for user {}", userId, e);
+        }
+    }
+
     /**
      * 获取在线用户数量
      */
     public int getOnlineUserCount() {
         return onlineUsers.size();
     }
+
     
     /**
      * 获取所有用户数量
@@ -499,8 +587,10 @@ public class UserStatusService {
      * 用户登出
      */
     public void logout(Long userId) {
+        clearSessionBindingByUserId(userId);
         setOffline(userId);
     }
+
     
     /**
      * 更新用户信息

@@ -197,8 +197,17 @@ public class JdbcStatusRepository implements StatusRepository {
                     battle_power INTEGER NOT NULL DEFAULT 0,
                     win_count INTEGER NOT NULL DEFAULT 0,
                     lose_count INTEGER NOT NULL DEFAULT 0,
+                    total_battle_count INTEGER NOT NULL DEFAULT 0,
+                    total_kills INTEGER NOT NULL DEFAULT 0,
+                    total_deaths INTEGER NOT NULL DEFAULT 0,
+                    total_assists INTEGER NOT NULL DEFAULT 0,
+                    total_destroy_buildings INTEGER NOT NULL DEFAULT 0,
+                    total_last_hits INTEGER NOT NULL DEFAULT 0,
+                    total_diamond_used INTEGER NOT NULL DEFAULT 0,
+                    total_gold_used INTEGER NOT NULL DEFAULT 0,
                     rank_score INTEGER NOT NULL DEFAULT 0,
                     rank_tier INTEGER NOT NULL DEFAULT 0,
+
                     status TEXT NOT NULL DEFAULT 'OFFLINE',
                     last_login_time TEXT,
                     last_logout_time TEXT,
@@ -806,8 +815,17 @@ public class JdbcStatusRepository implements StatusRepository {
             user.setBattlePower(rs.getInt("battle_power"));
             user.setWinCount(rs.getInt("win_count"));
             user.setLoseCount(rs.getInt("lose_count"));
+            user.setTotalBattleCount(rs.getInt("total_battle_count"));
+            user.setTotalKills(rs.getInt("total_kills"));
+            user.setTotalDeaths(rs.getInt("total_deaths"));
+            user.setTotalAssists(rs.getInt("total_assists"));
+            user.setTotalDestroyBuildings(rs.getInt("total_destroy_buildings"));
+            user.setTotalLastHits(rs.getInt("total_last_hits"));
+            user.setTotalDiamondUsed(rs.getLong("total_diamond_used"));
+            user.setTotalGoldUsed(rs.getLong("total_gold_used"));
             user.setRankScore(rs.getInt("rank_score"));
             user.setRankTier(rs.getInt("rank_tier"));
+
             user.setStatus(User.UserStatus.valueOf(rs.getString("status")));
 
             String lastLogin = rs.getString("last_login_time");

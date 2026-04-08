@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
 import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
+import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -11,15 +12,44 @@ import org.springframework.stereotype.Service;
 
 /**
  * Central 侧战斗结算应用服务：消费 Scene 回传的 FinishBattle 结果快照，
- * 把战绩、资源消耗与基础胜负累计落到 User 主模型，并通过 UserStatusService 走异步持久化。
+ * 把战绩、资源消耗、基础奖励以及任务/成就分发统一收口到同一条主链。
  */
 @Service("central-battleSettlementService")
 public class BattleSettlementService {
 
     private static final Logger logger = LoggerFactory.getLogger(BattleSettlementService.class);
 
+    private static final int EXP_TIMELINE_BEGIN = 20;
+    private static final int EXP_TIMELINE_END = 40;
+    private static final int EXP_TIME_FIXED = 20;
+    private static final double WIN_EXP_LV_POWER = 1.3D;
+    private static final int WIN_EXP_TIME_COEF = 2;
+    private static final int WIN_EXP_LV_COEF = 2;
+    private static final int WIN_EXP_BASE = 125;
+    private static final double LOSE_EXP_LV_POWER = 1.1D;
+    private static final int LOSE_EXP_TIME_COEF = 1;
+    private static final int LOSE_EXP_LV_COEF = 1;
+    private static final int LOSE_EXP_BASE = 100;
+    private static final int GOLD_TIMELINE_BEGIN = 10;
+    private static final int GOLD_TIMELINE_MID = 20;
+    private static final int GOLD_TIMELINE_END = 55;
+    private static final int GOLD_TIME_FIXED = 20;
+    private static final int FIRST_WIN_GOLD_TIME_COEF_ONE = 20;
+    private static final int FIRST_WIN_GOLD_BASE = 200;
+    private static final int FIRST_WIN_GOLD_TIME_COEF_TWO = 2;
+    private static final int WIN_GOLD_TIME_COEF = 10;
+    private static final int WIN_GOLD_BASE = 100;
+    private static final int LOSE_GOLD_TIME_COEF = 3;
+    private static final int LOSE_GOLD_BASE = 30;
+
     @Autowired(required = false)
     private UserStatusService userStatusService;
+
+    @Autowired(required = false)
+    private QuestManager questManager;
+
+    @Autowired(required = false)
+    private BattleAchievementFacade battleAchievementFacade;
 
     public int settleBattle(Battle battle, SSToCS.FinishBattle finishBattle) {
         if (battle == null || finishBattle == null || userStatusService == null) {
@@ -40,13 +70,34 @@ public class BattleSettlementService {
                 continue;
             }
 
-            applyOutcome(user, battle.getPlayerGroup(userId), winGrpId);
+            Integer playerGroupId = battle.getPlayerGroup(userId);
+            boolean winner = isWinner(playerGroupId, winGrpId);
+            boolean firstVictory = winner && safeInt(user.getWinCount()) <= 0;
+
+            applyOutcome(user, playerGroupId, winGrpId);
             applyAggregates(user, userResult);
+            BattleReward reward = calculateBattleReward(user, battle, winner, firstVictory);
+            applyReward(user, reward);
+            dispatchQuestProgress(userId, winner, userResult);
+            dispatchAchievements(userId, winner, Math.max(0, userResult.getHerokills()));
             userStatusService.updateUserInfo(user);
             settledUsers++;
+
+            logger.info("[BATTLE_SETTLEMENT] battleId={}, userId={}, winner={}, expReward={}, goldReward={}, kills={}, destroyBuildings={}",
+                    battle.getBattleId(),
+                    userId,
+                    winner,
+                    reward.expReward,
+                    reward.goldReward,
+                    Math.max(0, userResult.getHerokills()),
+                    Math.max(0, userResult.getDestorybuilding()));
         }
 
         return settledUsers;
+    }
+
+    private boolean isWinner(Integer playerGroupId, int winGrpId) {
+        return playerGroupId != null && playerGroupId > 0 && winGrpId > 0 && playerGroupId == winGrpId;
     }
 
     private void applyOutcome(User user, Integer playerGroupId, int winGrpId) {
@@ -86,11 +137,129 @@ public class BattleSettlementService {
         }
     }
 
+    private BattleReward calculateBattleReward(User user, Battle battle, boolean winner, boolean firstVictory) {
+        int battleMinutes = resolveBattleMinutes(battle);
+        long expReward = calculateExpReward(user, battleMinutes, winner);
+        long goldReward = calculateGoldReward(battleMinutes, winner, firstVictory);
+        return new BattleReward(expReward, goldReward);
+    }
+
+    private int resolveBattleMinutes(Battle battle) {
+        if (battle == null) {
+            return 1;
+        }
+        long durationMs = battle.getDuration();
+        if (durationMs <= 0L) {
+            return 1;
+        }
+        return Math.max(1, (int) Math.ceil(durationMs / 60000.0D));
+    }
+
+    private long calculateExpReward(User user, int battleMinutes, boolean winner) {
+        int normalizedMinutes = battleMinutes <= EXP_TIMELINE_BEGIN
+                ? EXP_TIMELINE_BEGIN
+                : Math.min(battleMinutes, EXP_TIMELINE_END);
+        double level = Math.max(1, user != null && user.getLevel() != null ? user.getLevel() : 1);
+        double expValue;
+        if (winner) {
+            expValue = WIN_EXP_BASE
+                    + WIN_EXP_LV_COEF * Math.pow(level, WIN_EXP_LV_POWER)
+                    + WIN_EXP_TIME_COEF * (normalizedMinutes - EXP_TIME_FIXED);
+        } else {
+            expValue = LOSE_EXP_BASE
+                    + LOSE_EXP_LV_COEF * Math.pow(level, LOSE_EXP_LV_POWER)
+                    + LOSE_EXP_TIME_COEF * (normalizedMinutes - EXP_TIME_FIXED);
+        }
+        return Math.max(0L, (long) Math.ceil(expValue));
+    }
+
+    private long calculateGoldReward(int battleMinutes, boolean winner, boolean firstVictory) {
+        if (winner && firstVictory) {
+            return calculateFirstVictoryGoldReward(battleMinutes);
+        }
+        if (battleMinutes <= GOLD_TIMELINE_BEGIN) {
+            return Math.max(0L, (long) (winner ? WIN_GOLD_TIME_COEF : LOSE_GOLD_TIME_COEF) * battleMinutes);
+        }
+        int normalizedMinutes = battleMinutes < GOLD_TIMELINE_MID
+                ? GOLD_TIMELINE_MID
+                : Math.min(battleMinutes, GOLD_TIMELINE_END);
+        double goldValue = winner
+                ? WIN_GOLD_BASE - (normalizedMinutes - GOLD_TIME_FIXED)
+                : LOSE_GOLD_BASE + (normalizedMinutes - GOLD_TIME_FIXED);
+        return Math.max(0L, (long) Math.ceil(goldValue));
+    }
+
+    private long calculateFirstVictoryGoldReward(int battleMinutes) {
+        if (battleMinutes <= GOLD_TIMELINE_BEGIN) {
+            return Math.max(0L, (long) FIRST_WIN_GOLD_TIME_COEF_ONE * battleMinutes);
+        }
+        int normalizedMinutes = battleMinutes <= GOLD_TIMELINE_MID
+                ? GOLD_TIMELINE_MID
+                : Math.min(battleMinutes, GOLD_TIMELINE_END);
+        double goldValue = FIRST_WIN_GOLD_BASE - FIRST_WIN_GOLD_TIME_COEF_TWO * (normalizedMinutes - GOLD_TIME_FIXED);
+        return Math.max(0L, (long) Math.ceil(goldValue));
+    }
+
+    private void applyReward(User user, BattleReward reward) {
+        if (user == null || reward == null) {
+            return;
+        }
+        if (reward.expReward > 0) {
+            user.addExp(reward.expReward);
+        }
+        if (reward.goldReward > 0) {
+            user.addGold(reward.goldReward);
+        }
+    }
+
+    private void dispatchQuestProgress(long userId, boolean winner, SSToCS.FinishBattle.BattleUserData userResult) {
+        if (questManager == null) {
+            return;
+        }
+        try {
+            questManager.updateQuestProgress(userId, BattleQuestTypes.GAME_PLAY, 1);
+            if (winner) {
+                questManager.updateQuestProgress(userId, BattleQuestTypes.GAME_WIN, 1);
+            }
+            int heroKills = Math.max(0, userResult.getHerokills());
+            if (heroKills > 0) {
+                questManager.updateQuestProgress(userId, BattleQuestTypes.KILL_PLAYER, heroKills);
+            }
+            int destroyBuildings = Math.max(0, userResult.getDestorybuilding());
+            if (destroyBuildings > 0) {
+                questManager.updateQuestProgress(userId, BattleQuestTypes.KILL_BUILD, destroyBuildings);
+            }
+        } catch (Exception e) {
+            logger.warn("[BATTLE_SETTLEMENT] Failed to dispatch quest progress for user {}", userId, e);
+        }
+    }
+
+    private void dispatchAchievements(long userId, boolean winner, int heroKills) {
+        if (battleAchievementFacade == null) {
+            return;
+        }
+        try {
+            battleAchievementFacade.onBattleSettled(userId, winner, Math.max(0, heroKills));
+        } catch (Exception e) {
+            logger.warn("[BATTLE_SETTLEMENT] Failed to dispatch achievements for user {}", userId, e);
+        }
+    }
+
     private int safeInt(Integer value) {
         return value != null ? value : 0;
     }
 
     private long safeLong(Long value) {
         return value != null ? value : 0L;
+    }
+
+    private static class BattleReward {
+        private final long expReward;
+        private final long goldReward;
+
+        private BattleReward(long expReward, long goldReward) {
+            this.expReward = expReward;
+            this.goldReward = goldReward;
+        }
     }
 }

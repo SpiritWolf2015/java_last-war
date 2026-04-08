@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.net.NetUtils;
+
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -61,8 +63,11 @@ public class MatchmakingService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserStatusService userStatusService;
 
     // 定时匹配任务（虚拟线程版，禁止使用 Spring 的定时注解）
+
 
     private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-matchmaking");
     private ScheduledFuture<?> matchingTask;
@@ -88,29 +93,44 @@ public class MatchmakingService {
     public void handleCreateMatchTeam(int nsid, GCToCS.AskCreateMatchTeam msg, ChannelHandlerContext gateCtx) {
         int matchType = msg.getMatchtype();
         int mapId = msg.hasMapid() ? msg.getMapid() : DEFAULT_MAP_ID;
+
+        Long userId = userStatusService != null ? userStatusService.resolveUserIdByNsid(nsid) : null;
+        if (userId == null || userId <= 0) {
+            logger.warn("Player nsid {} has no bound userId, reject create match team", nsid);
+            sendAskRet(gateCtx, nsid, 8280, 3);
+            return;
+        }
+
+        User user = userStatusService.getUserInfoObject(userId);
+        if (user == null) {
+            logger.warn("Bound user {} for nsid {} not found, reject create match team", userId, nsid);
+            sendAskRet(gateCtx, nsid, 8280, 4);
+            return;
+        }
         
         // 存储 nsid 到 Gate 上下文的映射
         nsidToGateCtx.put(nsid, gateCtx);
         
         // 创建玩家队列信息
         PlayerQueueInfo playerInfo = new PlayerQueueInfo();
-        playerInfo.setPlayerId(nsid); // 使用 nsid 作为临时 playerId
+        playerInfo.setPlayerId(userId);
         playerInfo.setNsid(nsid);
-        playerInfo.setPlayerName("Player_" + nsid);
-        playerInfo.setLevel(1);
+        playerInfo.setPlayerName(resolvePlayerDisplayName(user, nsid));
+        playerInfo.setLevel(Math.max(1, user.getLevel() != null ? user.getLevel() : 1));
         playerInfo.setMatchType(matchType);
         playerInfo.setMapId(mapId);
         playerInfo.setQueueTime(System.currentTimeMillis());
         playerInfo.setGateCtx(gateCtx);
         
-        waitingPlayers.put((long) nsid, playerInfo);
-        nsidToPlayerMap.put(nsid, (long) nsid);
+        waitingPlayers.put(userId, playerInfo);
+        nsidToPlayerMap.put(nsid, userId);
         
-        logger.info("Player nsid {} created match team, matchType={}, mapId={}", nsid, matchType, mapId);
+        logger.info("User {} (nsid {}) created match team, matchType={}, mapId={}", userId, nsid, matchType, mapId);
         
         // 发送成功响应
         sendAskRet(gateCtx, nsid, 8280, 0);
     }
+
 
     /**
      * 处理开始匹配请求
@@ -479,10 +499,24 @@ public class MatchmakingService {
     private int resolveGroupIdBySeat(int seat, int playerCount) {
         return seat <= Math.max(1, playerCount / 2) ? 1 : 2;
     }
+
+    private String resolvePlayerDisplayName(User user, int nsid) {
+        if (user == null) {
+            return "Player_" + nsid;
+        }
+        if (user.getNickname() != null && !user.getNickname().isBlank()) {
+            return user.getNickname();
+        }
+        if (user.getUsername() != null && !user.getUsername().isBlank()) {
+            return user.getUsername();
+        }
+        return "Player_" + nsid;
+    }
     
     /**
      * 玩家队列信息
      */
+
 
     public static class PlayerQueueInfo {
         private long playerId;

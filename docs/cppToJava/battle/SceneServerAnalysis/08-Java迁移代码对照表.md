@@ -56,7 +56,7 @@
 | - | - | - |
 | `CreateBattle`：继续作为 `CS -> SS` 建战输入快照主协议 | `AskAllCfgList + Notify*CfgList`：收口到 `SceneConfigSyncService` 或版本化配置快照服务 | `NotifyUserReconnect` / `NotifyUserReconnectGame`：保留兼容解析即可，不再作为 Java 主设计中心 |
 | `CreateBattleResponse`：保留建战成功/失败确认，便于快速收口与重试 | `GameLogSwitch` / `AskPing`：收口到运维配置面、健康检查或统一控制面 | `FinishBattleResponse`：若结果回收已走可靠事件/outbox + 幂等消费，可退化为兼容壳 |
-| `FinishBattle`：继续作为 `SS -> CS` 战斗结果快照主协议，由 `BattleResultAppService/BattleSettlementAppService` 消费 | `AskAddGold` / `AskChangeFirstWinTime`：并入结算应用服务或成长/活动服务，不再单独占 battle 协议面 | `ReportUserOffline`：若在线态已统一走 `UserPresenceService` / 在线事件流，可逐步退出 battle 协议面 |
+| `FinishBattle`：继续作为 `SS -> CS` 战斗结果快照主协议，当前已由 `BattleSettlementService` 消费并继续向奖励/任务/成就兼容层分发 | `AskAddGold` / `AskChangeFirstWinTime`：已收口进 `BattleSettlementService` 奖励结算主链，后续再继续拆到成长/活动服务 | `ReportUserOffline`：若在线态已统一走 `UserPresenceService` / 在线事件流，可逐步退出 battle 协议面 |
 | `SyncAllBattleInfo`：继续作为恢复阶段的 battle 差集对账协议 | `NotifyUserOnline / NotifyUserOffline`：逐步统一为净化后的 `NotifyUserNetStateChange` 应用接口 |  |
 
 - **对齐程度**：部分对齐（线程模型不同，但"同一 battle 串行执行 + 固定步长 tick 驱动"一致）
