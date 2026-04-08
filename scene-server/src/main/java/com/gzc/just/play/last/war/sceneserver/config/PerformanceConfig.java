@@ -20,8 +20,13 @@ import java.util.concurrent.Executor;
  */
 @Configuration
 @EnableJpaAuditing(auditorAwareRef = "auditorProvider")
-@EnableJpaRepositories(basePackages = "com.gzc.just.play.last.war.sceneserver.repository")
+@EnableJpaRepositories(basePackageClasses = {
+    com.gzc.just.play.last.war.sceneserver.repository.PlayerRepository.class,
+    com.gzc.just.play.last.war.sceneserver.repository.PlayerAttributeRepository.class
+})
 @EnableAsync
+
+
 public class PerformanceConfig {
 
     

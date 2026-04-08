@@ -103,26 +103,11 @@ public class Player {
     @Column(name = "ban_end_time")
     private LocalDateTime banEndTime;
     
-    // 关联实体
+    // 当前仅保留玩家属性持久化映射；其它遗留DB实体已从scene-server下线
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<PlayerAttribute> attributes;
-    
-    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<PlayerInventory> inventory;
-    
-    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<PlayerFriend> friends;
-    
-    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<PlayerAchievement> achievements;
-    
-    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<BattleRecord> battleRecords;
+
     
     // Getter和Setter方法
     public Long getPlayerId() {
