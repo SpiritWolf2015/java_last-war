@@ -432,6 +432,19 @@
 
 这样比继续在 `scene-server` 使用带 DB 含义的 `Player / PlayerAttribute` 更不容易误导。
 
+### 5. 2026-04-08 基线收口补记
+
+为避免 Java 现状偏离 C++ 的“`SceneServer` 不主持久化、`CentralServer` 统一落账”主设计，本轮又补了两条容易反复漂移的工程基线：
+
+- **`scene-server` JPA 白名单继续收紧**：`SceneServerApplication` 的 `@EntityScan` 已改成只扫描 `Player / PlayerAttribute`，避免此前已下线的遗留实体因为宽泛包扫描再次被 Hibernate 托管。
+- **`central-server` all-in-one/dev 的 battle 统计终于能稳定落 SQLite**：`JdbcStatusRepository` 已补齐 `total_battle_count / total_kills / total_deaths / total_assists / total_destroy_buildings / total_last_hits / total_diamond_used / total_gold_used` 三类保障：
+  - `normalizePlayerSchema()` 自动给旧 `players` 表补列；
+  - `insert/update` SQL 正式写入这些累计字段；
+  - legacy `players` 表重建时尽量保留已有 `total_*` 值，避免迁移过程把战斗累计统计清零。
+- **回归锚点已补上**：新增 `JdbcStatusRepositoryTest`，专门锁定 all-in-one/dev 环境下的“旧库补列 + battle 累计统计真实落库”两条风险链。
+
+这条补记的含义是：即使 `FinishBattle -> BattleSettlementService -> UserStatusService` 主链已经打通，如果 all-in-one/dev 仍漏掉 `JdbcStatusRepository` 的落盘细节，那么 battle 结果也可能只停留在内存态；所以这次修补属于“架构方向已对，运行基线也必须跟上”的收口动作。
+
 ---
 
 ## 源码定位

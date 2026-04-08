@@ -91,6 +91,14 @@ public class JdbcStatusRepository implements StatusRepository {
                         battle_power INTEGER NOT NULL DEFAULT 0,
                         win_count INTEGER NOT NULL DEFAULT 0,
                         lose_count INTEGER NOT NULL DEFAULT 0,
+                        total_battle_count INTEGER NOT NULL DEFAULT 0,
+                        total_kills INTEGER NOT NULL DEFAULT 0,
+                        total_deaths INTEGER NOT NULL DEFAULT 0,
+                        total_assists INTEGER NOT NULL DEFAULT 0,
+                        total_destroy_buildings INTEGER NOT NULL DEFAULT 0,
+                        total_last_hits INTEGER NOT NULL DEFAULT 0,
+                        total_diamond_used INTEGER NOT NULL DEFAULT 0,
+                        total_gold_used INTEGER NOT NULL DEFAULT 0,
                         rank_score INTEGER NOT NULL DEFAULT 0,
                         rank_tier INTEGER NOT NULL DEFAULT 0,
                         status TEXT NOT NULL DEFAULT 'OFFLINE',
@@ -112,9 +120,11 @@ public class JdbcStatusRepository implements StatusRepository {
                     INSERT INTO players (
                         player_id, username, password_hash, salt, nickname, head_id, gender, level,
                         experience, gold, diamond, gems, power, max_power, last_power_recover_time,
-                        guild_id, main_character_id, battle_power, win_count, lose_count, rank_score,
-                        rank_tier, status, last_login_time, last_logout_time, create_time,
-                        update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
+                        guild_id, main_character_id, battle_power, win_count, lose_count, total_battle_count,
+                        total_kills, total_deaths, total_assists, total_destroy_buildings, total_last_hits,
+                        total_diamond_used, total_gold_used, rank_score, rank_tier, status, last_login_time,
+                        last_logout_time, create_time, update_time, is_vip, vip_level, vip_expire_time,
+                        remarks, is_online
                     )
                     SELECT 
                         player_id, username, 
@@ -127,7 +137,10 @@ public class JdbcStatusRepository implements StatusRepository {
                         COALESCE(salt, 'default_salt') AS salt,
                         nickname, head_id, gender, level,
                         experience, gold, diamond, gems, power, max_power, last_power_recover_time,
-                        guild_id, main_character_id, battle_power, win_count, lose_count, rank_score,
+                        guild_id, main_character_id, battle_power, win_count, lose_count,
+                        COALESCE(total_battle_count, 0), COALESCE(total_kills, 0), COALESCE(total_deaths, 0),
+                        COALESCE(total_assists, 0), COALESCE(total_destroy_buildings, 0), COALESCE(total_last_hits, 0),
+                        COALESCE(total_diamond_used, 0), COALESCE(total_gold_used, 0), rank_score,
                         rank_tier, status, last_login_time, last_logout_time, create_time,
                         update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
                     FROM players_backup
@@ -429,6 +442,14 @@ public class JdbcStatusRepository implements StatusRepository {
         ensurePlayerColumnExists("experience", "INTEGER NOT NULL DEFAULT 0", 0);
         ensurePlayerColumnExists("diamond", "INTEGER NOT NULL DEFAULT 0", 0);
         ensurePlayerColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", 100);
+        ensurePlayerColumnExists("total_battle_count", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("total_kills", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("total_deaths", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("total_assists", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("total_destroy_buildings", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("total_last_hits", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensurePlayerColumnExists("total_diamond_used", "INTEGER NOT NULL DEFAULT 0", 0L);
+        ensurePlayerColumnExists("total_gold_used", "INTEGER NOT NULL DEFAULT 0", 0L);
         ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
     }
 
@@ -599,6 +620,14 @@ public class JdbcStatusRepository implements StatusRepository {
         String battlePowerExpr = columnOrDefault(legacyColumns, "0", "battle_power");
         String winExpr = columnOrDefault(legacyColumns, "0", "win_count");
         String loseExpr = columnOrDefault(legacyColumns, "0", "lose_count");
+        String totalBattleCountExpr = columnOrDefault(legacyColumns, "0", "total_battle_count");
+        String totalKillsExpr = columnOrDefault(legacyColumns, "0", "total_kills");
+        String totalDeathsExpr = columnOrDefault(legacyColumns, "0", "total_deaths");
+        String totalAssistsExpr = columnOrDefault(legacyColumns, "0", "total_assists");
+        String totalDestroyBuildingsExpr = columnOrDefault(legacyColumns, "0", "total_destroy_buildings");
+        String totalLastHitsExpr = columnOrDefault(legacyColumns, "0", "total_last_hits");
+        String totalDiamondUsedExpr = columnOrDefault(legacyColumns, "0", "total_diamond_used");
+        String totalGoldUsedExpr = columnOrDefault(legacyColumns, "0", "total_gold_used");
         String rankScoreExpr = columnOrDefault(legacyColumns, "0", "rank_score");
         String rankTierExpr = columnOrDefault(legacyColumns, "0", "rank_tier");
         String statusColumn = findColumn(legacyColumns, "status");
@@ -620,18 +649,22 @@ public class JdbcStatusRepository implements StatusRepository {
             "player_id", "username", "password_hash", "salt", "nickname", "head_id", "gender",
             "level", "experience", "gold", "diamond", "gems", "power", "max_power", "last_power_recover_time",
 
-            "guild_id", "main_character_id", "battle_power", "win_count", "lose_count", "rank_score",
-            "rank_tier", "status", "last_login_time", "last_logout_time", "create_time", "update_time",
-            "is_vip", "vip_level", "vip_expire_time", "remarks", "is_online"
+            "guild_id", "main_character_id", "battle_power", "win_count", "lose_count", "total_battle_count",
+            "total_kills", "total_deaths", "total_assists", "total_destroy_buildings", "total_last_hits",
+            "total_diamond_used", "total_gold_used", "rank_score", "rank_tier", "status", "last_login_time",
+            "last_logout_time", "create_time", "update_time", "is_vip", "vip_level", "vip_expire_time",
+            "remarks", "is_online"
         ));
 
         List<String> selectExprs = Arrays.asList(
             playerIdExpr, usernameExpr, passwordExpr, saltExpr, nicknameExpr, headIdExpr, genderExpr,
             levelExpr, experienceExpr, goldExpr, diamondExpr, gemsExpr, powerExpr, maxPowerExpr, lastPowerExpr,
 
-            guildExpr, mainCharacterExpr, battlePowerExpr, winExpr, loseExpr, rankScoreExpr,
-            rankTierExpr, statusExpr, lastLoginExpr, lastLogoutExpr, createTimeExpr, updateTimeExpr,
-            isVipExpr, vipLevelExpr, vipExpireExpr, remarksExpr, isOnlineExpr
+            guildExpr, mainCharacterExpr, battlePowerExpr, winExpr, loseExpr, totalBattleCountExpr,
+            totalKillsExpr, totalDeathsExpr, totalAssistsExpr, totalDestroyBuildingsExpr, totalLastHitsExpr,
+            totalDiamondUsedExpr, totalGoldUsedExpr, rankScoreExpr, rankTierExpr, statusExpr, lastLoginExpr,
+            lastLogoutExpr, createTimeExpr, updateTimeExpr, isVipExpr, vipLevelExpr, vipExpireExpr,
+            remarksExpr, isOnlineExpr
         );
 
         String selectClause = String.join(",\n                ", selectExprs);
@@ -679,9 +712,11 @@ public class JdbcStatusRepository implements StatusRepository {
                 username, password_hash, salt, nickname, head_id, gender, level, experience, gold, diamond, gems,
                 power, max_power, last_power_recover_time, guild_id, main_character_id, battle_power,
 
-                win_count, lose_count, rank_score, rank_tier, status, last_login_time, last_logout_time,
+                win_count, lose_count, total_battle_count, total_kills, total_deaths, total_assists,
+                total_destroy_buildings, total_last_hits, total_diamond_used, total_gold_used,
+                rank_score, rank_tier, status, last_login_time, last_logout_time,
                 create_time, update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 
         """;
 
@@ -705,7 +740,9 @@ public class JdbcStatusRepository implements StatusRepository {
                 username=?, password_hash=?, salt=?, nickname=?, head_id=?, gender=?, level=?, experience=?, gold=?, diamond=?, gems=?,
                 power=?, max_power=?, last_power_recover_time=?, guild_id=?, main_character_id=?, battle_power=?,
 
-                win_count=?, lose_count=?, rank_score=?, rank_tier=?, status=?, last_login_time=?, last_logout_time=?,
+                win_count=?, lose_count=?, total_battle_count=?, total_kills=?, total_deaths=?, total_assists=?,
+                total_destroy_buildings=?, total_last_hits=?, total_diamond_used=?, total_gold_used=?,
+                rank_score=?, rank_tier=?, status=?, last_login_time=?, last_logout_time=?,
                 create_time=?, update_time=?, is_vip=?, vip_level=?, vip_expire_time=?, remarks=?, is_online=?
             WHERE player_id=?
         """;
@@ -713,7 +750,7 @@ public class JdbcStatusRepository implements StatusRepository {
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql);
             setStatementParams(ps, user);
-            ps.setLong(32, user.getUserId());
+            ps.setLong(40, user.getUserId());
             return ps;
         });
 
@@ -740,18 +777,26 @@ public class JdbcStatusRepository implements StatusRepository {
         ps.setInt(17, user.getBattlePower());
         ps.setInt(18, user.getWinCount());
         ps.setInt(19, user.getLoseCount());
-        ps.setInt(20, user.getRankScore());
-        ps.setInt(21, user.getRankTier());
-        ps.setString(22, user.getStatus().name());
-        ps.setString(23, user.getLastLoginTime() != null ? user.getLastLoginTime().toString() : null);
-        ps.setString(24, user.getLastLogoutTime() != null ? user.getLastLogoutTime().toString() : null);
-        ps.setString(25, user.getCreateTime() != null ? user.getCreateTime().toString() : LocalDateTime.now().toString());
-        ps.setString(26, user.getUpdateTime() != null ? user.getUpdateTime().toString() : LocalDateTime.now().toString());
-        ps.setBoolean(27, Boolean.TRUE.equals(user.getIsVip()));
-        ps.setInt(28, user.getVipLevel());
-        ps.setString(29, user.getVipExpireTime() != null ? user.getVipExpireTime().toString() : null);
-        ps.setString(30, user.getRemarks());
-        ps.setBoolean(31, Boolean.TRUE.equals(user.getIsOnline()));
+        ps.setInt(20, user.getTotalBattleCount());
+        ps.setInt(21, user.getTotalKills());
+        ps.setInt(22, user.getTotalDeaths());
+        ps.setInt(23, user.getTotalAssists());
+        ps.setInt(24, user.getTotalDestroyBuildings());
+        ps.setInt(25, user.getTotalLastHits());
+        ps.setLong(26, user.getTotalDiamondUsed());
+        ps.setLong(27, user.getTotalGoldUsed());
+        ps.setInt(28, user.getRankScore());
+        ps.setInt(29, user.getRankTier());
+        ps.setString(30, user.getStatus().name());
+        ps.setString(31, user.getLastLoginTime() != null ? user.getLastLoginTime().toString() : null);
+        ps.setString(32, user.getLastLogoutTime() != null ? user.getLastLogoutTime().toString() : null);
+        ps.setString(33, user.getCreateTime() != null ? user.getCreateTime().toString() : LocalDateTime.now().toString());
+        ps.setString(34, user.getUpdateTime() != null ? user.getUpdateTime().toString() : LocalDateTime.now().toString());
+        ps.setBoolean(35, Boolean.TRUE.equals(user.getIsVip()));
+        ps.setInt(36, user.getVipLevel());
+        ps.setString(37, user.getVipExpireTime() != null ? user.getVipExpireTime().toString() : null);
+        ps.setString(38, user.getRemarks());
+        ps.setBoolean(39, Boolean.TRUE.equals(user.getIsOnline()));
     }
 
 
