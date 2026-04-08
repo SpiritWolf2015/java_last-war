@@ -3,15 +3,20 @@ package com.gzc.just.play.last.war.centralserver.battle;
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementConfig;
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementManager;
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementType;
+import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
+import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAchievementRepository;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
- * 为 BattleSettlementService 提供最小可注入的成就兼容层。
- * 当前先以内存态 AchievementManager 承接战斗胜利/累计击杀两类语义，
- * 后续如需持久化可在此 facade 外侧继续扩展仓储与同步链路。
+ * 为 BattleSettlementService 提供可注入的战斗成就门面。
+ * 当前在保留内存态 AchievementManager 的同时，把玩家成就进度同步落到 `player_achievements` 表，
+ * 让结算链具备“可恢复、可追踪、可继续扩展奖励领取”的持久化基础。
  */
 @Service("central-battleAchievementFacade")
 public class BattleAchievementFacade {
@@ -24,6 +29,9 @@ public class BattleAchievementFacade {
 
     private final AchievementManager achievementManager = new AchievementManager();
 
+    @Autowired(required = false)
+    private PlayerAchievementRepository playerAchievementRepository;
+
     @PostConstruct
     public void init() {
         registerDefaults();
@@ -33,18 +41,87 @@ public class BattleAchievementFacade {
         if (playerId <= 0) {
             return;
         }
-        achievementManager.initializePlayerAchievements(playerId);
+
+        ensureLoaded(playerId);
+
+        boolean dirty = false;
         if (winner) {
             achievementManager.updateAchievementProgress(playerId, FIRST_VICTORY_ID, 1);
             achievementManager.updateAchievementProgress(playerId, TOTAL_VICTORY_ID, 1);
+            dirty = true;
         }
         if (heroKills > 0) {
             achievementManager.updateAchievementProgress(playerId, TOTAL_KILLS_ID, heroKills);
+            dirty = true;
+        }
+
+        if (dirty) {
+            persistPlayerAchievements(playerId);
         }
     }
 
     AchievementManager getAchievementManager() {
         return achievementManager;
+    }
+
+    private void ensureLoaded(long playerId) {
+        achievementManager.initializePlayerAchievements(playerId);
+        if (playerAchievementRepository == null) {
+            return;
+        }
+
+        try {
+            List<PlayerAchievement> persisted = playerAchievementRepository.findByPlayerId(playerId);
+            for (PlayerAchievement stored : persisted) {
+                AchievementConfig config = achievementManager.getAchievementConfig(stored.getAchievementId());
+                if (config == null) {
+                    continue;
+                }
+
+                PlayerAchievement memory = achievementManager.getPlayerAchievement(playerId, stored.getAchievementId());
+                if (memory == null) {
+                    continue;
+                }
+
+                memory.attachConfig(config);
+                memory.setCurrentProgress(stored.getCurrentProgress());
+                memory.setCompleted(stored.isCompleted());
+                memory.setCompletionTime(stored.getCompletionTime());
+                memory.setClaimed(stored.isClaimed());
+                memory.setClaimTime(stored.getClaimTime());
+            }
+        } catch (Exception e) {
+            logger.warn("Failed to load persisted achievements for player {}", playerId, e);
+        }
+    }
+
+    private void persistPlayerAchievements(long playerId) {
+        if (playerAchievementRepository == null) {
+            return;
+        }
+
+        try {
+            for (PlayerAchievement memory : achievementManager.getPlayerAchievements(playerId)) {
+                AchievementConfig config = achievementManager.getAchievementConfig(memory.getAchievementId());
+                PlayerAchievement entity = playerAchievementRepository
+                        .findByPlayerIdAndAchievementId(playerId, memory.getAchievementId())
+                        .orElseGet(() -> new PlayerAchievement(playerId, memory.getAchievementId(), config));
+
+                entity.attachConfig(config);
+                if (config != null) {
+                    entity.setAchievementName(config.getName());
+                    entity.setTotalProgress(config.getTargetValue());
+                }
+                entity.setCurrentProgress(memory.getCurrentProgress());
+                entity.setCompleted(memory.isCompleted());
+                entity.setCompletionTime(memory.getCompletionTime());
+                entity.setClaimed(memory.isClaimed());
+                entity.setClaimTime(memory.getClaimTime());
+                playerAchievementRepository.save(entity);
+            }
+        } catch (Exception e) {
+            logger.warn("Failed to persist achievements for player {}", playerId, e);
+        }
     }
 
     private void registerDefaults() {

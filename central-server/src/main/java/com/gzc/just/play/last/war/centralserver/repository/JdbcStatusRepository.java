@@ -423,16 +423,27 @@ public class JdbcStatusRepository implements StatusRepository {
         renameColumnIfExists("players", "maxPower", "max_power");
         renameColumnIfExists("players", "exp", "experience");
 
-
-
         ensurePlayerColumnExists("salt", "TEXT NOT NULL DEFAULT 'default_salt'", "default_salt");
         ensurePlayerColumnExists("head_id", "INTEGER NOT NULL DEFAULT 1", 1);
         ensurePlayerColumnExists("gender", "INTEGER NOT NULL DEFAULT 1", 1);
         ensurePlayerColumnExists("experience", "INTEGER NOT NULL DEFAULT 0", 0);
         ensurePlayerColumnExists("diamond", "INTEGER NOT NULL DEFAULT 0", 0);
         ensurePlayerColumnExists("max_power", "INTEGER NOT NULL DEFAULT 100", 100);
-
         ensurePlayerColumnExists("is_online", "INTEGER NOT NULL DEFAULT 0", 0);
+    }
+
+    private void normalizePlayerAchievementSchema() {
+        if (!tableExists("player_achievements")) {
+            return;
+        }
+
+        renameColumnIfExists("player_achievements", "record_id", "id");
+        ensureColumnExists("player_achievements", "achievement_name", "TEXT NOT NULL DEFAULT ''", "");
+        ensureColumnExists("player_achievements", "total_progress", "INTEGER NOT NULL DEFAULT 1", 1);
+        ensureColumnExists("player_achievements", "claimed_rewards", "INTEGER NOT NULL DEFAULT 0", 0);
+        ensureColumnExists("player_achievements", "claimed_at", "TEXT", null);
+        ensureColumnExists("player_achievements", "created_at", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP", "1970-01-01T00:00:00");
+        ensureColumnExists("player_achievements", "updated_at", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP", "1970-01-01T00:00:00");
     }
 
     private void handleLegacyIdColumn() {

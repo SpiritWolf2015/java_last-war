@@ -13,6 +13,33 @@ central:
     idle-time: 300
     id: 1
     password: central_password
+  battle:
+    reward:
+      exp:
+        timeline-begin: 20
+        timeline-end: 40
+        time-fixed: 20
+        win-level-power: 1.3
+        win-time-coefficient: 2
+        win-level-coefficient: 2
+        win-base: 125
+        lose-level-power: 1.1
+        lose-time-coefficient: 1
+        lose-level-coefficient: 1
+        lose-base: 100
+      gold:
+        timeline-begin: 10
+        timeline-mid: 20
+        timeline-end: 55
+        time-fixed: 20
+        win-time-coefficient: 10
+        win-base: 100
+        lose-time-coefficient: 3
+        lose-base: 30
+        first-victory:
+          time-coefficient-one: 20
+          base: 200
+          time-coefficient-two: 2
 
 
 

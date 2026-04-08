@@ -51,6 +51,9 @@ public class BattleSettlementService {
     @Autowired(required = false)
     private BattleAchievementFacade battleAchievementFacade;
 
+    @Autowired(required = false)
+    private BattleRewardProperties battleRewardProperties;
+
     public int settleBattle(Battle battle, SSToCS.FinishBattle finishBattle) {
         if (battle == null || finishBattle == null || userStatusService == null) {
             return 0;
@@ -156,47 +159,77 @@ public class BattleSettlementService {
     }
 
     private long calculateExpReward(User user, int battleMinutes, boolean winner) {
-        int normalizedMinutes = battleMinutes <= EXP_TIMELINE_BEGIN
-                ? EXP_TIMELINE_BEGIN
-                : Math.min(battleMinutes, EXP_TIMELINE_END);
+        BattleRewardProperties.Exp exp = battleRewardProperties != null ? battleRewardProperties.getExp() : null;
+        int timelineBegin = exp != null ? exp.getTimelineBegin() : EXP_TIMELINE_BEGIN;
+        int timelineEnd = exp != null ? exp.getTimelineEnd() : EXP_TIMELINE_END;
+        int timeFixed = exp != null ? exp.getTimeFixed() : EXP_TIME_FIXED;
+        double winLevelPower = exp != null ? exp.getWinLevelPower() : WIN_EXP_LV_POWER;
+        int winTimeCoefficient = exp != null ? exp.getWinTimeCoefficient() : WIN_EXP_TIME_COEF;
+        int winLevelCoefficient = exp != null ? exp.getWinLevelCoefficient() : WIN_EXP_LV_COEF;
+        int winBase = exp != null ? exp.getWinBase() : WIN_EXP_BASE;
+        double loseLevelPower = exp != null ? exp.getLoseLevelPower() : LOSE_EXP_LV_POWER;
+        int loseTimeCoefficient = exp != null ? exp.getLoseTimeCoefficient() : LOSE_EXP_TIME_COEF;
+        int loseLevelCoefficient = exp != null ? exp.getLoseLevelCoefficient() : LOSE_EXP_LV_COEF;
+        int loseBase = exp != null ? exp.getLoseBase() : LOSE_EXP_BASE;
+
+        int normalizedMinutes = battleMinutes <= timelineBegin ? timelineBegin : Math.min(battleMinutes, timelineEnd);
         double level = Math.max(1, user != null && user.getLevel() != null ? user.getLevel() : 1);
         double expValue;
         if (winner) {
-            expValue = WIN_EXP_BASE
-                    + WIN_EXP_LV_COEF * Math.pow(level, WIN_EXP_LV_POWER)
-                    + WIN_EXP_TIME_COEF * (normalizedMinutes - EXP_TIME_FIXED);
+            expValue = winBase
+                    + winLevelCoefficient * Math.pow(level, winLevelPower)
+                    + winTimeCoefficient * (normalizedMinutes - timeFixed);
         } else {
-            expValue = LOSE_EXP_BASE
-                    + LOSE_EXP_LV_COEF * Math.pow(level, LOSE_EXP_LV_POWER)
-                    + LOSE_EXP_TIME_COEF * (normalizedMinutes - EXP_TIME_FIXED);
+            expValue = loseBase
+                    + loseLevelCoefficient * Math.pow(level, loseLevelPower)
+                    + loseTimeCoefficient * (normalizedMinutes - timeFixed);
         }
         return Math.max(0L, (long) Math.ceil(expValue));
     }
 
     private long calculateGoldReward(int battleMinutes, boolean winner, boolean firstVictory) {
+        BattleRewardProperties.Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
+        int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
+        int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
+        int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
+        int timeFixed = gold != null ? gold.getTimeFixed() : GOLD_TIME_FIXED;
+        int winTimeCoefficient = gold != null ? gold.getWinTimeCoefficient() : WIN_GOLD_TIME_COEF;
+        int winBase = gold != null ? gold.getWinBase() : WIN_GOLD_BASE;
+        int loseTimeCoefficient = gold != null ? gold.getLoseTimeCoefficient() : LOSE_GOLD_TIME_COEF;
+        int loseBase = gold != null ? gold.getLoseBase() : LOSE_GOLD_BASE;
+
         if (winner && firstVictory) {
             return calculateFirstVictoryGoldReward(battleMinutes);
         }
-        if (battleMinutes <= GOLD_TIMELINE_BEGIN) {
-            return Math.max(0L, (long) (winner ? WIN_GOLD_TIME_COEF : LOSE_GOLD_TIME_COEF) * battleMinutes);
+        if (battleMinutes <= timelineBegin) {
+            return Math.max(0L, (long) (winner ? winTimeCoefficient : loseTimeCoefficient) * battleMinutes);
         }
-        int normalizedMinutes = battleMinutes < GOLD_TIMELINE_MID
-                ? GOLD_TIMELINE_MID
-                : Math.min(battleMinutes, GOLD_TIMELINE_END);
+
+        int normalizedMinutes = battleMinutes < timelineMid ? timelineMid : Math.min(battleMinutes, timelineEnd);
         double goldValue = winner
-                ? WIN_GOLD_BASE - (normalizedMinutes - GOLD_TIME_FIXED)
-                : LOSE_GOLD_BASE + (normalizedMinutes - GOLD_TIME_FIXED);
+                ? winBase - (normalizedMinutes - timeFixed)
+                : loseBase + (normalizedMinutes - timeFixed);
         return Math.max(0L, (long) Math.ceil(goldValue));
     }
 
     private long calculateFirstVictoryGoldReward(int battleMinutes) {
-        if (battleMinutes <= GOLD_TIMELINE_BEGIN) {
-            return Math.max(0L, (long) FIRST_WIN_GOLD_TIME_COEF_ONE * battleMinutes);
+        BattleRewardProperties.FirstVictory firstVictory = battleRewardProperties != null
+                ? battleRewardProperties.getGold().getFirstVictory()
+                : null;
+        BattleRewardProperties.Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
+        int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
+        int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
+        int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
+        int timeFixed = gold != null ? gold.getTimeFixed() : GOLD_TIME_FIXED;
+        int timeCoefficientOne = firstVictory != null ? firstVictory.getTimeCoefficientOne() : FIRST_WIN_GOLD_TIME_COEF_ONE;
+        int base = firstVictory != null ? firstVictory.getBase() : FIRST_WIN_GOLD_BASE;
+        int timeCoefficientTwo = firstVictory != null ? firstVictory.getTimeCoefficientTwo() : FIRST_WIN_GOLD_TIME_COEF_TWO;
+
+        if (battleMinutes <= timelineBegin) {
+            return Math.max(0L, (long) timeCoefficientOne * battleMinutes);
         }
-        int normalizedMinutes = battleMinutes <= GOLD_TIMELINE_MID
-                ? GOLD_TIMELINE_MID
-                : Math.min(battleMinutes, GOLD_TIMELINE_END);
-        double goldValue = FIRST_WIN_GOLD_BASE - FIRST_WIN_GOLD_TIME_COEF_TWO * (normalizedMinutes - GOLD_TIME_FIXED);
+        int normalizedMinutes = battleMinutes <= timelineMid ? timelineMid : Math.min(battleMinutes, timelineEnd);
+        double goldValue = base - (double) timeCoefficientTwo * (normalizedMinutes - timeFixed);
         return Math.max(0L, (long) Math.ceil(goldValue));
     }
 

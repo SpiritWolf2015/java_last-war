@@ -67,16 +67,22 @@ CREATE TABLE IF NOT EXISTS player_inventory (
 
 -- 玩家成就表
 CREATE TABLE IF NOT EXISTS player_achievements (
-  record_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
   player_id BIGINT NOT NULL,
   achievement_id INT NOT NULL,
-  achievement_name VARCHAR(128),
-  progress INT DEFAULT 0,
-  is_completed BOOLEAN DEFAULT FALSE,
+  achievement_name VARCHAR(100) NOT NULL,
+  progress INT NOT NULL DEFAULT 0,
+  total_progress INT NOT NULL DEFAULT 1,
+  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
   completed_at DATETIME,
+  claimed_rewards BOOLEAN NOT NULL DEFAULT FALSE,
+  claimed_at DATETIME,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE,
   UNIQUE KEY uniq_player_achievement (player_id, achievement_id),
-  INDEX idx_player_achievements_player (player_id)
+  INDEX idx_player_achievements_player (player_id),
+  INDEX idx_player_achievements_achievement (achievement_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 玩家好友表
