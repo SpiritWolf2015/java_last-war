@@ -13,10 +13,16 @@ import org.springframework.context.annotation.FilterType;
         "com.gzc.just.play.last.war.sceneserver",
         "com.gzc.just.play.last.war.common"
     },
-    excludeFilters = @ComponentScan.Filter(
-        type = FilterType.REGEX,
-        pattern = "com\\.gzc\\.just\\.play\\.last\\.war\\.common\\.share\\..*"
-    )
+    excludeFilters = {
+        @ComponentScan.Filter(
+            type = FilterType.REGEX,
+            pattern = "com\\.gzc\\.just\\.play\\.last\\.war\\.common\\.share\\..*"
+        ),
+        @ComponentScan.Filter(
+            type = FilterType.REGEX,
+            pattern = "com\\.gzc\\.just\\.play\\.last\\.war\\.common\\.auth\\.RedisGateTokenService"
+        )
+    }
 )
 public class SceneServerApplication {
     private static final Logger log = LoggerFactory.getLogger(SceneServerApplication.class);
