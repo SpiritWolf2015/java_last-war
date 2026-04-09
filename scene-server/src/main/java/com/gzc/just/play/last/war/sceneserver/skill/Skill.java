@@ -445,8 +445,10 @@ public class Skill {
             return true;
         }
 
-        // 沉默：非普攻不可持续
+        // 沉默：非普攻不可持续。
+        // `isSilenced()` 是当前主沉默链；`isSilent()` 暂按兼容冗余保留，避免遗漏历史写口或旧配置语义。
         if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
+
             return true;
         }
 

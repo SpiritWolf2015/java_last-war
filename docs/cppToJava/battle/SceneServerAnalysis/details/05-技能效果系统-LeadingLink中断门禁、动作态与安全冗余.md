@@ -1,0 +1,356 @@
+## 背景与范围
+
+这篇文档专门解释 **`LEADING / LINK` 在 C++ 与 Java 之间的“中断门禁”到底分布在哪几层，以及 Java 当前额外的 `Reliving / UnderControl / isSilent` 检查应如何定性**。
+
+它重点覆盖：
+
+- `CSSSkillEffect_Leading` / `CSSSkillEffect_Link` 自身 `Update()` 实际检查了什么
+- `CSSSkill::CheckStatus()`、`CSSAI::IfPassitiveState()`、`CSSAI_Hero::*` 如何在 effect 之外承担更高一层的状态门禁
+- `eOAS_Reliving / eOAS_Controlled` 在 C++ 中的真实来源
+- Java `LeadingEffect` / `LinkEffect` / `Skill` / `GameUnit` 当前对应承载点
+- `isSilenced()` 与 `isSilent()` 的现实差异，以及为什么当前更适合把这组额外检查定义为“安全冗余”而不是“严格按 C++ 原样对齐”
+
+本文不展开：
+
+- `Leading` / `Link` 的 AOI 下行与 child-sight 细节
+- `Range / Fly / Buff / Passive` 其它复杂效果算法
+- 是否立刻删除 Java 侧冗余门禁的最终实施方案
+
+---
+
+## 结论摘要
+
+- **C++ `Leading / Link` effect 自身 `Update()` 的直接中断条件，确实主要只看 `Dizziness / Silence`，不会在 effect 内直接检查 `Reliving / Controlled`。** `Leading` 还会额外看目标死亡与 Hero 锁定目标变化；`Link` 还会看 master/target 空、master dead、超距和持续时间。
+- **但这并不等于 C++ 没有 `Reliving / Controlled` 语义。** 这两个状态主要存在于更高一层的“技能/AI/动作态门禁”，而不是写在 `Leading / Link.Update()` 内部。
+- **`eOAS_Reliving / eOAS_Controlled` 是 C++ 真实动作态，不是伪概念。** `BeginAction_Reliving(...)` 会把单位切到 `eOAS_Reliving`；`BeginAction_Controled(...)` 会把单位切到 `eOAS_Controlled`；对应触发链分别来自回生被动与 FORCE 位移等控制效果。
+- **Java 当前把 `Reliving / UnderControl` 下沉到 `LeadingEffect / LinkEffect` 自身，是“比 C++ 原 effect 更强”的工程化保护。** 严格说这不是 effect 级逐字对齐；但从全局运行态意图看，它与 C++ `Skill + AI + ActionState` 的门禁方向并不冲突。
+- **Java 当前真正活跃的沉默链是 `isSilenced()`，不是 `isSilent()`。** `BuffInstance` 在 `SILENCE` 分支调用的是 `setSilenced(...)`；仓内没有检索到 `setSilent(...)` 的有效写入点，`isSilent()` 更像遗留兼容布尔位。
+- **因此当前最稳妥的结论不是“Java 完全等价 C++”，而是“Java 在 effect 层保留了额外安全冗余”。** 其中 `Reliving / UnderControl` 更偏向保守防抖；`isSilent()` 则是未来若要继续精简时的第一优先候选。
+- **在当前阶段，更合理的落点是：先文档化，不急于删行为。** 后续如果继续收口，也应优先讨论 `isSilent()`，而不是直接回退 `Reliving / UnderControl`。
+
+---
+
+## 关键类与职责
+
+### 1. C++ `CSSSkillEffect_Leading`
+
+- effect 自身只负责：
+  - `bIsCheckTargetSta` 下的目标合法性与 Hero 锁定目标变化
+  - `Dizziness / Silence` 中断
+  - 到时成功结束
+- 它不直接理解 `eOAS_Reliving / eOAS_Controlled`。
+
+### 2. C++ `CSSSkillEffect_Link`
+
+- effect 自身只负责：
+  - `master/target` 是否为空
+  - `master dead`
+  - `bIfCanBeBreak && (Dizziness || Silence)`
+  - 超距断链
+  - 到时 finish
+- 同样不在 effect 内直接判 `eOAS_Reliving / eOAS_Controlled`。
+
+### 3. C++ `CSSSkill`
+
+- `CheckStatus()` 是技能全局门禁主入口。
+- 这里通过 `eOAS_PassiveState < eOAS`、`Dizziness`、`Silence`、`Disarm` 把“不能起手/不能持续”的限制统一挡在 effect 之外。
+- `IfSkillUsableWithNowTarget()` 还会额外拒绝 `target dead / target reliving`。
+
+### 4. C++ `CSSAI` / `CSSAI_Hero`
+
+- `CSSAI::IfPassitiveState()` 负责更通用的“不可操作”判断：`eOAS_PassiveState < eOAS` 或 `Dizziness`。
+- `CSSAI_Hero::AskUseSkill(...)` 在技能请求入口额外挡一次 `Silence`。
+- `CSSAI_Hero::WantUseSkillHeartBeat(...)` 会在追击施法阶段因为 `Silence` 直接停追。
+- `CSSAI_Hero::HeartBeat(...)`、自动攻击链等路径会在目标 `eOAS_Reliving` 时退出。
+
+### 5. C++ `CSSGameUnit`
+
+- 动作态真实写口在这里：
+  - `BeginAction_Controled(...)` 写 `eOAS_Controlled`
+  - `BeginAction_Reliving(...)` 写 `eOAS_Reliving`
+- 说明 `Controlled / Reliving` 属于全局运行态，而不是 `Leading / Link` 私有状态。
+
+### 6. Java `LeadingEffect` / `LinkEffect`
+
+- 两者都把 `Reliving / UnderControl / Stunned / Silenced / Silent` 放进了 effect 级中断门。
+- 这一步严格来说强于 C++ effect 本体，但更接近“把 C++ 分散在多层的限制前移到 effect 层兜底”。
+
+### 7. Java `Skill`
+
+- `canCast(...)` 与 `isBlockedByRuntimeStatus()` 已经在全局门禁层同时检查：
+  - `Dead / Reliving / UnderControl / Stunned`
+  - 非普攻下的 `Silent / Silenced`
+- 因此 Java 不只是 effect 更强，**skill 全局门禁本身也比 C++ effect 层更完整。**
+
+### 8. Java `GameUnit` / `BuffInstance`
+
+- `GameUnit.isReliving()`、`isUnderControl()`、`isSilenced()` 都是运行时真实状态入口。
+- `BuffInstance` 的 `SILENCE` 分支会写 `setSilenced(true/false, endTime)`。
+- `GameUnit.setSilent(...)` 在当前仓内没有看到真实业务写入，`isSilent()` 更像兼容残留位。
+
+---
+
+## 核心函数与调用链
+
+### 1. C++ 技能请求与全局门禁主链
+
+`CSSAI_Hero::AskUseSkill(...)`
+→ `CSSSkill::IfSkillUsable()`
+→ `CSSSkill::CheckStatus()`
+→ `eOAS_PassiveState < eOAS` / `Dizziness` / `Silence` / `Disarm`
+→ `CSSSkill::IfSkillUsableWithNowTarget()`
+→ `target dead / target eOAS_Reliving` 拒绝
+→ 通过后才进入 `CSSSkill::Start()` / `HeartBeat()` / `MakeSkillEffect(...)`
+
+这条链说明：
+
+- `Reliving / Controlled` 在 C++ 的主要语义入口，本来就不要求写在 `Leading / Link.Update()` 里。
+- effect 自身更像最后一道局部规则，而不是唯一门禁。
+
+### 2. C++ 追击施法 / AI 运行态补门禁
+
+`CSSAI_Hero::WantUseSkillHeartBeat(...)`
+→ `Silence` 时 `StopWantUseSkill(TRUE)`
+→ 目标失效则停追
+→ 否则继续追击直至进入施法距离
+
+`CSSAI::IfPassitiveState()`
+→ `eOAS_PassiveState < eOAS`
+→ `Dizziness`
+→ 拒绝移动/攻击/技能/AI 心跳
+
+这说明 C++ 的“不能继续操作”逻辑，本来就大量分散在 AI 层，而不是全集中在 effect 内部。
+
+### 3. C++ `Leading` effect 自身主链
+
+`CSSSkillEffect_Leading::Update(...)`
+→ 若 `bIsCheckTargetSta`：检查 `target != NULL`、`!target.IsDead()`、Hero 锁定目标未变化
+→ 检查 `Dizziness / Silence`
+→ 到时则 `eLeading_Success`
+→ `End()` 时仅 `Success` 触发 `asSkillModelList`
+
+这里最重要的点是：
+
+- effect 自身 **没有** 直接检查 `eOAS_Reliving / eOAS_Controlled`
+- 但这不代表整条技能运行链没有这些限制
+
+### 4. C++ `Link` effect 自身主链
+
+`CSSSkillEffect_Link::Update(...)`
+→ `master/target` 空则 `Break`
+→ `master dead` 或 `canBreak && (Dizziness || Silence)` 则 `Break`
+→ 超距则 `Break`
+→ 到时则 `Finish`
+→ `End()` 时按 `Break/Finish` 走不同 next-effect 链
+
+### 5. Java 当前对应主链
+
+`Skill.canCast(...)`
+→ `Dead / Reliving / UnderControl / Stunned`
+→ 非普攻 `Silent / Silenced`
+
+`Skill.isBlockedByRuntimeStatus()`
+→ running 期间复检上述全局状态
+
+`LeadingEffect.onUpdate(...)`
+→ `Dead / Reliving / UnderControl / Stunned / Silenced / Silent`
+→ `checkTargetState`
+→ duration 结束成功
+
+`LinkEffect.onUpdate(...)`
+→ `Dead / target dead`
+→ `linkCanBeBreak && (Reliving / UnderControl / Stunned / Silenced / Silent)`
+→ 超距 / 到时
+
+Java 这里形成了“双层门禁”：
+
+- skill 全局门禁先挡一层
+- effect 自身再挡一层
+
+---
+
+## 算法语义 / 技术细节
+
+### 1. `Reliving / Controlled` 在 C++ 中主要是动作态，而不是 effect 计数器
+
+`Dizziness / Silence` 走的是 `GetFPData(eEffectCate_*)`。
+
+`Reliving / Controlled` 走的是 `GOActionStateInfo.eOAS`。
+
+这两类状态来源不同：
+
+- `Dizziness / Silence` 更像 effect category / FP counter
+- `Reliving / Controlled` 更像“当前动作运行态”
+
+因此 C++ 把两者分散在不同门禁层，本身就是合理设计，而不是遗漏。
+
+### 2. `eOAS_PassiveState < eOAS` 是 C++ 的高层总闸门
+
+这句判断在 `CSSSkill::CheckStatus()` 与 `CSSAI::IfPassitiveState()` 都出现过。
+
+它的含义不是“某一个具体 debuff”，而是：
+
+- 当前单位已经进入更高优先级、不可操作的动作态
+- 此时技能、移动、AI 行为都应该整体让路
+
+所以 Java 用 `isReliving()`、`isUnderControl()` 直接表达这层语义，是可以理解的工程化展开。
+
+### 3. `isSilenced()` 才是 Java 当前活跃沉默链
+
+当前仓内可见事实：
+
+- `BuffInstance` 在 `DebuffType.SILENCE` 时写 `setSilenced(true, endTime)`
+- `StatusEffectManager.isSilenced()` 也把沉默建模成真实状态集合
+- `Skill`、`LeadingEffect`、`LinkEffect`、AI 条件等都在消费 `isSilenced()`
+
+说明 `isSilenced()` 是运行态主链。
+
+### 4. `isSilent()` 更像遗留兼容位
+
+当前仓内可见事实：
+
+- 有 `GameUnit.isSilent()/setSilent(...)`
+- 但未检索到 `setSilent(...)` 的有效业务调用
+- `LeadingEffect`、`LinkEffect`、`Skill` 仍额外判断 `isSilent()`
+
+因此更准确的口径是：
+
+- `isSilent()` **不是当前沉默主链**
+- 它更像历史兼容位或旧实现残留
+- 继续保留可以理解为防守式兼容，但不应再把它表述成“与 C++ 的 `Silence` 计数器完全同源”
+
+### 5. Java effect 级比 C++ 更强，但方向并不违背 C++
+
+当前 Java 的 `LeadingEffect / LinkEffect` 把：
+
+- `Reliving`
+- `UnderControl`
+- `Stunned`
+- `Silenced`
+- `Silent`
+
+都放进了局部 effect 中断门。
+
+这比 C++ effect 本体更激进；但由于 C++ 原本就在 `Skill + AI + ActionState` 层处理 `Reliving / Controlled`，所以 Java 这一步更像：
+
+- **把上层门禁前移为 effect 兜底**
+- 而不是完全凭空增加新的战斗语义
+
+---
+
+## 为什么这样设计
+
+### 1. C++ 把门禁拆层，是为了让 effect 只关注局部生命周期
+
+如果 `Leading / Link.Update()` 自己承担所有状态判定：
+
+- effect 代码会不断膨胀
+- `Skill / AI / Move / Attack` 会各自重复逻辑
+- 动作态与 effect 计数器会混在一起
+
+所以 C++ 选择：
+
+- effect 只管最贴近自身的局部中断条件
+- skill/AI 统一承担更广义的“是否还能继续操作”
+
+### 2. Java 前移部分门禁，是为了降低跨层遗漏风险
+
+Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现：
+
+- skill 全局门禁被绕过的边界 case
+- 新增运行态没有及时同步到所有 effect
+- 复杂持续效果在局部链路上表现漂移
+
+因此把 `Reliving / UnderControl` 再放进 effect 层，本质上是以少量重复换取更稳的运行时保护。
+
+### 3. 当前不急着删 `isSilent()`，是为了避免误删兼容语义
+
+虽然现状更像遗留位，但如果马上删除：
+
+- 需要先确认是否有配置驱动、脚本桥接或后续模块还会补写它
+- 需要确认是否存在战斗外层或重连快照依赖
+
+在这轮信息还不够彻底的情况下，先把它定性为“兼容冗余”并保留，风险更低。
+
+---
+
+## 优点 / 局限 / 坑点
+
+### 优点
+
+- **能准确区分“effect 自身规则”和“全局运行态门禁”**，避免把 C++ 误读成“只有眩晕/沉默才会打断一切”。
+- **给 Java 当前更强门禁找到了合理来源**，后续 code review 不会再把 `Reliving / UnderControl` 直接判成错迁移。
+- **把 `isSilenced` 与 `isSilent` 拆开后，后续精简路径更清晰。**
+
+### 局限
+
+- **Java 当前确实不是 effect 级逐字对齐。** 如果需求是“逐帧逐层一模一样”，那这组额外判断依然算行为增强。
+- **`isSilent()` 的来源还没有完全闭环。** 现在只能说“看起来是遗留兼容位”，不能 100% 断言以后绝不会被写入。
+
+### 迁移时最容易踩的坑
+
+- 只看 `Leading / Link.Update()`，就误以为 C++ 没有 `Reliving / Controlled` 语义。
+- 看到 Java effect 比 C++ 多判了几项，就直接回删，忽略了 C++ 的 `Skill / AI / ActionState` 分层门禁。
+- 把 `isSilent()` 和 `isSilenced()` 当同一件事，导致错误地把遗留位当成主链状态，或者反过来误删活跃沉默链。
+
+---
+
+## Java 迁移提示
+
+1. **当前更合理的对外口径**
+   - `Reliving / UnderControl`：保留，标注为“来自 C++ 全局动作态/AI 门禁的安全前移”，不要表述成“C++ effect 原样如此”。
+   - `isSilent()`：保留，但标注为“兼容冗余位”，不要再把它当主沉默来源。
+
+2. **如果后续要继续做最小代码收口**
+   - 第一优先候选应是 `isSilent()`，不是 `Reliving / UnderControl`。
+   - 收口前至少要补一轮全仓 `setSilent(...)` 来源核对，以及 `Skill / Leading / Link` 定向回归。
+
+3. **文档与测试口径要分清**
+   - 文档里应明确写“Java effect 级更强，但与 C++ 全局运行态意图不冲突”。
+   - 测试如果继续锁当前行为，应把它标成“安全冗余 / 工程增强”，不要误写成“严格 effect 对齐 C++”。
+
+4. **后续若追求更严格对齐**
+   - 需要同时审视 `Skill.canCast/isBlockedByRuntimeStatus`、`LeadingEffect`、`LinkEffect`、AI 追击施法、动作态写口，不能只改单个 effect 文件。
+
+---
+
+## 源码定位
+
+### C++
+
+- `SceneServer/SSBattleMgr/SSSkillEffect_Leading.cpp`
+  - `CSSSkillEffect_Leading::Update/Begin/End`
+- `SceneServer/SSBattleMgr/SSSkillEffect_Link.cpp`
+  - `CSSSkillEffect_Link::Update/Begin/End`
+- `SceneServer/SSBattleMgr/SSSkill.cpp`
+  - `CheckStatus()`
+  - `IfSkillUsableWithNowTarget()`
+  - `HeartBeat()`
+- `SceneServer/SSBattleMgr/SSAI.cpp`
+  - `IfPassitiveState()`
+- `SceneServer/SSBattleMgr/SSAI_Hero.cpp`
+  - `AskUseSkill()`
+  - `WantUseSkillHeartBeat()`
+  - `HeartBeat()`
+- `SceneServer/SSBattleMgr/SSGameUnit.cpp`
+  - `BeginAction_Controled()`
+  - `BeginAction_Reliving()`
+- `SceneServer/SSBattleMgr/SSSkillEffect_Move.cpp`
+  - `StartMove()` 内 `BeginAction_Controled(...)`
+- `SceneServer/SSBattleMgr/SSPassitiveEffect_Relive.cpp`
+  - `BeginAction_Reliving(...)`
+
+### Java
+
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LeadingEffect.java`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LinkEffect.java`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffInstance.java`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusEffectManager.java`
+
+---
+
+## 一句话记忆法
+
+> **C++ 的 `Leading / Link` effect 本体主要看 `Dizziness / Silence`，但 `Reliving / Controlled` 并没有缺席，而是分布在 `Skill + AI + ActionState` 这层总闸门里；Java 当前只是把这部分语义前移成了 effect 级安全冗余。**

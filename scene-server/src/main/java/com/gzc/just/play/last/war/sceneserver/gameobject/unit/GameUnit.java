@@ -644,6 +644,12 @@ public abstract class GameUnit extends GameObject {
         return false;
     }
 
+    /**
+     * 历史兼容静默位。
+     * <p>
+     * 当前仓内活跃沉默主链是 {@link #isSilenced()} / {@link #setSilenced(boolean, long)}；
+     * `silent` 更像遗留兼容布尔位，暂时保留给旧逻辑或历史配置兜底。
+     */
     public boolean isSilent() {
         return silent;
     }
@@ -651,6 +657,7 @@ public abstract class GameUnit extends GameObject {
     public void setSilent(boolean silent) {
         this.silent = silent;
     }
+
     
     public long getDeathTime() {
         return deathTime;

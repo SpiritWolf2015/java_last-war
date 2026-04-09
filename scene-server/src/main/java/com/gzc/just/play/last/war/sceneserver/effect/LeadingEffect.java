@@ -99,9 +99,13 @@ public class LeadingEffect extends SkillEffect {
         // Java 修复：移除 forceStop()，直接 return true 走正常 end() 路径，
         // 由 onEnd() 根据 !success 抑制 endNext。
 
-        // 对齐 C++ Dizziness/Silence 计数器检查 + Java 额外安全检查
+        // C++ `CSSSkillEffect_Leading::Update()` 的局部 effect 门主要只看 Dizziness/Silence。
+        // Java 这里额外保留 Reliving/UnderControl/isSilent：
+        // - Reliving/UnderControl 对应 C++ 更高层的 Skill/AI/ActionState 门禁，属于安全前移；
+        // - isSilenced() 是当前活跃沉默链；isSilent() 更像遗留兼容位，现阶段继续保留为安全冗余。
         if (caster.isDead() || caster.isReliving() || caster.isUnderControl()
                 || caster.isStunned() || caster.isSilenced() || caster.isSilent()) {
+
             success = false;
             return true;
         }
