@@ -26,7 +26,8 @@
 - **Java 当前把 `Reliving / UnderControl` 下沉到 `LeadingEffect / LinkEffect` 自身，是“比 C++ 原 effect 更强”的工程化保护。** 严格说这不是 effect 级逐字对齐；但从全局运行态意图看，它与 C++ `Skill + AI + ActionState` 的门禁方向并不冲突。
 - **Java 当前真正活跃的沉默链是 `isSilenced()`，不是 `isSilent()`。** `BuffInstance` 在 `SILENCE` 分支调用的是 `setSilenced(...)`；仓内也没有检索到 `setSilent(...)` 的有效业务写入点。
 - **因此本轮已完成最小代码收口：`Skill.canCast/isBlockedByRuntimeStatus`、`LeadingEffect.onUpdate`、`LinkEffect.onUpdate` 都已移除 `isSilent()` 运行时门禁，仅保留 `isSilenced()` 作为沉默主链。**
-- **`GameUnit.isSilent()/setSilent(...)` 暂时继续保留，但现在只作为兼容壳存在。** 更合理的定性是“历史兼容位”，而不是 battle runtime 的活跃状态。
+- **`GameUnit.isSilent()/setSilent(...)` 已经退化为可删除的历史兼容位。** 从当前仓内证据看，它不再是 battle runtime 的前提依赖，下一步可直接进入最终物理删除阶段。
+
 
 
 ---
@@ -88,7 +89,7 @@
 
 - `GameUnit.isReliving()`、`isUnderControl()`、`isSilenced()` 都是运行时真实状态入口。
 - `BuffInstance` 的 `SILENCE` 分支会写 `setSilenced(true/false, endTime)`。
-- `GameUnit.setSilent(...)` 在当前仓内没有看到真实业务写入；`isSilent()/setSilent(...)` 现仅保留为兼容壳。
+- `GameUnit.setSilent(...)` 在当前仓内没有看到真实业务写入；`isSilent()/setSilent(...)` 已不再承载运行态语义，可进入最终物理删除准备。
 
 
 ---
@@ -232,9 +233,9 @@ Java 这里形成了“双层门禁”：
 - `UnderControl`
 - `Stunned`
 - `Silenced`
-- `Silent`
 
-都放进了局部 effect 中断门。
+都放进了局部 effect 中断门；legacy `Silent` 读口已在 2026-04-10 的最小收口中移除。
+
 
 这比 C++ effect 本体更激进；但由于 C++ 原本就在 `Skill + AI + ActionState` 层处理 `Reliving / Controlled`，所以 Java 这一步更像：
 
@@ -306,11 +307,12 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 
 1. **当前更合理的对外口径**
    - `Reliving / UnderControl`：保留，标注为“来自 C++ 全局动作态/AI 门禁的安全前移”，不要表述成“C++ effect 原样如此”。
-   - `isSilent()`：运行时门禁已移除，`GameUnit.isSilent()/setSilent(...)` 暂作为“兼容壳”保留，不再把它当主沉默来源。
+   - `isSilent()`：运行时门禁已移除；从仓内证据看，`GameUnit.isSilent()/setSilent(...)` 已可进入最终物理删除阶段，不必再把它当 battle runtime 的兼容前提。
 
-2. **如果后续要继续做进一步收口**
-   - 下一优先级才是评估 `GameUnit.isSilent()/setSilent(...)` 是否可以最终删除。
-   - 评估时重点确认仓外调用、脚本桥接与历史序列化兼容，而不是 battle runtime 本身。
+2. **如果下一步直接做删除**
+   - 需要同步删掉 `GameUnit` 中的 `silent` 字段、`isSilent()/setSilent(...)` 方法，以及 4 处 `silent=false` 清理写口。
+   - 需要同步改掉 4 个测试文件里的 legacy silent mock/stub，并把文档口径从“兼容壳暂留”更新为“已删除”。
+
 
 
 3. **文档与测试口径要分清**
