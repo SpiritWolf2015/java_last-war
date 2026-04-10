@@ -446,7 +446,8 @@ public class Skill {
         }
 
         // 沉默：非普攻不可持续。
-        // 当前只认 `isSilenced()` 为活跃沉默链；legacy `isSilent()` 已退出运行时门禁。
+        // 当前只认 `isSilenced()` 为活跃沉默链；历史 silent 兼容位已物理删除。
+
         if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
 
             return true;

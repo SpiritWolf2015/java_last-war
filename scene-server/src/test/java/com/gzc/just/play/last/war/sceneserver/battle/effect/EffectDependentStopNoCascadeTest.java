@@ -37,7 +37,6 @@ class EffectDependentStopNoCascadeTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
         doNothing().when(caster).initialize();

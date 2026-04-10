@@ -12,13 +12,13 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
-@SuppressWarnings("deprecation")
 @DisplayName("LinkEffect最小闭环测试")
 class LinkEffectTest {
 
@@ -50,7 +50,6 @@ class LinkEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         doNothing().when(caster).initialize();
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
@@ -102,7 +101,6 @@ class LinkEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -160,7 +158,6 @@ class LinkEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(true);
         doNothing().when(caster).initialize();
@@ -213,7 +210,6 @@ class LinkEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(true);
         doNothing().when(caster).initialize();
@@ -257,9 +253,9 @@ class LinkEffectTest {
     }
 
     @Test
-    @DisplayName("兼容位回归：legacy silent=true 不应打断 link")
-    void legacySilentShouldNotBreakLink() {
-        RecordingSession session = new RecordingSession(11L, "link-test-legacy-silent");
+    @DisplayName("活跃沉默：isSilenced=true 应打断 link")
+    void silencedShouldBreakLink() {
+        RecordingSession session = new RecordingSession(11L, "link-test-silenced");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(110001L);
@@ -269,8 +265,7 @@ class LinkEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
-        when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(true);
+        when(caster.isSilenced()).thenReturn(true);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -303,12 +298,13 @@ class LinkEffectTest {
         session.addEffect(link, 1000);
 
         session.getEffectManager().tick(1100, 100);
-        assertTrue(link.isActive(), "legacy silent 不应触发 link break");
-        assertEquals(List.of(), session.triggeredEffectIds, "legacy silent 不应误触发 break/finish 后继链");
+        assertFalse(link.isActive(), "活跃沉默应触发 link break");
+        assertEquals(List.of(List.of(90011)), session.triggeredEffectIds, "活跃沉默应走 break 后继链");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
 }
 
 

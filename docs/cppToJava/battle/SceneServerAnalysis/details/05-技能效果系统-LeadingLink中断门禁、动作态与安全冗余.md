@@ -24,9 +24,9 @@
 - **但这并不等于 C++ 没有 `Reliving / Controlled` 语义。** 这两个状态主要存在于更高一层的“技能/AI/动作态门禁”，而不是写在 `Leading / Link.Update()` 内部。
 - **`eOAS_Reliving / eOAS_Controlled` 是 C++ 真实动作态，不是伪概念。** `BeginAction_Reliving(...)` 会把单位切到 `eOAS_Reliving`；`BeginAction_Controled(...)` 会把单位切到 `eOAS_Controlled`；对应触发链分别来自回生被动与 FORCE 位移等控制效果。
 - **Java 当前把 `Reliving / UnderControl` 下沉到 `LeadingEffect / LinkEffect` 自身，是“比 C++ 原 effect 更强”的工程化保护。** 严格说这不是 effect 级逐字对齐；但从全局运行态意图看，它与 C++ `Skill + AI + ActionState` 的门禁方向并不冲突。
-- **Java 当前真正活跃的沉默链是 `isSilenced()`，不是 `isSilent()`。** `BuffInstance` 在 `SILENCE` 分支调用的是 `setSilenced(...)`；仓内也没有检索到 `setSilent(...)` 的有效业务写入点。
-- **因此本轮已完成最小代码收口：`Skill.canCast/isBlockedByRuntimeStatus`、`LeadingEffect.onUpdate`、`LinkEffect.onUpdate` 都已移除 `isSilent()` 运行时门禁，仅保留 `isSilenced()` 作为沉默主链。**
-- **`GameUnit.isSilent()/setSilent(...)` 已经退化为可删除的历史兼容位。** 从当前仓内证据看，它不再是 battle runtime 的前提依赖，下一步可直接进入最终物理删除阶段。
+- **Java 当前真正活跃的沉默链是 `isSilenced()`；历史 `isSilent()` 兼容位已被删除。** `BuffInstance` 在 `SILENCE` 分支调用的是 `setSilenced(...)`；仓内也没有检索到 `setSilent(...)` 的有效业务写入点。
+- **因此本轮不仅完成了最小代码收口，还完成了物理删除：** `Skill.canCast/isBlockedByRuntimeStatus`、`LeadingEffect.onUpdate`、`LinkEffect.onUpdate` 仅保留 `isSilenced()` 作为沉默主链；`GameUnit` 中的 `silent` 字段与 `isSilent()/setSilent(...)` 已一并删除。
+
 
 
 
@@ -89,7 +89,8 @@
 
 - `GameUnit.isReliving()`、`isUnderControl()`、`isSilenced()` 都是运行时真实状态入口。
 - `BuffInstance` 的 `SILENCE` 分支会写 `setSilenced(true/false, endTime)`。
-- `GameUnit.setSilent(...)` 在当前仓内没有看到真实业务写入；`isSilent()/setSilent(...)` 已不再承载运行态语义，可进入最终物理删除准备。
+- `GameUnit` 已不再持有 `silent` 字段或 `isSilent()/setSilent(...)`；沉默语义已完全收口到 `isSilenced()/setSilenced(...)` 主链。
+
 
 
 ---
@@ -210,19 +211,20 @@ Java 这里形成了“双层门禁”：
 
 说明 `isSilenced()` 是运行态主链。
 
-### 4. `isSilent()` 已退化为兼容壳
+### 4. `isSilent()` 已完成物理删除
 
 当前仓内可见事实：
 
-- 有 `GameUnit.isSilent()/setSilent(...)`
-- 但未检索到 `setSilent(...)` 的有效业务调用，也未发现 `silent=true` 的运行时写入来源
-- 自 2026-04-10 起，`LeadingEffect`、`LinkEffect`、`Skill` 已不再消费 `isSilent()`
+- `GameUnit` 中的 `silent` 字段与 `isSilent()/setSilent(...)` 已删除
+- `LeadingEffect`、`LinkEffect`、`Skill` 只保留 `isSilenced()` 作为运行时沉默门禁
+- 定向回归已切换为 `silencedShouldInterruptLeading`、`silencedShouldBreakLink`、`silencedShouldBlockNonNormalSkillStartCast`
 
-因此更准确的口径是：
+因此当前更准确的口径是：
 
-- `isSilent()` **不是当前沉默主链**
-- 它目前只是历史兼容壳
-- 如无外部隐藏依赖，后续可继续评估是否做最终删除
+- `isSilenced()` **是当前唯一沉默主链**
+- `isSilent()` **已经不是兼容前提，而是已完成退场的历史遗留位**
+- 余下风险只在仓外二方模块是否仍假定这组 `public API` 存在
+
 
 
 ### 5. Java effect 级比 C++ 更强，但方向并不违背 C++
@@ -269,14 +271,16 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 
 因此把 `Reliving / UnderControl` 再放进 effect 层，本质上是以少量重复换取更稳的运行时保护。
 
-### 3. 当前先做“移除运行时读口 + 保留兼容壳”是更稳的折中
+### 3. 当前已完成“移除运行时读口 + 物理删除兼容壳”
 
-虽然现状已经足够支持最小收口，但如果马上连 `GameUnit.isSilent()/setSilent(...)` 一起彻底删除：
+在完成仓内生产代码、配置、反射/映射与测试依赖审计后，本轮已直接落地最终删除：
 
-- 仍需要确认是否有仓外调用、脚本桥接或历史序列化依赖
-- 也需要给外部协作模块留一个短暂迁移窗口
+- `GameUnit` 中的 `silent` 字段、`isSilent()/setSilent(...)` 方法与 4 处 `silent=false` 清理写口已删除
+- `LeadingEffect`、`LinkEffect`、`Skill` 相关注释已同步到“只认 `isSilenced()` 主链”
+- 4 个定向测试文件已改成当前真实行为口径，并重新回归通过
 
-因此本轮先把 `isSilent()` 从 battle runtime 门禁里移除，同时保留兼容壳，风险更低。
+因此当前阶段已经不是“继续观望”，而是**仓内物理删除已完成，后续只需关注仓外 API 兼容反馈**。
+
 
 
 ---
@@ -292,7 +296,8 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 ### 局限
 
 - **Java 当前确实不是 effect 级逐字对齐。** 如果需求是“逐帧逐层一模一样”，那这组额外判断依然算行为增强。
-- **`isSilent()` 的仓内来源已经完成闭环，但仓外依赖仍无法在本轮完全证明。** 当前只能确认 `scene-server` 仓内只剩 `GameUnit` 定义与 legacy 回归测试读口，是否能最终物理删除仍要看外部模块、脚本桥接或历史序列化兼容。
+- **`isSilent()` 的仓内删除已完成，但仓外二方依赖仍无法在本轮完全证明。** 当前只能确认 `scene-server` 仓内已经不再包含这组 API；若外部模块、脚本桥接或历史序列化仍假定其存在，将体现为发布后的兼容反馈，而不是当前仓内运行链阻塞。
+
 
 
 ### 迁移时最容易踩的坑
@@ -307,11 +312,12 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 
 1. **当前更合理的对外口径**
    - `Reliving / UnderControl`：保留，标注为“来自 C++ 全局动作态/AI 门禁的安全前移”，不要表述成“C++ effect 原样如此”。
-   - `isSilent()`：运行时门禁已移除；从仓内证据看，`GameUnit.isSilent()/setSilent(...)` 已可进入最终物理删除阶段，不必再把它当 battle runtime 的兼容前提。
+   - `isSilent()`：已从 battle runtime 与 `GameUnit` `public API` 中物理删除；Java 当前唯一沉默主链是 `isSilenced()/setSilenced(...)`。
 
-2. **如果下一步直接做删除**
-   - 需要同步删掉 `GameUnit` 中的 `silent` 字段、`isSilent()/setSilent(...)` 方法，以及 4 处 `silent=false` 清理写口。
-   - 需要同步改掉 4 个测试文件里的 legacy silent mock/stub，并把文档口径从“兼容壳暂留”更新为“已删除”。
+2. **本轮已经完成的删除动作**
+   - 已删掉 `GameUnit` 中的 `silent` 字段、`isSilent()/setSilent(...)` 方法，以及 4 处 `silent=false` 清理写口。
+   - 已同步改掉 `LeadingEffectTest`、`LinkEffectTest`、`SkillMasterRemapTest`、`EffectDependentStopNoCascadeTest` 中的 legacy silent 口径，并重新回归通过。
+
 
 
 

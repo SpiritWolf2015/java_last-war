@@ -66,8 +66,8 @@ public abstract class GameUnit extends GameObject {
     private boolean alive;              // 是否活着
     private boolean dead;               // 是否已死亡
     private boolean underControl;       // 是否被控制
-    private boolean silent;             // 是否沉默（无法施法）
     private long deathTime;             // 死亡时间
+
 
     /** 回生/复活中的中间态（对齐 C++ BeginAction_Reliving/EndAction_Reliving 的最小语义）。 */
     private boolean reliving;
@@ -644,21 +644,7 @@ public abstract class GameUnit extends GameObject {
         return false;
     }
 
-    /**
-     * 历史兼容静默位。
-     * <p>
-     * 当前仓内活跃沉默主链是 {@link #isSilenced()} / {@link #setSilenced(boolean, long)}；
-     * `silent` 已退出 `Skill/LeadingEffect/LinkEffect` 的运行时门禁，仅保留给旧逻辑或历史序列化兼容。
-     */
-    @Deprecated
-    public boolean isSilent() {
-        return silent;
-    }
-    
-    @Deprecated
-    public void setSilent(boolean silent) {
-        this.silent = silent;
-    }
+
 
 
     
@@ -837,8 +823,8 @@ public abstract class GameUnit extends GameObject {
         this.alive = true;
         this.dead = false;
         this.underControl = false;
-        this.silent = false;
         this.deathTime = 0;
+
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
         
@@ -1538,8 +1524,8 @@ public abstract class GameUnit extends GameObject {
         // 死亡时清理护盾与控制状态（避免复活后残留）。
         clearShield();
         this.underControl = false;
-        this.silent = false;
         this.stunned = false;
+
         this.silenced = false;
         this.rooted = false;
         this.blinded = false;
@@ -1579,7 +1565,6 @@ public abstract class GameUnit extends GameObject {
 
         this.underControl = false;
 
-        this.silent = false;
         this.stunned = false;
         this.silenced = false;
         this.rooted = false;
@@ -1590,6 +1575,7 @@ public abstract class GameUnit extends GameObject {
         this.blindEndTime = 0;
 
         this.currentHealth = Math.max(1, (int) (maxHealth * healthPercent / 100.0));
+
         this.currentMana = maxMana;
 
         // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
@@ -1638,7 +1624,6 @@ public abstract class GameUnit extends GameObject {
 
         this.underControl = false;
 
-        this.silent = false;
         this.stunned = false;
         this.silenced = false;
         this.rooted = false;
@@ -1649,6 +1634,7 @@ public abstract class GameUnit extends GameObject {
         this.blindEndTime = 0;
 
         int hp = Math.max(1, Math.min(maxHealth, targetHp));
+
         int mp = Math.max(0, Math.min(maxMana, targetMp));
 
         this.currentHealth = hp;

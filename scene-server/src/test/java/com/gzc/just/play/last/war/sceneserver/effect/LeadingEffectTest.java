@@ -16,8 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
-@SuppressWarnings("deprecation")
 @DisplayName("LeadingEffect最小闭环测试")
 class LeadingEffectTest {
 
@@ -49,7 +47,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
@@ -99,7 +96,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(true); // 被控
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -147,7 +143,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(true);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -194,7 +189,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -253,7 +247,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -308,7 +301,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -387,7 +379,6 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -417,9 +408,9 @@ class LeadingEffectTest {
     }
 
     @Test
-    @DisplayName("兼容位回归：legacy silent=true 不应中断引导")
-    void legacySilentShouldNotInterruptLeading() {
-        RecordingSession session = new RecordingSession(13L, "leading-legacy-silent");
+    @DisplayName("活跃沉默：isSilenced=true 应中断引导")
+    void silencedShouldInterruptLeading() {
+        RecordingSession session = new RecordingSession(13L, "leading-silenced");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(130001L);
@@ -429,8 +420,7 @@ class LeadingEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
-        when(caster.isSilenced()).thenReturn(false);
-        when(caster.isSilent()).thenReturn(true);
+        when(caster.isSilenced()).thenReturn(true);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
         doNothing().when(caster).initialize();
@@ -456,13 +446,14 @@ class LeadingEffectTest {
         session.addEffect(leading, 1000);
 
         session.getEffectManager().tick(1100, 100);
-        assertTrue(leading.isActive(), "legacy silent 不应触发引导中断");
-        assertTrue(leading.isUsingSkillEffect(), "legacy silent 不应结束引导生命周期");
-        assertEquals(List.of(), session.triggeredEffectIds, "legacy silent 不应触发额外后继链");
+        assertFalse(leading.isActive(), "活跃沉默应触发引导中断");
+        assertFalse(leading.isUsingSkillEffect(), "活跃沉默应结束引导生命周期");
+        assertEquals(List.of(), session.triggeredEffectIds, "活跃沉默中断不应触发额外后继链");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
 }
 
 
