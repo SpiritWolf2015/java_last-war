@@ -94,11 +94,12 @@ public class LinkEffect extends SkillEffect {
         }
 
         // C++ `CSSSkillEffect_Link::Update()` 的 break 门主要是 dead + (canBreak && Dizziness/Silence)。
-        // Java 继续把 Reliving/UnderControl/isSilent 放进来，作为来自 Skill/AI/ActionState 的安全前移兜底；
-        // 其中 isSilenced() 是活跃沉默链，isSilent() 当前按兼容冗余理解。
+        // Java 继续把 Reliving/UnderControl 放进来，作为来自 Skill/AI/ActionState 的安全前移兜底；
+        // 沉默当前只认 `isSilenced()` 这条活跃主链，legacy `isSilent()` 已退出运行时门禁。
         if (config.isLinkCanBeBreak()
                 && (caster.isReliving() || caster.isUnderControl()
-                || caster.isStunned() || caster.isSilenced() || caster.isSilent())) {
+                || caster.isStunned() || caster.isSilenced())) {
+
 
             state = LinkState.BREAK;
             return true;

@@ -18,8 +18,10 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@SuppressWarnings("deprecation")
 @DisplayName("LinkEffect最小闭环测试")
 class LinkEffectTest {
+
 
     private static final class RecordingSession extends BattleSession {
         private final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
@@ -253,5 +255,60 @@ class LinkEffectTest {
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("兼容位回归：legacy silent=true 不应打断 link")
+    void legacySilentShouldNotBreakLink() {
+        RecordingSession session = new RecordingSession(11L, "link-test-legacy-silent");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(110001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(true);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(110002L);
+        when(target.isDead()).thenReturn(false);
+        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(94005);
+        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setDuration(5000);
+        cfg.setRange(50);
+        cfg.setLinkCanBeBreak(true);
+        cfg.setLinkUseCasterPosAsStartPoint(true);
+        cfg.setLinkBreakNextEffectIds(List.of(90011));
+        cfg.setLinkFinishNextEffectIds(List.of(90022));
+
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(link, 1000);
+
+        session.getEffectManager().tick(1100, 100);
+        assertTrue(link.isActive(), "legacy silent 不应触发 link break");
+        assertEquals(List.of(), session.triggeredEffectIds, "legacy silent 不应误触发 break/finish 后继链");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
 }
+
 

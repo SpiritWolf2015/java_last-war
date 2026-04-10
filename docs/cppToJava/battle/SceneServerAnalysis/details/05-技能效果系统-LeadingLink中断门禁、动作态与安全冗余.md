@@ -24,9 +24,10 @@
 - **但这并不等于 C++ 没有 `Reliving / Controlled` 语义。** 这两个状态主要存在于更高一层的“技能/AI/动作态门禁”，而不是写在 `Leading / Link.Update()` 内部。
 - **`eOAS_Reliving / eOAS_Controlled` 是 C++ 真实动作态，不是伪概念。** `BeginAction_Reliving(...)` 会把单位切到 `eOAS_Reliving`；`BeginAction_Controled(...)` 会把单位切到 `eOAS_Controlled`；对应触发链分别来自回生被动与 FORCE 位移等控制效果。
 - **Java 当前把 `Reliving / UnderControl` 下沉到 `LeadingEffect / LinkEffect` 自身，是“比 C++ 原 effect 更强”的工程化保护。** 严格说这不是 effect 级逐字对齐；但从全局运行态意图看，它与 C++ `Skill + AI + ActionState` 的门禁方向并不冲突。
-- **Java 当前真正活跃的沉默链是 `isSilenced()`，不是 `isSilent()`。** `BuffInstance` 在 `SILENCE` 分支调用的是 `setSilenced(...)`；仓内没有检索到 `setSilent(...)` 的有效写入点，`isSilent()` 更像遗留兼容布尔位。
-- **因此当前最稳妥的结论不是“Java 完全等价 C++”，而是“Java 在 effect 层保留了额外安全冗余”。** 其中 `Reliving / UnderControl` 更偏向保守防抖；`isSilent()` 则是未来若要继续精简时的第一优先候选。
-- **在当前阶段，更合理的落点是：先文档化，不急于删行为。** 后续如果继续收口，也应优先讨论 `isSilent()`，而不是直接回退 `Reliving / UnderControl`。
+- **Java 当前真正活跃的沉默链是 `isSilenced()`，不是 `isSilent()`。** `BuffInstance` 在 `SILENCE` 分支调用的是 `setSilenced(...)`；仓内也没有检索到 `setSilent(...)` 的有效业务写入点。
+- **因此本轮已完成最小代码收口：`Skill.canCast/isBlockedByRuntimeStatus`、`LeadingEffect.onUpdate`、`LinkEffect.onUpdate` 都已移除 `isSilent()` 运行时门禁，仅保留 `isSilenced()` 作为沉默主链。**
+- **`GameUnit.isSilent()/setSilent(...)` 暂时继续保留，但现在只作为兼容壳存在。** 更合理的定性是“历史兼容位”，而不是 battle runtime 的活跃状态。
+
 
 ---
 
@@ -72,21 +73,23 @@
 
 ### 6. Java `LeadingEffect` / `LinkEffect`
 
-- 两者都把 `Reliving / UnderControl / Stunned / Silenced / Silent` 放进了 effect 级中断门。
-- 这一步严格来说强于 C++ effect 本体，但更接近“把 C++ 分散在多层的限制前移到 effect 层兜底”。
+- 两者当前都把 `Reliving / UnderControl / Stunned / Silenced` 放进了 effect 级中断门。
+- 其中 legacy `Silent` 读口已在 2026-04-10 的最小收口中移除。
+- 这一步严格来说仍强于 C++ effect 本体，但更接近“把 C++ 分散在多层的限制前移到 effect 层兜底”。
 
 ### 7. Java `Skill`
 
 - `canCast(...)` 与 `isBlockedByRuntimeStatus()` 已经在全局门禁层同时检查：
   - `Dead / Reliving / UnderControl / Stunned`
-  - 非普攻下的 `Silent / Silenced`
+  - 非普攻下的 `Silenced`
 - 因此 Java 不只是 effect 更强，**skill 全局门禁本身也比 C++ effect 层更完整。**
 
 ### 8. Java `GameUnit` / `BuffInstance`
 
 - `GameUnit.isReliving()`、`isUnderControl()`、`isSilenced()` 都是运行时真实状态入口。
 - `BuffInstance` 的 `SILENCE` 分支会写 `setSilenced(true/false, endTime)`。
-- `GameUnit.setSilent(...)` 在当前仓内没有看到真实业务写入，`isSilent()` 更像兼容残留位。
+- `GameUnit.setSilent(...)` 在当前仓内没有看到真实业务写入；`isSilent()/setSilent(...)` 现仅保留为兼容壳。
+
 
 ---
 
@@ -147,20 +150,21 @@
 
 `Skill.canCast(...)`
 → `Dead / Reliving / UnderControl / Stunned`
-→ 非普攻 `Silent / Silenced`
+→ 非普攻 `Silenced`
 
 `Skill.isBlockedByRuntimeStatus()`
 → running 期间复检上述全局状态
 
 `LeadingEffect.onUpdate(...)`
-→ `Dead / Reliving / UnderControl / Stunned / Silenced / Silent`
+→ `Dead / Reliving / UnderControl / Stunned / Silenced`
 → `checkTargetState`
 → duration 结束成功
 
 `LinkEffect.onUpdate(...)`
 → `Dead / target dead`
-→ `linkCanBeBreak && (Reliving / UnderControl / Stunned / Silenced / Silent)`
+→ `linkCanBeBreak && (Reliving / UnderControl / Stunned / Silenced)`
 → 超距 / 到时
+
 
 Java 这里形成了“双层门禁”：
 
@@ -205,19 +209,20 @@ Java 这里形成了“双层门禁”：
 
 说明 `isSilenced()` 是运行态主链。
 
-### 4. `isSilent()` 更像遗留兼容位
+### 4. `isSilent()` 已退化为兼容壳
 
 当前仓内可见事实：
 
 - 有 `GameUnit.isSilent()/setSilent(...)`
-- 但未检索到 `setSilent(...)` 的有效业务调用
-- `LeadingEffect`、`LinkEffect`、`Skill` 仍额外判断 `isSilent()`
+- 但未检索到 `setSilent(...)` 的有效业务调用，也未发现 `silent=true` 的运行时写入来源
+- 自 2026-04-10 起，`LeadingEffect`、`LinkEffect`、`Skill` 已不再消费 `isSilent()`
 
 因此更准确的口径是：
 
 - `isSilent()` **不是当前沉默主链**
-- 它更像历史兼容位或旧实现残留
-- 继续保留可以理解为防守式兼容，但不应再把它表述成“与 C++ 的 `Silence` 计数器完全同源”
+- 它目前只是历史兼容壳
+- 如无外部隐藏依赖，后续可继续评估是否做最终删除
+
 
 ### 5. Java effect 级比 C++ 更强，但方向并不违背 C++
 
@@ -263,14 +268,15 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 
 因此把 `Reliving / UnderControl` 再放进 effect 层，本质上是以少量重复换取更稳的运行时保护。
 
-### 3. 当前不急着删 `isSilent()`，是为了避免误删兼容语义
+### 3. 当前先做“移除运行时读口 + 保留兼容壳”是更稳的折中
 
-虽然现状更像遗留位，但如果马上删除：
+虽然现状已经足够支持最小收口，但如果马上连 `GameUnit.isSilent()/setSilent(...)` 一起彻底删除：
 
-- 需要先确认是否有配置驱动、脚本桥接或后续模块还会补写它
-- 需要确认是否存在战斗外层或重连快照依赖
+- 仍需要确认是否有仓外调用、脚本桥接或历史序列化依赖
+- 也需要给外部协作模块留一个短暂迁移窗口
 
-在这轮信息还不够彻底的情况下，先把它定性为“兼容冗余”并保留，风险更低。
+因此本轮先把 `isSilent()` 从 battle runtime 门禁里移除，同时保留兼容壳，风险更低。
+
 
 ---
 
@@ -285,7 +291,8 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 ### 局限
 
 - **Java 当前确实不是 effect 级逐字对齐。** 如果需求是“逐帧逐层一模一样”，那这组额外判断依然算行为增强。
-- **`isSilent()` 的来源还没有完全闭环。** 现在只能说“看起来是遗留兼容位”，不能 100% 断言以后绝不会被写入。
+- **`isSilent()` 的仓内来源已经完成闭环，但仓外依赖仍无法在本轮完全证明。** 当前只能确认 `scene-server` 仓内只剩 `GameUnit` 定义与 legacy 回归测试读口，是否能最终物理删除仍要看外部模块、脚本桥接或历史序列化兼容。
+
 
 ### 迁移时最容易踩的坑
 
@@ -299,11 +306,12 @@ Java 迁移过程中，如果只保留 C++ effect 级字面判断，容易出现
 
 1. **当前更合理的对外口径**
    - `Reliving / UnderControl`：保留，标注为“来自 C++ 全局动作态/AI 门禁的安全前移”，不要表述成“C++ effect 原样如此”。
-   - `isSilent()`：保留，但标注为“兼容冗余位”，不要再把它当主沉默来源。
+   - `isSilent()`：运行时门禁已移除，`GameUnit.isSilent()/setSilent(...)` 暂作为“兼容壳”保留，不再把它当主沉默来源。
 
-2. **如果后续要继续做最小代码收口**
-   - 第一优先候选应是 `isSilent()`，不是 `Reliving / UnderControl`。
-   - 收口前至少要补一轮全仓 `setSilent(...)` 来源核对，以及 `Skill / Leading / Link` 定向回归。
+2. **如果后续要继续做进一步收口**
+   - 下一优先级才是评估 `GameUnit.isSilent()/setSilent(...)` 是否可以最终删除。
+   - 评估时重点确认仓外调用、脚本桥接与历史序列化兼容，而不是 battle runtime 本身。
+
 
 3. **文档与测试口径要分清**
    - 文档里应明确写“Java effect 级更强，但与 C++ 全局运行态意图不冲突”。

@@ -17,8 +17,10 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@SuppressWarnings("deprecation")
 @DisplayName("LeadingEffect最小闭环测试")
 class LeadingEffectTest {
+
 
     private static final class RecordingSession extends BattleSession {
         private final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
@@ -413,6 +415,55 @@ class LeadingEffectTest {
 
         session.unregisterUnit(caster.getObjectId(), "end");
     }
+
+    @Test
+    @DisplayName("兼容位回归：legacy silent=true 不应中断引导")
+    void legacySilentShouldNotInterruptLeading() {
+        RecordingSession session = new RecordingSession(13L, "leading-legacy-silent");
+
+        GameUnit caster = mock(GameUnit.class);
+        when(caster.getObjectId()).thenReturn(130001L);
+        when(caster.isHero()).thenReturn(false);
+        when(caster.getMasterGuid()).thenReturn(0L);
+        when(caster.isDead()).thenReturn(false);
+        when(caster.isDestroyed()).thenReturn(false);
+        when(caster.isActive()).thenReturn(true);
+        when(caster.isStunned()).thenReturn(false);
+        when(caster.isSilenced()).thenReturn(false);
+        when(caster.isSilent()).thenReturn(true);
+        when(caster.isReliving()).thenReturn(false);
+        when(caster.isUnderControl()).thenReturn(false);
+        doNothing().when(caster).initialize();
+
+        GameUnit target = mock(GameUnit.class);
+        when(target.getObjectId()).thenReturn(130002L);
+        when(target.isDead()).thenReturn(false);
+        doNothing().when(target).initialize();
+        when(target.isHero()).thenReturn(false);
+        when(target.getMasterGuid()).thenReturn(0L);
+        when(target.isDestroyed()).thenReturn(false);
+        when(target.isActive()).thenReturn(true);
+
+        session.registerUnit(caster);
+        session.registerUnit(target);
+
+        EffectConfig cfg = new EffectConfig();
+        cfg.setEffectId(93021);
+        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setDuration(5000);
+
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        session.addEffect(leading, 1000);
+
+        session.getEffectManager().tick(1100, 100);
+        assertTrue(leading.isActive(), "legacy silent 不应触发引导中断");
+        assertTrue(leading.isUsingSkillEffect(), "legacy silent 不应结束引导生命周期");
+        assertEquals(List.of(), session.triggeredEffectIds, "legacy silent 不应触发额外后继链");
+
+        session.unregisterUnit(caster.getObjectId(), "end");
+        session.unregisterUnit(target.getObjectId(), "end");
+    }
 }
+
 
 

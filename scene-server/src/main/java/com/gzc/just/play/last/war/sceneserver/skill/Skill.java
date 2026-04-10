@@ -446,11 +446,12 @@ public class Skill {
         }
 
         // 沉默：非普攻不可持续。
-        // `isSilenced()` 是当前主沉默链；`isSilent()` 暂按兼容冗余保留，避免遗漏历史写口或旧配置语义。
-        if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
+        // 当前只认 `isSilenced()` 为活跃沉默链；legacy `isSilent()` 已退出运行时门禁。
+        if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
 
             return true;
         }
+
 
         // 致盲/缴械：普攻不可持续
         if ((caster.isBlinded() || caster.isDisarmed()) && getSkillType() == SkillType.NORMAL_ATTACK) {
@@ -1050,14 +1051,15 @@ public class Skill {
 
         // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默/缴械时的释放限制
         // - 眩晕/被控：任何技能都不可释放
-        // - 沉默：非普攻技能不可释放
+        // - 沉默：非普攻技能不可释放（当前只认 `isSilenced()` 主链）
         // - 缴械：普攻不可释放
         if (caster.isUnderControl() || caster.isStunned()) {
             return false;
         }
-        if ((caster.isSilent() || caster.isSilenced()) && getSkillType() != SkillType.NORMAL_ATTACK) {
+        if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
             return false;
         }
+
         if (caster.isBlinded() && getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }

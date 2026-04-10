@@ -648,15 +648,18 @@ public abstract class GameUnit extends GameObject {
      * 历史兼容静默位。
      * <p>
      * 当前仓内活跃沉默主链是 {@link #isSilenced()} / {@link #setSilenced(boolean, long)}；
-     * `silent` 更像遗留兼容布尔位，暂时保留给旧逻辑或历史配置兜底。
+     * `silent` 已退出 `Skill/LeadingEffect/LinkEffect` 的运行时门禁，仅保留给旧逻辑或历史序列化兼容。
      */
+    @Deprecated
     public boolean isSilent() {
         return silent;
     }
     
+    @Deprecated
     public void setSilent(boolean silent) {
         this.silent = silent;
     }
+
 
     
     public long getDeathTime() {

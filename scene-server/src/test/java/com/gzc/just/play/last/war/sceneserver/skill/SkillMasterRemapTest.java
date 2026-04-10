@@ -24,8 +24,10 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@SuppressWarnings("deprecation")
 @DisplayName("Skill 主链父英雄重映射回归测试")
 class SkillMasterRemapTest {
+
 
     private static final class RecordingSession extends BattleSession {
         private final List<SkillEffect> recordedEffects = new ArrayList<>();
@@ -149,7 +151,34 @@ class SkillMasterRemapTest {
         }
     }
 
+    @Test
+    @DisplayName("兼容位回归：legacy silent=true 不应阻止非普攻 startCast")
+    void legacySilentShouldNotBlockNonNormalSkillStartCast() {
+        RecordingSession session = new RecordingSession(98300L, "skill-legacy-silent");
+
+        GameUnit caster = mockUnit(98301L, true, 0L);
+        when(caster.getPosition()).thenReturn(new Position(9, 0, 9));
+        when(caster.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        when(caster.isSilent()).thenReturn(true);
+        when(caster.isSilenced()).thenReturn(false);
+
+        session.registerUnit(caster);
+
+        int effectId = 98311;
+        Skill skill = new Skill(instantSelfSkill(98321, "legacy-silent-skill", List.of(healEffect(effectId, "legacy-silent-heal"))), caster);
+
+        try {
+            assertTrue(skill.startCast(3000L, null, 0, 0, 0), "legacy silent 不应阻止非普攻技能起手");
+            SkillEffect mainEffect = findEffectById(session.recordedEffects, effectId);
+            assertNotNull(mainEffect, "legacy silent 场景下主效果仍应被创建");
+            assertSame(caster, mainEffect.getCaster(), "主效果施法者应保持原施法者");
+        } finally {
+            session.unregisterUnit(caster.getObjectId(), "test-end");
+        }
+    }
+
     private static SkillConfig instantSelfSkill(int skillId, String skillName, List<EffectConfig> effects) {
+
         SkillConfig cfg = new SkillConfig(skillId, skillName);
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
