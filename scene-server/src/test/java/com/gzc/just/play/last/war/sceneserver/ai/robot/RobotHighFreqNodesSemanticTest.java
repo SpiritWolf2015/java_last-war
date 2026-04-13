@@ -987,7 +987,141 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(friendGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
     }
+
+    @Test
+    @DisplayName("HasTarget(80025)：旧锁定超出范围时应切到范围内最近目标")
+    void hasTargetShouldSwitchFromOutOfRangeLockedTargetToNearestInRangeEnemyHero() {
+        TestSession session = new TestSession(20018L, "robot-has-target-switch");
+
+        long playerGuid = 932L;
+        long heroGuid = 1932L;
+        long farEnemyGuid = 2932L;
+        long nearEnemyGuid = 2933L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero farEnemy = new Hero(farEnemyGuid, 998L, 2, "Far", "e", GameObjectCamp.BLUE, 1000, 0);
+        farEnemy.setPosition(new Position(150, 0, 0));
+
+        Hero nearEnemy = new Hero(nearEnemyGuid, 997L, 2, "Near", "e", GameObjectCamp.BLUE, 1000, 0);
+        nearEnemy.setPosition(new Position(20, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(farEnemy);
+        session.registerUnit(nearEnemy);
+        session.setLockedTarget(playerGuid, farEnemyGuid);
+
+        RobotHasTargetCondition cond = new RobotHasTargetCondition("HasTarget", 1, 2);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "范围内存在候选敌方英雄时应成功");
+        assertEquals(nearEnemyGuid, session.getLockedTarget(playerGuid), "旧锁定超出范围时应切到范围内最近目标");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(farEnemyGuid, "end");
+        session.unregisterUnit(nearEnemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("SkillOutDist(80022)：应按已选技能施法距离判定是否需要追击")
+    void skillOutDistShouldFollowSelectedSkillCastRange() {
+        TestSession session = new TestSession(20019L, "robot-skill-out-dist");
+
+        long playerGuid = 933L;
+        long heroGuid = 1933L;
+        long enemyGuid = 2934L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+        Hero enemy = new Hero(enemyGuid, 996L, 2, "Enemy", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(10, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        int skillId = 74001;
+        SkillConfig cfg = new SkillConfig(skillId, "range-check");
+        cfg.setCastRange(15f);
+        SkillConfigManager.getInstance().addSkillConfig(cfg);
+
+        RobotSkillMemory.clear(heroGuid);
+        RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
+
+        RobotSkillOutDistCondition cond = new RobotSkillOutDistCondition("SkillOutDist", 0);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "进入施法距离后不应继续追击");
+
+        enemy.setPosition(new Position(30, 0, 0));
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "超出施法距离时应驱动追击分支");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("MoveToTarget：应向 LockedTarget 当前位置发送 AskMovePos")
+    void moveToLockedTargetShouldSendAskMovePosToLockedTargetPosition() throws Exception {
+        RecordingSession session = new RecordingSession(20020L, "robot-move-to-target");
+
+        long playerGuid = 934L;
+        long heroGuid = 1934L;
+        long enemyGuid = 2935L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+        Hero enemy = new Hero(enemyGuid, 995L, 2, "Enemy", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(18.5f, 0, 40.5f));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        RobotMoveToLockedTargetAction action = new RobotMoveToLockedTargetAction("MoveToTarget");
+        assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16), "存在有效锁定目标时应进入追击移动");
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId);
+
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
+        assertEquals(18.5f, move.getPos().getX());
+        assertEquals(40.5f, move.getPos().getZ());
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("TransHome(80010/90004)：应按配置 skillId 判定并发起回城技能")
+    void transHomeNodesShouldUseConfiguredSkillId() throws Exception {
+        RecordingSession session = new RecordingSession(20021L, "robot-trans-home");
+
+        long playerGuid = 935L;
+        long heroGuid = 1935L;
+        int transHomeSkillId = 100001;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        RobotTransHomeCondition cond = new RobotTransHomeCondition("TransHome", transHomeSkillId);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "未进入回城技能态前应失败");
+
+        RobotTransHomeAction action = new RobotTransHomeAction("TransHome", transHomeSkillId);
+        assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16), "回城动作应发起 AskUseSkill");
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId);
+        assertEquals(transHomeSkillId, GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
+
+        hero.setSkillSyncState(SkillState.USING, transHomeSkillId, 0);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
+
+        hero.setSkillSyncState(SkillState.USING, transHomeSkillId + 1, 0);
+        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "其他技能运行态不应误判为回城");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
 }
+
 
 
 

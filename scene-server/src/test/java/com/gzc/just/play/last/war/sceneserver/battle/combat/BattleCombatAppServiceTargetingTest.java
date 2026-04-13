@@ -1,0 +1,264 @@
+package com.gzc.just.play.last.war.sceneserver.battle.combat;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
+import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("BattleCombatAppService：技能目标语义分流")
+class BattleCombatAppServiceTargetingTest {
+
+    @Mock
+    private BattleService battleService;
+
+    @Mock
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    private BattleCombatAppService battleCombatAppService;
+
+    @BeforeEach
+    void setUp() {
+        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
+        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+
+        battleCombatAppService = new BattleCombatAppService();
+        Object service = battleCombatAppService;
+        ReflectionTestUtils.setField(service, "battleService", battleService);
+        ReflectionTestUtils.setField(service, "battleCommandExecutor", battleCommandExecutor);
+        ReflectionTestUtils.setField(service, "targetSelectionService", new TargetSelectionService(new DefaultHatePolicy()));
+
+    }
+
+    @Test
+    @DisplayName("对敌技能超出距离时：battle 入口应进入追击施法链")
+    void enemySkillShouldQueueWantUseSkillWhenOutOfRange() {
+        long playerGuid = 701L;
+        long heroGuid = 1701L;
+        long enemyPlayerGuid = 702L;
+        long enemyGuid = 2701L;
+
+        ImmediateBattleSession session = prepareSession(40001L, "enemy-chase", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 1, GameObjectCamp.RED, 0, 0);
+        Hero enemy = createHero(enemyGuid, enemyPlayerGuid, 2, GameObjectCamp.BLUE, 40, 0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+
+        int skillId = 963101;
+        registerSkill(skillId, cfg -> {
+            cfg.setSkillType(SkillType.SINGLE_TARGET);
+            cfg.setCastRange(20f);
+
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(true);
+            cfg.setCanTargetAlly(false);
+            cfg.setCanTargetSelf(false);
+            cfg.setRequiresTarget(true);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        });
+
+        battleCombatAppService.attack(playerGuid, skillId);
+
+        HeroSkillChaseRuntime chaseRuntime = session.getWantUseSkill(playerGuid);
+        assertNotNull(chaseRuntime, "距离不足时应进入追击施法运行态");
+        assertEquals(skillId, chaseRuntime.getSkillId());
+        assertEquals(enemyGuid, chaseRuntime.getTargetObjGuid());
+        assertTrue(hero.isMoving(), "进入追击施法后应开始朝目标移动");
+    }
+
+    @Test
+    @DisplayName("self 技能无锁敌时：battle 入口应自动落到施法者自己")
+    void selfSkillShouldResolveCasterWithoutLockedTarget() {
+        long playerGuid = 711L;
+        long heroGuid = 1711L;
+
+        ImmediateBattleSession session = prepareSession(40002L, "self-skill", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 3, GameObjectCamp.RED, 18, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        int skillId = 963102;
+        registerSkill(skillId, cfg -> {
+            cfg.setSkillType(SkillType.BUFF);
+            cfg.setCastRange(0f);
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(false);
+            cfg.setCanTargetAlly(false);
+            cfg.setCanTargetSelf(true);
+            cfg.setRequiresTarget(true);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        });
+
+        battleCombatAppService.attack(playerGuid, skillId);
+
+        Skill skill = mustGetSkill(session, heroGuid, skillId);
+        assertTrue(skill.getLastCastTime() > 0L, "self 技能应直接起手");
+        assertSame(hero, skill.getTarget(), "目标应自动落到施法者自己");
+        assertNull(session.getWantUseSkill(playerGuid), "direct start 后不应残留追击施法运行态");
+    }
+
+    @Test
+    @DisplayName("ally 技能锁定友军时：battle 入口应直接对友军起手")
+    void allySkillShouldUseLockedFriendlyTarget() {
+        long playerGuid = 721L;
+        long heroGuid = 1721L;
+        long allyPlayerGuid = 722L;
+        long allyGuid = 2721L;
+
+        ImmediateBattleSession session = prepareSession(40003L, "ally-skill", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 4, GameObjectCamp.RED, 10, 0);
+        Hero ally = createHero(allyGuid, allyPlayerGuid, 5, GameObjectCamp.RED, 35, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(ally);
+        session.setLockedTarget(playerGuid, allyGuid);
+
+        int skillId = 963103;
+        registerSkill(skillId, cfg -> {
+            cfg.setSkillType(SkillType.HEAL);
+            cfg.setCastRange(120f);
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(false);
+            cfg.setCanTargetAlly(true);
+            cfg.setCanTargetSelf(true);
+            cfg.setRequiresTarget(true);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT);
+        });
+
+        battleCombatAppService.attack(playerGuid, skillId);
+
+        Skill skill = mustGetSkill(session, heroGuid, skillId);
+        assertTrue(skill.getLastCastTime() > 0L, "锁定友军后应直接起手 ally 技能");
+        assertSame(ally, skill.getTarget(), "ally 技能应命中锁定友军");
+        assertEquals(allyGuid, session.getLockedTarget(playerGuid), "锁定友军不应被敌方自动选敌链覆盖");
+    }
+
+    @Test
+    @DisplayName("回城技能 100001：无敌方目标时也应按 no-target 语义直接起手")
+    void transHomeSkillShouldStartWithoutEnemyTarget() {
+        long playerGuid = 731L;
+        long heroGuid = 1731L;
+
+        ImmediateBattleSession session = prepareSession(40004L, "trans-home", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 6, GameObjectCamp.RED, 66, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        int transHomeSkillId = 100001;
+        registerSkill(transHomeSkillId, cfg -> {
+            cfg.setSkillType(SkillType.BUFF);
+            cfg.setCastRange(0f);
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(false);
+            cfg.setCanTargetAlly(false);
+            cfg.setCanTargetSelf(true);
+            cfg.setRequiresTarget(false);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        });
+
+        battleCombatAppService.attack(playerGuid, transHomeSkillId);
+
+        Skill skill = mustGetSkill(session, heroGuid, transHomeSkillId);
+        assertTrue(skill.getLastCastTime() > 0L, "回城技能应在无敌方目标时直接起手");
+        assertNull(skill.getTarget(), "显式 no-target 技能不应再被 battle 入口强行塞入敌方目标");
+        assertNull(session.getWantUseSkill(playerGuid), "回城直接起手后不应残留追击施法运行态");
+    }
+
+    private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {
+        ImmediateBattleSession session = new ImmediateBattleSession(battleId, battleName);
+        session.addPlayer(playerGuid, "P" + playerGuid);
+        ReflectionTestUtils.setField(session, "currentBattleTimeMillis", 1_000L);
+
+        BattleInfo battleInfo = new BattleInfo();
+
+        battleInfo.setBattleId(battleId);
+        battleInfo.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
+        when(enhancedBattleSessionManager.getBattleSession(battleId)).thenReturn(session);
+        return session;
+    }
+
+    private Hero createHero(long heroGuid,
+                            long playerGuid,
+                            int heroTypeId,
+                            GameObjectCamp camp,
+                            double x,
+                            double z) {
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H" + heroGuid, "P" + playerGuid, camp, 1000, 1000);
+        hero.setPosition(new Position(x, 0, z));
+        return hero;
+    }
+
+    private void registerSkill(int skillId, java.util.function.Consumer<SkillConfig> configurer) {
+        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
+        if (configurer != null) {
+            configurer.accept(cfg);
+        }
+        SkillConfigManager.getInstance().addSkillConfig(cfg);
+    }
+
+    private Skill mustGetSkill(BattleSession session, long heroGuid, int skillId) {
+        SkillManager skillManager = session.getSkillManager(heroGuid);
+        assertNotNull(skillManager, "Hero 应存在 SkillManager");
+        Skill skill = skillManager.getSkill(skillId);
+        assertNotNull(skill, "skill 应已被 battle 入口加载");
+        return skill;
+    }
+
+    private static final class ImmediateBattleSession extends BattleSession {
+        private ImmediateBattleSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public boolean submitCommand(BattleCommand cmd) {
+            if (cmd == null) {
+                return false;
+            }
+            try {
+                cmd.execute(this);
+                return true;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}

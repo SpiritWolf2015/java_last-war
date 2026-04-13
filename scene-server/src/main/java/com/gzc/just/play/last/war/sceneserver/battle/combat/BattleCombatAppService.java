@@ -6,12 +6,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +80,73 @@ public class BattleCombatAppService {
             return;
         }
 
+        if (skillId > 0) {
+            handleSkillAttackInBattle(session, userId, attacker, skillId);
+            return;
+        }
+
+        handleNormalAttackInBattle(session, userId, attacker, attackerObjGuid);
+    }
+
+    private void handleSkillAttackInBattle(BattleSession session,
+                                           long userId,
+                                           GameUnit attacker,
+                                           int skillId) {
+        SkillManager skillManager = session.getSkillManager(attacker.getObjectId());
+        if (skillManager == null) {
+            session.clearWantUseSkill(userId);
+            return;
+        }
+
+        Skill skill = skillManager.ensureSkill(skillId);
+        long nowMillis = resolveBattleNow(session);
+        if (!HeroSkillChaseSupport.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
+            session.clearWantUseSkill(userId);
+            return;
+        }
+
+        SkillRequestResolution resolution = resolveSkillRequestResolution(session, userId, attacker, skill);
+        if (!resolution.valid()) {
+            session.clearWantUseSkill(userId);
+            return;
+        }
+
+        if (resolution.targetObjGuid() > 0L) {
+            session.setLockedTarget(userId, resolution.targetObjGuid());
+        }
+
+        if (resolution.enemyTarget()) {
+            if (HeroSkillChaseSupport.canStartSkillNow(skill, attacker, resolution.target())) {
+                boolean started = tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId, resolution.target(), nowMillis);
+                session.clearWantUseSkill(userId);
+                if (!started && log.isDebugEnabled()) {
+                    log.debug("[BATTLE_SKILL] start failed after enemy target resolved: battleId={} userId={} skillId={} target={}",
+                            session.getBattleId(), userId, skillId, resolution.targetObjGuid());
+                }
+                return;
+            }
+
+            if (HeroSkillChaseSupport.shouldEnterWantUseSkill(skill, attacker, resolution.target())) {
+                rememberWantUseSkill(session, userId, attacker, skillId, resolution.targetObjGuid(), resolution.target(), nowMillis);
+                return;
+            }
+
+            session.clearWantUseSkill(userId);
+            return;
+        }
+
+        boolean started = tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId, resolution.target(), nowMillis);
+        session.clearWantUseSkill(userId);
+        if (!started && log.isDebugEnabled()) {
+            log.debug("[BATTLE_SKILL] direct start failed: battleId={} userId={} skillId={} target={}",
+                    session.getBattleId(), userId, skillId, resolution.targetObjGuid());
+        }
+    }
+
+    private void handleNormalAttackInBattle(BattleSession session,
+                                            long userId,
+                                            GameUnit attacker,
+                                            long attackerObjGuid) {
         long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, userId);
         if (targetObjGuid <= 0) {
             session.clearWantUseSkill(userId);
@@ -95,78 +164,130 @@ public class BattleCombatAppService {
         }
 
         session.setLockedTarget(userId, targetObjGuid);
+        session.clearWantUseSkill(userId);
 
         int beforeHp = target.getCurrentHealth();
-        boolean handledBySkillSystem = false;
-        if (skillId > 0) {
-            handledBySkillSystem = tryStartCastSkillOrQueueChase(session, userId, attacker, targetObjGuid, target, skillId);
+        DamageResult dmg = DamageCalculator.calculateNormalAttackDamage(attacker, target);
+        if (dmg == null) {
+            return;
         }
-
-        if (!handledBySkillSystem && skillId <= 0) {
-            session.clearWantUseSkill(userId);
-            DamageResult dmg = DamageCalculator.calculateNormalAttackDamage(attacker, target);
-            if (dmg == null) {
-                return;
-            }
-            long nowMillis = resolveBattleNow(session);
-            target.takeFinalDamageWithPassive(
-                    Math.max(0, dmg.getFinalDamage()),
-                    attacker,
-                    true,
-                    dmg.isCritical(),
-                    Math.max(0, dmg.getBaseDamage()),
-                    nowMillis
-            );
-
-        }
+        long nowMillis = resolveBattleNow(session);
+        target.takeFinalDamageWithPassive(
+                Math.max(0, dmg.getFinalDamage()),
+                attacker,
+                true,
+                dmg.isCritical(),
+                Math.max(0, dmg.getBaseDamage()),
+                nowMillis
+        );
 
         int afterHp = target.getCurrentHealth();
         if (target.isDead() && beforeHp > 0) {
             if (log.isInfoEnabled()) {
-                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId={} hp {}->0 (bySkillSystem={})",
-                        session.getBattleId(), attackerObjGuid, targetObjGuid, skillId, beforeHp, handledBySkillSystem);
+                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId=0 hp {}->0 (bySkillSystem=false)",
+                        session.getBattleId(), attackerObjGuid, targetObjGuid, beforeHp);
             }
         } else if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId={} hp {}->{} (bySkillSystem={})",
-                    session.getBattleId(), attackerObjGuid, targetObjGuid, skillId, beforeHp, afterHp, handledBySkillSystem);
+            log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId=0 hp {}->{} (bySkillSystem=false)",
+                    session.getBattleId(), attackerObjGuid, targetObjGuid, beforeHp, afterHp);
         }
     }
 
-    private boolean tryStartCastSkillOrQueueChase(BattleSession session,
-                                                  long userId,
-                                                  GameUnit attacker,
-                                                  long targetObjGuid,
-                                                  GameUnit target,
-                                                  int skillId) {
-        SkillManager skillManager = session.getSkillManager(attacker.getObjectId());
-        if (skillManager == null) {
-            session.clearWantUseSkill(userId);
-            return false;
+    private SkillRequestResolution resolveSkillRequestResolution(BattleSession session,
+                                                                 long userId,
+                                                                 GameUnit attacker,
+                                                                 Skill skill) {
+        if (session == null || attacker == null || skill == null) {
+            return SkillRequestResolution.invalid();
         }
 
-        Skill skill = skillManager.ensureSkill(skillId);
-        long nowMillis = resolveBattleNow(session);
-        if (!HeroSkillChaseSupport.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
-
-            session.clearWantUseSkill(userId);
-            return false;
+        SkillConfig cfg = skill.getConfig();
+        if (cfg == null) {
+            return SkillRequestResolution.invalid();
         }
 
-        if (HeroSkillChaseSupport.canStartSkillNow(skill, attacker, target)) {
-            boolean started = tryStartCastSkill(session, attacker.getObjectId(), targetObjGuid, skillId, target, nowMillis);
-            if (started) {
-                session.clearWantUseSkill(userId);
+        SkillConfig.ReleaseWay releaseWay = cfg.getReleaseWay();
+        SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
+
+        if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
+            return SkillRequestResolution.direct(null, 0L);
+        }
+
+        Long lockedTargetObjGuid = session.getLockedTarget(userId);
+        if (lockedTargetObjGuid != null && lockedTargetObjGuid > 0L) {
+            GameUnit lockedTarget = session.getUnit(lockedTargetObjGuid);
+            if (isAliveAndTargetAllowed(cfg, attacker, lockedTarget)) {
+                return SkillRequestResolution.of(lockedTarget, lockedTargetObjGuid,
+                        GameObjectCamp.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
             }
-            return started;
         }
 
-        if (!HeroSkillChaseSupport.shouldEnterWantUseSkill(skill, attacker, target)) {
-            session.clearWantUseSkill(userId);
+        if (isSelfPreferredTarget(cfg, targetCate) && isAliveAndTargetAllowed(cfg, attacker, attacker)) {
+            return SkillRequestResolution.of(attacker, attacker.getObjectId(), false);
+        }
+
+        if (releaseWay == SkillConfig.ReleaseWay.LEGACY && !cfg.isRequiresTarget()) {
+            return SkillRequestResolution.direct(null, 0L);
+        }
+
+        if (shouldAutoResolveEnemyTarget(cfg, releaseWay)) {
+            long enemyTargetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, userId);
+            GameUnit enemyTarget = enemyTargetObjGuid > 0L ? session.getUnit(enemyTargetObjGuid) : null;
+            if (enemyTarget != null
+                    && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)
+                    && GameObjectCamp.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
+                return SkillRequestResolution.of(enemyTarget, enemyTargetObjGuid, true);
+            }
+        }
+
+
+        if (canStartWithoutTarget(cfg, releaseWay)) {
+            return SkillRequestResolution.direct(null, 0L);
+        }
+
+        return SkillRequestResolution.invalid();
+    }
+
+    private boolean isAliveAndTargetAllowed(SkillConfig cfg, GameUnit attacker, GameUnit target) {
+        return cfg != null
+                && attacker != null
+                && target != null
+                && !target.isDead()
+                && !target.isReliving()
+                && cfg.isTargetAllowed(attacker, target);
+    }
+
+    private boolean isSelfPreferredTarget(SkillConfig cfg, SkillConfig.SkillTargetCate targetCate) {
+        if (cfg == null) {
             return false;
         }
+        if (targetCate == SkillConfig.SkillTargetCate.SELF) {
+            return true;
+        }
+        return cfg.isCanTargetSelf() && !cfg.isCanTargetEnemy() && !cfg.isCanTargetAlly();
+    }
 
-        rememberWantUseSkill(session, userId, attacker, skillId, targetObjGuid, target, nowMillis);
-        return true;
+    private boolean shouldAutoResolveEnemyTarget(SkillConfig cfg, SkillConfig.ReleaseWay releaseWay) {
+        if (cfg == null || !cfg.isCanTargetEnemy()) {
+            return false;
+        }
+        return cfg.isRequiresTarget()
+                || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET
+                || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET_NO_TURN
+                || releaseWay == SkillConfig.ReleaseWay.AUTO;
+    }
+
+    private boolean canStartWithoutTarget(SkillConfig cfg, SkillConfig.ReleaseWay releaseWay) {
+        if (cfg == null) {
+            return false;
+        }
+        if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
+            return true;
+        }
+        if (releaseWay == SkillConfig.ReleaseWay.LEGACY) {
+            return !cfg.isRequiresTarget();
+        }
+        return releaseWay == SkillConfig.ReleaseWay.AUTO && !cfg.isCanTargetEnemy();
     }
 
     private void rememberWantUseSkill(BattleSession session,
@@ -186,29 +307,78 @@ public class BattleCombatAppService {
     }
 
     private boolean tryStartCastSkill(BattleSession session,
-                                      long attackerObjGuid,
+                                      GameUnit attacker,
                                       long targetObjGuid,
                                       int skillId,
                                       GameUnit target,
                                       long currentTime) {
+        if (session == null || attacker == null) {
+            return false;
+        }
 
         try {
-            SkillManager skillManager = session.getSkillManager(attackerObjGuid);
+            SkillManager skillManager = session.getSkillManager(attacker.getObjectId());
             if (skillManager == null) {
                 return false;
             }
+            float targetX = target != null ? (float) target.getPosX() : (float) attacker.getPosX();
+            float targetY = target != null ? (float) target.getPosY() : (float) attacker.getPosY();
+            float targetZ = target != null ? (float) target.getPosZ() : (float) attacker.getPosZ();
             return skillManager.startCastSkill(
                     skillId,
                     target,
-                    (float) target.getPosX(),
-                    (float) target.getPosY(),
-                    (float) target.getPosZ(),
+                    targetX,
+                    targetY,
+                    targetZ,
                     currentTime
             );
         } catch (Exception e) {
             log.debug("startCastSkill failed: battleId={} attacker={} target={} skillId={}",
-                    session.getBattleId(), attackerObjGuid, targetObjGuid, skillId, e);
+                    session.getBattleId(), attacker.getObjectId(), targetObjGuid, skillId, e);
             return false;
         }
     }
+
+    private static final class SkillRequestResolution {
+        private final GameUnit target;
+        private final long targetObjGuid;
+        private final boolean enemyTarget;
+        private final boolean valid;
+
+        private SkillRequestResolution(GameUnit target, long targetObjGuid, boolean enemyTarget, boolean valid) {
+            this.target = target;
+            this.targetObjGuid = targetObjGuid;
+            this.enemyTarget = enemyTarget;
+            this.valid = valid;
+        }
+
+        private static SkillRequestResolution of(GameUnit target, long targetObjGuid, boolean enemyTarget) {
+            return new SkillRequestResolution(target, targetObjGuid, enemyTarget, true);
+        }
+
+        private static SkillRequestResolution direct(GameUnit target, long targetObjGuid) {
+            return new SkillRequestResolution(target, targetObjGuid, false, true);
+        }
+
+        private static SkillRequestResolution invalid() {
+            return new SkillRequestResolution(null, 0L, false, false);
+        }
+
+        private GameUnit target() {
+            return target;
+        }
+
+        private long targetObjGuid() {
+            return targetObjGuid;
+        }
+
+        private boolean enemyTarget() {
+            return enemyTarget;
+        }
+
+        private boolean valid() {
+            return valid;
+        }
+    }
 }
+

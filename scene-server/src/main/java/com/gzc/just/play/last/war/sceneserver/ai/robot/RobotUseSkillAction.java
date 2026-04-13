@@ -112,13 +112,16 @@ public class RobotUseSkillAction extends ActionNode {
             session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray());
         }
 
-        // 瀵归綈 C++锛氬鏋滀复鏃舵敼杩囬攣瀹氱洰鏍囷紝閲婃斁鍚庢仮澶嶃€?
+        // 瀵归綈 C++锛氬鏋滀复鏃舵敼杩囬攣瀹氱洰鏍囷紝閲婃斁鍚庢仮澶嶅埌鍘熺姸锛涙棤鍘熼攣瀹氭椂鍒欐竻绌恒€?
         Long curLocked = session.getLockedTarget(playerGuid);
-        if (oldLocked != null && oldLocked > 0 && curLocked != null && curLocked > 0 && !oldLocked.equals(curLocked)) {
-            session.setLockedTarget(playerGuid, oldLocked);
+        long oldLockedGuid = oldLocked != null ? oldLocked : 0L;
+        long curLockedGuid = curLocked != null ? curLocked : 0L;
+        if (oldLockedGuid != curLockedGuid) {
+            session.setLockedTarget(playerGuid, oldLockedGuid);
         }
 
         return Result.RUNNING;
+
 
     }
 

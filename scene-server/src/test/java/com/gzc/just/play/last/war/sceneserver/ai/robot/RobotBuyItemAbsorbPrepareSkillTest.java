@@ -570,7 +570,50 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.unregisterUnit(heroGuid, "end");
     }
 
+    @Test
+    @DisplayName("UseSkill(90003)：parameters[0]=1 且无旧锁定时，释放后不应残留 self-lock")
+    void useSkillShouldClearTemporarySelfLockWhenNoPreviousTarget() {
+        RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock");
+
+        long playerGuid = 801L;
+        long heroGuid = 8101L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        int skillId = cfgMgr.getAllSkillConfigs().values().stream()
+                .filter(c -> c != null)
+                .filter(c -> c.getSkillId() > 0)
+                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+                .filter(c -> !c.isRequiresTarget() || c.isCanTargetSelf())
+                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .findFirst()
+                .orElse(0);
+
+        org.junit.jupiter.api.Assumptions.assumeTrue(skillId > 0, "未找到 canTargetSelf/requiresTarget=false 的技能配置，跳过该用例");
+
+        assertNull(session.getLockedTarget(playerGuid), "前置条件：初始不应存在锁定目标");
+
+        RobotSkillMemory.clear(heroGuid);
+        RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
+
+        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
+        assertEquals(ActionNode.Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
+
+        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
+        assertEquals(heroGuid, session.getLockedTargetAtUseSkill(), "释放瞬间应临时锁定自己");
+        assertNull(session.getLockedTarget(playerGuid), "无旧锁定时，释放后不应残留 self-lock");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
     private static com.gzc.just.play.last.war.sceneserver.config.SkillConfig mockPrepareSkillConfig(int skillId, String name) {
+
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg =
                 new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(skillId, name);
         cfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
