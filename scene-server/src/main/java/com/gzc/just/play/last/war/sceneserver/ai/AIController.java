@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -37,6 +38,7 @@ public class AIController {
     }
 
     private static final Logger log = LoggerFactory.getLogger(AIController.class);
+    private static final float MIN_THREAT_EPSILON = 0.01f;
 
     // 基本属性
     private final GameUnit owner;
@@ -202,22 +204,40 @@ public class AIController {
      * 更新威胁表
      */
     private void updateThreatTable() {
-        // 清理已死亡的敌人
-        threatTable.entrySet().removeIf(entry -> entry.getKey().isDead());
-        
-        // 为新发现的敌人添加威胁值
+        // 清理失效/不再允许被当前策略锁定的目标。
+        threatTable.entrySet().removeIf(entry -> {
+            GameUnit enemy = entry.getKey();
+            return enemy == null || enemy.isDead() || shouldIgnoreEnemyForStrategy(enemy);
+        });
+
+        // C++ NPC 选敌更接近“轻量优先级 + 距离”，而不是永久累积的完整 threat table。
+        // 因此这里的衰减语义收口为：
+        // 1) 仍在视野/检测圈内的目标，至少保留一个可选基线；
+        // 2) 已离场的旧目标自然衰减，直至被清表。
         for (GameUnit enemy : enemiesInRange) {
-            if (!threatTable.containsKey(enemy)) {
-                float threat = calculateInitialThreat(enemy);
-                threatTable.put(enemy, threat);
-            }
+            float baselineThreat = calculateInitialThreat(enemy);
+            float currentThreat = threatTable.getOrDefault(enemy, 0f);
+            threatTable.put(enemy, Math.max(currentThreat, baselineThreat));
         }
-        
-        // 威胁值衰减
-        for (Map.Entry<GameUnit, Float> entry : threatTable.entrySet()) {
-            float currentThreat = entry.getValue();
+
+        Iterator<Map.Entry<GameUnit, Float>> iterator = threatTable.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<GameUnit, Float> entry = iterator.next();
+            GameUnit enemy = entry.getKey();
+            float currentThreat = Math.max(0f, entry.getValue());
+
+            if (enemiesInRange.contains(enemy)) {
+                float baselineThreat = calculateInitialThreat(enemy);
+                entry.setValue(Math.max(currentThreat, baselineThreat));
+                continue;
+            }
+
             float decayedThreat = currentThreat * config.getThreatDecayRate();
-            entry.setValue(Math.max(0, decayedThreat));
+            if (decayedThreat <= MIN_THREAT_EPSILON) {
+                iterator.remove();
+            } else {
+                entry.setValue(decayedThreat);
+            }
         }
     }
     
@@ -250,7 +270,7 @@ public class AIController {
         }
 
         GameUnit bestTarget = null;
-        float highestThreat = 0;
+        float highestThreat = Float.NEGATIVE_INFINITY;
 
         // 从威胁表中选择威胁值最高的目标
         //
@@ -322,9 +342,41 @@ public class AIController {
      * 状态机处理
      */
     private void processStateMachine(long currentTime) {
-        AIState newState = currentState;
+        if (owner.isDead()) {
+            if (currentState != AIState.DEAD) {
+                changeState(AIState.DEAD, currentTime);
+            }
+            return;
+        }
 
-        switch (currentState) {
+        if (owner.isStunned()) {
+            if (currentState != AIState.STUNNED) {
+                changeState(AIState.STUNNED, currentTime);
+            }
+            return;
+        }
+
+        if (owner.isCasting()) {
+            if (currentState != AIState.CASTING) {
+                changeState(AIState.CASTING, currentTime);
+            }
+            return;
+        }
+
+        AIState evaluateState = currentState;
+        if (evaluateState == AIState.CASTING || evaluateState == AIState.STUNNED || evaluateState == AIState.DEAD) {
+            if (currentTarget != null) {
+                evaluateState = AIState.COMBAT;
+            } else if (shouldReturnToAnchorWithoutTarget()) {
+                evaluateState = AIState.RETURN;
+            } else {
+                evaluateState = AIState.IDLE;
+            }
+        }
+
+        AIState newState = evaluateState;
+
+        switch (evaluateState) {
             case IDLE:
                 if (currentTarget != null) {
                     newState = AIState.COMBAT;
@@ -358,20 +410,6 @@ public class AIController {
                 }
                 break;
 
-            case CASTING:
-                // 技能释放状态由技能系统控制
-                if (!owner.isCasting()) {
-                    newState = currentTarget != null ? AIState.COMBAT : AIState.IDLE;
-                }
-                break;
-
-            case STUNNED:
-                // 眩晕状态由外部控制
-                if (!owner.isStunned()) {
-                    newState = currentTarget != null ? AIState.COMBAT : AIState.IDLE;
-                }
-                break;
-
             case CHASE:
                 if (currentTarget == null || currentTarget.isDead()) {
                     newState = AIState.RETURN;
@@ -387,8 +425,9 @@ public class AIController {
                 }
                 break;
 
+            case CASTING:
+            case STUNNED:
             case DEAD:
-                // 死亡状态不变
                 break;
         }
 
@@ -422,6 +461,13 @@ public class AIController {
         return npcStrategyType == NpcStrategyType.SOLDIER || npcStrategyType == NpcStrategyType.WILD;
     }
 
+    private boolean shouldReturnToAnchorWithoutTarget() {
+        return switch (npcStrategyType) {
+            case SOLDIER -> !isAtReturnAnchor();
+            case WILD -> !isAtPatrolCenter();
+            case BUILDING, DEFAULT -> false;
+        };
+    }
 
     private boolean shouldReturnFromCombat() {
         if (currentTarget == null) {
@@ -836,38 +882,37 @@ public class AIController {
         }
 
         long now = currentTime > 0 ? currentTime : System.currentTimeMillis();
+        ArrayList<Skill> candidates = new ArrayList<>();
+        for (Skill skill : sm.getAllSkills()) {
+            if (isNpcSkillCandidate(skill)) {
+                candidates.add(skill);
+            }
+        }
+        candidates.sort(Comparator
+                .comparingInt((Skill skill) -> resolveNpcSkillPriority(skill.getConfig()))
+                .thenComparingInt(skill -> skill.getConfig() != null ? skill.getConfig().getCooldownTime() : Integer.MAX_VALUE)
+                .thenComparing(Comparator.comparingDouble((Skill skill) -> {
+                    SkillConfig cfg = skill.getConfig();
+                    return cfg != null ? cfg.getCastRange() : 0d;
+                }).reversed())
+                .thenComparingInt(Skill::getSkillId));
 
-        // 对齐 C++：技能释放走 SkillManager/startCastSkill，避免旁路写战斗状态。
-        for (Skill s : sm.getAllSkills()) {
-            if (s == null) {
-                continue;
-            }
-            int skillId = s.getSkillId();
-            if (skillId <= 0) {
-                continue;
-            }
-
-            var cfg = s.getConfig();
-            if (cfg == null) {
-                continue;
-            }
-            // 跳过普攻
-            if (cfg.getSkillType() == SkillType.NORMAL_ATTACK) {
-                continue;
-            }
-            // 只对敌
-            if (!cfg.isCanTargetEnemy()) {
+        // 对齐 C++：技能释放走 SkillManager/startCastSkill，避免旁路写战斗状态；同时不再依赖 HashMap 枚举顺序。
+        for (Skill skill : candidates) {
+            SkillConfig cfg = skill.getConfig();
+            SkillCastRequest request = buildSkillCastRequest(cfg);
+            if (cfg == null || request == null) {
                 continue;
             }
 
             boolean ok;
             try {
                 ok = sm.startCastSkill(
-                        skillId,
-                        currentTarget,
-                        currentTarget.getX(),
-                        currentTarget.getY(),
-                        currentTarget.getZ(),
+                        skill.getSkillId(),
+                        request.target,
+                        request.x,
+                        request.y,
+                        request.z,
                         now
                 );
             } catch (Exception e) {
@@ -876,7 +921,9 @@ public class AIController {
 
             if (ok) {
                 if (log.isDebugEnabled()) {
-                    log.debug("AI {} cast skill={} on target={}", owner.getObjectId(), skillId, currentTarget.getObjectId());
+                    long targetGuid = request.target != null ? request.target.getObjectId() : 0L;
+                    log.debug("AI {} cast skill={} target={} priorityBucket={}",
+                            owner.getObjectId(), skill.getSkillId(), targetGuid, resolveNpcSkillPriority(cfg));
                 }
                 return true;
             }
@@ -887,6 +934,84 @@ public class AIController {
 
 
     
+    private boolean isNpcSkillCandidate(Skill skill) {
+        if (skill == null || skill.getSkillId() <= 0) {
+            return false;
+        }
+        SkillConfig cfg = skill.getConfig();
+        return cfg != null
+                && cfg.getSkillType() != SkillType.NORMAL_ATTACK
+                && buildSkillCastRequest(cfg) != null;
+    }
+
+    private int resolveNpcSkillPriority(SkillConfig cfg) {
+        if (cfg == null) {
+            return Integer.MAX_VALUE;
+        }
+        boolean selfOrNoTarget = isSelfOrNoTargetSkill(cfg);
+        SkillType skillType = cfg.getSkillType();
+        if (selfOrNoTarget && isStrategicSkillType(skillType)) {
+            return 0;
+        }
+        if (skillType == SkillType.ULTIMATE || skillType == SkillType.CONTROL) {
+            return 1;
+        }
+        if (skillType == SkillType.BUFF
+                || skillType == SkillType.DEBUFF
+                || skillType == SkillType.UTILITY
+                || skillType == SkillType.HEAL) {
+            return 2;
+        }
+        if (skillType == SkillType.AOE) {
+            return 3;
+        }
+        if (selfOrNoTarget) {
+            return 4;
+        }
+        return 5;
+    }
+
+    private boolean isStrategicSkillType(SkillType skillType) {
+        return skillType == SkillType.ULTIMATE
+                || skillType == SkillType.CONTROL
+                || skillType == SkillType.BUFF
+                || skillType == SkillType.DEBUFF
+                || skillType == SkillType.UTILITY
+                || skillType == SkillType.HEAL;
+    }
+
+    private boolean isSelfOrNoTargetSkill(SkillConfig cfg) {
+        if (cfg == null) {
+            return false;
+        }
+        SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
+        return targetCate == SkillConfig.SkillTargetCate.SELF
+                || !cfg.isRequiresTarget()
+                || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET
+                || (!cfg.isCanTargetEnemy() && cfg.isCanTargetSelf());
+    }
+
+    private SkillCastRequest buildSkillCastRequest(SkillConfig cfg) {
+        if (cfg == null || owner == null || owner.isDead()) {
+            return null;
+        }
+
+        if (currentTarget != null && !currentTarget.isDead() && cfg.isTargetAllowed(owner, currentTarget)) {
+            return new SkillCastRequest(currentTarget, currentTarget.getX(), currentTarget.getY(), currentTarget.getZ());
+        }
+
+        SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
+        if (targetCate == SkillConfig.SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
+            return new SkillCastRequest(owner, owner.getX(), owner.getY(), owner.getZ());
+        }
+
+        if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET) {
+            return new SkillCastRequest(null, owner.getX(), owner.getY(), owner.getZ());
+        }
+
+        return null;
+    }
+
     /**
      * 攻击目标
      */
@@ -1062,6 +1187,20 @@ public class AIController {
             this.x = x;
             this.z = z;
             this.nextIndex = nextIndex;
+        }
+    }
+
+    private static final class SkillCastRequest {
+        private final GameUnit target;
+        private final float x;
+        private final float y;
+        private final float z;
+
+        private SkillCastRequest(GameUnit target, float x, float y, float z) {
+            this.target = target;
+            this.x = x;
+            this.y = y;
+            this.z = z;
         }
     }
 

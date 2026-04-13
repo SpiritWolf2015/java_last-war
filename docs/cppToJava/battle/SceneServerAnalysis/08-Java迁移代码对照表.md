@@ -352,6 +352,7 @@
   - **已补齐（2026-03-12）**：`AIController` 正式按 `Soldier/Wild/Building` 分型挂载：`BattleSession.registerUnit` 改为 `AIController.createForUnit(...)`；`UnitConfigManager` 将 `NPCCfg.eNPCCate` 映射为 `GameObjectType`；`NPC.resolveAiKind/isSoldier` 对齐 C++ `IfSolider`；`Soldier` 改为沿 `occupyPath` 巡逻并在追击超距后回最近路径线段，`Wild` 改为仅在 `CurEnemyGUID` 唤醒并在超距后回出生点清仇恨，`Building` 改为站桩配置（不巡逻/不追击）。
   - **已补齐（2026-03-12，边界）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 来源会清空 `CurEnemyGUID`）；`Building` 新增代码级禁止移动保护，避免配置漂移导致建筑追击/巡逻。
   - **已补齐（2026-03-12，Building 召唤例外）**：对齐 C++ `ifChooseWildMonster` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`）允许锁定 `Wild`；同时在 `AIController.selectTarget` 增加策略过滤，避免威胁表旁路目标被误选。
+  - **已补齐（2026-04-13，NPC AI 长尾第二轮）**：`AIController.updateThreatTable` 已改为“可见目标保留 threat 基线、离场旧目标才衰减并清表”，避免旧 threat 长驻导致的错误锁敌；`AIController.tryUseSkill` 已改为稳定优先级选择，允许 `self/no-target` 特殊技能先于普通对敌技能尝试释放，不再依赖 `SkillManager` 的 `HashMap` 枚举顺序；`AIController.processStateMachine` 已接入真实 `CASTING/STUNNED` 运行态切换，并在恢复后按目标/锚点返回 `COMBAT/RETURN/IDLE`。回归覆盖：`AIControllerNpcStrategyTest`、`AIControllerChaseBoundaryTest`。
 
 
 

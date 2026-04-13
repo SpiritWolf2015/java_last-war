@@ -207,6 +207,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
   - 驱动收口：由 `GameUnit.processHeartbeat(...)` 在 battle tick 内驱动（避免旁路线程/定时器）。
   - 场景单位查询：`AIController.updateEnemiesInRange()` 已基于 `UnitRegistry` 做“同 battle 容器内单位集合”的范围扫描（不再依赖全局单例）。
   - 行为落点：移动走 `GameUnit.moveToPosition(...)`，技能/普攻走 `SkillManager.startCastSkill(...)`，避免旁路直接写伤害。
+  - **已补齐（2026-04-13，NPC AI 长尾第二轮）**：`AIController.updateThreatTable()` 已从“全表每拍衰减”收口为“可见目标保留 threat 基线、离场旧目标才衰减并清表”，更贴近 C++ `LookForEnemy + GetHateLevel` 的轻量选敌模型；`tryUseSkill()` 已改为稳定优先级选择，不再依赖 `SkillManager` 的 `HashMap` 枚举顺序，并允许 `self/no-target` 特殊技能进入候选；`processStateMachine()` 现已真正进入 `CASTING/STUNNED` 运行态，并在恢复后按当前目标/归位锚点回到 `COMBAT/RETURN/IDLE`。定向回归已扩展到 `AIControllerNpcStrategyTest` / `AIControllerChaseBoundaryTest`。
 
 
 
@@ -257,7 +258,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **Wild/Building 边界补齐（2026-03-12）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 攻击来源会在 AI 心跳中清空 `CurEnemyGUID`）；`Building` 增加代码级禁止移动保护（即使配置误开 `canChase/canPatrol` 也保持站桩）。
 - **Building 召唤例外补齐（2026-03-12）**：对齐 C++ `LookForEnemy(..., ifChooseWildMonster)` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`，对应 C++ `FatherHeroGUID>0`）允许攻击 `Wild`；并将该过滤收口到威胁选目标阶段，避免旁路威胁表条目绕过策略过滤。
 
-- **剩余长尾**：继续验收 `effect/passive` 相序与节点级 cooldown 对 Hero/robot 更细粒度节拍的影响，并补齐更细的仇恨衰减、特殊技能与个别状态切换边界。
+- **剩余长尾**：继续验收 `effect/passive` 相序与节点级 cooldown 对 Hero/robot 更细粒度节拍的影响，并收口更细的技能资源门禁、召唤体特例与 battle 节拍噪声，而不再停留在 NPC AI 的基础仇恨/技能优先级/状态切换缺口。
 
 
 

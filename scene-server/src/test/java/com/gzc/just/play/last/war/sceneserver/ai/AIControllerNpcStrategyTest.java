@@ -1,12 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +19,37 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("AIController：NPC 分型与巡逻/归位语义")
 class AIControllerNpcStrategyTest {
+
+    private static final class StateAwareNpc extends NPC {
+        private boolean casting;
+        private boolean stunned;
+
+        private StateAwareNpc(long objectId, int npcTypeId, String name, GameObjectCamp camp) {
+            super(objectId, npcTypeId, name, camp, 1000, 0, 30, 10, 4);
+        }
+
+        @Override
+        protected void processAI(long currentTime, long deltaTime) {
+        }
+
+        @Override
+        public boolean isCasting() {
+            return casting;
+        }
+
+        @Override
+        public boolean isStunned() {
+            return stunned;
+        }
+
+        private void setCastingFlag(boolean casting) {
+            this.casting = casting;
+        }
+
+        private void setStunnedFlag(boolean stunned) {
+            this.stunned = stunned;
+        }
+    }
 
     @Test
     @DisplayName("registerUnit 应按 NPCCfg 与 belongAltar 自动分配 Soldier/Wild/Building 策略")
@@ -267,6 +301,163 @@ class AIControllerNpcStrategyTest {
         summonedBuilding.processHeartbeat(1000L, 1000L);
 
         assertEquals(wildEnemy, controller.getCurrentTarget(), "召唤 Building 应允许锁定 Wild 目标");
+    }
+
+    @Test
+    @DisplayName("可见目标应保留 threat 基线，离场旧 threat 应自然衰减并清表")
+    void threatDecayShouldKeepVisibleTargetAndClearStaleEntry() {
+        BattleSession session = new BattleSession(21008L, "npc-threat-decay");
+
+        NPC owner = newNpc(58001L, 98011, GameObjectCamp.RED);
+        owner.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        enemy.setPosition(new Position(6, 0, 0));
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setCanPatrol(false);
+        cfg.setCanChase(false);
+        cfg.setCanUseSkills(false);
+        cfg.setDetectionRange(30f);
+        cfg.setAttackRange(10f);
+        cfg.setThreatDecayRate(0.1f);
+
+        AIController controller = new AIController(owner, cfg);
+        owner.setAiController(controller);
+
+        session.registerUnit(owner);
+        session.registerUnit(enemy);
+
+        owner.processHeartbeat(1000L, 100L);
+        Float visibleThreat = controller.getThreatTable().get(enemy);
+        assertNotNull(visibleThreat, "可见目标应写入 threatTable");
+        assertTrue(visibleThreat > 0f, "可见目标应保留正向 threat 基线");
+        assertEquals(enemy, controller.getCurrentTarget(), "可见目标不应被衰减到不可选");
+
+        enemy.setPosition(new Position(200, 0, 0));
+        for (int i = 0; i < 4; i++) {
+            owner.processHeartbeat(2000L + i * 100L, 100L);
+        }
+
+        assertTrue(controller.getThreatTable().isEmpty(), "离场旧目标的 threat 应衰减到阈值以下并清表");
+        assertNull(controller.getCurrentTarget(), "旧目标离场后不应残留 currentTarget");
+    }
+
+    @Test
+    @DisplayName("NPC 技能选择应优先 self/no-target 特殊技能，而不是依赖 HashMap 顺序")
+    void npcShouldPrioritizeSpecialSelfSkillOverPlainEnemySkill() {
+        BattleSession session = new BattleSession(21009L, "npc-special-skill-priority");
+
+        NPC owner = newNpc(59001L, 99011, GameObjectCamp.RED);
+        owner.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        enemy.setPosition(new Position(5, 0, 0));
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setCanPatrol(false);
+        cfg.setCanChase(false);
+        cfg.setCanUseSkills(true);
+        cfg.setSkillUseProbability(1.0f);
+        cfg.setSkillInterval(0L);
+        cfg.setAttackInterval(999999L);
+        cfg.setDetectionRange(30f);
+        cfg.setAttackRange(10f);
+
+        AIController controller = new AIController(owner, cfg);
+        owner.setAiController(controller);
+
+        session.registerUnit(owner);
+        session.registerUnit(enemy);
+
+        var skillManager = session.getSkillManager(owner.getObjectId());
+        assertNotNull(skillManager, "注册 NPC 后应初始化 SkillManager");
+        skillManager.learnSkill(new Skill(enemySkill(99101), owner));
+        skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner));
+
+        owner.processHeartbeat(1000L, 100L);
+
+        Skill lastCasted = skillManager.getLastCastedSkill();
+        assertNotNull(lastCasted, "应至少释放一个技能");
+        assertEquals(99102, lastCasted.getSkillId(), "self/no-target 特殊技能应先于普通对敌技能释放");
+    }
+
+    @Test
+    @DisplayName("CASTING/STUNNED 应覆盖运行态，并在恢复后回到 COMBAT")
+    void castingAndStunnedShouldTemporarilyOverrideCombatState() {
+        BattleSession session = new BattleSession(21010L, "npc-state-boundary");
+
+        StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.RED);
+        owner.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        enemy.setPosition(new Position(5, 0, 0));
+
+        AIConfig cfg = AIConfig.createDefault();
+        cfg.setCanPatrol(false);
+        cfg.setCanChase(false);
+        cfg.setCanUseSkills(false);
+        cfg.setAttackInterval(999999L);
+        cfg.setDetectionRange(30f);
+        cfg.setAttackRange(10f);
+
+        AIController controller = new AIController(owner, cfg);
+        owner.setAiController(controller);
+
+        session.registerUnit(owner);
+        session.registerUnit(enemy);
+
+        owner.processHeartbeat(100L, 50L);
+        assertEquals(AIState.COMBAT, controller.getCurrentState(), "进入攻击距离后应先进入 COMBAT");
+
+        owner.setCastingFlag(true);
+        owner.processHeartbeat(200L, 50L);
+        assertEquals(AIState.CASTING, controller.getCurrentState(), "运行中施法应覆盖为 CASTING");
+
+        owner.setCastingFlag(false);
+        owner.processHeartbeat(300L, 50L);
+        assertEquals(AIState.COMBAT, controller.getCurrentState(), "施法结束后应恢复到 COMBAT");
+
+        owner.setStunnedFlag(true);
+        owner.processHeartbeat(400L, 50L);
+        assertEquals(AIState.STUNNED, controller.getCurrentState(), "眩晕期间应切到 STUNNED");
+
+        owner.setStunnedFlag(false);
+        owner.processHeartbeat(500L, 50L);
+        assertEquals(AIState.COMBAT, controller.getCurrentState(), "眩晕恢复后应重新回到 COMBAT");
+    }
+
+    private static SkillConfig enemySkill(int skillId) {
+        SkillConfig cfg = new SkillConfig(skillId, "enemy-skill-" + skillId);
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setCastRange(15f);
+        cfg.setCanTargetEnemy(true);
+        cfg.setRequiresTarget(true);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        return cfg;
+    }
+
+    private static SkillConfig selfSpecialSkill(int skillId) {
+        SkillConfig cfg = new SkillConfig(skillId, "self-special-" + skillId);
+        cfg.setSkillType(SkillType.UTILITY);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setCastRange(0f);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(0);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        return cfg;
     }
 
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
