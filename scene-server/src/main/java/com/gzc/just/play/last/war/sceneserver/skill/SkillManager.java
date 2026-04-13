@@ -281,6 +281,21 @@ public class SkillManager {
     }
 
     /**
+     * 对齐 C++ `CSSSkill::OnValueChanged(...)`：攻速变化时回写普攻 release / remaining cooldown。
+     */
+    public void onOwnerAttackSpeedChanged(int oldAttackSpeed, int newAttackSpeed, long currentTime) {
+        if (oldAttackSpeed <= 0 || newAttackSpeed <= 0 || oldAttackSpeed == newAttackSpeed) {
+            return;
+        }
+        for (Skill skill : skills.values()) {
+            if (skill != null) {
+                skill.onCasterAttackSpeedChanged(oldAttackSpeed, newAttackSpeed, currentTime);
+            }
+        }
+    }
+
+
+    /**
      * 确保技能已加载（如果未学习则按配置表创建）。
      */
     public Skill ensureSkill(int skillId) {

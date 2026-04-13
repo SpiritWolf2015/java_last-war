@@ -14,12 +14,20 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -82,8 +90,19 @@ class GameUnitTest {
         }
     }
 
+    private static void setBattleTime(BattleSession session, long nowMillis) {
+        try {
+            Method method = BattleSession.class.getDeclaredMethod("setCurrentBattleTimeMillis", long.class);
+            method.setAccessible(true);
+            method.invoke(session, nowMillis);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 
     @BeforeEach
+
     void setUp() {
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE, 800, 400, 80, 40, 80);
@@ -627,6 +646,54 @@ class GameUnitTest {
         assertTrue(target.getCurrentHealth() < before, "期望 AI 普攻造成伤害");
 
     }
+
+    @Test
+    @DisplayName("攻速属性入口：setAttackSpeed 应派发到 SkillManager 并回写普攻 release/CD")
+    void testSetAttackSpeedShouldRewriteNormalAttackTimingThroughSkillManager() {
+        BattleSession session = new BattleSession(1002L, "attack-speed-dispatch");
+        TestGameUnit unit = new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        unit.initialize();
+        unit.setAttackSpeed(100);
+        session.registerUnit(unit);
+
+        SkillManager skillManager = session.getSkillManager(unit.getObjectId());
+        assertNotNull(skillManager);
+
+        SkillConfig cfg = new SkillConfig(93001, "normal-attack-dispatch");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(1000);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(200);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        Skill skill = new Skill(cfg, unit);
+        skillManager.learnSkill(skill);
+
+        try {
+            setBattleTime(session, 1000L);
+            assertTrue(skill.startCast(1000L, null, 0, 0, 0));
+            assertEquals(SkillState.RELEASING, skill.getState());
+
+            setBattleTime(session, 1100L);
+            unit.setAttackSpeed(200);
+
+            skill.heartBeat(1299L, 199);
+            assertEquals(SkillState.RELEASING, skill.getState(), "真实属性入口改攻速后，release 完成点应被推迟");
+
+            skill.heartBeat(1300L, 1);
+            assertEquals(SkillState.END, skill.getState());
+            assertEquals(2200L, skill.getRemainingCooldown(1300L),
+                    "真实属性入口改攻速后，后续普攻冷却也应按新攻速回写");
+        } finally {
+            session.unregisterUnit(unit.getObjectId(), "test-end");
+        }
+    }
 }
+
 
 

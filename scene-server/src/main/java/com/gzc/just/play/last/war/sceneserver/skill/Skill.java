@@ -48,6 +48,8 @@ public class Skill {
     private boolean interrupted;            // 是否被中断
     private boolean cooldownAllowed;        // 当前技能运行时是否允许进入冷却（对齐 C++ bIfCanCooldown）
     private boolean resourceConsumedForCurrentCast; // 当前这次释放是否已完成资源扣费（对齐 C++ CostConsume）
+    private long normalAttackReleaseDurationMillis; // 普攻当前前摇总时长（对齐 C++ m_normalAttackReleaseTime）
+
 
 
     
@@ -112,8 +114,10 @@ public class Skill {
         this.cooldownEndTimeMillis = 0;
         this.stateStartTime = 0;
         this.cooldownAllowed = true;
+        this.normalAttackReleaseDurationMillis = 0;
 
         this.lastIntervalTrigger = 0;
+
 
         
         this.targets = new ArrayList<>();
@@ -287,6 +291,8 @@ public class Skill {
         this.usingEffects.clear();
         this.interrupted = false;
         this.resourceConsumedForCurrentCast = false;
+        this.normalAttackReleaseDurationMillis = 0;
+
 
 
         
@@ -512,7 +518,9 @@ public class Skill {
             this.state = SkillState.END;
             this.interrupted = false;
             this.resourceConsumedForCurrentCast = false;
+            this.normalAttackReleaseDurationMillis = 0;
             this.usingEffects.clear();
+
 
 
             if (caster != null) {
@@ -606,6 +614,7 @@ public class Skill {
 
 
     private void completeReleasing(long currentTime) {
+        normalAttackReleaseDurationMillis = 0;
         if (!consumeResourcesForCurrentCast()) {
             forceEnd();
             return;
@@ -671,6 +680,7 @@ public class Skill {
     private void enterReleasing(long currentTime) {
         this.state = SkillState.RELEASING;
         this.stateStartTime = currentTime;
+        this.normalAttackReleaseDurationMillis = resolveCurrentReleaseDurationMillis();
 
         // 对齐 C++ SyncState：进入释放态时下发 ReleasingSkillState。
         if (caster != null) {
@@ -690,10 +700,11 @@ public class Skill {
     private void handleReleasingState(long currentTime) {
         long elapsed = currentTime - stateStartTime;
 
-        if (elapsed >= config.getReleaseDuration()) {
+        if (elapsed >= resolveCurrentReleaseDurationMillis()) {
             completeReleasing(currentTime);
         }
     }
+
 
     
     /**
@@ -789,6 +800,7 @@ public class Skill {
         this.running = false;
         this.state = SkillState.END;
         this.resourceConsumedForCurrentCast = false;
+        this.normalAttackReleaseDurationMillis = 0;
         this.usingEffects.clear();
 
 
@@ -796,6 +808,7 @@ public class Skill {
 
             caster.clearSkillSyncState();
         }
+
         
         // 触发结束事件
         onEnd();
@@ -1096,6 +1109,10 @@ public class Skill {
             return false;
         }
 
+        // 对齐 C++ 主动技能 ConsumeCP：仅英雄检查个人 CP 起手门禁。
+        if (caster.isHero() && caster.getPersonalCp() < Math.max(0, config.getConsumeCp())) {
+            return false;
+        }
 
         return true;
     }
@@ -1174,7 +1191,84 @@ public class Skill {
         return raw;
     }
 
+    private long resolveCurrentReleaseDurationMillis() {
+        if (getSkillType() != SkillType.NORMAL_ATTACK) {
+            return Math.max(0L, config != null ? config.getReleaseDuration() : 0L);
+        }
+        if (normalAttackReleaseDurationMillis > 0L) {
+            return normalAttackReleaseDurationMillis;
+        }
+        if (config == null) {
+            return 0L;
+        }
+        int releaseMs = Math.max(0, config.getReleaseDuration());
+        int attackSpeed = normalizeAttackSpeedPermille(caster != null ? caster.getAttackSpeed() : 1000);
+        return scaleByAttackSpeed(releaseMs, attackSpeed);
+    }
+
+    private static long scaleByAttackSpeed(long baseDurationMillis, int attackSpeedPermille) {
+        if (baseDurationMillis <= 0L) {
+            return 0L;
+        }
+        int normalized = attackSpeedPermille > 0 ? attackSpeedPermille : 1000;
+        return Math.max(0L, baseDurationMillis * normalized / 1000L);
+    }
+
+    private static long rescaleRemainingDuration(long durationMillis, int oldAttackSpeed, int newAttackSpeed) {
+        if (durationMillis <= 0L) {
+            return 0L;
+        }
+        int oldPermille = normalizeAttackSpeedPermille(oldAttackSpeed);
+        int newPermille = normalizeAttackSpeedPermille(newAttackSpeed);
+        if (oldPermille <= 0 || newPermille <= 0 || oldPermille == newPermille) {
+            return Math.max(0L, durationMillis);
+        }
+        return Math.max(0L, durationMillis * newPermille / oldPermille);
+    }
+
+    /**
+     * 对齐 C++ `CSSSkill::OnValueChanged(...)`：仅普攻在 release/cooldown 中需要按攻速变化回写剩余时间。
+     */
+    public void onCasterAttackSpeedChanged(int oldAttackSpeed, int newAttackSpeed, long currentTime) {
+        if (getSkillType() != SkillType.NORMAL_ATTACK || oldAttackSpeed <= 0 || newAttackSpeed <= 0) {
+            return;
+        }
+        if (normalizeAttackSpeedPermille(oldAttackSpeed) == normalizeAttackSpeedPermille(newAttackSpeed)) {
+            return;
+        }
+
+        if (state == SkillState.RELEASING && normalAttackReleaseDurationMillis > 0L) {
+            long elapsed = Math.max(0L, currentTime - stateStartTime);
+            long remainingOld = normalAttackReleaseDurationMillis - elapsed;
+            if (remainingOld > 0L) {
+                long totalNew = rescaleRemainingDuration(normalAttackReleaseDurationMillis, oldAttackSpeed, newAttackSpeed);
+                long remainingNew = rescaleRemainingDuration(remainingOld, oldAttackSpeed, newAttackSpeed);
+                normalAttackReleaseDurationMillis += (remainingNew - remainingOld);
+                currentCastBeginTimeMillis += (totalNew - normalAttackReleaseDurationMillis);
+            }
+            return;
+        }
+
+        if (cooldownEndTimeMillis > currentTime) {
+            long remainingOld = cooldownEndTimeMillis - currentTime;
+            long remainingNew = rescaleRemainingDuration(remainingOld, oldAttackSpeed, newAttackSpeed);
+            cooldownEndTimeMillis += (remainingNew - remainingOld);
+            notifySkillInfoChangedIfHero();
+        }
+    }
+
+    private void notifySkillInfoChangedIfHero() {
+        if (!(caster instanceof Hero hero)) {
+            return;
+        }
+        BattleSession session = BattleSession.getSessionByUnitId(hero.getObjectId());
+        if (session != null) {
+            session.notifySkillInfoChanged(hero.getObjectId());
+        }
+    }
+
     private boolean hasRuntimeEffectConfigs() {
+
         return (config.getEffects() != null && !config.getEffects().isEmpty())
                 || (config.getIntervalEffects() != null && !config.getIntervalEffects().isEmpty());
     }
@@ -1189,10 +1283,14 @@ public class Skill {
 
         int manaCost = Math.max(0, config.getManaCost());
         int healthCost = Math.max(0, config.getHealthCost());
+        int consumeCp = Math.max(0, config.getConsumeCp());
         if (caster.getCurrentMana() < manaCost) {
             return false;
         }
         if (caster.getCurrentHealth() < healthCost) {
+            return false;
+        }
+        if (caster.isHero() && caster.getPersonalCp() < consumeCp) {
             return false;
         }
 
@@ -1205,9 +1303,19 @@ public class Skill {
                 return false;
             }
         }
+        if (caster.isHero() && consumeCp > 0) {
+            if (!caster.changePersonalCp(-consumeCp)) {
+                return false;
+            }
+            BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+            if (session != null) {
+                session.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
+            }
+        }
 
         resourceConsumedForCurrentCast = true;
         return true;
+
     }
 
     public boolean isCooldownAllowed() {
@@ -1248,8 +1356,10 @@ public class Skill {
         this.cooldownEndTimeMillis = 0;
         this.cooldownAllowed = true;
         this.resourceConsumedForCurrentCast = false;
+        this.normalAttackReleaseDurationMillis = 0;
 
         log.debug("技能 {} 冷却已重置", config.getSkillName());
+
     }
 
 

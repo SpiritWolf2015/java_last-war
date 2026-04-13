@@ -103,7 +103,9 @@ public class SkillConfig {
     // 消耗
     private int manaCost;                   // 法力消耗
     private int healthCost;                 // 生命消耗
+    private int consumeCp;                  // 个人CP消耗（对齐 C++ n32UseCP）
     private int goldCost;                   // 金币消耗
+
     
     // 范围和目标
     private float castRange;                // 施法距离
@@ -131,7 +133,9 @@ public class SkillConfig {
     // 效果配置
     private List<EffectConfig> effects;     // 技能效果列表
     private List<EffectConfig> intervalEffects; // 间隔效果列表
+    private List<Integer> effectModelIds;   // C++ SSNewSkillCfg.asSkillModelList 根效果链
     private int intervalTime;               // 间隔时间
+
     
     // 动画和特效
     private String animationName;           // 动画名称
@@ -146,7 +150,9 @@ public class SkillConfig {
     public SkillConfig() {
         this.effects = new ArrayList<>();
         this.intervalEffects = new ArrayList<>();
+        this.effectModelIds = new ArrayList<>();
         this.maxTargets = 1;
+
         this.canTargetEnemy = true;
         this.canTargetAlly = false;
         this.canTargetSelf = false;
@@ -227,9 +233,10 @@ public class SkillConfig {
             return false;
         }
         
-        if (manaCost < 0 || healthCost < 0 || goldCost < 0) {
+        if (manaCost < 0 || healthCost < 0 || consumeCp < 0 || goldCost < 0) {
             return false;
         }
+
         
         if (castRange < 0 || effectRange < 0 || maxTargets < 0) {
             return false;
@@ -338,6 +345,14 @@ public class SkillConfig {
         this.healthCost = healthCost;
     }
     
+    public int getConsumeCp() {
+        return consumeCp;
+    }
+
+    public void setConsumeCp(int consumeCp) {
+        this.consumeCp = Math.max(0, consumeCp);
+    }
+
     public int getGoldCost() {
         return goldCost;
     }
@@ -345,6 +360,7 @@ public class SkillConfig {
     public void setGoldCost(int goldCost) {
         this.goldCost = goldCost;
     }
+
     
     public float getCastRange() {
         return castRange;
@@ -405,6 +421,14 @@ public class SkillConfig {
         this.requiresTarget = requiresTarget;
         this.skillTargetCate = SkillTargetCate.NONE;
     }
+
+    /**
+     * 供 C++ 新技能主配置解析使用：仅同步 requiresTarget，不清空已解析出的 target cate。
+     */
+    public void setRequiresTargetPreservingTargetCate(boolean requiresTarget) {
+        this.requiresTarget = requiresTarget;
+    }
+
 
     public SkillTargetCate getSkillTargetCate() {
         return skillTargetCate;
@@ -651,10 +675,19 @@ public class SkillConfig {
     public void setIntervalEffects(List<EffectConfig> intervalEffects) {
         this.intervalEffects = intervalEffects != null ? intervalEffects : new ArrayList<>();
     }
+
+    public List<Integer> getEffectModelIds() {
+        return effectModelIds;
+    }
+
+    public void setEffectModelIds(List<Integer> effectModelIds) {
+        this.effectModelIds = effectModelIds != null ? new ArrayList<>(effectModelIds) : new ArrayList<>();
+    }
     
     public int getIntervalTime() {
         return intervalTime;
     }
+
     
     public void setIntervalTime(int intervalTime) {
         this.intervalTime = intervalTime;

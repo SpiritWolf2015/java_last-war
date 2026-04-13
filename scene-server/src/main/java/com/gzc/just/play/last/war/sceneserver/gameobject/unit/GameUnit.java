@@ -3216,14 +3216,34 @@ public abstract class GameUnit extends GameObject {
     }
     
     public void addAttackSpeed(int value) {
-        this.attackSpeed += value;
+        setAttackSpeed(this.attackSpeed + value);
     }
     
     public void multiplyAttackSpeed(float multiplier) {
-        this.attackSpeed = Math.round(this.attackSpeed * multiplier);
+        setAttackSpeed(Math.round(this.attackSpeed * multiplier));
+    }
+
+    private void notifyAttackSpeedChanged(int oldAttackSpeed, int newAttackSpeed) {
+        if (oldAttackSpeed == newAttackSpeed) {
+            return;
+        }
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        if (session == null) {
+            return;
+        }
+        com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager = session.getSkillManager(getObjectId());
+        if (skillManager == null) {
+            return;
+        }
+        long currentTime = session.getCurrentBattleTimeMillis();
+        if (currentTime <= 0L) {
+            currentTime = System.currentTimeMillis();
+        }
+        skillManager.onOwnerAttackSpeedChanged(oldAttackSpeed, newAttackSpeed, currentTime);
     }
 
     public int getCooldownReducePermille() {
+
         return cooldownReducePermille;
     }
 
@@ -3361,7 +3381,12 @@ public abstract class GameUnit extends GameObject {
     public void setMagicAttack(int magicAttack) { this.magicAttack = magicAttack; }
     public void setPhysicalDefense(int physicalDefense) { this.physicalDefense = physicalDefense; }
     public void setMagicDefense(int magicDefense) { this.magicDefense = magicDefense; }
-    public void setAttackSpeed(int attackSpeed) { this.attackSpeed = attackSpeed; }
+    public void setAttackSpeed(int attackSpeed) {
+        int oldAttackSpeed = this.attackSpeed;
+        this.attackSpeed = attackSpeed;
+        notifyAttackSpeedChanged(oldAttackSpeed, this.attackSpeed);
+    }
+
 
     /**
      * 设置生命偷取（千分比 permille）。

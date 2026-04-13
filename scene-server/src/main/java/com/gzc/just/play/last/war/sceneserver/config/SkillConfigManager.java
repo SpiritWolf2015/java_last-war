@@ -263,39 +263,53 @@ public class SkillConfigManager {
         if (config == null) {
             return;
         }
-        
+
         skillConfigs.put(config.getSkillId(), config);
 
         // 建立 effectId -> EffectConfig 索引（用于 AddEffectsFromCfg）。
         indexEffectConfigs(config);
-        
-        // 按类型分组
+
+        // 按类型分组；若同 skillId 被重新加载，先移除旧索引，避免重复。
+        for (List<SkillConfig> configs : skillsByType.values()) {
+            configs.removeIf(existing -> existing != null && existing.getSkillId() == config.getSkillId());
+        }
         SkillType type = config.getSkillType();
         skillsByType.computeIfAbsent(type, k -> new ArrayList<>()).add(config);
-        
+
         log.debug("添加技能配置: {} (ID: {})", config.getSkillName(), config.getSkillId());
     }
+
     
     /**
      * 获取技能配置
      */
     public SkillConfig getSkillConfig(int skillId) {
-        return skillConfigs.get(skillId);
+        SkillConfig cfg = skillConfigs.get(skillId);
+        hydrateSkillConfigEffects(cfg);
+        return cfg;
     }
     
     /**
      * 获取指定类型的所有技能配置
      */
     public List<SkillConfig> getSkillsByType(SkillType type) {
-        return skillsByType.getOrDefault(type, new ArrayList<>());
+        List<SkillConfig> configs = skillsByType.getOrDefault(type, new ArrayList<>());
+        for (SkillConfig cfg : configs) {
+            hydrateSkillConfigEffects(cfg);
+        }
+        return configs;
     }
     
     /**
      * 获取所有技能配置
      */
     public Map<Integer, SkillConfig> getAllSkillConfigs() {
+        for (SkillConfig cfg : skillConfigs.values()) {
+            hydrateSkillConfigEffects(cfg);
+        }
         return new ConcurrentHashMap<>(skillConfigs);
     }
+
 
     /**
      * 通过 effectId 获取效果配置。
@@ -325,7 +339,125 @@ public class SkillConfigManager {
         effectConfigs.put(id, cfg);
     }
 
+    /**
+     * 对齐 C++：CS 下发 `NotifyNewSkillCfgList`，cfg[i] 为二进制 struct `SSNewSkillCfg`。
+     * <p>
+     * 这里只承载主动技能主配置本体；具体 effect 结构仍由 `NotifySkillModel*CfgList` 独立下发并通过
+     * `effectModelIds -> EffectConfig` 延迟 hydration。
+     */
+    public void loadNewSkillCfgList(CSToSS.NotifyNewSkillCfgList msg) {
+        if (msg == null) {
+            return;
+        }
+
+        skillConfigs.clear();
+        skillsByType.clear();
+
+        int ok = 0;
+        int bad = 0;
+        for (int i = 0; i < msg.getCfgCount(); i++) {
+            ByteString raw = msg.getCfgBytes(i);
+            SkillConfig parsed = parseNewSkillCfg(raw);
+            if (parsed == null) {
+                bad++;
+                continue;
+            }
+            addSkillConfig(parsed);
+            ok++;
+        }
+
+        log.info("Load NewSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+    }
+
+    private SkillConfig parseNewSkillCfg(ByteString raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+
+        byte[] bytes = raw.toByteArray();
+        if (bytes.length < C_NEW_SKILL_CFG_BYTES) {
+            log.warn("NewSkillCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_NEW_SKILL_CFG_BYTES);
+            return null;
+        }
+
+        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        int skillId = buf.getInt(0);
+        if (skillId <= 0) {
+            return null;
+        }
+
+        int skillTypeCode = buf.getInt(4);
+        int upgradeLevel = buf.getInt(8);
+        boolean normalAttack = bytes[12] != 0;
+        int releaseWayCode = buf.getInt(16);
+        int useMp = buf.getInt(20);
+        int useHp = buf.getInt(24);
+        int useCp = buf.getInt(28);
+        int prepareMs = buf.getInt(32);
+        int releaseMs = buf.getInt(36);
+        int lastMs = buf.getInt(40);
+        int cooldownMs = buf.getInt(44);
+        float releaseDist = buf.getFloat(48);
+        boolean affectBuilding = bytes[60] != 0;
+        boolean affectHero = bytes[61] != 0;
+        boolean affectMonster = bytes[62] != 0;
+        int targetCateCode = buf.getInt(64);
+        boolean instant = bytes[69] != 0;
+
+        NextListParsed rootEffects = parseNextList(buf, C_NEW_SKILL_FIXED_BYTES);
+
+        SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId);
+        cfg.setSkillType(normalAttack ? SkillType.NORMAL_ATTACK.getCode() : skillTypeCode);
+
+        cfg.setSkillLevel(Math.max(0, upgradeLevel));
+        cfg.setManaCost(Math.max(0, useMp));
+        cfg.setHealthCost(Math.max(0, useHp));
+        cfg.setConsumeCp(Math.max(0, useCp));
+        cfg.setPrepareDuration(Math.max(0, prepareMs));
+        cfg.setReleaseDuration(Math.max(0, releaseMs));
+        cfg.setLastingDuration(Math.max(0, lastMs));
+        cfg.setCooldownTime(Math.max(0, cooldownMs));
+        cfg.setCastRange(Math.max(0f, releaseDist));
+        cfg.setReleaseWay(releaseWayCode);
+        cfg.setSkillTargetCate(targetCateCode);
+        cfg.setAffectBuilding(affectBuilding);
+        cfg.setAffectHero(affectHero);
+        cfg.setAffectMonster(affectMonster);
+        cfg.setInstant(instant);
+        cfg.setRequiresTargetPreservingTargetCate(
+                cfg.getReleaseWay() != SkillConfig.ReleaseWay.NO_TARGET
+                        && cfg.getEffectiveSkillTargetCate() != SkillConfig.SkillTargetCate.SELF);
+        if (rootEffects != null && rootEffects.ids != null && !rootEffects.ids.isEmpty()) {
+            cfg.setEffectModelIds(rootEffects.ids);
+        }
+
+        return cfg;
+    }
+
+    private void hydrateSkillConfigEffects(SkillConfig cfg) {
+        if (cfg == null) {
+            return;
+        }
+        List<Integer> effectIds = cfg.getEffectModelIds();
+        if (effectIds == null || effectIds.isEmpty()) {
+            return;
+        }
+
+        List<EffectConfig> hydrated = new ArrayList<>(effectIds.size());
+        for (Integer effectId : effectIds) {
+            if (effectId == null || effectId <= 0) {
+                continue;
+            }
+            EffectConfig effectCfg = effectConfigs.get(effectId);
+            if (effectCfg != null) {
+                hydrated.add(effectCfg);
+            }
+        }
+        cfg.setEffects(hydrated);
+    }
+
     // ==================== C++ 表配置加载：NotifySkillModelAccountCfgCfgList（二进制 struct） ====================
+
 
     /**
      * 对齐 C++：CS 下发 `NotifySkillModelAccountCfgCfgList`，cfg[i] 为 `SSkillModelAccountCfg` 的二进制内存块。
@@ -661,8 +793,14 @@ public class SkillConfigManager {
     // C++ 结构：SSkillModelBufCfg = SSkillEffectlBaseCfg + 3780 bytes
     private static final int C_BUF_CFG_BYTES = C_BASE_CFG_BYTES + 3780; // 4968
 
+    // C++ 结构：SSNewSkillCfg
+    private static final int C_NEW_SKILL_FIXED_BYTES = 72;
+    private static final int C_NEW_SKILL_CFG_BYTES = C_NEW_SKILL_FIXED_BYTES + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT); // 1224
+
+
 
     private EffectConfig parseSkillModelAccountCfg(ByteString raw) {
+
 
         if (raw == null || raw.isEmpty()) {
             return null;

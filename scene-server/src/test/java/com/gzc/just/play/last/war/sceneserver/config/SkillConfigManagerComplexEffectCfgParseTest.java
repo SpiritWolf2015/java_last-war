@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,8 +9,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -200,7 +203,70 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         assertEquals(99022, cfg.getLinkFinishNextEffectIds().get(0));
     }
 
+    @Test
+    @DisplayName("parseNewSkillCfg：应解析 ConsumeCP、TargetCate 与 root effect 列表")
+    void parseNewSkillCfgShouldMapConsumeCpTargetCateAndRootEffects() throws Exception {
+        int newSkillCfgBytes = getIntConstant("C_NEW_SKILL_CFG_BYTES");
+        int newSkillFixedBytes = getIntConstant("C_NEW_SKILL_FIXED_BYTES");
+
+        ByteBuffer buf = ByteBuffer.allocate(newSkillCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(0, 92005);
+        buf.putInt(4, SkillType.BUFF.getCode());
+        buf.putInt(8, 3);
+        buf.put(12, (byte) 0);
+        buf.putInt(16, SkillConfig.ReleaseWay.NEED_TARGET.getCode());
+        buf.putInt(20, 12);
+        buf.putInt(24, 34);
+        buf.putInt(28, 56);
+        buf.putInt(32, 120);
+        buf.putInt(36, 230);
+        buf.putInt(40, 340);
+        buf.putInt(44, 450);
+        buf.putFloat(48, 678.0f);
+        buf.put(60, (byte) 0);
+        buf.put(61, (byte) 1);
+        buf.put(62, (byte) 1);
+        buf.putInt(64, SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT.getCode());
+        buf.put(69, (byte) 1);
+
+        buf.putInt(newSkillFixedBytes, 99031);
+        buf.putInt(newSkillFixedBytes + 4, 200);
+        buf.putInt(newSkillFixedBytes + 8, 88031);
+
+        SkillConfig cfg = invokeSkillParse("parseNewSkillCfg", ByteString.copyFrom(buf.array()));
+        assertNotNull(cfg);
+        assertEquals(92005, cfg.getSkillId());
+        assertEquals(SkillType.BUFF, cfg.getSkillType());
+        assertEquals(3, cfg.getSkillLevel());
+        assertEquals(12, cfg.getManaCost());
+        assertEquals(34, cfg.getHealthCost());
+        assertEquals(56, cfg.getConsumeCp());
+        assertEquals(120, cfg.getPrepareDuration());
+        assertEquals(230, cfg.getReleaseDuration());
+        assertEquals(340, cfg.getLastingDuration());
+        assertEquals(450, cfg.getCooldownTime());
+        assertEquals(678.0f, cfg.getCastRange());
+        assertFalse(cfg.isAffectBuilding());
+        assertTrue(cfg.isAffectHero());
+        assertTrue(cfg.isAffectMonster());
+        assertEquals(SkillConfig.ReleaseWay.NEED_TARGET, cfg.getReleaseWay());
+        assertEquals(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT, cfg.getSkillTargetCate());
+        assertEquals(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT, cfg.getEffectiveSkillTargetCate());
+        assertTrue(cfg.isRequiresTarget(), "解析后的 requiresTarget 不应把 target cate 擦成 NONE");
+        assertEquals(List.of(99031), cfg.getEffectModelIds());
+
+        EffectConfig effect = new EffectConfig();
+        effect.setEffectId(99031);
+        effect.setEffectName("root-effect");
+        effect.setEffectType(EffectConfig.EffectType.BUFF);
+        SkillConfigManager.getInstance().registerEffectConfig(effect);
+        invokeHydrate(cfg);
+        assertEquals(1, cfg.getEffects().size());
+        assertEquals(99031, cfg.getEffects().get(0).getEffectId());
+    }
+
     private static int getIntConstant(String fieldName) throws Exception {
+
         Field field = SkillConfigManager.class.getDeclaredField(fieldName);
         field.setAccessible(true);
         return field.getInt(null);
@@ -211,4 +277,17 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         method.setAccessible(true);
         return (EffectConfig) method.invoke(SkillConfigManager.getInstance(), raw);
     }
+
+    private static SkillConfig invokeSkillParse(String methodName, ByteString raw) throws Exception {
+        Method method = SkillConfigManager.class.getDeclaredMethod(methodName, ByteString.class);
+        method.setAccessible(true);
+        return (SkillConfig) method.invoke(SkillConfigManager.getInstance(), raw);
+    }
+
+    private static void invokeHydrate(SkillConfig cfg) throws Exception {
+        Method method = SkillConfigManager.class.getDeclaredMethod("hydrateSkillConfigEffects", SkillConfig.class);
+        method.setAccessible(true);
+        method.invoke(SkillConfigManager.getInstance(), cfg);
+    }
 }
+

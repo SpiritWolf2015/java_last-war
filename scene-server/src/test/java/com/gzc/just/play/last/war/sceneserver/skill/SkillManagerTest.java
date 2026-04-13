@@ -96,7 +96,27 @@ class SkillManagerTest {
         return hero;
     }
 
+    private static final class RecordingSession extends BattleSession {
+        private final java.util.List<String> curCpNotifications = new java.util.ArrayList<>();
+        private final java.util.List<Long> notifySkillInfoHeroGuids = new java.util.ArrayList<>();
+
+        private RecordingSession(long battleId, String battleName) {
+            super(battleId, battleName);
+        }
+
+        @Override
+        public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
+            curCpNotifications.add(targetGuid + ":" + personCp + ":" + teamCp);
+        }
+
+        @Override
+        public void notifySkillInfoChanged(long heroObjGuid) {
+            notifySkillInfoHeroGuids.add(heroObjGuid);
+        }
+    }
+
     private static SkillConfig buildSelfSkillWithTimings(int skillId,
+
                                                          int cooldownMs,
                                                          int prepareMs,
                                                          int releaseMs,
@@ -1086,7 +1106,148 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("startCastSkill：主动技能 CP 应在 release 完成时统一扣除并通知")
+    void testStartCastSkillConsumesCpWhenReleaseCompletes() {
+        RecordingSession session = new RecordingSession(98221L, "skill-cp-consume");
+        Hero hero = createBattleHero(98222L, 18222L);
+        hero.setPersonalCp(25);
+        hero.setTeamCp(8);
+        session.registerUnit(hero);
+
+        SkillConfig cfg = new SkillConfig(98223, "release-cp-skill");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setConsumeCp(20);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(500);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(200);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setEffects(List.of());
+
+        SkillManager manager = session.getSkillManager(hero.getObjectId());
+        Skill skill = new Skill(cfg, hero);
+        manager.learnSkill(skill);
+
+        try {
+            assertTrue(manager.startCastSkill(98223, null, 0, 0, 0, 1000L));
+            assertEquals(25, hero.getPersonalCp(), "release 完成前不应提前扣除个人 CP");
+            assertTrue(session.curCpNotifications.isEmpty(), "release 完成前不应提前发送 NotifyCurCp");
+
+            manager.heartBeat(1199L, 199);
+            assertEquals(25, hero.getPersonalCp());
+            assertTrue(session.curCpNotifications.isEmpty());
+
+            manager.heartBeat(1200L, 1);
+            assertEquals(5, hero.getPersonalCp(), "release 完成时应统一扣除个人 CP");
+            assertEquals(List.of(hero.getObjectId() + ":5:8"), session.curCpNotifications,
+                    "release 完成后应补发一次 NotifyCurCp");
+            assertEquals(SkillState.END, skill.getState());
+        } finally {
+            session.unregisterUnit(hero.getObjectId(), "test-end");
+        }
+    }
+
+    @Test
+    @DisplayName("startCastSkill：个人 CP 不足时应拒绝起手")
+    void testStartCastSkillRejectsWhenPersonalCpInsufficient() {
+        Hero hero = createBattleHero(98224L, 18224L);
+        hero.setPersonalCp(9);
+
+        SkillConfig cfg = new SkillConfig(98225, "lack-cp-skill");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setConsumeCp(10);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setCooldownTime(0);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(100);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setEffects(List.of());
+
+        SkillManager manager = new SkillManager(hero);
+        Skill skill = new Skill(cfg, hero);
+        manager.learnSkill(skill);
+
+        assertFalse(manager.startCastSkill(98225, null, 0, 0, 0, 1000L));
+        assertEquals(9, hero.getPersonalCp());
+        assertFalse(skill.isRunning());
+    }
+
+    @Test
+    @DisplayName("普攻 release 中攻速变化：应动态回写前摇完成点并影响后续 CD")
+    void testNormalAttackReleaseRewritesWhenAttackSpeedChanges() {
+        SkillConfig cfg = new SkillConfig(98226, "normal-attack-release-rewrite");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(1000);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(200);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        when(mockOwner.getAttackSpeed()).thenReturn(100);
+        Skill skill = new Skill(cfg, mockOwner);
+        skillManager.learnSkill(skill);
+
+        assertTrue(skill.startCast(1000L, null, 0, 0, 0));
+        assertEquals(SkillState.RELEASING, skill.getState());
+
+        when(mockOwner.getAttackSpeed()).thenReturn(200);
+        skillManager.onOwnerAttackSpeedChanged(100, 200, 1100L);
+
+        skill.heartBeat(1299L, 199);
+        assertEquals(SkillState.RELEASING, skill.getState(), "攻速变慢后 release 完成点应被推迟");
+        assertTrue(skill.isRunning());
+
+        skill.heartBeat(1300L, 1);
+        assertEquals(SkillState.END, skill.getState());
+        assertEquals(2200L, skill.getRemainingCooldown(1300L),
+                "对齐 C++：release 中攻速变化后，后续 CD 也应基于回写后的 begin/release 口径计算");
+    }
+
+    @Test
+    @DisplayName("普攻冷却中攻速变化：应动态回写 remaining cooldown")
+    void testNormalAttackCooldownRewritesWhenAttackSpeedChanges() {
+        SkillConfig cfg = new SkillConfig(98227, "normal-attack-cd-rewrite");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(1000);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(100);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setRequiresTarget(false);
+
+        when(mockOwner.getAttackSpeed()).thenReturn(100);
+        Skill skill = new Skill(cfg, mockOwner);
+        skillManager.learnSkill(skill);
+        skill.updateCooldown(1000L);
+        assertEquals(1100L, skill.getRemainingCooldown(1000L));
+
+        when(mockOwner.getAttackSpeed()).thenReturn(50);
+        skillManager.onOwnerAttackSpeedChanged(100, 50, 1200L);
+
+        assertEquals(450L, skill.getRemainingCooldown(1200L),
+                "对齐 C++：冷却中的普攻剩余时间应按旧/新攻速比例实时重算");
+    }
+
+    @Test
     @DisplayName("USING 应由活动 leading effect 托住，而不是按 usingDuration 提前退出")
+
     void testUsingStateIsDrivenByActiveUsingEffect() {
 
 
