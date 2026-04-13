@@ -192,9 +192,10 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
   - **已补齐的常用 `modelId` 子集**（对应 C++ `SSAI_HeroRobot::CreateCondition/CreateAction` 的高频节点，截至 2026-02-11）：
     - Condition：`80005(Control)`、`80006(Dead)`、`80007(Moving)`、`80009(Attacking)`、`80010(TransHome)`、`80013(BeHurted)`、`80017(NotSilence)`、`80022(SkillOutDist)`、`80023(HasEnemyHero)`、`80024(EnemyHeroHPLower)`、`80025(HasTarget)`、`80034(PrepareSkill)`、`80015(SkillNotCD)`、`80018(SkillInDist)`、`80037(AutoAttacking)`、`80038(UsingSkill)`
     - Action：`90001(Wait/Idle)`、`90002(BuyItem)`、`90003(UseSkill)`、`90004(TransHome)`、`90005(MoveByPath)`、`90006(NormalAttack)`、`90009(Absorb)`
-  - **回归用例**：已补齐/修复 `RobotSkillSelectionTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotConfigDrivenModelIdMappingTest`，并新增 `RobotBuyItemAbsorbPrepareSkillTest`，确保“配置树能构建 + 能发出关键 Ask 输入消息”。
+  - **回归用例**：已补齐/修复 `RobotSkillSelectionTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotConfigDrivenModelIdMappingTest`，并新增 `RobotBuyItemAbsorbPrepareSkillTest`，确保“配置树能构建 + 能发出关键 Ask 输入消息”；`RobotHighFreqNodesSemanticTest` 也已继续扩展 `HasTarget(80025)` 的定向回归。
   - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
     - 锁定目标优先；无锁定目标时按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近。
+  - **已补齐（2026-04-13，`HasTarget(80025)` 每拍重选最近目标）**：`RobotHasTargetCondition` 已去掉“旧锁定合法就直接成功”的快路径，对齐 C++ `SSBTreeCon_HasTarget` 的“每次扫描范围内合法候选、按距离取最近并覆写 `LockedTarget`”语义；定向回归已补齐“旧锁定超距切最近”与“旧锁定仍合法但不是最近时也切最近”两条边界。
   - **Hero 主动施法 / 持续追击施法链（已补齐，2026-04-02）**：
     - Java 已新增 `HeroSkillChaseRuntime` 作为 Hero 级 want-use-skill 运行态，并由 `BattlePlayerRuntimeService` 统一托管。
     - `BattleCombatAppService` 现已对齐 C++ `AskUseSkill(...)` 的主干语义：若当前技能超距，不再立即失败，而是 `setWantUseSkill(...) + moveToPosition(...)` 进入持续追击施法态。

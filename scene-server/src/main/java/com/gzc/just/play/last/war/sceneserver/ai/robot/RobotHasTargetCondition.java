@@ -44,18 +44,9 @@ public class RobotHasTargetCondition extends ConditionNode {
         double r = radiusFactor > 0 ? (double) radiusFactor * 100.0 : 60.0;
         double r2 = r * r;
 
-        // 1) 宸叉湁閿佸畾鐩爣涓旀弧瓒虫潯浠讹紝鐩存帴閫氳繃
-        Long locked = session.getLockedTarget(playerGuid);
-        if (locked != null && locked > 0) {
-            GameUnit t = session.getUnit(locked);
-            if (t != null && !t.isDead() && isCandidate(unit, t)) {
-                if (RobotBtUtil.dist2(unit, t) <= r2) {
-                    return Result.SUCCESS;
-                }
-            }
-        }
-
-        // 2) 鍦ㄨ寖鍥村唴鎵炬渶杩戠殑鐩爣骞堕攣瀹?
+        // 对齐 C++：每次都重新扫描范围内合法候选，并把最近目标写回 LockedTarget。
+        // 不能因为旧锁定仍然合法就直接 SUCCESS，否则会把旧目标黏住。
+        // 1) 在范围内找最近的目标并锁定
         GameUnit best = null;
         double bestD2 = Double.MAX_VALUE;
 

@@ -1023,6 +1023,40 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
+    @DisplayName("HasTarget(80025)：旧锁定仍合法但不是最近时也应切到最近目标")
+    void hasTargetShouldReplaceStillValidLockedTargetWhenNearerCandidateExists() {
+        TestSession session = new TestSession(20022L, "robot-has-target-reselect-nearest");
+
+        long playerGuid = 936L;
+        long heroGuid = 1936L;
+        long lockedEnemyGuid = 2936L;
+        long nearerEnemyGuid = 2937L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero lockedEnemy = new Hero(lockedEnemyGuid, 994L, 2, "Locked", "e", GameObjectCamp.BLUE, 1000, 0);
+        lockedEnemy.setPosition(new Position(60, 0, 0));
+
+        Hero nearerEnemy = new Hero(nearerEnemyGuid, 993L, 2, "Nearer", "e", GameObjectCamp.BLUE, 1000, 0);
+        nearerEnemy.setPosition(new Position(20, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(lockedEnemy);
+        session.registerUnit(nearerEnemy);
+        session.setLockedTarget(playerGuid, lockedEnemyGuid);
+
+        RobotHasTargetCondition cond = new RobotHasTargetCondition("HasTarget", 1, 2);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "范围内存在候选敌方英雄时应成功");
+        assertEquals(nearerEnemyGuid, session.getLockedTarget(playerGuid), "即使旧锁定仍合法，也应切到最近目标");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(lockedEnemyGuid, "end");
+        session.unregisterUnit(nearerEnemyGuid, "end");
+    }
+
+    @Test
     @DisplayName("SkillOutDist(80022)：应按已选技能施法距离判定是否需要追击")
     void skillOutDistShouldFollowSelectedSkillCastRange() {
         TestSession session = new TestSession(20019L, "robot-skill-out-dist");
