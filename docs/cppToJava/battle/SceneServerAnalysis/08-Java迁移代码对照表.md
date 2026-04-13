@@ -242,7 +242,8 @@
 
 
 
-  - **已补齐（2026-04-03，标准双 Skill：effect 级冷却落点 + 技能状态机收口）**：Java 技能系统现已进一步对齐 C++ 两条同步面、effect 级冷却主链与技能状态机长尾：公开给 watcher 的 `Prepare/Releasing/Using/Lasting/FreeState` 继续由 `GameUnit + SkillStateSyncSystem` 承载；私有给玩家与 OB 的 `NotifySkillInfo` 已由 `SkillEffect.checkAndApplyCooldown(...) -> Skill.applyCooldownAt(...) -> BattleNotifyService.notifySkillInfoChanged(...)` 实时触发，重连路径继续由 `buildSkillInfoMessages/sendReconnectHeroPrivateSnapshots` 补快照。与此同时，`createSkillEffects(...)` 已后移到 `RELEASING` 结束后触发，`usingEffects` 改为 effect `begin` 成功后登记、`end` 后解绑，`USING -> LASTING` 现已优先由活动 using effect 生命周期驱动退出；新增回归 `SkillManagerTest#testEffectCreationWaitsUntilReleaseFinishes` 与 `SkillManagerTest#testUsingStateIsDrivenByActiveUsingEffect` 锁定本轮差异收口。当前更值得继续核对的相邻问题转为：资源消耗时机仍早于 C++ `MakeSkillEffect()/CostConsume()`、以及普攻攻速动态变更对 release/CD 的回写语义。细节沉淀见 `details/05-技能系统-施法状态同步、取消矩阵与冷却落点.md`。
+  - **已补齐（2026-04-13，标准双 Skill：主动技能资源扣费时序继续收口）**：在前序 effect 级冷却落点与技能状态机收口基础上，Java 本轮继续把主动技能 `MP/HP` 扣费从 `SkillManager.startCastSkill(...)` 后移到 `Skill.completeReleasing(...) -> consumeResourcesForCurrentCast()`，对齐 C++ `CheckConsume() -> MakeSkillEffect() -> CostConsume()` 的主时序；`GameUnit.consumeHealth(...)` 现承接 `SkillConsume` 型 HP 扣费且不再误走受击/被动链，`Skill.canCast(...)` 与 `RobotSkillHasCostCondition` 也同步改成 `currentHealth < healthCost` 才失败，允许 `HP == cost` 的 C++ 边界。新增回归 `SkillManagerTest#testStartCastSkillConsumesResourcesWhenReleaseCompletes`、`SkillManagerTest#testHealthCostEqualCurrentHealthIsAllowed`、`RobotBuyItemAbsorbPrepareSkillTest#skillHasCostShouldAllowHealthCostEqualCurrentHealth` 已锁定本轮差异收口；当前更主要的剩余问题收敛为：普攻攻速动态变更对 release/CD 的回写语义，以及主动技能 `CP` 主链尚未统一建模。细节沉淀见 `details/05-技能系统-施法状态同步、取消矩阵与冷却落点.md`。
+
 
 
 

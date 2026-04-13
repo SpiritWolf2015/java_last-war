@@ -571,7 +571,60 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     @Test
+    @DisplayName("SkillHasCost(80016)：currentHealth 等于 healthCost 时仍应保留技能候选")
+    void skillHasCostShouldAllowHealthCostEqualCurrentHealth() {
+        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+
+        int healthCostSkillId = 931603;
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig healthCostSkill =
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(healthCostSkillId, "等血量耗血技能");
+        healthCostSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
+        healthCostSkill.setCooldownTime(0);
+        healthCostSkill.setManaCost(0);
+        healthCostSkill.setHealthCost(40);
+        healthCostSkill.setCastRange(200f);
+        healthCostSkill.setCanTargetEnemy(true);
+        healthCostSkill.setRequiresTarget(true);
+        cfgMgr.addSkillConfig(healthCostSkill);
+
+        int heroTypeId = 9317;
+        UnitConfigManager.getInstance().loadHeroCfgList(
+                mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0})
+        );
+
+        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal");
+        long playerGuid = 701L;
+        long heroGuid = 7101L;
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.RED, 1000, 500);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+        hero.setCurrentMana(60);
+        hero.setCurrentHealth(40);
+
+        RobotSkillMemory.clear(heroGuid);
+
+        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
+        assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0));
+
+        var mem = RobotSkillMemory.of(heroGuid);
+        assertNotNull(mem);
+        assertTrue(mem.getCandidates().contains(healthCostSkillId), "PrepareSkill 后应保留耗血技能候选");
+
+        RobotSkillNotCdCondition skillNotCd = new RobotSkillNotCdCondition("SkillNotCD");
+        assertEquals(ConditionNode.Result.SUCCESS, skillNotCd.tick(hero, 0));
+
+        RobotSkillHasCostCondition skillHasCost = new RobotSkillHasCostCondition("SkillHasCost");
+        assertEquals(ConditionNode.Result.SUCCESS, skillHasCost.tick(hero, 0));
+        assertTrue(mem.getCandidates().contains(healthCostSkillId), "对齐 C++：currentHealth == healthCost 时技能仍应保留");
+        assertEquals(healthCostSkillId, mem.getSelectedSkillId(), "应选中通过等血量边界校验的技能");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
     @DisplayName("UseSkill(90003)：parameters[0]=1 且无旧锁定时，释放后不应残留 self-lock")
+
     void useSkillShouldClearTemporarySelfLockWhenNoPreviousTarget() {
         RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock");
 

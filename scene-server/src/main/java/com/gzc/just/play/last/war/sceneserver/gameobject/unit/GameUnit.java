@@ -1451,10 +1451,44 @@ public abstract class GameUnit extends GameObject {
 
     }
 
+    /**
+     * 扣除生命值，但不走受击/伤害被动链。
+     *
+     * <p>用于对齐 C++ `ChangeCurHP(..., SkillConsume, -value)` 这类资源消耗语义。
+     */
+    public boolean consumeHealth(int amount,
+                                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+        if (!alive || dead) {
+            return false;
+        }
+        if (amount <= 0) {
+            return true;
+        }
+        if (currentHealth < amount) {
+            return false;
+        }
+
+        long now = System.currentTimeMillis();
+        lastDamageTakenTimeMillis = now;
+        healthRecoverAccumulator = 0;
+        lastHealthRecoverTime = now;
+
+        currentHealth -= amount;
+        lastHpChangeReason = (reason != null)
+                ? reason
+                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume;
+        notifyDamageTaken(amount);
+        if (currentHealth <= 0) {
+            die();
+        }
+        return true;
+    }
+
 
     /**
      * 恢复魔力值
      */
+
     public void restoreMana(int amount) {
         if (!alive || dead) {
             return;

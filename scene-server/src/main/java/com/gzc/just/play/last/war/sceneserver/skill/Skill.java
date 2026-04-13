@@ -47,9 +47,11 @@ public class Skill {
     private int currentLevel;               // 当前等级
     private boolean interrupted;            // 是否被中断
     private boolean cooldownAllowed;        // 当前技能运行时是否允许进入冷却（对齐 C++ bIfCanCooldown）
+    private boolean resourceConsumedForCurrentCast; // 当前这次释放是否已完成资源扣费（对齐 C++ CostConsume）
 
 
     
+
     // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
     private long lastIntervalTrigger;   // 最后间隔触发时间
 
@@ -284,10 +286,12 @@ public class Skill {
         this.targets.clear();
         this.usingEffects.clear();
         this.interrupted = false;
+        this.resourceConsumedForCurrentCast = false;
 
 
         
         // 开始状态机
+
         this.running = true;
         this.lastCastTime = currentTime;
         this.currentCastBeginTimeMillis = currentTime;
@@ -300,12 +304,8 @@ public class Skill {
             enterPreparing(currentTime);
         }
 
-        // 无 effect 的简化/单测场景：保留“起手即进 CD”的兜底，避免完全丢失冷却语义。
-        if (!hasRuntimeEffectConfigs()) {
-            applyCooldownAt(currentTime);
-        }
-
         // 对于 0ms 的准备/前摇/后摇阶段：同帧推进状态机，避免要求额外 heartBeat 才能触发 effect。
+
         advanceImmediateStateTransitions(currentTime);
 
 
@@ -511,7 +511,9 @@ public class Skill {
             this.running = false;
             this.state = SkillState.END;
             this.interrupted = false;
+            this.resourceConsumedForCurrentCast = false;
             this.usingEffects.clear();
+
 
             if (caster != null) {
                 caster.clearSkillSyncState();
@@ -604,6 +606,13 @@ public class Skill {
 
 
     private void completeReleasing(long currentTime) {
+        if (!consumeResourcesForCurrentCast()) {
+            forceEnd();
+            return;
+        }
+        if (!hasRuntimeEffectConfigs()) {
+            applyCooldownAt(currentTime);
+        }
         createSkillEffects(currentTime);
         if (hasActiveUsingEffects() || shouldUseConfiguredUsingDurationFallback()) {
             enterUsing(currentTime);
@@ -613,6 +622,7 @@ public class Skill {
             end();
         }
     }
+
 
     private void finishUsingState(long currentTime) {
         if (config.getLastingDuration() > 0) {
@@ -778,7 +788,9 @@ public class Skill {
     private void end() {
         this.running = false;
         this.state = SkillState.END;
+        this.resourceConsumedForCurrentCast = false;
         this.usingEffects.clear();
+
 
         if (caster != null) {
 
@@ -1079,10 +1091,11 @@ public class Skill {
             return false;
         }
 
-        // 检查生命消耗
-        if (caster.getCurrentHealth() <= config.getHealthCost()) {
+        // 检查生命消耗（对齐 C++ `CheckConsume()`：仅在当前 HP < cost 时失败，允许等于 cost）
+        if (caster.getCurrentHealth() < config.getHealthCost()) {
             return false;
         }
+
 
         return true;
     }
@@ -1166,7 +1179,39 @@ public class Skill {
                 || (config.getIntervalEffects() != null && !config.getIntervalEffects().isEmpty());
     }
 
+    private boolean consumeResourcesForCurrentCast() {
+        if (resourceConsumedForCurrentCast) {
+            return true;
+        }
+        if (caster == null || config == null) {
+            return false;
+        }
+
+        int manaCost = Math.max(0, config.getManaCost());
+        int healthCost = Math.max(0, config.getHealthCost());
+        if (caster.getCurrentMana() < manaCost) {
+            return false;
+        }
+        if (caster.getCurrentHealth() < healthCost) {
+            return false;
+        }
+
+        if (manaCost > 0) {
+            caster.restoreMana(-manaCost);
+        }
+        if (healthCost > 0) {
+            if (!caster.consumeHealth(healthCost,
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)) {
+                return false;
+            }
+        }
+
+        resourceConsumedForCurrentCast = true;
+        return true;
+    }
+
     public boolean isCooldownAllowed() {
+
         return cooldownAllowed;
     }
 
@@ -1202,6 +1247,8 @@ public class Skill {
         this.currentCastBeginTimeMillis = 0;
         this.cooldownEndTimeMillis = 0;
         this.cooldownAllowed = true;
+        this.resourceConsumedForCurrentCast = false;
+
         log.debug("技能 {} 冷却已重置", config.getSkillName());
     }
 

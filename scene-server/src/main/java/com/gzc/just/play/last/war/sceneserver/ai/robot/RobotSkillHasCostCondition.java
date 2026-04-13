@@ -69,9 +69,10 @@ public class RobotSkillHasCostCondition extends ConditionNode {
             if (unit.getCurrentMana() < Math.max(0, cfg.getManaCost())) {
                 continue;
             }
-            if (unit.getCurrentHealth() <= Math.max(0, cfg.getHealthCost())) {
+            if (unit.getCurrentHealth() < Math.max(0, cfg.getHealthCost())) {
                 continue;
             }
+
             ok.add(id);
         }
 

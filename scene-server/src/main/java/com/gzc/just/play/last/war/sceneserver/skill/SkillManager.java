@@ -167,13 +167,8 @@ public class SkillManager {
         // 释放技能
         skill.cast(currentTime);
         
-        // 消耗魔力
-        int manaCost = skill.getManaCost();
-        if (manaCost > 0) {
-            owner.restoreMana(-manaCost);
-        }
-        
         this.lastSkillCastTime = currentTime;
+
         log.debug("释放技能: {} ({})", skillId, skill.getName());
         notifySkillCasted(skill);
         
@@ -353,13 +348,8 @@ public class SkillManager {
             return false;
         }
 
-        // 消耗（restoreMana 允许负数后，能触发 MPChange 同步）
-        int manaCost = skill.getManaCost();
-        if (manaCost > 0) {
-            owner.restoreMana(-manaCost);
-        }
-
         this.lastSkillCastTime = currentTime;
+
         notifySkillCasted(skill);
         return true;
     }

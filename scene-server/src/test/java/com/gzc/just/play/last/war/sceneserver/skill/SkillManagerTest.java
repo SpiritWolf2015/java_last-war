@@ -307,20 +307,26 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
 
-        // 第一次：standCooldown=(1000+200)*500/1000=600
+        // 第一次：release 完成后才进入 CD；standCooldown=(1000+200)*500/1000=600，cdEnd=1600
         assertTrue(s.startCast(1000, null, 0, 0, 0));
-        s.forceEnd();
-        assertEquals(600, s.getRemainingCooldown(1000));
+        assertEquals(0, s.getRemainingCooldown(1000), "release 完成前不应提前进 CD");
+        s.heartBeat(1200, 200);
+        assertEquals(400, s.getRemainingCooldown(1200));
 
-        // 第二次：在 cdEnd(1600) 后很短窗口内（releaseScaled=100，+150），会累加整周期
-        assertTrue(s.startCast(1650, null, 0, 0, 0));
-        s.forceEnd();
-        assertEquals(550, s.getRemainingCooldown(1650)); // cdEnd=2200
+        // 第二次：在旧 cdEnd(1600) 后很短窗口内重新起手，并在 1849 完成 release，仍会累加整周期，cdEnd=2200
+        assertTrue(s.startCast(1649, null, 0, 0, 0));
+        assertEquals(0, s.getRemainingCooldown(1649), "第二次 release 完成前同样不应提前进 CD");
+        s.heartBeat(1849, 200);
+        assertEquals(351, s.getRemainingCooldown(1849));
 
-        // 第三次：如果离上一次 cdEnd 太久，则重置为 begin+standCooldown
+
+
+        // 第三次：如果离上一次 cdEnd 太久，则 release 完成后按 begin+standCooldown 重新计算，cdEnd=3100
         assertTrue(s.startCast(2500, null, 0, 0, 0));
-        s.forceEnd();
-        assertEquals(600, s.getRemainingCooldown(2500));
+        assertEquals(0, s.getRemainingCooldown(2500), "第三次 release 完成前也不应提前进 CD");
+        s.heartBeat(2700, 200);
+        assertEquals(400, s.getRemainingCooldown(2700));
+
     }
 
     @Test
@@ -1013,8 +1019,76 @@ class SkillManagerTest {
     }
 
     @Test
+    @DisplayName("startCastSkill：资源应在 release 完成时才扣除")
+    void testStartCastSkillConsumesResourcesWhenReleaseCompletes() {
+        Hero hero = createBattleHero(98202L, 18202L);
+        hero.setCurrentHealth(1000);
+
+        SkillConfig cfg = new SkillConfig(98211, "release-resource-skill");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(30);
+        cfg.setHealthCost(40);
+        cfg.setCooldownTime(500);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(200);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setEffects(List.of());
+
+        SkillManager manager = new SkillManager(hero);
+        Skill skill = new Skill(cfg, hero);
+        manager.learnSkill(skill);
+
+        assertTrue(manager.startCastSkill(98211, null, 0, 0, 0, 1000L));
+        assertEquals(100, hero.getCurrentMana(), "起手成功但 release 未完成前不应提前扣 MP");
+        assertEquals(1000, hero.getCurrentHealth(), "起手成功但 release 未完成前不应提前扣 HP");
+
+        manager.heartBeat(1199L, 199);
+        assertEquals(100, hero.getCurrentMana());
+        assertEquals(1000, hero.getCurrentHealth());
+
+        manager.heartBeat(1200L, 1);
+        assertEquals(70, hero.getCurrentMana(), "release 完成时应统一扣除 MP");
+        assertEquals(960, hero.getCurrentHealth(), "release 完成时应统一扣除 HP");
+        assertEquals(SkillState.END, skill.getState(), "无 using/lasting 时 release 完成后应直接结束");
+    }
+
+    @Test
+    @DisplayName("Skill HP 成本：currentHealth 等于 healthCost 时也应允许起手并在 release 完成后扣到 0")
+    void testHealthCostEqualCurrentHealthIsAllowed() {
+        Hero hero = createBattleHero(98212L, 18212L);
+        hero.setCurrentHealth(40);
+
+        SkillConfig cfg = new SkillConfig(98213, "equal-health-cost-skill");
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(40);
+        cfg.setCooldownTime(0);
+        cfg.setRequiresTarget(false);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(0);
+        cfg.setReleaseDuration(100);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setEffects(List.of());
+
+        Skill skill = new Skill(cfg, hero);
+        assertTrue(skill.startCast(2000L, null, 0, 0, 0), "对齐 C++：当前 HP 等于 cost 时仍应允许起手");
+        assertFalse(hero.isDead(), "release 完成前不应提前因 HP 成本死亡");
+
+        skill.heartBeat(2100L, 100);
+        assertEquals(0, hero.getCurrentHealth(), "release 完成后应扣到 0");
+        assertTrue(hero.isDead(), "HP 被扣到 0 后应进入死亡态");
+    }
+
+    @Test
     @DisplayName("USING 应由活动 leading effect 托住，而不是按 usingDuration 提前退出")
     void testUsingStateIsDrivenByActiveUsingEffect() {
+
 
         BattleSession session = new BattleSession(98101L, "skill-using-effect-driven");
         Hero hero = createBattleHero(98102L, 18102L);
