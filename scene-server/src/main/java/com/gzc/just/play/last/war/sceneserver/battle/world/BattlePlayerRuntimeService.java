@@ -14,8 +14,10 @@ public class BattlePlayerRuntimeService {
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
     private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new ConcurrentHashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
+
         return playerRegistry;
     }
 
@@ -27,10 +29,12 @@ public class BattlePlayerRuntimeService {
         Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         playerRegistry.removePlayer(playerGuid);
         heroSkillChaseRuntimes.remove(playerGuid);
+        heroMoveByPathRuntimes.remove(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroRuntimes.remove(heroObjGuid);
         }
     }
+
 
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
@@ -116,6 +120,32 @@ public class BattlePlayerRuntimeService {
     public void clearWantUseSkill(long playerGuid) {
         if (playerGuid > 0) {
             heroSkillChaseRuntimes.remove(playerGuid);
+        }
+    }
+
+    public void setMoveByPath(long playerGuid,
+                              int pathIndex,
+                              int nodeIndex,
+                              boolean forward,
+                              long nowMillis) {
+        if (playerGuid <= 0 || pathIndex < 0 || nodeIndex < 0) {
+            clearMoveByPath(playerGuid);
+            return;
+        }
+        heroMoveByPathRuntimes.put(playerGuid,
+                new HeroMoveByPathRuntime(playerGuid, pathIndex, nodeIndex, forward, nowMillis));
+    }
+
+    public HeroMoveByPathRuntime getMoveByPath(long playerGuid) {
+        if (playerGuid <= 0) {
+            return null;
+        }
+        return heroMoveByPathRuntimes.get(playerGuid);
+    }
+
+    public void clearMoveByPath(long playerGuid) {
+        if (playerGuid > 0) {
+            heroMoveByPathRuntimes.remove(playerGuid);
         }
     }
 }

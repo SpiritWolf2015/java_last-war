@@ -71,6 +71,7 @@ public class BattleCombatAppService {
         }
 
         GameUnit attacker = session.getUnit(attackerObjGuid);
+        session.clearMoveByPath(userId);
         if (attacker == null || attacker.isDead()) {
             session.clearWantUseSkill(userId);
             return;

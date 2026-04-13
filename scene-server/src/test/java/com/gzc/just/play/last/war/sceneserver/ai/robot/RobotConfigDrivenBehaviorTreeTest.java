@@ -157,7 +157,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         assertTrue(payload != null && payload.length > 0, "AskMovePos payload 应存在");
 
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(payload);
-        assertTrue(Math.abs(move.getPos().getX() - 10f) < 1e-3, "应朝第一个路径点移动");
+        assertTrue(Math.abs(move.getPos().getX() - 20f) < 1e-3, "出生点内起手时应跳过 0 号路点并朝下一个节点移动");
 
         session.unregisterUnit(heroGuid, "end");
     }

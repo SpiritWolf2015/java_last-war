@@ -66,9 +66,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
@@ -1301,10 +1303,34 @@ public class BattleSession {
         playerRuntimeService.clearWantUseSkill(playerId);
     }
 
+    public void setMoveByPath(long playerId,
+                              int pathIndex,
+                              int nodeIndex,
+                              boolean forward,
+                              long nowMillis) {
+        if (gateHelper.guardVoid(playerId <= 0 || pathIndex < 0 || nodeIndex < 0,
+                s -> s.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
+            return;
+        }
+        playerRuntimeService.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
+    }
+
+    public HeroMoveByPathRuntime getMoveByPath(long playerId) {
+        return playerRuntimeService.getMoveByPath(playerId);
+    }
+
+    public void clearMoveByPath(long playerId) {
+        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearMoveByPath(playerId))) {
+            return;
+        }
+        playerRuntimeService.clearMoveByPath(playerId);
+    }
+
     public int getPlayerCount() {
 
         return playerMembershipService.getPlayerCount();
     }
+
 
 
     // ==================== 战斗世界对象管理（正式开打后） ====================
@@ -1337,7 +1363,12 @@ public class BattleSession {
         if (gateHelper.guardVoid(objGuid <= 0, s -> s.unregisterUnit(objGuid, reason))) {
             return;
         }
+        Long playerGuid = resolvePlayerGuidByHeroObjGuid(objGuid);
         worldLifecycleService.unregisterUnit(objGuid, reason);
+        if (playerGuid != null && playerGuid > 0) {
+            clearWantUseSkill(playerGuid);
+            clearMoveByPath(playerGuid);
+        }
         RobotSkillMemory.clear(objGuid);
 
     }

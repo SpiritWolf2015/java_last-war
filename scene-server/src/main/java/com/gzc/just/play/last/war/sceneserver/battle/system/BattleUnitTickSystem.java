@@ -1,11 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -77,6 +83,7 @@ public class BattleUnitTickSystem {
         }
         processUnitHeartbeat(unit, nowMillis, deltaMillis);
         processHeroWantUseSkill(unit, nowMillis);
+        processHeroMoveByPath(unit, nowMillis);
         processUnitSkill(unit, nowMillis, deltaMillis);
         processUnitStateAndMovementSync(unit, nowMillis);
         processUnitLifecycle(unit, nowMillis, autoRemoveObjGuids);
@@ -173,6 +180,91 @@ public class BattleUnitTickSystem {
         }
         return Double.compare(target.getPosX(), chase.getTargetX()) != 0
                 || Double.compare(target.getPosZ(), chase.getTargetZ()) != 0;
+    }
+
+    protected void processHeroMoveByPath(GameUnit unit, long nowMillis) {
+        if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {
+            return;
+        }
+
+        Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(hero.getObjectId());
+        if (playerGuid == null || playerGuid <= 0) {
+            return;
+        }
+
+        HeroMoveByPathRuntime runtime = session.getMoveByPath(playerGuid);
+        if (runtime == null) {
+            return;
+        }
+
+        if (hero.isInSkillSyncState() && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
+            session.clearMoveByPath(playerGuid);
+            return;
+        }
+
+        Position nodePos = RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), runtime.getNodeIndex());
+        if (nodePos == null) {
+            session.clearMoveByPath(playerGuid);
+            return;
+        }
+
+        if (!hero.isMoving()) {
+            if (RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
+                Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
+                        session,
+                        hero,
+                        runtime.getPathIndex(),
+                        runtime.getNodeIndex(),
+                        runtime.isForward());
+                if (nextNodeIndex == null) {
+                    session.clearMoveByPath(playerGuid);
+                    return;
+                }
+                issueMoveByPath(playerGuid, runtime, nextNodeIndex, nowMillis, hero);
+                return;
+            }
+            issueMoveByPath(playerGuid, runtime, runtime.getNodeIndex(), nowMillis, hero);
+            return;
+        }
+
+        if (!RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
+            return;
+        }
+
+        Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
+                session,
+                hero,
+                runtime.getPathIndex(),
+                runtime.getNodeIndex(),
+                runtime.isForward());
+        if (nextNodeIndex != null) {
+            issueMoveByPath(playerGuid, runtime, nextNodeIndex, nowMillis, hero);
+            return;
+        }
+
+        session.clearMoveByPath(playerGuid);
+        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
+    }
+
+    private void issueMoveByPath(long playerGuid,
+                                 HeroMoveByPathRuntime runtime,
+                                 int nodeIndex,
+                                 long nowMillis,
+                                 Hero hero) {
+        if (runtime == null || playerGuid <= 0 || hero == null) {
+            return;
+        }
+
+        Position nextNode = RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), nodeIndex);
+        if (nextNode == null) {
+            session.clearMoveByPath(playerGuid);
+            return;
+        }
+
+        session.setMoveByPath(playerGuid, runtime.getPathIndex(), nodeIndex, runtime.isForward(), nowMillis);
+        if (!RobotMoveByPathAction.submitMove(session, playerGuid, nextNode)) {
+            session.clearMoveByPath(playerGuid);
+        }
     }
 
     protected void processUnitSkill(GameUnit unit, long nowMillis, long deltaMillis) {

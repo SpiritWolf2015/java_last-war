@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 
@@ -20,8 +22,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 
+import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -1125,36 +1131,85 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
-    @DisplayName("TransHome(80010/90004)：应按配置 skillId 判定并发起回城技能")
-    void transHomeNodesShouldUseConfiguredSkillId() throws Exception {
+    @DisplayName("TransHome(80010/90004)：应固定使用脚本常量技能")
+    void transHomeNodesShouldUseFixedScriptSkillId() throws Exception {
         RecordingSession session = new RecordingSession(20021L, "robot-trans-home");
 
         long playerGuid = 935L;
         long heroGuid = 1935L;
-        int transHomeSkillId = 100001;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
-        RobotTransHomeCondition cond = new RobotTransHomeCondition("TransHome", transHomeSkillId);
+        RobotTransHomeCondition cond = new RobotTransHomeCondition("TransHome");
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "未进入回城技能态前应失败");
 
-        RobotTransHomeAction action = new RobotTransHomeAction("TransHome", transHomeSkillId);
+        RobotTransHomeAction action = new RobotTransHomeAction("TransHome");
         assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16), "回城动作应发起 AskUseSkill");
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId);
-        assertEquals(transHomeSkillId, GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
+        assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID, GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
 
-        hero.setSkillSyncState(SkillState.USING, transHomeSkillId, 0);
+        hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
 
-        hero.setSkillSyncState(SkillState.USING, transHomeSkillId + 1, 0);
+        hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID + 1, 0);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "其他技能运行态不应误判为回城");
 
         session.unregisterUnit(heroGuid, "end");
     }
+
+    @Test
+    @DisplayName("MoveByPath(90005)：到达当前路点后应在 heartbeat 中推进到下一个路点")
+    void moveByPathShouldAdvanceToNextNodeDuringHeartbeat() throws Exception {
+        RobotAiConfigManager.getInstance().clear();
+        RobotAiConfigManager.getInstance().loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
+                .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
+                .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
+                .build());
+
+        RecordingSession session = new RecordingSession(20023L, "robot-move-by-path-heartbeat");
+        session.setMapId(1);
+
+        long playerGuid = 937L;
+        long heroGuid = 1937L;
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        hero.setPosition(new Position(10, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.initHeroRuntime(heroGuid, GameObjectCamp.RED.getCode(), 1, 0, 0, 0);
+        session.setMoveByPath(playerGuid, 0, 0, true, 100L);
+
+        var processTick = BattleSession.class.getDeclaredMethod("processUnitTick", long.class, long.class);
+        processTick.setAccessible(true);
+        processTick.invoke(session, 200L, 50L);
+
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "到达当前路点后应继续下发下一路点移动");
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
+        assertEquals(20f, move.getPos().getX());
+        assertEquals(0f, move.getPos().getZ());
+        assertNotNull(session.getMoveByPath(playerGuid), "推进后应保留新的 MoveByPath 运行态");
+        assertEquals(1, session.getMoveByPath(playerGuid).getNodeIndex(), "运行态应推进到下一路点");
+        assertEquals(200L, session.getMoveByPath(playerGuid).getLastMoveIssueTimeMillis());
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    private static ByteString pathBytes(int id, int mapId, int campId, int pathId, float x, float y, float z) {
+        ByteBuffer bb = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(id);
+        bb.putInt(mapId);
+        bb.putInt(campId);
+        bb.putInt(pathId);
+        bb.putFloat(x);
+        bb.putFloat(y);
+        bb.putFloat(z);
+        return ByteString.copyFrom(bb.array());
+    }
 }
+
 
 
 

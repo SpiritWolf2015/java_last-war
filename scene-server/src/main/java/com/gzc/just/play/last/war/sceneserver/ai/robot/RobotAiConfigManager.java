@@ -326,7 +326,7 @@ public final class RobotAiConfigManager {
             case 80007 -> new RobotMovingCondition("Moving");
             case 80008 -> new RobotRestrainCondition("Restrain");
 
-            case 80010 -> new RobotTransHomeCondition("TransHome", p0);
+            case 80010 -> new RobotTransHomeCondition("TransHome");
             case 80011 -> new RobotHeroNumLowerCondition("HeroNumLower", p0);
             case 80012 -> new RobotSelfHPLowerCondition("SelfHPLower", p0);
             case 80014 -> new RobotHaveSkillByTypeCondition("HaveSkillByType", p);
@@ -414,8 +414,8 @@ public final class RobotAiConfigManager {
             case 90008 -> new RobotPutAltarMonsterAction("PutAltarMonster");
             // 瀵归綈 C++ `CSSBTreeAct_MoveByPath`
             case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
-            // 瀵归綈 C++ `CSSBTreeAct_TransHome`锛氫紭鍏堜娇鐢ㄥ弬鏁颁紶鍏?skillId锛堥儴鍒嗛厤缃細鎶婃妧鑳藉彿鏀惧湪 parameters[0]锛?
-            case 90004 -> new RobotTransHomeAction("TransHome", p0);
+            // 对齐 C++ `CSSBTreeAct_TransHome`：固定使用脚本回城技能常量 `c_transHomeSkillID`。
+            case 90004 -> new RobotTransHomeAction("TransHome");
             // 瀵归綈 C++ `CSSBTreeAct_Wait`
             case 90001 -> new RobotIdleAction("Idle");
 

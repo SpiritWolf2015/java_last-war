@@ -92,7 +92,10 @@ public class BattleMovementAppService {
                 return;
             }
 
+            session.clearWantUseSkill(userId);
+            session.clearMoveByPath(userId);
             updateHeroRuntimeSnapshot(session, heroObjGuid, targetX, targetZ);
+
 
             GameUnit unit = session.getUnit(heroObjGuid);
             if (unit == null) {
@@ -123,6 +126,7 @@ public class BattleMovementAppService {
 
         clearMovementIntent(userId);
         battleCommandExecutor.executeInBattle(userId, session -> {
+            session.clearMoveByPath(userId);
             Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
@@ -151,7 +155,7 @@ public class BattleMovementAppService {
                                        double speed) {
         markUserActive(userId);
         session.clearWantUseSkill(userId);
-
+        session.clearMoveByPath(userId);
 
         Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {

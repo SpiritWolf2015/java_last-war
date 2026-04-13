@@ -196,7 +196,13 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
   - **目标选择差异已补齐（锁定目标 vs 仇恨/类型优先级）**：
     - 锁定目标优先；无锁定目标时按 C++ `CSSGameUnit::GetHateLevel` 的类型优先级选敌，同优先级取最近。
   - **已补齐（2026-04-13，`HasTarget(80025)` 每拍重选最近目标）**：`RobotHasTargetCondition` 已去掉“旧锁定合法就直接成功”的快路径，对齐 C++ `SSBTreeCon_HasTarget` 的“每次扫描范围内合法候选、按距离取最近并覆写 `LockedTarget`”语义；定向回归已补齐“旧锁定超距切最近”与“旧锁定仍合法但不是最近时也切最近”两条边界。
+  - **已补齐（2026-04-13，`TransHome(80010/90004)` 常量技能 + `MoveByPath(90005)` 持续推进）**：
+    - `RobotTransHomeCondition` / `RobotTransHomeAction` 已改为固定使用 `RobotAiConstants.TRANS_HOME_SKILL_ID(100001)`，不再依赖 `RobotAICfg.xml` 的 `p0/n32Value`；这与 C++ `c_transHomeSkillID` 以及线上 `80010/90004` 配置值为 `0` 的事实保持一致。
+    - `HeroMoveByPathRuntime` 已接入 `BattlePlayerRuntimeService` 托管，`BattleSession` 暴露 `set/get/clearMoveByPath(...)` facade，`BattleUnitTickSystem.processHeroMoveByPath(...)` 则按 C++ `CSSAI_HeroRobot::HeartBeat(...)` 的思路在到达当前路点后续推下一路点、到达末尾时清理运行态并发 `AskStopMove`。
+    - `BattleMovementAppService` 的手动 `moveTo/MoveDir/stopMove` 与 `BattleCombatAppService.attack(...)` 已补齐对 `MoveByPath` 运行态的主动打断，避免脚本路径移动与手动输入/攻击抢控制权。
+    - 回归已补齐到 `RobotHighFreqNodesSemanticTest`（固定回城技能、heartbeat 路径续推）、`RobotConfigDrivenBehaviorTreeTest`（起手路点选择）与 `BattlePlayerRuntimeServiceTest`（运行态托管），本轮定向回归 43 条全部通过。
   - **Hero 主动施法 / 持续追击施法链（已补齐，2026-04-02）**：
+
     - Java 已新增 `HeroSkillChaseRuntime` 作为 Hero 级 want-use-skill 运行态，并由 `BattlePlayerRuntimeService` 统一托管。
     - `BattleCombatAppService` 现已对齐 C++ `AskUseSkill(...)` 的主干语义：若当前技能超距，不再立即失败，而是 `setWantUseSkill(...) + moveToPosition(...)` 进入持续追击施法态。
     - `BattleUnitTickSystem` 现已补入 `processHeroWantUseSkill(...)`，按 C++ `WantUseSkillHeartBeat(...)` 的思路在每帧检查目标/距离，并以 500ms 节奏刷新追击，进入施法距离后自动 `startCastSkill(...)`。

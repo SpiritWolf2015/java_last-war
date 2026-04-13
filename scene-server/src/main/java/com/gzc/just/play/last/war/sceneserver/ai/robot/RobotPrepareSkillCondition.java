@@ -25,10 +25,7 @@ import java.util.LinkedHashMap;
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
-    /** 瀵归綈 C++ `SSAI_HeroRobot::c_transHomeSkillID`锛氳剼鏈寲鍥炲煄鎶€鑳戒笉杩涘叆閫氱敤 PrepareSkill 鍊欓€夈€?*/
-
-    private static final int TRANS_HOME_SKILL_ID = 100001;
-
+    /** 对齐 C++ `c_transHomeSkillID`：脚本回城技能不进入通用 PrepareSkill 候选。 */
 
     public RobotPrepareSkillCondition(String name) {
         super(name);
@@ -202,8 +199,9 @@ public class RobotPrepareSkillCondition extends ConditionNode {
     }
 
     private static boolean isScriptExcludedSkill(int skillId) {
-        return skillId == TRANS_HOME_SKILL_ID;
+        return skillId == RobotAiConstants.TRANS_HOME_SKILL_ID;
     }
+
 }
 
 

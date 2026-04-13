@@ -3,33 +3,17 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-import java.util.List;
-import java.util.Random;
-
 /**
- * 瀵归綈 C++ `CSSBTreeAct_MoveByPath`锛氭部閰嶇疆璺緞绉诲姩锛堣繘鏀?鍥炲锛夈€?
- * <p>
- * - parameters[0] == 1锛氳繘鏀伙紙forward锛?
- * - parameters[0] == 2锛氬洖瀹讹紙backward锛?
+ * 对齐 C++ `CSSBTreeAct_MoveByPath(90005)`：只负责选起始路点并进入持续路径推进态。
  */
 public class RobotMoveByPathAction extends ActionNode {
-
-    /** C++ CanWatch(500, bornPos) 鐨勮繎浼硷細鍦ㄥ嚭鐢熺偣 500 鑼冨洿鍐呰涓衡€滃湪瀹垛€濄€?*/
-
-    private static final double HOME_RANGE2 = 500.0 * 500.0;
-
-    /** 璁や负宸插埌杈炬煇涓矾寰勭偣鐨勮窛绂婚槇鍊硷紙骞虫柟锛夈€?*/
-    private static final double REACH_NODE_DIST2 = 1.0 * 1.0;
 
     private final int mode;
 
     public RobotMoveByPathAction(String name, int mode) {
-
         super(name);
         this.mode = mode;
     }
@@ -46,136 +30,34 @@ public class RobotMoveByPathAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Integer mapIdObj = session.getMapId();
-        int mapId = mapIdObj != null ? mapIdObj : 0;
-
-        GameObjectCamp camp = unit.getCamp();
-        int campId = camp != null ? camp.getCode() : 0;
-
-        List<List<Position>> paths = RobotAiConfigManager.getInstance().getPathVec(mapId, campId);
-        if (paths == null || paths.isEmpty()) {
+        RobotPathRuntimeSupport.PathSelection selection = RobotPathRuntimeSupport.selectInitialPathTarget(session, unit, mode);
+        if (selection == null || selection.getTarget() == null) {
+            session.clearMoveByPath(playerGuid);
             return Result.FAILURE;
         }
 
-        // 閫夋嫨鈥滄渶杩戠殑璺緞鐐光€濓紝鐒跺悗鎸夋ā寮忛€夋嫨鍓?鍚庝竴涓妭鐐广€?
+        session.clearWantUseSkill(playerGuid);
+        session.setMoveByPath(playerGuid,
+                selection.getPathIndex(),
+                selection.getNodeIndex(),
+                selection.isForward(),
+                RobotBtUtil.nowMillis(session, unit));
 
-        NearestNode nearest = findNearestPathNode(unit, paths);
-        if (nearest == null) {
+        if (!submitMove(session, playerGuid, selection.getTarget())) {
+            session.clearMoveByPath(playerGuid);
             return Result.FAILURE;
         }
-
-        int pathIndex = nearest.pathIndex;
-        int nodeIndex = nearest.nodeIndex;
-
-        if (mode == 1) {
-            // 杩涙敾锛氬鏋滃湪瀹跺垯闅忔満閫変竴鏉¤矾浠?0 鍙疯妭鐐瑰紑濮嬶紝鍚﹀垯浠庢渶杩戠偣鐨勪笅涓€涓偣寮€濮嬨€?
-            if (isAtHome(session, unit)) {
-                Random rng = session.getRandom();
-                int choose = (rng != null) ? rng.nextInt(paths.size()) : (int) (Math.random() * paths.size());
-                pathIndex = Math.max(0, Math.min(paths.size() - 1, choose));
-                nodeIndex = 0;
-            } else {
-                List<Position> p = paths.get(pathIndex);
-                if (p != null && nodeIndex < p.size() - 1) {
-                    nodeIndex++;
-                }
-            }
-        } else if (mode == 2) {
-            // 鍥炲锛氫粠鏈€杩戠偣鐨勫墠涓€涓偣寮€濮嬨€?
-            List<Position> p = paths.get(pathIndex);
-            if (p != null && nodeIndex > 0) {
-                nodeIndex--;
-            }
-        }
-
-
-        List<Position> path = paths.get(pathIndex);
-        if (path == null || path.isEmpty()) {
-            return Result.FAILURE;
-        }
-        nodeIndex = Math.max(0, Math.min(path.size() - 1, nodeIndex));
-        Position dest = path.get(nodeIndex);
-        if (dest == null) {
-            return Result.FAILURE;
-        }
-
-        // 濡傛灉宸茬粡寰堟帴杩戠洰鏍囩偣锛屽垯璁や负鈥滄湰娆″姩浣滃畬鎴愨€濄€?
-        if (dist2(unit, dest) <= REACH_NODE_DIST2) {
-            return Result.SUCCESS;
-        }
-
-        GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
-                .setPos(GCToSS.Pos.newBuilder().setX((float) dest.getX()).setZ((float) dest.getZ()).build())
-                .build();
-
-        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
         return Result.RUNNING;
-
     }
 
-    private static boolean isAtHome(BattleSession session, GameUnit unit) {
-        if (session == null || unit == null) {
+    public static boolean submitMove(BattleSession session, long playerGuid, Position target) {
+
+        if (session == null || playerGuid <= 0 || target == null) {
             return false;
         }
-        HeroRuntime rt = session.getHeroRuntime(unit.getObjectId());
-        if (rt == null) {
-            return false;
-        }
-        double dx = unit.getPosX() - rt.getBornX();
-        double dz = unit.getPosZ() - rt.getBornZ();
-        return (dx * dx + dz * dz) <= HOME_RANGE2;
-    }
-
-    private static double dist2(GameUnit unit, Position p) {
-        double dx = unit.getPosX() - p.getX();
-        double dz = unit.getPosZ() - p.getZ();
-        return dx * dx + dz * dz;
-    }
-
-    private static final class NearestNode {
-        final int pathIndex;
-        final int nodeIndex;
-
-        private NearestNode(int pathIndex, int nodeIndex) {
-            this.pathIndex = pathIndex;
-            this.nodeIndex = nodeIndex;
-        }
-    }
-
-
-    private static NearestNode findNearestPathNode(GameUnit unit, List<List<Position>> paths) {
-        if (unit == null || paths == null || paths.isEmpty()) {
-            return null;
-        }
-
-        int bestPath = -1;
-        int bestNode = -1;
-        double bestD2 = 0.0;
-
-        for (int pi = 0; pi < paths.size(); pi++) {
-            List<Position> path = paths.get(pi);
-            if (path == null || path.isEmpty()) {
-                continue;
-            }
-            for (int ni = 0; ni < path.size(); ni++) {
-                Position p = path.get(ni);
-                if (p == null) {
-                    continue;
-                }
-                double d2 = dist2(unit, p);
-                if (bestPath < 0 || d2 < bestD2) {
-                    bestPath = pi;
-                    bestNode = ni;
-                    bestD2 = d2;
-                }
-            }
-        }
-
-        if (bestPath < 0) {
-            return null;
-        }
-        return new NearestNode(bestPath, bestNode);
-
+        GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
+                .setPos(GCToSS.Pos.newBuilder().setX((float) target.getX()).setZ((float) target.getZ()).build())
+                .build();
+        return session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
     }
 }
-
