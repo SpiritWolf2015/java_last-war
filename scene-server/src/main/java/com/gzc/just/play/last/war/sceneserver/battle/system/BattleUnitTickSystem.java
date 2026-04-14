@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -83,6 +84,7 @@ public class BattleUnitTickSystem {
         }
         processUnitHeartbeat(unit, nowMillis, deltaMillis);
         processHeroWantUseSkill(unit, nowMillis);
+        processHeroAutoAttack(unit, nowMillis);
         processHeroMoveByPath(unit, nowMillis);
         processUnitSkill(unit, nowMillis, deltaMillis);
         processUnitStateAndMovementSync(unit, nowMillis);
@@ -180,6 +182,19 @@ public class BattleUnitTickSystem {
         }
         return Double.compare(target.getPosX(), chase.getTargetX()) != 0
                 || Double.compare(target.getPosZ(), chase.getTargetZ()) != 0;
+    }
+
+    protected void processHeroAutoAttack(GameUnit unit, long nowMillis) {
+        if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {
+            return;
+        }
+
+        Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(hero.getObjectId());
+        if (playerGuid == null || playerGuid <= 0 || session.getAutoAttack(playerGuid) == null) {
+            return;
+        }
+
+        HeroAutoAttackSupport.processAutoAttack(session, playerGuid, hero, null, null, nowMillis);
     }
 
     protected void processHeroMoveByPath(GameUnit unit, long nowMillis) {

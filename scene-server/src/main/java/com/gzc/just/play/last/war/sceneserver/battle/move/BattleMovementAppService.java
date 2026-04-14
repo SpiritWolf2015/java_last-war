@@ -94,7 +94,9 @@ public class BattleMovementAppService {
 
             session.clearWantUseSkill(userId);
             session.clearMoveByPath(userId);
+            session.clearAutoAttack(userId);
             updateHeroRuntimeSnapshot(session, heroObjGuid, targetX, targetZ);
+
 
 
             GameUnit unit = session.getUnit(heroObjGuid);
@@ -156,6 +158,8 @@ public class BattleMovementAppService {
         markUserActive(userId);
         session.clearWantUseSkill(userId);
         session.clearMoveByPath(userId);
+        session.clearAutoAttack(userId);
+
 
         Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {

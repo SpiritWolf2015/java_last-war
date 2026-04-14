@@ -15,8 +15,10 @@ public class BattlePlayerRuntimeService {
     private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, HeroAutoAttackRuntime> heroAutoAttackRuntimes = new ConcurrentHashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
+
 
         return playerRegistry;
     }
@@ -30,9 +32,11 @@ public class BattlePlayerRuntimeService {
         playerRegistry.removePlayer(playerGuid);
         heroSkillChaseRuntimes.remove(playerGuid);
         heroMoveByPathRuntimes.remove(playerGuid);
+        heroAutoAttackRuntimes.remove(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroRuntimes.remove(heroObjGuid);
         }
+
     }
 
 
@@ -148,4 +152,26 @@ public class BattlePlayerRuntimeService {
             heroMoveByPathRuntimes.remove(playerGuid);
         }
     }
+
+    public void setAutoAttack(long playerGuid, long targetObjGuid, long nowMillis) {
+        if (playerGuid <= 0 || targetObjGuid <= 0) {
+            clearAutoAttack(playerGuid);
+            return;
+        }
+        heroAutoAttackRuntimes.put(playerGuid, new HeroAutoAttackRuntime(playerGuid, targetObjGuid, nowMillis));
+    }
+
+    public HeroAutoAttackRuntime getAutoAttack(long playerGuid) {
+        if (playerGuid <= 0) {
+            return null;
+        }
+        return heroAutoAttackRuntimes.get(playerGuid);
+    }
+
+    public void clearAutoAttack(long playerGuid) {
+        if (playerGuid > 0) {
+            heroAutoAttackRuntimes.remove(playerGuid);
+        }
+    }
 }
+

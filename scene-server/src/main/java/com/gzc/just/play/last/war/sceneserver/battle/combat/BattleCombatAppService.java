@@ -5,14 +5,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,9 +45,15 @@ public class BattleCombatAppService {
         final long tid = Math.max(0L, targetObjGuid);
         battleCommandExecutor.executeInBattle(userId, s -> {
             HeroSkillChaseRuntime chase = s.getWantUseSkill(userId);
+            HeroAutoAttackRuntime autoAttack = s.getAutoAttack(userId);
             s.setLockedTarget(userId, tid);
             if (chase != null && (tid <= 0 || chase.getTargetObjGuid() != tid)) {
                 s.clearWantUseSkill(userId);
+            }
+            if (tid <= 0) {
+                s.clearAutoAttack(userId);
+            } else if (autoAttack != null && autoAttack.getTargetObjGuid() != tid) {
+                s.setAutoAttack(userId, tid, resolveBattleNow(s));
             }
         });
 
@@ -74,10 +80,12 @@ public class BattleCombatAppService {
         session.clearMoveByPath(userId);
         if (attacker == null || attacker.isDead()) {
             session.clearWantUseSkill(userId);
+            session.clearAutoAttack(userId);
             return;
         }
         if (attacker.isUnderControl() || attacker.isStunned()) {
             session.clearWantUseSkill(userId);
+            session.clearAutoAttack(userId);
             return;
         }
 
@@ -86,7 +94,7 @@ public class BattleCombatAppService {
             return;
         }
 
-        handleNormalAttackInBattle(session, userId, attacker, attackerObjGuid);
+        handleNormalAttackInBattle(session, userId, attacker, resolveBattleNow(session), null, null);
     }
 
     private void handleSkillAttackInBattle(BattleSession session,
@@ -101,6 +109,10 @@ public class BattleCombatAppService {
 
         Skill skill = skillManager.ensureSkill(skillId);
         long nowMillis = resolveBattleNow(session);
+        if (skill != null && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+            handleNormalAttackInBattle(session, userId, attacker, nowMillis, skillManager, skill);
+            return;
+        }
         if (!HeroSkillChaseSupport.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
             session.clearWantUseSkill(userId);
             return;
@@ -112,6 +124,7 @@ public class BattleCombatAppService {
             return;
         }
 
+        session.clearAutoAttack(userId);
         if (resolution.targetObjGuid() > 0L) {
             session.setLockedTarget(userId, resolution.targetObjGuid());
         }
@@ -147,51 +160,32 @@ public class BattleCombatAppService {
     private void handleNormalAttackInBattle(BattleSession session,
                                             long userId,
                                             GameUnit attacker,
-                                            long attackerObjGuid) {
+                                            long nowMillis,
+                                            SkillManager skillManager,
+                                            Skill normalAttackSkill) {
         long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, userId);
         if (targetObjGuid <= 0) {
             session.clearWantUseSkill(userId);
+            session.clearAutoAttack(userId);
             return;
         }
 
         GameUnit target = session.getUnit(targetObjGuid);
-        if (target == null || target.isDead()) {
+        if (target == null || target.isDead() || target.isReliving()) {
             session.clearWantUseSkill(userId);
+            session.clearAutoAttack(userId);
             return;
         }
         if (!GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
             session.clearWantUseSkill(userId);
+            session.clearAutoAttack(userId);
             return;
         }
 
         session.setLockedTarget(userId, targetObjGuid);
+        session.setAutoAttack(userId, targetObjGuid, nowMillis);
         session.clearWantUseSkill(userId);
-
-        int beforeHp = target.getCurrentHealth();
-        DamageResult dmg = DamageCalculator.calculateNormalAttackDamage(attacker, target);
-        if (dmg == null) {
-            return;
-        }
-        long nowMillis = resolveBattleNow(session);
-        target.takeFinalDamageWithPassive(
-                Math.max(0, dmg.getFinalDamage()),
-                attacker,
-                true,
-                dmg.isCritical(),
-                Math.max(0, dmg.getBaseDamage()),
-                nowMillis
-        );
-
-        int afterHp = target.getCurrentHealth();
-        if (target.isDead() && beforeHp > 0) {
-            if (log.isInfoEnabled()) {
-                log.info("[BATTLE_DAMAGE] kill: battleId={} attacker={} target={} skillId=0 hp {}->0 (bySkillSystem=false)",
-                        session.getBattleId(), attackerObjGuid, targetObjGuid, beforeHp);
-            }
-        } else if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_DAMAGE] hit: battleId={} attacker={} target={} skillId=0 hp {}->{} (bySkillSystem=false)",
-                    session.getBattleId(), attackerObjGuid, targetObjGuid, beforeHp, afterHp);
-        }
+        HeroAutoAttackSupport.processAutoAttack(session, userId, attacker, skillManager, normalAttackSkill, nowMillis);
     }
 
     private SkillRequestResolution resolveSkillRequestResolution(BattleSession session,
@@ -240,7 +234,6 @@ public class BattleCombatAppService {
                 return SkillRequestResolution.of(enemyTarget, enemyTargetObjGuid, true);
             }
         }
-
 
         if (canStartWithoutTarget(cfg, releaseWay)) {
             return SkillRequestResolution.direct(null, 0L);
@@ -382,4 +375,3 @@ public class BattleCombatAppService {
         }
     }
 }
-

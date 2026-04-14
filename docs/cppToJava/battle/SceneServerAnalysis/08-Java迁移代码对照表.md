@@ -14,7 +14,8 @@
   - **部分对齐**：迁移了流程骨架或局部算法
   - **未覆盖**：C++ 有但 Java 侧尚无对应
 
-> 更新记录：本表已按当前仓库代码修订至 **2026-04-08**。
+> 更新记录：本表已按当前仓库代码修订至 **2026-04-14**。
+
 
 
 
@@ -348,7 +349,8 @@
   - `battle/system/RobotAiSystem`（已接入 battle tick，仅对 AI 玩家驱动）
   - `ai/robot/RobotAiConfigManager`：支持 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList` 配置驱动构建行为树
   - `ai/BehaviorTree` + `ai/robot/*`：配置树节点实现 + 硬编码兜底树
-  - `battle/combat/BattleCombatAppService` + `battle/world/HeroSkillChaseRuntime` + `battle/system/BattleUnitTickSystem`：承接 Hero `AskUseSkill -> want-use-skill chase -> 进距自动起手` 的 Java 对齐主链
+  - `battle/combat/BattleCombatAppService` + `battle/world/HeroSkillChaseRuntime` + `battle/world/HeroAutoAttackRuntime` + `battle/combat/HeroAutoAttackSupport` + `battle/system/BattleUnitTickSystem`：共同承接 Hero `AskUseSkill -> want-use-skill chase -> 进距自动起手` 与 `AskAttack -> auto-attack pursue/use-skill heartbeat` 的 Java 对齐主链
+
   - `ai/AIController`（通用 NPC AI 最小闭环已落地：在 `GameUnit.processHeartbeat` 驱动，并基于 `UnitRegistry` 扫描同 battle 单位）
 
   - **已补齐（2026-03-12）**：`AIController` 正式按 `Soldier/Wild/Building` 分型挂载：`BattleSession.registerUnit` 改为 `AIController.createForUnit(...)`；`UnitConfigManager` 将 `NPCCfg.eNPCCate` 映射为 `GameObjectType`；`NPC.resolveAiKind/isSoldier` 对齐 C++ `IfSolider`；`Soldier` 改为沿 `occupyPath` 巡逻并在追击超距后回最近路径线段，`Wild` 改为仅在 `CurEnemyGUID` 唤醒并在超距后回出生点清仇恨，`Building` 改为站桩配置（不巡逻/不追击）。
@@ -368,6 +370,8 @@
   - **已补齐（2026-04-13，`HasTarget(80025)` 重选最近目标语义）**：`RobotHasTargetCondition.tick(...)` 已对齐 C++ `SSBTreeCon_HasTarget::Travel(...)`，从“旧锁定合法则直接成功”收口为“每次扫描范围内合法候选、按距离取最近并覆写 `LockedTarget`”；`RobotHighFreqNodesSemanticTest` 已新增“旧锁定仍合法但不是最近时也应切最近”的定向回归。
   - **已补齐（2026-04-13，`TransHome(80010/90004)` 常量技能 + `MoveByPath(90005)` 持续推进）**：`RobotTransHomeCondition/Action` 已固定走 `RobotAiConstants.TRANS_HOME_SKILL_ID(100001)`，不再读取 `RobotAICfg.xml` 的 `p0/n32Value`；同时 Java 已新增 `HeroMoveByPathRuntime + BattlePlayerRuntimeService + BattleSession.set/get/clearMoveByPath(...) + BattleUnitTickSystem.processHeroMoveByPath(...)` 的持续路径推进链，手动移动与主动攻击也会清理路径运行态。对应回归覆盖 `RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest`、`BattlePlayerRuntimeServiceTest`，本轮 43 条定向测试通过。
   - **已补齐（2026-04-14，Hero fallback 战斗决策树第一轮扩面）**：`RobotHeroBehaviorTreeFactory` 已显式补入 `TransHome` 撤退、`MoveByPath(mode=2)` 撤退、直接施法、重选目标施法、技能超距追击、普攻续打、普攻重选/追击、`AcquireTarget` 兜底与 `Idle` 收尾分支，不再停留在仅能“选目标→追击→放技能/普攻”的薄 fallback。新增回归 `RobotSkillSelectionTest#fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy`、`#fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby`、`#fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange`、`#fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget`，并联合 `RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest` 实跑 45 条定向测试，`Failures=0/Errors=0`。
+  - **已补齐（2026-04-14，`AskStartAutoAttack/AttackHeartBeat` 最小闭环）**：`HeroAutoAttackRuntime` 已从“是否处于自动普攻流程”的薄标记扩成 `PURSUE/USE_SKILL` 两态运行态，并新增追击目标点缓存与 500ms move refresh 时间戳；`HeroAutoAttackSupport.processAutoAttack(...)` 统一承接 battle 入口与 tick 心跳的自动普攻推进，超距时驱动 `moveToPosition(...)` 追击，进距后停移并回落到 `SkillManager.startCastSkill(1001, ...)`；`BattleUnitTickSystem` 也已新增 `processHeroAutoAttack(...)`，使自动普攻在 `WantUseSkill` 之后、路径移动之前每拍推进。`BattleCombatAppService.handleNormalAttackInBattle(...)` 已彻底移除 direct-damage 旁路，改为“确认合法目标 -> `setLockedTarget/setAutoAttack` -> 立即执行一次 auto-attack heartbeat”，同时 `lockTarget(...)` 对齐 C++ `CheckAttackTarget()` 的锁敌锚点语义：已有 runtime 切锁敌时重绑到新目标并回到 `PURSUE`，而无合法锁敌时不会凭空进入自动普攻流程。定向回归 `BattleCombatAppServiceTargetingTest`、`BattleUnitTickSystemTickTest` 共 11 条全部通过。
+
 
   - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
 

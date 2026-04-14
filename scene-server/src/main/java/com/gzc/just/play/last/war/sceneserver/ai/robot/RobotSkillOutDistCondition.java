@@ -50,17 +50,54 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         double d2 = RobotBtUtil.dist2(unit, target);
 
 
-        // 鏅敾璺濈澶?
+        // 普攻距离外
         if (mode == 1) {
             double range = RobotInAttackRangeConditionFallbackRange.getNormalAttackRangeOrFallback();
             return d2 > range * range ? Result.SUCCESS : Result.FAILURE;
         }
 
-        // 鍙栧凡閫夋妧鑳斤紙鏉ヨ嚜 PrepareSkill/NotCD/InDist 閾撅級
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
-        int skillId = mem != null ? mem.getSelectedSkillId() : 0;
+        if (mem == null) {
+            return Result.FAILURE;
+        }
+
+        // 对齐 C++ `parameters[0] == 2`：只保留"超出施法距离"的候选技能。
+        if (mode == 2) {
+            java.util.List<Integer> candidates = mem.getCandidates();
+            if (candidates == null || candidates.isEmpty()) {
+                mem.clearSelected();
+                return Result.FAILURE;
+            }
+
+            java.util.ArrayList<Integer> outOfRange = new java.util.ArrayList<>();
+            SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+            for (Integer idObj : candidates) {
+                int id = idObj != null ? idObj : 0;
+                if (id <= 0) {
+                    continue;
+                }
+                SkillConfig cfg = cfgMgr.getSkillConfig(id);
+                if (cfg == null) {
+                    continue;
+                }
+                float r = cfg.getCastRange();
+                if (r <= 0f) {
+                    continue;
+                }
+                double r2 = (double) r * (double) r;
+                if (d2 > r2) {
+                    outOfRange.add(id);
+                }
+            }
+
+            mem.setCandidates(outOfRange, mem.getLastPrepareAtMillis());
+            mem.setSelectedSkillId(outOfRange.isEmpty() ? 0 : outOfRange.get(0));
+            return outOfRange.isEmpty() ? Result.FAILURE : Result.SUCCESS;
+        }
+
+        // Java fallback 树仍保留 mode!=1/2 的 selectedSkill 判距兜底，避免一次性改坏现有分支。
+        int skillId = mem.getSelectedSkillId();
         if (skillId <= 0) {
-            // 鍏滃簳锛氳嫢娌℃湁閫変腑鐨勬妧鑳斤紝鍒欎互鏅敾璺濈涓鸿繎浼硷紝閬垮厤姘歌繙 FAILURE銆?
             SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(NORMAL_ATTACK_SKILL_ID);
             float r = (cfg != null && cfg.getCastRange() > 0f) ? cfg.getCastRange() : 4.5f;
             return d2 > (double) r * (double) r ? Result.SUCCESS : Result.FAILURE;
@@ -73,12 +110,12 @@ public class RobotSkillOutDistCondition extends ConditionNode {
 
         float r = cfg.getCastRange();
         if (r <= 0f) {
-            // 鏃犺窛绂婚檺鍒舵妧鑳斤細瑙嗕负涓嶉渶瑕佽拷鍑?
             return Result.FAILURE;
         }
 
         double r2 = (double) r * (double) r;
         return d2 > r2 ? Result.SUCCESS : Result.FAILURE;
+
     }
 
     /**

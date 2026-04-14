@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -27,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 
 
 @DisplayName("BattleUnitTickSystem tick 编排拆分回归")
@@ -185,8 +189,73 @@ class BattleUnitTickSystemTickTest {
 
 
     @Test
+    @DisplayName("tick 应驱动自动普攻从 Pursue 进入 UseSkill")
+    void tickShouldDriveAutoAttackFromPursueToUseSkill() {
+        BattleSession session = new BattleSession(8807L, "unit-tick-auto-attack");
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
+                session,
+                session.getUnitRegistry(),
+                session.getPlayerRegistry(),
+                session.getPassiveSkillManager(),
+                null,
+                session.getSightSystem(),
+                movementSyncSystem,
+                actionStateSyncSystem,
+                skillStateSyncSystem);
+        BattleUnitTickSystem system = new BattleUnitTickSystem(
+                session,
+                session.getUnitRegistry(),
+                lifecycleService,
+                skillStateSyncSystem,
+                actionStateSyncSystem,
+                movementSyncSystem);
+
+        long playerGuid = 981L;
+        long heroGuid = 982L;
+        long enemyGuid = 983L;
+        Hero hero = new Hero(heroGuid, playerGuid, 13021, "AutoHero", "P981", GameObjectCamp.RED, 1000, 200);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+        Hero enemy = new Hero(enemyGuid, 984L, 13022, "EnemyHero", "P984", GameObjectCamp.BLUE, 1000, 0);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(220);
+        enemy.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+        session.setAutoAttack(playerGuid, enemyGuid, 1000L);
+
+        system.tick(1000L, 50L);
+
+        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
+        assertNotNull(runtime);
+        assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState());
+        assertTrue(hero.isMoving(), "超距时自动普攻应驱动 Hero 进入追击移动");
+
+        enemy.setPosX(40);
+        system.tick(1600L, 50L);
+
+        Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
+        assertNotNull(normalAttack, "自动普攻 heartbeat 应确保普通攻击技能已加载");
+        assertTrue(normalAttack.getLastCastTime() > 0L, "进入普攻距离后应自动起手普通攻击技能");
+        assertEquals(HeroAutoAttackRuntime.AttackState.USE_SKILL, runtime.getAttackState());
+        assertFalse(hero.isMoving(), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
+    }
+
+    @Test
     @DisplayName("tick 应按生命周期规则自动移除死亡超时召唤物")
     void tickShouldAutoRemoveDeadSummonByLifecycleRule() {
+
 
         BattleSession session = new BattleSession(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());

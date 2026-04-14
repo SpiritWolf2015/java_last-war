@@ -66,10 +66,12 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+
 
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -1326,7 +1328,27 @@ public class BattleSession {
         playerRuntimeService.clearMoveByPath(playerId);
     }
 
+    public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
+        if (gateHelper.guardVoid(playerId <= 0 || targetObjGuid <= 0,
+                s -> s.setAutoAttack(playerId, targetObjGuid, nowMillis))) {
+            return;
+        }
+        playerRuntimeService.setAutoAttack(playerId, targetObjGuid, nowMillis);
+    }
+
+    public HeroAutoAttackRuntime getAutoAttack(long playerId) {
+        return playerRuntimeService.getAutoAttack(playerId);
+    }
+
+    public void clearAutoAttack(long playerId) {
+        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearAutoAttack(playerId))) {
+            return;
+        }
+        playerRuntimeService.clearAutoAttack(playerId);
+    }
+
     public int getPlayerCount() {
+
 
         return playerMembershipService.getPlayerCount();
     }
@@ -1368,6 +1390,7 @@ public class BattleSession {
         if (playerGuid != null && playerGuid > 0) {
             clearWantUseSkill(playerGuid);
             clearMoveByPath(playerGuid);
+            clearAutoAttack(playerGuid);
         }
         RobotSkillMemory.clear(objGuid);
 

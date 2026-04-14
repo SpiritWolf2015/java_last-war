@@ -60,7 +60,16 @@ class BattlePlayerRuntimeServiceTest {
         service.clearMoveByPath(playerGuid);
         assertNull(service.getMoveByPath(playerGuid));
 
+        service.setAutoAttack(playerGuid, targetGuid, 4234L);
+        HeroAutoAttackRuntime autoAttack = service.getAutoAttack(playerGuid);
+        assertNotNull(autoAttack);
+        assertEquals(targetGuid, autoAttack.getTargetObjGuid());
+        assertEquals(4234L, autoAttack.getStartedAtMillis());
+        service.clearAutoAttack(playerGuid);
+        assertNull(service.getAutoAttack(playerGuid));
+
         service.setPlayerObserver(playerGuid, true);
+
 
         assertTrue(service.isPlayerObserver(playerGuid));
         service.setPlayerObserver(playerGuid, false);

@@ -266,7 +266,9 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 - **Building 召唤例外补齐（2026-03-12）**：对齐 C++ `LookForEnemy(..., ifChooseWildMonster)` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`，对应 C++ `FatherHeroGUID>0`）允许攻击 `Wild`；并将该过滤收口到威胁选目标阶段，避免旁路威胁表条目绕过策略过滤。
 - **机器人 fallback 战斗决策树第一轮扩面（已补齐，2026-04-14）**：`RobotHeroBehaviorTreeFactory` 已从“最小跑通版”扩成显式战斗决策树，补入 `TransHome` 撤退、`MoveByPath(mode=2)` 撤退、直接施法、重选目标施法、技能超距追击、普攻续打、普攻追击与 `AcquireTarget` 兜底分支；并通过 `RobotSkillSelectionTest`、`RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest` 共 45 条定向回归锁定优先级和节点语义。
 
-- **剩余长尾**：继续收口 `SkillOutDist(80022)` 在 C++ “候选技能集合超距过滤”上的更细语义，以及 `AutoAttacking(80037)` / `NormalAttack(90006)` 相对 `IfAutoAttacking()/AskStartAutoAttack()` 的最小近似差距；同时继续验收 `effect/passive` 相序与 battle 节拍噪声，而不再停留在 NPC AI 的基础仇恨/技能优先级/状态切换缺口。
+- **已补齐（2026-04-14，`AttackHeartBeat(...)` 最小两态执行器）**：Java 已不再把普通攻击当作 direct-damage shortcut；`HeroAutoAttackRuntime` 已扩成 `PURSUE/USE_SKILL` 两态，并新增追击目标点与 500ms move refresh 节流字段，`HeroAutoAttackSupport` 统一承接 `AskStartAutoAttack + AttackHeartBeat` 的最小闭环，`BattleUnitTickSystem.processHeroAutoAttack(...)` 在 Hero 心跳里持续推进自动普攻，进入射程后自动回落到 `SkillManager.startCastSkill(1001, ...)`。同时 `BattleCombatAppService.lockTarget(...)` 已补齐“切锁敌时重绑已有 auto-attack runtime 并回到 `PURSUE`”语义，`BattleSession.unregisterUnit(...)` 也会同步清掉残留 auto-attack runtime。定向回归 `BattleCombatAppServiceTargetingTest` 与 `BattleUnitTickSystemTickTest` 已验证“已有锁敌且超距时进入追击态”“tick 驱动 `PURSUE -> USE_SKILL`”“切锁敌重绑 runtime”三条主链。需要继续验收的长尾，主要只剩 `DoStandNormalAttack(...) / m_ifStandAttack` 与更细的 battle 相序噪声。
+
+
 
 
 

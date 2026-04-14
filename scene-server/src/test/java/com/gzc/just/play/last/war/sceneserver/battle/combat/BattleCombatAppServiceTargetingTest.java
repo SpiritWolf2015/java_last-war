@@ -8,8 +8,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -200,6 +202,58 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(skill.getLastCastTime() > 0L, "回城技能应在无敌方目标时直接起手");
         assertNull(skill.getTarget(), "显式 no-target 技能不应再被 battle 入口强行塞入敌方目标");
         assertNull(session.getWantUseSkill(playerGuid), "回城直接起手后不应残留追击施法运行态");
+    }
+
+    @Test
+    @DisplayName("普通攻击已有锁敌且超距时：battle 入口应进入自动普攻追击态而非直伤")
+    void normalAttackShouldEnterAutoAttackPursueWhenOutOfRange() {
+        long playerGuid = 741L;
+        long heroGuid = 1741L;
+        long enemyGuid = 2741L;
+
+        ImmediateBattleSession session = prepareSession(40005L, "normal-attack-pursue", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 7, GameObjectCamp.RED, 0, 0);
+        Hero enemy = createHero(enemyGuid, 742L, 8, GameObjectCamp.BLUE, 220, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        battleCombatAppService.attack(playerGuid, 1001);
+
+        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
+        assertNotNull(runtime, "普通攻击起手后应建立自动普攻运行态");
+        assertEquals(enemyGuid, runtime.getTargetObjGuid());
+        assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState());
+        assertTrue(hero.isMoving(), "超距普通攻击应进入追击移动，而不是当场直伤结算");
+    }
+
+
+    @Test
+    @DisplayName("锁敌切换时：已有自动普攻运行态应重绑到新目标")
+    void lockTargetShouldRetargetExistingAutoAttackRuntime() {
+        long playerGuid = 751L;
+        long heroGuid = 1751L;
+        long enemyOneGuid = 2751L;
+        long enemyTwoGuid = 2752L;
+
+        ImmediateBattleSession session = prepareSession(40006L, "retarget-auto-attack", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 9, GameObjectCamp.RED, 0, 0);
+        Hero enemyOne = createHero(enemyOneGuid, 752L, 10, GameObjectCamp.BLUE, 60, 0);
+        Hero enemyTwo = createHero(enemyTwoGuid, 753L, 11, GameObjectCamp.BLUE, 90, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemyOne);
+        session.registerUnit(enemyTwo);
+        session.setLockedTarget(playerGuid, enemyOneGuid);
+        session.setAutoAttack(playerGuid, enemyOneGuid, 500L);
+
+        battleCombatAppService.lockTarget(playerGuid, enemyTwoGuid);
+
+        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
+        assertNotNull(runtime);
+        assertEquals(enemyTwoGuid, runtime.getTargetObjGuid(), "切锁敌后自动普攻运行态应重绑到新目标");
+        assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState(), "重绑后应回到追击态重新评估距离");
     }
 
     private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {

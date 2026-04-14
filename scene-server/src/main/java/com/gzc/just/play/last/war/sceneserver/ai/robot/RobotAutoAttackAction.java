@@ -27,9 +27,15 @@ public class RobotAutoAttackAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        // 鏅€氭敾鍑婚摼璺紙payload 褰撳墠闃舵涓嶈В鏋愶紝鍙负绌猴級
+        Long lockedTarget = session.getLockedTarget(playerGuid);
+        if (lockedTarget != null && lockedTarget > 0L) {
+            session.setAutoAttack(playerGuid, lockedTarget, RobotBtUtil.nowMillis(session, unit));
+        }
+
+        // 普攻入口：对齐 C++ `AskStartAutoAttack()` 的“启动自动普攻流程”意图。
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, new byte[0]);
         return Result.RUNNING;
+
 
     }
 }

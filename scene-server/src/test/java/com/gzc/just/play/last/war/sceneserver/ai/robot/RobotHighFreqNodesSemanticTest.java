@@ -7,7 +7,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -155,27 +157,37 @@ class RobotHighFreqNodesSemanticTest {
     }
 
     @Test
-    @DisplayName("AutoAttack：不应额外叠加 850ms 节点节流")
+    @DisplayName("AutoAttack：不应额外叠加 850ms 节点节流，且应建立自动普攻运行态")
     void autoAttackShouldNotAddNodeCooldown() {
         RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown");
 
         long playerGuid = 931L;
         long heroGuid = 1931L;
+        long enemyGuid = 2931L;
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 993L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
 
         RobotAutoAttackAction action = new RobotAutoAttackAction("AutoAttack");
         assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
         assertEquals(1, session.submitCount);
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId);
+        HeroAutoAttackRuntime autoAttack = session.getAutoAttack(playerGuid);
+        assertNotNull(autoAttack, "90006 起手后应建立自动普攻运行态");
+        assertEquals(enemyGuid, autoAttack.getTargetObjGuid());
+
 
         assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
         assertEquals(2, session.submitCount, "同一短时间窗口内再次 tick 也应继续提交 AskAttack");
 
         session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
     }
+
 
     @Test
     @DisplayName("HasTarget(80025)：应在范围内按类型选最近并写入 LockedTarget")

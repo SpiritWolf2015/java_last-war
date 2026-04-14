@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import com.google.protobuf.ByteString;
 import io.netty.channel.ChannelHandlerContext;
@@ -209,7 +209,7 @@ class RobotSkillSelectionTest {
     }
 
     @Test
-    @DisplayName("fallback 树：处于普攻同步态时应优先续打而不是转入追击移动")
+    @DisplayName("fallback 树：处于自动普攻运行态时应优先续打而不是转入追击移动")
     void fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget() {
         RobotAiConfigManager.getInstance().clear();
         RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack");
@@ -228,16 +228,17 @@ class RobotSkillSelectionTest {
         session.registerUnit(hero);
         session.registerUnit(enemy);
         session.setLockedTarget(playerGuid, enemyGuid);
-        hero.setSkillSyncState(SkillState.USING, 1001, enemyGuid);
+        session.setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
 
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
         assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
-        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "普攻同步态应优先续打，不应改走追击移动");
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "续打分支命中后不应再落到 MoveToLockedTarget");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
     }
+
 
     private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
