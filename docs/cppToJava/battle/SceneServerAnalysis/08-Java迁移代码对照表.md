@@ -367,8 +367,10 @@
   - **已补齐（2026-04-02，battle 内二次入队延迟收口）**：`BattleSession.submitMessage(...)` / `submitCommand(...)` 在 battle 线程内改为直接处理，避免机器人 action 与 message handler 内部的再次自投递多损失一拍；对应 `BattleActorRuntimeTest` 已新增并通过“inline command / inline message”两条断言。
   - **已补齐（2026-04-13，`HasTarget(80025)` 重选最近目标语义）**：`RobotHasTargetCondition.tick(...)` 已对齐 C++ `SSBTreeCon_HasTarget::Travel(...)`，从“旧锁定合法则直接成功”收口为“每次扫描范围内合法候选、按距离取最近并覆写 `LockedTarget`”；`RobotHighFreqNodesSemanticTest` 已新增“旧锁定仍合法但不是最近时也应切最近”的定向回归。
   - **已补齐（2026-04-13，`TransHome(80010/90004)` 常量技能 + `MoveByPath(90005)` 持续推进）**：`RobotTransHomeCondition/Action` 已固定走 `RobotAiConstants.TRANS_HOME_SKILL_ID(100001)`，不再读取 `RobotAICfg.xml` 的 `p0/n32Value`；同时 Java 已新增 `HeroMoveByPathRuntime + BattlePlayerRuntimeService + BattleSession.set/get/clearMoveByPath(...) + BattleUnitTickSystem.processHeroMoveByPath(...)` 的持续路径推进链，手动移动与主动攻击也会清理路径运行态。对应回归覆盖 `RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest`、`BattlePlayerRuntimeServiceTest`，本轮 43 条定向测试通过。
+  - **已补齐（2026-04-14，Hero fallback 战斗决策树第一轮扩面）**：`RobotHeroBehaviorTreeFactory` 已显式补入 `TransHome` 撤退、`MoveByPath(mode=2)` 撤退、直接施法、重选目标施法、技能超距追击、普攻续打、普攻重选/追击、`AcquireTarget` 兜底与 `Idle` 收尾分支，不再停留在仅能“选目标→追击→放技能/普攻”的薄 fallback。新增回归 `RobotSkillSelectionTest#fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy`、`#fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby`、`#fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange`、`#fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget`，并联合 `RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest` 实跑 45 条定向测试，`Failures=0/Errors=0`。
 
   - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
+
 
 
   - **已补齐（2026-03-16，BuyItem/Absorb 守门条件）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`；前者按 `HeroCfg.buyItemList[nextBuyItemIndex] > 0` 判定是否仍有可买物品，后者按"3 级第一槽、7 级第二槽"规则判断吸附槽是否还有空位，并同步收紧 `RobotBuyItemAction` 的购买序列读取为不回绕。

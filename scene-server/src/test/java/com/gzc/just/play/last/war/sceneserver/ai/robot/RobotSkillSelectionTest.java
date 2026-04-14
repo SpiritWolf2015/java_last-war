@@ -1,19 +1,28 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import com.google.protobuf.ByteString;
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("RobotAi：技能决策链最小闭环")
 class RobotSkillSelectionTest {
@@ -21,6 +30,8 @@ class RobotSkillSelectionTest {
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
         private final List<Integer> useSkillIds = new ArrayList<>();
+        private byte[] lastMessageBytes;
+        private int lastMessageId;
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -28,6 +39,8 @@ class RobotSkillSelectionTest {
 
         @Override
         public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
+            lastMessageId = messageId;
+            lastMessageBytes = messageBytes;
             msgIds.add(messageId);
             if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE && messageBytes != null) {
                 try {
@@ -44,6 +57,7 @@ class RobotSkillSelectionTest {
     @Test
     @DisplayName("PrepareSkill->NotCD->InDist->UseSkill：满足条件时会发 AskUseSkill")
     void shouldSendAskUseSkillWhenHasEnemyAndSkillAvailable() {
+        RobotAiConfigManager.getInstance().clear();
         RecordingSession session = new RecordingSession(991L, "robot-skill");
 
         long playerGuid = 101L;
@@ -61,19 +75,18 @@ class RobotSkillSelectionTest {
         session.registerUnit(enemy);
 
         // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 SkillManager（对齐 C++）。
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        var cfgMgr = SkillConfigManager.getInstance();
         var all = cfgMgr.getAllSkillConfigs();
         assertTrue(all != null && !all.isEmpty(), "测试前置：SkillConfigManager 应已加载技能配置");
 
         int injectedSkillId = all.values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(c -> c.getSkillId() != 100001) // 回城脚本技能由 TransHome 专用节点处理，不参与通用 UseSkill 链路
-                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+                .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)
+                .filter(c -> c.getSkillId() != RobotAiConstants.TRANS_HOME_SKILL_ID)
+                .filter(SkillConfig::isCanTargetEnemy)
                 .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
-
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+                .mapToInt(SkillConfig::getSkillId)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置（需能对敌释放且 castRange>=10 或无限制）"));
 
@@ -93,4 +106,173 @@ class RobotSkillSelectionTest {
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
     }
+
+    @Test
+    @DisplayName("fallback 树：低血且无敌时应优先走 TransHome")
+    void fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy() throws Exception {
+        RobotAiConfigManager.getInstance().clear();
+        RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home");
+
+        long playerGuid = 201L;
+        long heroGuid = 2101L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 990001, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        hero.setCurrentHealth(200);
+
+        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        assertEquals(BehaviorNode.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId, "低血且无敌时应优先回城");
+        assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
+                GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid(),
+                "回城分支应固定使用脚本回城技能");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "命中 TransHome 时不应改走路径撤退");
+
+        session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
+    @DisplayName("fallback 树：低血但周围有敌时应优先走 MoveByPath 撤退而不是继续放技能")
+    void fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby() throws Exception {
+        loadRetreatPathCfg();
+        RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path");
+        session.setMapId(1);
+
+        long playerGuid = 202L;
+        long heroGuid = 2102L;
+        long enemyGuid = 2202L;
+        int skillId = 75101;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 990002, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(20, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 302L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(25, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        hero.setCurrentHealth(200);
+        ensureEnemySkill(session, heroGuid, skillId, 40f);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "低血且附近有敌时应优先路径撤退");
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
+        assertEquals(10f, move.getPos().getX(), 1e-3, "mode=2 应沿回撤路径退向上一节点");
+        assertNotNull(session.getMoveByPath(playerGuid), "应建立持续 MoveByPath 运行态");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "撤退优先级应高于继续施法");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    @Test
+    @DisplayName("fallback 树：技能已准备但超距时应先追击锁定目标")
+    void fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange() throws Exception {
+        RobotAiConfigManager.getInstance().clear();
+        RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase");
+
+        long playerGuid = 203L;
+        long heroGuid = 2103L;
+        long enemyGuid = 2203L;
+        int skillId = 75102;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 990003, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 303L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(30, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        ensureEnemySkill(session, heroGuid, skillId, 15f);
+        session.setLockedTarget(playerGuid, enemyGuid);
+        RobotSkillMemory.clear(heroGuid);
+
+        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
+        assertEquals(30f, move.getPos().getX(), 1e-3);
+        assertEquals(skillId, RobotSkillMemory.of(heroGuid).getSelectedSkillId(), "PrepareSkill 链应保留本轮选中的技能");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "超距追击阶段不应提前提交 AskUseSkill");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+        RobotSkillMemory.clear(heroGuid);
+    }
+
+    @Test
+    @DisplayName("fallback 树：处于普攻同步态时应优先续打而不是转入追击移动")
+    void fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget() {
+        RobotAiConfigManager.getInstance().clear();
+        RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack");
+
+        long playerGuid = 204L;
+        long heroGuid = 2104L;
+        long enemyGuid = 2204L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 990004, "H", "p", GameObjectCamp.RED, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 304L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        enemy.setPosition(new Position(30, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+        hero.setSkillSyncState(SkillState.USING, 1001, enemyGuid);
+
+        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "普攻同步态应优先续打，不应改走追击移动");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "续打分支命中后不应再落到 MoveToLockedTarget");
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+    }
+
+    private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {
+        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
+        cfg.setSkillType(SkillType.SINGLE_TARGET);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        cfg.setAffectHero(true);
+        cfg.setCastRange(castRange);
+        cfg.setCooldownTime(0);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        SkillConfigManager.getInstance().addSkillConfig(cfg);
+
+        var sm = session.getSkillManager(heroGuid);
+        assertNotNull(sm, "SkillManager 应存在");
+        sm.ensureSkill(skillId);
+    }
+
+    private static void loadRetreatPathCfg() {
+        RobotAiConfigManager.getInstance().clear();
+        RobotAiConfigManager.getInstance().loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
+                .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
+                .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
+                .build());
+    }
+
+    private static ByteString pathBytes(int id, int mapId, int campId, int pathId, float x, float y, float z) {
+        ByteBuffer bb = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(id);
+        bb.putInt(mapId);
+        bb.putInt(campId);
+        bb.putInt(pathId);
+        bb.putFloat(x);
+        bb.putFloat(y);
+        bb.putFloat(z);
+        return ByteString.copyFrom(bb.array());
+    }
 }
+
