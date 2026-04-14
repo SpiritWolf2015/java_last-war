@@ -70,6 +70,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroStandAttackRuntime;
+
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 
 
@@ -1347,7 +1349,26 @@ public class BattleSession {
         playerRuntimeService.clearAutoAttack(playerId);
     }
 
+    public void setStandAttack(long playerId, long nowMillis) {
+        if (gateHelper.guardVoid(playerId <= 0, s -> s.setStandAttack(playerId, nowMillis))) {
+            return;
+        }
+        playerRuntimeService.setStandAttack(playerId, nowMillis);
+    }
+
+    public HeroStandAttackRuntime getStandAttack(long playerId) {
+        return playerRuntimeService.getStandAttack(playerId);
+    }
+
+    public void clearStandAttack(long playerId) {
+        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearStandAttack(playerId))) {
+            return;
+        }
+        playerRuntimeService.clearStandAttack(playerId);
+    }
+
     public int getPlayerCount() {
+
 
 
         return playerMembershipService.getPlayerCount();
@@ -1391,7 +1412,9 @@ public class BattleSession {
             clearWantUseSkill(playerGuid);
             clearMoveByPath(playerGuid);
             clearAutoAttack(playerGuid);
+            clearStandAttack(playerGuid);
         }
+
         RobotSkillMemory.clear(objGuid);
 
     }

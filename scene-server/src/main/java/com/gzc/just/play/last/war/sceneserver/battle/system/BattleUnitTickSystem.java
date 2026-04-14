@@ -12,7 +12,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -31,6 +33,8 @@ public class BattleUnitTickSystem {
 
     private static final Logger logger = LoggerFactory.getLogger(BattleUnitTickSystem.class);
     private static final long WANT_USE_SKILL_MOVE_REFRESH_MS = 500L;
+    private static final long STAND_ATTACK_COOLDOWN_TAIL_MS = 100L;
+
 
     private final BattleSession session;
     private final UnitRegistry unitRegistry;
@@ -85,8 +89,10 @@ public class BattleUnitTickSystem {
         processUnitHeartbeat(unit, nowMillis, deltaMillis);
         processHeroWantUseSkill(unit, nowMillis);
         processHeroAutoAttack(unit, nowMillis);
+        processHeroStandNormalAttack(unit, nowMillis);
         processHeroMoveByPath(unit, nowMillis);
         processUnitSkill(unit, nowMillis, deltaMillis);
+
         processUnitStateAndMovementSync(unit, nowMillis);
         processUnitLifecycle(unit, nowMillis, autoRemoveObjGuids);
     }
@@ -197,7 +203,93 @@ public class BattleUnitTickSystem {
         HeroAutoAttackSupport.processAutoAttack(session, playerGuid, hero, null, null, nowMillis);
     }
 
+    protected void processHeroStandNormalAttack(GameUnit unit, long nowMillis) {
+        if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {
+            return;
+        }
+
+        Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(hero.getObjectId());
+        if (playerGuid == null || playerGuid <= 0) {
+            return;
+        }
+        if (session.isPlayerAi(playerGuid)) {
+            session.clearStandAttack(playerGuid);
+            return;
+        }
+        if (session.getAutoAttack(playerGuid) != null || session.getWantUseSkill(playerGuid) != null) {
+            session.clearStandAttack(playerGuid);
+            return;
+        }
+        if (hero.isMoving()) {
+            return;
+        }
+
+        SkillManager skillManager = session.getSkillManager(hero.getObjectId());
+        Skill normalAttackSkill = skillManager != null
+                ? skillManager.ensureSkill(HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID)
+                : null;
+        if (skillManager == null || normalAttackSkill == null) {
+            session.clearStandAttack(playerGuid);
+            return;
+        }
+        if (normalAttackSkill.isRunning()) {
+            if (session.getStandAttack(playerGuid) == null) {
+                session.setStandAttack(playerGuid, nowMillis);
+            }
+            return;
+        }
+        if (skillManager.hasOtherRunningSkill(HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID)) {
+            return;
+        }
+
+        Long lockedTargetObjGuid = session.getLockedTarget(playerGuid);
+        GameUnit target = (lockedTargetObjGuid != null && lockedTargetObjGuid > 0L)
+                ? session.getUnit(lockedTargetObjGuid)
+                : null;
+        if (target == null || target.isDead() || target.isReliving()
+                || !GameObjectCamp.isEnemy(hero.getCamp(), target.getCamp())) {
+            clearStandAttackOnCooldownTail(playerGuid, normalAttackSkill, nowMillis);
+            return;
+        }
+        if (!HeroSkillChaseSupport.isSkillRequestAllowed(hero, normalAttackSkill, skillManager, nowMillis)) {
+            clearStandAttackOnCooldownTail(playerGuid, normalAttackSkill, nowMillis);
+            return;
+        }
+        if (!HeroSkillChaseSupport.canStartSkillNow(normalAttackSkill, hero, target)) {
+            clearStandAttackOnCooldownTail(playerGuid, normalAttackSkill, nowMillis);
+            return;
+        }
+
+        boolean started = skillManager.startCastSkill(
+                HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID,
+                target,
+                (float) target.getPosX(),
+                (float) target.getPosY(),
+                (float) target.getPosZ(),
+                nowMillis
+        );
+        if (started) {
+            session.setStandAttack(playerGuid, nowMillis);
+            return;
+        }
+
+        clearStandAttackOnCooldownTail(playerGuid, normalAttackSkill, nowMillis);
+    }
+
+    private void clearStandAttackOnCooldownTail(long playerGuid, Skill normalAttackSkill, long nowMillis) {
+        if (playerGuid <= 0 || normalAttackSkill == null || session.getStandAttack(playerGuid) == null) {
+            return;
+        }
+        if (normalAttackSkill.isRunning()) {
+            return;
+        }
+        if (normalAttackSkill.getRemainingCooldown(nowMillis) <= STAND_ATTACK_COOLDOWN_TAIL_MS) {
+            session.clearStandAttack(playerGuid);
+        }
+    }
+
     protected void processHeroMoveByPath(GameUnit unit, long nowMillis) {
+
         if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {
             return;
         }

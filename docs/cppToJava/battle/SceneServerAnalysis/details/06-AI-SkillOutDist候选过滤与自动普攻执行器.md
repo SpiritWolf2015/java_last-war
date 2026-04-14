@@ -25,7 +25,8 @@
 - **Java 这一轮已经把 `80022(mode=2)` 收口到 `RobotSkillMemory.candidateSkillIds` 过滤。** 同时保留 `mode!=1/2` 的 fallback `selectedSkill` 判距兜底，避免一下子打坏现有 fallback 树。
 - **Java 这一轮已经把 `80037/90006` 收口到独立 `HeroAutoAttackRuntime + HeroAutoAttackSupport`。** `RobotAutoAttackingCondition` 不再复用 skill sync；`RobotAutoAttackAction` / `BattleCombatAppService.handleNormalAttackInBattle(...)` 会建立 runtime；`BattleUnitTickSystem.processHeroAutoAttack(...)` 会持续推进自动普攻 heartbeat；主动移动、切技能、清锁敌与单位注销都会清掉 runtime。
 - **Java 已补齐 C++ `eAttackState_Pursue/UseSkill` 的最小两态执行器。** `HeroAutoAttackRuntime` 现已显式保存 `PURSUE/USE_SKILL`、追击目标点与 500ms move refresh 时间戳；超距时追击、进距后停移并回落到 `SkillManager.startCastSkill(1001, ...)` 已由专项回归验证通过。
-- **仍未完全等价的点，主要只剩 `DoStandNormalAttack(...) / m_ifStandAttack` 与更细粒度的 battle 相序噪声。** 当前更准确的口径应是“`AttackHeartBeat` 最小闭环已补齐，但 Hero 站立普攻兜底与完整 C++ 心跳微节拍仍待继续验收”。
+- **Java 已补齐 `DoStandNormalAttack(...) / m_ifStandAttack` 的最小承载。** 现已新增独立 `HeroStandAttackRuntime` 承接 `m_ifStandAttack` 尾态，并把 Hero unit 微节拍收口为 `want-use-skill -> auto-attack -> stand-fallback -> move-by-path -> skill`；其中 stand fallback 仅对非 AI Hero 生效，对齐 `CSSAI_HeroRobot::DoStandNormalAttack(...)` 空覆写，且已由非 AI 起手、AI 排除、cooldown 尾窗清理三条定向回归锁定。
+
 
 
 ---
@@ -379,9 +380,10 @@ Java 本轮已经补上前三项的最小闭环：
    - Java 可以先保留 fallback `mode=0` 的 `selectedSkill` 判距兜底，等后续真的补全配置树/执行器后再进一步收窄
 
 3. **下一轮最值得继续验收的点**
-   - `DoStandNormalAttack(...)` / `m_ifStandAttack` 与当前 Java “runtime + tick 驱动普攻”之间的细粒度差异
-   - 空闲 Hero 在没有 active auto-attack runtime 时，C++ 站立普攻兜底与 Java 现有行为树续打/普通技能节拍的边界
-   - `AttackHeartBeat(...)` 更细的返回码、取消矩阵与 battle 相序噪声，是否还会影响 effect/passive/视野补发的单拍顺序
+   - `AttackHeartBeat(...)` 与 `DoStandNormalAttack(...)` 在技能切换、死亡、控制态切换时的更细取消矩阵边界
+   - effect/passive/视野补发等跨 phase 链路，是否仍会受到 Hero 微节拍调整的单拍顺序噪声影响
+   - Java `BattlePlayerRuntimeService/BattleSession` facade 与 C++ `CSSAI_Hero` 局部字段/返回码之间的工程化差异，是否还需要继续收口
+
 
 
 ---
@@ -408,7 +410,9 @@ Java 本轮已经补上前三项的最小闭环：
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAutoAttackingCondition.java`
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAutoAttackAction.java`
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/HeroAutoAttackRuntime.java`
+- `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/HeroStandAttackRuntime.java`
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerRuntimeService.java`
+
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleCombatAppService.java`
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/HeroAutoAttackSupport.java`
 - `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitTickSystem.java`

@@ -51,14 +51,23 @@ class BattleUnitTickSystemTickTest {
 
         assertEquals(List.of(
                 "101:heartbeat",
+                "101:want-skill",
+                "101:auto-attack",
+                "101:stand-attack",
+                "101:move-by-path",
                 "101:skill",
                 "101:sync",
                 "101:lifecycle",
                 "102:heartbeat",
+                "102:want-skill",
+                "102:auto-attack",
+                "102:stand-attack",
+                "102:move-by-path",
                 "102:skill",
                 "102:sync",
                 "102:lifecycle",
                 "remove:101"), system.getCalls());
+
     }
 
     @Test
@@ -75,11 +84,20 @@ class BattleUnitTickSystemTickTest {
         assertDoesNotThrow(() -> system.tick(1000L, 50L));
         assertEquals(List.of(
                 "201:heartbeat",
+                "201:want-skill",
+                "201:auto-attack",
+                "201:stand-attack",
+                "201:move-by-path",
                 "201:skill",
                 "202:heartbeat",
+                "202:want-skill",
+                "202:auto-attack",
+                "202:stand-attack",
+                "202:move-by-path",
                 "202:skill",
                 "202:sync",
                 "202:lifecycle"), system.getCalls());
+
     }
 
     @Test
@@ -253,8 +271,117 @@ class BattleUnitTickSystemTickTest {
     }
 
     @Test
+    @DisplayName("非 AI Hero 静止且有锁敌时：tick 应走站立普攻兜底")
+    void tickShouldFallbackToStandNormalAttackForNonAiHero() {
+        BattleSession session = new BattleSession(8808L, "unit-tick-stand-attack");
+        long playerGuid = 991L;
+        long heroGuid = 992L;
+        long enemyGuid = 993L;
+        session.addPlayer(playerGuid, "P991");
+        registerNormalAttackConfig(120f, 1000);
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.RED, 1000, 200);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        Hero enemy = new Hero(enemyGuid, 994L, 13032, "StandEnemy", "P994", GameObjectCamp.BLUE, 1000, 0);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(40);
+        enemy.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        BattleUnitTickSystem system = createUnitTickSystem(session);
+        system.tick(1000L, 50L);
+
+        Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
+        assertNotNull(normalAttack, "站立普攻兜底应确保普通攻击技能已加载");
+        assertTrue(normalAttack.getLastCastTime() > 0L, "非 AI Hero 静止且目标在射程内时应直接起手普通攻击");
+        assertNotNull(session.getStandAttack(playerGuid), "起手后应建立 stand-attack 运行态");
+        assertNull(session.getAutoAttack(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
+        assertFalse(hero.isMoving(), "站立普攻兜底不应驱动 Hero 进入追击移动");
+    }
+
+    @Test
+    @DisplayName("AI Hero 静止且有锁敌时：tick 不应走站立普攻兜底")
+    void tickShouldSkipStandNormalAttackForAiHero() {
+        BattleSession session = new BattleSession(8809L, "unit-tick-stand-attack-ai");
+        long playerGuid = 995L;
+        long heroGuid = 996L;
+        long enemyGuid = 997L;
+        session.addPlayer(playerGuid, "P995");
+        session.setPlayerIsAi(playerGuid, true);
+        registerNormalAttackConfig(120f, 1000);
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.RED, 1000, 200);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        Hero enemy = new Hero(enemyGuid, 998L, 13034, "AiStandEnemy", "P998", GameObjectCamp.BLUE, 1000, 0);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(40);
+        enemy.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        BattleUnitTickSystem system = createUnitTickSystem(session);
+        system.tick(1000L, 50L);
+
+        Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
+        assertTrue(normalAttack == null || normalAttack.getLastCastTime() == 0L,
+                "AI Hero 仍应由机器人 BT/auto-attack 主链驱动，不走 stand fallback");
+        assertNull(session.getStandAttack(playerGuid), "AI Hero 不应残留 stand-attack runtime");
+
+    }
+
+    @Test
+    @DisplayName("stand-attack 尾窗到点后：tick 应清理站立普攻运行态")
+    void tickShouldClearStandAttackOnCooldownTail() {
+        BattleSession session = new BattleSession(8810L, "unit-tick-stand-tail");
+        long playerGuid = 999L;
+        long heroGuid = 1000L;
+        session.addPlayer(playerGuid, "P999");
+        registerNormalAttackConfig(120f, 1000);
+
+        Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.RED, 1000, 200);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.setStandAttack(playerGuid, 1000L);
+        Skill normalAttack = session.getSkillManager(heroGuid).ensureSkill(1001);
+        normalAttack.updateCooldown(1000L);
+
+        BattleUnitTickSystem system = createUnitTickSystem(session);
+        system.tick(1901L, 50L);
+
+        assertNull(session.getStandAttack(playerGuid), "冷却尾窗进入 100ms 内后应清理 stand-attack 运行态");
+    }
+
+    @Test
     @DisplayName("tick 应按生命周期规则自动移除死亡超时召唤物")
     void tickShouldAutoRemoveDeadSummonByLifecycleRule() {
+
 
 
         BattleSession session = new BattleSession(8805L, "unit-tick-lifecycle");
@@ -297,6 +424,29 @@ class BattleUnitTickSystemTickTest {
         assertNull(session.getUnit(summon.getObjectId()));
     }
 
+    private static BattleUnitTickSystem createUnitTickSystem(BattleSession session) {
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
+                session,
+                session.getUnitRegistry(),
+                session.getPlayerRegistry(),
+                session.getPassiveSkillManager(),
+                null,
+                session.getSightSystem(),
+                movementSyncSystem,
+                actionStateSyncSystem,
+                skillStateSyncSystem);
+        return new BattleUnitTickSystem(
+                session,
+                session.getUnitRegistry(),
+                lifecycleService,
+                skillStateSyncSystem,
+                actionStateSyncSystem,
+                movementSyncSystem);
+    }
+
     private static void registerSkillConfig(int skillId, int cooldownMs) {
         SkillConfig cfg = new SkillConfig();
         cfg.setSkillId(skillId);
@@ -306,6 +456,26 @@ class BattleUnitTickSystemTickTest {
         cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
         SkillConfigManager.getInstance().addSkillConfig(cfg);
     }
+
+    private static void registerNormalAttackConfig(float castRange, int cooldownMs) {
+        SkillConfig cfg = new SkillConfig();
+        cfg.setSkillId(1001);
+        cfg.setSkillName("test-normal-attack");
+        cfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK);
+
+        cfg.setCooldownTime(cooldownMs);
+        cfg.setCastRange(castRange);
+        cfg.setManaCost(0);
+        cfg.setCanTargetEnemy(true);
+        cfg.setCanTargetAlly(false);
+        cfg.setCanTargetSelf(false);
+        cfg.setRequiresTarget(true);
+        cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        SkillConfigManager.getInstance().addSkillConfig(cfg);
+    }
+
+
 
     private static final class RecordingBattleUnitTickSystem extends BattleUnitTickSystem {
 
@@ -325,12 +495,33 @@ class BattleUnitTickSystemTickTest {
         }
 
         @Override
+        protected void processHeroWantUseSkill(GameUnit unit, long nowMillis) {
+            calls.add(unit.getObjectId() + ":want-skill");
+        }
+
+        @Override
+        protected void processHeroAutoAttack(GameUnit unit, long nowMillis) {
+            calls.add(unit.getObjectId() + ":auto-attack");
+        }
+
+        @Override
+        protected void processHeroStandNormalAttack(GameUnit unit, long nowMillis) {
+            calls.add(unit.getObjectId() + ":stand-attack");
+        }
+
+        @Override
+        protected void processHeroMoveByPath(GameUnit unit, long nowMillis) {
+            calls.add(unit.getObjectId() + ":move-by-path");
+        }
+
+        @Override
         protected void processUnitSkill(GameUnit unit, long nowMillis, long deltaMillis) {
             calls.add(unit.getObjectId() + ":skill");
             if (failFirstUnitSkill && unit.getObjectId() == 201L) {
                 throw new IllegalStateException("unit skill phase failed");
             }
         }
+
 
         @Override
         protected void processUnitStateAndMovementSync(GameUnit unit, long nowMillis) {

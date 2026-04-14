@@ -149,8 +149,10 @@ public class BattleCombatAppService {
             return;
         }
 
+        session.clearStandAttack(userId);
         boolean started = tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId, resolution.target(), nowMillis);
         session.clearWantUseSkill(userId);
+
         if (!started && log.isDebugEnabled()) {
             log.debug("[BATTLE_SKILL] direct start failed: battleId={} userId={} skillId={} target={}",
                     session.getBattleId(), userId, skillId, resolution.targetObjGuid());
@@ -183,8 +185,10 @@ public class BattleCombatAppService {
         }
 
         session.setLockedTarget(userId, targetObjGuid);
+        session.clearStandAttack(userId);
         session.setAutoAttack(userId, targetObjGuid, nowMillis);
         session.clearWantUseSkill(userId);
+
         HeroAutoAttackSupport.processAutoAttack(session, userId, attacker, skillManager, normalAttackSkill, nowMillis);
     }
 

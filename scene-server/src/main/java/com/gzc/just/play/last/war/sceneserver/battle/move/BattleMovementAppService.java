@@ -95,7 +95,9 @@ public class BattleMovementAppService {
             session.clearWantUseSkill(userId);
             session.clearMoveByPath(userId);
             session.clearAutoAttack(userId);
+            session.clearStandAttack(userId);
             updateHeroRuntimeSnapshot(session, heroObjGuid, targetX, targetZ);
+
 
 
 
@@ -159,9 +161,11 @@ public class BattleMovementAppService {
         session.clearWantUseSkill(userId);
         session.clearMoveByPath(userId);
         session.clearAutoAttack(userId);
+        session.clearStandAttack(userId);
 
 
         Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+
         if (heroObjGuid == null || heroObjGuid <= 0) {
             rememberDirectionalMoveIntent(userId, normalizedDirX, normalizedDirZ, speed);
             return;

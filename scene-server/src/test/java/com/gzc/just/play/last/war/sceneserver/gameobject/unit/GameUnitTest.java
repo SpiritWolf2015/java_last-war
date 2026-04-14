@@ -15,9 +15,11 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import org.junit.jupiter.api.BeforeEach;
@@ -622,6 +624,10 @@ class GameUnitTest {
         AIController controller = new AIController(ai, cfg);
         ai.setAiController(controller);
 
+        SkillManager sm = session.getSkillManager(ai.getObjectId());
+        assertNotNull(sm, "战斗内注册 unit 后应创建 SkillManager");
+        sm.learnSkill(createDeterministicNormalAttackSkill(ai));
+
         int before = target.getCurrentHealth();
 
         long t0 = 1000;
@@ -630,7 +636,7 @@ class GameUnitTest {
         // AI 普攻现在走技能/效果系统：
         // - t0+250：prepare(200ms) 结束，技能进入 RELEASING
         // - t0+350：release(100ms) 结束，才会创建 damage effect 并在 EffectMgr 中结算
-        var sm = session.getSkillManager(ai.getObjectId());
+
         long t1 = t0 + 250;
         if (sm != null) {
             sm.heartBeat(t1, 250);
@@ -693,7 +699,37 @@ class GameUnitTest {
             session.unregisterUnit(unit.getObjectId(), "test-end");
         }
     }
+
+    private static Skill createDeterministicNormalAttackSkill(GameUnit caster) {
+        SkillConfig cfg = new SkillConfig(1001, "test-normal-attack");
+        cfg.setSkillType(SkillType.NORMAL_ATTACK);
+        cfg.setCooldownTime(1000);
+        cfg.setManaCost(0);
+        cfg.setHealthCost(0);
+        cfg.setInstant(true);
+        cfg.setPrepareDuration(200);
+        cfg.setReleaseDuration(100);
+        cfg.setUsingDuration(0);
+        cfg.setLastingDuration(0);
+        cfg.setCastRange(150);
+        cfg.setCanTargetEnemy(true);
+        cfg.setRequiresTarget(true);
+
+        EffectConfig damageEffect = new EffectConfig();
+        damageEffect.setEffectId(10011);
+        damageEffect.setEffectName("test-normal-attack-damage");
+        damageEffect.setEffectType(EffectConfig.EffectType.DAMAGE);
+        damageEffect.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        damageEffect.setBaseValue(100);
+        damageEffect.setCanCrit(false);
+        damageEffect.setCanDodge(false);
+        damageEffect.addAdditiveModifier(new EffectConfig.AttributeModifier(
+                EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false));
+        cfg.addEffect(damageEffect);
+        return new Skill(cfg, caster);
+    }
 }
+
 
 
 

@@ -124,7 +124,9 @@ class BattleMovementAppServiceTest {
         battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
 
         verify(battleSession).clearAutoAttack(1L);
+        verify(battleSession).clearStandAttack(1L);
         verify(battleSession).updateHeroPos(1001L, 11, 21, 45);
+
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);
 
         verify(unit, never()).stopMove(false);
