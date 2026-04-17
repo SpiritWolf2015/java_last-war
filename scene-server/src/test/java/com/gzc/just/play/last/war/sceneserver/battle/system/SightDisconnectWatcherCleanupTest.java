@@ -4,6 +4,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +32,16 @@ class SightDisconnectWatcherCleanupTest {
         protected void checkDeadState() {
             // 测试桩
         }
+    }
+
+    private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
+        return GSToGC.NotifySkillModelLeading.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+                .setGuid(guid)
+                .setEffectid(1)
+                .setUniqueid(1)
+                .setState(0)
+                .build();
     }
 
     @Test
@@ -125,5 +137,95 @@ class SightDisconnectWatcherCleanupTest {
             }
         }
         assertTrue(appearedAfterReconnect.contains(npcGuid), "重连重建后应给 watcher 补发当前可见对象");
+    }
+
+    @Test
+    @DisplayName("断线 SPECIAL watcher 不应被即时 seed 回专用 sight 容器，重连后才恢复")
+    void disconnectedSpecialWatcherShouldNotBeSeededBackBySpecialObjects() {
+        BattleSession session = new BattleSession(16L, "disconnect-special-seed");
+
+        long p1 = 601L;
+        long h1 = 9001L;
+        long p2 = 602L;
+        long h2 = 9002L;
+        int specialGroup = 9301;
+
+        Set<Long> rangeReceivers = new HashSet<>();
+        Set<Long> leadingReceivers = new HashSet<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
+                rangeReceivers.add(guid);
+            } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE) {
+                leadingReceivers.add(guid);
+            }
+            return true;
+        });
+
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero1.initialize();
+        hero1.setVisible(true);
+        hero1.setActive(true);
+        hero1.setPosX(0);
+        hero1.setPosZ(0);
+
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero2.initialize();
+        hero2.setVisible(true);
+        hero2.setActive(true);
+        hero2.setPosX(0);
+        hero2.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.bindPlayerHeroObjGuid(p2, h2);
+        session.registerUnit(hero1);
+        session.registerUnit(hero2);
+
+        SightSystem sightSystem = session.getSightSystem();
+        sightSystem.bindWatcherToSpecialSight(p1, specialGroup);
+        sightSystem.onPlayerDisconnected(p1);
+
+        long rangeObjGuid = session.notifySkillModelRangeInSpecialSight(
+                specialGroup,
+                h2,
+                78011,
+                88011,
+                new Vector3(1, 0, 0),
+                new Position(10_000, 0, 0));
+        long specialObjGuid = sightSystem.registerOrUpdateSpecialLevelObjectModel(
+                specialGroup,
+                70011,
+                99011,
+                new Position(10_000, 0, 0));
+
+        assertTrue(rangeObjGuid > 0);
+        assertTrue(specialObjGuid > 0);
+        assertFalse(rangeReceivers.contains(p1), "断线 SPECIAL watcher 不应收到即时 RangeEffect seed");
+
+        sightSystem.aoiSendToVisibleWatchers(
+                specialObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(specialObjGuid));
+        assertFalse(leadingReceivers.contains(p1), "断线 SPECIAL watcher 不应被 scoped level object 重新种回可见索引");
+
+        rangeReceivers.clear();
+        leadingReceivers.clear();
+        sightSystem.rebuildWatcherVisibilityForReconnect(
+                p1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        assertTrue(rangeReceivers.contains(p1), "重连重建后，SPECIAL watcher 应重新收到已有 Range 的可见补齐");
+
+        leadingReceivers.clear();
+        sightSystem.aoiSendToVisibleWatchers(
+                specialObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(specialObjGuid));
+        assertTrue(leadingReceivers.contains(p1), "重连重建后，SPECIAL watcher 应重新可见 scoped level object");
+
+        sightSystem.unregisterSpecialLevelObjectModel(specialGroup, 99011);
+        session.notifySkillModelRangeEndInSpecialSight(specialGroup, h2, 88011);
+        session.unregisterUnit(h1, "end");
+        session.unregisterUnit(h2, "end");
     }
 }

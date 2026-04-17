@@ -452,7 +452,34 @@
 
    - 它不是普通 sight 半径更大，而是逻辑上绕过普通裁剪
 
+7. **普通 Range 要同时保留 `SightObject + CAMP extra light` 双重语义**
+
+   - C++ `CSSSkillEffect_Range` 进入 sight 后，不只是自己可见，还会通过 `AddSightLight(effect, effect, camp)` 参与同 camp 视野并集
+   - Java 当前已收口到 `SightSystem.getWatchersForPosition(...)`：即时 seed 会同时合并 hero light 与 `sightExtraLights`
+   - 这一步是让“远端同阵营 watcher 在 Range 创建当拍就收到 `RangeEffect`，并在下一拍看到敌人”的关键，不应只靠后续 tick 被动收敛
+
+8. **单位移除时要统一回收 owner/caster 派生的视野模型，而不只是 child/link**
+
+   - C++ `LeaveBattle(...)` 的真实语义不是“只删父对象本体”，而是把和该对象生命周期绑定的 sight object / sight light 一并回收
+   - Java 当前已在 `SightSystem.onUnitRemoved(...)` 中新增 `cleanupOwnedSightModelsOnUnitRemoved(...)`
+   - 统一回收范围包括：施法者创建的 `Range`、owner 创建的 `TRAP/PRIVATE_EFFECT`，以及它们在 `playerVisibleObjGuids` / `sightExtraLights` 中留下的索引
+   - 否则会出现“单位已退场，但 extra light 仍在照亮远端敌人”或“owner-only 虚拟对象仍能被旧 watcher 收到”的残留问题
+
+9. **SPECIAL 分组的即时 seed 也必须遵守断线 watcher 退订语义**
+
+   - C++ watcher 离场是退订，不是完整事件镜像；Java 当前已经把这个语义收口到 `onPlayerDisconnected(...) + rebuildWatcherVisibilityForReconnect(...)`
+   - 因此 SPECIAL 路径不能绕开这层约束：`getWatchersBySpecialSightKey(...)`、`seedVirtualVisibility(...)` 都需要过滤 `disconnectedWatchers`
+   - 这样 `SPECIAL Range` / `scoped level object` 才不会把断线 watcher 重新种回 AOI，可见集只能在重连重建时恢复
+
+10. **本轮 Java 收口后的状态口径（2026-04-16）**
+
+   - 已补齐：owner/caster 派生 `Range + TRAP + PRIVATE_EFFECT` 生命周期清理、普通 Range 的 extra-light 即时 seed、SPECIAL disconnect watcher 过滤
+   - 已补回归：`SightRangeLightLifecycleTest`、`SightDisconnectWatcherCleanupTest`、`BattleWorldLifecycleServiceTest`
+   - 已验证：`mvn -pl scene-server test` 与根工程 `mvn clean install` 通过
+   - 仍待继续验收：`CssSightMgr.MAX_SIGHTS_PER_OBJECT = 3` 的 enforce 与专门边界测试还未完成
+
 ---
+
 
 ## 源码定位
 

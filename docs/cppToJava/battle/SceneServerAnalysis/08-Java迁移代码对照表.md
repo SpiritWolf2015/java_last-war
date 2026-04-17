@@ -444,6 +444,7 @@
 
 
   - SPECIAL 可广播效果对象（Range）路由：`notifySkillModelRangeInSpecialSight/notifySkillModelRangeEndInSpecialSight` + `registerOrUpdateSpecialRangeModel/unregisterSpecialRangeModel`，并补齐 `notifySkillModelLeadingByAnchor`（按锚点对象路由 Leading 广播），支持专用 sightKey 容器可见；回归：`SightSpecialRangeRoutingTest`
+  - **已补齐（2026-04-16，owner/light 生命周期与 SPECIAL 断线边界）**：`SightSystem.onUnitRemoved(...)` 现已统一接入 `cleanupOwnedSightModelsOnUnitRemoved(...)`，会在单位退场时同步回收 caster/owner 派生的 `Range + TRAP + PRIVATE_EFFECT`，并通过 `unregisterRangeModelInternal/removeSightLightFromCamp/unregisterVirtualModel` 清理 `sightExtraLights` 与旧可见索引；`SightSystem.getWatchersForPosition(...)` 也已合并 `hero light + sightExtraLights`，让普通 Range 能在创建当拍把 `RangeEffect` seed 给远端同 camp watcher；`getWatchersBySpecialSightKey(...)` 则已过滤 `disconnectedWatchers`，避免 `SPECIAL Range / scoped level object` 把断线 watcher 重新种回 AOI。回归：`SightRangeLightLifecycleTest`、`SightDisconnectWatcherCleanupTest`、`BattleWorldLifecycleServiceTest`。
   - Link 对象按 target child-sight 可见性路由：`registerOrUpdateLinkModel/unregisterLinkModel` + `notifySkillModelStartLink/notifySkillModelStopLink`，支持目标进入/离开视野时自动 Start/StopLink；回归：`LinkSightCouplingTest`
 
 
@@ -452,7 +453,8 @@
 
 
 
-- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"Hero/召唤物/祭坛 icon 三类附加快照"+"断线 watcher 当帧退订、重连 world replay 恢复"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；仍缺更多 Sight 类型与更完整的 owner/sight 规则模型）
+- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"普通 Range 作为 extra light 的即时 seed"+"单位移除时 owner/caster 派生 `Range + TRAP + PRIVATE_EFFECT` 统一清理"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"SPECIAL/断线 watcher 不会被即时 seed 回 AOI，需等 `rebuildWatcherVisibilityForReconnect(...)` 恢复"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"Hero/召唤物/祭坛 icon 三类附加快照"+"断线 watcher 当帧退订、重连 world replay 恢复"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；当前剩余的主要视野长尾缺口已收敛到 `CssSightMgr.MAX_SIGHTS_PER_OBJECT = 3` 的 enforce/专项测试，以及更多 sight 类型扩面）
+
 
 
 

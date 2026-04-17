@@ -643,7 +643,10 @@ public class SightSystem {
             return;
         }
 
+        cleanupOwnedSightModelsOnUnitRemoved(objGuid);
+
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
+
         Set<Long> childSnapshot = cssSightMgr.getChildrenSnapshot(objGuid);
         if (childSnapshot != null && !childSnapshot.isEmpty()) {
             for (Long c : childSnapshot) {
@@ -733,7 +736,30 @@ public class SightSystem {
         }
     }
 
+    private void cleanupOwnedSightModelsOnUnitRemoved(long objGuid) {
+        ArrayList<RangeKey> rangeKeysToRemove = new ArrayList<>();
+        for (RangeKey key : rangeKeyToObjGuid.keySet()) {
+            if (key != null && key.casterGuid() == objGuid) {
+                rangeKeysToRemove.add(key);
+            }
+        }
+        for (RangeKey key : rangeKeysToRemove) {
+            unregisterRangeModelInternal(key.casterGuid(), key.uniqueId(), key.scopedSightGroup());
+        }
+
+        ArrayList<VirtualKey> virtualKeysToRemove = new ArrayList<>();
+        for (VirtualKey key : virtualKeyToObjGuid.keySet()) {
+            if (key != null && key.ownerObjGuid() == objGuid) {
+                virtualKeysToRemove.add(key);
+            }
+        }
+        for (VirtualKey key : virtualKeysToRemove) {
+            unregisterVirtualModel(key.category(), key.ownerObjGuid(), key.uniqueId(), key.scopedSightGroup());
+        }
+    }
+
     public void onSummonAdded(GameUnit unit,
+
                              Set<Long> visibleSeedSnapshot,
                              ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
                              ConcurrentHashMap<Long, GameUnit> units) {
@@ -921,6 +947,78 @@ public class SightSystem {
         }
     }
 
+    private boolean isWatcherEligibleForAoi(long watcherGuid) {
+        return watcherGuid > 0 && !disconnectedWatchers.contains(watcherGuid);
+    }
+
+    private double getSightLightRange(long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+        if (lightObjGuid <= 0) {
+            return 0.0;
+        }
+
+        GameUnit u = units != null ? units.get(lightObjGuid) : null;
+        if (u != null) {
+            if (u.isDead() || !u.isVisible()) {
+                return 0.0;
+            }
+            return getSightRange(u);
+        }
+
+        RangeSightModel rm = rangeObjGuidToModel.get(lightObjGuid);
+        if (rm == null) {
+            return 0.0;
+        }
+
+        EffectConfig cfg = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance().getEffectConfig(rm.effectId);
+        if (cfg == null) {
+            return 0.0;
+        }
+
+        float r = Math.max(0f, cfg.getRangePar1());
+        if (r <= 0f) {
+            r = Math.max(0f, cfg.getRange());
+        }
+        if (r <= 0f) {
+            return 0.0;
+        }
+        return Math.min((double) r, 200.0);
+    }
+
+    private double getSightLightX(long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+        GameUnit u = units != null ? units.get(lightObjGuid) : null;
+        if (u != null) {
+            return u.getPosX();
+        }
+        RangeSightModel rm = rangeObjGuidToModel.get(lightObjGuid);
+        Position p = rm != null ? rm.pos : null;
+        return p != null ? p.getX() : 0.0;
+    }
+
+    private double getSightLightZ(long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+        GameUnit u = units != null ? units.get(lightObjGuid) : null;
+        if (u != null) {
+            return u.getPosZ();
+        }
+        RangeSightModel rm = rangeObjGuidToModel.get(lightObjGuid);
+        Position p = rm != null ? rm.pos : null;
+        return p != null ? p.getZ() : 0.0;
+    }
+
+    private boolean isPointCoveredBySightLight(Position pos, long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+        if (pos == null || lightObjGuid <= 0) {
+            return false;
+        }
+
+        double r = getSightLightRange(lightObjGuid, units);
+        if (r <= 0) {
+            return false;
+        }
+
+        double dx = pos.getX() - getSightLightX(lightObjGuid, units);
+        double dz = pos.getZ() - getSightLightZ(lightObjGuid, units);
+        return (dx * dx + dz * dz) <= (r * r);
+    }
+
     /**
      * 计算“能看见某个坐标点”的 watcher 列表。
      * <p>
@@ -938,8 +1036,8 @@ public class SightSystem {
             return Collections.emptySet();
         }
 
-        // 预构建 camp -> lights（对齐 CAMP sight 的“多 light 并集”语义：同阵营 watcher 共享所有友方英雄视野）。
-        Map<GameObjectCamp, List<Long>> campToLights = new HashMap<>();
+        // 对齐 tick：CAMP watcher 的可见性由“友方英雄 light + sightExtraLights”并集共同决定。
+        Map<GameObjectCamp, Set<Long>> campToLights = new HashMap<>();
         for (var e : playerToHero.entrySet()) {
             Long heroGuid = e.getValue();
             if (heroGuid == null || heroGuid <= 0) {
@@ -953,7 +1051,22 @@ public class SightSystem {
             if (camp == null || camp == GameObjectCamp.NEUTRAL) {
                 continue;
             }
-            campToLights.computeIfAbsent(camp, k -> new ArrayList<>()).add(heroGuid);
+            campToLights.computeIfAbsent(camp, k -> new HashSet<>()).add(heroGuid);
+        }
+        for (var e : sightExtraLights.entrySet()) {
+            var sightKey = e.getKey();
+            if (sightKey == null || sightKey.getType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP) {
+                continue;
+            }
+            GameObjectCamp camp = GameObjectCamp.fromCode(sightKey.getGroup());
+            if (camp == null || camp == GameObjectCamp.NEUTRAL) {
+                continue;
+            }
+            Set<Long> lights = e.getValue();
+            if (lights == null || lights.isEmpty()) {
+                continue;
+            }
+            campToLights.computeIfAbsent(camp, k -> new HashSet<>()).addAll(lights);
         }
 
         double px = pos.getX();
@@ -962,7 +1075,7 @@ public class SightSystem {
         HashSet<Long> out = new HashSet<>();
         for (var e : playerToHero.entrySet()) {
             long playerGuid = e.getKey() != null ? e.getKey() : 0L;
-            if (playerGuid <= 0) {
+            if (!isWatcherEligibleForAoi(playerGuid)) {
                 continue;
             }
 
@@ -986,23 +1099,13 @@ public class SightSystem {
 
             boolean ok = false;
             if (camp != null && camp != GameObjectCamp.NEUTRAL) {
-                List<Long> lights = campToLights.get(camp);
+                Set<Long> lights = campToLights.get(camp);
                 if (lights != null && !lights.isEmpty()) {
                     for (Long lightGuid : lights) {
                         if (lightGuid == null || lightGuid <= 0) {
                             continue;
                         }
-                        GameUnit light = units.get(lightGuid);
-                        if (light == null) {
-                            continue;
-                        }
-                        double r = getSightRange(light);
-                        if (r <= 0) {
-                            continue;
-                        }
-                        double dx = px - light.getPosX();
-                        double dz = pz - light.getPosZ();
-                        if ((dx * dx + dz * dz) <= (r * r)) {
+                        if (isPointCoveredBySightLight(pos, lightGuid, units)) {
                             ok = true;
                             break;
                         }
@@ -1296,7 +1399,7 @@ public class SightSystem {
         HashSet<Long> out = new HashSet<>();
         for (Long wg : playerToHero.keySet()) {
             long watcherGuid = (wg != null) ? wg : 0L;
-            if (watcherGuid <= 0) {
+            if (!isWatcherEligibleForAoi(watcherGuid)) {
                 continue;
             }
             com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey wk = watcherSightOverrides.get(watcherGuid);
@@ -1304,6 +1407,7 @@ public class SightSystem {
                 out.add(watcherGuid);
             }
         }
+
         return out.isEmpty() ? Collections.emptySet() : out;
     }
 
@@ -1656,7 +1760,7 @@ public class SightSystem {
             if (playerToHero != null && !playerToHero.isEmpty()) {
                 for (Long wg : playerToHero.keySet()) {
                     long watcherGuid = (wg != null) ? wg : 0L;
-                    if (watcherGuid <= 0) {
+                    if (!isWatcherEligibleForAoi(watcherGuid)) {
                         continue;
                     }
 
@@ -1680,7 +1784,7 @@ public class SightSystem {
         // owner-only：把对象先 seed 到 owner 的 visible 集合里。
         if (model.category == VirtualCategory.TRAP || model.category == VirtualCategory.PRIVATE_EFFECT) {
             Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(model.ownerObjGuid);
-            if (playerGuid != null && playerGuid > 0) {
+            if (playerGuid != null && isWatcherEligibleForAoi(playerGuid)) {
                 Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new HashSet<>());
                 if (visible.add(model.objGuid)) {
                     cssSightMgr.onExternalVisibilityAdded(playerGuid, model.objGuid);

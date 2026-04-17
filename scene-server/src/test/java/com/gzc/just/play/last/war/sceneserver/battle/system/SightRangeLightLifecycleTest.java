@@ -178,6 +178,9 @@ class SightRangeLightLifecycleTest {
         int uniqueId = 777;
         session.notifySkillModelRange(hero1Guid, effectId, uniqueId, new Vector3(1, 0, 0), new Position(10_000, 0, 0));
 
+        assertTrue(containsRangeEffect(ranges.get(p2), hero1Guid, uniqueId),
+                "Range 自身加入 CAMP sight 后，应通过 extra light 语义立即 seed 给远端同阵营 watcher");
+
         long t1 = 1200;
 
         session.getSightSystem().tick(t1,
