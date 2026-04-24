@@ -688,6 +688,529 @@ CSSBattle::LeaveBattle(unit)
 
 ---
 
+## 单条时序逐帧展开
+
+下面这部分不再停留在“抽象职责”，而是把两条最容易 review 卡住的链路，按 **服务端事件 / 心跳推进顺序** 一拍一拍展开。
+
+这里说的“帧”，指的是 battle 线程里的 **事件落点或 heartbeat 时序点**，不是客户端渲染帧。
+
+### 1. 从 `RangeEffect::Begin()` 到 watcher 收到 `RangeEffect`
+
+#### 一句话先说结论
+
+这条链的核心不是“`RangeEffect` 自己主动广播给所有人”，而是：
+
+1. `RangeEffect` 先把自己挂进某个 camp 的 `CSSight`
+2. 拿到 `owner == pSight` 这条语义
+3. 再作为独立 `ISSightObject` 插入 `CSSightMgr`
+4. 由 `CSSightMgr` 决定 **哪些 sight 的 watcher 现在应该触发它的 `OnAppearInSight(...)`**
+5. 最后才由 `RangeEffect` 自己构造 `GSToGC::RangeEffect` 协议
+
+#### 参与者
+
+- `CSSSkill`
+- `CSSEffectMgr`
+- `CSSSkillEffect_Range`
+- `CSSBattle`
+- `CSSight`
+- `CSSightMgr`
+- watcher（`CSSUser`）
+
+#### 主图
+
+```text
+CSSSkill::MakeSkillEffect
+  -> CSSEffectMgr::AddEffectsFromCfg
+    -> CreateSkillEffect(Range)
+    -> AddEffect
+      -> CSSSkillEffect_Range::Begin
+        -> CSSBattle::AddSightLight(this, this, camp)
+        -> CSSBattle::AddSightObject(this)
+          -> CSSightMgr::AddSightObject(this)
+            -> CSSSkillEffect_Range::OnAppearInSight(watchers)
+              -> CSSBattle::SendMsgToWatchers
+                -> watcher 收到 GSToGC::RangeEffect
+```
+
+#### 逐帧展开
+
+##### `T-2`：技能到达真正生效点
+
+`CSSSkill::MakeSkillEffect(...)` 会把配置里的 `asSkillModelList` 交给 `CSSEffectMgr::AddEffectsFromCfg(...)`。
+
+这一拍的含义是：
+
+- 技能状态机已经确认“该出效果了”
+- 接下来进入的是 **effect 工厂 + effect 生命周期**，不再是技能前摇/读条逻辑
+
+##### `T-1`：`CSSEffectMgr` 创建出 `CSSSkillEffect_Range`
+
+`AddEffectsFromCfg(...)` 会：
+
+- 调 `CreateSkillEffect(...)`，根据 type 创建 `new CSSSkillEffect_Range`
+- 把 `master/target/dir/pos/skill/battle/uniqueId` 等运行态塞进去
+- 调 `AddEffect(...)`
+
+如果这个 effect 没有 delay，那么 `AddEffect(...)` 会在这一拍直接调用 `Begin()`；如果有 delay，只是把 `Begin()` 推迟到 waiting map 到时那一拍，**后面的链路不变**。
+
+##### `T0`：`RangeEffect::Begin()` 先确定“我是谁、我在哪、我属于哪个 camp”
+
+`CSSSkillEffect_Range::Begin()` 一进来会先做几件事：
+
+- 解析 `SSkillModelRangeCfg`
+- 算当前表现坐标 `m_CurPos`
+- 记录 `m_Camp = m_pcMasterGO->GetCampID()`
+- 初始化 `m_tLauchUTCMilsec / m_tNextUTCMilsec / m_RangeTimes`
+
+也就是说，到这一拍结束时，`RangeEffect` 已经具备了：
+
+- 空间位置
+- 阵营归属
+- 后续 hit scan 所需的运行态
+
+##### `T1`：先 `AddSightLight(this, this, camp)`，把自己挂进 camp sight
+
+如果 `bIfHasEffect == true`，`Begin()` 第一件事不是发协议，而是：
+
+```text
+GetBattle()->AddSightLight(this, this, m_Camp)
+```
+
+这一步会进入：
+
+- `CSSBattle::GetSightByCamp(camp, true)`
+- `CSSight::AddSightLight(light=this, asSightObj=this)`
+
+这里的真正语义是：
+
+- 这个 `RangeEffect` 不只是“要被别人看见”
+- 它还要给本 camp 的 sight 提供一盏 light
+
+##### `T2`：`CSSight::AddSightLight(...)` 同时写入两层语义
+
+`CSSight::AddSightLight(...)` 里有两个关键动作：
+
+1. `pAsSightObj->SetOwner(this)`
+2. `m_sightLishtMap.insert(pISightLight)`
+
+这两个动作分别对应：
+
+- **owner 语义**：这个对象现在“属于这个 sight”
+- **light 语义**：这个对象也在给这个 sight 提供视野范围
+
+这是 `RangeEffect` 最容易看漏的一点：
+
+> **它不是先成为 object，再顺便提供 light；而是在 object 插入前，就已经先拿到了“我是这个 sight 的 owner object”这层身份。**
+
+##### `T3`：再 `AddSightObject(this)`，把自己作为独立可见对象注册进 `CSSightMgr`
+
+接着 `Begin()` 执行：
+
+```text
+GetBattle()->AddSightObject(this)
+```
+
+这一步进入 `CSSightMgr::AddSightObject(...)`，会遍历所有 sight。
+
+对每个 sight，它都做同一条判断：
+
+```text
+if (pObject->GetOwner() == pSight || pSight->IsInSight(pObject))
+```
+
+这时会分成两类 sight：
+
+- **本 camp sight**：因为刚才已经 `SetOwner(pSight)`，所以直接命中 `owner == pSight`
+- **其它 sight**：只有当它们自己的 light 覆盖到了 `RangeEffect` 当前坐标，才会命中 `IsInSight(...)`
+
+##### `T4`：`CSSightMgr` 把“当前已可见的 sight”写进 `sightArray[3]`
+
+一旦某个 sight 满足上述条件，`AddSightObject(...)` 就会：
+
+- `info.AddSight(pSight)`
+- 把这个 sight 塞进 `SSightObjectInfo.sightArray[3]`
+
+这一步的意义是：
+
+- 后面 `GetWatcher(...)` 才知道该从哪些 sight 把 watcher 拼出来
+- 后面 `RemoveSightObject(...)` 才知道该向哪些 watcher 发 `RangeEffectEnd`
+- 如果 watcher 未来重连或新加入，`AddWatcherAndCheck(...)` 才能把现有 Range 重新补发给它
+
+##### `T5`：如果 sight 当前已经有 watcher，就立刻触发 `OnAppearInSight(...)`
+
+`AddSightObject(...)` 对每个命中的 sight 都会继续判断：
+
+- 如果这个 sight 没 watcher，只记 `sightArray`，先不发协议
+- 如果这个 sight 有 watcher，就立刻调：
+
+```text
+pObject->OnAppearInSight(pSight->GetWatchers())
+```
+
+对 `RangeEffect` 来说，这里会进入 `CSSSkillEffect_Range::OnAppearInSight(...)`。
+
+##### `T6`：`RangeEffect` 自己组出 `GSToGC::RangeEffect`
+
+`CSSSkillEffect_Range::OnAppearInSight(...)` 会构造：
+
+- `guid = m_pcMasterGO->GetObjGUID()`
+- `effectid = m_pCfg->un32SkillModelID`
+- `uniqueid = m_un32UniqueID`
+- `dir`
+- `pos = m_CurPos`
+
+然后调用：
+
+```text
+GetBattle()->SendMsgToWatchers(sMsg, sMsg.msgid(), cTempUserMap)
+```
+
+所以 **视野层只负责“现在该触发 appear 了”**，真正的协议字段仍然由 `RangeEffect` 本身决定。
+
+##### `T7`：`SendMsgToWatchers(...)` 把消息发给当前在线 watcher
+
+`CSSBattle::SendMsgToWatchers(...)` 会遍历传进来的 watcher 列表，只对 `IfConnect()==true` 的 watcher 调：
+
+```text
+CSSWorkThreadMgr::GetInstance().PostMsgToGCLIULU(...)
+```
+
+此时消息才真正出 battle 线程，进入网关/客户端通道。
+
+##### `T8`：watcher 客户端收到 `RangeEffect`
+
+客户端最终看到的不是“某个 sight 计算结果”，而是一条明确的表现协议：
+
+- `GSToGC::RangeEffect`
+
+也就是说，AOI 系统最终把“空间可见性”翻译成了一条“这个范围效果此刻开始对你可见”的消息。
+
+##### `T9`：同一拍里，`Begin()` 还会立刻调用一次 `Update(now, 0)`
+
+`CSSSkillEffect_Range::Begin()` 的结尾还会执行：
+
+```text
+Update(GetUTCMiliSecond(), 0)
+```
+
+这意味着：
+
+- `RangeEffect` 的可见注册和第一次 hit scan 是同一拍完成的
+- 先完成 sight 注册，再做首次伤害/命中扫描
+
+所以客户端看到 Range 表现，与服务端开始跑这个 Range 的逻辑扫描，通常是在同一次 effect 启动里连续完成的。
+
+#### 一个最容易误判的补充点
+
+如果 watcher 是 **后来才加入** 这个 sight 的，那么不会重新跑 `RangeEffect::Begin()`。
+
+它走的是另一条链：
+
+```text
+AddISSUserToSight(user, camp)
+  -> AddWatcherAndCheck(sight, user)
+     -> 遍历 m_SightObjectMap
+        -> 命中这个 RangeEffect
+           -> RangeEffect::OnAppearInSight({user})
+```
+
+也就是说，**Range 的创建链只负责“把自己放进世界里”；晚加入 watcher 能看到它，靠的是 `AddWatcherAndCheck(...)` 的补快照语义。**
+
+---
+
+### 2. 玩家重连时 watcher 视野如何重建
+
+#### 一句话先说结论
+
+C++ 的重连恢复不是“手写一份周围对象列表重新发一遍”，而是：
+
+1. 先把这个玩家当成旧 watcher 退订掉
+2. 先把自己的 hero 重新 appear 给自己
+3. 再把自己重新挂回 camp 对应的 `CSSight`
+4. 复用 `AddWatcherAndCheck(...)` 对当前世界做一次 **单 watcher 全量 catch-up**
+
+所以它的本质是：
+
+> **把重连玩家当作“刚刚重新订阅这个 sight 的 watcher”处理一次。**
+
+#### 主图
+
+```text
+OnUserOffline
+  -> RemoveISSUserToSight(camp, user)
+
+OnUserOnline
+  -> BattleBaseInfo(ifreconnect=true)
+
+客户端 LoadBattleComplete
+  -> CSSBattleMgr::OnMsgFromGC_LoadBattleComplete
+    -> CSSBattle::UserReconnectToBattleSS(user)
+      -> BattleStateChange / DelayTime / SpanTime
+      -> RemoveISSUserToSight(camp, user)
+      -> hero.OnAppearInSight({user})
+      -> AddISSUserToSight(user, camp)
+        -> CSSightMgr::AddWatcherAndCheck(sight, user)
+          -> object.OnAppearInSight({user})
+          -> child.OnAppearInSight({user})
+      -> BattleHeroInfo / State / RebornTimes / UserAskReconnect
+```
+
+#### 逐帧展开
+
+##### `T-2`：玩家掉线时，旧 watcher 关系先被拆掉
+
+`CSSBattle::OnUserOffline(...)` 会做几件关键事：
+
+- `RemoveISSUserToSight(heroCamp, user)`
+- `RemoveUserNet(user)`
+- `bIfLoadComplete = FALSE`
+- `bIfReconnect = TRUE`
+- 记录 `offLineTime`
+
+这里最关键的是第一步。
+
+它说明 C++ 的断线语义不是“保留 watcher 订阅，等他回来继续用”，而是：
+
+- **断线就先退订 sight**
+- 之后回来时，再重新做一次订阅 + 补快照
+
+##### `T-1`：玩家重新上线，但此时还没有恢复视野
+
+`CSSBattle::OnUserOnline(...)` 恢复网络后，会先给客户端发：
+
+- `GSToGC::BattleBaseInfo`
+- 且 `ifreconnect = true`
+
+这一拍的意义只是：
+
+- 告诉客户端“你要按重连模式重新加载 battle”
+- **还没有真正恢复世界对象视野**
+
+也就是说，在线恢复与世界快照恢复是分开的两层。
+
+##### `T0`：客户端回 `LoadBattleComplete`，重连恢复主链才真正开始
+
+当客户端重新加载完成后，会进入：
+
+- `CSSBattleMgr::OnMsgFromGC_LoadBattleComplete(...)`
+
+它会：
+
+- 把 `pInfo->bIfLoadComplete = TRUE`
+- 如果 battle 已经在 `eSSBS_Playing`
+- 直接调用 `CSSBattle::UserReconnectToBattleSS(user)`
+
+所以真正的恢复入口不在外层网络消息，而在 battle 内部的 `UserReconnectToBattleSS(...)`。
+
+##### `T1`：先补 battle 时序快照，而不是先补 AOI 对象
+
+`UserReconnectToBattleSS(...)` 一进来先发的是：
+
+1. `BattleStateChange`
+2. `SyncBattleDelayTime(user)`
+3. `SyncBattleSpanTime(user)`
+
+也就是说，第一批消息是：
+
+- 当前 battle 处在哪个阶段
+- 还有多少 delay / span 时间
+
+这一步的设计意图是：
+
+- 先让客户端恢复“这个世界此刻跑到哪了”
+- 再恢复“世界里有哪些对象对我可见”
+
+##### `T2`：再次 `RemoveISSUserToSight(...)`，把陈旧 watcher 状态清干净
+
+`UserReconnectToBattleSS(...)` 里会再执行一次：
+
+```text
+RemoveISSUserToSight(pHero->GetCampID(), piUser)
+```
+
+这一步很像“保险丝”——即使离线阶段已经做过一次，也在真正 world replay 前再清一次。
+
+更重要的是：
+
+- `RemoveISSUserToSight(...)` 最终只是 `pSight->RemoveWatcher(user)`
+- 它不会遍历全部 object 给该用户补一轮 disappear
+
+所以 C++ 的重连不是“先发一屏 disappear，再发一屏 appear”，而是：
+
+- 旧订阅直接退掉
+- 新订阅重新补快照
+
+##### `T3`：先把“自己英雄”重新 appear 给自己
+
+接着 `UserReconnectToBattleSS(...)` 会手工构造一个只含自己的 watcher 列表：
+
+```text
+vector<CSSUser*> cTempUserMap;
+cTempUserMap.push_back(piUser);
+pHero->OnAppearInSight(cTempUserMap);
+```
+
+这一步非常关键，因为它保证：
+
+- 在重新挂 watcher 之前
+- 自己这个 hero 先对自己可见
+
+而 `CSSHero::OnAppearInSight(...)` 本身又不是只发 `GOAppear`，它还会继续补：
+
+- `NotifyHPInfo / NotifyMPInfo`
+- `NotifyHeroInfo`
+- `SyncState(this, cTempUserMap)`
+
+所以这一拍实际上完成的是：
+
+> **“先把我自己的英雄对象和它的基础状态重新立起来。”**
+
+##### `T4`：再把自己重新挂回 camp sight
+
+然后才调用：
+
+```text
+AddISSUserToSight(piUser, pHero->GetCampID())
+```
+
+这一步进入：
+
+- `GetSightByCamp(camp, true)`
+- `CSSightMgr::AddWatcherAndCheck(pSight, piUser)`
+
+这说明重连 AOI 恢复根本不是“查附近对象表”，而是直接复用 watcher 初次订阅 sight 的主链。
+
+##### `T5`：`AddWatcherAndCheck(...)` 把这个重连玩家当成“新 watcher”处理
+
+`AddWatcherAndCheck(...)` 会先：
+
+- `pSight->AddWatcher(user)`
+- 构造只包含这个 user 的 `pWatcherVec`
+
+然后遍历 `m_SightObjectMap` 的所有对象。
+
+对每个对象，它仍旧是同一条判断：
+
+```text
+if (pObject->GetOwner() == pSight || pSight->IsInSight(pObject))
+```
+
+一旦满足，就会：
+
+1. `pObject->OnAppearInSight({user})`
+2. 遍历该对象 `childSet`
+3. 对每个 child 再做 `OnAppearInSight({user})`
+
+也就是说，这一拍做的其实是：
+
+- 父对象全量 world replay
+- 附属 child 对象跟随补发
+
+##### `T6`：为什么重连时老的 `RangeEffect`、`Buff`、`Passive` 都能回来
+
+原因完全不同：
+
+- **`RangeEffect`**：它是独立 `ISSightObject`，只要当下仍在 `m_SightObjectMap`，就会在 `AddWatcherAndCheck(...)` 里再次命中，重新走 `RangeEffect::OnAppearInSight({user})`
+- **`Buff / Passive / Link`**：它们很多并不独立跑空间判定，而是挂在父对象的 `childSet` 上；当父对象命中可见时，child 会在同一拍跟着补发
+
+所以你可以把重连恢复理解成：
+
+- 先补父对象快照
+- 再顺带补它身上的附属状态
+
+##### `T7`：AOI 恢复后，再补世界榜单/状态类快照
+
+`UserReconnectToBattleSS(...)` 在 AOI 恢复后还会继续补：
+
+- `PostMsgToGC_BattleHeroInfo(piUser)`
+- `SyncState(pGameObj)`
+
+这里的含义是：
+
+- AOI 负责“哪些对象现在该看见”
+- 但一些 world summary / 状态同步消息，仍然会在 battle 层再补一次
+
+也就是：
+
+- **AOI 可见快照** 和 **battle 级汇总快照** 是两层
+
+##### `T8`：如果英雄正处于死亡态，还要补 `RebornTimes`
+
+如果此时 `pGameObj->IsDead()`，`UserReconnectToBattleSS(...)` 会额外补：
+
+- `GSToGC::RebornTimes`
+
+这是一个很典型的“世界对象已出现，但仍需补私有/特殊运行态”的例子。
+
+##### `T9`：最后再补玩家私有快照
+
+最后 `pHero->UserAskReconnect()` 会继续发：
+
+- `GoodsInfo`
+- `SkillState`
+- `FuryValue`
+- `FuryState`
+- `Absorb` 信息
+
+所以完整顺序并不是“AOI 一次性解决所有事”，而是：
+
+1. battle 时序快照
+2. self hero 重新 appear
+3. watcher AOI 全量重建
+4. world 汇总补发
+5. 死亡态特殊补发
+6. 玩家私有快照补发
+
+#### 这条链为什么非得“先 self appear，再 AddWatcherAndCheck”
+
+因为如果直接先把 watcher 挂回 sight，再等待 AOI 重扫：
+
+- 客户端会先收到一批“周围对象出现”
+- 但自己的 hero 还未必已经先被重新立起来
+
+C++ 这里显式先做：
+
+```text
+pHero->OnAppearInSight({self})
+```
+
+再做：
+
+```text
+AddISSUserToSight(self, camp)
+```
+
+本质上是在保证：
+
+- **先恢复“我是谁”**
+- 再恢复“我现在能看见谁”
+
+#### 这条链为什么不是 heartbeat diff
+
+`AddWatcherAndCheck(...)` 虽然也会触发 `OnAppearInSight(...)`，但它和 `CheckObjectInSight(...)` 语义完全不同：
+
+- `AddWatcherAndCheck(...)`：对 **单个新/重连 watcher** 做一次当前世界快照回放
+- `CheckObjectInSight(...)`：对 **运行中的对象可见性变化** 做增量 diff
+
+把这两条链混在一起看，是 review 时最容易懵掉的地方之一。
+
+#### 一个专门看 `childSet` 的小图
+
+```text
+重连 watcher -> AddWatcherAndCheck(sight, user)
+  -> 命中 hero / npc / range 父对象
+    -> father.OnAppearInSight({user})
+    -> for child in childSet:
+         child.OnAppearInSight({user})
+```
+
+这意味着：
+
+- 重连时不是某个 Buff 自己去“找周围玩家”
+- 而是父对象先被判定为可见，Buff/Passive/Link 再顺着 `childSet` 一起补发
+
+---
+
 ## 关键算法细节与实现含义
 
 ### 1. `ISSightLight::IsInSight(x, y)` 为什么先做方框裁剪，再做圆判定？
