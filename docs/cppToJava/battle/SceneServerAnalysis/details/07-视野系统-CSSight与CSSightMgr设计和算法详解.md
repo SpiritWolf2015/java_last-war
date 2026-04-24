@@ -1,0 +1,1011 @@
+## 背景与范围
+
+这篇文档专门回答一个更偏 **review / 理解源码** 的问题：
+
+> **C++ `SceneServer` 的视野模块到底是怎么工作的？为什么它不是常见的格子 AOI，而是 `CSSight + CSSightMgr + ISSightObject/ISSightLight` 这套组织方式？**
+
+本文重点解释：
+
+- `CSSight`、`CSSightMgr`、`ISSightObject`、`ISSightLight` 的职责分层
+- `childSet`、`sightArray[3]`、`owner==pSight` 这些最容易看懵的运行时语义
+- watcher 新加入时的补发链、心跳中的增量 diff 链、对象进出视野系统时的时序
+- 这套实现背后的设计动机、优点、局限，以及在 Java 迁移时最应该保住的语义
+
+本文不重点展开：
+
+- 每一种具体协议字段的业务含义
+- Java 当前 `SightSystem` 的实现细节
+- 隐身完整规则全集以外的其它技能/数值系统细节
+
+---
+
+## 结论摘要
+
+- **C++ 视野模块不是“按格子维护 who-can-see-who 的完整网格表”，而是“按 sight 容器聚合可见范围，再按对象做历史 diff”。**
+- **`CSSight` 表示一个视野容器。** 它里面既有 watcher，也有 sight light；某对象是否在该 sight 中，本质上是“这个 sight 的任一 light 是否能照到该对象”。
+- **`CSSightMgr` 是全局调度器。** 它不负责组包协议，而是负责维护对象当前落在哪些 sight 中，以及何时触发 `OnAppearInSight / OnDisappearInSight`。
+- **`AddWatcherAndCheck(...)` 不是普通 diff，而是 watcher 新加入时的 catch-up。** 它会拿“当前世界状态”给这个 watcher 补一遍快照。
+- **`CheckObjectInSight(...)` 才是运行时 diff 主链。** 它拿“当前计算结果”对比 `sightArray[3]` 中缓存的历史结果，只在状态发生变化时触发 appear/disappear。
+- **`childSet` 的语义不是对象树，而是“父对象可见性变化时要顺带同步的一组附属状态对象”。** 被动、Buff、Link 都在用这套机制。
+- **`owner==pSight` 是一个很关键的旁路语义。** 某对象一旦被作为 sight light 挂进某个 sight，就会被视为“属于这个 sight”，从而不再依赖空间距离判断也能对该 sight watcher 可见。
+- **系统在实时性上做了明显分层。** `Sensitive` 对象每帧检查，`Insensitive` 对象默认每 500ms 检查一次，说明它不是追求所有对象都高频精确，而是把预算优先给英雄等关键对象。
+
+---
+
+## 关键类与职责
+
+### 1. `CSSBattle`
+
+`CSSBattle` 是视野系统在战斗层的总入口，主要负责两件事：
+
+- 管理 camp -> `CSSight` 的映射（`m_pSightMap`）
+- 把单位/特效/玩家加入或移出 sight 系统
+
+典型入口：
+
+- `GetSightByCamp(...)`
+- `AddISSUserToSight(...)`
+- `RemoveISSUserToSight(...)`
+- `AddSightObject(...)`
+- `AddChildSightObject(...)`
+- `AddSightLight(...)`
+- `RemoveSightObject(...)`
+- `RemoveSightLight(...)`
+
+可以把 `CSSBattle` 理解成：
+
+- **业务层调度入口**：什么时候把什么东西纳入 AOI
+- **广播层桥接点**：拿可见集去发消息
+
+### 2. `CSSight`
+
+`CSSight` 是单个视野容器。
+
+它内部维护两类数据：
+
+- `m_watcherVec`：谁在看这个 sight
+- `m_sightLishtMap`：这个 sight 有哪些 light 在提供视野
+
+它回答的核心问题是：
+
+> **“对这个 sight 而言，某对象现在是否应该可见？”**
+
+### 3. `CSSightMgr`
+
+`CSSightMgr` 是整个视野模块的调度中心。
+
+它维护：
+
+- `m_SightVec`：全部 sight 容器
+- `m_SightObjectMap`：全部受管理对象及其运行时信息
+- `m_lastHeartBeatTime`：非敏感对象上次低频重算时间
+
+它负责的不是“算几何细节”，而是：
+
+- 记录对象历史上在哪些 sight 中出现过
+- 让新增 watcher 能拿到当前世界快照
+- 在心跳里做当前状态 vs 历史状态的 diff
+- 在 diff 发生时触发对象自己的 `OnAppearInSight / OnDisappearInSight`
+
+### 4. `SSightObjectInfo`
+
+这是 `CSSightMgr` 内部最重要的运行时结构：
+
+- `childSet`：父对象绑定的附属视野对象集合
+- `sightArray[3]`：该对象当前处于哪些 sight 中的历史缓存
+
+它不是“对象业务数据”，而是 **AOI 运行时 cache**。
+
+### 5. `ISSightObject`
+
+只要一个对象希望被视野系统管理，它就要实现 `ISSightObject`。
+
+关键接口：
+
+- `OnAppearInSight(...)`
+- `OnDisappearInSight(...)`
+- `GetSightPosX/Y()`
+- `GetSightObjectType()`
+- `IfInvisible()`
+
+这里最重要的认知是：
+
+- **视野系统不关心协议细节**
+- **对象自己知道“我出现/消失时该发什么消息”**
+
+### 6. `ISSightLight`
+
+`ISSightLight` 代表“谁提供视野”。
+
+核心接口只有三个：
+
+- `GetSightX()`
+- `GetSightY()`
+- `GetLightDistance()`
+
+再由默认实现的 `IsInSight(x, y)` 完成圆形半径判断。
+
+### 7. 典型实现者
+
+- `CSSGameUnit`：既是 `ISSightObject`，又通常是 `ISSightLight`
+- `CSSHero`：覆盖 `GetSightObjectType()` 为 `Sensitive`，并在 `OnAppearInSight` 中补更多 Hero 私有快照
+- `CSSPassiveSkill`：作为 child sight 对象挂到主人身上
+- `CSSSkillEffect_Buf`：作为 child sight 对象挂到目标身上
+- `CSSSkillEffect_Link`：作为 child sight 对象挂到 target 身上
+- `CSSSkillEffect_Range`：既是独立 `ISSightObject`，又是 `ISSightLight`
+
+---
+
+## 核心数据结构到底是什么意思
+
+### 1. `m_pSightMap`：camp -> sight 容器
+
+在 `CSSBattle::GetSightByCamp(...)` 中，battle 维护了 `camp -> CSSight` 的映射。
+
+这说明 C++ 的 sight 组织方式不是“每个 watcher 一个 sight”，而是：
+
+- **同 camp 的 watcher 共用一个 sight 容器**
+- 该 camp 下所有 light 的可见范围做并集
+- watcher 只是这个 sight 的订阅者
+
+所以它天然更像：
+
+> **阵营视野 / 频道视野 / 特殊视角容器**
+
+而不是“每人一套 AOI 网格”。
+
+### 2. `m_sightLishtMap`：这个 sight 的视野光源集合
+
+`CSSight::IsInSight(...)` 的关键逻辑是：
+
+```text
+没有 watcher -> false
+如果是 OB sight -> true
+如果对象不可见 -> false
+否则只要任一 light 能看到对象坐标 -> true
+```
+
+所以它本质上做的是：
+
+> **一个 sight 内所有视野光源覆盖区域的并集判定。**
+
+这和常见“每个玩家单独算可见集”最大的不同是：
+
+- 同 camp watcher 复用一套容器
+- light 是贡献视野的人
+- watcher 是消费可见集的人
+
+### 3. `sightArray[3]`：历史可见性缓存，而不是配置表
+
+`SSightObjectInfo.sightArray[3]` 是这套系统最值得特别解释的数据结构。
+
+它的真实含义不是“对象所属阵营”，也不是“对象静态配置支持哪些 sight”，而是：
+
+> **这个对象上一次 heartbeat / 插入时，已经确认自己当前处于哪些 sight 中。**
+
+它有三个直接用途：
+
+- 给 `CheckObjectInSight(...)` 做历史对比，决定是否需要发增量消息
+- 给 `AddChildSightObject(...)` 做即时挂载时复用父对象当前已可见的 sight
+- 给 `RemoveSightObject(...)` / `RemoveChildSightObject(...)` 找出当前该向哪些 watcher 发 disappear
+
+#### 为什么是固定 3 槽？
+
+从实现可以直接看到：
+
+- `AddSight()` 只在数组里找空位写入
+- `RemoveSight()` 直接清空命中的槽位
+- 没有动态扩容，没有复杂容器操作
+
+这说明设计目标是：
+
+- **极轻量**
+- **低分配**
+- **快速判断**
+
+结合 battle 当前的 sight 组织方式，可推断作者认为：
+
+- 一个对象同时落入的 sight 数量非常有限
+- 用小数组比 `set/vector` 更便宜
+- 这更像一个性能导向的 runtime cache，而不是完全泛化的数据结构
+
+#### 为什么可能正好是 3？
+
+源码没有直接写注释说明“为什么是 3”，但从当前结构可推断它至少要覆盖：
+
+- 本 camp sight
+- 敌 camp sight / 其它 camp sight
+- OB sight
+
+因此 **3 更像是按现有业务模型估出来的上界，而不是抽象层面的无限泛化设计。**
+
+### 4. `childSet`：附属可见性对象集合，不是对象树
+
+`childSet` 最容易被误解成“父子对象树”。
+
+但从它的使用方式看，它的真实语义是：
+
+> **“父对象出现/消失时，应该顺带给同一批 watcher 做 appear/disappear 的附属状态对象集合。”**
+
+典型成员：
+
+- 被动技能 `CSSPassiveSkill`
+- Buff `CSSSkillEffect_Buf`
+- Link `CSSSkillEffect_Link`
+
+这类对象的共同点是：
+
+- 它们确实需要对客户端同步
+- 但它们通常不需要自己独立做空间判定
+- 它们应该跟着某个主体对象的可见性一起出现/消失
+
+也就是说，`childSet` 更接近：
+
+- **附属表现层对象列表**
+- **挂件/状态/持续效果的可见性托管机制**
+
+而不是一般意义上的 scene graph。
+
+### 5. `owner==pSight`：直接属于某个 sight 的快速通道
+
+这是 review 时最容易忽略、但实际上最关键的一条语义。
+
+在 `CSSight::AddSightLight(...)` 里：
+
+- `pAsSightObj->SetOwner(this)`
+- 同时把 `pISightLight` 放入 `m_sightLishtMap`
+
+之后在很多地方都会看到：
+
+```text
+if (pObject->GetOwner() == pSight || pSight->IsInSight(pObject))
+```
+
+它表示：
+
+- **对象如果已经被标记为“属于这个 sight”**，那它就不需要再过普通空间判定
+- 这给了某些对象“只要挂进该 sight，就强制对这个 sight 可见”的能力
+
+最典型的就是 `RangeEffect`：
+
+- 它既作为 `SightLight` 提供同 camp 视野
+- 又作为 `SightObject` 需要自己出现在该 camp watcher 眼里
+- 因此把自己挂到这个 sight 的 owner 上，能保证它**不依赖坐标判定**也被该 sight 看见
+
+这个设计非常巧妙，因为它把两种语义合成到一条通路里：
+
+- “我给这个 sight 提供 light”
+- “我自己也属于这个 sight”
+
+---
+
+## 核心算法与调用链
+
+## 1. 单位/对象进入战斗时：先加 light，再加 object
+
+### 主链
+
+```text
+CSSBattle::EnterBattle(pcGO)
+  -> 如果 GetLightDistance() > 0
+       AddSightLight(pcGO, pcGO, camp)
+         -> GetSightByCamp(camp, true)
+         -> CSSight::AddSightLight(light=pcGO, asSightObj=pcGO)
+            -> pAsSightObj->SetOwner(this)
+            -> m_sightLishtMap.insert(light)
+  -> AddSightObject(pcGO)
+       -> CSSightMgr::AddSightObject(pcGO)
+          -> 遍历全部 sight
+          -> 若 owner==sight 或 sight.IsInSight(pcGO)
+               info.AddSight(sight)
+               若 sight 有 watcher
+                   pcGO->OnAppearInSight(watchers)
+          -> m_SightObjectMap.insert(pcGO, info)
+```
+
+### 这条链的设计含义
+
+顺序非常重要：
+
+1. **先把单位作为 light 挂进 camp sight**
+2. **再把单位作为可见对象插入 sight 系统**
+
+这样做的效果是：
+
+- 单位一入场，就先把自己所处 camp 的视野并集更新掉
+- 之后作为 object 插入时，它已经具备 `owner==pSight` 的“属于 camp sight”语义
+- 若该 camp 已有 watcher，单位会立即触发 appear
+
+这也解释了为什么 `EnterBattle(...)` 的注释顺序是：
+
+- first, add light
+- second, add can be see sight object
+
+### 为什么不是反过来？
+
+如果先插 object 再插 light，会出现两个问题：
+
+- 插 object 时拿不到 `owner==pSight` 这条快速通道
+- 新对象自身以及依赖该 light 的同 camp 可见性都可能少一拍
+
+因此这个时序本身就是算法的一部分，不是代码书写习惯。
+
+---
+
+## 2. watcher 新加入时：`AddWatcherAndCheck(...)` 做世界状态补发
+
+### 主链
+
+```text
+CSSBattle::AddISSUserToSight(user, camp, isOB)
+  -> GetSightByCamp(camp, true, isOB)
+  -> CSSightMgr::AddWatcherAndCheck(pSight, user)
+      -> pSight->AddWatcher(user)
+      -> 构造只包含该 user 的 pWatcherVec
+      -> 遍历 m_SightObjectMap 的所有对象
+         -> 若 owner==pSight 或 pSight->IsInSight(object)
+              object->OnAppearInSight({user})
+              对 childSet 中所有 child 也触发 OnAppearInSight({user})
+```
+
+### 这条算法到底在解决什么问题？
+
+它解决的是：
+
+> **“世界已经在运行了，现在新来了一个 watcher，他需要立刻知道当前世界里哪些东西已经对他可见。”**
+
+也就是说，`AddWatcherAndCheck(...)` 不是普通 heartbeat diff，它是在做：
+
+- **订阅时补快照**
+- **对单个 watcher 做 catch-up**
+
+### 为什么这条链特别重要？
+
+因为如果没有它，就会出现典型问题：
+
+- 某个 Buff 已经存在，但新进入战斗的 watcher 看不到它
+- 某个被动特效已经挂在英雄身上，但新 watcher 直到状态变化前都收不到消息
+- 某个 Range 已经在地上，但晚加入的 watcher 看不到当前场上的范围效果
+
+### 为什么 child 也在这里补发？
+
+因为 `childSet` 的意义就是：
+
+- child 不独立做空间计算
+- 它跟着父对象可见性走
+
+所以父对象对新 watcher 已可见时，child 自然也要一起补发。
+
+---
+
+## 3. 运行时 heartbeat：`CheckObjectInSight(...)` 做增量 diff
+
+### 主链
+
+```text
+CSSBattle::OnHeartBeat(...)
+  -> m_pMoveMgr->OnHeartBeat(...)
+  -> 所有 GameObject::OnHeartBeat(...)
+  -> m_pEffectMgr->OnHeartBeat(...)
+  -> m_pPassiveSkillMgr->OnHeartBeat(...)
+  -> m_pSightMgr->OnHeartBeat(...)
+
+CSSightMgr::OnHeartBeat(...)
+  -> 如果距离上次全量重算 > 500ms
+       updateAllSight = true
+  -> 遍历每个 object × 每个 sight
+       如果 updateAllSight 或 object.GetSightObjectType()==Sensitive
+           CheckObjectInSight(sight, object, info)
+```
+
+### `CheckObjectInSight(...)` 的伪代码
+
+```text
+if !sight.HasWatcher():
+    return
+
+if object.owner == sight:
+    return   // 直接属于该 sight 的对象，不走普通 diff
+
+inSightNow = sight.IsInSight(object)
+inSightBefore = info.IfHasSight(sight)
+
+if inSightNow and !inSightBefore:
+    info.AddSight(sight)
+    object.OnAppearInSight(sight.watchers)
+    for child in info.childSet:
+        child.OnAppearInSight(sight.watchers)
+
+else if !inSightNow and inSightBefore:
+    info.RemoveSight(sight)
+    object.OnDisappearInSight(sight.watchers)
+    for child in info.childSet:
+        child.OnDisappearInSight(sight.watchers)
+```
+
+### 这段算法的关键思想
+
+它本质上是在做一个非常经典的状态机：
+
+- **当前可见 && 历史不可见** → 触发 appear
+- **当前不可见 && 历史可见** → 触发 disappear
+- **当前与历史一致** → 什么都不发
+
+所以 `sightArray[3]` 承担的其实就是“上一次状态”的职责。
+
+### 为什么 `owner==pSight` 在这里直接 return？
+
+因为 owner 语义代表：
+
+- 该对象不是通过普通空间距离进入这个 sight 的
+- 它是被业务层显式挂进这个 sight 的
+
+因此它不应该在 heartbeat 里被普通空间裁剪逻辑再算一遍，否则会把“强制属于 camp sight 的对象”错误裁掉。
+
+### 为什么要分 `Sensitive` 和 `Insensitive`？
+
+从源码可以直接看到：
+
+- `CSSHero::GetSightObjectType()` 返回 `Sensitive`
+- `CSSGameUnit`、`Buff`、`Passive`、`Range`、`Link` 默认多是 `Insensitive`
+
+这意味着作者的预算分配是：
+
+- 英雄等关键对象的可见性变化要更及时
+- 长尾对象允许低频一点再做重算
+
+也就是说，这套系统不是盲目追求“全对象每帧全算”，而是在做很明确的性能分层。
+
+---
+
+## 4. child 机制：为什么 `Buff/Passive/Link` 不独立算 AOI？
+
+### 主链一：挂载 child
+
+```text
+被动 OnAdd / Buff Begin / Link Begin
+  -> battle.AddChildSightObject(father, child)
+     -> CSSightMgr::AddChildSightObject(father, child)
+        -> 找到 father 对应的 SSightObjectInfo
+        -> childSet.insert(child)
+        -> 遍历 father.sightArray[3]
+           -> 对当前父对象已处于的每个 sight
+                若 sight 有 watcher
+                    child.OnAppearInSight(sight.watchers)
+```
+
+### 主链二：卸载 child
+
+```text
+被动 OnRemove / Buff End / Link End
+  -> battle.RemoveChildSightObject(father, child)
+     -> CSSightMgr::RemoveChildSightObject(father, child)
+        -> 遍历 father.sightArray[3]
+           -> child.OnDisappearInSight(sight.watchers)
+        -> childSet.erase(child)
+```
+
+### 这里最值得理解的算法点
+
+#### 点 1：child 不做空间计算
+
+`AddChildSightObject(...)` 没有调用 `IsInSight(...)`，而是直接复用父对象当前已经缓存的 `sightArray`。
+
+这说明设计意图非常明确：
+
+- child 没有自己的一套空间判定成本
+- child 的可见性完全附着在父对象上
+- 只要父对象现在在某个 sight 中，child 也要立即对这个 sight 的 watcher 可见
+
+#### 点 2：child 的即时 appear 依赖父对象历史缓存
+
+这是一种很省成本的实现：
+
+- 无需重新扫所有 sight
+- 无需重新跑空间判断
+- 直接利用父对象当前缓存好的可见 sight 集合
+
+#### 点 3：这是一种“表现层附属对象同步机制”
+
+它特别适合：
+
+- 被动技能光环
+- Buff 图标/状态效果
+- Link 连线表现
+
+因为这些东西从客户端认知上，本来就应该和主体对象绑定，而不是独立进出视野。
+
+---
+
+## 5. `Range` 为什么是独立 object + light，而不是 child？
+
+`CSSSkillEffect_Range` 是理解整个模块设计的最好对照组。
+
+### 它在 `Begin()` 里做了什么
+
+```text
+if (bIfHasEffect) {
+    battle.AddSightLight(this, this, camp)
+    battle.AddSightObject(this)
+}
+```
+
+### 它在 `End()` 里做了什么
+
+```text
+battle.RemoveSightObject(this)
+battle.RemoveSightLight(this, this, camp)
+```
+
+### 它为什么不走 child 模型？
+
+因为 `Range` 的语义和 Buff/Passive/Link 完全不同：
+
+- 它在空间上有自己独立的位置
+- 它可能需要照亮一定范围
+- 它自己也是需要同步给客户端的实体
+
+所以它同时具备两重身份：
+
+- `ISSightLight`：给 camp sight 提供光源
+- `ISSightObject`：自己需要 appear/disappear
+
+### 这和 child 模型的差别是什么？
+
+- **child**：跟着父对象可见性，不自己算空间
+- **range**：自己有空间位置，也会影响别人可见性
+
+所以 range 必须走独立 object + light 双注册，而不是挂在某个父对象的 `childSet` 上。
+
+---
+
+## 6. `OnAppearInSight / OnDisappearInSight` 为什么放在对象内部？
+
+视野系统本身不拼协议，它只负责在正确时机调用对象回调。
+
+这带来一个很重要的分层：
+
+- **视野层只负责“谁现在该看到谁”**
+- **对象层自己负责“被看到时该发什么消息”**
+
+### 典型例子 1：`CSSHero`
+
+`CSSHero::OnAppearInSight(...)` 除了基础 appear 之外，还会补：
+
+- HP/MP
+- `NotifyHeroInfo`（level / exp / absorb 等）
+
+这说明“英雄出现”在客户端不是一个协议，而是一组快照。
+
+### 典型例子 2：`CSSPassiveSkill`
+
+`CSSPassiveSkill::OnAppearInSight(...)` 发：
+
+- `NotifyPassitiveSkillLoad`
+
+`OnDisappearInSight(...)` 发：
+
+- `NotifyPassitiveSkillUnLoad`
+
+这正好和 child 模型对上：
+
+- watcher 新加入时，如果主人已可见，child 会被补发一遍 load
+- 父对象离场或 child 卸载时，会发 unload
+
+### 典型例子 3：`CSSSkillEffect_Buf`
+
+`Buff` 的 appear / disappear 分别构造：
+
+- `BuffEffect` + `state=Start`
+- `BuffEffect` + `state=End`
+
+因此对客户端来说，Buff 不是“持续存在的对象快照”，而是“开始/结束事件”。
+
+### 典型例子 4：`CSSSkillEffect_Link`
+
+`Link` 的 appear / disappear 发：
+
+- `NotifySkillModelStartLink`
+- `NotifySkillModelStopLink`
+
+再次说明 childSet 的用途是“附属表现对象同步”。
+
+### 典型例子 5：`CSSSkillEffect_Range`
+
+`Range` 的 appear / disappear 发：
+
+- `RangeEffect`
+- `RangeEffectEnd`
+
+因为它是独立 object，所以由自己的 object 生命周期驱动，而不是借父对象 child 模型。
+
+---
+
+## 调用图解
+
+## 1. 战斗单位入场图
+
+```text
+CSSBattle::EnterBattle(unit)
+  ├─ AddSightLight(unit, unit, unit.camp)
+  │   └─ CSSight::AddSightLight
+  │       ├─ unit.SetOwner(sight)
+  │       └─ sight.lightSet += unit
+  └─ AddSightObject(unit)
+      └─ CSSightMgr::AddSightObject
+          ├─ 对所有 sight 判断 owner==sight 或 IsInSight
+          ├─ 写入 sightArray
+          └─ 对已有 watcher 触发 unit.OnAppearInSight
+```
+
+## 2. 新 watcher 加入图
+
+```text
+CSSBattle::AddISSUserToSight(user, camp)
+  └─ CSSightMgr::AddWatcherAndCheck(sight, user)
+      ├─ sight.AddWatcher(user)
+      ├─ 遍历所有 object
+      ├─ 若 object 对该 sight 已可见
+      │   ├─ object.OnAppearInSight({user})
+      │   └─ 对 childSet 中所有 child 也 OnAppearInSight({user})
+      └─ 完成 watcher catch-up
+```
+
+## 3. 运行时 diff 图
+
+```text
+CSSBattle::OnHeartBeat
+  └─ CSSightMgr::OnHeartBeat
+      ├─ 判断是否到 500ms 全量重算点
+      ├─ 遍历 object × sight
+      └─ CheckObjectInSight
+          ├─ 当前可见 && 历史不可见 -> Appear
+          ├─ 当前不可见 && 历史可见 -> Disappear
+          └─ 状态不变 -> 不发消息
+```
+
+## 4. child 挂载图
+
+```text
+Passive/Buff/Link Begin or OnAdd
+  └─ AddChildSightObject(father, child)
+      ├─ father.childSet += child
+      ├─ 遍历 father.sightArray
+      └─ 让 child 对这些 sight 的 watcher 立即 Appear
+```
+
+## 5. 离场图
+
+```text
+CSSBattle::LeaveBattle(unit)
+  ├─ RemoveSightLight(unit, unit, camp)
+  └─ RemoveSightObject(unit)
+      └─ CSSightMgr::RemoveSightObject
+          ├─ child 先 OnDisappearInSight
+          ├─ father 再 OnDisappearInSight
+          └─ 从 m_SightObjectMap 擦除
+```
+
+---
+
+## 关键算法细节与实现含义
+
+### 1. `ISSightLight::IsInSight(x, y)` 为什么先做方框裁剪，再做圆判定？
+
+默认实现是：
+
+1. 先比较 `diffX/diffY` 是否超出 `lightDist`
+2. 再做 `diffX*diffX + diffY*diffY < r^2`
+
+这是很常见的低成本优化：
+
+- 先用矩形包围盒做快速 reject
+- 只有通过粗筛后才做平方距离判断
+
+收益是：
+
+- 省掉一部分乘法
+- 不用开根号
+- 在大量对象遍历时更稳定
+
+### 2. 为什么 `CSSight::IsInSight(...)` 第一行就判断 `HasWatcher()`？
+
+因为如果这个 sight 当前没有 watcher：
+
+- 算出来也没人消费
+- `OnAppearInSight/OnDisappearInSight` 也不会真正下发
+
+所以直接短路掉。
+
+这体现出系统有一个很明确的设计取向：
+
+> **“先看有没有订阅者，再决定是否值得算。”**
+
+### 3. 为什么 `RemoveWatcher(...)` 只是退订，不补一轮 disappear？
+
+`CSSBattle::RemoveISSUserToSight(...)` 最后只是：
+
+- `pSight->RemoveWatcher(pWatcher)`
+
+并没有去遍历所有 object 给该 watcher 发 disappear。
+
+这说明 C++ 当前的 watcher 离场语义更接近：
+
+- **取消订阅**
+- 而不是“把当前所有对象对这个 watcher 做一次完整镜像卸载”
+
+这在断线/离场流程里很重要，因为它决定了：
+
+- watcher 下线时不一定会看到一轮消失风暴
+- 重连时恢复靠的是重新订阅 + 补快照，而不是“先清再重建”的全量事件镜像
+
+### 4. 为什么 `RemoveSightObject(...)` 里是 child 先 disappear，父对象后 disappear？
+
+从实现看，顺序是：
+
+1. 遍历当前 sight
+2. 对 `childSet` 中所有 child 触发 disappear
+3. 对父对象本体触发 disappear
+
+这可以理解为一种表现层友好顺序：
+
+- 先撤附属状态
+- 再撤主体
+
+避免客户端端上留下“主体都没了，但身上的 Buff/Link 还在”的短暂反直觉状态。
+
+### 5. 为什么 `GetWatcher(...)` 直接按 `sightArray` 拼 watcher，不做复杂去重？
+
+`GetWatcher(...)` 的实现是：
+
+- 遍历对象的 `sightArray[3]`
+- 把每个 sight 的 watcher 直接写到数组里
+
+这说明在当前设计里，作者默认：
+
+- 一个 watcher 通常只会订阅一个主 sight（或很有限）
+- 运行态不会频繁出现复杂重叠去重需求
+
+这也是整个模块“以当前业务模型换低开销”的一个缩影。
+
+---
+
+## 为什么这套系统不是传统格子 AOI
+
+如果用一句话概括：
+
+> **传统格子 AOI 更关注“空间分桶”，而这套 `CSSight` 更关注“业务可见频道 + 对象级 diff”。**
+
+### 传统格子 AOI 常见做法
+
+- 地图切格子
+- 玩家进格触发邻格计算
+- 每个玩家单独维护 nearby objects
+
+### 这里的做法
+
+- 先按 camp / OB / 特殊频道组织 sight 容器
+- 每个 sight 里维护 watcher 和 light 的并集
+- 对象层维护自己历史出现在哪些 sight 中
+- 只在进入/离开某 sight 时触发对象回调
+
+### 这样做的好处
+
+- **天然支持阵营共享视野**
+- **天然支持 OB 全图视角**
+- **child 模型很容易挂载附属表现对象**
+- **协议组装职责留在对象本身，扩展效果类型更方便**
+
+### 代价
+
+- 对 sight 类型数量有业务假设，`sightArray[3]` 不够泛化
+- 不像标准 AOI 网格那样对超大规模场景有明显统一模型
+- watcher 离场不是镜像卸载，理解时容易误判
+- 若未来 sight 类型快速膨胀，会先碰到容器上界和索引设计瓶颈
+
+---
+
+## review 时最容易看不懂的点
+
+### 1. `AddWatcherAndCheck(...)` 和 `CheckObjectInSight(...)` 都会触发 `OnAppearInSight(...)`
+
+这不是重复代码，而是两种完全不同的触发场景：
+
+- `AddWatcherAndCheck(...)`：**新 watcher 订阅时补快照**
+- `CheckObjectInSight(...)`：**运行时可见性状态切换时做 diff**
+
+### 2. child 不独立进 `m_SightObjectMap`
+
+`Buff/Passive/Link` 的可见性是托管给父对象的，不是自己独立跑空间判定。
+
+### 3. `Range` 不是 child，而是独立 object + light
+
+因为它既要被看见，又要参与照亮视野。
+
+### 4. `owner` 不是“对象主人单位”，而是“对象所属 sight 容器”
+
+这里的 `ISSightObject::mOwner` 指向的是 `CSSight*`，不是 hero / unit。
+
+它表达的是：
+
+- 这个对象当前被业务上挂在哪个 sight 上
+- 因而它对该 sight 可见时不再依赖普通空间判定
+
+### 5. `Sensitive` 不是“重要对象”这个抽象概念，而是“要高频重算 AOI 的对象类型”
+
+它直接决定 heartbeat 中是否跳过 500ms 节流。
+
+---
+
+## 为什么这样设计
+
+### 1. 先把“可见性判断”和“消息内容”拆开
+
+这是整套系统最重要的设计收益。
+
+- 视野系统只决定 **该不该触发**
+- 对象自己决定 **触发后发什么**
+
+这样 `Hero/Buff/Passive/Link/Range` 就可以共用一套 AOI 时序，但保留各自业务消息格式。
+
+### 2. 用 sight 容器而不是 watcher 单算，天然适合阵营共享视野
+
+同 camp 的 watcher 共用一个 sight，很适合 MOBA / RTS 类战斗。
+
+### 3. 用 childSet 托管附属状态，避免给每种效果各写一套 AOI
+
+如果没有 childSet：
+
+- 被动要自己算 visible watchers
+- Buff 要自己维护目标可见集
+- Link 还要额外处理跟随目标进入/离开视野
+
+现在统一挂到父对象上，复杂度会小很多。
+
+### 4. 用小数组缓存而不是动态结构，是明显的性能工程化取向
+
+这和 2014 年左右的 C++ 战斗服风格很一致：
+
+- 少分配
+- 少容器层级
+- 用业务上限换运行时开销
+
+---
+
+## 优点 / 局限 / 坑点
+
+### 优点
+
+- **分层清晰**：可见性判定和消息构造分开
+- **很适合阵营共享视野**
+- **child 机制非常适合附属表现对象**
+- **owner==sight 的快速通道能优雅承载 range/light 这类对象**
+- **性能意识明确**：无 watcher 不算、低频/高频分层、小数组缓存
+
+### 局限
+
+- `sightArray[3]` 明显带有业务上限假设
+- child 过度使用时，父对象可见性会牵动很多附属同步
+- 对 watcher 离场的语义不是显式镜像卸载，调试时容易误判
+- `GetWatcher(...)` 的实现偏朴素，更依赖当前业务模型不出现复杂重叠订阅
+
+### 坑点
+
+- 不要把 `owner` 误解成“技能主人/对象主人”
+- 不要把 `childSet` 误解成“对象树”
+- 不要把 `AddWatcherAndCheck` 当成 heartbeat diff
+- 不要忽略 `EnterBattle` 里“先加 light，再加 object”的时序意义
+- 不要假设所有对象都高频重算；很多对象默认是 500ms 一次
+
+---
+
+## Java 迁移提示
+
+如果 Java 侧想保持这套 C++ 语义，最不能丢的是以下几点：
+
+### 1. 保留“历史可见性缓存”
+
+无论 Java 用数组、`LinkedHashMap` 还是其它结构，都必须保留：
+
+- 某对象当前落在哪些 sight 中
+- 当前状态 vs 历史状态的 diff
+
+否则 `CheckObjectInSight(...)` 这类增量同步会退化成重复全量广播。
+
+### 2. 保留“new watcher catch-up”独立于 heartbeat diff
+
+`AddWatcherAndCheck(...)` 和 `CheckObjectInSight(...)` 必须是两条不同语义的链：
+
+- 一个解决订阅时补世界快照
+- 一个解决运行中状态变化
+
+### 3. 保留 child 附属对象机制
+
+被动、Buff、Link 这类对象不应该都去重造一套 AOI 逻辑。
+
+### 4. 保留 owner-sight 快速通道
+
+像 `Range` 这种既是 light 又是 object 的类型，非常依赖这条语义。
+
+### 5. 保留高频/低频分层
+
+是否仍然是 500ms 可以工程化调整，但要保留：
+
+- 高价值对象高频重算
+- 长尾对象低频重算
+
+否则性能画像会和 C++ 差别很大。
+
+---
+
+## 源码定位
+
+### 视野主干
+
+- `SceneServer/SSBattleMgr/SSightMgr.h`
+  - `SSightObjectInfo`
+  - `sightArray[3]`
+  - `childSet`
+- `SceneServer/SSBattleMgr/SSightMgr.cpp`
+  - `AddWatcherAndCheck(...)`
+  - `AddSightObject(...)`
+  - `AddChildSightObject(...)`
+  - `RemoveSightObject(...)`
+  - `RemoveChildSightObject(...)`
+  - `OnHeartBeat(...)`
+  - `CheckObjectInSight(...)`
+- `SceneServer/SSBattleMgr/SSight.h/.cpp`
+  - `AddWatcher(...)`
+  - `AddSightLight(...)`
+  - `RemoveSightLight(...)`
+  - `IsInSight(...)`
+- `SceneServer/SSBattleMgr/ISSightLight.h`
+  - `IsInSight(x, y)` 的默认圆形判定
+- `SceneServer/SSBattleMgr/SSightObject.h`
+  - `OnAppearInSight / OnDisappearInSight`
+  - `mOwner`
+
+### 战斗入口与广播桥接
+
+- `SceneServer/SSBattleMgr/SSBattle.cpp`
+  - `GetSightByCamp(...)`
+  - `AddISSUserToSight(...)`
+  - `RemoveISSUserToSight(...)`
+  - `AddSightLight(...)`
+  - `RemoveSightLight(...)`
+  - `SendMsgToAllWatcher(...)`
+  - `SendMsgToSelfAndOB(...)`
+  - `SendMsgToOB(...)`
+- `SceneServer/SSBattleMgr/SSBattle_Scene.cpp`
+  - `EnterBattle(...)`
+  - `LeaveBattle(...)`
+
+### 典型对象实现
+
+- `SceneServer/SSBattleMgr/SSGameUnit.h`
+  - `GetLightDistance()`
+  - `IfInvisible()`
+  - 默认 `GetSightObjectType()`
+- `SceneServer/SSBattleMgr/SSHero.h/.cpp`
+  - `GetSightObjectType() == Sensitive`
+  - `OnAppearInSight(...)`
+- `SceneServer/SSBattleMgr/SSPassiveSkill.cpp`
+  - `OnAdd / OnRemove`
+  - `OnAppearInSight / OnDisappearInSight`
+- `SceneServer/SSBattleMgr/SSSkillEffect_Buf.cpp`
+  - `Begin / End`
+  - `OnAppearInSight / OnDisappearInSight`
+- `SceneServer/SSBattleMgr/SSSkillEffect_Link.cpp`
+  - `Begin / End`
+  - `OnAppearInSight / OnDisappearInSight`
+- `SceneServer/SSBattleMgr/SSSkillEffect_Range.cpp`
+  - `Begin / End`
+  - `OnAppearInSight / OnDisappearInSight`
+
+---
+
+## 一句话收口
+
+如果要把这套 C++ 视野模块用一句话重新翻译成便于 review 理解的表述，可以写成：
+
+> **`CSSight` 负责“一个阵营/视角容器当前能看见什么”，`CSSightMgr` 负责“对象历史上已经被哪些 sight 看见过，以及什么时候触发 appear/disappear”，`childSet` 负责“让附属状态跟着父对象同步”，而 `owner==pSight` 则负责承载“对象直接属于某个 sight”的特殊语义。**
