@@ -9,12 +9,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import org.junit.jupiter.api.DisplayName;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -218,4 +223,81 @@ class SightRangeLightLifecycleTest {
         // 额外 sanity：敌人不应该因为 RangeEnd 而从战斗里被移除。
         assertNotNull(session.getUnitRegistry().getUnitsMap().get(enemyGuid));
     }
+
+    @Test
+    @DisplayName("Range 即时 seed 也应遵守最多 3 个 sight 容器限制")
+    void rangeSeedShouldRespectMaxSightContainers() {
+        BattleSession session = new BattleSession(17L, "range-seed-sight-limit");
+
+        int effectId = 99002;
+        EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectConfig.EffectType.RANGE);
+        cfg.setRangeShapeType(EffectConfig.RangeShapeType.CIRCLE);
+        cfg.setRangePar1(200f);
+        cfg.setRange(200f);
+        cfg.setRangeHasEffect(true);
+        SkillConfigManager.getInstance().registerEffectConfig(cfg);
+
+        long pRed = 201L;
+        long hRed = 12001L;
+        long pBlue = 202L;
+        long hBlue = 12002L;
+        long pDefault = 203L;
+        long hDefault = 12003L;
+        long pSpecial = 204L;
+        long hSpecial = 12004L;
+        int specialGroup = 9401;
+
+        Set<Long> rangeReceivers = new HashSet<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
+                rangeReceivers.add(guid);
+            }
+            return true;
+        });
+
+        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        heroRed.initialize();
+        heroRed.setVisible(true);
+        heroRed.setActive(true);
+        heroRed.setPosX(0);
+        heroRed.setPosZ(0);
+
+        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        heroBlue.initialize();
+        heroBlue.setVisible(true);
+        heroBlue.setActive(true);
+        heroBlue.setPosX(0);
+        heroBlue.setPosZ(0);
+
+        TestGameUnit heroDefault = new TestGameUnit(hDefault, GameObjectType.HERO, GameObjectCamp.NEUTRAL, 1000, 200, 10, 10, 10);
+        heroDefault.initialize();
+        heroDefault.setVisible(true);
+        heroDefault.setActive(true);
+        heroDefault.setPosX(0);
+        heroDefault.setPosZ(0);
+
+        TestGameUnit heroSpecial = new TestGameUnit(hSpecial, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        heroSpecial.initialize();
+        heroSpecial.setVisible(true);
+        heroSpecial.setActive(true);
+        heroSpecial.setPosX(0);
+        heroSpecial.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(pRed, hRed);
+        session.bindPlayerHeroObjGuid(pBlue, hBlue);
+        session.bindPlayerHeroObjGuid(pDefault, hDefault);
+        session.bindPlayerHeroObjGuid(pSpecial, hSpecial);
+
+        session.registerUnit(heroRed);
+        session.registerUnit(heroBlue);
+        session.registerUnit(heroDefault);
+        session.registerUnit(heroSpecial);
+        session.getSightSystem().bindWatcherToSpecialSight(pSpecial, specialGroup);
+
+        session.notifySkillModelRange(hRed, effectId, 778, new Vector3(1, 0, 0), new Position(10, 0, 0));
+
+        assertEquals(CssSightMgr.MAX_SIGHTS_PER_OBJECT, rangeReceivers.size(),
+                "普通 Range 的即时 seed 最多只能进入 3 个不同 sight 容器");
+    }
 }
+

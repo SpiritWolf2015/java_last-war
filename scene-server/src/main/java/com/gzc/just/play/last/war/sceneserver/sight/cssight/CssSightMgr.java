@@ -5,9 +5,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 
 /**
  * Java 版的 CSSightMgr（对齐 C++ SceneServer/SSBattleMgr/SSightMgr.* 的结构）。
@@ -148,11 +150,15 @@ public final class CssSightMgr {
     /** per sight 的 watcher 状态。 */
     private final Map<SightKey, Sight> sights = new HashMap<>();
 
-    /** 反向索引：object -> watchers（当前仅维护 DEFAULT sight 的可见关系）。 */
+    /** 反向索引：object -> watchers（聚合所有已建立的 sight 可见关系）。 */
     private final Map<Long, Set<Long>> objectToWatchers = new HashMap<>();
+
+    /** object -> sight -> watcher 引用计数：对齐 C++ `sightArray[3]` 的最多 3 个 sight 槽位语义。 */
+    private final Map<Long, LinkedHashMap<SightKey, Integer>> objectToSightRefs = new HashMap<>();
 
     /** parentObjGuid -> childObjGuid 集合（对齐 C++ SSightMgr::childSet）。 */
     private final Map<Long, Set<Long>> parentToChildren = new HashMap<>();
+
 
     /** childObjGuid -> parentObjGuid（便于解绑/清理）。 */
     private final Map<Long, Long> childToParent = new HashMap<>();
@@ -286,7 +292,7 @@ public final class CssSightMgr {
         }
 
         // 1) 按 sightKey 组织 watcher（预留多 sight 结构）
-        Map<SightKey, List<Long>> sightToWatchers = new HashMap<>();
+        Map<SightKey, List<Long>> sightToWatchers = new LinkedHashMap<>();
         for (Long wg : watchers) {
             if (wg == null || wg <= 0) {
                 continue;
@@ -367,20 +373,24 @@ public final class CssSightMgr {
                 st = new WatcherState(watcherGuid, external);
                 sight.watchers.put(watcherGuid, st);
 
-                // 反向索引初始化：把当前 visible 集合挂上。
+                // 反向索引初始化：把当前 visible 集合挂上，并统一走 sight 槽位约束。
                 if (!st.visible.isEmpty()) {
-                    for (Long id : st.visible) {
-                        if (id != null && id > 0) {
-                            addWatcherToObjIndex(id, watcherGuid);
+                    for (Long id : new ArrayList<>(st.visible)) {
+                        if (id == null || id <= 0) {
+                            st.visible.remove(id);
+                            continue;
+                        }
+                        if (!onExternalVisibilityAdded(watcherGuid, id, sight.key)) {
+                            st.visible.remove(id);
                         }
                     }
                 } else if (seedAll != null) {
                     // 若外部未提供 seed，则在 mgr 内部做全量 seed。
                     for (Long id : seedAll) {
-                        if (id != null && id > 0) {
-                            st.visible.add(id);
-                            addWatcherToObjIndex(id, watcherGuid);
+                        if (id == null || id <= 0) {
+                            continue;
                         }
+                        trackVisibleObject(st.visible, watcherGuid, id, sight.key);
                     }
                 }
             }
@@ -425,9 +435,7 @@ public final class CssSightMgr {
 
             if (observerObjGuid > 0) {
                 // observer 永远可见（对齐 Java 旧逻辑）
-                if (st.visible.add(observerObjGuid)) {
-                    addWatcherToObjIndex(observerObjGuid, watcherGuid);
-                }
+                trackVisibleObject(st.visible, watcherGuid, observerObjGuid, sight.key);
 
                 ox = objectSource.getX(observerObjGuid);
                 oz = objectSource.getZ(observerObjGuid);
@@ -454,12 +462,15 @@ public final class CssSightMgr {
                     }
                 }
                 if (orphans != null && !orphans.isEmpty()) {
+                    ArrayList<Long> actualOrphans = new ArrayList<>();
                     for (Long c : orphans) {
-                        if (c != null && st.visible.remove(c)) {
-                            removeWatcherFromObjIndex(c, watcherGuid);
+                        if (c != null && untrackVisibleObject(st.visible, watcherGuid, c, sight.key)) {
+                            actualOrphans.add(c);
                         }
                     }
-                    sink.onDisappear(watcherGuid, orphans);
+                    if (!actualOrphans.isEmpty()) {
+                        sink.onDisappear(watcherGuid, actualOrphans);
+                    }
                 }
             }
 
@@ -542,22 +553,28 @@ public final class CssSightMgr {
 
             if (!toRemove.isEmpty()) {
                 java.util.List<Long> expanded = expandDisappearWithChildren(st, toRemove);
+                ArrayList<Long> actualRemoved = new ArrayList<>();
                 for (Long id : expanded) {
-                    if (id != null && st.visible.remove(id)) {
-                        removeWatcherFromObjIndex(id, watcherGuid);
+                    if (id != null && untrackVisibleObject(st.visible, watcherGuid, id, sight.key)) {
+                        actualRemoved.add(id);
                     }
                 }
-                sink.onDisappear(watcherGuid, expanded);
+                if (!actualRemoved.isEmpty()) {
+                    sink.onDisappear(watcherGuid, actualRemoved);
+                }
             }
 
             if (!toAdd.isEmpty()) {
                 java.util.List<Long> expanded = expandAppearWithChildren(st, toAdd);
+                ArrayList<Long> actualAdded = new ArrayList<>();
                 for (Long id : expanded) {
-                    if (id != null && st.visible.add(id)) {
-                        addWatcherToObjIndex(id, watcherGuid);
+                    if (id != null && trackVisibleObject(st.visible, watcherGuid, id, sight.key)) {
+                        actualAdded.add(id);
                     }
                 }
-                sink.onAppear(watcherGuid, expanded);
+                if (!actualAdded.isEmpty()) {
+                    sink.onAppear(watcherGuid, actualAdded);
+                }
             }
         }
     }
@@ -641,6 +658,78 @@ public final class CssSightMgr {
         }
     }
 
+    private boolean tryAcquireSightSlot(long objGuid, SightKey sightKey) {
+        if (objGuid <= 0 || sightKey == null) {
+            return false;
+        }
+        LinkedHashMap<SightKey, Integer> refs = objectToSightRefs.computeIfAbsent(objGuid, k -> new LinkedHashMap<>());
+        Integer existing = refs.get(sightKey);
+        if (existing != null) {
+            refs.put(sightKey, existing + 1);
+            return true;
+        }
+        if (refs.size() >= MAX_SIGHTS_PER_OBJECT) {
+            return false;
+        }
+        refs.put(sightKey, 1);
+        return true;
+    }
+
+    private void releaseSightSlot(long objGuid, SightKey sightKey) {
+        if (objGuid <= 0 || sightKey == null) {
+            return;
+        }
+        LinkedHashMap<SightKey, Integer> refs = objectToSightRefs.get(objGuid);
+        if (refs == null || refs.isEmpty()) {
+            return;
+        }
+        Integer existing = refs.get(sightKey);
+        if (existing == null) {
+            return;
+        }
+        if (existing <= 1) {
+            refs.remove(sightKey);
+        } else {
+            refs.put(sightKey, existing - 1);
+        }
+        if (refs.isEmpty()) {
+            objectToSightRefs.remove(objGuid);
+        }
+    }
+
+    Set<SightKey> getTrackedSightKeysForObject(long objGuid) {
+        LinkedHashMap<SightKey, Integer> refs = objectToSightRefs.get(objGuid);
+        if (refs == null || refs.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return new java.util.LinkedHashSet<>(refs.keySet());
+    }
+
+    private boolean trackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid, SightKey sightKey) {
+        if (visible == null || watcherGuid <= 0 || objGuid <= 0) {
+            return false;
+        }
+        if (!visible.add(objGuid)) {
+            return false;
+        }
+        if (!onExternalVisibilityAdded(watcherGuid, objGuid, sightKey)) {
+            visible.remove(objGuid);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean untrackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid, SightKey sightKey) {
+        if (visible == null || watcherGuid <= 0 || objGuid <= 0) {
+            return false;
+        }
+        if (!visible.remove(objGuid)) {
+            return false;
+        }
+        onExternalVisibilityRemoved(watcherGuid, objGuid, sightKey);
+        return true;
+    }
+
     private void addWatcherToObjIndex(long objGuid, long watcherGuid) {
         objectToWatchers.computeIfAbsent(objGuid, k -> new HashSet<>()).add(watcherGuid);
     }
@@ -651,23 +740,39 @@ public final class CssSightMgr {
      * 注意：该方法只更新反向索引；可见集合的真实存储由 {@link WatcherSource#getOrCreateVisibleSet(long, Collection)} 决定。
      */
     public void onExternalVisibilityAdded(long watcherGuid, long objGuid) {
+        onExternalVisibilityAdded(watcherGuid, objGuid, null);
+    }
+
+    public boolean onExternalVisibilityAdded(long watcherGuid, long objGuid, SightKey sightKey) {
         if (watcherGuid <= 0 || objGuid <= 0) {
-            return;
+            return false;
+        }
+        if (sightKey != null && !tryAcquireSightSlot(objGuid, sightKey)) {
+            return false;
         }
         addWatcherToObjIndex(objGuid, watcherGuid);
+        return true;
     }
 
     /**
      * 供外部做“即时 disappear/移除”时同步反向索引。
      */
     public void onExternalVisibilityRemoved(long watcherGuid, long objGuid) {
+        onExternalVisibilityRemoved(watcherGuid, objGuid, null);
+    }
+
+    public void onExternalVisibilityRemoved(long watcherGuid, long objGuid, SightKey sightKey) {
         if (watcherGuid <= 0 || objGuid <= 0) {
             return;
+        }
+        if (sightKey != null) {
+            releaseSightSlot(objGuid, sightKey);
         }
         removeWatcherFromObjIndex(objGuid, watcherGuid);
     }
 
     private void removeWatcherFromObjIndex(long objGuid, long watcherGuid) {
+
         Set<Long> s = objectToWatchers.get(objGuid);
         if (s == null) {
             return;

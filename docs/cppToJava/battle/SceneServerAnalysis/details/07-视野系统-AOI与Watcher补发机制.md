@@ -471,12 +471,12 @@
    - 因此 SPECIAL 路径不能绕开这层约束：`getWatchersBySpecialSightKey(...)`、`seedVirtualVisibility(...)` 都需要过滤 `disconnectedWatchers`
    - 这样 `SPECIAL Range` / `scoped level object` 才不会把断线 watcher 重新种回 AOI，可见集只能在重连重建时恢复
 
-10. **本轮 Java 收口后的状态口径（2026-04-16）**
+10. **本轮 Java 收口后的状态口径（2026-04-24）**
 
-   - 已补齐：owner/caster 派生 `Range + TRAP + PRIVATE_EFFECT` 生命周期清理、普通 Range 的 extra-light 即时 seed、SPECIAL disconnect watcher 过滤
-   - 已补回归：`SightRangeLightLifecycleTest`、`SightDisconnectWatcherCleanupTest`、`BattleWorldLifecycleServiceTest`
-   - 已验证：`mvn -pl scene-server test` 与根工程 `mvn clean install` 通过
-   - 仍待继续验收：`CssSightMgr.MAX_SIGHTS_PER_OBJECT = 3` 的 enforce 与专门边界测试还未完成
+   - 已补齐：在 `CssSightMgr` 中新增 `objectToSightRefs` 作为 Java 版 `sightArray[3]` 的运行时等价账本，并通过 `tryAcquireSightSlot/releaseSightSlot` 把 `MAX_SIGHTS_PER_OBJECT = 3` 正式接入 tick diff、new watcher seed、removeWatcher、external visibility add/remove 等主链；同时 `SightSystem` 已新增 `resolveWatcherSightKey(...) + addVisibleObjectForWatcher/removeVisibleObjectForWatcher`，把 `Range/Link/child/virtual object/summon/owner-only visible` 的即时 seed 与 cleanup 路径统一收口到同一套 3 槽约束。
+   - 已补回归：`CssSightMgrExtraLightTest.objectShouldRejectFourthSightContainer()`、`SightRangeLightLifecycleTest.rangeSeedShouldRespectMaxSightContainers()`，以及上一轮已落地的 `SightRangeLightLifecycleTest`、`SightDisconnectWatcherCleanupTest`、`BattleWorldLifecycleServiceTest`。
+   - 已验证：`sight-targeted-tests.log` 已确认 `Tests run: 11, Failures: 0, Errors: 0`；`mvn -pl scene-server test` 已确认 `Tests run: 716, Failures: 0, Errors: 0`；根工程 `mvn clean install` 已在 `full-build-after-sight-limit.log` 中确认 `Reactor Summary ... SUCCESS` + `BUILD SUCCESS`。
+   - 当前口径：`CssSightMgr.MAX_SIGHTS_PER_OBJECT = 3` 的 enforce 与专项边界测试已闭环，不再属于视野未完成项；后续长尾主要剩余更多 sight 类型扩面与更细运行态边界继续验收。
 
 ---
 

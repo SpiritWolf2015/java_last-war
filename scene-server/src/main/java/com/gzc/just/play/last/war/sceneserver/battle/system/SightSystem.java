@@ -142,12 +142,12 @@ public class SightSystem {
             GameUnit observer = units.get(observerObjGuid);
             if (observer != null && observer.isVisible()) {
                 Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
-                if (visible.add(observerObjGuid)) {
-                    cssSightMgr.onExternalVisibilityAdded(watcherGuid, observerObjGuid);
+                if (addVisibleObjectForWatcher(watcherGuid, observerObjGuid, visible)) {
                     ArrayList<Long> selfOnly = new ArrayList<>(1);
                     selfOnly.add(observerObjGuid);
                     sendAppear(watcherGuid, selfOnly, units);
                 }
+
             }
         }
 
@@ -170,9 +170,62 @@ public class SightSystem {
         }
     }
 
+    private com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey resolveWatcherSightKey(long watcherGuid) {
+        if (watcherGuid <= 0) {
+            return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.DEFAULT, 0);
+        }
+        if (session.isPlayerObserver(watcherGuid)) {
+            return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.OB, 0);
+        }
+        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey override = watcherSightOverrides.get(watcherGuid);
+        if (override != null) {
+            return override;
+        }
+        var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+        var units = session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null;
+        Long heroObjGuid = playerToHero != null ? playerToHero.get(watcherGuid) : null;
+        GameUnit observer = (heroObjGuid != null && heroObjGuid > 0 && units != null) ? units.get(heroObjGuid) : null;
+        GameObjectCamp camp = observer != null ? observer.getCamp() : null;
+        if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+            return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.CAMP,
+                    camp.getCode());
+        }
+        return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
+                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType.DEFAULT, 0);
+    }
+
+    private boolean addVisibleObjectForWatcher(long watcherGuid, long objGuid, Set<Long> visible) {
+        if (watcherGuid <= 0 || objGuid <= 0 || visible == null) {
+            return false;
+        }
+        if (!visible.add(objGuid)) {
+            return false;
+        }
+        if (!cssSightMgr.onExternalVisibilityAdded(watcherGuid, objGuid, resolveWatcherSightKey(watcherGuid))) {
+            visible.remove(objGuid);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean removeVisibleObjectForWatcher(long watcherGuid, long objGuid, Set<Long> visible) {
+        if (watcherGuid <= 0 || objGuid <= 0 || visible == null) {
+            return false;
+        }
+        if (!visible.remove(objGuid)) {
+            return false;
+        }
+        cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid, resolveWatcherSightKey(watcherGuid));
+        return true;
+    }
+
     /**
      * 绑定 watcher 到专用 sightKey（非 CAMP/OB）。
      */
+
 
     public void bindWatcherToSpecialSight(long watcherGuid, int specialGroup) {
         if (watcherGuid <= 0 || specialGroup <= 0) {
@@ -696,25 +749,23 @@ public class SightSystem {
             ArrayList<Long> toSend = new ArrayList<>();
             if (childSnapshot != null && !childSnapshot.isEmpty()) {
                 for (Long c : childSnapshot) {
-                    if (c != null && visible.remove(c)) {
-                        cssSightMgr.onExternalVisibilityRemoved(playerGuid, c);
+                    if (c != null && removeVisibleObjectForWatcher(playerGuid, c, visible)) {
                         toSend.add(c);
                     }
                 }
             }
 
-            if (visible.remove(objGuid)) {
-                cssSightMgr.onExternalVisibilityRemoved(playerGuid, objGuid);
+            if (removeVisibleObjectForWatcher(playerGuid, objGuid, visible)) {
                 toSend.add(objGuid);
             }
+
 
             if (!linkSnapshot.isEmpty()) {
                 for (Long lid : linkSnapshot) {
                     if (lid == null || lid <= 0) {
                         continue;
                     }
-                    if (visible.remove(lid)) {
-                        cssSightMgr.onExternalVisibilityRemoved(playerGuid, lid);
+                    if (removeVisibleObjectForWatcher(playerGuid, lid, visible)) {
                         LinkSightModel removedLink = removedLinkModels.get(lid);
                         if (removedLink != null && session.getBattleUnicastOutboundInternal() != null) {
                             GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(removedLink.uniqueId);
@@ -828,8 +879,7 @@ public class SightSystem {
             Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,
                     k -> (visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>()));
 
-            if (current.add(objGuid)) {
-                cssSightMgr.onExternalVisibilityAdded(playerGuid, objGuid);
+            if (addVisibleObjectForWatcher(playerGuid, objGuid, current)) {
                 sendAppear(playerGuid, single, units);
             }
         }
@@ -861,8 +911,7 @@ public class SightSystem {
                 continue;
             }
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
-            if (visible.add(childObjGuid)) {
-                cssSightMgr.onExternalVisibilityAdded(watcherGuid, childObjGuid);
+            if (addVisibleObjectForWatcher(watcherGuid, childObjGuid, visible)) {
                 if (session.getBattleUnicastOutboundInternal() != null && units != null) {
                     sendAppear(watcherGuid, single, units);
                 }
@@ -894,8 +943,7 @@ public class SightSystem {
             }
 
             Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
-            if (visible != null && visible.remove(childObjGuid)) {
-                cssSightMgr.onExternalVisibilityRemoved(watcherGuid, childObjGuid);
+            if (visible != null && removeVisibleObjectForWatcher(watcherGuid, childObjGuid, visible)) {
                 if (session.getBattleUnicastOutboundInternal() != null) {
                     sendDisappear(watcherGuid, single, units);
                 }
@@ -1344,8 +1392,8 @@ public class SightSystem {
             for (var e : playerVisibleObjGuids.entrySet()) {
                 long watcherGuid = e.getKey();
                 Set<Long> visible = e.getValue();
-                if (visible != null && visible.remove(rangeObjGuid)) {
-                    cssSightMgr.onExternalVisibilityRemoved(watcherGuid, rangeObjGuid);
+                if (visible != null) {
+                    removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible);
                 }
             }
             // 以及额外 light 的残留（保险）。
@@ -1374,8 +1422,7 @@ public class SightSystem {
                 if (watcherGuid <= 0 || visible == null) {
                     continue;
                 }
-                if (visible.remove(rangeObjGuid)) {
-                    cssSightMgr.onExternalVisibilityRemoved(watcherGuid, rangeObjGuid);
+                if (removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible)) {
                     session.getBattleUnicastOutboundInternal().sendToUser(
                             watcherGuid,
                             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
@@ -1436,8 +1483,7 @@ public class SightSystem {
             }
 
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
-            if (visible.add(model.rangeObjGuid)) {
-                cssSightMgr.onExternalVisibilityAdded(watcherGuid, model.rangeObjGuid);
+            if (addVisibleObjectForWatcher(watcherGuid, model.rangeObjGuid, visible)) {
                 session.getBattleUnicastOutboundInternal().sendToUser(
                         watcherGuid,
                         GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
@@ -1518,9 +1564,9 @@ public class SightSystem {
             for (var e : playerVisibleObjGuids.entrySet()) {
                 long watcherGuid = e.getKey();
                 Set<Long> visible = e.getValue();
-                if (visible != null && visible.remove(linkObjGuid)) {
-                    cssSightMgr.onExternalVisibilityRemoved(watcherGuid, linkObjGuid);
+                if (removeVisibleObjectForWatcher(watcherGuid, linkObjGuid, visible)) {
                 }
+
             }
             return true;
         }
@@ -1534,8 +1580,7 @@ public class SightSystem {
                 if (watcherGuid <= 0 || visible == null) {
                     continue;
                 }
-                if (visible.remove(linkObjGuid)) {
-                    cssSightMgr.onExternalVisibilityRemoved(watcherGuid, linkObjGuid);
+                if (removeVisibleObjectForWatcher(watcherGuid, linkObjGuid, visible)) {
                     session.getBattleUnicastOutboundInternal().sendToUser(
                             watcherGuid,
                             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
@@ -1568,8 +1613,7 @@ public class SightSystem {
                 continue;
             }
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
-            if (visible.add(model.linkObjGuid)) {
-                cssSightMgr.onExternalVisibilityAdded(watcherGuid, model.linkObjGuid);
+            if (addVisibleObjectForWatcher(watcherGuid, model.linkObjGuid, visible)) {
                 session.getBattleUnicastOutboundInternal().sendToUser(
                         watcherGuid,
                         GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE,
@@ -1772,9 +1816,9 @@ public class SightSystem {
                     }
 
                     Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
-                    if (visible.add(model.objGuid)) {
-                        cssSightMgr.onExternalVisibilityAdded(watcherGuid, model.objGuid);
+                    if (addVisibleObjectForWatcher(watcherGuid, model.objGuid, visible)) {
                     }
+
                 }
             }
             return;
@@ -1786,9 +1830,7 @@ public class SightSystem {
             Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(model.ownerObjGuid);
             if (playerGuid != null && isWatcherEligibleForAoi(playerGuid)) {
                 Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new HashSet<>());
-                if (visible.add(model.objGuid)) {
-                    cssSightMgr.onExternalVisibilityAdded(playerGuid, model.objGuid);
-                }
+                addVisibleObjectForWatcher(playerGuid, model.objGuid, visible);
             }
         }
     }
@@ -1815,9 +1857,9 @@ public class SightSystem {
             if (watcherGuid <= 0 || visible == null) {
                 continue;
             }
-            if (visible.remove(objGuid)) {
-                cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid);
+            if (removeVisibleObjectForWatcher(watcherGuid, objGuid, visible)) {
             }
+
         }
 
         return true;
