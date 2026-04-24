@@ -1211,6 +1211,377 @@ AddISSUserToSight(self, camp)
 
 ---
 
+### 3. `Buff / Passive / Link` 如何跟着父对象进入新 watcher 视野
+
+#### 一句话先说结论
+
+这条链的本质不是“Buff/Passive/Link 也像 `RangeEffect` 一样自己做 AOI 计算”，而是：
+
+1. 父对象（通常是 `Hero/NPC`）先作为独立 `ISSightObject` 进入 `m_SightObjectMap`
+2. `Buff / Passive / Link` 作为 child 挂进这个父对象的 `childSet`
+3. 新 watcher 加入 sight 时，`CSSightMgr::AddWatcherAndCheck(...)` 只判断父对象是否可见
+4. 一旦父对象命中可见，先发父对象 `OnAppearInSight(...)`
+5. 再把 `childSet` 里的 `Buff / Passive / Link` 逐个补发给这个 watcher
+
+所以它本质上是：
+
+> **父对象负责“能不能看见”，child 负责“看见以后要附带哪些状态消息”。**
+
+#### 先把边界说死
+
+这条链覆盖的 child 类型，当前 C++ 代码里最明确的是：
+
+- `CSSPassiveSkill`
+- `CSSSkillEffect_Buf`
+- `CSSSkillEffect_Link`
+
+它们的共同点是：
+
+- 都实现了 `ISSightObject`
+- 但都不通过 `AddSightObject(this)` 独立进入 `m_SightObjectMap`
+- 而是通过 `AddChildSightObject(father, this)` 挂在父对象上
+
+对照组是：
+
+- `CSSSkillEffect_Range`
+
+它会：
+
+- `AddSightLight(this, this, camp)`
+- `AddSightObject(this)`
+
+所以 `Range` 是独立 AOI 对象，而 **`Buff / Passive / Link` 不是。**
+
+#### 参与者
+
+- 父对象：`CSSHero` / `CSSNPC` / `CSSGameUnit`
+- child：`CSSPassiveSkill` / `CSSSkillEffect_Buf` / `CSSSkillEffect_Link`
+- `CSSBattle`
+- `CSSight`
+- `CSSightMgr`
+- 新 watcher（通常是新加入或重连的 `CSSUser`）
+
+#### 主图
+
+```text
+父对象先进入战场
+  -> AddSightLight(father, father, camp)
+  -> AddSightObject(father)
+
+Passive/Buff/Link 生效
+  -> AddChildSightObject(father, child)
+    -> father.childSet += child
+
+新 watcher 加入 sight
+  -> AddISSUserToSight(user, camp)
+    -> CSSightMgr::AddWatcherAndCheck(sight, user)
+      -> 命中 father
+      -> father.OnAppearInSight({user})
+      -> child1.OnAppearInSight({user})
+      -> child2.OnAppearInSight({user})
+      -> child3.OnAppearInSight({user})
+```
+
+#### 逐帧展开
+
+##### `T-4`：父对象必须先是一个真正的 sight object
+
+这条链不是从 Buff/Passive/Link 自己开始，而是从父对象入场开始。
+
+`CSSBattle::EnterBattle(...)` 对单位入场的顺序是：
+
+1. `AddSightLight(pcGO, pcGO, camp)`
+2. `AddSightObject(pcGO)`
+
+到这一拍结束时，父对象已经：
+
+- 被挂进某个 camp 的 `CSSight`
+- 成为了 `m_SightObjectMap` 里的一个独立父对象
+- 拥有自己的 `SSightObjectInfo`，其中包含 `sightArray[3]` 和 `childSet`
+
+如果没有这一步，后面的 child 连“挂在哪”都没有地方挂。
+
+##### `T-3`：`Passive / Buff / Link` 生效时，并不是注册独立 object，而是挂到父对象上
+
+这三类 child 的挂载入口分别是：
+
+- `CSSPassiveSkill::OnAdd()`
+- `CSSSkillEffect_Buf::Begin()`
+- `CSSSkillEffect_Link::Begin()`
+
+它们最终都落到同一个 battle 接口：
+
+```text
+battle->AddChildSightObject(father, child)
+```
+
+这一步最值得注意的是：
+
+- `Passive` 的 father 是 `m_pcMasterGO`
+- `Buff` 的 father 是 `m_pcTarGU`
+- `Link` 的 father 也是 `m_pcTarGU`
+
+也就是说，child 的“可见归属”跟谁走，不是看谁施法，而是看它挂在哪个父对象上。
+
+##### `T-2`：`AddChildSightObject(...)` 只把 child 插进父对象 `childSet`
+
+进入 `CSSightMgr::AddChildSightObject(father, child)` 后，核心动作其实非常少：
+
+1. 先在 `m_SightObjectMap` 里找到 father 对应的 `SSightObjectInfo`
+2. `childSet.insert(child)`
+3. 遍历 father 当前的 `sightArray[3]`
+4. 如果这些 sight 已经有 watcher，就立刻让 child 对这些 watcher `OnAppearInSight(...)`
+
+这一步的设计含义是：
+
+- child 不自己做 `IsInSight(...)`
+- child 完全复用 father 当前“已经被哪些 sight 看见”的缓存
+- child 是依附状态，不是独立空间实体
+
+##### `T-1`：如果父对象此时已经被人看见，child 会立刻补给现有 watcher
+
+这是一个很容易被忽略的点。
+
+如果父对象此时已经处于某些 sight 中，而且这些 sight 已有 watcher，那么 `AddChildSightObject(...)` 会在挂载当拍直接调：
+
+```text
+child->OnAppearInSight(pSight->GetWatchers())
+```
+
+这意味着：
+
+- child 挂上去不需要等下一轮 heartbeat
+- 也不需要等父对象重新发生一次 AOI 变化
+- 只要父对象现在已经可见，child 当拍就能立即对当前 watcher 补发
+
+所以它既支持“新 watcher 补快照”，也支持“旧 watcher 正在看着时，父对象身上新挂一个 Buff/Passive/Link 的即时同步”。
+
+##### `T0`：新 watcher 加入 sight，catch-up 主链开始
+
+真正回答你这个问题的关键入口，是：
+
+```text
+AddISSUserToSight(user, camp)
+  -> CSSightMgr::AddWatcherAndCheck(sight, user)
+```
+
+这条链可能来自：
+
+- 普通 watcher 初次进入 sight
+- 玩家重连后重新订阅 camp sight
+
+但对 `CSSightMgr` 来说，语义完全一样：
+
+- **来了一个新的 watcher，要给它补当前世界快照。**
+
+##### `T1`：`AddWatcherAndCheck(...)` 先把 watcher 挂进 sight
+
+`CSSightMgr::AddWatcherAndCheck(...)` 一开始会：
+
+- `pSight->AddWatcher(pWatcher)`
+- 构造只包含这个 user 的 `pWatcherVec`
+
+这一拍的意义是：
+
+- 后面整轮补发只针对这个 watcher
+- 不会把已有对象重播给旧 watcher
+
+##### `T2`：它遍历的是所有父对象，而不是遍历 child
+
+接着 `AddWatcherAndCheck(...)` 遍历的是：
+
+- `m_SightObjectMap`
+
+这里面存的是：
+
+- 父对象
+- 像 `RangeEffect` 这种独立 sight object
+
+而不是 `childSet` 里的 child 本身。
+
+这一步特别重要，因为它揭示了这套模型的真正中心：
+
+> **AOI 判断永远先围绕“父对象/独立对象”展开，child 只是后续附带广播。**
+
+##### `T3`：先判断 father 对这个新 watcher 是否可见
+
+对每个父对象，判断条件仍然是：
+
+```text
+if (pObject->GetOwner() == pSight || pSight->IsInSight(pObject))
+```
+
+命中的两种典型情况是：
+
+- `owner == pSight`：自己 camp 的 owner object，天然归这个 sight
+- `IsInSight(...)`：父对象确实落在该 sight 的可见范围里
+
+注意：
+
+- 这里判断的是 father
+- 不是 child
+
+也就是说，`Buff / Passive / Link` **没有自己的“你现在是不是在这个 watcher 视野里”的判定分支**。
+
+##### `T4`：一旦 father 命中，先调用 father 的 `OnAppearInSight({user})`
+
+源码顺序里，命中后第一件事是：
+
+```text
+pObject->OnAppearInSight(pWatcherVec)
+```
+
+对 `Hero/NPC` 来说，这一拍会先把父对象本体立起来。
+
+例如：
+
+- `CSSHero::OnAppearInSight(...)`
+  - `GOAppear`
+  - `NotifyHPInfo / NotifyMPInfo`
+  - `NotifyHeroInfo`
+  - `SyncState`
+- `CSSNPC::OnAppearInSight(...)`
+  - `GOAppear`
+  - `NotifyHPInfo / NotifyMPInfo`
+  - `SyncState`
+
+这一步的设计非常关键，因为它保证：
+
+- 客户端先知道“主体对象出现了”
+- 后面的 Buff/Passive/Link 才有附着目标
+
+##### `T5`：然后才遍历 `childSet`，逐个调用 child 的 `OnAppearInSight({user})`
+
+紧接着才执行：
+
+```text
+for child in childSet:
+    child->OnAppearInSight({user})
+```
+
+这就是这条链最重要的“逐拍顺序保证”：
+
+1. 先父对象 appear
+2. 再 child appear
+
+也因此，客户端收到的语义通常是：
+
+- 先有 `GOAppear`
+- 再有附属的 Buff / Passive / Link 消息
+
+##### `T6`：不同 child 各自发送自己的协议
+
+虽然这三类 child 共用同一条 `childSet` 补发链，但最终下发的协议并不一样：
+
+- `CSSPassiveSkill::OnAppearInSight(...)`
+  - `GSToGC::NotifyPassitiveSkillLoad`
+- `CSSSkillEffect_Buf::OnAppearInSight(...)`
+  - `GSToGC::BuffEffect`，且 `state = Start`
+- `CSSSkillEffect_Link::OnAppearInSight(...)`
+  - `GSToGC::NotifySkillModelStartLink`
+
+所以可以把 `childSet` 理解成：
+
+- 统一调度顺序由 sight 系统负责
+- 具体发什么协议，由 child 自己负责
+
+##### `T7`：消息最后都还是通过 battle 广播桥发给新 watcher
+
+这些 child 的 `OnAppearInSight(...)` 最终都会落到：
+
+```text
+GetBattle()->SendMsgToWatchers(..., cTempUserMap)
+```
+
+然后由 `CSSBattle::SendMsgToWatchers(...)` 把消息推给当前在线 watcher。
+
+也就是说：
+
+- `CSSightMgr` 决定“现在该不该触发 child appear”
+- child 决定“我要发什么协议”
+- `CSSBattle` 决定“把这条协议怎么送出去”
+
+##### `T8`：因此新 watcher 看到的不是“做了一次 child AOI 计算”，而是“父对象快照 + 附属状态快照”
+
+从客户端结果看，新 watcher 通常感知到的是：
+
+1. 某个 hero / npc 出现
+2. 这个对象身上已有的 Buff / Passive / Link 也紧跟着出现
+
+所以用户体验更像：
+
+- **一次完整对象快照恢复**
+
+而不是：
+
+- 父对象和 Buff 分别做了两套独立 AOI 发现
+
+#### 一个专门看三类 child 差异的小图
+
+```text
+Passive OnAdd
+  -> AddChildSightObject(masterGO, passive)
+  -> childSet += passive
+
+Buff Begin
+  -> AddChildSightObject(targetGU, buff)
+  -> childSet += buff
+
+Link Begin
+  -> AddChildSightObject(targetGU, link)
+  -> childSet += link
+
+新 watcher 加入
+  -> father.OnAppearInSight({user})
+  -> passive.OnAppearInSight({user}) -> NotifyPassitiveSkillLoad
+  -> buff.OnAppearInSight({user})    -> BuffEffect(Start)
+  -> link.OnAppearInSight({user})    -> NotifySkillModelStartLink
+```
+
+这个小图里最重要的一点是：
+
+- `Buff/Passive/Link` 的“出现顺序”是统一的
+- 但它们挂靠的 father 和发送的协议不完全相同
+
+#### 为什么这条链不能和 `RangeEffect` 混为一谈
+
+因为两者虽然最后都会触发 `OnAppearInSight(...)`，但入口完全不同：
+
+- `RangeEffect`
+  - 自己 `AddSightObject(this)`
+  - 自己进 `m_SightObjectMap`
+  - 自己参与独立 AOI 判断
+- `Buff / Passive / Link`
+  - 不进 `m_SightObjectMap`
+  - 只进某个 father 的 `childSet`
+  - 只在 father 命中可见时被顺带补发
+
+所以它们的差异不是“发的协议不同”这么简单，而是：
+
+> **一个是独立空间对象，一个是父对象附属状态。**
+
+#### 为什么这条链在迁移时最容易漏
+
+因为如果只盯着 `Buff.cpp`、`PassiveSkill.cpp`、`Link.cpp` 自己看，会很容易误以为：
+
+- 它们只是实现了 `OnAppearInSight(...)`
+- 但看不出来“是谁、在什么时候、以什么顺序调用了它们”
+
+真正的调度中心其实在 `CSSightMgr`：
+
+- `AddChildSightObject(...)` 负责 **挂载当拍的即时补发**
+- `AddWatcherAndCheck(...)` 负责 **新 watcher 的全量 catch-up**
+- `CheckObjectInSight(...)` 负责 **运行时增量 diff**
+
+把这三条链同时连起来，才看得清：
+
+- child 何时被挂上
+- 已有 watcher 何时立刻收到它
+- 新 watcher 何时补收到它
+- 父对象 AOI 变化时它又如何跟随 appear/disappear
+
+---
+
 ## 关键算法细节与实现含义
 
 ### 1. `ISSightLight::IsInSight(x, y)` 为什么先做方框裁剪，再做圆判定？
