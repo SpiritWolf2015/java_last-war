@@ -1580,6 +1580,63 @@ Link Begin
 - 新 watcher 何时补收到它
 - 父对象 AOI 变化时它又如何跟随 appear/disappear
 
+### 4. “独立 AOI 对象 vs 父附属 child 对象”总对照表
+
+#### 先给一句总抽象
+
+前面三类单条时序合起来，其实可以收敛成一个很稳定的模型：
+
+- **独立 AOI 对象**：自己决定“我是否对这个 sight 可见”，并在命中时自己触发 `OnAppearInSight/OnDisappearInSight(...)`
+- **父附属 child 对象**：自己不做独立 AOI 判定，只复用父对象的可见性结果，在父对象命中后作为附属状态被顺带补发/撤销
+
+如果后面做 Java 迁移，只要先判断一个运行态对象属于哪一类，后面的建模方式基本就定了。
+
+#### 总对照表
+
+| 对比维度 | 独立 AOI 对象 | 父附属 child 对象 | Java 迁移时应保留的语义 |
+| --- | --- | --- | --- |
+| 典型 C++ 类型 | `CSSHero`、`CSSNPC`、`CSSSkillEffect_Range` | `CSSPassiveSkill`、`CSSSkillEffect_Buf`、`CSSSkillEffect_Link` | 先把对象分类，别把两类都塞进同一套 AOI 注册表 |
+| 注册入口 | `AddSightLight(this, ...)` + `AddSightObject(this)` | `AddChildSightObject(father, this)` | Java 里要区分“注册为独立可见对象”和“挂到父对象附属列表”两条 API |
+| 是否进入 `m_SightObjectMap` | **会进入**，是 `AddWatcherAndCheck(...)` / `CheckObjectInSight(...)` 的直接遍历对象 | **不会进入**，只存在于 father 的 `childSet` | Java 里不要让 child 也进入主 AOI object map，否则会重复判定、重复广播 |
+| 是否拥有自己的 `ISSightLight` / 空间半径 | 通常有；至少有独立的可见性归属与空间判定入口 | 没有独立空间判定，完全依赖 father 当前可见结果 | Java 里 child 不应再维护一套独立 radius / nearby-check |
+| “能不能看见”由谁决定 | 对象自己：`owner==pSight` 或 `pSight->IsInSight(pObject)` | 父对象：father 先命中，child 才有机会补发 | 迁移时要把“可见性判定权”固定在 father 或独立 object 上 |
+| 新 watcher catch-up 入口 | `AddWatcherAndCheck(...)` 遍历到该对象后，直接 `pObject->OnAppearInSight({user})` | `AddWatcherAndCheck(...)` 先命中 father，再遍历 `childSet` 调 `child->OnAppearInSight({user})` | Java 里 catch-up 应先恢复主体，再恢复附属状态 |
+| 运行时增量 diff 入口 | `CheckObjectInSight(...)` 直接比较对象对各 sight 的可见变化 | father 在 `CheckObjectInSight(...)` 中变化时，顺带带出 child 的 appear/disappear | child 不应该自己参加主 diff 循环；应复用 father 的 diff 结果 |
+| 挂载当拍是否会立刻补给现有 watcher | 对象注册进 sight 后，会按独立 object 语义参与 appear | 会；`AddChildSightObject(...)` 在 father 当前 sight 已有 watcher 时，直接调用 `child->OnAppearInSight(watchers)` | Java 里 child 挂载不应等下一帧扫描，需支持“挂上即补发当前 watcher” |
+| 下发消息的内容 | 本体出现/消失、血蓝、状态、范围效果表现等 | 附属状态消息，如 `NotifyPassitiveSkillLoad`、`BuffEffect(Start)`、`NotifySkillModelStartLink` | Java 里建议分成“主体快照消息”和“附属状态快照消息”两层 |
+| 客户端感知语义 | “世界里出现了一个独立对象” | “某个已出现对象身上又带着哪些状态/关系” | 迁移时要避免 child 被客户端误识别成新的 world entity |
+| disappear 顺序 | 独立对象按自己生命周期 disappear | 通常跟随 father，且实现上常常先 child disappear、后 father disappear | Java 里要保留先撤附属、再撤主体的表现顺序 |
+| 建模建议 | 建成独立 `VisibleObject` / `AoiObject` | 建成 `AttachedSightState` / `ChildSightState` 一类附属模型 | 最终目标是：独立对象负责可见性，附属对象负责状态回放 |
+
+#### 用一句话套三类单条时序
+
+如果把前面三类单条时序压缩成统一判断，其实就是：
+
+1. **对象入场时**：先看它是不是独立 AOI 对象
+2. **状态挂载时**：如果只是附属状态，就挂到 father 的 `childSet`
+3. **新 watcher 加入时**：只对独立 object / father 做 AOI 命中判断
+4. **命中后补发时**：严格保持“先 father / object，本体后 child”的顺序
+5. **运行时 diff 时**：仍以独立 object / father 为中心，child 只做跟随 appear/disappear
+
+#### 对 Java 迁移最实用的套用模板
+
+可以直接按下面这个判断顺序落：
+
+- **第一问**：这个东西在客户端看来，是“一个独立世界实体”，还是“某个实体身上的附属状态”？
+- **第二问**：如果新 watcher 加入，是不是要先做一次独立空间命中判断？如果要，它就更像独立 AOI 对象；如果不要，它就更像 child。
+- **第三问**：它在运行中新增时，是否需要“挂上当拍立即补给当前 watcher”？如果需要，而且又依赖某个父实体可见性，那就应该走 child 挂载模型。
+- **第四问**：它消失时，是否必须先撤附属效果、再撤主体？如果是，也说明它更适合做父附属模型，而不是独立 object。
+
+#### 一个最小 Java 对齐原则
+
+后面 Java 不一定要逐字照抄 C++ 类名，但建议死守下面这个分层：
+
+- **`SightSystem/AoiSystem`**：只负责独立对象或 father 的可见性判定与 diff
+- **`AttachedStateSync` 一层**：负责 child 的挂载、卸载、现有 watcher 即时补发、新 watcher catch-up 跟随补发
+- **`NotifyService` 一层**：负责把本体消息和附属状态消息按顺序下发
+
+只要这三层不混，Java 就不容易把 `RangeEffect` 和 `Buff/Passive/Link` 做成同一种错误模型。
+
 ---
 
 ## 关键算法细节与实现含义
