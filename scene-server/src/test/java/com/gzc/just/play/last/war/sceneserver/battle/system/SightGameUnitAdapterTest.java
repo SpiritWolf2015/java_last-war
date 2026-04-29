@@ -1,0 +1,108 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("视野接口化：GameUnit adapter 接线")
+class SightGameUnitAdapterTest {
+
+    static class TestGameUnit extends GameUnit {
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        @Override
+        protected void checkDeadState() {
+            // test stub
+        }
+    }
+
+    @Test
+    @DisplayName("registerUnit/unregisterUnit：应同步维护 GameUnit 的 sight object/light registry")
+    void registerAndUnregisterUnitShouldMaintainSightRegistries() {
+        BattleSession session = new BattleSession(81L, "sight-gameunit-registry");
+
+        long heroGuid = 8101L;
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+
+        session.registerUnit(hero);
+
+        assertNotNull(session.getSightSystem().getSightObjectRegistry().getObject(heroGuid));
+        assertNotNull(session.getSightSystem().getSightLightRegistry().getLight(heroGuid));
+
+        session.unregisterUnit(heroGuid, "registry-cleanup");
+
+        assertNull(session.getSightSystem().getSightObjectRegistry().getObject(heroGuid));
+        assertNull(session.getSightSystem().getSightLightRegistry().getLight(heroGuid));
+    }
+
+    @Test
+    @DisplayName("GameUnit 走 adapter 后，tick 仍应通过对象回调下发 GOAppear")
+    void gameUnitAdapterShouldStillSendGoAppear() throws Exception {
+        BattleSession session = new BattleSession(82L, "sight-gameunit-appear");
+
+        long playerGuid = 8201L;
+        long watcherGuid = 8202L;
+        long enemyGuid = 8203L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appearMsgs = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, msgId, payload) -> {
+            if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                try {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appearMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        session.bindPlayerHeroObjGuid(playerGuid, watcherGuid);
+
+        TestGameUnit watcher = new TestGameUnit(watcherGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        watcher.initialize();
+        watcher.setVisible(true);
+        watcher.setActive(true);
+        watcher.setPosX(0);
+        watcher.setPosZ(0);
+
+        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        enemy.initialize();
+        enemy.setVisible(true);
+        enemy.setActive(true);
+        enemy.setPosX(10);
+        enemy.setPosZ(0);
+
+        session.registerUnit(watcher);
+        session.registerUnit(enemy);
+
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.GOAppear> msgs = appearMsgs.get(playerGuid);
+        assertNotNull(msgs, "应收到 GOAppear");
+        assertTrue(msgs.stream()
+                        .flatMap(m -> m.getInfoList().stream())
+                        .anyMatch(info -> info.getObjguid() == enemyGuid),
+                "enemy 应通过 GameUnitSightAdapter 的对象回调进入视野");
+    }
+}

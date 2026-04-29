@@ -9,7 +9,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
+import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 import com.google.protobuf.Message;
+
 
 
 import java.util.ArrayList;
@@ -113,6 +118,20 @@ public class SightSystem {
         disconnectedWatchers.remove(playerGuid);
         clearWatcherVisibility(playerGuid, true);
     }
+
+    public void onUnitRegistered(GameUnit unit) {
+        if (unit == null) {
+            return;
+        }
+        long objGuid = unit.getObjectId();
+        if (objGuid <= 0) {
+            return;
+        }
+        GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
+        sightRegistryCenter.registerObject(sightObject);
+        sightRegistryCenter.registerLight(sightObject);
+    }
+
 
     /**
      * 对齐 C++ `OnUserOffline -> RemoveISSUserToSight(...)`：
@@ -713,6 +732,8 @@ public class SightSystem {
             return;
         }
 
+        sightRegistryCenter.unregisterObject(objGuid);
+        sightRegistryCenter.unregisterLight(objGuid);
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
@@ -751,6 +772,7 @@ public class SightSystem {
                     removedLinkModels.put(lid, lm);
                     linkKeyToObjGuid.remove(new LinkKey(lm.casterGuid, lm.uniqueId));
                 }
+                sightRegistryCenter.unregisterObject(lid);
             }
         }
 
@@ -978,9 +1000,28 @@ public class SightSystem {
         return cssSightMgr.getWatchersForObject(objGuid);
     }
 
+    public void sendUnitAppearToWatcher(long watcherGuid, long objGuid) {
+        if (watcherGuid <= 0 || objGuid <= 0 || session.getUnitRegistry() == null) {
+            return;
+        }
+        ArrayList<Long> single = new ArrayList<>(1);
+        single.add(objGuid);
+        sendAppear(watcherGuid, single, session.getUnitRegistry().getUnitsMap());
+    }
+
+    public void sendUnitDisappearToWatcher(long watcherGuid, long objGuid) {
+        if (watcherGuid <= 0 || objGuid <= 0 || session.getUnitRegistry() == null) {
+            return;
+        }
+        ArrayList<Long> single = new ArrayList<>(1);
+        single.add(objGuid);
+        sendDisappear(watcherGuid, single, session.getUnitRegistry().getUnitsMap());
+    }
+
     public com.gzc.just.play.last.war.sceneserver.sight.api.SightContext getSightContext() {
         return sightContext;
     }
+
 
     public com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry getSightObjectRegistry() {
         return sightRegistryCenter;
@@ -1379,6 +1420,26 @@ public class SightSystem {
 
         RangeSightModel model = new RangeSightModel(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos, campGroup, scopedSightKey);
         RangeSightModel prev = rangeObjGuidToModel.put(rangeObjGuid, model);
+        RangeSightObject sightObject = new RangeSightObject(
+                rangeObjGuid,
+                casterGuid,
+                effectId,
+                uniqueId,
+                dir,
+                pos,
+                campGroup,
+                scopedSightKey);
+        sightRegistryCenter.registerObject(sightObject);
+        sightRegistryCenter.registerLight(sightObject);
+
+        if (prev != null && prev.campGroup != campGroup) {
+            if (prev.campGroup > 0) {
+                removeSightLightFromCamp(prev.campGroup, rangeObjGuid);
+            }
+            if (campGroup > 0) {
+                addSightLightToCamp(campGroup, rangeObjGuid);
+            }
+        }
 
         if (prev == null) {
             if (campGroup > 0) {
@@ -1416,6 +1477,8 @@ public class SightSystem {
         }
 
         RangeSightModel model = rangeObjGuidToModel.remove(rangeObjGuid);
+        sightRegistryCenter.unregisterObject(rangeObjGuid);
+        sightRegistryCenter.unregisterLight(rangeObjGuid);
         if (model == null) {
             // 仍尝试把残留的可见集合清掉（保险）。
             for (var e : playerVisibleObjGuids.entrySet()) {
@@ -1571,6 +1634,15 @@ public class SightSystem {
                 beginPos,
                 useCasterPosAsStartPoint);
         LinkSightModel prev = linkObjGuidToModel.put(linkObjGuid, model);
+        LinkSightObject sightObject = new LinkSightObject(
+                linkObjGuid,
+                casterGuid,
+                targetGuid,
+                effectId,
+                uniqueId,
+                beginPos,
+                useCasterPosAsStartPoint);
+        sightRegistryCenter.registerObject(sightObject);
         if (prev == null) {
             seedLinkToCurrentWatchers(model);
         }
@@ -1589,6 +1661,7 @@ public class SightSystem {
         }
 
         LinkSightModel model = linkObjGuidToModel.remove(linkObjGuid);
+        sightRegistryCenter.unregisterObject(linkObjGuid);
         if (model == null) {
             for (var e : playerVisibleObjGuids.entrySet()) {
                 long watcherGuid = e.getKey();
@@ -1810,6 +1883,15 @@ public class SightSystem {
 
         VirtualSightModel model = new VirtualSightModel(objGuid, category, ownerObjGuid, typeId, uniqueId, pos, scopedSightKey);
         VirtualSightModel prev = virtualObjGuidToModel.put(objGuid, model);
+        VirtualSightObject sightObject = new VirtualSightObject(
+                objGuid,
+                VirtualSightObject.Category.valueOf(category.name()),
+                ownerObjGuid,
+                typeId,
+                uniqueId,
+                pos,
+                scopedSightKey);
+        sightRegistryCenter.registerObject(sightObject);
 
         // 对齐 C++ AddSightObject：新对象加入时尽量让 owner 能立即定向发送（不等下一次 tick）。
         if (prev == null) {
@@ -1817,6 +1899,7 @@ public class SightSystem {
         }
 
         return objGuid;
+
     }
 
 
@@ -1878,6 +1961,7 @@ public class SightSystem {
         }
 
         virtualObjGuidToModel.remove(objGuid);
+        sightRegistryCenter.unregisterObject(objGuid);
 
         // 清理所有 watcher 的可见集合（对齐 Range 的清理方式，但不发协议）。
         for (var e : playerVisibleObjGuids.entrySet()) {

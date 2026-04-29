@@ -546,6 +546,29 @@ child 语义本质上不是另一种 object 类型，而是：
 - `SightSystem` 不再声明这几个私有内部类
 - 相关注册逻辑改为“注册对象实例”，而不是“注册零散字段 + if/else”
 
+### 阶段二当前落地状态（2026-04-29）
+
+当前仓库已经完成第二阶段的**首轮对象化接线**，但还没有进入“旧入口全面删除”的收尾阶段：
+
+- 已新增：
+  - `sight/object/RangeSightObject`
+  - `sight/object/LinkSightObject`
+  - `sight/object/VirtualSightObject`
+- `SightSystem` 中 `registerOrUpdateRangeModelInternal(...)` 已开始直接构造 `RangeSightObject`，并同步注册到：
+  - `sightRegistryCenter.registerObject(...)`
+  - `sightRegistryCenter.registerLight(...)`
+- `SightSystem` 中 `registerOrUpdateLinkModel(...)` 已开始直接构造 `LinkSightObject` 并注册到 `sightRegistryCenter.registerObject(...)`
+- `registerOrUpdateVirtualModel(...)` 已完成 `VirtualSightObject` 的 object registry 接线；`unregisterRangeModelInternal(...)`、`unregisterLinkModel(...)`、`unregisterVirtualModel(...)` 以及 `onUnitRemoved(...)` 内的 Link 回收路径，也已补齐对应的 registry 清理
+- 由于 `CssSightSourceAdapter` 已采用“已注册接口对象优先、legacy source/sink 兜底”的策略，当前 `Range/Link/Virtual` 在 `CssSightMgr.tick(...)` 的位置、可见性、appear/disappear 回调上，已经可以优先走新对象实现
+- 已通过定向回归：
+  - `DefaultSightRegistryCenterTest`
+  - `CssSightSourceAdapterTest`
+  - `SightRangeEffectVisibilityTest`
+  - `LinkSightCouplingTest`
+  - `SightVirtualObjectNewWatcherTest`
+
+这一轮之后，第二阶段的真实状态更准确地说是：**对象类已建好并已真正接入 registry + bridge，但 `RangeSightModel/LinkSightModel/VirtualSightModel` 仍暂时保留为运行时数据容器，`sendAppear/sendDisappear` 与 `GameUnit` 相关旧分支也还没有进入回收阶段。**
+
 ## 阶段三：为 `GameUnit` 引入 `GameUnitSightAdapter`
 
 ### 目标
@@ -561,6 +584,28 @@ child 语义本质上不是另一种 object 类型，而是：
 ### 成果标准
 
 - `GameUnit` 相关视野语义不再散落在 `SightSystem.objectSource` 大分支里
+
+### 阶段三当前落地状态（2026-04-29）
+
+当前仓库已经开始推进第三阶段的**最小接线版**，目标是先把 `GameUnit` 纳入统一契约，再继续回收旧发送分支：
+
+- 已新增 `sight/object/GameUnitSightAdapter implements ISSightObject, ISSightLight`
+- `BattleWorldLifecycleService.registerUnit(...)` 已接入 `sightSystem.onUnitRegistered(unit)`，因此单位注册后会同步进入：
+  - `SightObjectRegistry`
+  - `SightLightRegistry`
+- `SightSystem.onUnitRemoved(...)` 已同步回收单位对应的 object/light registry
+- `GameUnitSightAdapter` 当前已承接以下原本散在 `SightSystem.objectSource` 中的主语义：
+  - 单位位置读取
+  - 单位可见性
+  - 隐身 / 反隐判定
+  - CAMP sight container 归属
+  - owner always-visible 兜底
+  - sensitive 判定
+  - light 半径与激活态
+- 为避免这一轮同时重写整个单位通知体系，`GameUnitSightAdapter.onAppearInSight/onDisappearInSight` 暂时仍委托 `SightSystem.sendUnitAppearToWatcher/sendUnitDisappearToWatcher`，复用现有 `GOAppear/Disappear + Buff/Passive/HeroInfo/State` 单位快照发送链
+- 已新增回归：`SightGameUnitAdapterTest`
+
+因此，第三阶段当前更准确的判断是：**`GameUnit` 已开始进入 `ISSightObject/ISSightLight` 契约，单位生命周期也已接上 registry，但单位 appear/disappear 的消息细节暂时还是复用旧 `SightSystem` 发送逻辑，尚未进入 `SightNotifyService` 收口阶段。**
 
 ## 阶段四：把 `onAppearInSight/onDisappearInSight` 回收到对象出口
 

@@ -70,7 +70,9 @@ public class BattleWorldLifecycleService {
         GameUnitListener listener = session.createUnitBroadcastListener(objGuid);
 
         unitRegistry.registerUnit(unit, listener);
+        sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
+
 
         if (unit.isNPC() && unit.getAiController() == null) {
             unit.setAiController(AIController.createForUnit(unit));

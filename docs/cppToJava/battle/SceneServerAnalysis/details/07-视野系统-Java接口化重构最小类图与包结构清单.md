@@ -486,19 +486,43 @@ public final class CssSightSourceAdapter {
 
 - `SightNotifyService`
 - `SightObjectType`
-- `GameUnitSightAdapter`
-- `RangeSightObject`
-- `LinkSightObject`
-- `VirtualSightObject`
 
 ### 当前工程口径
 
 因此，这份“最小类图”现在应理解成：
 
 - **上半部分（接口、context、registry、bridge）已经进入代码库**
-- **下半部分（具体对象类与通知服务）仍是下一阶段实施清单**
+- **第二阶段的 `RangeSightObject / LinkSightObject / VirtualSightObject` 已经进入代码库，并已接到 `registry + CssSightSourceAdapter`**
+- **第三阶段的 `GameUnitSightAdapter` 也已开始接线：单位注册/注销已同步维护 object/light registry，单位 object/light 语义已开始从 `SightSystem.objectSource` 下沉到 adapter**
+- **当前仍未完成的，是 `SightNotifyService` 与旧 `SightSystem` 发送/分支逻辑的持续回收**
 
-这也是第一阶段更稳妥的切法：先把 `CssSightMgr` 前面的接口层和注册层立住，再逐步把 `GameUnit / Range / Link / Virtual` 从 `SightSystem` 大分支里迁出来。
+
+这也是当前更稳妥的切法：先把 `CssSightMgr` 前面的接口层和注册层立住，再逐步把 `GameUnit / Range / Link / Virtual` 从 `SightSystem` 大分支里迁出来。
+
+### 第二阶段 / 第三阶段补充状态（2026-04-29）
+
+- 已新增对象类：
+  - `GameUnitSightAdapter`
+  - `RangeSightObject`
+  - `LinkSightObject`
+  - `VirtualSightObject`
+- `SightSystem` 已在：
+
+  - `onUnitRegistered(...)`
+  - `registerOrUpdateRangeModelInternal(...)`
+  - `registerOrUpdateLinkModel(...)`
+  - `registerOrUpdateVirtualModel(...)`
+  内部构造对象实例并注册到 `sightRegistryCenter`
+
+- 其中 `RangeSightObject` 已同时作为 `ISSightLight` 接入 `registerLight/unregisterLight`
+- 注销清理也已补到：
+  - `unregisterRangeModelInternal(...)`
+  - `unregisterLinkModel(...)`
+  - `unregisterVirtualModel(...)`
+  - `onUnitRemoved(...)` 内的 Link 回收路径
+- 当前尚未删除 `RangeSightModel/LinkSightModel/VirtualSightModel` 这些旧容器；它们暂时仍承担 seed/buildMsg/回收辅助的运行时数据职责
+- 定向回归已覆盖：`DefaultSightRegistryCenterTest`、`CssSightSourceAdapterTest`、`SightRangeEffectVisibilityTest`、`LinkSightCouplingTest`、`SightVirtualObjectNewWatcherTest`
+
 
 
 ### 9.3 然后接入 `GameUnit`
