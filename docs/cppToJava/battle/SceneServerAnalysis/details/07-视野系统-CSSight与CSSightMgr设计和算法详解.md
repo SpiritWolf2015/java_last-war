@@ -125,6 +125,65 @@
 
 再由默认实现的 `IsInSight(x, y)` 完成圆形半径判断。
 
+### 6.1 `ISSightLight / ISSightObject -> Java` 承载点方法级对照表
+
+#### 先说结论
+
+Java 这版**没有**照着 C++ 再造两个一模一样的接口：
+
+- 没有单独的 Java `ISSightLight`
+- 也没有单独的 Java `ISSightObject`
+
+它的做法是把职责拆进：
+
+- `CssSightMgr.WatcherSource`
+- `CssSightMgr.ObjectSource`
+- `CssSightMgr.EventSink`
+- `SightSystem.sendAppear/sendDisappear(...)`
+- `GameUnit / RangeSightModel / LinkSightModel / VirtualSightModel`
+
+所以迁移时最容易踩的坑不是“类名没对上”，而是误以为 Java 也应该保留“一对象实现两个接口”的原形结构。
+
+#### `ISSightLight` 方法级对照
+
+| C++ `ISSightLight` 方法 | C++ 语义 | Java 承载点 | 当前 Java 实际落点 | 迁移理解 |
+| --- | --- | --- | --- | --- |
+| `GetSightX()` | 返回 light 的 X 坐标 | `CssSightMgr.ObjectSource#getX(lightObjGuid)`，以及 `WatcherSource#getObserverObjGuid(...)` 后再取观察者坐标 | `SightSystem` 里的 `objectSource.getX(...)`；hero light 通过 `playerToHeroObjGuid -> GameUnit.getPosX()`，range light 通过 `RangeSightModel.pos.getX()` | Java 不把坐标直接绑在 light 接口上，而是统一改成“按 `objGuid` 查位置” |
+| `GetSightY()` | 返回 light 的 Y 坐标 | `CssSightMgr.ObjectSource#getZ(lightObjGuid)` | `SightSystem` 里的 `objectSource.getZ(...)`；对应 `GameUnit.getPosZ()` / `RangeSightModel.pos.getZ()` | **注意 Java 场景平面是 `X/Z`，这里不是 `Y`，而是 `Z`。** |
+| `GetLightDistance()` | 返回 light 半径 | `WatcherSource#getSightRange(watcherGuid)` + `ObjectSource#getLightRange(lightObjGuid)` | watcher 自身英雄 light 走 `SightSystem.getSightRange(observer)`；额外 light（如 `RangeEffect`）走 `objectSource.getLightRange(...)` | Java 把“观察者自身视野半径”和“额外 light 半径”拆成了两条入口 |
+| `IsInSight(x, y)` | 用 light 坐标 + 半径判断目标是否在视野内 | 无单独默认方法；逻辑内联在 `CssSightMgr.doSightDiff(...)` | `doSightDiff(...)` 里对普通 watcher 做 `dx*dx + dz*dz <= r2`，对 CAMP sight 做多 light 并集遍历 | Java 没保留一个可复用接口默认实现，而是把判定直接收进 diff 主循环 |
+
+#### `ISSightObject` 方法级对照
+
+| C++ `ISSightObject` 方法 | C++ 语义 | Java 承载点 | 当前 Java 实际落点 | 迁移理解 |
+| --- | --- | --- | --- | --- |
+| `OnAppearInSight(users)` | 对新可见 watcher 发 appear 快照 | `CssSightMgr.EventSink#onAppear(...)` + `SightSystem.sendAppear(...)` | `CssSightMgr.tick(...)` 产出 appear diff，`sink.onAppear(...)` 转到 `SightSystem.sendAppear(...)`，再补 `GOAppear/Range/Link/Buff/Passive/HeroInfo/State` | Java 把“对象自己发 appear”改成了“管理器产出 diff，`SightSystem` 统一发快照” |
+| `OnDisappearInSight(users)` | 对离开视野 watcher 发 disappear 快照 | `CssSightMgr.EventSink#onDisappear(...)` + `SightSystem.sendDisappear(...)` | `CssSightMgr.tick(...)` 产出 disappear diff，`sink.onDisappear(...)` 转到 `SightSystem.sendDisappear(...)` | Java 同样把对象回调改成了统一路由出口 |
+| `GetSightPosX()` | 返回对象可见性判断所用 X | `CssSightMgr.ObjectSource#getX(objGuid)` | `SightSystem.objectSource.getX(...)`；具体对象可来自 `GameUnit`、`RangeSightModel`、`LinkSightModel`、`VirtualSightModel` | Java 把“对象自己给坐标”改成了“对象注册表按 `objGuid` 给坐标” |
+| `GetSightPosY()` | 返回对象可见性判断所用 Y | `CssSightMgr.ObjectSource#getZ(objGuid)` | `SightSystem.objectSource.getZ(...)` | 同样发生了 **`Y -> Z`** 的平面坐标换轴 |
+| `GetSightObjectType()` | 区分 `Sensitive/Insensitive`，控制刷新节拍 | `CssSightMgr.ObjectSource#isSensitive(objGuid)` | `SightSystem.objectSource.isSensitive(...)`；hero / moving / invisible-for-sight 单位倾向 `Sensitive` | Java 没保留 enum 方法，而是直接用布尔型 `isSensitive(...)` 承载调度意图 |
+| `IfInvisible()` | 对视野层声明“当前不可见” | `CssSightMgr.ObjectSource#isInvisible(watcherGuid, objGuid)` | `SightSystem.objectSource.isInvisible(...)`；整合了隐身 buff、OB 特权、同阵营可见、反隐能力等 | Java 比 C++ 多了一层 **watcher 维度**，不再是纯对象自身布尔值 |
+| `SetOwner(CSSight*) / GetOwner()` | 记录对象隶属哪个 sight 容器；命中 `owner==pSight` 时强制可见 | `CssSightMgr.ObjectSource#isInSightContainer(...)` + `isAlwaysVisibleToWatcher(...)` + `SightSystem.resolveWatcherSightKey(...)` | `SightSystem.objectSource.isInSightContainer(...)` 处理 CAMP/SPECIAL 容器归属；`isAlwaysVisibleToWatcher(...)` 处理 owner-only / caster-visible 一类强制可见 | Java 没保留对象上的 `mOwner` 指针，而是改成 **`sightKey/container` 归属语义** |
+
+#### 一句话解释“为什么 Java 不再做两个接口”
+
+因为 Java 这版把 C++ 的“对象自己带视野接口 + 对象自己带 appear/disappear 回调”重组为了：
+
+1. `CssSightMgr` 负责 **diff 与容器算法**
+2. `ObjectSource/WatcherSource` 负责 **提供位置、半径、隐身、container 归属等查询能力**
+3. `EventSink + SightSystem.sendAppear/sendDisappear(...)` 负责 **把 diff 变成真实协议快照**
+
+所以它更像是：
+
+> **C++ 的接口式对象模型，被 Java 改写成“管理器 + 查询接口 + 统一事件出口”的数据驱动模型。**
+
+#### 迁移时最值得死记的 4 个口径
+
+- **不要硬找 Java 版 `ISSightLight` 类。** 它是被拆到 `WatcherSource/ObjectSource` 里的 light 语义。
+- **不要硬找 Java 版 `ISSightObject` 类。** 它是被拆到 `ObjectSource + EventSink + sendAppear/sendDisappear` 里的 object 语义。
+- **不要忽略 `Y -> Z`。** C++ 视野平面常写 `X/Y`，Java 当前承载平面是 `X/Z`。
+- **不要把 `owner` 理解成 Java 对象字段。** 在 Java 里它已经重构成 `SightKey + isInSightContainer/isAlwaysVisibleToWatcher` 的容器归属规则。
+
 ### 7. 典型实现者
 
 - `CSSGameUnit`：既是 `ISSightObject`，又通常是 `ISSightLight`
