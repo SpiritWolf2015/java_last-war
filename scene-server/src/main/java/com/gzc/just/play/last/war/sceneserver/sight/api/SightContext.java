@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.sight.api;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 
 import java.util.Objects;
 import java.util.function.LongSupplier;
@@ -41,6 +42,10 @@ public final class SightContext {
 
     public boolean isPlayerObserver(long playerGuid) {
         return session.isPlayerObserver(playerGuid);
+    }
+
+    public SightNotifyService getSightNotifyService() {
+        return session.getSightSystem().getSightNotifyService();
     }
 
     public long getNowMillis() {

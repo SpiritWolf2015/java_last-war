@@ -1,14 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
@@ -108,10 +107,14 @@ public class SightSystem {
     /** 第一阶段接口化骨架：为视野对象提供 battle/runtime 访问上下文。 */
     private final com.gzc.just.play.last.war.sceneserver.sight.api.SightContext sightContext;
 
+    /** 第四阶段开始收口的通知服务：统一承接 Unit/Range/Link 的视野协议发送。 */
+    private final SightNotifyService sightNotifyService;
+
     public SightSystem(BattleSession session) {
 
         this.session = session;
         this.sightContext = new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
+        this.sightNotifyService = new SightNotifyService(session);
     }
 
     public void onPlayerRemoved(long playerGuid) {
@@ -806,12 +809,8 @@ public class SightSystem {
                     }
                     if (removeVisibleObjectForWatcher(playerGuid, lid, visible)) {
                         LinkSightModel removedLink = removedLinkModels.get(lid);
-                        if (removedLink != null && session.getBattleUnicastOutboundInternal() != null) {
-                            GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(removedLink.uniqueId);
-                            session.getBattleUnicastOutboundInternal().sendToUser(
-                                    playerGuid,
-                                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
-                                    stopMsg.toByteArray());
+                        if (removedLink != null) {
+                            sightNotifyService.sendLinkDisappear(playerGuid, toLinkSightObject(removedLink));
                         }
                     }
                 }
@@ -1000,27 +999,14 @@ public class SightSystem {
         return cssSightMgr.getWatchersForObject(objGuid);
     }
 
-    public void sendUnitAppearToWatcher(long watcherGuid, long objGuid) {
-        if (watcherGuid <= 0 || objGuid <= 0 || session.getUnitRegistry() == null) {
-            return;
-        }
-        ArrayList<Long> single = new ArrayList<>(1);
-        single.add(objGuid);
-        sendAppear(watcherGuid, single, session.getUnitRegistry().getUnitsMap());
-    }
-
-    public void sendUnitDisappearToWatcher(long watcherGuid, long objGuid) {
-        if (watcherGuid <= 0 || objGuid <= 0 || session.getUnitRegistry() == null) {
-            return;
-        }
-        ArrayList<Long> single = new ArrayList<>(1);
-        single.add(objGuid);
-        sendDisappear(watcherGuid, single, session.getUnitRegistry().getUnitsMap());
+    public SightNotifyService getSightNotifyService() {
+        return sightNotifyService;
     }
 
     public com.gzc.just.play.last.war.sceneserver.sight.api.SightContext getSightContext() {
         return sightContext;
     }
+
 
 
     public com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry getSightObjectRegistry() {
@@ -1504,22 +1490,15 @@ public class SightSystem {
         }
 
         // 逐玩家清理可见集合并发送 RangeEnd（精确可见集合）。
-        if (session.getBattleUnicastOutboundInternal() != null) {
-            GSToGC.RangeEffectEnd endMsg = buildRangeEndMsg(model.casterGuid, model.uniqueId);
-            byte[] payload = endMsg.toByteArray();
-
-            for (var e : playerVisibleObjGuids.entrySet()) {
-                long watcherGuid = e.getKey();
-                Set<Long> visible = e.getValue();
-                if (watcherGuid <= 0 || visible == null) {
-                    continue;
-                }
-                if (removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible)) {
-                    session.getBattleUnicastOutboundInternal().sendToUser(
-                            watcherGuid,
-                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
-                            payload);
-                }
+        RangeSightObject sightObject = toRangeSightObject(model);
+        for (var e : playerVisibleObjGuids.entrySet()) {
+            long watcherGuid = e.getKey();
+            Set<Long> visible = e.getValue();
+            if (watcherGuid <= 0 || visible == null) {
+                continue;
+            }
+            if (removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible)) {
+                sightNotifyService.sendRangeDisappear(watcherGuid, sightObject);
             }
         }
 
@@ -1565,9 +1544,7 @@ public class SightSystem {
             return;
         }
 
-        GSToGC.RangeEffect msg = buildRangeMsg(model);
-        byte[] payload = msg.toByteArray();
-
+        RangeSightObject sightObject = toRangeSightObject(model);
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
@@ -1576,43 +1553,43 @@ public class SightSystem {
 
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
             if (addVisibleObjectForWatcher(watcherGuid, model.rangeObjGuid, visible)) {
-                session.getBattleUnicastOutboundInternal().sendToUser(
-                        watcherGuid,
-                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
-                        payload);
+                sightNotifyService.sendRangeAppear(watcherGuid, sightObject);
             }
         }
     }
 
 
-    private GSToGC.RangeEffect buildRangeMsg(RangeSightModel m) {
-        GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
-                .setGuid(m.casterGuid)
-                .setEffectid(m.effectId)
-                .setUniqueid(m.uniqueId);
 
-        if (m.dir != null) {
-            int angle = BattleMath.calcAngleDeg(m.dir);
-            b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
-        }
-        if (m.pos != null) {
-            b.setPos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(m.pos.getX()))
-                    .setZ((int) Math.round(m.pos.getZ()))
-                    .build());
-        }
 
-        return b.build();
+    private RangeSightObject toRangeSightObject(RangeSightModel model) {
+        if (model == null) {
+            return null;
+        }
+        return new RangeSightObject(
+                model.rangeObjGuid,
+                model.casterGuid,
+                model.effectId,
+                model.uniqueId,
+                model.dir,
+                model.pos,
+                model.campGroup,
+                model.scopedSightKey);
     }
 
-    private GSToGC.RangeEffectEnd buildRangeEndMsg(long casterGuid, int uniqueId) {
-        return GSToGC.RangeEffectEnd.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
-                .setGuid(casterGuid)
-                .setUniqueid(uniqueId)
-                .build();
+    private LinkSightObject toLinkSightObject(LinkSightModel model) {
+        if (model == null) {
+            return null;
+        }
+        return new LinkSightObject(
+                model.linkObjGuid,
+                model.casterGuid,
+                model.targetGuid,
+                model.effectId,
+                model.uniqueId,
+                model.beginPos,
+                model.useCasterPosAsStartPoint);
     }
+
 
     public long registerOrUpdateLinkModel(long casterGuid,
                                           Position beginPos,
@@ -1673,21 +1650,15 @@ public class SightSystem {
             return true;
         }
 
-        if (session.getBattleUnicastOutboundInternal() != null) {
-            GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(model.uniqueId);
-            byte[] payload = stopMsg.toByteArray();
-            for (var e : playerVisibleObjGuids.entrySet()) {
-                long watcherGuid = e.getKey();
-                Set<Long> visible = e.getValue();
-                if (watcherGuid <= 0 || visible == null) {
-                    continue;
-                }
-                if (removeVisibleObjectForWatcher(watcherGuid, linkObjGuid, visible)) {
-                    session.getBattleUnicastOutboundInternal().sendToUser(
-                            watcherGuid,
-                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
-                            payload);
-                }
+        LinkSightObject sightObject = toLinkSightObject(model);
+        for (var e : playerVisibleObjGuids.entrySet()) {
+            long watcherGuid = e.getKey();
+            Set<Long> visible = e.getValue();
+            if (watcherGuid <= 0 || visible == null) {
+                continue;
+            }
+            if (removeVisibleObjectForWatcher(watcherGuid, linkObjGuid, visible)) {
+                sightNotifyService.sendLinkDisappear(watcherGuid, sightObject);
             }
         }
 
@@ -1707,8 +1678,7 @@ public class SightSystem {
             return;
         }
 
-        GSToGC.NotifySkillModelStartLink msg = buildLinkStartMsg(model);
-        byte[] payload = msg.toByteArray();
+        LinkSightObject sightObject = toLinkSightObject(model);
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
@@ -1716,10 +1686,7 @@ public class SightSystem {
             }
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
             if (addVisibleObjectForWatcher(watcherGuid, model.linkObjGuid, visible)) {
-                session.getBattleUnicastOutboundInternal().sendToUser(
-                        watcherGuid,
-                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE,
-                        payload);
+                sightNotifyService.sendLinkAppear(watcherGuid, sightObject);
             }
         }
     }
@@ -1742,33 +1709,7 @@ public class SightSystem {
         return out.isEmpty() ? Collections.emptySet() : out;
     }
 
-    private GSToGC.NotifySkillModelStartLink buildLinkStartMsg(LinkSightModel m) {
-        GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
-                .setEffectid(m.effectId)
-                .setUniqueid(m.uniqueId)
-                .setTargetguid(m.targetGuid);
 
-        if (m.useCasterPosAsStartPoint) {
-            b.setGuid(m.casterGuid);
-        } else if (m.beginPos != null) {
-            b.setBeginpos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(m.beginPos.getX()))
-                    .setZ((int) Math.round(m.beginPos.getZ()))
-                    .build());
-        } else {
-            b.setGuid(m.casterGuid);
-        }
-
-        return b.build();
-    }
-
-    private GSToGC.NotifySkillModelStopLink buildLinkStopMsg(int uniqueId) {
-        return GSToGC.NotifySkillModelStopLink.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
-                .setUniqueid(uniqueId)
-                .build();
-    }
 
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
 
@@ -1979,119 +1920,45 @@ public class SightSystem {
     }
 
     private void sendDisappear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
-
-
-        if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
+        if (objGuids == null || objGuids.isEmpty()) {
             return;
         }
 
-        ArrayList<Long> unitIds = new ArrayList<>();
-        ArrayList<Long> rangeIds = new ArrayList<>();
-        ArrayList<Long> linkIds = new ArrayList<>();
+        ArrayList<GameUnit> resolvedUnits = new ArrayList<>();
+        ArrayList<Long> unresolvedUnitIds = new ArrayList<>();
         for (Long id : objGuids) {
-            if (id == null || id <= 0) {
+            long objGuid = id != null ? id : 0L;
+            if (objGuid <= 0) {
                 continue;
             }
-            if (rangeObjGuidToModel.containsKey(id)) {
-                rangeIds.add(id);
-            } else if (linkObjGuidToModel.containsKey(id)) {
-                linkIds.add(id);
+
+            RangeSightModel rangeModel = rangeObjGuidToModel.get(objGuid);
+            if (rangeModel != null) {
+                sightNotifyService.sendRangeDisappear(playerGuid, toRangeSightObject(rangeModel));
+                continue;
+            }
+
+            LinkSightModel linkModel = linkObjGuidToModel.get(objGuid);
+            if (linkModel != null) {
+                sightNotifyService.sendLinkDisappear(playerGuid, toLinkSightObject(linkModel));
+                continue;
+            }
+
+            GameUnit unit = units != null ? units.get(objGuid) : null;
+            if (unit != null) {
+                resolvedUnits.add(unit);
             } else {
-                unitIds.add(id);
+                unresolvedUnitIds.add(objGuid);
             }
         }
 
-        // Range/场域：离开视野时按 Disappear 发送 RangeEnd（对齐 C++ OnDisappearInSight）。
-        if (!rangeIds.isEmpty()) {
-            for (Long rid : rangeIds) {
-                long rangeObjGuid = rid != null ? rid : 0L;
-                if (rangeObjGuid <= 0) {
-                    continue;
-                }
-                RangeSightModel m = rangeObjGuidToModel.get(rangeObjGuid);
-                if (m == null) {
-                    continue;
-                }
-                GSToGC.RangeEffectEnd endMsg = buildRangeEndMsg(m.casterGuid, m.uniqueId);
-                session.getBattleUnicastOutboundInternal().sendToUser(
-                        playerGuid,
-                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
-                        endMsg.toByteArray());
-            }
+        if (!resolvedUnits.isEmpty()) {
+            sightNotifyService.sendUnitsDisappear(playerGuid, resolvedUnits, lastTickNowMillis);
         }
-
-        // Link：离开视野时发送 StopLink（对齐 C++ Link.OnDisappearInSight）。
-        if (!linkIds.isEmpty()) {
-            for (Long lid : linkIds) {
-                long linkObjGuid = lid != null ? lid : 0L;
-                if (linkObjGuid <= 0) {
-                    continue;
-                }
-                LinkSightModel m = linkObjGuidToModel.get(linkObjGuid);
-                if (m == null) {
-                    continue;
-                }
-                GSToGC.NotifySkillModelStopLink stopMsg = buildLinkStopMsg(m.uniqueId);
-                session.getBattleUnicastOutboundInternal().sendToUser(
-                        playerGuid,
-                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
-                        stopMsg.toByteArray());
-            }
+        if (!unresolvedUnitIds.isEmpty()) {
+            sightNotifyService.sendDisappearInfo(playerGuid, unresolvedUnitIds);
         }
-
-        if (unitIds.isEmpty()) {
-            return;
-        }
-
-
-        // 对齐 C++：childSightObject（buff 等）在父对象 Disappear 前先 Disappear。
-        if (units != null) {
-            for (Long id : unitIds) {
-                if (id == null || id <= 0) {
-                    continue;
-                }
-                GameUnit u = units.get(id);
-                if (u == null) {
-                    continue;
-                }
-                sendBuffSnapshotForUnit(playerGuid, u, /*state=*/1);
-            }
-        }
-
-        // 对齐 C++ ChildSightObject `CSSPassiveSkill::OnDisappearInSight`：
-        // unit 离开 watcher 视野时，需为该 unit 身上所有 hasStartEffect=true 被动技能
-        // 发送 NotifyPassitiveSkillUnLoad(83)（child 在 parent 之前 disappear）。
-        if (units != null) {
-            for (Long id : unitIds) {
-                if (id == null || id <= 0) {
-                    continue;
-                }
-                GameUnit u = units.get(id);
-                if (u == null) {
-                    continue;
-                }
-                session.sendPassiveSkillUnloadToWatcher(playerGuid, u);
-            }
-        }
-
-        GSToGC.DisappearInfo.Builder b = GSToGC.DisappearInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear);
-        for (Long id : unitIds) {
-            if (id != null && id > 0) {
-                b.addGuid(id);
-            }
-        }
-        GSToGC.DisappearInfo msg = b.build();
-        if (msg.getGuidCount() <= 0) {
-            return;
-        }
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                playerGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE,
-                msg.toByteArray());
     }
-
-
 
     private void sendAppear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
         sendAppear(playerGuid, objGuids, units, /*includeSummonLifeSnapshot=*/true);
@@ -2101,231 +1968,39 @@ public class SightSystem {
                             List<Long> objGuids,
                             ConcurrentHashMap<Long, GameUnit> units,
                             boolean includeSummonLifeSnapshot) {
-        if (session.getBattleUnicastOutboundInternal() == null || objGuids == null || objGuids.isEmpty()) {
+        if (objGuids == null || objGuids.isEmpty()) {
             return;
         }
 
-        ArrayList<Long> unitIds = new ArrayList<>();
-        ArrayList<Long> rangeIds = new ArrayList<>();
-        ArrayList<Long> linkIds = new ArrayList<>();
+        ArrayList<GameUnit> resolvedUnits = new ArrayList<>();
         for (Long id : objGuids) {
-            if (id == null || id <= 0) {
+            long objGuid = id != null ? id : 0L;
+            if (objGuid <= 0) {
                 continue;
             }
-            if (rangeObjGuidToModel.containsKey(id)) {
-                rangeIds.add(id);
-            } else if (linkObjGuidToModel.containsKey(id)) {
-                linkIds.add(id);
-            } else {
-                unitIds.add(id);
+
+            RangeSightModel rangeModel = rangeObjGuidToModel.get(objGuid);
+            if (rangeModel != null) {
+                sightNotifyService.sendRangeAppear(playerGuid, toRangeSightObject(rangeModel));
+                continue;
+            }
+
+            LinkSightModel linkModel = linkObjGuidToModel.get(objGuid);
+            if (linkModel != null) {
+                sightNotifyService.sendLinkAppear(playerGuid, toLinkSightObject(linkModel));
+                continue;
+            }
+
+            GameUnit unit = units != null ? units.get(objGuid) : null;
+            if (unit != null) {
+                resolvedUnits.add(unit);
             }
         }
 
-        // Range/场域：进入视野时发送 RangeEffect（对齐 C++ OnAppearInSight）。
-        if (!rangeIds.isEmpty()) {
-            for (Long rid : rangeIds) {
-                long rangeObjGuid = rid != null ? rid : 0L;
-                if (rangeObjGuid <= 0) {
-                    continue;
-                }
-                RangeSightModel m = rangeObjGuidToModel.get(rangeObjGuid);
-                if (m == null) {
-                    continue;
-                }
-                GSToGC.RangeEffect msg = buildRangeMsg(m);
-                session.getBattleUnicastOutboundInternal().sendToUser(
-                        playerGuid,
-                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
-                        msg.toByteArray());
-            }
-        }
-
-        // Link：进入视野时发送 StartLink（对齐 C++ Link.OnAppearInSight）。
-        if (!linkIds.isEmpty()) {
-            for (Long lid : linkIds) {
-                long linkObjGuid = lid != null ? lid : 0L;
-                if (linkObjGuid <= 0) {
-                    continue;
-                }
-                LinkSightModel m = linkObjGuidToModel.get(linkObjGuid);
-                if (m == null) {
-                    continue;
-                }
-                GSToGC.NotifySkillModelStartLink msg = buildLinkStartMsg(m);
-                session.getBattleUnicastOutboundInternal().sendToUser(
-                        playerGuid,
-                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE,
-                        msg.toByteArray());
-            }
-        }
-
-        if (unitIds.isEmpty()) {
-            return;
-        }
-
-        GSToGC.GOAppear.Builder b = GSToGC.GOAppear.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
-
-        for (Long id : unitIds) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            GameUnit u = units.get(id);
-            if (u == null) {
-                continue;
-            }
-
-            int x = (int) Math.round(u.getPosX());
-            int z = (int) Math.round(u.getPosZ());
-            int angle = BattleMath.calcAngleDeg(u.getDirection());
-
-            GSToGC.ObjType objType = u.isHero() ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
-            int objTypeId = 0;
-            if (u instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) {
-                objTypeId = ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) u).getHeroTypeId();
-            } else if (u instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
-                objTypeId = ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) u).getNpcTypeId();
-            }
-
-            b.addInfo(GSToGC.GOAppear.AppearInfo.newBuilder()
-                    .setMasterguid(u.getMasterGuid())
-                    .setObjguid(u.getObjectId())
-                    .setCamp(u.getCamp() != null ? u.getCamp().getCode() : 0)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setHp(Math.max(0, u.getCurrentHealth()))
-                    .setMp(Math.max(0, u.getCurrentMana()))
-                    .setObjType(objType)
-                    .setObjTypeId(objTypeId)
-                    .build());
-        }
-
-        GSToGC.GOAppear msg = b.build();
-        if (msg.getInfoCount() <= 0) {
-            return;
-        }
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                playerGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE,
-                msg.toByteArray());
-
-        // 对齐 C++ ChildSightObject：对象进入视野后，把其当前 buff 快照补发给该 watcher。
-        for (Long id : unitIds) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            GameUnit u = units.get(id);
-            if (u == null) {
-                continue;
-            }
-            sendBuffSnapshotForUnit(playerGuid, u, /*state=*/0);
-        }
-
-        // 对齐 C++ `CSSHero::OnAppearInSight`：英雄刚进入视野时，需要补发当前 HeroInfo。
-        for (Long id : unitIds) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            GameUnit u = units.get(id);
-            if (u == null) {
-                continue;
-            }
-            session.sendHeroInfoSnapshotToWatcher(playerGuid, u);
-        }
-
-        // 对齐 C++ 召唤物附加快照：新 watcher / 晚进入视野时补发当前寿命；出生路径复用既有广播，避免重复下发。
-        if (includeSummonLifeSnapshot) {
-            for (Long id : unitIds) {
-                if (id == null || id <= 0) {
-                    continue;
-                }
-                GameUnit u = units.get(id);
-                if (u == null) {
-                    continue;
-                }
-                session.sendSummonLifeSnapshotToWatcher(playerGuid, u, lastTickNowMillis);
-            }
-        }
-
-        // 对齐 C++ SyncState：对象刚进入视野时，需要补发其“当前动作状态”（尤其是 Dead/Reliving）。
-        for (Long id : unitIds) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            GameUnit u = units.get(id);
-            if (u == null) {
-                continue;
-            }
-            session.sendStateSnapshotToWatcher(playerGuid, u);
-        }
-
-        // 对齐 C++ `CheckGUnitNPCICO`：祭坛建筑刚进入视野时，需要补发当前头顶 icon 快照。
-        for (Long id : unitIds) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            GameUnit u = units.get(id);
-            if (u == null) {
-                continue;
-            }
-            session.sendAltarIconSnapshotToWatcher(playerGuid, u);
-        }
-
-        // 对齐 C++ ChildSightObject `CSSPassiveSkill::OnAppearInSight`：
-        // unit 刚进入 watcher 视野时，需要补发该 unit 身上所有 hasStartEffect=true 被动技能的
-        // NotifyPassitiveSkillLoad(82)，确保迟到的 watcher 也能看到已存在的被动技能视觉效果。
-        for (Long id : unitIds) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            GameUnit u = units.get(id);
-            if (u == null) {
-                continue;
-            }
-            session.sendPassiveSkillSnapshotToWatcher(playerGuid, u);
+        if (!resolvedUnits.isEmpty()) {
+            sightNotifyService.sendUnitsAppear(playerGuid, resolvedUnits, lastTickNowMillis, includeSummonLifeSnapshot);
         }
     }
 
-
-
-    private void sendBuffSnapshotForUnit(long playerGuid, GameUnit unit, int state) {
-        if (playerGuid <= 0 || unit == null || session.getBattleUnicastOutboundInternal() == null) {
-            return;
-        }
-        var bm = unit.getBuffManager();
-        if (bm == null) {
-            return;
-        }
-
-        long nowMillis = lastTickNowMillis;
-
-        for (var buff : bm.getAllBuffs()) {
-            if (buff == null || buff.getEffectConfig() == null) {
-                continue;
-            }
-            int effectId = buff.getEffectConfig().getEffectId();
-            if (effectId <= 0) {
-                continue;
-            }
-
-            long casterGuid = (buff.getCaster() != null) ? buff.getCaster().getObjectId() : 0L;
-            int remainMs = (state == 0) ? buff.getRemainingTimeMsInt(nowMillis) : 0;
-
-            GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
-                    .setGuid(casterGuid)
-                    .setEffectid(effectId)
-                    .setUniqueid(buff.getBuffId())
-                    .setTarguid(unit.getObjectId())
-                    .setTime(Math.max(0, remainMs))
-                    .setState(state)
-                    .build();
-
-            session.getBattleUnicastOutboundInternal().sendToUser(
-                    playerGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
-                    msg.toByteArray());
-        }
-    }
 
 }

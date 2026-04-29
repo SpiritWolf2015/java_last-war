@@ -602,10 +602,11 @@ child 语义本质上不是另一种 object 类型，而是：
   - owner always-visible 兜底
   - sensitive 判定
   - light 半径与激活态
-- 为避免这一轮同时重写整个单位通知体系，`GameUnitSightAdapter.onAppearInSight/onDisappearInSight` 暂时仍委托 `SightSystem.sendUnitAppearToWatcher/sendUnitDisappearToWatcher`，复用现有 `GOAppear/Disappear + Buff/Passive/HeroInfo/State` 单位快照发送链
+- 当前 `GameUnitSightAdapter.onAppearInSight/onDisappearInSight` 已不再反向调用 `SightSystem.sendUnitAppearToWatcher/sendUnitDisappearToWatcher`，而是直接委托 `SightNotifyService` 发送单位进入/离开视野所需的 `GOAppear/Disappear + Buff/Passive/HeroInfo/State` 快照链
 - 已新增回归：`SightGameUnitAdapterTest`
 
-因此，第三阶段当前更准确的判断是：**`GameUnit` 已开始进入 `ISSightObject/ISSightLight` 契约，单位生命周期也已接上 registry，但单位 appear/disappear 的消息细节暂时还是复用旧 `SightSystem` 发送逻辑，尚未进入 `SightNotifyService` 收口阶段。**
+因此，第三阶段当前更准确的判断是：**`GameUnit` 已开始进入 `ISSightObject/ISSightLight` 契约，单位生命周期已接上 registry，通知细节也已开始进入 `SightNotifyService` 收口阶段；但 child/Buff/Passive 仍是“由通知服务统一补发”的状态，尚未彻底对象化。**
+
 
 ## 阶段四：把 `onAppearInSight/onDisappearInSight` 回收到对象出口
 

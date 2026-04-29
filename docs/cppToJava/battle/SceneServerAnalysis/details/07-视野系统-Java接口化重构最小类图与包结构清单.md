@@ -484,7 +484,6 @@ public final class CssSightSourceAdapter {
 
 ### 暂未落地
 
-- `SightNotifyService`
 - `SightObjectType`
 
 ### 当前工程口径
@@ -493,8 +492,10 @@ public final class CssSightSourceAdapter {
 
 - **上半部分（接口、context、registry、bridge）已经进入代码库**
 - **第二阶段的 `RangeSightObject / LinkSightObject / VirtualSightObject` 已经进入代码库，并已接到 `registry + CssSightSourceAdapter`**
-- **第三阶段的 `GameUnitSightAdapter` 也已开始接线：单位注册/注销已同步维护 object/light registry，单位 object/light 语义已开始从 `SightSystem.objectSource` 下沉到 adapter**
-- **当前仍未完成的，是 `SightNotifyService` 与旧 `SightSystem` 发送/分支逻辑的持续回收**
+- **第三阶段的 `GameUnitSightAdapter` 已开始接线：单位注册/注销已同步维护 object/light registry，单位 object/light 语义已开始从 `SightSystem.objectSource` 下沉到 adapter**
+- **第四阶段的 `SightNotifyService` 也已进入代码库，并被 `GameUnitSightAdapter / RangeSightObject / LinkSightObject` 与 `SightSystem` 的 seed/unregister/dispatch 路径复用**
+- **当前仍未完成的，是 child/Buff/Passive 的对象化收口，以及 `sendAppear/sendDisappear` 最后一层兜底分派逻辑的退场**
+
 
 
 这也是当前更稳妥的切法：先把 `CssSightMgr` 前面的接口层和注册层立住，再逐步把 `GameUnit / Range / Link / Virtual` 从 `SightSystem` 大分支里迁出来。

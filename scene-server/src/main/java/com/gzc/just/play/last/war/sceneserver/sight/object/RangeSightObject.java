@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -127,26 +125,12 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
 
     @Override
     public void onAppearInSight(long watcherGuid, SightContext ctx) {
-        if (watcherGuid <= 0 || ctx.getSession().getBattleUnicastOutboundInternal() == null) {
-            return;
-        }
-        GSToGC.RangeEffect msg = buildRangeMsg();
-        ctx.getSession().getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
-                msg.toByteArray());
+        ctx.getSightNotifyService().sendRangeAppear(watcherGuid, this);
     }
 
     @Override
     public void onDisappearInSight(long watcherGuid, SightContext ctx) {
-        if (watcherGuid <= 0 || ctx.getSession().getBattleUnicastOutboundInternal() == null) {
-            return;
-        }
-        GSToGC.RangeEffectEnd msg = buildRangeEndMsg();
-        ctx.getSession().getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
-                msg.toByteArray());
+        ctx.getSightNotifyService().sendRangeDisappear(watcherGuid, this);
     }
 
     @Override
@@ -163,33 +147,5 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
             return 0.0;
         }
         return Math.min((double) r, 200.0);
-    }
-
-    private GSToGC.RangeEffect buildRangeMsg() {
-        GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId);
-
-        if (dir != null) {
-            int angle = BattleMath.calcAngleDeg(dir);
-            b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
-        }
-        if (pos != null) {
-            b.setPos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(pos.getX()))
-                    .setZ((int) Math.round(pos.getZ()))
-                    .build());
-        }
-        return b.build();
-    }
-
-    private GSToGC.RangeEffectEnd buildRangeEndMsg() {
-        return GSToGC.RangeEffectEnd.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
-                .setGuid(casterGuid)
-                .setUniqueid(uniqueId)
-                .build();
     }
 }

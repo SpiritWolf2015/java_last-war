@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 
 /**
  * 第三阶段最小接线：让 `GameUnit` 通过 adapter 进入 `ISSightObject/ISSightLight` 契约，
- * 但暂时仍复用 `SightSystem` 既有的单位快照发送链路。
+ * 并把单位通知细节继续下沉到 `SightNotifyService`。
  */
 public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
@@ -109,7 +109,8 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         if (watcherGuid <= 0) {
             return;
         }
-        ctx.getSession().getSightSystem().sendUnitAppearToWatcher(watcherGuid, objGuid);
+        GameUnit unit = resolveUnit(ctx);
+        ctx.getSightNotifyService().sendUnitAppear(watcherGuid, unit, ctx.getNowMillis(), true);
     }
 
     @Override
@@ -117,7 +118,8 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         if (watcherGuid <= 0) {
             return;
         }
-        ctx.getSession().getSightSystem().sendUnitDisappearToWatcher(watcherGuid, objGuid);
+        GameUnit unit = resolveUnit(ctx);
+        ctx.getSightNotifyService().sendUnitDisappear(watcherGuid, unit, ctx.getNowMillis());
     }
 
     @Override
