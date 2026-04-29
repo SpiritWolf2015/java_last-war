@@ -495,7 +495,38 @@ child 语义本质上不是另一种 object 类型，而是：
 - 旧逻辑仍能编译、仍能跑
 - 尚未要求所有对象都迁移完成
 
+### 阶段一当前落地状态（2026-04-29）
+
+当前仓库已经按“先立骨架、后迁对象”的思路，完成了第一阶段的最小代码落地：
+
+- 已新增：
+  - `sight/api/ISSightLight`
+  - `sight/api/ISSightObject`
+  - `sight/api/SightContext`
+  - `sight/registry/SightObjectRegistry`
+  - `sight/registry/SightLightRegistry`
+  - `sight/registry/DefaultSightRegistryCenter`
+  - `sight/bridge/CssSightSourceAdapter`
+- `battle/system/SightSystem` 已新增 `sightRegistryCenter + sightContext` 两个第一阶段骨架字段
+- `SightSystem.tick(...)` 已不再直接把匿名 `watcherSource/objectSource/eventSink` 原样传给 `CssSightMgr`，而是先包一层 `CssSightSourceAdapter` 再进入 `cssSightMgr.tick(...)`
+- 当前桥接策略已经明确为：
+  - **已注册接口对象优先走新契约**
+  - **未迁移对象继续回落旧 `ObjectSource/EventSink`**
+  - **`CssSightMgr` diff / child / 多 sight 算法骨架保持不改**
+- 已新增定向测试：
+  - `DefaultSightRegistryCenterTest`
+  - `CssSightSourceAdapterTest`
+
+这一阶段也有意保留了几个“下一步再落”的点：
+
+- `SightNotifyService` 仍停留在方案层，尚未抽出独立实现
+- `SightObjectType` 尚未正式引入代码
+- `GameUnitSightAdapter / RangeSightObject / LinkSightObject / VirtualSightObject` 尚未开始替换当前 `SightSystem` 内部分支
+
+因此，当前更准确的判断是：**第一阶段接口化骨架已立住，`CssSightMgr` 前已经有 bridge，但具体对象语义还没有大规模迁入接口实现。**
+
 ## 阶段二：抽离 `Range/Link/Virtual` 为独立视野对象类
+
 
 ### 目标
 

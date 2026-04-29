@@ -466,6 +466,41 @@ public final class CssSightSourceAdapter {
 
 抽成独立类，并接入 registry。
 
+## 9.5 第一阶段实际落地状态（2026-04-29）
+
+按这份清单往仓库落代码时，当前先完成的是**更小一刀的 phase-1 skeleton**，而不是一次把整张清单全部实现。
+
+### 已落地
+
+- `ISSightLight`
+- `ISSightObject`
+- `SightContext`
+- `SightObjectRegistry`
+- `SightLightRegistry`
+- `DefaultSightRegistryCenter`
+- `CssSightSourceAdapter`
+- `SightSystem` 对 `sightRegistryCenter` / `sightContext` / `sourceAdapter` 的接线
+- 定向测试：`DefaultSightRegistryCenterTest`、`CssSightSourceAdapterTest`
+
+### 暂未落地
+
+- `SightNotifyService`
+- `SightObjectType`
+- `GameUnitSightAdapter`
+- `RangeSightObject`
+- `LinkSightObject`
+- `VirtualSightObject`
+
+### 当前工程口径
+
+因此，这份“最小类图”现在应理解成：
+
+- **上半部分（接口、context、registry、bridge）已经进入代码库**
+- **下半部分（具体对象类与通知服务）仍是下一阶段实施清单**
+
+这也是第一阶段更稳妥的切法：先把 `CssSightMgr` 前面的接口层和注册层立住，再逐步把 `GameUnit / Range / Link / Virtual` 从 `SightSystem` 大分支里迁出来。
+
+
 ### 9.3 然后接入 `GameUnit`
 
 - 为英雄 / NPC 建立 `GameUnitSightAdapter`

@@ -96,9 +96,17 @@ public class SightSystem {
     /** 断线 watcher 的临时退订集合；重连前不参与 AOI tick。 */
     private final Set<Long> disconnectedWatchers = ConcurrentHashMap.newKeySet();
 
+    /** 第一阶段接口化骨架：统一承载 guid -> sight object / sight light 注册。 */
+    private final com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter sightRegistryCenter =
+            new com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter();
+
+    /** 第一阶段接口化骨架：为视野对象提供 battle/runtime 访问上下文。 */
+    private final com.gzc.just.play.last.war.sceneserver.sight.api.SightContext sightContext;
+
     public SightSystem(BattleSession session) {
 
         this.session = session;
+        this.sightContext = new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
     }
 
     public void onPlayerRemoved(long playerGuid) {
@@ -670,7 +678,7 @@ public class SightSystem {
 
         };
 
-        CssSightMgr.EventSink sink = new CssSightMgr.EventSink() {
+        CssSightMgr.EventSink legacySink = new CssSightMgr.EventSink() {
             @Override
             public void onAppear(long watcherGuid, List<Long> objGuids) {
                 sendAppear(watcherGuid, objGuids, units);
@@ -683,12 +691,21 @@ public class SightSystem {
 
         };
 
+        com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter sourceAdapter =
+                new com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter(
+                sightContext,
+                sightRegistryCenter,
+                sightRegistryCenter,
+                watcherSource,
+                objectSource,
+                legacySink);
+
         // 对齐 C++：500ms 全量 diff，其余 tick 仅更新敏感对象。
         boolean fullUpdate = (nowMillis - lastSightFullUpdateMillis) >= SIGHT_FULL_UPDATE_INTERVAL_MS;
         if (fullUpdate) {
             lastSightFullUpdateMillis = nowMillis;
         }
-        cssSightMgr.tick(nowMillis, fullUpdate, watcherSource, objectSource, sink);
+        cssSightMgr.tick(nowMillis, fullUpdate, sourceAdapter, sourceAdapter, sourceAdapter);
     }
 
     public void onUnitRemoved(long objGuid) {
@@ -959,6 +976,18 @@ public class SightSystem {
      */
     public java.util.Set<Long> getWatchersForObject(long objGuid) {
         return cssSightMgr.getWatchersForObject(objGuid);
+    }
+
+    public com.gzc.just.play.last.war.sceneserver.sight.api.SightContext getSightContext() {
+        return sightContext;
+    }
+
+    public com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry getSightObjectRegistry() {
+        return sightRegistryCenter;
+    }
+
+    public com.gzc.just.play.last.war.sceneserver.sight.registry.SightLightRegistry getSightLightRegistry() {
+        return sightRegistryCenter;
     }
 
     public void aoiSendToVisibleWatchers(long objGuid, int otherMsgId, Message msg) {
