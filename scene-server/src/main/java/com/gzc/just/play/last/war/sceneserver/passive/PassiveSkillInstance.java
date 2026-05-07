@@ -80,10 +80,11 @@ public class PassiveSkillInstance {
             return;
         }
 
-        // 对齐 C++ bIfHasStartEffect：被动挂载后作为 ChildSightObject 通知 watcher。
+        // 第五阶段 child 对象化：被动挂载后作为显式 `PassiveSightObject` 注册并跟随 owner 视野。
         if (cfg.isHasStartEffect() && uniqueId > 0) {
-            session.notifyPassitiveSkillLoad(owner.getObjectId(), cfg.getPassiveSkillId(), uniqueId);
+            session.getSightSystem().registerPassiveSightObject(this);
         }
+
 
         List<Integer> start = cfg.getStartNextEffectIds();
         if (start != null && !start.isEmpty()) {
@@ -100,10 +101,11 @@ public class PassiveSkillInstance {
             return;
         }
 
-        // 对齐 C++ bIfHasStartEffect：被动卸载时通知 watcher。
+        // 第五阶段 child 对象化：被动卸载时通过 `PassiveSightObject` 统一对 watcher Disappear。
         if (cfg.isHasStartEffect() && uniqueId > 0) {
-            session.notifyPassitiveSkillUnLoad(owner.getObjectId(), cfg.getPassiveSkillId(), uniqueId);
+            session.getSightSystem().unregisterPassiveSightObject(this);
         }
+
 
         List<Integer> end = cfg.getEndNextEffectIds();
         if (end != null && !end.isEmpty()) {

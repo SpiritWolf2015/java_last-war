@@ -204,11 +204,11 @@ public class BuffManager {
                     // 无论是否加层，都 ResetTime（刷新持续时间）
                     newest.refresh(currentTime);
 
-                    // state=0 表示添加/刷新：直接用 remainMs 覆盖客户端倒计时
+                    // 第五阶段 child 对象化：刷新时由已注册的 `BuffSightObject` 向当前 watcher 统一重发 state=0。
                     if (session != null) {
-                        int remainMs = newest.getRemainingTimeMsInt(currentTime);
-                        session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, newest.getBuffId(), remainMs, 0);
+                        session.getSightSystem().refreshBuffSightObject(newest, currentTime);
                     }
+
 
                     log.debug("刷新单位 {} Buff: {} (effectId={}, stacks={})",
                             owner.getObjectId(), effectConfig.getEffectName(), modelId, newest.getCurrentStacks());
@@ -255,11 +255,11 @@ public class BuffManager {
         // 应用 Buff 效果
         buffInstance.apply();
 
-        // 通知客户端（AOI 定向发送：跟随 target 可见性）
+        // 第五阶段 child 对象化：把 Buff 作为显式 child sight object 注册并立即对当前 watcher Appear。
         if (session != null && modelId > 0) {
-            int remainMs = buffInstance.getRemainingTimeMsInt(currentTime);
-            session.notifyBuffEffect(caster.getObjectId(), owner.getObjectId(), modelId, buffInstance.getBuffId(), remainMs, 0);
+            session.getSightSystem().registerBuffSightObject(buffInstance, currentTime);
         }
+
 
         log.debug("为单位 {} 添加了Buff: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
         return true;
@@ -304,13 +304,13 @@ public class BuffManager {
             }
         }
 
-        // 通知客户端移除（先发协议再做属性恢复，避免客户端先收到又被下一帧覆盖）
+        // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
         BattleSession session = BattleSession.getSessionByUnitId(owner != null ? owner.getObjectId() : 0);
         int modelId = (config != null) ? config.getEffectId() : 0;
         if (session != null && modelId > 0) {
-            long casterGuid = (buff.getCaster() != null) ? buff.getCaster().getObjectId() : 0L;
-            session.notifyBuffEffect(casterGuid, owner.getObjectId(), modelId, buff.getBuffId(), 0, 1);
+            session.getSightSystem().unregisterBuffSightObject(buff);
         }
+
 
         // 移除 Buff 效果（在 remove 内部触发 endModelList/卸载属性/状态等）
         buff.remove(currentTime);

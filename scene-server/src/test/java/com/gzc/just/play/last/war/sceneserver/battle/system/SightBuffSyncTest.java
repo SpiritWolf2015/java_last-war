@@ -2,10 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,9 +45,54 @@ class SightBuffSyncTest {
     }
 
     @Test
+    @DisplayName("Buff 应注册为显式 child sight object，并在移除后同步清理")
+    void buffShouldRegisterAsSightChildObjectAndCleanupOnRemove() {
+        BattleSession session = new BattleSession(0L, "buff-child-object");
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
+
+        long ownerGuid = 9001L;
+        long ownerPlayerGuid = 901L;
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        owner.initialize();
+        owner.setVisible(true);
+        owner.setActive(true);
+        owner.setPosX(0);
+        owner.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
+        session.registerUnit(owner);
+
+        EffectConfig buffCfg = newBuffCfg(7011, 10_000);
+        long nowMillis = 1000L;
+        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, nowMillis));
+
+        BuffInstance buff = owner.getBuffManager().getAllBuffs().iterator().next();
+        boolean registered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
+                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+                .filter(BuffSightObject.class::isInstance)
+                .map(BuffSightObject.class::cast)
+                .anyMatch(obj -> obj.getBuffId() == buff.getBuffId() && obj.getEffectId() == 7011 && obj.getParentObjGuid() == ownerGuid);
+
+        assertTrue(registered, "Buff 应注册为显式 BuffSightObject");
+
+        assertTrue(owner.getBuffManager().removeBuff(buff.getBuffId(), nowMillis + 500));
+
+        boolean stillRegistered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
+                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+                .filter(BuffSightObject.class::isInstance)
+                .map(BuffSightObject.class::cast)
+                .anyMatch(obj -> obj.getBuffId() == buff.getBuffId());
+
+        assertFalse(stillRegistered, "Buff 移除后对应的 BuffSightObject 也应从 registry 清理");
+
+        session.unregisterUnit(ownerGuid, "test");
+    }
+
+    @Test
     @DisplayName("目标进入视野时，应补发其当前 buff 列表；离开视野时应发送移除")
     void shouldSyncBuffSnapshotOnAppearAndDisappear() throws Exception {
         BattleSession session = new BattleSession(1L, "test");
+
 
         long playerGuid = 101L;
         long heroGuid = 1001L;

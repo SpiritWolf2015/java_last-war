@@ -1,17 +1,23 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
+
 import com.google.protobuf.Message;
 
 
@@ -21,9 +27,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -89,8 +97,16 @@ public class SightSystem {
     private final ConcurrentHashMap<VirtualKey, Long> virtualKeyToObjGuid = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, VirtualSightModel> virtualObjGuidToModel = new ConcurrentHashMap<>();
 
+    /** 第五阶段 child 对象化：Buff/Passive 作为显式 child sight object 的 guid 分段与注册表。 */
+    private final AtomicLong buffChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_500_000_000L);
+    private final AtomicLong passiveChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 2_000_000_000L);
+    private final ConcurrentHashMap<Integer, Long> buffIdToChildObjGuid = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, BuffSightObject> buffChildObjects = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Long> passiveUniqueIdToChildObjGuid = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, PassiveSightObject> passiveChildObjects = new ConcurrentHashMap<>();
 
     private volatile long lastSightSyncMillis = 0;
+
     private volatile long lastSightFullUpdateMillis = 0;
 
 
@@ -135,8 +151,149 @@ public class SightSystem {
         sightRegistryCenter.registerLight(sightObject);
     }
 
+    public void registerBuffSightObject(BuffInstance buff, long nowMillis) {
+        if (buff == null || buff.getBuffId() <= 0 || buff.getEffectConfig() == null || buff.getTarget() == null) {
+            return;
+        }
+        int effectId = buff.getEffectConfig().getEffectId();
+        long parentObjGuid = buff.getTarget().getObjectId();
+        if (effectId <= 0 || parentObjGuid <= 0) {
+            return;
+        }
+
+        long childObjGuid = buffIdToChildObjGuid.computeIfAbsent(buff.getBuffId(), key -> buffChildObjGuidSeq.getAndDecrement());
+        BuffSightObject sightObject = new BuffSightObject(childObjGuid, buff);
+        buffChildObjects.put(childObjGuid, sightObject);
+        sightRegistryCenter.registerObject(sightObject);
+        cssSightMgr.bindChild(parentObjGuid, childObjGuid);
+
+        long notifyNowMillis = resolveSightNowMillis(nowMillis);
+        Set<Long> trackedWatchers = collectImmediateWatchersForParent(parentObjGuid);
+        for (Long watcherGuid : trackedWatchers) {
+            long resolvedWatcherGuid = watcherGuid != null ? watcherGuid : 0L;
+            if (resolvedWatcherGuid <= 0) {
+                continue;
+            }
+            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(resolvedWatcherGuid, k -> new HashSet<>());
+            if (addVisibleObjectForWatcher(resolvedWatcherGuid, childObjGuid, visible)) {
+                sightNotifyService.sendBuffAppear(resolvedWatcherGuid, buff, notifyNowMillis);
+            }
+        }
+        long ownerFallback = resolveOwnerWatcherFallback(parentObjGuid);
+        if (ownerFallback > 0L && !trackedWatchers.contains(ownerFallback)) {
+            sightNotifyService.sendBuffAppear(ownerFallback, buff, notifyNowMillis);
+        }
+
+    }
+
+    public void refreshBuffSightObject(BuffInstance buff, long nowMillis) {
+        if (buff == null || buff.getBuffId() <= 0 || buff.getTarget() == null || buff.getEffectConfig() == null) {
+            return;
+        }
+        Long childObjGuid = buffIdToChildObjGuid.get(buff.getBuffId());
+        if (childObjGuid == null || childObjGuid <= 0) {
+            return;
+        }
+        long parentObjGuid = buff.getTarget().getObjectId();
+        if (parentObjGuid <= 0) {
+            return;
+        }
+        long notifyNowMillis = resolveSightNowMillis(nowMillis);
+        Set<Long> trackedWatchers = collectImmediateWatchersForParent(parentObjGuid);
+        for (Long watcherGuid : trackedWatchers) {
+            long resolvedWatcherGuid = watcherGuid != null ? watcherGuid : 0L;
+            if (resolvedWatcherGuid <= 0) {
+                continue;
+            }
+            sightNotifyService.sendBuffAppear(resolvedWatcherGuid, buff, notifyNowMillis);
+        }
+        long ownerFallback = resolveOwnerWatcherFallback(parentObjGuid);
+        if (ownerFallback > 0L && !trackedWatchers.contains(ownerFallback)) {
+            sightNotifyService.sendBuffAppear(ownerFallback, buff, notifyNowMillis);
+        }
+
+    }
+
+    public void unregisterBuffSightObject(BuffInstance buff) {
+        if (buff == null || buff.getBuffId() <= 0 || buff.getTarget() == null) {
+            return;
+        }
+        Long childObjGuid = buffIdToChildObjGuid.remove(buff.getBuffId());
+        if (childObjGuid == null || childObjGuid <= 0) {
+            return;
+        }
+        long parentObjGuid = buff.getTarget().getObjectId();
+        unbindChildSightObject(parentObjGuid, childObjGuid, null);
+        buffChildObjects.remove(childObjGuid);
+        sightRegistryCenter.unregisterObject(childObjGuid);
+    }
+
+    public void registerPassiveSightObject(PassiveSkillInstance passive) {
+        if (passive == null || passive.getUniqueId() <= 0 || passive.getOwner() == null || passive.getCfg() == null || !passive.getCfg().isHasStartEffect()) {
+            return;
+        }
+        long parentObjGuid = passive.getOwner().getObjectId();
+        if (parentObjGuid <= 0) {
+            return;
+        }
+        long childObjGuid = passiveUniqueIdToChildObjGuid.computeIfAbsent(passive.getUniqueId(), key -> passiveChildObjGuidSeq.getAndDecrement());
+        PassiveSightObject sightObject = new PassiveSightObject(childObjGuid, passive);
+        passiveChildObjects.put(childObjGuid, sightObject);
+        sightRegistryCenter.registerObject(sightObject);
+        bindChildSightObject(parentObjGuid, childObjGuid, null);
+    }
+
+    public void unregisterPassiveSightObject(PassiveSkillInstance passive) {
+        if (passive == null || passive.getUniqueId() <= 0 || passive.getOwner() == null) {
+            return;
+        }
+        Long childObjGuid = passiveUniqueIdToChildObjGuid.remove(passive.getUniqueId());
+        if (childObjGuid == null || childObjGuid <= 0) {
+            return;
+        }
+        long parentObjGuid = passive.getOwner().getObjectId();
+        unbindChildSightObject(parentObjGuid, childObjGuid, null);
+        passiveChildObjects.remove(childObjGuid);
+        sightRegistryCenter.unregisterObject(childObjGuid);
+    }
+
+    public void notifyBoundChildAppearForWatcher(long watcherGuid, long parentObjGuid) {
+        if (watcherGuid <= 0 || parentObjGuid <= 0) {
+            return;
+        }
+        Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+        for (Long childObjGuid : collectChildSightObjectSnapshot(parentObjGuid)) {
+            long resolvedChildObjGuid = childObjGuid != null ? childObjGuid : 0L;
+            if (resolvedChildObjGuid <= 0) {
+                continue;
+            }
+            if (addVisibleObjectForWatcher(watcherGuid, resolvedChildObjGuid, visible)) {
+                dispatchRegisteredSightObjectEvent(watcherGuid, resolvedChildObjGuid, true);
+            }
+        }
+    }
+
+    public void notifyBoundChildDisappearForWatcher(long watcherGuid, long parentObjGuid) {
+        if (watcherGuid <= 0 || parentObjGuid <= 0) {
+            return;
+        }
+        Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+        if (visible == null || visible.isEmpty()) {
+            return;
+        }
+        for (Long childObjGuid : collectChildSightObjectSnapshot(parentObjGuid)) {
+            long resolvedChildObjGuid = childObjGuid != null ? childObjGuid : 0L;
+            if (resolvedChildObjGuid <= 0) {
+                continue;
+            }
+            if (removeVisibleObjectForWatcher(watcherGuid, resolvedChildObjGuid, visible)) {
+                dispatchRegisteredSightObjectEvent(watcherGuid, resolvedChildObjGuid, false);
+            }
+        }
+    }
 
     /**
+
      * 对齐 C++ `OnUserOffline -> RemoveISSUserToSight(...)`：
      * 玩家断线后立即把 watcher 从当前 AOI 订阅中移除，但保留 battle 成员与 sight override，便于重连恢复。
      */
@@ -740,15 +897,15 @@ public class SightSystem {
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
-
-        Set<Long> childSnapshot = cssSightMgr.getChildrenSnapshot(objGuid);
-        if (childSnapshot != null && !childSnapshot.isEmpty()) {
+        List<Long> childSnapshot = collectChildSightObjectSnapshot(objGuid);
+        if (!childSnapshot.isEmpty()) {
             for (Long c : childSnapshot) {
                 if (c != null && c > 0) {
                     cssSightMgr.unbindChild(c);
                 }
             }
         }
+
 
         // Link 绑定到 caster/target 之一被移除时，链路对象也应回收。
         ArrayList<Long> linkSnapshot = new ArrayList<>();
@@ -789,13 +946,14 @@ public class SightSystem {
             }
 
             ArrayList<Long> toSend = new ArrayList<>();
-            if (childSnapshot != null && !childSnapshot.isEmpty()) {
+            if (!childSnapshot.isEmpty()) {
                 for (Long c : childSnapshot) {
                     if (c != null && removeVisibleObjectForWatcher(playerGuid, c, visible)) {
                         toSend.add(c);
                     }
                 }
             }
+
 
             if (removeVisibleObjectForWatcher(playerGuid, objGuid, visible)) {
                 toSend.add(objGuid);
@@ -823,9 +981,12 @@ public class SightSystem {
             }
 
         }
+
+        cleanupRemovedChildSightObjects(childSnapshot);
     }
 
     private void cleanupOwnedSightModelsOnUnitRemoved(long objGuid) {
+
         ArrayList<RangeKey> rangeKeysToRemove = new ArrayList<>();
         for (RangeKey key : rangeKeyToObjGuid.keySet()) {
             if (key != null && key.casterGuid() == objGuid) {
@@ -937,8 +1098,9 @@ public class SightSystem {
         cssSightMgr.bindChild(parentObjGuid, childObjGuid);
 
         // 对齐 C++ AddChildSightObject：如果 parent 已在某些 watcher 视野内，则 child 立即对这些 watcher Appear。
-        Set<Long> watchers = cssSightMgr.getWatchersForObject(parentObjGuid);
-        if (watchers == null || watchers.isEmpty()) {
+        Set<Long> watchers = collectImmediateWatchersForParent(parentObjGuid);
+        long ownerFallback = resolveOwnerWatcherFallback(parentObjGuid);
+        if (watchers.isEmpty() && ownerFallback <= 0L) {
             return;
         }
 
@@ -950,11 +1112,14 @@ public class SightSystem {
             }
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
             if (addVisibleObjectForWatcher(watcherGuid, childObjGuid, visible)) {
-                if (session.getBattleUnicastOutboundInternal() != null && units != null) {
-                    sendAppear(watcherGuid, single, units);
-                }
+                sendAppear(watcherGuid, single, units);
             }
         }
+        if (ownerFallback > 0L && !watchers.contains(ownerFallback)) {
+            sendAppear(ownerFallback, single, units);
+        }
+
+
     }
 
     public void unbindChildSightObject(long parentObjGuid, long childObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
@@ -966,8 +1131,9 @@ public class SightSystem {
         cssSightMgr.unbindChild(childObjGuid);
 
         // 对齐 C++ RemoveChildSightObject：若 parent 当前在某些 watcher 视野内，则 child 立即对这些 watcher Disappear。
-        Set<Long> watchers = cssSightMgr.getWatchersForObject(parentObjGuid);
-        if (watchers == null || watchers.isEmpty()) {
+        Set<Long> watchers = collectImmediateWatchersForParent(parentObjGuid);
+        long ownerFallback = resolveOwnerWatcherFallback(parentObjGuid);
+        if (watchers.isEmpty() && ownerFallback <= 0L) {
             return;
         }
 
@@ -982,16 +1148,109 @@ public class SightSystem {
 
             Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
             if (visible != null && removeVisibleObjectForWatcher(watcherGuid, childObjGuid, visible)) {
-                if (session.getBattleUnicastOutboundInternal() != null) {
-                    sendDisappear(watcherGuid, single, units);
-                }
+                sendDisappear(watcherGuid, single, units);
             }
         }
+        if (ownerFallback > 0L && !watchers.contains(ownerFallback)) {
+            sendDisappear(ownerFallback, single, units);
+        }
+
+
+    }
+
+    private Set<Long> collectImmediateWatchersForParent(long parentObjGuid) {
+        if (parentObjGuid <= 0) {
+            return Collections.emptySet();
+        }
+        return new LinkedHashSet<>(cssSightMgr.getWatchersForObject(parentObjGuid));
+    }
+
+    private long resolveOwnerWatcherFallback(long parentObjGuid) {
+        if (parentObjGuid <= 0) {
+            return 0L;
+        }
+        Long ownerPlayerGuid = session.resolvePlayerGuidByHeroObjGuid(parentObjGuid);
+        return ownerPlayerGuid != null && ownerPlayerGuid > 0 ? ownerPlayerGuid : 0L;
     }
 
 
+    private List<Long> collectChildSightObjectSnapshot(long parentObjGuid) {
+        if (parentObjGuid <= 0) {
+            return Collections.emptyList();
+        }
+        LinkedHashSet<Long> out = new LinkedHashSet<>();
+        ArrayList<Long> queue = new ArrayList<>();
+        queue.add(parentObjGuid);
+        for (int i = 0; i < queue.size(); i++) {
+            Long parent = queue.get(i);
+            if (parent == null || parent <= 0) {
+                continue;
+            }
+            Set<Long> children = cssSightMgr.getChildrenSnapshot(parent);
+            if (children == null || children.isEmpty()) {
+                continue;
+            }
+            for (Long child : children) {
+                if (child == null || child <= 0 || !out.add(child)) {
+                    continue;
+                }
+                queue.add(child);
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
+    private void cleanupRemovedChildSightObjects(Collection<Long> childObjGuids) {
+        if (childObjGuids == null || childObjGuids.isEmpty()) {
+            return;
+        }
+        for (Long childObjGuid : childObjGuids) {
+            long resolvedChildObjGuid = childObjGuid != null ? childObjGuid : 0L;
+            if (resolvedChildObjGuid <= 0) {
+                continue;
+            }
+            BuffSightObject removedBuff = buffChildObjects.remove(resolvedChildObjGuid);
+            if (removedBuff != null) {
+                buffIdToChildObjGuid.remove(removedBuff.getBuffId(), resolvedChildObjGuid);
+            }
+            PassiveSightObject removedPassive = passiveChildObjects.remove(resolvedChildObjGuid);
+            if (removedPassive != null) {
+                passiveUniqueIdToChildObjGuid.remove(removedPassive.getPassiveUniqueId(), resolvedChildObjGuid);
+            }
+            sightRegistryCenter.unregisterObject(resolvedChildObjGuid);
+        }
+    }
+
+    private boolean dispatchRegisteredSightObjectEvent(long watcherGuid, long objGuid, boolean appear) {
+        ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+        if (sightObject == null) {
+            return false;
+        }
+        if (appear) {
+            sightObject.onAppearInSight(watcherGuid, sightContext);
+        } else {
+            sightObject.onDisappearInSight(watcherGuid, sightContext);
+        }
+        return true;
+    }
+
+    private long resolveSightNowMillis(long preferredNowMillis) {
+        if (preferredNowMillis > 0L) {
+            return preferredNowMillis;
+        }
+        long battleNow = session.getCurrentBattleTimeMillis();
+        if (battleNow > 0L) {
+            return battleNow;
+        }
+        if (lastTickNowMillis > 0L) {
+            return lastTickNowMillis;
+        }
+        return System.currentTimeMillis();
+    }
+
     /**
      * AOI 定向发送：把消息仅发送给“当前能看见该对象”的 watcher（对齐 C++ SendMsgToAllWatcher）。
+
      * <p>
      * 兜底：若尚未建立视野索引（或 unicast 不可用），则回退为全战斗广播。
      */
@@ -1947,9 +2206,13 @@ public class SightSystem {
             GameUnit unit = units != null ? units.get(objGuid) : null;
             if (unit != null) {
                 resolvedUnits.add(unit);
-            } else {
-                unresolvedUnitIds.add(objGuid);
+                continue;
             }
+
+            if (dispatchRegisteredSightObjectEvent(playerGuid, objGuid, false)) {
+                continue;
+            }
+            unresolvedUnitIds.add(objGuid);
         }
 
         if (!resolvedUnits.isEmpty()) {
@@ -1994,13 +2257,17 @@ public class SightSystem {
             GameUnit unit = units != null ? units.get(objGuid) : null;
             if (unit != null) {
                 resolvedUnits.add(unit);
+                continue;
             }
+
+            dispatchRegisteredSightObjectEvent(playerGuid, objGuid, true);
         }
 
         if (!resolvedUnits.isEmpty()) {
-            sightNotifyService.sendUnitsAppear(playerGuid, resolvedUnits, lastTickNowMillis, includeSummonLifeSnapshot);
+            sightNotifyService.sendUnitsAppear(playerGuid, resolvedUnits, resolveSightNowMillis(lastTickNowMillis), includeSummonLifeSnapshot);
         }
     }
 
 
 }
+

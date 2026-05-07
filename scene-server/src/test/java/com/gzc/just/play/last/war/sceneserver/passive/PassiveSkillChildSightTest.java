@@ -5,6 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -114,8 +116,17 @@ class PassiveSkillChildSightTest {
         long uid = pm.addPassiveSkill(owner, 5001);
         assertTrue(uid > 0, "addPassiveSkill 应返回有效 uniqueId");
 
+        boolean registeredPassiveSightObject = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
+                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+                .filter(PassiveSightObject.class::isInstance)
+                .map(PassiveSightObject.class::cast)
+                .anyMatch(obj -> obj.getPassiveUniqueId() == uid && obj.getPassiveSkillId() == 5001 && obj.getParentObjGuid() == ownerGuid);
+
+        assertTrue(registeredPassiveSightObject, "hasStartEffect=true 的被动应注册为显式 PassiveSightObject");
+
         // 验证：应收到 NotifyPassitiveSkillLoad（key 为 owner 的 playerGuid）
         List<GSToGC.NotifyPassitiveSkillLoad> loadMsgs = loads.get(ownerPlayerGuid);
+
         assertNotNull(loadMsgs, "hasStartEffect=true 时应发送 NotifyPassitiveSkillLoad");
         assertEquals(1, loadMsgs.size());
         GSToGC.NotifyPassitiveSkillLoad loadMsg = loadMsgs.get(0);
@@ -127,8 +138,17 @@ class PassiveSkillChildSightTest {
         pm.removePassiveSkill(uid);
         pm.tick(1100, 100);
 
+        boolean stillRegistered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
+                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+                .filter(PassiveSightObject.class::isInstance)
+                .map(PassiveSightObject.class::cast)
+                .anyMatch(obj -> obj.getPassiveUniqueId() == uid);
+
+        assertFalse(stillRegistered, "被动卸载后对应的 PassiveSightObject 也应从 registry 清理");
+
         // 验证：应收到 NotifyPassitiveSkillUnLoad（key 为 owner 的 playerGuid）
         List<GSToGC.NotifyPassitiveSkillUnLoad> unloadMsgs = unloads.get(ownerPlayerGuid);
+
         assertNotNull(unloadMsgs, "hasStartEffect=true 时应发送 NotifyPassitiveSkillUnLoad");
         assertEquals(1, unloadMsgs.size());
         GSToGC.NotifyPassitiveSkillUnLoad unloadMsg = unloadMsgs.get(0);

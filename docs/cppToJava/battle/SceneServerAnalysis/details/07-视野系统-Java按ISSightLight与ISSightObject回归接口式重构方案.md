@@ -642,7 +642,30 @@ child 语义本质上不是另一种 object 类型，而是：
 - child 逻辑不再只是父对象发送过程中的隐式副作用
 - child 成为可建模、可测试、可索引的对象层能力
 
+### 阶段五当前落地状态（2026-05-07）
+
+当前仓库已经完成第五阶段的**首轮 child 对象化收口**，核心变化如下：
+
+- 已新增 `sight/object/BuffSightObject`、`sight/object/PassiveSightObject`
+- `BuffManager.addBuff/removeBuff` 与刷新路径，已不再直接把 `BuffEffect` 当成“目标进入/离开视野时的隐式补发副作用”，而是通过 `SightSystem.registerBuffSightObject/refreshBuffSightObject/unregisterBuffSightObject` 把 Buff 注册为显式 child sight object
+- `PassiveSkillInstance.onAdd/onRemove` 在 `hasStartEffect=true` 时，已改为通过 `SightSystem.registerPassiveSightObject/unregisterPassiveSightObject` 进入 parent-child 视野链，而不是继续直接调用 `notifyPassitiveSkillLoad/UnLoad`
+- `SightSystem` 已新增 Buff/Passive child object 的 guid 分段、registry、watcher 分发与 parent 移除时的递归清理；`bindChild/unbindChild` 也已补上 `tracked watcher + owner fallback` 的即时发送收口
+- `SightNotifyService.sendUnitsAppear/sendUnitsDisappear` 已改为通过 `notifyBoundChildAppearForWatcher/notifyBoundChildDisappearForWatcher` 触发显式 child object 事件，不再内联遍历单位 Buff/Passive 快照链
+- 定向回归已覆盖：
+  - `SightBuffSyncTest`
+  - `PassiveSkillChildSightTest`
+  - `PassiveSkillSightSnapshotTest`
+  - `DefaultSightRegistryCenterTest`
+  - `CssSightSourceAdapterTest`
+  - `SightRangeEffectVisibilityTest`
+  - `LinkSightCouplingTest`
+  - `SightVirtualObjectNewWatcherTest`
+  - `SightGameUnitAdapterTest`
+
+这一轮之后，第五阶段更准确的状态应描述为：**Buff / Passive 已进入显式 `ISSightObject` + `bindChild(...)` 模型，child 的 appear/disappear 与 registry 生命周期已经可建模、可索引、可回归；但 `BattleNotifyService/BattleSession` 中仍保留旧的 `notifyBuffEffect`、`notifyPassitiveSkillLoad/UnLoad` 与 `sendPassiveSkillSnapshotToWatcher/UnloadToWatcher` 兼容入口，`sendAppear/sendDisappear` 也还保留最后一层 legacy 分派与 `DisappearInfo` 兜底，这些属于阶段六继续清退的内容。**
+
 ## 阶段六：清理旧入口与大分支
+
 
 ### 目标
 

@@ -3,11 +3,15 @@ package com.gzc.just.play.last.war.sceneserver.sight.notify;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
+
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -74,9 +78,6 @@ public final class SightNotifyService {
                 msg.toByteArray());
 
         for (GameUnit unit : validUnits) {
-            sendBuffSnapshotForUnit(watcherGuid, unit, nowMillis, 0);
-        }
-        for (GameUnit unit : validUnits) {
             session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
         }
         if (includeSummonLifeSnapshot) {
@@ -91,8 +92,9 @@ public final class SightNotifyService {
             session.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
         }
         for (GameUnit unit : validUnits) {
-            session.sendPassiveSkillSnapshotToWatcher(watcherGuid, unit);
+            session.getSightSystem().notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
         }
+
     }
 
     public void sendUnitsDisappear(long watcherGuid, Collection<GameUnit> units, long nowMillis) {
@@ -114,12 +116,10 @@ public final class SightNotifyService {
         }
 
         for (GameUnit unit : validUnits) {
-            sendBuffSnapshotForUnit(watcherGuid, unit, nowMillis, 1);
-        }
-        for (GameUnit unit : validUnits) {
-            session.sendPassiveSkillUnloadToWatcher(watcherGuid, unit);
+            session.getSightSystem().notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
         }
         sendDisappearInfo(watcherGuid, objGuids);
+
     }
 
     public void sendDisappearInfo(long watcherGuid, Collection<Long> objGuids) {
@@ -190,9 +190,66 @@ public final class SightNotifyService {
                 msg.toByteArray());
     }
 
+    public void sendBuffAppear(long watcherGuid, BuffInstance buff, long nowMillis) {
+        if (!canSendToWatcher(watcherGuid) || buff == null) {
+            return;
+        }
+        GSToGC.BuffEffect msg = buildBuffMsg(buff, nowMillis, 0);
+        if (msg == null) {
+            return;
+        }
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
+                msg.toByteArray());
+    }
+
+    public void sendBuffDisappear(long watcherGuid, BuffInstance buff) {
+        if (!canSendToWatcher(watcherGuid) || buff == null) {
+            return;
+        }
+        GSToGC.BuffEffect msg = buildBuffMsg(buff, 0L, 1);
+        if (msg == null) {
+            return;
+        }
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
+                msg.toByteArray());
+    }
+
+    public void sendPassiveAppear(long watcherGuid, PassiveSkillInstance passive) {
+        if (!canSendToWatcher(watcherGuid) || passive == null) {
+            return;
+        }
+        GSToGC.NotifyPassitiveSkillLoad msg = buildPassiveLoadMsg(passive);
+        if (msg == null) {
+            return;
+        }
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE,
+                msg.toByteArray());
+    }
+
+    public void sendPassiveDisappear(long watcherGuid, PassiveSkillInstance passive) {
+        if (!canSendToWatcher(watcherGuid) || passive == null) {
+            return;
+        }
+        GSToGC.NotifyPassitiveSkillUnLoad msg = buildPassiveUnloadMsg(passive);
+        if (msg == null) {
+            return;
+        }
+        session.getBattleUnicastOutboundInternal().sendToUser(
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE,
+                msg.toByteArray());
+    }
+
     private boolean canSendToWatcher(long watcherGuid) {
         return watcherGuid > 0 && session.getBattleUnicastOutboundInternal() != null;
     }
+
 
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
@@ -275,41 +332,58 @@ public final class SightNotifyService {
                 .build();
     }
 
-    private void sendBuffSnapshotForUnit(long watcherGuid, GameUnit unit, long nowMillis, int state) {
-        if (!canSendToWatcher(watcherGuid) || unit == null) {
-            return;
+    private GSToGC.BuffEffect buildBuffMsg(BuffInstance buff, long nowMillis, int state) {
+        if (buff == null || buff.getEffectConfig() == null || buff.getTarget() == null) {
+            return null;
         }
-        var buffManager = unit.getBuffManager();
-        if (buffManager == null) {
-            return;
+        int effectId = buff.getEffectConfig().getEffectId();
+        if (effectId <= 0) {
+            return null;
         }
 
-        for (var buff : buffManager.getAllBuffs()) {
-            if (buff == null || buff.getEffectConfig() == null) {
-                continue;
-            }
-            int effectId = buff.getEffectConfig().getEffectId();
-            if (effectId <= 0) {
-                continue;
-            }
+        long casterGuid = buff.getCaster() != null ? buff.getCaster().getObjectId() : 0L;
+        int remainMs = (state == 0) ? buff.getRemainingTimeMsInt(nowMillis) : 0;
+        return GSToGC.BuffEffect.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setUniqueid(buff.getBuffId())
+                .setTarguid(buff.getTarget().getObjectId())
+                .setTime(Math.max(0, remainMs))
+                .setState(state)
+                .build();
+    }
 
-            long casterGuid = (buff.getCaster() != null) ? buff.getCaster().getObjectId() : 0L;
-            int remainMs = (state == 0) ? buff.getRemainingTimeMsInt(nowMillis) : 0;
-
-            GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
-                    .setGuid(casterGuid)
-                    .setEffectid(effectId)
-                    .setUniqueid(buff.getBuffId())
-                    .setTarguid(unit.getObjectId())
-                    .setTime(Math.max(0, remainMs))
-                    .setState(state)
-                    .build();
-
-            session.getBattleUnicastOutboundInternal().sendToUser(
-                    watcherGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
-                    msg.toByteArray());
+    private GSToGC.NotifyPassitiveSkillLoad buildPassiveLoadMsg(PassiveSkillInstance passive) {
+        if (passive == null || passive.getOwner() == null || passive.getUniqueId() <= 0) {
+            return null;
         }
+        PassiveSkillConfig cfg = passive.getCfg();
+        if (cfg == null || !cfg.isHasStartEffect() || cfg.getPassiveSkillId() <= 0) {
+            return null;
+        }
+        return GSToGC.NotifyPassitiveSkillLoad.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
+                .setGuid(passive.getOwner().getObjectId())
+                .setSkillid(cfg.getPassiveSkillId())
+                .setUniqueid((int) passive.getUniqueId())
+                .build();
+    }
+
+    private GSToGC.NotifyPassitiveSkillUnLoad buildPassiveUnloadMsg(PassiveSkillInstance passive) {
+        if (passive == null || passive.getOwner() == null || passive.getUniqueId() <= 0) {
+            return null;
+        }
+        PassiveSkillConfig cfg = passive.getCfg();
+        if (cfg == null || !cfg.isHasStartEffect() || cfg.getPassiveSkillId() <= 0) {
+            return null;
+        }
+        return GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
+                .setGuid(passive.getOwner().getObjectId())
+                .setSkillid(cfg.getPassiveSkillId())
+                .setUniqueid((int) passive.getUniqueId())
+                .build();
     }
 }
+
