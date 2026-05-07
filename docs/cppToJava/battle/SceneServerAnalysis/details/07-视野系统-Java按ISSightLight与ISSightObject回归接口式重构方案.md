@@ -662,7 +662,8 @@ child 语义本质上不是另一种 object 类型，而是：
   - `SightVirtualObjectNewWatcherTest`
   - `SightGameUnitAdapterTest`
 
-这一轮之后，第五阶段更准确的状态应描述为：**Buff / Passive 已进入显式 `ISSightObject` + `bindChild(...)` 模型，child 的 appear/disappear 与 registry 生命周期已经可建模、可索引、可回归；但 `BattleNotifyService/BattleSession` 中仍保留旧的 `notifyBuffEffect`、`notifyPassitiveSkillLoad/UnLoad` 与 `sendPassiveSkillSnapshotToWatcher/UnloadToWatcher` 兼容入口，`sendAppear/sendDisappear` 也还保留最后一层 legacy 分派与 `DisappearInfo` 兜底，这些属于阶段六继续清退的内容。**
+这一轮之后，第五阶段更准确的状态应描述为：**Buff / Passive 已进入显式 `ISSightObject` + `bindChild(...)` 模型，child 的 appear/disappear 与 registry 生命周期已经可建模、可索引、可回归；随后第六阶段也已继续把 `BattleNotifyService/BattleSession` 中的旧 child 兼容入口与 `sendAppear/sendDisappear` 的最后一层 legacy 分派清退掉。**
+
 
 ## 阶段六：清理旧入口与大分支
 
@@ -685,7 +686,19 @@ child 语义本质上不是另一种 object 类型，而是：
   - 注册进 registry
   - 必要时绑定 child / light / sight container
 
+### 阶段六当前落地状态（2026-05-07）
+
+当前仓库已经完成第六阶段的**首轮 legacy 物理清退**，核心变化如下：
+
+- `BattleNotifyService/BattleSession` 中残留的 `notifyBuffEffect`、`notifyPassitiveSkillLoad/UnLoad`、`sendPassiveSkillSnapshotToWatcher/UnloadToWatcher` 已物理删除，不再暴露旧 child 兼容 facade
+- `BattleWorldLifecycleService.unregisterUnit(...)` 与 `SightSystem.onUnitRemoved(...)` 已调整为“先做对象化 Disappear，再回收 unit/object registry”，确保单位退场也能走统一 `ISSightObject` 发送链
+- `SightSystem.sendAppear/sendDisappear(...)` 已收口为“registry object 优先 + `GameUnit` 批量发送”，不再保留 `Range/Link` 类型大分派与通用 `DisappearInfo` legacy fallback
+- child、Range、Link、Unit 现在都通过统一的 registry/notify 组合完成视野进出协议分发；`sendDisappearInfo(...)` 只作为 `GameUnit` 进入 `SightNotifyService.sendUnitsDisappear(...)` 时的协议构包细节保留
+
+这一轮之后，第六阶段更准确的状态应描述为：**Battle 层旧 child 兼容入口已经退场，`sendAppear/sendDisappear` 的最后一层 legacy 分派也已收口；当前尚未继续清退的，主要是 `RangeSightModel/LinkSightModel/VirtualSightModel` 这些仍留在 `SightSystem` 内部的运行时数据容器。**
+
 ---
+
 
 ## 11. 包结构建议
 

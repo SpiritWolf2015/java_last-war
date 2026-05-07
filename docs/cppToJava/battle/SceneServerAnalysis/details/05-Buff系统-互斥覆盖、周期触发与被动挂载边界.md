@@ -27,8 +27,9 @@
 - **`ReplaceType_Reset` 的真实语义是“旧实例尝试加层 + 一定刷新持续时间 + 新实例失效”。** 它不是“删除旧实例再创建新实例”，也不是“重置后连 DOT 节奏一起重算”。
 - **Buff 的 interval 首跳语义被故意设计成“尽快触发”。** C++ 用 `m_tBeginDotMilsec = now - interval`，Java `BuffInstance` 也对齐成 `lastTickTime = startTime - interval`。
 - **被动类 Buff 不是自己实现一套被动逻辑，而是在 `AddBuffEffect` 里转手挂 `PassiveSkill`。** 因此它和被动系统之间是“Buff 生命周期托管 passive”的关系。
-- **Buff 自身也是 target 的 `ChildSightObject`。** C++ 依赖 `SSightMgr` 的 `childSet` 让已有 watcher 收到实时 `BuffEffect`，迟到 watcher 在 `OnAppearInSight` 时也能补到已有 Buff；Java 则拆成运行时 `notifyBuffEffect(...)` + 迟到快照 `SightSystem.sendBuffSnapshotForUnit(...)` 两条线。
-- **`GSToGC.BuffEffect.time` 的口径应视为“剩余时间 remainingMs”，而不是已流逝时间。** Java 运行时广播 `BattleNotifyService.notifyBuffEffect(...)` 与迟到快照 `SightSystem.sendBuffSnapshotForUnit(...)` 现在都按 `buff.getRemainingTimeMsInt(nowMillis)` 发送；客户端也按 `pMsg.time / 1000.0f` 当作剩余时长消费。
+- **Buff 自身也是 target 的 `ChildSightObject`。** C++ 依赖 `SSightMgr` 的 `childSet` 让已有 watcher 收到实时 `BuffEffect`，迟到 watcher 在 `OnAppearInSight` 时也能补到已有 Buff；Java 现已收口为 `BuffSightObject + SightSystem.registerBuffSightObject/refreshBuffSightObject/unregisterBuffSightObject` 的显式 child object 链路。
+- **`GSToGC.BuffEffect.time` 的口径应视为“剩余时间 remainingMs”，而不是已流逝时间。** Java 当前无论是 buff 注册/刷新后的可见性切换发送，还是迟到 watcher catch-up，最终都经 `BuffSightObject -> SightNotifyService.sendBuffAppear/sendBuffDisappear` 按 `buff.getRemainingTimeMsInt(nowMillis)` 发包；客户端也按 `pMsg.time / 1000.0f` 当作剩余时长消费。
+
 - **`CSSEffectMgr::DirectAddBuff(...)` 说明 Buff 不一定要从完整技能状态机进来。** 它也可能被 battle/effect 层直接安上去，因此把 Buff 视为“技能状态机附属物”会低估它的独立运行态。
 - **Java 主链与关键死亡清理边界现已对齐。** 当前 `BuffInstance.update(...)` 已补上与 C++ `非英雄施法者死亡则移除`、`目标死亡且 bIfClearAtDie=true 则移除` 对等的运行时清理语义；同时 `SkillConfigManager.parseSkillModelBufCfg(...)` 已把 C++ 二进制 Buff 配置里的 `bIfClearAtDie` 映射到 Java `EffectConfig.clearAtDie`。
 
@@ -72,7 +73,7 @@
 - **绕过技能状态机的入口**：`CSSEffectMgr::DirectAddBuff(...)`
 - **Java 对应**：`SkillEffectFactory` 的 `BUFF / DEBUFF` 分支最终落到 `target.getBuffManager().addBuff(...)`
 
-### 4. `CSSBattle + CSSightMgr` / Java `BattleNotifyService + SightSystem`
+### 4. `CSSBattle + CSSightMgr` / Java `SightSystem + SightNotifyService`
 
 这层负责 Buff 的对外表现同步。
 
@@ -81,9 +82,10 @@
   - `SSightMgr` 在对象 appear/disappear、child bind/unbind、新 watcher 入场时调用 `OnAppearInSight/OnDisappearInSight`
   - `CSSSkillEffect_Buf::OnAppearInSight/OnDisappearInSight` 发送 `GSToGC::BuffEffect`
 - **Java**：
-  - 运行时 add/remove/refresh：`BattleSession.notifyBuffEffect(...)`
-  - 迟到 watcher 补发：`SightSystem.sendBuffSnapshotForUnit(...)`
-  - 与被动技能 child-sight 快照是两条独立补发线，后者走 `sendPassiveSkillSnapshotToWatcher(...)`
+  - 运行时 add/remove/refresh：`BuffManager -> SightSystem.registerBuffSightObject/refreshBuffSightObject/unregisterBuffSightObject`
+  - 新 watcher / 可见性切换：`SightSystem.sendAppear/sendDisappear(...)` 走 registry-first 分发，`BuffSightObject.onAppearInSight/onDisappearInSight` 再委托 `SightNotifyService.sendBuffAppear/sendBuffDisappear(...)`
+  - 与被动技能 child-sight 共享同一套显式 child object 机制，只是协议分别为 `BuffEffect` 与 `NotifyPassitiveSkillLoad/UnLoad`
+
 
 ### 5. `CSSPassiveSkillMgr` / Java `PassiveSkillManager`
 
@@ -276,16 +278,17 @@ Java `BuffInstance` 对齐成：
 
 - **Buff 的运行态可见性跟随 target 的视野可见性持续存在**
 
-#### 6.2 Java：运行时同步和迟到快照拆成两条线
+#### 6.2 Java：Buff 已收口到显式 child object 链
 
-- **运行时 add/remove/refresh**：`BattleSession.notifyBuffEffect(...)`
-- **新 watcher 迟到补发**：`SightSystem.sendAppear(...) -> sendBuffSnapshotForUnit(...)`
+- **运行时 add/remove/refresh**：`BuffManager -> SightSystem.registerBuffSightObject/refreshBuffSightObject/unregisterBuffSightObject`
+- **新 watcher / 可见性切换**：`SightSystem.sendAppear/sendDisappear(...) -> BuffSightObject.onAppearInSight/onDisappearInSight -> SightNotifyService.sendBuffAppear/sendBuffDisappear(...)`
 - **回归测试**：`SightBuffSyncTest`
 
-这一步很重要，因为它和被动技能 `sendPassiveSkillSnapshotToWatcher(...)` 不是一回事：
+这一步很重要，因为它和被动技能 child object 共享的是**同一套 parent-child 视野机制**，只是协议不同：
 
-- Buff 的 child-sight 快照：发 `BuffEffect`
-- 被动的 child-sight 快照：发 `NotifyPassitiveSkillLoad/UnLoad`
+- Buff 的 child-sight 事件：发 `BuffEffect`
+- 被动的 child-sight 事件：发 `NotifyPassitiveSkillLoad/UnLoad`
+
 
 ### 7. 净化为什么一定要理解 Buff 运行态
 
@@ -367,7 +370,8 @@ Java `BuffInstance` 对齐成：
 - **必须保住三类关系的区分**：`RejectId`、`ReplaceId`、`ReplaceType` 不是一个概念。
 - **`ReplaceId` 命中时不要立刻 remove 旧实例**，应保留“先置过期、下一次 tick 正常结束”的收尾语义。
 - **`RESET` 刷新时不要重置 interval 基线**，否则 DOT/HOT 节拍会与 C++ 跑偏。
-- **Buff 的运行时 add/remove 与迟到 watcher 快照都要有**；只做运行时 `notifyBuffEffect(...)` 不够，只做 `sendAppear` 快照也不够。
+- **Buff 的运行时 add/remove 与迟到 watcher 快照都要有**；只做挂载时即时同步不够，只做父对象 appear 时的 child 补发也不够。
+
 - **被动类 Buff 要把 passive mount/unmount 当作 Buff 生命周期的一部分**，而不是独立旁路逻辑。
 - **直接安 Buff 的入口也要保持 master 语义正确**；尤其召唤物/士兵来源的 Buff，不能丢掉父英雄归属。
 - **本轮 Java 已补齐的关键长尾点有两个**：

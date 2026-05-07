@@ -495,7 +495,8 @@ public final class CssSightSourceAdapter {
 - **第三阶段的 `GameUnitSightAdapter` 已开始接线：单位注册/注销已同步维护 object/light registry，单位 object/light 语义已开始从 `SightSystem.objectSource` 下沉到 adapter**
 - **第四阶段的 `SightNotifyService` 也已进入代码库，并被 `GameUnitSightAdapter / RangeSightObject / LinkSightObject` 与 `SightSystem` 的 seed/unregister/dispatch 路径复用**
 - **第五阶段的 `BuffSightObject / PassiveSightObject` 也已进入代码库，并通过 `SightSystem.registerBuffSightObject/registerPassiveSightObject + bindChild(...)` 接到 parent-child 视野链**
-- **当前仍未完成的，是 `BattleNotifyService/BattleSession` 中旧 child 兼容入口的物理清退，以及 `sendAppear/sendDisappear` 最后一层兜底分派逻辑的退场**
+- **当前已完成的，还包括 `BattleNotifyService/BattleSession` 中旧 child 兼容入口的物理清退，以及 `sendAppear/sendDisappear` 末层 legacy 分派向 registry-first dispatch 的收口**
+
 
 
 

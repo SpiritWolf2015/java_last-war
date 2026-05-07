@@ -494,43 +494,7 @@ public class BattleNotifyService {
         sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE, msg);
     }
 
-    /**
-     * 通知被动技能加载（对齐 C++ NotifyPassitiveSkillLoad）。
-     * 当 {@code bIfHasStartEffect=true} 的被动被挂载时，向能看到施法者的 watcher 发送此通知。
-     */
-    public void notifyPassitiveSkillLoad(long guid, int passiveSkillId, long passiveUniqueid) {
-        if (guid <= 0 || passiveSkillId <= 0 || passiveUniqueid <= 0 || !hasOutbound()) {
-            return;
-        }
 
-        GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
-                .setGuid(guid)
-                .setSkillid(passiveSkillId)
-                .setUniqueid((int) passiveUniqueid)
-                .build();
-
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE, msg);
-    }
-
-    /**
-     * 通知被动技能卸载（对齐 C++ NotifyPassitiveSkillUnLoad）。
-     * 当 {@code bIfHasStartEffect=true} 的被动被移除时，向能看到施法者的 watcher 发送此通知。
-     */
-    public void notifyPassitiveSkillUnLoad(long guid, int passiveSkillId, long passiveUniqueid) {
-        if (guid <= 0 || passiveSkillId <= 0 || passiveUniqueid <= 0 || !hasOutbound()) {
-            return;
-        }
-
-        GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
-                .setGuid(guid)
-                .setSkillid(passiveSkillId)
-                .setUniqueid((int) passiveUniqueid)
-                .build();
-
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE, msg);
-    }
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         if (targetGuid <= 0 || !hasOutbound()) {
@@ -773,23 +737,9 @@ public class BattleNotifyService {
 
 
 
-    public void notifyBuffEffect(long casterGuid, long targetGuid, int effectId, int uniqueId, int remainMs, int state) {
-        if (targetGuid <= 0 || effectId <= 0 || !hasOutbound()) {
-            return;
-        }
 
-        GSToGC.BuffEffect msg = GSToGC.BuffEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setTarguid(targetGuid)
-                .setTime(Math.max(0, remainMs))
-                .setState(state)
-                .build();
 
-        sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE, msg);
-    }
+
 
     public void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
         if (objGuid <= 0 || !hasOutbound()) {
@@ -1067,71 +1017,9 @@ public class BattleNotifyService {
         return 0L;
     }
 
-    // ==================== 被动技能 ChildSightObject 视野快照补发 ====================
-
-
-    /**
-     * 向指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 Load 消息。
-     * <p>
-     * 对齐 C++ {@code CSSPassiveSkill::OnAppearInSight}：当新 watcher 进入 unit 视野时，
-     * 需为该 unit 上的每个持久化 ChildSightObject（被动技能）发送 {@code NotifyPassitiveSkillLoad(82)}，
-     * 确保迟到的 watcher 也能看到已存在的被动技能视觉效果。
-     */
-    public void sendPassiveSkillSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        if (watcherGuid <= 0 || unit == null || !hasOutbound()) {
-            return;
-        }
-        var pm = session.getPassiveSkillManager();
-        if (pm == null) {
-            return;
-        }
-        var passives = pm.getActiveStartEffectPassivesForOwner(unit.getObjectId());
-        if (passives.isEmpty()) {
-            return;
-        }
-        for (var inst : passives) {
-            GSToGC.NotifyPassitiveSkillLoad msg = GSToGC.NotifyPassitiveSkillLoad.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
-                    .setGuid(unit.getObjectId())
-                    .setSkillid(inst.getCfg().getPassiveSkillId())
-                    .setUniqueid((int) inst.getUniqueId())
-                    .build();
-            session.getBattleUnicastOutboundInternal().sendToUser(
-                    watcherGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE,
-                    msg.toByteArray());
-        }
-    }
-
-    /**
-     * 向指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 UnLoad 消息。
-     * <p>
-     * 对齐 C++ {@code CSSPassiveSkill::OnDisappearInSight}：当 unit 离开 watcher 视野时，
-     * 需为该 unit 上的每个持久化 ChildSightObject 发送 {@code NotifyPassitiveSkillUnLoad(83)}。
-     */
-    public void sendPassiveSkillUnloadToWatcher(long watcherGuid, GameUnit unit) {
-        if (watcherGuid <= 0 || unit == null || !hasOutbound()) {
-            return;
-        }
-        var pm = session.getPassiveSkillManager();
-        if (pm == null) {
-            return;
-        }
-        var passives = pm.getActiveStartEffectPassivesForOwner(unit.getObjectId());
-        if (passives.isEmpty()) {
-            return;
-        }
-        for (var inst : passives) {
-            GSToGC.NotifyPassitiveSkillUnLoad msg = GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
-                    .setGuid(unit.getObjectId())
-                    .setSkillid(inst.getCfg().getPassiveSkillId())
-                    .setUniqueid((int) inst.getUniqueId())
-                    .build();
-            session.getBattleUnicastOutboundInternal().sendToUser(
-                    watcherGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE,
-                    msg.toByteArray());
-        }
-    }
 }
+
+
+
+
+

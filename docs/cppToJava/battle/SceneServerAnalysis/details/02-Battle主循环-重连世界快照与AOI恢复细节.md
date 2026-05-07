@@ -24,7 +24,8 @@
 - **`UserReconnectToBattleSS(...)` 的关键顺序是：先补 battle 时序快照，再清理旧 sight 关系，先把自己英雄重新 appear 给自己，然后再把 watcher 挂回 AOI 做全量重扫。**
 - **公共世界快照与私有英雄快照在 C++ 中是分层发送的。** 前者包括 `BattleStateChange/BattleDelayTime/BattleSpanTime/GOAppear/HeroInfo/State/BroadcastBattleHeroInfo`，后者主要由 `UserAskReconnect()` 补 `GoodsInfo/SkillInfo/Fury/Absorb`。
 - **AOI 恢复的本质不是“重发所有对象”，而是“把该 watcher 当作新加入视野的观察者处理一次”。** 因此 `AddWatcherAndCheck(...)` / Java `tick(...)` 都会触发“新 watcher 全量检查”。
-- **ChildSight 语义在重连时仍然成立。** C++ 通过 `childSet` 跟随父对象 appear/disappear；Java 通过 `CssSightMgr.expandAppearWithChildren(...)` 与 `SightSystem.sendAppear/sendDisappear` 继续补发 buff / passive / 其它 child snapshot。
+- **ChildSight 语义在重连时仍然成立。** C++ 通过 `childSet` 跟随父对象 appear/disappear；Java 当前则通过 `GameUnitSightAdapter -> SightNotifyService.sendUnitsAppear/sendUnitsDisappear -> notifyBoundChildAppearForWatcher/notifyBoundChildDisappearForWatcher` 触发显式 child object 事件，继续补发 buff / passive / 其它 child snapshot。
+
 - **Java 当前主链已经基本对齐 C++：** `BattleDelayTime/BattleSpanTime -> rebuildWatcherVisibilityForReconnect -> BroadcastBattleHeroInfo -> 死亡态 RebornTimes -> 私有快照`。
 - **当前剩余差异不在“有没有快照”，而在 watcher 清理时机。** C++ 在 `OnUserOffline(...)` 会立即 `RemoveISSUserToSight(...)`；Java 当前主要依赖 offline 标记、`onPlayerRemoved(...)` 与重连时 `rebuildWatcherVisibilityForReconnect(...)` 清理旧可见集，断线当帧的清理强度略弱。
 
@@ -251,7 +252,8 @@ C++ 先 `pHero->OnAppearInSight(...)`，Java 先 `sendAppear(selfHero)`，都在
 - 被动 start effect 已经存在，但客户端不显示
 - Link/Range 等附着对象可见性缺失
 
-C++ 通过 `childSet` 跟父对象一起 appear/disappear；Java 通过 `expandAppearWithChildren(...)` + `sendPassiveSkillSnapshotToWatcher(...)` 补齐了同类语义。
+C++ 通过 `childSet` 跟父对象一起 appear/disappear；Java 则通过 parent-child 绑定后的 registry-first `sendAppear/sendDisappear(...)` 分发，在父对象进出视野时经 `notifyBoundChildAppearForWatcher/notifyBoundChildDisappearForWatcher` 触发 Buff / Passive 等 child object 事件来补齐同类语义。
+
 
 ### 5. `BroadcastBattleHeroInfo` 为什么要放在 AOI rebuild 之后
 

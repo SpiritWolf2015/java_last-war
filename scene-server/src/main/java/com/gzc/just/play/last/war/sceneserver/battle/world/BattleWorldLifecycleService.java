@@ -92,8 +92,6 @@ public class BattleWorldLifecycleService {
             return;
         }
 
-        GameUnit removed = unitRegistry.unregisterUnit(objGuid);
-
         try {
             passiveSkillManager.removeAllForOwner(objGuid, System.currentTimeMillis());
         } catch (Exception e) {
@@ -106,6 +104,7 @@ public class BattleWorldLifecycleService {
         playerRegistry.clearLockedTargetsReferencing(objGuid);
         sightSystem.onUnitRemoved(objGuid);
 
+        GameUnit removed = unitRegistry.unregisterUnit(objGuid);
         if (removed != null) {
             try {
                 removed.destroy();
@@ -119,6 +118,7 @@ public class BattleWorldLifecycleService {
                     session.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
         }
     }
+
 
     public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {

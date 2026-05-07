@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,8 +30,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * </ul>
  *
  * @see PassiveSkillInstance#onAdd(long)
- * @see com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService#sendPassiveSkillSnapshotToWatcher(long, GameUnit)
+ * @see com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject#onAppearInSight(long, com.gzc.just.play.last.war.sceneserver.sight.api.SightContext)
  */
+
 @DisplayName("被动技能 ChildSight 视野快照补发")
 class PassiveSkillSightSnapshotTest {
 
@@ -79,7 +81,31 @@ class PassiveSkillSightSnapshotTest {
         PassiveSkillConfigManager.getInstance().register(cfg);
     }
 
+    private List<PassiveSightObject> snapshotPassiveSightObjects(BattleSession session, long ownerGuid) {
+        List<PassiveSightObject> result = new ArrayList<>();
+        if (session == null || ownerGuid <= 0) {
+            return result;
+        }
+        var registry = session.getSightSystem().getSightObjectRegistry();
+        for (Long objGuid : registry.snapshotObjectGuids()) {
+            long sightGuid = objGuid != null ? objGuid : 0L;
+            if (sightGuid <= 0) {
+                continue;
+            }
+            var sightObject = registry.getObject(sightGuid);
+            if (!(sightObject instanceof PassiveSightObject passiveSightObject)) {
+                continue;
+            }
+            if (passiveSightObject.getParentObjGuid() != ownerGuid) {
+                continue;
+            }
+            result.add(passiveSightObject);
+        }
+        return result;
+    }
+
     // ==================== 补发场景测试 ====================
+
 
     @Test
     @DisplayName("新 watcher 进入视野时，应收到 unit 身上已有 hasStartEffect=true 被动的 Load 补发")
@@ -400,11 +426,11 @@ class PassiveSkillSightSnapshotTest {
         session.unregisterUnit(unitOwnerGuid, "test");
     }
 
-    // ==================== getActiveStartEffectPassivesForOwner 单元测试 ====================
+    // ==================== PassiveSightObject registry 单元测试 ====================
 
     @Test
-    @DisplayName("getActiveStartEffectPassivesForOwner：只返回 hasStartEffect=true 的活跃被动")
-    void getActiveStartEffectPassivesForOwnerFiltersCorrectly() {
+    @DisplayName("snapshotPassiveSightObjects：只返回 owner 身上 hasStartEffect=true 的 PassiveSightObject")
+    void snapshotPassiveSightObjectsShouldFilterByOwnerAndStartEffect() {
         registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
         registerPassiveConfig(PASSIVE_ID_WITHOUT_START_EFFECT, false);
 
@@ -428,26 +454,25 @@ class PassiveSkillSightSnapshotTest {
         long uid2 = pm.addPassiveSkill(owner, PASSIVE_ID_WITHOUT_START_EFFECT);
         assertTrue(uid1 > 0 && uid2 > 0);
 
-        // 查询
-        List<PassiveSkillInstance> result = pm.getActiveStartEffectPassivesForOwner(ownerGuid);
-        assertEquals(1, result.size(), "应只返回 1 个 hasStartEffect=true 的被动");
-        assertEquals(uid1, result.get(0).getUniqueId(), "返回的应是 hasStartEffect=true 的那个");
-        assertEquals(PASSIVE_ID_WITH_START_EFFECT, result.get(0).getCfg().getPassiveSkillId());
+        List<PassiveSightObject> result = snapshotPassiveSightObjects(session, ownerGuid);
+        assertEquals(1, result.size(), "应只返回 1 个 hasStartEffect=true 的被动 sight object");
+        PassiveSightObject passiveSightObject = result.get(0);
+        assertEquals(uid1, passiveSightObject.getPassiveUniqueId(), "返回的应是 hasStartEffect=true 的那个被动");
+        assertEquals(PASSIVE_ID_WITH_START_EFFECT, passiveSightObject.getPassiveSkillId());
+        assertEquals(ownerGuid, passiveSightObject.getParentObjGuid());
 
-        // 不相关 owner 应返回空
-        List<PassiveSkillInstance> empty = pm.getActiveStartEffectPassivesForOwner(99999L);
+        List<PassiveSightObject> empty = snapshotPassiveSightObjects(session, 99999L);
         assertTrue(empty.isEmpty(), "不相关 owner 应返回空列表");
 
-        // ownerObjGuid <= 0 应返回空
-        List<PassiveSkillInstance> invalidOwner = pm.getActiveStartEffectPassivesForOwner(0L);
+        List<PassiveSightObject> invalidOwner = snapshotPassiveSightObjects(session, 0L);
         assertTrue(invalidOwner.isEmpty(), "ownerObjGuid=0 应返回空列表");
 
         session.unregisterUnit(ownerGuid, "test");
     }
 
     @Test
-    @DisplayName("getActiveStartEffectPassivesForOwner：被动被删除后不再返回")
-    void removedPassiveShouldNotAppearInQuery() {
+    @DisplayName("snapshotPassiveSightObjects：被动被删除后不再返回对应 PassiveSightObject")
+    void removedPassiveShouldNotAppearInRegistrySnapshot() {
         registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
 
         BattleSession session = new BattleSession(15L, "passive-remove-query");
@@ -469,16 +494,13 @@ class PassiveSkillSightSnapshotTest {
         long uid = pm.addPassiveSkill(owner, PASSIVE_ID_WITH_START_EFFECT);
         assertTrue(uid > 0);
 
-        // 删除前应能查到
-        assertEquals(1, pm.getActiveStartEffectPassivesForOwner(ownerGuid).size());
+        assertEquals(1, snapshotPassiveSightObjects(session, ownerGuid).size());
 
-        // 删除并 tick 处理延迟删除
         pm.removePassiveSkill(uid);
         pm.tick(2000, 100);
 
-        // 删除后应查不到
-        List<PassiveSkillInstance> afterRemove = pm.getActiveStartEffectPassivesForOwner(ownerGuid);
-        assertTrue(afterRemove.isEmpty(), "被动删除后，getActiveStartEffectPassivesForOwner 应返回空");
+        List<PassiveSightObject> afterRemove = snapshotPassiveSightObjects(session, ownerGuid);
+        assertTrue(afterRemove.isEmpty(), "被动删除后，对应 PassiveSightObject 应从 registry 移除");
 
         session.unregisterUnit(ownerGuid, "test");
     }

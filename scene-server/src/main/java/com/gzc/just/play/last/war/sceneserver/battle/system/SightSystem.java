@@ -892,9 +892,8 @@ public class SightSystem {
             return;
         }
 
-        sightRegistryCenter.unregisterObject(objGuid);
-        sightRegistryCenter.unregisterLight(objGuid);
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
+
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
         List<Long> childSnapshot = collectChildSightObjectSnapshot(objGuid);
@@ -976,13 +975,17 @@ public class SightSystem {
 
 
             if (!toSend.isEmpty()) {
-                sendDisappear(playerGuid, toSend, null);
-
+                sendDisappear(playerGuid,
+                        toSend,
+                        session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null);
             }
 
         }
 
+        sightRegistryCenter.unregisterObject(objGuid);
+        sightRegistryCenter.unregisterLight(objGuid);
         cleanupRemovedChildSightObjects(childSnapshot);
+
     }
 
     private void cleanupOwnedSightModelsOnUnitRemoved(long objGuid) {
@@ -1234,7 +1237,21 @@ public class SightSystem {
         return true;
     }
 
+    private GameUnit resolveRegisteredUnitForDispatch(ISSightObject sightObject,
+                                                      long objGuid,
+                                                      ConcurrentHashMap<Long, GameUnit> units) {
+        if (!(sightObject instanceof GameUnitSightAdapter) || objGuid <= 0) {
+            return null;
+        }
+        GameUnit unit = units != null ? units.get(objGuid) : null;
+        if (unit != null) {
+            return unit;
+        }
+        return session.getUnitRegistry() != null ? session.getUnitRegistry().getUnit(objGuid) : null;
+    }
+
     private long resolveSightNowMillis(long preferredNowMillis) {
+
         if (preferredNowMillis > 0L) {
             return preferredNowMillis;
         }
@@ -2184,42 +2201,28 @@ public class SightSystem {
         }
 
         ArrayList<GameUnit> resolvedUnits = new ArrayList<>();
-        ArrayList<Long> unresolvedUnitIds = new ArrayList<>();
         for (Long id : objGuids) {
             long objGuid = id != null ? id : 0L;
             if (objGuid <= 0) {
                 continue;
             }
 
-            RangeSightModel rangeModel = rangeObjGuidToModel.get(objGuid);
-            if (rangeModel != null) {
-                sightNotifyService.sendRangeDisappear(playerGuid, toRangeSightObject(rangeModel));
+            ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+            if (sightObject == null) {
                 continue;
             }
 
-            LinkSightModel linkModel = linkObjGuidToModel.get(objGuid);
-            if (linkModel != null) {
-                sightNotifyService.sendLinkDisappear(playerGuid, toLinkSightObject(linkModel));
-                continue;
-            }
-
-            GameUnit unit = units != null ? units.get(objGuid) : null;
+            GameUnit unit = resolveRegisteredUnitForDispatch(sightObject, objGuid, units);
             if (unit != null) {
                 resolvedUnits.add(unit);
                 continue;
             }
 
-            if (dispatchRegisteredSightObjectEvent(playerGuid, objGuid, false)) {
-                continue;
-            }
-            unresolvedUnitIds.add(objGuid);
+            sightObject.onDisappearInSight(playerGuid, sightContext);
         }
 
         if (!resolvedUnits.isEmpty()) {
-            sightNotifyService.sendUnitsDisappear(playerGuid, resolvedUnits, lastTickNowMillis);
-        }
-        if (!unresolvedUnitIds.isEmpty()) {
-            sightNotifyService.sendDisappearInfo(playerGuid, unresolvedUnitIds);
+            sightNotifyService.sendUnitsDisappear(playerGuid, resolvedUnits, resolveSightNowMillis(lastTickNowMillis));
         }
     }
 
@@ -2242,31 +2245,28 @@ public class SightSystem {
                 continue;
             }
 
-            RangeSightModel rangeModel = rangeObjGuidToModel.get(objGuid);
-            if (rangeModel != null) {
-                sightNotifyService.sendRangeAppear(playerGuid, toRangeSightObject(rangeModel));
+            ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+            if (sightObject == null) {
                 continue;
             }
 
-            LinkSightModel linkModel = linkObjGuidToModel.get(objGuid);
-            if (linkModel != null) {
-                sightNotifyService.sendLinkAppear(playerGuid, toLinkSightObject(linkModel));
-                continue;
-            }
-
-            GameUnit unit = units != null ? units.get(objGuid) : null;
+            GameUnit unit = resolveRegisteredUnitForDispatch(sightObject, objGuid, units);
             if (unit != null) {
                 resolvedUnits.add(unit);
                 continue;
             }
 
-            dispatchRegisteredSightObjectEvent(playerGuid, objGuid, true);
+            sightObject.onAppearInSight(playerGuid, sightContext);
         }
 
         if (!resolvedUnits.isEmpty()) {
-            sightNotifyService.sendUnitsAppear(playerGuid, resolvedUnits, resolveSightNowMillis(lastTickNowMillis), includeSummonLifeSnapshot);
+            sightNotifyService.sendUnitsAppear(playerGuid,
+                    resolvedUnits,
+                    resolveSightNowMillis(lastTickNowMillis),
+                    includeSummonLifeSnapshot);
         }
     }
+
 
 
 }

@@ -826,21 +826,7 @@ public class BattleSession {
         notifyService.notifyPassitiveSkillRelease(guid, passiveSkillId, timeLeftMillis);
     }
 
-    /**
-     * 通知被动技能加载（对齐 C++ NotifyPassitiveSkillLoad）。
-     * 当 bIfHasStartEffect=true 的被动被挂载时调用。
-     */
-    public void notifyPassitiveSkillLoad(long guid, int passiveSkillId, long passiveUniqueid) {
-        notifyService.notifyPassitiveSkillLoad(guid, passiveSkillId, passiveUniqueid);
-    }
 
-    /**
-     * 通知被动技能卸载（对齐 C++ NotifyPassitiveSkillUnLoad）。
-     * 当 bIfHasStartEffect=true 的被动被移除时调用。
-     */
-    public void notifyPassitiveSkillUnLoad(long guid, int passiveSkillId, long passiveUniqueid) {
-        notifyService.notifyPassitiveSkillUnLoad(guid, passiveSkillId, passiveUniqueid);
-    }
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         notifyService.notifyCurCp(targetGuid, personCp, teamCp);
@@ -892,21 +878,7 @@ public class BattleSession {
         notifyService.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
     }
 
-    /**
-     * 给指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能快照
-     * （对齐 C++ ChildSightObject `CSSPassiveSkill::OnAppearInSight`）。
-     */
-    public void sendPassiveSkillSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        notifyService.sendPassiveSkillSnapshotToWatcher(watcherGuid, unit);
-    }
 
-    /**
-     * 给指定 watcher 补发某个 unit 身上所有 hasStartEffect=true 的被动技能 UnLoad
-     * （对齐 C++ ChildSightObject `CSSPassiveSkill::OnDisappearInSight`）。
-     */
-    public void sendPassiveSkillUnloadToWatcher(long watcherGuid, GameUnit unit) {
-        notifyService.sendPassiveSkillUnloadToWatcher(watcherGuid, unit);
-    }
 
     public void notifyHeroInfoChanged(long heroObjGuid) {
         notifyService.notifyHeroInfoChanged(heroObjGuid);
@@ -1442,20 +1414,7 @@ public class BattleSession {
     }
 
 
-    /**
-     * 同步 BuffEffect（对齐 `GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect`）。
-     * <p>
-     * 语义：以 target 为 AOI 锚点，只发送给“当前能看见 target 的 watcher”。
-     * <p>
-     * state：0=添加/刷新，1=移除（见客户端 `OnNetMsg_NotifySkillModelBuf`）。
-     */
-    public void notifyBuffEffect(long casterGuid, long targetGuid, int effectId, int uniqueId, int remainMs, int state) {
-        if (gateHelper.guardVoid(targetGuid <= 0 || effectId <= 0,
-                s -> s.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state))) {
-            return;
-        }
-        notifyService.notifyBuffEffect(casterGuid, targetGuid, effectId, uniqueId, remainMs, state);
-    }
+
 
     /**
      * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
