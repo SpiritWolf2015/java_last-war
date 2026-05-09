@@ -464,7 +464,7 @@
 
 
 
-- **对齐程度**：部分对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"普通 Range 作为 extra light 的即时 seed"+"单位移除时 owner/caster 派生 `Range + TRAP + PRIVATE_EFFECT` 统一清理"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"SPECIAL/断线 watcher 不会被即时 seed 回 AOI，需等 `rebuildWatcherVisibilityForReconnect(...)` 恢复"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"多 Sight 容器最多 3 槽并在 tick/即时 seed/cleanup 主链统一 enforce"+"Hero/召唤物/祭坛 icon 三类附加快照"+"断线 watcher 当帧退订、重连 world replay 恢复"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；当前剩余的主要视野长尾缺口已不再是 `MAX_SIGHTS_PER_OBJECT` enforce，而是更多 sight 类型扩面与更细运行态边界继续验收）
+- **对齐程度**：基本对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"普通 Range 作为 extra light 的即时 seed"+"单位移除时 owner/caster 派生 `Range + TRAP + PRIVATE_EFFECT` 统一清理"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"SPECIAL/断线 watcher 不会被即时 seed 回 AOI，需等 `rebuildWatcherVisibilityForReconnect(...)` 恢复"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"多 Sight 容器最多 3 槽并在 tick/即时 seed/cleanup 主链统一 enforce"+"Hero/召唤物/祭坛 icon 三类附加快照"+"断线 watcher 当帧退订、重连 world replay 恢复"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；当前剩余的主要视野长尾缺口已不再是 `MAX_SIGHTS_PER_OBJECT` enforce，而是更多 sight 类型扩面与更细运行态边界继续验收）
 
 
 

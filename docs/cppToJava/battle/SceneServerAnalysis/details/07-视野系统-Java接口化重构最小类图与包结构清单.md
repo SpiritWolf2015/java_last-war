@@ -1,12 +1,12 @@
 # Java 视野接口化重构的最小类图、包结构与接口清单
 
-> 文档定位：作为《`07-视野系统-Java按ISSightLight与ISSightObject回归接口式重构方案.md`》的配套落地稿。上一份文档回答“为什么要重构、目标架构是什么”；这份文档只回答三个更工程化的问题：**第一阶段最小该落哪些类、这些类放在哪些包、接口签名最小长什么样。**
+> 文档定位：作为《`07-视野系统-Java按ISSightLight与ISSightObject回归接口式重构方案.md`》的配套落地稿。上一份文档回答"为什么要重构、目标架构是什么"；这份文档只回答三个更工程化的问题：**第一阶段最小该落哪些类、这些类放在哪些包、接口签名最小长什么样。**
 
 ---
 
 ## 1. 最小落地版的边界
 
-这份“最小版”不是最终形态，而是**第一阶段可安全落地**的设计稿，边界如下：
+这份"最小版"不是最终形态，而是**第一阶段可安全落地**的设计稿，边界如下：
 
 - **不重写 `CssSightMgr` 的 diff / child / 多 sight 算法骨架**
 - **不把 protobuf 拼装重新散回每个领域对象**
@@ -14,7 +14,7 @@
 - **优先把 `RangeSightModel / LinkSightModel / VirtualSightModel` 从 `SightSystem` 内部类抽出来**
 - **第一阶段只覆盖 `GameUnit / Range / Link / Virtual` 四类对象**
 
-因此，这份设计稿的核心目标不是“一步到位做成完美架构”，而是：
+因此，这份设计稿的核心目标不是"一步到位做成完美架构"，而是：
 
 > **先让 Java 视野模块重新拥有清晰的对象契约和稳定的包边界，再逐步清理 `SightSystem` 的脚本化分支。**
 
@@ -71,12 +71,12 @@ ISSightLight
   - 这样可以先恢复对象契约，不必同步重写 `CssSightMgr` 主流程。
 
 - **`ISSightObject` 先走单 watcher 回调**
-  - 当前 `CssSightMgr.EventSink` 是“按 watcher 批量给 object 列表”。
+  - 当前 `CssSightMgr.EventSink` 是"按 watcher 批量给 object 列表"。
   - 第一阶段最稳的适配方式是：`CssSightSourceAdapter` 在 `onAppear/onDisappear` 时，把每个 `objGuid` 分发给对应 `ISSightObject`，对象侧先实现单 watcher 版本回调。
   - 后续若需要批量优化，再把对象接口扩成 `Collection<Long> watcherGuids` 版本。
 
 - **`SightNotifyService` 仍独立存在**
-  - 这样可以恢复 C++ 那种“对象定义自己的出现/消失语义”，同时避免把 protobuf 拼装散落到 `GameUnitSightAdapter`、`RangeSightObject` 等类里。
+  - 这样可以恢复 C++ 那种"对象定义自己的出现/消失语义"，同时避免把 protobuf 拼装散落到 `GameUnitSightAdapter`、`RangeSightObject` 等类里。
 
 ---
 
@@ -126,14 +126,14 @@ com/gzc/just/play/last/war/sceneserver/
 - **`sight/api` 只放契约，不放实现**
   - 新人进入视野模块时，先看 `ISSightLight / ISSightObject / SightContext` 就能知道系统的对象边界。
 
-- **`sight/object` 只放“谁在充当视野对象/光源”**
+- **`sight/object` 只放"谁在充当视野对象/光源"**
   - 这里不混入 diff 算法、registry、协议发送，防止职责再次发散。
 
 - **`sight/bridge` 单独存在**
-  - 这是最小版里非常关键的一层：它明确告诉后续维护者，当前阶段还处在“新对象契约接旧算法入口”的兼容期。
+  - 这是最小版里非常关键的一层：它明确告诉后续维护者，当前阶段还处在"新对象契约接旧算法入口"的兼容期。
 
 - **`sight/registry` 独立成层**
-  - 这样新增对象时，工程动作会收敛成“新增实现类 + 注册”，而不是再回到 `SightSystem` 大量 `if/else`。
+  - 这样新增对象时，工程动作会收敛成"新增实现类 + 注册"，而不是再回到 `SightSystem` 大量 `if/else`。
 
 ---
 
@@ -141,8 +141,8 @@ com/gzc/just/play/last/war/sceneserver/
 
 | 类 / 接口 | 类型 | 第一阶段是否必需 | 职责 |
 | --- | --- | --- | --- |
-| `ISSightLight` | 接口 | 是 | 定义“谁提供视野、light 在哪里、light 半径多少” |
-| `ISSightObject` | 接口 | 是 | 定义“谁被看见、坐标在哪、是否隐身、如何 appear/disappear” |
+| `ISSightLight` | 接口 | 是 | 定义"谁提供视野、light 在哪里、light 半径多少" |
+| `ISSightObject` | 接口 | 是 | 定义"谁被看见、坐标在哪、是否隐身、如何 appear/disappear" |
 | `SightContext` | 上下文对象 | 是 | 给视野对象提供 battle/session/registry/runtime 访问能力 |
 | `SightObjectType` | 枚举 | 是 | 收敛对象类型，替代 `SightSystem` 中散落的类型分支 |
 | `SightObjectRegistry` | 接口 | 是 | 提供 `objGuid -> ISSightObject` 查询 |
@@ -164,7 +164,7 @@ com/gzc/just/play/last/war/sceneserver/
 | 当前承载点 | 目标类 | 是否同时实现 `ISSightLight` | 备注 |
 | --- | --- | --- | --- |
 | `GameUnit` + `SightSystem` 分支 | `GameUnitSightAdapter` | 是 | 玩家英雄 / NPC 通常既是 object 也是 light |
-| `SightSystem.RangeSightModel` | `RangeSightObject` | 是 | 对齐 C++ RangeEffect 的“对象 + 额外 light”双重身份 |
+| `SightSystem.RangeSightModel` | `RangeSightObject` | 是 | 对齐 C++ RangeEffect 的"对象 + 额外 light"双重身份 |
 | `SightSystem.LinkSightModel` | `LinkSightObject` | 否 | 主要承担对象展示与 child/依附语义 |
 | `SightSystem.VirtualSightModel` | `VirtualSightObject` | 否 | 用于 trap/private effect/关卡对象等非传统单位 |
 
@@ -488,7 +488,7 @@ public final class CssSightSourceAdapter {
 
 ### 当前工程口径
 
-因此，这份“最小类图”现在应理解成：
+因此，这份"最小类图"现在应理解成：
 
 - **上半部分（接口、context、registry、bridge）已经进入代码库**
 - **第二阶段的 `RangeSightObject / LinkSightObject / VirtualSightObject` 已经进入代码库，并已接到 `registry + CssSightSourceAdapter`**
@@ -542,15 +542,89 @@ public final class CssSightSourceAdapter {
 
 ---
 
-## 10. 这份“最小版”解决了什么
+## 10. 这份"最小版"解决了什么
 
 如果这份设计按第一阶段落地，最直接的收益有四个：
 
 - **新人终于可以先看接口，再看实现，而不是先钻 `SightSystem` 巨型分支**
-- **新增一种视野对象时，动作收敛成“新增类 + 注册”，而不是搜全类补 if/else**
+- **新增一种视野对象时，动作收敛成"新增类 + 注册"，而不是搜全类补 if/else**
 - **`CssSightMgr` 继续稳定承担 AOI 算法，不必在第一阶段承受大改风险**
 - **后续若要继续向 C++ `ISSightLight / ISSightObject` 语义对齐，已经具备稳定的源码承载点**
 
 这正是第一阶段最应该追求的结果：
 
-> **不是一次做完所有重构，而是先把“对象契约”和“代码入口”这两个最糟糕的问题修正过来。**
+> **不是一次做完所有重构，而是先把"对象契约"和"代码入口"这两个最糟糕的问题修正过来。**
+
+---
+
+## 11. 最终代码结构说明（2026-05-09 更新）
+
+### 11.1 接口化重构完成状态
+
+视野系统接口化重构已全部完成，包括以下六个阶段：
+
+| 阶段 | 内容 | 状态 |
+| --- | --- | --- |
+| 第一阶段 | 接口骨架（`ISSightLight`/`ISSightObject`/`SightContext`/`SightObjectRegistry`/`SightLightRegistry`/`DefaultSightRegistryCenter`/`CssSightSourceAdapter`） | ✅ 已完成 |
+| 第二阶段 | 对象类抽取（`RangeSightObject`/`LinkSightObject`/`VirtualSightObject`）并接入 registry | ✅ 已完成 |
+| 第三阶段 | `GameUnitSightAdapter` 接入单位注册/注销，object/light 语义从 `SightSystem` 下沉到 adapter | ✅ 已完成 |
+| 第四阶段 | `SightNotifyService` 统一承接 appear/disappear 发送，`sendAppear/sendDisappear` 改为 registry-first dispatch | ✅ 已完成 |
+| 第五阶段 | `BuffSightObject`/`PassiveSightObject` 接入 parent-child 视野链 | ✅ 已完成 |
+| 第六阶段 | 删除 `BattleNotifyService`/`BattleSession` 中旧 child 兼容入口，清退 legacy 分派逻辑 | ✅ 已完成 |
+
+### 11.2 最终包结构与类清单
+
+```
+com/gzc/just/play/last/war/sceneserver/
+├─ battle/system/
+│  ├─ SightSystem.java                     // 保留：battle 视野装配门面
+│  ├─ BattleSightTickSystem.java           // 保留：tick 阶段驱动
+│  └─ SightNotifyService.java              // 新增：视野对象 appear/disappear 发送服务
+│
+└─ sight/
+   ├─ api/
+   │  ├─ ISSightLight.java                 // 新增：视野光源契约
+   │  ├─ ISSightObject.java                // 新增：被观察对象契约
+   │  ├─ SightContext.java                 // 新增：对象读取 battle/runtime 的统一上下文
+   │  └─ SightObjectType.java              // 新增：对象类别枚举
+   │
+   ├─ bridge/
+   │  └─ CssSightSourceAdapter.java        // 新增：新接口模型 -> 旧 Source 模式兼容桥
+   │
+   ├─ object/
+   │  ├─ GameUnitSightAdapter.java         // 新增：GameUnit 的视野适配器（Object + Light）
+   │  ├─ RangeSightObject.java             // 新增：Range 视野对象（Object + Light）
+   │  ├─ LinkSightObject.java              // 新增：Link 视野对象（Object）
+   │  ├─ VirtualSightObject.java           // 新增：Virtual/Trap/PrivateEffect 视野对象（Object）
+   │  ├─ BuffSightObject.java              // 新增：Buff 视野对象（Object）
+   │  └─ PassiveSightObject.java           // 新增：Passive 视野对象（Object）
+   │
+   ├─ registry/
+   │  ├─ SightObjectRegistry.java          // 新增：Object registry 接口
+   │  ├─ SightLightRegistry.java           // 新增：Light registry 接口
+   │  └─ DefaultSightRegistryCenter.java   // 新增：最小实现，同时承载 Object/Light 注册
+   │
+   └─ cssight/
+      ├─ CssSightMgr.java                  // 现有：AOI diff / child / 多 sight
+      ├─ SightKey.java                     // 现有：sight 容器 key
+      └─ SightType.java                    // 现有：DEFAULT / CAMP / OB / SPECIAL
+```
+
+### 11.3 关键设计决策与收益
+
+1. **保留 `CssSightMgr` 算法骨架**：不重写 C++ 移植过来的 AOI diff 算法，通过 `CssSightSourceAdapter` 兼容桥接新接口层
+2. **对象契约优先**：所有视野对象统一实现 `ISSightObject`/`ISSightLight`，appear/disappear 语义内聚在对象内部
+3. **注册中心统一管控**：`DefaultSightRegistryCenter` 统一管理 object/light 注册表，`SightSystem` 不再维护分散的 Map
+4. **发送服务独立**：`SightNotifyService` 统一承接协议拼装与下发，避免 protobuf 逻辑散落到领域对象
+5. **legacy 兼容入口已清除**：`BattleNotifyService`/`BattleSession` 中的 `notifyBuffEffect`、`notifyPassitiveSkillLoad/UnLoad` 等旧入口已物理删除
+
+### 11.4 迁移对照说明
+
+| 原实现 | 新实现 | 说明 |
+| --- | --- | --- |
+| `SightSystem.RangeSightModel`（内部类） | `RangeSightObject` | 抽为独立类并接入 `ISSightObject`/`ISSightLight` |
+| `SightSystem.LinkSightModel`（内部类） | `LinkSightObject` | 抽为独立类并接入 `ISSightObject` |
+| `SightSystem.VirtualSightModel`（内部类） | `VirtualSightObject` | 抽为独立类并接入 `ISSightObject` |
+| `SightSystem` 内联 appear/disappear 分支 | `SightNotifyService` | 统一发送服务，对象通过 `onAppearInSight`/`onDisappearInSight` 回调 |
+| `SightSystem` 维护多个 Map | `DefaultSightRegistryCenter` | 统一注册中心，提供 `objectToSightRefs` 管控多 sight 容器（MAX_SIGHTS_PER_OBJECT=3） |
+| `GameUnit` 直接参与视野逻辑 | `GameUnitSightAdapter` | 适配器模式，避免污染领域模型 |**
