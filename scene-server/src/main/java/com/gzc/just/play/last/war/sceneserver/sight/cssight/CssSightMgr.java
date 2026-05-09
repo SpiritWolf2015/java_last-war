@@ -1,5 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -141,9 +145,69 @@ public final class CssSightMgr {
     private static final class Sight {
         private final SightKey key;
         private final Map<Long, WatcherState> watchers = new HashMap<>();
+        private final Set<ISSightLight> lightSet = new HashSet<>();
+        private SightType sightType = SightType.DEFAULT;
 
         private Sight(SightKey key) {
             this.key = key;
+            this.sightType = key != null ? key.getType() : SightType.DEFAULT;
+        }
+
+        boolean hasWatcher() {
+            return !watchers.isEmpty();
+        }
+
+        void addSightLight(ISSightLight light) {
+            if (light != null) {
+                lightSet.add(light);
+            }
+        }
+
+        void removeSightLight(ISSightLight light) {
+            if (light != null) {
+                lightSet.remove(light);
+            }
+        }
+
+        void clear() {
+            watchers.clear();
+            lightSet.clear();
+        }
+
+        /**
+         * 对应 C++ {@code CSSight::IsInSight(ISSightObject* pSObject)}。
+         * <p>
+         * 判断一个对象是否在该 sight 的视野内。遍历所有光源，只要有一个光源能看到该对象，就返回 true。
+         *
+         * @param ctx     视野上下文
+         * @param pObject 被观察对象
+         * @return 是否在视野内
+         */
+        boolean isInSight(SightContext ctx, ISSightObject pObject) {
+            if (!hasWatcher()) {
+                return false;
+            }
+
+            // OB 系统具有全视野
+            if (sightType == SightType.OB) {
+                return true;
+            }
+
+            if (pObject == null || ctx == null) {
+                return false;
+            }
+
+            // 遍历所有光源，只要有一个能看到该对象，就返回 true
+            double x = pObject.getSightX(ctx);
+            double y = pObject.getSightZ(ctx);  // C++ 的 Y 对应 Java 的 Z
+
+            for (ISSightLight light : lightSet) {
+                if (light != null && light.isInSight(x, y, ctx)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 
