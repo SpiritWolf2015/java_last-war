@@ -228,4 +228,71 @@ class SightDisconnectWatcherCleanupTest {
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }
+
+    @Test
+    @DisplayName("watcher 断线后，应清理其可见集和 SPECIAL 绑定")
+    void testWatcherCleanupOnOffline() {
+        BattleSession session = new BattleSession(17L, "watcher-offline-cleanup");
+
+        long p1 = 701L;
+        long h1 = 7001L;
+        long npcGuid = 9001L;
+
+        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
+                try {
+                    GSToGC.GOAppear msg = GSToGC.GOAppear.parseFrom(payload);
+                    appears.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit hero = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        hero.initialize();
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.RED, 1000, 0, 10, 10, 10);
+        npc.initialize();
+        npc.setVisible(true);
+        npc.setActive(true);
+        npc.setPosX(10);
+        npc.setPosZ(0);
+
+        session.bindPlayerHeroObjGuid(p1, h1);
+        session.registerUnit(hero);
+        session.registerUnit(npc);
+
+        SightSystem sightSystem = session.getSightSystem();
+        long t0 = 1000L;
+        sightSystem.tick(t0,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // p1 在线时应该能看到 npc
+        Set<Long> watchersBefore = sightSystem.getWatchersForObject(npcGuid);
+        assertTrue(watchersBefore.contains(p1), "在线 watcher 应能看到 npc");
+
+        // 模拟断线
+        sightSystem.onPlayerDisconnected(p1);
+        Set<Long> watchersAfter = sightSystem.getWatchersForObject(npcGuid);
+        assertFalse(watchersAfter.contains(p1), "断线后 watcher 应从可见集移除");
+
+        sightSystem.rebuildWatcherVisibilityForReconnect(
+                p1,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 重连后应恢复可见集
+        Set<Long> watchersAfterReconnect = sightSystem.getWatchersForObject(npcGuid);
+        assertTrue(watchersAfterReconnect.contains(p1), "重连后 watcher 应恢复可见集");
+
+        session.unregisterUnit(h1, "end");
+    }
 }

@@ -120,4 +120,206 @@ class SightVirtualObjectNewWatcherTest {
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }
+
+    @Test
+    @DisplayName("TRAP：只对 owner 可见，同阵营其他玩家不可见")
+    void testTrapOwnerOnlyVisibility() {
+        BattleSession session = new BattleSession(52L, "sight-trap-owner-only");
+
+        long ownerPlayer = 501L;
+        long ownerHero = 5001L;
+        long otherPlayer = 502L;
+        long otherHero = 5002L;
+
+        session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
+
+        TestGameUnit ownerUnit = new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        ownerUnit.initialize();
+        ownerUnit.setVisible(true);
+        ownerUnit.setActive(true);
+        ownerUnit.setPosX(0);
+        ownerUnit.setPosZ(0);
+        session.registerUnit(ownerUnit);
+
+        // 同阵营其他玩家
+        session.bindPlayerHeroObjGuid(otherPlayer, otherHero);
+        TestGameUnit otherUnit = new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        otherUnit.initialize();
+        otherUnit.setVisible(true);
+        otherUnit.setActive(true);
+        otherUnit.setPosX(0);
+        otherUnit.setPosZ(0);
+        session.registerUnit(otherUnit);
+
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 创建 Trap（owner 是 ownerHero）
+        Position trapPos = new Position(5, 0, 5);
+        long trapGuid = session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9001, /*uniqueId=*/9001, trapPos);
+        assertTrue(trapGuid > 0, "trap 应创建成功");
+
+        Set<Long> ownerReceived = new HashSet<>();
+        Set<Long> otherReceived = new HashSet<>();
+        session.setBattleUnicastOutbound((guid, msgId, payload) -> {
+            if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE) {
+                if (guid == ownerPlayer) {
+                    ownerReceived.add(guid);
+                } else if (guid == otherPlayer) {
+                    otherReceived.add(guid);
+                }
+            }
+            return true;
+        });
+
+        session.getSightSystem().tick(1200,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 向 owner 下发 Leading（可见）
+        session.getSightSystem().aoiSendToVisibleWatchers(trapGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(trapGuid));
+
+        assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 trap");
+        assertFalse(otherReceived.contains(otherPlayer), "同阵营其他玩家不应看到 trap");
+
+        session.unregisterUnit(ownerHero, "end");
+        session.unregisterUnit(otherHero, "end");
+    }
+
+    @Test
+    @DisplayName("TRAP：不同阵营玩家不可见")
+    void testTrapCampVisibility() {
+        BattleSession session = new BattleSession(53L, "sight-trap-camp-visibility");
+
+        long ownerPlayer = 501L;
+        long ownerHero = 5001L;
+        long enemyPlayer = 502L;
+        long enemyHero = 5002L;
+
+        session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
+
+        TestGameUnit ownerUnit = new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        ownerUnit.initialize();
+        ownerUnit.setVisible(true);
+        ownerUnit.setActive(true);
+        ownerUnit.setPosX(0);
+        ownerUnit.setPosZ(0);
+        session.registerUnit(ownerUnit);
+
+        // 不同阵营玩家
+        session.bindPlayerHeroObjGuid(enemyPlayer, enemyHero);
+        TestGameUnit enemyUnit = new TestGameUnit(enemyHero, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        enemyUnit.initialize();
+        enemyUnit.setVisible(true);
+        enemyUnit.setActive(true);
+        enemyUnit.setPosX(0);
+        enemyUnit.setPosZ(0);
+        session.registerUnit(enemyUnit);
+
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 创建 Trap
+        Position trapPos = new Position(5, 0, 5);
+        long trapGuid = session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9002, /*uniqueId=*/9002, trapPos);
+        assertTrue(trapGuid > 0);
+
+        Set<Long> ownerReceived = new HashSet<>();
+        Set<Long> enemyReceived = new HashSet<>();
+        session.setBattleUnicastOutbound((guid, msgId, payload) -> {
+            if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE) {
+                if (guid == ownerPlayer) {
+                    ownerReceived.add(guid);
+                } else if (guid == enemyPlayer) {
+                    enemyReceived.add(guid);
+                }
+            }
+            return true;
+        });
+
+        session.getSightSystem().tick(1200,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.getSightSystem().aoiSendToVisibleWatchers(trapGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(trapGuid));
+
+        assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 trap");
+        assertFalse(enemyReceived.contains(enemyPlayer), "不同阵营玩家不应看到 trap");
+
+        session.unregisterUnit(ownerHero, "end");
+        session.unregisterUnit(enemyHero, "end");
+    }
+
+    @Test
+    @DisplayName("PRIVATE_EFFECT：只对 owner 可见")
+    void testPrivateEffectOwnerOnlyVisibility() {
+        BattleSession session = new BattleSession(54L, "sight-private-effect-owner-only");
+
+        long ownerPlayer = 501L;
+        long ownerHero = 5001L;
+        long otherPlayer = 502L;
+        long otherHero = 5002L;
+
+        session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
+
+        TestGameUnit ownerUnit = new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        ownerUnit.initialize();
+        ownerUnit.setVisible(true);
+        ownerUnit.setActive(true);
+        ownerUnit.setPosX(0);
+        ownerUnit.setPosZ(0);
+        session.registerUnit(ownerUnit);
+
+        // 同阵营其他玩家
+        session.bindPlayerHeroObjGuid(otherPlayer, otherHero);
+        TestGameUnit otherUnit = new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        otherUnit.initialize();
+        otherUnit.setVisible(true);
+        otherUnit.setActive(true);
+        otherUnit.setPosX(0);
+        otherUnit.setPosZ(0);
+        session.registerUnit(otherUnit);
+
+        session.getSightSystem().tick(1000,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        // 创建 Private Effect
+        Position effectPos = new Position(5, 0, 5);
+        long effectGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(ownerHero, /*effectId=*/95001, /*uniqueId=*/95001, effectPos);
+        assertTrue(effectGuid > 0, "private effect 应创建成功");
+
+        Set<Long> ownerReceived = new HashSet<>();
+        Set<Long> otherReceived = new HashSet<>();
+        session.setBattleUnicastOutbound((guid, msgId, payload) -> {
+            if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE) {
+                if (guid == ownerPlayer) {
+                    ownerReceived.add(guid);
+                } else if (guid == otherPlayer) {
+                    otherReceived.add(guid);
+                }
+            }
+            return true;
+        });
+
+        session.getSightSystem().tick(1200,
+                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+                session.getUnitRegistry().getUnitsMap());
+
+        session.getSightSystem().aoiSendToVisibleWatchers(effectGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+                dummyLeadingMsg(effectGuid));
+
+        assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 private effect");
+        assertFalse(otherReceived.contains(otherPlayer), "其他玩家不应看到 private effect");
+
+        session.unregisterUnit(ownerHero, "end");
+        session.unregisterUnit(otherHero, "end");
+    }
 }
