@@ -475,6 +475,8 @@
 
 
 
+  - **已补齐（2026-05-09，CSSightTool/CSSightLight 工具层补齐）**：新增 `SightTool`（对应 C++ `CSSightTool`），提供静态坐标转换方法 `getSightCellValue(int, int)/getSightPos(float)`；新增 `CSSightLight`（对应 C++ `CSSightLight`），作为 `ISSightLight` 的包装器，提供 `setLightInterface()/isInSight()` 方法；`ISSightLight` 接口新增 `isInSight(x, y, ctx)` default 方法。回归：`SightToolTest`、`CSSightLightTest`。
+
 ---
 
 ## 10. 吸附属性加成（ChangeFPInAbsorb）
