@@ -475,7 +475,7 @@
 
 
 
-  - **已补齐（2026-05-09，CSSightTool/CSSightLight 工具层补齐）**：新增 `SightTool`（对应 C++ `CSSightTool`），提供静态坐标转换方法 `getSightCellValue(int, int)/getSightPos(float)`；新增 `CSSightLight`（对应 C++ `CSSightLight`），作为 `ISSightLight` 的包装器，提供 `setLightInterface()/isInSight()` 方法；`ISSightLight` 接口新增 `isInSight(x, y, ctx)` default 方法。回归：`SightToolTest`、`CSSightLightTest`。
+  - **❌ 不移植（2026-05-09 核实为死代码）**：C++ `CSSightTool`（`GetSightCellValue`/`GetSightPos` 无任何调用点）和 `CSSightLight`（从未被实例化）均为死代码，Java 侧不移植。对应 Java 文件已删除。`ISSightLight` 接口本身活跃使用（被 `CSSGameUnit`、`CSSSkillEffect_Range` 实现），Java 侧 `ISSightLight` 接口已对齐。
 
 ---
 
