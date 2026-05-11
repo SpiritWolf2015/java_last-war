@@ -3,8 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.sight.object;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 
 /**
  * 第二阶段对象化落地：把 trap/private effect/level object 等虚拟对象提升为真正的 sight object。
@@ -23,7 +22,16 @@ public final class VirtualSightObject implements ISSightObject {
     private final int typeId;
     private final int uniqueId;
     private final Position pos;
-    private final SightKey scopedSightKey;
+    private final int specialGroup;  // 0 表示非专用 sight，>0 表示专用 sight 的分组 ID
+
+    public VirtualSightObject(long objGuid,
+                              Category category,
+                              long ownerObjGuid,
+                              int typeId,
+                              int uniqueId,
+                              Position pos) {
+        this(objGuid, category, ownerObjGuid, typeId, uniqueId, pos, 0);
+    }
 
     public VirtualSightObject(long objGuid,
                               Category category,
@@ -31,14 +39,14 @@ public final class VirtualSightObject implements ISSightObject {
                               int typeId,
                               int uniqueId,
                               Position pos,
-                              SightKey scopedSightKey) {
+                              int specialGroup) {
         this.objGuid = objGuid;
         this.category = category;
         this.ownerObjGuid = ownerObjGuid;
         this.typeId = typeId;
         this.uniqueId = uniqueId;
         this.pos = pos;
-        this.scopedSightKey = scopedSightKey;
+        this.specialGroup = specialGroup;
     }
 
     @Override
@@ -62,12 +70,12 @@ public final class VirtualSightObject implements ISSightObject {
         return uniqueId;
     }
 
-    public Position getPos() {
-        return pos;
+    public int getSpecialGroup() {
+        return specialGroup;
     }
 
-    public SightKey getScopedSightKey() {
-        return scopedSightKey;
+    public Position getPos() {
+        return pos;
     }
 
     @Override
@@ -102,17 +110,15 @@ public final class VirtualSightObject implements ISSightObject {
     }
 
     @Override
-    public boolean isInSightContainer(SightKey sightKey, SightContext ctx) {
-        return sightKey != null
-                && sightKey.getGroupType() == SightGroup.SPECIAL
-                && scopedSightKey != null
-                && scopedSightKey.equals(sightKey);
+    public boolean isInSightContainer(CssSight sight, SightContext ctx) {
+        // TODO: 根据 CssSight 类型判断是否属于该容器
+        return false; // 暂时返回 false，后续再实现
     }
 
     @Override
     public boolean isAlwaysVisibleTo(long watcherGuid, SightContext ctx) {
         if (category == Category.LEVEL_OBJECT) {
-            return scopedSightKey == null;
+            return true;
         }
         if (watcherGuid <= 0 || ctx.getPlayerRegistry() == null) {
             return false;

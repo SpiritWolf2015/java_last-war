@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.sight.bridge;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.SightLightRegistry;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 
@@ -69,8 +69,9 @@ public final class CssSightSourceAdapter implements CssSightMgr.WatcherSource, C
     }
 
     @Override
-    public SightKey getSightKey(long watcherGuid) {
-        return watcherSourceDelegate.getSightKey(watcherGuid);
+    public CssSight getSight(long watcherGuid) {
+        // TODO: 根据业务逻辑返回正确的 CssSight 引用
+        return watcherSourceDelegate.getSight(watcherGuid);
     }
 
     @Override
@@ -145,12 +146,12 @@ public final class CssSightSourceAdapter implements CssSightMgr.WatcherSource, C
     }
 
     @Override
-    public boolean isInSightContainer(SightKey sightKey, long objGuid) {
+    public boolean isInSightContainer(CssSight sight, long objGuid) {
         ISSightObject sightObject = objectRegistry.getObject(objGuid);
         if (sightObject != null) {
-            return sightObject.isInSightContainer(sightKey, ctx);
+            return sightObject.isInSightContainer(sight, ctx);
         }
-        return legacyObjectSource.isInSightContainer(sightKey, objGuid);
+        return legacyObjectSource.isInSightContainer(sight, objGuid);
     }
 
     @Override
@@ -163,8 +164,8 @@ public final class CssSightSourceAdapter implements CssSightMgr.WatcherSource, C
     }
 
     @Override
-    public Collection<Long> getExtraLights(SightKey sightKey) {
-        return legacyObjectSource.getExtraLights(sightKey);
+    public Collection<Long> getExtraLights(CssSight sight) {
+        return legacyObjectSource.getExtraLights(sight);
     }
 
     @Override

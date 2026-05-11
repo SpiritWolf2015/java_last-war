@@ -5,8 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 
 /**
  * 第三阶段最小接线：让 `GameUnit` 通过 adapter 进入 `ISSightObject/ISSightLight` 契约，
@@ -25,6 +24,10 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
     @Override
     public long getSightGuid() {
+        return objGuid;
+    }
+
+    public long getObserverObjGuid() {
         return objGuid;
     }
 
@@ -76,13 +79,12 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
     }
 
     @Override
-    public boolean isInSightContainer(SightKey sightKey, SightContext ctx) {
-        if (sightKey == null || sightKey.getGroupType() != SightGroup.CAMP) {
+    public boolean isInSightContainer(CssSight sight, SightContext ctx) {
+        if (sight == null || !sight.isCampSight()) {
             return false;
         }
-        GameUnit unit = resolveUnit(ctx);
-        GameObjectCamp camp = unit != null ? unit.getCamp() : null;
-        return camp != null && camp.getCode() == sightKey.getGroup();
+        // TODO: 判断阵营是否匹配
+        return false; // 暂时返回 false，后续再实现
     }
 
     @Override

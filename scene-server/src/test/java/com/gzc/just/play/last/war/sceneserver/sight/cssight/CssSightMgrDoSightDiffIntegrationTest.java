@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -130,16 +129,16 @@ class CssSightMgrDoSightDiffIntegrationTest {
     @Test
     @DisplayName("addSightLight/removeSightLight 应正确管理光源")
     void shouldCorrectlyManageSightLights() {
-        SightKey key = new SightKey(SightGroup.DEFAULT, 0);
+        CssSight cssSight = new CssSight();
         TestSightLight light = new TestSightLight(3001L, 0.0, 0.0, 35.0);
 
         // 添加光源
-        mgr.addSightLight(key, light);
+        mgr.addSightLight(cssSight, light);
         // 验证：可以通过 registry 获取对象
         registry.addLight(light);
 
         // 移除光源
-        mgr.removeSightLight(key, light);
+        mgr.removeSightLight(cssSight, light);
 
         // 验证：移除后，该光源不应影响可见性判定
         long watcherGuid = 1001L;

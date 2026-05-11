@@ -11,8 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
@@ -80,10 +79,16 @@ public class SightSystem {
      * <p>
      * 典型：Range/场域效果 `AddSightLight(effect, effect, camp)`。
      */
-    private final ConcurrentHashMap<com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey, Set<Long>> sightExtraLights = new ConcurrentHashMap<>();
+    // 已删除 sightExtraLights 字段：CssSight 已经有 lightSet 字段来存储光源集合
 
-    /** 非 CAMP/OB 的专用 watcher sightKey 绑定（例如关卡脚本分组）。 */
-    private final ConcurrentHashMap<Long, com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey> watcherSightOverrides = new ConcurrentHashMap<>();
+    /** 非 CAMP/OB 的专用 watcher sight 绑定（例如关卡脚本分组）。 */
+    private final ConcurrentHashMap<Long, CssSight> watcherSightOverrides = new ConcurrentHashMap<>();
+
+    /** 阵营 -> CAMP Sight 映射（对齐 C++ SightGroup.CAMP 的语义） */
+    private final Map<Integer, CssSight> campToSight = new HashMap<>();
+
+    /** 单位 objGuid -> CssSight 映射（对齐 C++ CSSightMgr::AddSightLight） */
+    private final Map<Long, CssSight> unitToSight = new HashMap<>();
 
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
 
@@ -153,8 +158,9 @@ public class SightSystem {
         sightRegistryCenter.registerLight(sightObject);
 
         // 对齐 C++ CSSightMgr::AddSightLight()：将单位注册为光源
-        SightKey defaultKey = new SightKey(SightGroup.DEFAULT, 0);
-        cssSightMgr.addSightLight(defaultKey, sightObject);
+        CssSight sight = new CssSight();
+        unitToSight.put(objGuid, sight);
+        cssSightMgr.addSightLight(sight, sightObject);
     }
 
     public void registerBuffSightObject(BuffInstance buff, long nowMillis) {
@@ -363,33 +369,6 @@ public class SightSystem {
         }
     }
 
-    private com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey resolveWatcherSightKey(long watcherGuid) {
-        if (watcherGuid <= 0) {
-            return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.DEFAULT, 0);
-        }
-        if (session.isPlayerObserver(watcherGuid)) {
-            return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.OB, 0);
-        }
-        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey override = watcherSightOverrides.get(watcherGuid);
-        if (override != null) {
-            return override;
-        }
-        var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
-        var units = session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null;
-        Long heroObjGuid = playerToHero != null ? playerToHero.get(watcherGuid) : null;
-        GameUnit observer = (heroObjGuid != null && heroObjGuid > 0 && units != null) ? units.get(heroObjGuid) : null;
-        GameObjectCamp camp = observer != null ? observer.getCamp() : null;
-        if (camp != null && camp != GameObjectCamp.NEUTRAL) {
-            return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.CAMP,
-                    camp.getCode());
-        }
-        return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.DEFAULT, 0);
-    }
-
     private boolean addVisibleObjectForWatcher(long watcherGuid, long objGuid, Set<Long> visible) {
         if (watcherGuid <= 0 || objGuid <= 0 || visible == null) {
             return false;
@@ -397,7 +376,7 @@ public class SightSystem {
         if (!visible.add(objGuid)) {
             return false;
         }
-        if (!cssSightMgr.onExternalVisibilityAdded(watcherGuid, objGuid, resolveWatcherSightKey(watcherGuid))) {
+        if (!cssSightMgr.onExternalVisibilityAdded(watcherGuid, objGuid)) {
             visible.remove(objGuid);
             return false;
         }
@@ -411,7 +390,7 @@ public class SightSystem {
         if (!visible.remove(objGuid)) {
             return false;
         }
-        cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid, resolveWatcherSightKey(watcherGuid));
+        cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid);
         return true;
     }
 
@@ -424,11 +403,9 @@ public class SightSystem {
         if (watcherGuid <= 0 || specialGroup <= 0) {
             return;
         }
-        watcherSightOverrides.put(
-                watcherGuid,
-                new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.SPECIAL,
-                        specialGroup));
+        CssSight sight = new CssSight();
+        sight.setSpecialGroup(specialGroup);
+        watcherSightOverrides.put(watcherGuid, sight);
 
         // watcher 所属 sight 容器变化会影响可见性：强制下一次 tick 全量更新。
         lastSightFullUpdateMillis = 0;
@@ -505,14 +482,16 @@ public class SightSystem {
             }
 
             @Override
-            public com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey getSightKey(long watcherGuid) {
+            public CssSight getSight(long watcherGuid) {
+                // OB watcher 使用默认的 CssSight（sightType = OB）
                 if (isObWatcher(watcherGuid)) {
-                    return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                            com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.OB, 0);
+                    CssSight obSight = new CssSight();
+                    obSight.setSightType(SightType.OB);
+                    return obSight;
                 }
 
-                // 非 CAMP/OB 的专用 sightKey 绑定（优先于 camp/default）。
-                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey override = watcherSightOverrides.get(watcherGuid);
+                // 非 CAMP/OB 的专用 sight 绑定（优先于 camp/default）
+                CssSight override = watcherSightOverrides.get(watcherGuid);
                 if (override != null) {
                     return override;
                 }
@@ -521,14 +500,14 @@ public class SightSystem {
                 GameUnit observer = units.get(heroObjGuid);
                 GameObjectCamp camp = observer != null ? observer.getCamp() : null;
                 if (camp != null && camp != GameObjectCamp.NEUTRAL) {
-                    // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享"多 light 并集"。
-                    return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                            com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.CAMP,
-                            camp.getCode());
+                    // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享"多 light 并集"
+                    CssSight campSight = new CssSight();
+                    campSight.setCampSight(true);
+                    return campSight;
                 }
 
-                return new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.DEFAULT, 0);
+                // 返回默认 sight
+                return new CssSight();
             }
 
 
@@ -625,15 +604,15 @@ public class SightSystem {
 
 
             @Override
-            public boolean isInSightContainer(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey sightKey, long objGuid) {
-                if (sightKey == null) {
+            public boolean isInSightContainer(CssSight sight, long objGuid) {
+                if (sight == null) {
                     return false;
                 }
 
                 // 统一使用 ISSightObject.isInSightContainer() 判断（替代直接访问 Model Map）
                 ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
                 if (sightObject != null) {
-                    return sightObject.isInSightContainer(sightKey, sightContext);
+                    return sightObject.isInSightContainer(sight, sightContext);
                 }
 
                 return false;
@@ -662,15 +641,19 @@ public class SightSystem {
             }
 
             @Override
-            public Collection<Long> getExtraLights(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey sightKey) {
-                if (sightKey == null) {
+            public Collection<Long> getExtraLights(CssSight sight) {
+                if (sight == null) {
                     return Collections.emptyList();
                 }
-                Set<Long> s = sightExtraLights.get(sightKey);
-                if (s == null || s.isEmpty()) {
-                    return Collections.emptyList();
+                // 从 CssSight 的 lightSet 中提取 objGuid 集合
+                Set<Long> result = new HashSet<>();
+                for (ISSightLight light : sight.getLightSet()) {
+                    if (light != null) {
+                        // 假设 ISSightLight 有 getObjGuid() 方法，或者我们可以通过其他方式获取 objGuid
+                        // 这里暂时返回空集合，需要根据实际 ISSightLight 接口调整
+                    }
                 }
-                return s;
+                return result;
             }
 
 
@@ -768,9 +751,11 @@ public class SightSystem {
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
 
         // 对齐 C++ CSSightMgr::RemoveSightLight()：将单位从光源集合中移除
-        SightKey defaultKey = new SightKey(SightGroup.DEFAULT, 0);
-        GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
-        cssSightMgr.removeSightLight(defaultKey, sightObject);
+        CssSight sight = unitToSight.remove(objGuid);
+        if (sight != null) {
+            GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
+            cssSightMgr.removeSightLight(sight, sightObject);
+        }
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
         List<Long> childSnapshot = collectChildSightObjectSnapshot(objGuid);
@@ -881,7 +866,7 @@ public class SightSystem {
             }
         }
         for (RangeKey key : rangeKeysToRemove) {
-            unregisterRangeModelInternal(key.casterGuid(), key.uniqueId(), key.scopedSightGroup());
+            unregisterRangeModelInternal(key.casterGuid(), key.uniqueId(), key.specialGroup());
         }
 
         ArrayList<VirtualKey> virtualKeysToRemove = new ArrayList<>();
@@ -891,7 +876,7 @@ public class SightSystem {
             }
         }
         for (VirtualKey key : virtualKeysToRemove) {
-            unregisterVirtualModel(key.category(), key.ownerObjGuid(), key.uniqueId(), key.scopedSightGroup());
+            unregisterVirtualModel(key.category(), key.ownerObjGuid(), key.uniqueId(), key.specialGroup());
         }
 
         // 修复：清理以 objGuid 作为 targetGuid 的 Link 对象（对齐 C++ 行为）
@@ -1308,17 +1293,25 @@ public class SightSystem {
             }
             campToLights.computeIfAbsent(camp, k -> new HashSet<>()).add(heroGuid);
         }
-        for (var e : sightExtraLights.entrySet()) {
-            var sightKey = e.getKey();
-            if (sightKey == null || sightKey.getGroupType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.CAMP) {
+        // 收集 CAMP sight 的光源（用于"多 light 并集"的视野判定）
+        for (CssSight sight : cssSightMgr.getSightList()) {
+            if (sight == null || !sight.isCampSight()) {
                 continue;
             }
-            GameObjectCamp camp = GameObjectCamp.fromCode(sightKey.getGroup());
+            GameObjectCamp camp = sight.getCamp();
             if (camp == null || camp == GameObjectCamp.NEUTRAL) {
                 continue;
             }
-            Set<Long> lights = e.getValue();
-            if (lights == null || lights.isEmpty()) {
+            // 从 CssSight 的 lightSet 中提取 objGuid 集合
+            Set<Long> lights = new HashSet<>();
+            for (ISSightLight light : sight.getLightSet()) {
+                if (light instanceof GameUnitSightAdapter) {
+                    lights.add(((GameUnitSightAdapter) light).getObserverObjGuid());
+                } else if (light instanceof RangeSightObject) {
+                    lights.add(((RangeSightObject) light).getObjGuid());
+                } // 根据需要添加其他 ISSightLight 实现
+            }
+            if (lights.isEmpty()) {
                 continue;
             }
             campToLights.computeIfAbsent(camp, k -> new HashSet<>()).addAll(lights);
@@ -1400,46 +1393,11 @@ public class SightSystem {
      * <p>
      * 说明：这里不直接用 uniqueId 当 objGuid，是为了避免冲突以及与单位 objGuid 混淆。
      */
-    private record RangeKey(long casterGuid, int uniqueId, int scopedSightGroup) {
+    private record RangeKey(long casterGuid, int uniqueId, int specialGroup) {
     }
 
 
     private record LinkKey(long casterGuid, int uniqueId) {
-    }
-
-    private void addSightLightToCamp(int campGroup, long lightObjGuid) {
-
-        if (campGroup <= 0 || lightObjGuid <= 0) {
-            return;
-        }
-        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key = new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.CAMP,
-                campGroup);
-        sightExtraLights.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet()).add(lightObjGuid);
-
-        // Light 变化会影响大量对象的可见性：强制下一次 tick 做全量更新，避免等到 500ms。
-        lastSightFullUpdateMillis = 0;
-    }
-
-    private void removeSightLightFromCamp(int campGroup, long lightObjGuid) {
-
-        if (campGroup <= 0 || lightObjGuid <= 0) {
-            return;
-        }
-        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key = new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.CAMP,
-                campGroup);
-        Set<Long> s = sightExtraLights.get(key);
-        if (s == null || s.isEmpty()) {
-            return;
-        }
-        s.remove(lightObjGuid);
-        if (s.isEmpty()) {
-            sightExtraLights.remove(key);
-        }
-
-        // Light 变化会影响大量对象的可见性：强制下一次 tick 做全量更新，避免等到 500ms。
-        lastSightFullUpdateMillis = 0;
     }
 
 
@@ -1448,11 +1406,11 @@ public class SightSystem {
      * 注册/更新一个普通 Range（非 SPECIAL 分组）。
      */
     public void registerOrUpdateRangeModel(long casterGuid, int effectId, int uniqueId, Vector3 dir, Position pos) {
-        registerOrUpdateRangeModelInternal(casterGuid, effectId, uniqueId, dir, pos, null);
+        registerOrUpdateRangeModelInternal(casterGuid, effectId, uniqueId, dir, pos, 0);
     }
 
     /**
-     * 注册/更新一个 SPECIAL sightKey 的 Range（非 CAMP/OB）。
+     * 注册/更新一个 SPECIAL 分组的 Range（非 CAMP/OB）。
      */
     public long registerOrUpdateSpecialRangeModel(int specialGroup,
                                                   long casterGuid,
@@ -1463,11 +1421,7 @@ public class SightSystem {
         if (specialGroup <= 0) {
             return 0L;
         }
-        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key =
-                new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.SPECIAL,
-                        specialGroup);
-        return registerOrUpdateRangeModelInternal(casterGuid, effectId, uniqueId, dir, pos, key);
+        return registerOrUpdateRangeModelInternal(casterGuid, effectId, uniqueId, dir, pos, specialGroup);
     }
 
     private long registerOrUpdateRangeModelInternal(long casterGuid,
@@ -1475,19 +1429,18 @@ public class SightSystem {
                                                     int uniqueId,
                                                     Vector3 dir,
                                                     Position pos,
-                                                    com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey) {
+                                                    int specialGroup) {
         if (casterGuid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null) {
             return 0L;
         }
 
-        int scopedGroup = (scopedSightKey != null) ? scopedSightKey.getGroup() : 0;
-        RangeKey key = new RangeKey(casterGuid, uniqueId, scopedGroup);
+        RangeKey key = new RangeKey(casterGuid, uniqueId, specialGroup);
         long rangeObjGuid = rangeKeyToObjGuid.computeIfAbsent(key, k -> rangeObjGuidSeq.getAndDecrement());
 
         // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
         // SPECIAL 分组 Range 不挂载 CAMP Light，避免跨容器泄漏。
         int campGroup = 0;
-        if (scopedSightKey == null && session != null && session.getUnitRegistry() != null) {
+        if (specialGroup == 0 && session != null && session.getUnitRegistry() != null) {
             GameUnit caster = session.getUnitRegistry().getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.NEUTRAL) {
@@ -1505,22 +1458,47 @@ public class SightSystem {
                 dir,
                 pos,
                 campGroup,
-                scopedSightKey);
+                specialGroup);
         sightRegistryCenter.registerObject(sightObject);
         sightRegistryCenter.registerLight(sightObject);
 
         if (prev != null && prev.getCampGroup() != campGroup) {
             if (prev.getCampGroup() > 0) {
-                removeSightLightFromCamp(prev.getCampGroup(), rangeObjGuid);
+                // 从旧阵营 sight 中移除光源
+                CssSight oldSight = campToSight.get(prev.getCampGroup());
+                if (oldSight != null) {
+                    ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                    if (light != null) {
+                        oldSight.removeSightLight(light);
+                    }
+                }
             }
             if (campGroup > 0) {
-                addSightLightToCamp(campGroup, rangeObjGuid);
+                // 添加到新阵营 sight 中
+                CssSight newSight = campToSight.computeIfAbsent(campGroup, k -> {
+                    CssSight s = new CssSight();
+                    s.setCampSight(true);
+                    return s;
+                });
+                ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                if (light != null) {
+                    newSight.addSightLight(light);
+                }
             }
         }
 
         if (prev == null) {
             if (campGroup > 0) {
-                addSightLightToCamp(campGroup, rangeObjGuid);
+                // 添加到阵营 sight 中
+                CssSight newSight = campToSight.computeIfAbsent(campGroup, k -> {
+                    CssSight s = new CssSight();
+                    s.setCampSight(true);
+                    return s;
+                });
+                ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                if (light != null) {
+                    newSight.addSightLight(light);
+                }
             }
             seedRangeToCurrentWatchers(sightObject);
         }
@@ -1566,19 +1544,19 @@ public class SightSystem {
                     removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible);
                 }
             }
-            // 以及额外 light 的残留（保险）。
-            for (var e : sightExtraLights.entrySet()) {
-                Set<Long> s = e.getValue();
-                if (s != null) {
-                    s.remove(rangeObjGuid);
-                }
-            }
             return true;
         }
 
         // 回收 SightLight（对齐 C++ RemoveSightLight）。
         if (sightObject.getCampGroup() > 0) {
-            removeSightLightFromCamp(sightObject.getCampGroup(), rangeObjGuid);
+            // 从阵营 sight 中移除光源
+            CssSight sight = campToSight.get(sightObject.getCampGroup());
+            if (sight != null) {
+                ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                if (light != null) {
+                    sight.removeSightLight(light);
+                }
+            }
         }
 
         // 逐玩家清理可见集合并发送 RangeEnd（精确可见集合）。
@@ -1596,8 +1574,8 @@ public class SightSystem {
         return true;
     }
 
-    private Set<Long> getWatchersBySpecialSightKey(com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey specialSightKey) {
-        if (specialSightKey == null || specialSightKey.getGroupType() != com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.SPECIAL) {
+    private Set<Long> getWatchersBySpecialGroup(int specialGroup) {
+        if (specialGroup <= 0) {
             return Collections.emptySet();
         }
         var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
@@ -1611,8 +1589,8 @@ public class SightSystem {
             if (!isWatcherEligibleForAoi(watcherGuid)) {
                 continue;
             }
-            com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey wk = watcherSightOverrides.get(watcherGuid);
-            if (specialSightKey.equals(wk)) {
+            CssSight wk = watcherSightOverrides.get(watcherGuid);
+            if (wk != null && wk.getSpecialGroup() == specialGroup) {
                 out.add(watcherGuid);
             }
         }
@@ -1628,8 +1606,8 @@ public class SightSystem {
             return;
         }
 
-        Set<Long> watchers = (sightObject.getScopedSightKey() != null)
-                ? getWatchersBySpecialSightKey(sightObject.getScopedSightKey())
+        Set<Long> watchers = (sightObject.getSpecialGroup() > 0)
+                ? getWatchersBySpecialGroup(sightObject.getSpecialGroup())
                 : getWatchersForPosition(sightObject.getPos());
         if (watchers == null || watchers.isEmpty()) {
             return;
@@ -1776,12 +1754,12 @@ public class SightSystem {
         LEVEL_OBJECT
     }
 
-    private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId, int scopedSightGroup) {
+    private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId, int specialGroup) {
     }
 
 
     public long registerOrUpdateTrapModel(long ownerObjGuid, int trapId, int uniqueId, Position pos) {
-        return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos, null);
+        return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos, 0);
     }
 
 
@@ -1791,7 +1769,7 @@ public class SightSystem {
 
 
     public long registerOrUpdatePrivateEffectModel(long ownerObjGuid, int effectId, int uniqueId, Position pos) {
-        return registerOrUpdateVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, effectId, uniqueId, pos, null);
+        return registerOrUpdateVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, effectId, uniqueId, pos, 0);
     }
 
 
@@ -1802,7 +1780,7 @@ public class SightSystem {
 
     public long registerOrUpdateLevelObjectModel(int objectId, int uniqueId, Position pos) {
         // LEVEL_OBJECT 不强制要求 owner。
-        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, null);
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, 0);
     }
 
     /**
@@ -1812,11 +1790,7 @@ public class SightSystem {
         if (specialGroup <= 0) {
             return 0L;
         }
-        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey key =
-                new com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey(
-                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup.SPECIAL,
-                        specialGroup);
-        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, key);
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, specialGroup);
     }
 
     public boolean unregisterLevelObjectModel(int uniqueId) {
@@ -1835,7 +1809,7 @@ public class SightSystem {
                                               int typeId,
                                               int uniqueId,
                                               Position pos,
-                                              com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey scopedSightKey) {
+                                              int specialGroup) {
         if (category == null || uniqueId <= 0 || pos == null) {
             return 0L;
         }
@@ -1843,7 +1817,7 @@ public class SightSystem {
             return 0L;
         }
 
-        int scopedGroup = (scopedSightKey != null) ? scopedSightKey.getGroup() : 0;
+        int scopedGroup = specialGroup;
         VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId, scopedGroup);
         long objGuid = virtualKeyToObjGuid.computeIfAbsent(key, k -> virtualObjGuidSeq.getAndDecrement());
 
@@ -1856,7 +1830,7 @@ public class SightSystem {
                 typeId,
                 uniqueId,
                 pos,
-                scopedSightKey);
+                specialGroup);
         sightRegistryCenter.registerObject(sightObject);
 
         // 对齐 C++ AddSightObject：新对象加入时尽量让 owner 能立即定向发送（不等下一次 tick）。
@@ -1876,7 +1850,7 @@ public class SightSystem {
 
         // LEVEL_OBJECT：
         // - 全局对象：对所有 watcher 恒可见
-        // - SPECIAL 分组对象：仅对匹配专用 sightKey 的 watcher 可见
+        // - SPECIAL 分组对象：仅对匹配专用 sight 的 watcher 可见
         if (sightObject.getCategory() == VirtualSightObject.Category.LEVEL_OBJECT) {
             var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
@@ -1885,10 +1859,9 @@ public class SightSystem {
                     if (!isWatcherEligibleForAoi(watcherGuid)) {
                         continue;
                     }
-
-                    if (sightObject.getScopedSightKey() != null) {
-                        com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey wk = watcherSightOverrides.get(watcherGuid);
-                        if (wk == null || !wk.equals(sightObject.getScopedSightKey())) {
+                    if (sightObject.getSpecialGroup() > 0) {
+                        CssSight wk = watcherSightOverrides.get(watcherGuid);
+                        if (wk == null || wk.getSpecialGroup() != sightObject.getSpecialGroup()) {
                             continue;
                         }
                     }

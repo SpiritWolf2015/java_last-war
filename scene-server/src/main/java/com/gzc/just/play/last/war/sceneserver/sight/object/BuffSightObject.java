@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 
 /**
  * 第五阶段 child 对象化：把 Buff 作为显式的 sight child object 挂到父单位下面。
@@ -69,12 +69,12 @@ public final class BuffSightObject implements ISSightObject {
     }
 
     @Override
-    public boolean isInSightContainer(SightKey sightKey, SightContext ctx) {
+    public boolean isInSightContainer(CssSight sight, SightContext ctx) {
         long parentObjGuid = getParentObjGuid();
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isInSightContainer(sightKey, ctx);
+        return new GameUnitSightAdapter(parentObjGuid).isInSightContainer(sight, ctx);
     }
 
     @Override

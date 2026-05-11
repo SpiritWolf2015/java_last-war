@@ -7,8 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 
 /**
  * 第二阶段对象化落地：把 Range 从 `SightSystem` 私有 model 提升为真正的 sight object/light。
@@ -22,7 +21,17 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
     private final Vector3 dir;
     private final Position pos;
     private final int campGroup;
-    private final SightKey scopedSightKey;
+    private final int specialGroup;  // 0 表示非专用 sight，>0 表示专用 sight 的分组 ID
+
+    public RangeSightObject(long rangeObjGuid,
+                            long casterGuid,
+                            int effectId,
+                            int uniqueId,
+                            Vector3 dir,
+                            Position pos,
+                            int campGroup) {
+        this(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos, campGroup, 0);
+    }
 
     public RangeSightObject(long rangeObjGuid,
                             long casterGuid,
@@ -31,7 +40,7 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
                             Vector3 dir,
                             Position pos,
                             int campGroup,
-                            SightKey scopedSightKey) {
+                            int specialGroup) {
         this.rangeObjGuid = rangeObjGuid;
         this.casterGuid = casterGuid;
         this.effectId = effectId;
@@ -39,11 +48,15 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
         this.dir = dir;
         this.pos = pos;
         this.campGroup = campGroup;
-        this.scopedSightKey = scopedSightKey;
+        this.specialGroup = specialGroup;
     }
 
     @Override
     public long getSightGuid() {
+        return rangeObjGuid;
+    }
+
+    public long getObjGuid() {
         return rangeObjGuid;
     }
 
@@ -71,8 +84,8 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
         return campGroup;
     }
 
-    public SightKey getScopedSightKey() {
-        return scopedSightKey;
+    public int getSpecialGroup() {
+        return specialGroup;
     }
 
     @Override
@@ -96,22 +109,19 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
     }
 
     @Override
-    public boolean isInSightContainer(SightKey sightKey, SightContext ctx) {
-        if (sightKey == null) {
+    public boolean isInSightContainer(CssSight sight, SightContext ctx) {
+        if (sight == null) {
             return false;
         }
-        if (sightKey.getGroupType() == SightGroup.CAMP) {
-            return campGroup > 0 && campGroup == sightKey.getGroup();
-        }
-        if (sightKey.getGroupType() == SightGroup.SPECIAL) {
-            return scopedSightKey != null && scopedSightKey.equals(sightKey);
-        }
+        // TODO: 根据 CssSight 类型判断是否属于该容器
+        // CAMP sight: 判断阵营是否匹配
+        // SPECIAL sight: 判断是否为当前 scoped sight
         return false;
     }
 
     @Override
     public boolean isAlwaysVisibleTo(long watcherGuid, SightContext ctx) {
-        if (watcherGuid <= 0 || scopedSightKey != null || ctx.getPlayerRegistry() == null) {
+        if (watcherGuid <= 0 || ctx.getPlayerRegistry() == null) {
             return false;
         }
         Long observerObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);

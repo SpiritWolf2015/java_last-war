@@ -45,9 +45,12 @@ public final class CssSightMgr {
         /** 是否为 OB/上帝视角（全图可见）。 */
         boolean isObWatcher(long watcherGuid);
 
-        /** watcher 所在 sight（默认阶段统一返回 DEFAULT）。 */
-        default SightKey getSightKey(long watcherGuid) {
-            return new SightKey(SightGroup.DEFAULT, 0);
+        /**
+         * watcher 所在 sight（默认阶段统一返回 defaultSight）。
+         * 对齐 C++：调用者直接持有 {@code CSSight*} 指针。
+         */
+        default CssSight getSight(long watcherGuid) {
+            return null;
         }
 
         /**
@@ -86,7 +89,7 @@ public final class CssSightMgr {
          * <p>
          * 常见用法：阵营 sight（同阵营对象恒可见）、特殊观战/关卡 sight 等。
          */
-        default boolean isInSightContainer(SightKey sightKey, long objGuid) {
+        default boolean isInSightContainer(CssSight sight, long objGuid) {
             return false;
         }
 
@@ -100,19 +103,19 @@ public final class CssSightMgr {
         }
 
         /**
-         * 对齐 C++ `CSSight::m_sightLishtMap`：某个 sight 的"额外 light"。
+         * 对齐 C++ `CSSight::m_sightLightSet`：某个 sight 的"额外 light"。
          * <p>
          * 典型用法：Range/场域效果自身提供视野（C++ `AddSightLight(effect, effect, camp)`），
          * 这些 light 不一定是 watcher 的 observer（英雄）。
          */
-        default Collection<Long> getExtraLights(SightKey sightKey) {
+        default Collection<Long> getExtraLights(CssSight sight) {
             return Collections.emptyList();
         }
 
         /**
          * 对齐 C++ owner/sight 规则：即使不在距离内，也应当强制可见（按 watcher 维度）。
          * <p>
-         * 说明：这是 {@link #isInSightContainer(SightKey, long)} 的 watcher 版本，便于平滑迁移。
+         * 说明：这是 {@link #isInSightContainer(CssSight, long)} 的 watcher 版本，便于平滑迁移。
          */
         default boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
             return false;
@@ -132,14 +135,22 @@ public final class CssSightMgr {
         void onDisappear(long watcherGuid, List<Long> objGuids);
     }
 
-    /** per sight 的 watcher 状态。 */
-    private final Map<SightKey, CssSight> sights = new HashMap<>();
+    /** 对齐 C++ m_SightVec：所有 CssSight 实例（对齐 C++ CSSight* 指针） */
+    private final List<CssSight> sightList = new ArrayList<>();
+
+    /** 默认 sight（当 WatcherSource.getSight() 返回 null 时使用） */
+    private final CssSight defaultSight = new CssSight();
+
+    /** 获取所有 CssSight 实例（供外部遍历） */
+    public List<CssSight> getSightList() {
+        return sightList;
+    }
+
+    /** 快速查找：watcherGuid -> CssSight（用于 addWatcherAndCheck 等） */
+    private final Map<Long, CssSight> watcherToSightMap = new HashMap<>();
 
     /** 反向索引：object -> watchers（聚合所有已建立的 sight 可见关系）。 */
     private final Map<Long, Set<Long>> objectToWatchers = new HashMap<>();
-
-    /** object -> sight -> watcher 引用计数：对齐 C++ `sightArray[3]` 的最多 3 个 sight 槽位语义。 */
-    private final Map<Long, LinkedHashMap<SightKey, Integer>> objectToSightRefs = new HashMap<>();
 
     /** 对齐 C++ `ISSightObject` 注册表：用于根据 objGuid 获取 `ISSightObject` 实例。 */
     private SightObjectRegistry sightObjectRegistry;
@@ -161,31 +172,27 @@ public final class CssSightMgr {
     /**
      * 对齐 C++ `CSSightMgr::AddSightLight()`：为指定 sight 添加光源。
      *
-     * @param key   sight 键值
+     * @param sight 视野容器对象（对齐 C++ CSSight* 指针）
      * @param light 光源对象（实现 `ISSightLight` 接口）
      */
-    public void addSightLight(SightKey key, ISSightLight light) {
-        if (key == null || light == null) {
+    public void addSightLight(CssSight sight, ISSightLight light) {
+        if (sight == null || light == null) {
             return;
         }
-        CssSight sight = sights.computeIfAbsent(key, CssSight::new);
         sight.addSightLight(light);
     }
 
     /**
      * 对齐 C++ `CSSightMgr::RemoveSightLight()`：从指定 sight 移除光源。
      *
-     * @param key   sight 键值
+     * @param sight 视野容器对象（对齐 C++ CSSight* 指针）
      * @param light 光源对象（实现 `ISSightLight` 接口）
      */
-    public void removeSightLight(SightKey key, ISSightLight light) {
-        if (key == null || light == null) {
+    public void removeSightLight(CssSight sight, ISSightLight light) {
+        if (sight == null || light == null) {
             return;
         }
-        CssSight sight = sights.get(key);
-        if (sight != null) {
-            sight.removeSightLight(light);
-        }
+        sight.removeSightLight(light);
     }
 
     // ==================== ChildSightObject（父子可见性联动） ====================
@@ -272,10 +279,10 @@ public final class CssSightMgr {
      * 主动移除一个 watcher 的全部视野状态（用于断线重连后强制重建 AOI）。
      */
     public void removeWatcher(long watcherGuid) {
-        if (watcherGuid <= 0 || sights.isEmpty()) {
+        if (watcherGuid <= 0 || sightList.isEmpty()) {
             return;
         }
-        for (CssSight sight : sights.values()) {
+        for (CssSight sight : sightList) {
             if (sight == null || sight.getWatchers().isEmpty()) {
                 continue;
             }
@@ -314,25 +321,27 @@ public final class CssSightMgr {
             return;
         }
 
-        // 1) 按 sightKey 组织 watcher（预留多 sight 结构）
-        Map<SightKey, List<Long>> sightToWatchers = new LinkedHashMap<>();
+        // 1) 按 CssSight 组织 watcher（对齐 C++ CSSight* 指针）
+        Map<CssSight, List<Long>> sightToWatchers = new LinkedHashMap<>();
         for (Long wg : watchers) {
             if (wg == null || wg <= 0) {
                 continue;
             }
-            SightKey k = watcherSource.getSightKey(wg);
-            sightToWatchers.computeIfAbsent(k, kk -> new ArrayList<>()).add(wg);
+            CssSight sight = watcherSource.getSight(wg);
+            if (sight == null) {
+                sight = defaultSight;
+            }
+            sightToWatchers.computeIfAbsent(sight, k -> new ArrayList<>()).add(wg);
         }
 
         // 2) 对每个 sight 做 diff
         for (var e : sightToWatchers.entrySet()) {
-            SightKey key = e.getKey();
+            CssSight sight = e.getKey();
             List<Long> ws = e.getValue();
             if (ws == null || ws.isEmpty()) {
                 continue;
             }
 
-            CssSight sight = sights.computeIfAbsent(key, CssSight::new);
             doSightDiff(nowMillis, fullUpdate, sight, ws, watcherSource, objectSource, objectsAll, sink, ctx);
         }
     }
@@ -407,7 +416,7 @@ public final class CssSightMgr {
                             st.remove(id);
                             continue;
                         }
-                        if (!onExternalVisibilityAdded(watcherGuid, id, sight.getKey())) {
+                        if (!onExternalVisibilityAdded(watcherGuid, id)) {
                             st.remove(id);
                         }
                     }
@@ -417,13 +426,13 @@ public final class CssSightMgr {
                         if (id == null || id <= 0) {
                             continue;
                         }
-                        trackVisibleObject(st, watcherGuid, id, sight.getKey());
+                        trackVisibleObject(st, watcherGuid, id);
                     }
                 }
             }
 
 
-            boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.getKey().getGroupType() == SightGroup.OB;
+            boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.getSightType() == SightType.OB;
 
             long observerObjGuid = watcherSource.getObserverObjGuid(watcherGuid);
             if (observerObjGuid <= 0 && !ob) {
@@ -432,9 +441,9 @@ public final class CssSightMgr {
             }
 
             // CAMP sight：对齐 C++ CSSight 的"多 light 并集"语义（同一阵营内多个英雄共同提供视野）。
-            final boolean campSight = sight.getKey().getGroupType() == SightGroup.CAMP;
+            final boolean isCampSight = sight.isCampSight();
             java.util.List<Long> campLights = null;
-            if (campSight) {
+            if (isCampSight) {
                 java.util.LinkedHashSet<Long> tmp = new java.util.LinkedHashSet<>();
                 for (Long w2 : watcherGuids) {
                     if (w2 == null || w2 <= 0) {
@@ -446,7 +455,7 @@ public final class CssSightMgr {
                     }
                 }
 
-                Collection<Long> extra = objectSource.getExtraLights(sight.getKey());
+                Collection<Long> extra = objectSource.getExtraLights(sight);
                 if (extra != null && !extra.isEmpty()) {
                     tmp.addAll(extra);
                 }
@@ -462,7 +471,7 @@ public final class CssSightMgr {
 
             if (observerObjGuid > 0) {
                 // observer 永远可见（对齐 Java 旧逻辑）
-                trackVisibleObject(st, watcherGuid, observerObjGuid, sight.getKey());
+                trackVisibleObject(st, watcherGuid, observerObjGuid);
 
                 ox = objectSource.getX(observerObjGuid);
                 oz = objectSource.getZ(observerObjGuid);
@@ -491,7 +500,7 @@ public final class CssSightMgr {
                 if (orphans != null && !orphans.isEmpty()) {
                     ArrayList<Long> actualOrphans = new ArrayList<>();
                     for (Long c : orphans) {
-                        if (c != null && untrackVisibleObject(st, watcherGuid, c, sight.getKey())) {
+                        if (c != null && untrackVisibleObject(st, watcherGuid, c)) {
                             actualOrphans.add(c);
                         }
                     }
@@ -532,13 +541,13 @@ public final class CssSightMgr {
                 } else if (ob) {
                     // OB/上帝视角：默认全图可见（包括隐身目标，便于观战/调试）。
                     shouldBeVisible = true;
-                } else if (objectSource.isInSightContainer(sight.getKey(), objGuid) || objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
+                } else if (objectSource.isInSightContainer(sight, objGuid) || objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
                     // 对齐 C++ owner/sight：同 sight 的对象强制可见（不受距离/隐身影响）。
                     shouldBeVisible = true;
                 } else if (objectSource.isInvisible(watcherGuid, objGuid)) {
                     shouldBeVisible = false;
                 } else {
-                    if (campSight && campLights != null && !campLights.isEmpty()) {
+                    if (isCampSight && campLights != null && !campLights.isEmpty()) {
                         boolean ok = false;
                         double objX = objectSource.getX(objGuid);
                         double objZ = objectSource.getZ(objGuid);
@@ -589,7 +598,7 @@ public final class CssSightMgr {
                 java.util.List<Long> expanded = expandDisappearWithChildren(st, toRemove);
                 ArrayList<Long> actualRemoved = new ArrayList<>();
                 for (Long id : expanded) {
-                    if (id != null && untrackVisibleObject(st, watcherGuid, id, sight.getKey())) {
+                    if (id != null && untrackVisibleObject(st, watcherGuid, id)) {
                         actualRemoved.add(id);
                     }
                 }
@@ -602,7 +611,7 @@ public final class CssSightMgr {
                 java.util.List<Long> expanded = expandAppearWithChildren(st, toAdd);
                 ArrayList<Long> actualAdded = new ArrayList<>();
                 for (Long id : expanded) {
-                    if (id != null && trackVisibleObject(st, watcherGuid, id, sight.getKey())) {
+                    if (id != null && trackVisibleObject(st, watcherGuid, id)) {
                         actualAdded.add(id);
                     }
                 }
@@ -692,75 +701,44 @@ public final class CssSightMgr {
         }
     }
 
-    private boolean tryAcquireSightSlot(long objGuid, SightKey sightKey) {
-        if (objGuid <= 0 || sightKey == null) {
-            return false;
+
+
+    /**
+     * 对齐 C++ {@code SSightObjectInfo::sightArray}：返回对象当前所属的所有 CssSight 实例。
+     */
+    Set<CssSight> getTrackedSightsForObject(long objGuid) {
+        // 遍历所有 CssSight，找到包含该对象 watcher 的 sight
+        Set<CssSight> result = new HashSet<>();
+        for (CssSight sight : sightList) {
+            if (sight != null && sight.getWatchers() != null && sight.getWatchers().containsKey(objGuid)) {
+                result.add(sight);
+            }
         }
-        LinkedHashMap<SightKey, Integer> refs = objectToSightRefs.computeIfAbsent(objGuid, k -> new LinkedHashMap<>());
-        Integer existing = refs.get(sightKey);
-        if (existing != null) {
-            refs.put(sightKey, existing + 1);
-            return true;
-        }
-        if (refs.size() >= MAX_SIGHTS_PER_OBJECT) {
-            return false;
-        }
-        refs.put(sightKey, 1);
-        return true;
+        return result.isEmpty() ? Collections.emptySet() : result;
     }
 
-    private void releaseSightSlot(long objGuid, SightKey sightKey) {
-        if (objGuid <= 0 || sightKey == null) {
-            return;
-        }
-        LinkedHashMap<SightKey, Integer> refs = objectToSightRefs.get(objGuid);
-        if (refs == null || refs.isEmpty()) {
-            return;
-        }
-        Integer existing = refs.get(sightKey);
-        if (existing == null) {
-            return;
-        }
-        if (existing <= 1) {
-            refs.remove(sightKey);
-        } else {
-            refs.put(sightKey, existing - 1);
-        }
-        if (refs.isEmpty()) {
-            objectToSightRefs.remove(objGuid);
-        }
-    }
-
-    Set<SightKey> getTrackedSightKeysForObject(long objGuid) {
-        LinkedHashMap<SightKey, Integer> refs = objectToSightRefs.get(objGuid);
-        if (refs == null || refs.isEmpty()) {
-            return Collections.emptySet();
-        }
-        return new java.util.LinkedHashSet<>(refs.keySet());
-    }
-
-    private boolean trackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid, SightKey sightKey) {
+    private boolean trackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid) {
         if (visible == null || watcherGuid <= 0 || objGuid <= 0) {
             return false;
         }
         if (!visible.add(objGuid)) {
             return false;
         }
-        if (!onExternalVisibilityAdded(watcherGuid, objGuid, sightKey)) {
+        if (!onExternalVisibilityAdded(watcherGuid, objGuid)) {
             visible.remove(objGuid);
             return false;
         }
         return true;
     }
 
-    private boolean untrackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid, SightKey sightKey) {
+    private boolean untrackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid) {
         if (visible == null || watcherGuid <= 0 || objGuid <= 0) {
             return false;
         }
         if (!visible.remove(objGuid)) {
             return false;
         }
-        onExternalVisibilityRemoved(watcherGuid, objGuid, sightKey);
+        onExternalVisibilityRemoved(watcherGuid, objGuid);
         return true;
     }
 
@@ -773,15 +751,8 @@ public final class CssSightMgr {
      *
      * 注意：该方法只更新反向索引；可见集合的真实存储由 {@link WatcherSource#getOrCreateVisibleSet(long, Collection)} 决定。
      */
-    public void onExternalVisibilityAdded(long watcherGuid, long objGuid) {
-        onExternalVisibilityAdded(watcherGuid, objGuid, null);
-    }
-
-    public boolean onExternalVisibilityAdded(long watcherGuid, long objGuid, SightKey sightKey) {
+    public boolean onExternalVisibilityAdded(long watcherGuid, long objGuid) {
         if (watcherGuid <= 0 || objGuid <= 0) {
-            return false;
-        }
-        if (sightKey != null && !tryAcquireSightSlot(objGuid, sightKey)) {
             return false;
         }
         addWatcherToObjIndex(objGuid, watcherGuid);
@@ -792,15 +763,8 @@ public final class CssSightMgr {
      * 供外部做"即时 disappear/移除"时同步反向索引。
      */
     public void onExternalVisibilityRemoved(long watcherGuid, long objGuid) {
-        onExternalVisibilityRemoved(watcherGuid, objGuid, null);
-    }
-
-    public void onExternalVisibilityRemoved(long watcherGuid, long objGuid, SightKey sightKey) {
         if (watcherGuid <= 0 || objGuid <= 0) {
             return;
-        }
-        if (sightKey != null) {
-            releaseSightSlot(objGuid, sightKey);
         }
         removeWatcherFromObjIndex(objGuid, watcherGuid);
     }

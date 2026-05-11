@@ -437,10 +437,24 @@
   - `enum ESightType { ESightType_Normal, ESightType_OB }`（视野判定机制）
   - 多个 `CSSight` 实例（视野分组，如阵营、专用）
 
-- **✅ 已实现（2026-05-11，`SightType` + `SightGroup` 枚举）**：C++ `ESightType` 已对齐为两个正交枚举：
-  1. `SightType`（2 个值：`DEFAULT`、`OB`）：描述视野判定机制，对齐 `ESightType`
-  2. `SightGroup`（3 个值：`DEFAULT`、`CAMP`、`SPECIAL`）：描述视野分组，对齐 C++ 多个 `CSSight` 实例的设计
-  `SightKey` 由 `SightGroup`（分组类型）和 `group`（分组 ID）共同组成 Key。回归：`CssSightMgrExtraLightTest`、`CssSightMgrDoSightDiffIntegrationTest`。
+- **✅ 已实现（2026-05-11，移除 SightKey，完全对齐 C++ 对象引用设计）**：Java 侧已完全对齐 C++ `CSSight` 的对象引用设计：
+  1. **已删除 `SightGroup.java` 枚举**：C++ `ESightType` 只描述视野判定机制（DEFAULT/OB），分组通过多个 `CSSight` 实例实现，不需要 `SightGroup` 枚举。
+  2. **已删除 `SightKey.java` 类**：C++ `CSSight` 没有键值概念，而是通过对象指针（`CSSight*`）引用。Java 侧已移除 `SightKey`，改为直接持有 `CssSight` 引用。
+  3. **`CssSight` 独立类**：对齐 C++ `CSSight` 的独立类设计，无 `key` 字段，构造方法为 `CssSight()`（无参）。
+  4. **`CssSightMgr` 管理多个 `CssSight` 实例**：
+     - `sightList` 字段：`List<CssSight>`（对齐 C++ `m_SightVec`）
+     - `watcherToSightMap` 字段：`Map<Long, CssSight>`（用于快速查找 watcher 所属的 CssSight）
+     - 方法签名：所有接受/返回 `SightKey` 的地方已改为 `CssSight` 引用
+  5. **调用者持有 `CssSight` 引用**：`SightSystem` 持有 `defaultSight`、`campSight`、`specialSight`、`obSight` 字段（均为 `CssSight` 类型），通过 `mgr.createSight()` 创建并持有引用。
+
+  **对齐效果**：
+  - ✅ Java 侧现在完全对齐 C++ 的 `CSSight*` 对象引用设计
+  - ✅ 消除了不必要的 `SightKey` 中间层
+  - ✅ 简化了 API 签名（直接传递 `CssSight` 引用）
+  - ✅ 更贴近 C++ 的设计语义
+
+  回归：`CssSightMgrExtraLightTest`、`CssSightMgrDoSightDiffIntegrationTest`、`CssSightSourceAdapterTest`。
+  参考：Change 文档 `openspec/changes/remove-sightkey-align-cpp/`、设计说明 `details/10-视野系统-移除SightKey对齐C++设计说明.md`。
 
 - **Java**：`battle/system/SightSystem` + `sight/cssight/CssSightMgr` + `sight/cssight/CssSight`（独立类，对齐 C++ `CSSight` 独立类设计）
   - 可见集合增量 diff（Appear/Disappear）

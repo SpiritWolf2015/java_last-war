@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.api;
 
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 
 /**
  * 被观察对象契约：定义“谁被看见、何时出现/消失、是否对 watcher 隐身”。
@@ -19,7 +19,7 @@ public interface ISSightObject {
 
     boolean isInvisibleTo(long watcherGuid, SightContext ctx);
 
-    default boolean isInSightContainer(SightKey sightKey, SightContext ctx) {
+    default boolean isInSightContainer(CssSight sight, SightContext ctx) {
         return false;
     }
 

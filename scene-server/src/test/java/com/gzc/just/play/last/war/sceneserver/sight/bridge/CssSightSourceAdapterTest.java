@@ -4,9 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -60,8 +59,8 @@ class CssSightSourceAdapterTest {
             }
 
             @Override
-            public SightKey getSightKey(long watcherGuid) {
-                return new SightKey(SightGroup.DEFAULT, 0);
+            public CssSight getSight(long watcherGuid) {
+                return null; // 返回 null，使用默认 sight
             }
 
             @Override
@@ -102,7 +101,7 @@ class CssSightSourceAdapterTest {
             }
 
             @Override
-            public boolean isInSightContainer(SightKey sightKey, long objGuid) {
+            public boolean isInSightContainer(CssSight sight, long objGuid) {
                 return objGuid == 2001L;
             }
 
@@ -151,7 +150,8 @@ class CssSightSourceAdapterTest {
         assertEquals(88.0, adapter.getLightRange(1002L));
         assertEquals(91.0, adapter.getX(2001L));
         assertEquals(73.0, adapter.getZ(2001L));
-        assertTrue(adapter.isInSightContainer(new SightKey(SightGroup.DEFAULT, 0), 2001L));
+        CssSight testSight = new CssSight();
+        assertTrue(adapter.isInSightContainer(testSight, 2001L));
         assertTrue(adapter.isAlwaysVisibleToWatcher(3001L, 2001L));
         assertTrue(adapter.isSensitive(2001L));
 

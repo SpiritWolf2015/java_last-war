@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -14,31 +15,28 @@ import java.util.Set;
  *
  * <p>C++ {@code CSSight} 是一个独立类，管理：
  * <ul>
- *   <li>{@code m_sightLishtMap}：光源集合（对应 Java {@code lightSet}）</li>
+ *   <li>{@code m_sightLightSet}：光源集合（对应 Java {@code lightSet}）</li>
  *   <li>{@code m_watcherVec}：观察者列表（对应 Java {@code watchers}）</li>
  *   <li>{@code m_sightType}：视野类型（对应 Java {@code sightType}）</li>
  * </ul>
  *
- * <p>Java 侧将原内部类 {@code CssSightMgr.Sight} 提取为独立类 {@code CssSight}，
- * 与 C++ 设计对齐。
+ * <p>Java 侧直接将 {@code CssSight} 设计为独立类，与 C++ 设计完全对齐。
+ * 调用者通过 {@code CssSight} 对象引用（对齐 C++ {@code CSSight*} 指针）来操作 sight 实例。
  */
 public class CssSight {
 
-    private final SightKey key;
     private final Map<Long, Set<Long>> watchers = new HashMap<>();
     private final Set<ISSightLight> lightSet = new HashSet<>();
     private SightType sightType = SightType.DEFAULT;
+    private boolean campSight = false;
+    private int specialGroup = 0;  // 0 表示非专用 sight，>0 表示专用 sight 的分组 ID
+    private GameObjectCamp camp = null;  // 阵营信息（仅当 campSight = true 时有效）
 
     /**
-     * 构造一个 CssSight 实例。
-     *
-     * @param key 视野容器的唯一标识（由 SightGroup + group 组成）
+     * 构造一个 CssSight 实例（对齐 C++ {@code CSSight()}）。
      */
-    public CssSight(SightKey key) {
-        this.key = key;
-        // sightType 的实际赋值在 CssSightMgr 中处理（根据 key.getGroupType() 判断是否为 OB）
-        // 这里暂时设为 DEFAULT，由 CssSightMgr 在 doSightDiff() 中修改
-        this.sightType = SightType.DEFAULT;
+    public CssSight() {
+        // C++ 中由构造函数初始化，Java 中由字段初始化
     }
 
     /**
@@ -51,11 +49,29 @@ public class CssSight {
     }
 
     /**
+     * 添加观察者。
+     *
+     * @param watcherGuid 观察者 GUID
+     */
+    void addWatcher(long watcherGuid) {
+        watchers.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+    }
+
+    /**
+     * 移除观察者。
+     *
+     * @param watcherGuid 观察者 GUID
+     */
+    void removeWatcher(long watcherGuid) {
+        watchers.remove(watcherGuid);
+    }
+
+    /**
      * 添加光源。
      *
      * @param light 光源对象
      */
-    void addSightLight(ISSightLight light) {
+    public void addSightLight(ISSightLight light) {
         if (light != null) {
             lightSet.add(light);
         }
@@ -66,7 +82,7 @@ public class CssSight {
      *
      * @param light 光源对象
      */
-    void removeSightLight(ISSightLight light) {
+    public void removeSightLight(ISSightLight light) {
         if (light != null) {
             lightSet.remove(light);
         }
@@ -116,25 +132,45 @@ public class CssSight {
         return false;
     }
 
-    // Getters（包级私有，供 CssSightMgr 访问）
-
-    SightKey getKey() {
-        return key;
-    }
+    // Getters（包级私有，供 CssSightMgr 访问）：
 
     Map<Long, Set<Long>> getWatchers() {
         return watchers;
     }
 
-    Set<ISSightLight> getLightSet() {
+    public Set<ISSightLight> getLightSet() {
         return lightSet;
     }
 
-    SightType getSightType() {
+    public SightType getSightType() {
         return sightType;
     }
 
-    void setSightType(SightType sightType) {
+    public void setSightType(SightType sightType) {
         this.sightType = sightType;
+    }
+
+    public boolean isCampSight() {
+        return campSight;
+    }
+
+    public void setCampSight(boolean campSight) {
+        this.campSight = campSight;
+    }
+
+    public     int getSpecialGroup() {
+        return specialGroup;
+    }
+
+    public void setSpecialGroup(int specialGroup) {
+        this.specialGroup = specialGroup;
+    }
+
+    public GameObjectCamp getCamp() {
+        return camp;
+    }
+
+    public void setCamp(GameObjectCamp camp) {
+        this.camp = camp;
     }
 }
