@@ -147,4 +147,20 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         }
         return ctx.getUnitRegistry().getUnitsMap().get(objGuid);
     }
+
+    /**
+     * 基于 objGuid 判断相等性，确保 {@link Sight#removeSightLight} 能正确移除光源。
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        GameUnitSightAdapter that = (GameUnitSightAdapter) o;
+        return objGuid == that.objGuid;
+    }
+
+    @Override
+    public int hashCode() {
+        return Long.hashCode(objGuid);
+    }
 }

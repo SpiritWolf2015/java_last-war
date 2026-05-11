@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -150,7 +151,7 @@ class CssSightMgrExtraLightTest {
             }
         };
 
-        mgr.tick(/*nowMillis=*/1000, /*fullUpdate=*/true, ws, os, sink);
+        mgr.tick(/*nowMillis=*/1000, /*fullUpdate=*/true, ws, os, sink, new SightContext(null, () -> 1000L));
 
         assertTrue(appeared.contains(enemyGuid), "enemy 应因 extra light 覆盖而出现");
     }
@@ -269,7 +270,7 @@ class CssSightMgrExtraLightTest {
             }
         };
 
-        mgr.tick(1000, true, ws, os, sink);
+        mgr.tick(1000, true, ws, os, sink, new SightContext(null, () -> 1000L));
 
         assertTrue(appearedByWatcher.getOrDefault(1L, List.of()).contains(objectGuid),
                 "watcher1 应先占用第 1 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked=" + mgr.getTrackedSightKeysForObject(objectGuid));

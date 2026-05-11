@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -220,6 +221,9 @@ public final class CssSightMgr {
     /** object -> sight -> watcher 引用计数：对齐 C++ `sightArray[3]` 的最多 3 个 sight 槽位语义。 */
     private final Map<Long, LinkedHashMap<SightKey, Integer>> objectToSightRefs = new HashMap<>();
 
+    /** 对齐 C++ `ISSightObject` 注册表：用于根据 objGuid 获取 `ISSightObject` 实例。 */
+    private SightObjectRegistry sightObjectRegistry;
+
     /** parentObjGuid -> childObjGuid 集合（对齐 C++ SSightMgr::childSet）。 */
     private final Map<Long, Set<Long>> parentToChildren = new HashMap<>();
 
@@ -228,6 +232,40 @@ public final class CssSightMgr {
     private final Map<Long, Long> childToParent = new HashMap<>();
 
     public CssSightMgr() {
+    }
+
+    public void setSightObjectRegistry(SightObjectRegistry sightObjectRegistry) {
+        this.sightObjectRegistry = sightObjectRegistry;
+    }
+
+    /**
+     * 对齐 C++ `CSSightMgr::AddSightLight()`：为指定 sight 添加光源。
+     *
+     * @param key   sight 键值
+     * @param light 光源对象（实现 `ISSightLight` 接口）
+     */
+    public void addSightLight(SightKey key, ISSightLight light) {
+        if (key == null || light == null) {
+            return;
+        }
+        Sight sight = sights.computeIfAbsent(key, Sight::new);
+        sight.addSightLight(light);
+    }
+
+    /**
+     * 对齐 C++ `CSSightMgr::RemoveSightLight()`：从指定 sight 移除光源。
+     *
+     * @param key   sight 键值
+     * @param light 光源对象（实现 `ISSightLight` 接口）
+     */
+    public void removeSightLight(SightKey key, ISSightLight light) {
+        if (key == null || light == null) {
+            return;
+        }
+        Sight sight = sights.get(key);
+        if (sight != null) {
+            sight.removeSightLight(light);
+        }
     }
 
     // ==================== ChildSightObject（父子可见性联动） ====================
@@ -339,8 +377,9 @@ public final class CssSightMgr {
      *
      * @param nowMillis   当前时间戳
      * @param fullUpdate  true=全量 diff；false=仅更新敏感对象（insensitive 的 diff 延迟到下一次 fullUpdate）
+     * @param ctx         视野上下文（对齐 C++ `CSSight::IsInSight` 需要的上下文）
      */
-    public void tick(long nowMillis, boolean fullUpdate, WatcherSource watcherSource, ObjectSource objectSource, EventSink sink) {
+    public void tick(long nowMillis, boolean fullUpdate, WatcherSource watcherSource, ObjectSource objectSource, EventSink sink, SightContext ctx) {
         if (watcherSource == null || objectSource == null || sink == null) {
             return;
         }
@@ -374,7 +413,7 @@ public final class CssSightMgr {
             }
 
             Sight sight = sights.computeIfAbsent(key, Sight::new);
-            doSightDiff(nowMillis, fullUpdate, sight, ws, watcherSource, objectSource, objectsAll, sink);
+            doSightDiff(nowMillis, fullUpdate, sight, ws, watcherSource, objectSource, objectsAll, sink, ctx);
         }
     }
 
@@ -385,7 +424,8 @@ public final class CssSightMgr {
                             WatcherSource watcherSource,
                             ObjectSource objectSource,
                             Collection<Long> objectsAll,
-                            EventSink sink) {
+                            EventSink sink,
+                            SightContext ctx) {
 
         // 简化：每 tick 用 watcherGuids 作为“当前存在 watcher 集合”，清理离开的 watcher。
         // battle 线程内调用，不考虑并发。
@@ -598,9 +638,16 @@ public final class CssSightMgr {
                         }
                         shouldBeVisible = ok;
                     } else {
-                        double dx = objectSource.getX(objGuid) - ox;
-                        double dz = objectSource.getZ(objGuid) - oz;
-                        shouldBeVisible = (dx * dx + dz * dz) <= r2;
+                        // 对齐 C++ CSSight::IsInSight()：使用 ISSightLight.isInSight() 判定
+                        ISSightObject pObject = sightObjectRegistry != null ? sightObjectRegistry.getObject(objGuid) : null;
+                        if (pObject != null && !sight.lightSet.isEmpty()) {
+                            shouldBeVisible = sight.isInSight(ctx, pObject);
+                        } else {
+                            // fallback 到原有坐标计算（保证兼容性）
+                            double dx = objectSource.getX(objGuid) - ox;
+                            double dz = objectSource.getZ(objGuid) - oz;
+                            shouldBeVisible = (dx * dx + dz * dz) <= r2;
+                        }
                     }
                 }
 

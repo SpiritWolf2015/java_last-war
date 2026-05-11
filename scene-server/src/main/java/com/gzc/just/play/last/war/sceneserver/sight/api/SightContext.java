@@ -20,7 +20,7 @@ public final class SightContext {
     private final LongSupplier nowMillisSupplier;
 
     public SightContext(BattleSession session, LongSupplier nowMillisSupplier) {
-        this.session = Objects.requireNonNull(session, "session");
+        this.session = session; // 允许 null，测试场景可传入 null
         this.nowMillisSupplier = Objects.requireNonNull(nowMillisSupplier, "nowMillisSupplier");
     }
 
@@ -29,22 +29,25 @@ public final class SightContext {
     }
 
     public UnitRegistry getUnitRegistry() {
-        return session.getUnitRegistry();
+        return session != null ? session.getUnitRegistry() : null;
     }
 
     public PlayerRegistry getPlayerRegistry() {
-        return session.getPlayerRegistry();
+        return session != null ? session.getPlayerRegistry() : null;
     }
 
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return session.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        return session != null ? session.resolvePlayerGuidByHeroObjGuid(heroObjGuid) : null;
     }
 
     public boolean isPlayerObserver(long playerGuid) {
-        return session.isPlayerObserver(playerGuid);
+        return session != null && session.isPlayerObserver(playerGuid);
     }
 
     public SightNotifyService getSightNotifyService() {
+        if (session == null || session.getSightSystem() == null) {
+            return null;
+        }
         return session.getSightSystem().getSightNotifyService();
     }
 

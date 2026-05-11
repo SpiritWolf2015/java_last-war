@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
@@ -129,6 +131,7 @@ public class SightSystem {
         this.session = session;
         this.sightContext = new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
         this.sightNotifyService = new SightNotifyService(session);
+        this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
     }
 
     public void onPlayerRemoved(long playerGuid) {
@@ -147,6 +150,10 @@ public class SightSystem {
         GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
         sightRegistryCenter.registerObject(sightObject);
         sightRegistryCenter.registerLight(sightObject);
+
+        // 对齐 C++ CSSightMgr::AddSightLight()：将单位注册为光源
+        SightKey defaultKey = new SightKey(SightType.DEFAULT, 0);
+        cssSightMgr.addSightLight(defaultKey, sightObject);
     }
 
     public void registerBuffSightObject(BuffInstance buff, long nowMillis) {
@@ -749,7 +756,7 @@ public class SightSystem {
         if (fullUpdate) {
             lastSightFullUpdateMillis = nowMillis;
         }
-        cssSightMgr.tick(nowMillis, fullUpdate, sourceAdapter, sourceAdapter, sourceAdapter);
+        cssSightMgr.tick(nowMillis, fullUpdate, sourceAdapter, sourceAdapter, sourceAdapter, sightContext);
     }
 
     public void onUnitRemoved(long objGuid) {
@@ -759,6 +766,10 @@ public class SightSystem {
 
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
 
+        // 对齐 C++ CSSightMgr::RemoveSightLight()：将单位从光源集合中移除
+        SightKey defaultKey = new SightKey(SightType.DEFAULT, 0);
+        GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
+        cssSightMgr.removeSightLight(defaultKey, sightObject);
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
         List<Long> childSnapshot = collectChildSightObjectSnapshot(objGuid);
