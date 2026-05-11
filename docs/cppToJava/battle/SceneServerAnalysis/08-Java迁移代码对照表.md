@@ -434,8 +434,15 @@
   - ChildSightObject（buff/挂件跟随）
   - 500ms 全量 + Sensitive 高频优化
   - OB 全图视野
+  - `enum ESightType { ESightType_Normal, ESightType_OB }`（视野判定机制）
+  - 多个 `CSSight` 实例（视野分组，如阵营、专用）
 
-- **Java**：`battle/system/SightSystem` + `sight/cssight/CssSightMgr`
+- **✅ 已实现（2026-05-11，`SightType` + `SightGroup` 枚举）**：C++ `ESightType` 已对齐为两个正交枚举：
+  1. `SightType`（2 个值：`DEFAULT`、`OB`）：描述视野判定机制，对齐 `ESightType`
+  2. `SightGroup`（3 个值：`DEFAULT`、`CAMP`、`SPECIAL`）：描述视野分组，对齐 C++ 多个 `CSSight` 实例的设计
+  `SightKey` 由 `SightGroup`（分组类型）和 `group`（分组 ID）共同组成 Key。回归：`CssSightMgrExtraLightTest`、`CssSightMgrDoSightDiffIntegrationTest`。
+
+- **Java**：`battle/system/SightSystem` + `sight/cssight/CssSightMgr` + `sight/cssight/CssSight`（独立类，对齐 C++ `CSSight` 独立类设计）
   - 可见集合增量 diff（Appear/Disappear）
   - ChildSightObject（bind/unbind + 立即补发）
   - 500ms 全量 + 非全量仅敏感对象

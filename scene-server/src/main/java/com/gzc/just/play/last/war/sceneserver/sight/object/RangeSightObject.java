@@ -7,8 +7,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 
 /**
  * 第二阶段对象化落地：把 Range 从 `SightSystem` 私有 model 提升为真正的 sight object/light。
@@ -100,10 +100,10 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
         if (sightKey == null) {
             return false;
         }
-        if (sightKey.getType() == SightType.CAMP) {
+        if (sightKey.getGroupType() == SightGroup.CAMP) {
             return campGroup > 0 && campGroup == sightKey.getGroup();
         }
-        if (sightKey.getType() == SightType.SPECIAL) {
+        if (sightKey.getGroupType() == SightGroup.SPECIAL) {
             return scopedSightKey != null && scopedSightKey.equals(sightKey);
         }
         return false;

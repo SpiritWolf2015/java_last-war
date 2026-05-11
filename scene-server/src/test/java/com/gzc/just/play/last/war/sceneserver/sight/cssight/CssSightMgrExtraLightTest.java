@@ -32,7 +32,7 @@ class CssSightMgrExtraLightTest {
         // 一个额外 light（例如 Range/场域），放在敌人附近。
         long extraLightGuid = Long.MAX_VALUE - 123;
 
-        SightKey campKey = new SightKey(SightType.CAMP, /*group=*/1);
+        SightKey campKey = new SightKey(SightGroup.CAMP, /*group=*/1);
 
         Set<Long> visible = new HashSet<>();
         List<Long> appeared = new ArrayList<>();
@@ -174,10 +174,10 @@ class CssSightMgrExtraLightTest {
         watcherToObserver.put(4L, observer4);
 
         Map<Long, SightKey> watcherToSight = new HashMap<>();
-        watcherToSight.put(1L, new SightKey(SightType.CAMP, 1));
-        watcherToSight.put(2L, new SightKey(SightType.CAMP, 2));
-        watcherToSight.put(3L, new SightKey(SightType.DEFAULT, 0));
-        watcherToSight.put(4L, new SightKey(SightType.SPECIAL, 9));
+        watcherToSight.put(1L, new SightKey(SightGroup.CAMP, 1));
+        watcherToSight.put(2L, new SightKey(SightGroup.CAMP, 2));
+        watcherToSight.put(3L, new SightKey(SightGroup.DEFAULT, 0));
+        watcherToSight.put(4L, new SightKey(SightGroup.SPECIAL, 9));
 
         Map<Long, Set<Long>> visibleByWatcher = new HashMap<>();
         Map<Long, List<Long>> appearedByWatcher = new HashMap<>();

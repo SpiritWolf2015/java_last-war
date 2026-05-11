@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.sight.object;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 
 /**
  * 第二阶段对象化落地：把 trap/private effect/level object 等虚拟对象提升为真正的 sight object。
@@ -104,7 +104,7 @@ public final class VirtualSightObject implements ISSightObject {
     @Override
     public boolean isInSightContainer(SightKey sightKey, SightContext ctx) {
         return sightKey != null
-                && sightKey.getType() == SightType.SPECIAL
+                && sightKey.getGroupType() == SightGroup.SPECIAL
                 && scopedSightKey != null
                 && scopedSightKey.equals(sightKey);
     }

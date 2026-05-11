@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightGroup;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightKey;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class CssSightSourceAdapterTest {
 
             @Override
             public SightKey getSightKey(long watcherGuid) {
-                return new SightKey(SightType.DEFAULT, 0);
+                return new SightKey(SightGroup.DEFAULT, 0);
             }
 
             @Override
@@ -151,7 +151,7 @@ class CssSightSourceAdapterTest {
         assertEquals(88.0, adapter.getLightRange(1002L));
         assertEquals(91.0, adapter.getX(2001L));
         assertEquals(73.0, adapter.getZ(2001L));
-        assertTrue(adapter.isInSightContainer(new SightKey(SightType.DEFAULT, 0), 2001L));
+        assertTrue(adapter.isInSightContainer(new SightKey(SightGroup.DEFAULT, 0), 2001L));
         assertTrue(adapter.isAlwaysVisibleToWatcher(3001L, 2001L));
         assertTrue(adapter.isSensitive(2001L));
 
