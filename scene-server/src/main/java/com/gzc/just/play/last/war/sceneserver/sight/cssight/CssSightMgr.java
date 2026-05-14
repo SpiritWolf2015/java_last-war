@@ -279,21 +279,35 @@ public final class CssSightMgr {
      * 主动移除一个 watcher 的全部视野状态（用于断线重连后强制重建 AOI）。
      */
     public void removeWatcher(long watcherGuid) {
-        if (watcherGuid <= 0 || sightList.isEmpty()) {
+        if (watcherGuid <= 0) {
             return;
         }
-        for (CssSight sight : sightList) {
-            if (sight == null || sight.getWatchers().isEmpty()) {
-                continue;
-            }
-            Set<Long> removed = sight.getWatchers().remove(watcherGuid);
-            if (removed == null || removed.isEmpty()) {
-                continue;
-            }
-            for (Long obj : removed) {
-                if (obj != null && obj > 0) {
-                    removeWatcherFromObjIndex(obj, watcherGuid);
+        // 优先使用 watcherToSightMap 查找 watcher 所在的 sight
+        CssSight knownSight = watcherToSightMap.get(watcherGuid);
+        if (knownSight != null) {
+            removeWatcherFromSight(watcherGuid, knownSight);
+            watcherToSightMap.remove(watcherGuid);
+        }
+
+        // 兜底：遍历 sightList（由 tick 维护）确保所有实例都被清理
+        if (!sightList.isEmpty()) {
+            for (CssSight sight : sightList) {
+                if (sight == null || sight.getWatchers().isEmpty()) {
+                    continue;
                 }
+                removeWatcherFromSight(watcherGuid, sight);
+            }
+        }
+    }
+
+    private void removeWatcherFromSight(long watcherGuid, CssSight sight) {
+        Set<Long> removed = sight.getWatchers().remove(watcherGuid);
+        if (removed == null || removed.isEmpty()) {
+            return;
+        }
+        for (Long obj : removed) {
+            if (obj != null && obj > 0) {
+                removeWatcherFromObjIndex(obj, watcherGuid);
             }
         }
     }
@@ -333,6 +347,10 @@ public final class CssSightMgr {
             }
             sightToWatchers.computeIfAbsent(sight, k -> new ArrayList<>()).add(wg);
         }
+
+        // 同步 sightList（供 removeWatcher / getSightList 使用）
+        sightList.clear();
+        sightList.addAll(sightToWatchers.keySet());
 
         // 2) 对每个 sight 做 diff
         for (var e : sightToWatchers.entrySet()) {
@@ -396,6 +414,9 @@ public final class CssSightMgr {
             }
             long watcherGuid = wgBoxed;
 
+            // 无条件维护 watcher -> sight 映射（供 removeWatcher 使用）
+            watcherToSightMap.put(watcherGuid, sight);
+
             Set<Long> st = sight.getWatchers().get(watcherGuid);
             boolean newWatcher = false;
             if (st == null) {
@@ -408,6 +429,7 @@ public final class CssSightMgr {
                 }
                 st = external;
                 sight.getWatchers().put(watcherGuid, st);
+                watcherToSightMap.put(watcherGuid, sight);
 
                 // 反向索引初始化：把当前 visible 集合挂上，并统一走 sight 槽位约束。
                 if (!st.isEmpty()) {

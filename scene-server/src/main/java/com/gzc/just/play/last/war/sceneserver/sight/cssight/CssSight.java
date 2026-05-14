@@ -106,13 +106,13 @@ public class CssSight {
      * @return 是否在视野内
      */
     boolean isInSight(SightContext ctx, ISSightObject pObject) {
-        if (!hasWatcher()) {
-            return false;
-        }
-
-        // OB 系统具有全视野
+        // OB 系统具有全视野（优先级最高，不受 hasWatcher 限制）
         if (sightType == SightType.OB) {
             return true;
+        }
+
+        if (!hasWatcher()) {
+            return false;
         }
 
         if (pObject == null || ctx == null) {

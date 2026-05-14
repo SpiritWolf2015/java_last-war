@@ -90,6 +90,12 @@ public class SightSystem {
     /** 单位 objGuid -> CssSight 映射（对齐 C++ CSSightMgr::AddSightLight） */
     private final Map<Long, CssSight> unitToSight = new HashMap<>();
 
+    /** SPECIAL 分组 -> 共享 CssSight 映射（同一 specialGroup 的 watcher 共享同一 sight） */
+    private final ConcurrentHashMap<Integer, CssSight> specialGroupToSight = new ConcurrentHashMap<>();
+
+    /** OB 共享 sight 实例（所有 OB watcher 共享） */
+    private final CssSight obSight = new CssSight();
+
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
 
 
@@ -138,6 +144,8 @@ public class SightSystem {
         this.sightContext = new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
         this.sightNotifyService = new SightNotifyService(session);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
+        // 初始化 OB 共享 sight 实例
+        this.obSight.setSightType(SightType.OB);
     }
 
     public void onPlayerRemoved(long playerGuid) {
@@ -403,8 +411,12 @@ public class SightSystem {
         if (watcherGuid <= 0 || specialGroup <= 0) {
             return;
         }
-        CssSight sight = new CssSight();
-        sight.setSpecialGroup(specialGroup);
+        // 同一 specialGroup 共享同一个 CssSight
+        CssSight sight = specialGroupToSight.computeIfAbsent(specialGroup, k -> {
+            CssSight s = new CssSight();
+            s.setSpecialGroup(specialGroup);
+            return s;
+        });
         watcherSightOverrides.put(watcherGuid, sight);
 
         // watcher 所属 sight 容器变化会影响可见性：强制下一次 tick 全量更新。
@@ -415,7 +427,21 @@ public class SightSystem {
         if (watcherGuid <= 0) {
             return;
         }
-        watcherSightOverrides.remove(watcherGuid);
+        CssSight removed = watcherSightOverrides.remove(watcherGuid);
+
+        // 检查是否还有其他 watcher 在使用同一个 specialGroup 的 CssSight
+        if (removed != null && removed.getSpecialGroup() > 0) {
+            boolean stillUsed = false;
+            for (CssSight s : watcherSightOverrides.values()) {
+                if (s == removed) {
+                    stillUsed = true;
+                    break;
+                }
+            }
+            if (!stillUsed) {
+                specialGroupToSight.remove(removed.getSpecialGroup());
+            }
+        }
 
         // watcher 所属 sight 容器变化会影响可见性：强制下一次 tick 全量更新。
         lastSightFullUpdateMillis = 0;
@@ -483,10 +509,8 @@ public class SightSystem {
 
             @Override
             public CssSight getSight(long watcherGuid) {
-                // OB watcher 使用默认的 CssSight（sightType = OB）
+                // OB watcher 使用共享的 OB CssSight
                 if (isObWatcher(watcherGuid)) {
-                    CssSight obSight = new CssSight();
-                    obSight.setSightType(SightType.OB);
                     return obSight;
                 }
 
@@ -501,12 +525,16 @@ public class SightSystem {
                 GameObjectCamp camp = observer != null ? observer.getCamp() : null;
                 if (camp != null && camp != GameObjectCamp.NEUTRAL) {
                     // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享"多 light 并集"
-                    CssSight campSight = new CssSight();
-                    campSight.setCampSight(true);
-                    return campSight;
+                    // 使用共享的 CssSight 实例（按 camp ordinal 分组）
+                    return campToSight.computeIfAbsent(camp.ordinal(), k -> {
+                        CssSight s = new CssSight();
+                        s.setCampSight(true);
+                        s.setCamp(camp);
+                        return s;
+                    });
                 }
 
-                // 返回默认 sight
+                // 默认 watcher 各自持有独立 CssSight 实例（可见性按各自位置计算）
                 return new CssSight();
             }
 
@@ -1194,10 +1222,29 @@ public class SightSystem {
         Set<Long> watchers = cssSightMgr.getWatchersForObject(objGuid);
         HashSet<Long> dst = watchers.isEmpty() ? new HashSet<>() : new HashSet<>(watchers);
 
+        // SPECIAL 分组过滤：如果对象有 specialGroup，只向绑定了对应分组的 watcher 发送
+        ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+        if (sightObject != null && sightObject.getSpecialGroup() > 0) {
+            int objSpecialGroup = sightObject.getSpecialGroup();
+            dst.removeIf(watcherGuid -> {
+                CssSight override = watcherSightOverrides.get(watcherGuid);
+                return override == null || override.getSpecialGroup() != objSpecialGroup;
+            });
+        }
+
         // 确保对象自己的 owner 至少能收到（例如视野未初始化的首帧）。
         Long owner = session.resolvePlayerGuidByHeroObjGuid(objGuid);
         if (owner != null && owner > 0) {
-            dst.add(owner);
+            // owner 也需要通过 specialGroup 检查
+            if (sightObject != null && sightObject.getSpecialGroup() > 0) {
+                CssSight override = watcherSightOverrides.get(owner);
+                if (override == null || override.getSpecialGroup() != sightObject.getSpecialGroup()) {
+                    owner = null; // 不添加 owner
+                }
+            }
+            if (owner != null) {
+                dst.add(owner);
+            }
         }
 
         if (dst.isEmpty()) {

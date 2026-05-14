@@ -27,6 +27,14 @@ public interface ISSightObject {
         return false;
     }
 
+    /**
+     * 返回该对象所属的 SPECIAL 分组 ID。
+     * 0 表示非专用 sight（对所有 watcher 可见），>0 表示仅对绑定了对应 specialGroup 的 watcher 可见。
+     */
+    default int getSpecialGroup() {
+        return 0;
+    }
+
     boolean isSensitive(SightContext ctx);
 
     void onAppearInSight(long watcherGuid, SightContext ctx);
