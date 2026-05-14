@@ -378,13 +378,17 @@ public class SightSystem {
     }
 
     private boolean addVisibleObjectForWatcher(long watcherGuid, long objGuid, Set<Long> visible) {
+        return addVisibleObjectForWatcher(watcherGuid, objGuid, visible, getSightForWatcher(watcherGuid));
+    }
+
+    private boolean addVisibleObjectForWatcher(long watcherGuid, long objGuid, Set<Long> visible, CssSight sight) {
         if (watcherGuid <= 0 || objGuid <= 0 || visible == null) {
             return false;
         }
         if (!visible.add(objGuid)) {
             return false;
         }
-        if (!cssSightMgr.onExternalVisibilityAdded(watcherGuid, objGuid)) {
+        if (!cssSightMgr.onExternalVisibilityAdded(watcherGuid, objGuid, sight)) {
             visible.remove(objGuid);
             return false;
         }
@@ -398,7 +402,8 @@ public class SightSystem {
         if (!visible.remove(objGuid)) {
             return false;
         }
-        cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid);
+        CssSight sight = cssSightMgr.getSightForWatcher(watcherGuid);
+        cssSightMgr.onExternalVisibilityRemoved(watcherGuid, objGuid, sight);
         return true;
     }
 
@@ -673,12 +678,12 @@ public class SightSystem {
                 if (sight == null) {
                     return Collections.emptyList();
                 }
-                // 从 CssSight 的 lightSet 中提取 objGuid 集合
+                // 从 CssSight 的 lightSet 中提取光源对象的 objGuid 集合
+                // 对齐 C++ CSSight::IsInSight：遍历所有光源，只要有一个能看到该对象，就返回 true
                 Set<Long> result = new HashSet<>();
                 for (ISSightLight light : sight.getLightSet()) {
                     if (light != null) {
-                        // 假设 ISSightLight 有 getObjGuid() 方法，或者我们可以通过其他方式获取 objGuid
-                        // 这里暂时返回空集合，需要根据实际 ISSightLight 接口调整
+                        result.add(light.getSightGuid());  // 获取光源对象的 objGuid
                     }
                 }
                 return result;
@@ -1660,17 +1665,71 @@ public class SightSystem {
             return;
         }
 
+        // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
+        // 强制执行 MAX_SIGHTS_PER_OBJECT 限制，避免依赖 getSightForWatcher 的正确性。
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
                 continue;
             }
 
+            // 检查 MAX_SIGHTS_PER_OBJECT 限制：如果 objGuid 已在足够多的 sight 中，跳过该 watcher
+            Set<CssSight> tracked = cssSightMgr.getTrackedSightsForObject(sightObject.getSightGuid());
+            if (tracked != null && tracked.size() >= CssSightMgr.MAX_SIGHTS_PER_OBJECT) {
+                continue;
+            }
+
+            // 正确获取 watcher 所在的 CssSight
+            CssSight sight = getSightForWatcher(watcherGuid);
+
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
-            if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible)) {
+            if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible, sight)) {
                 sightNotifyService.sendRangeAppear(watcherGuid, sightObject);
             }
         }
+    }
+
+    /**
+     * 根据 watcherGuid 获取其所在的 CssSight（对齐 C++ 的 sight 容器语义）。
+     */
+    private CssSight getSightForWatcher(long watcherGuid) {
+        if (watcherGuid <= 0) {
+            return cssSightMgr.getDefaultSight();
+        }
+
+        // 优先从 watcherToSightMap 获取（由 doSightDiff 维护）
+        CssSight sight = cssSightMgr.getSightForWatcher(watcherGuid);
+        if (sight != null && sight != cssSightMgr.getDefaultSight()) {
+            return sight;
+        }
+
+        // fallback：根据 watcher 的阵营或 specialGroup 查找正确的 CssSight
+        Long heroObjGuid = session.getPlayerRegistry() != null
+                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid)
+                : null;
+        if (heroObjGuid != null && heroObjGuid > 0) {
+            GameUnit hero = session.getUnitRegistry() != null
+                    ? session.getUnitRegistry().getUnitsMap().get(heroObjGuid)
+                    : null;
+            if (hero != null) {
+                GameObjectCamp camp = hero.getCamp();
+                if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+                    int campCode = camp.getCode();
+                    CssSight campSight = campToSight.get(campCode);
+                    if (campSight != null) {
+                        return campSight;
+                    }
+                }
+            }
+        }
+
+        // 检查是否绑定到 SPECIAL sight
+        CssSight specialSight = watcherSightOverrides.get(watcherGuid);
+        if (specialSight != null) {
+            return specialSight;
+        }
+
+        return cssSightMgr.getDefaultSight();
     }
 
 

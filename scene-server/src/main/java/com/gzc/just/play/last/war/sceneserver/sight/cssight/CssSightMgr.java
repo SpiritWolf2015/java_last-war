@@ -152,6 +152,12 @@ public final class CssSightMgr {
     /** 反向索引：object -> watchers（聚合所有已建立的 sight 可见关系）。 */
     private final Map<Long, Set<Long>> objectToWatchers = new HashMap<>();
 
+    /**
+     * 对齐 C++ {@code SSightObjectInfo::sightArray}：
+     * object -> 当前正在追踪该对象的 CssSight 集合（最多 {@link #MAX_SIGHTS_PER_OBJECT} 个）。
+     */
+    private final Map<Long, Set<CssSight>> objectToSights = new HashMap<>();
+
     /** 对齐 C++ `ISSightObject` 注册表：用于根据 objGuid 获取 `ISSightObject` 实例。 */
     private SightObjectRegistry sightObjectRegistry;
 
@@ -438,7 +444,7 @@ public final class CssSightMgr {
                             st.remove(id);
                             continue;
                         }
-                        if (!onExternalVisibilityAdded(watcherGuid, id)) {
+                        if (!onExternalVisibilityAdded(watcherGuid, id, sight)) {
                             st.remove(id);
                         }
                     }
@@ -448,7 +454,7 @@ public final class CssSightMgr {
                         if (id == null || id <= 0) {
                             continue;
                         }
-                        trackVisibleObject(st, watcherGuid, id);
+                        trackVisibleObject(sight, st, watcherGuid, id);
                     }
                 }
             }
@@ -493,7 +499,7 @@ public final class CssSightMgr {
 
             if (observerObjGuid > 0) {
                 // observer 永远可见（对齐 Java 旧逻辑）
-                trackVisibleObject(st, watcherGuid, observerObjGuid);
+                trackVisibleObject(sight, st, watcherGuid, observerObjGuid);
 
                 ox = objectSource.getX(observerObjGuid);
                 oz = objectSource.getZ(observerObjGuid);
@@ -522,7 +528,7 @@ public final class CssSightMgr {
                 if (orphans != null && !orphans.isEmpty()) {
                     ArrayList<Long> actualOrphans = new ArrayList<>();
                     for (Long c : orphans) {
-                        if (c != null && untrackVisibleObject(st, watcherGuid, c)) {
+                        if (c != null && untrackVisibleObject(sight, st, watcherGuid, c)) {
                             actualOrphans.add(c);
                         }
                     }
@@ -620,7 +626,7 @@ public final class CssSightMgr {
                 java.util.List<Long> expanded = expandDisappearWithChildren(st, toRemove);
                 ArrayList<Long> actualRemoved = new ArrayList<>();
                 for (Long id : expanded) {
-                    if (id != null && untrackVisibleObject(st, watcherGuid, id)) {
+                    if (id != null && untrackVisibleObject(sight, st, watcherGuid, id)) {
                         actualRemoved.add(id);
                     }
                 }
@@ -633,7 +639,7 @@ public final class CssSightMgr {
                 java.util.List<Long> expanded = expandAppearWithChildren(st, toAdd);
                 ArrayList<Long> actualAdded = new ArrayList<>();
                 for (Long id : expanded) {
-                    if (id != null && trackVisibleObject(st, watcherGuid, id)) {
+                    if (id != null && trackVisibleObject(sight, st, watcherGuid, id)) {
                         actualAdded.add(id);
                     }
                 }
@@ -728,40 +734,78 @@ public final class CssSightMgr {
     /**
      * 对齐 C++ {@code SSightObjectInfo::sightArray}：返回对象当前所属的所有 CssSight 实例。
      */
-    Set<CssSight> getTrackedSightsForObject(long objGuid) {
-        // 遍历所有 CssSight，找到包含该对象 watcher 的 sight
-        Set<CssSight> result = new HashSet<>();
-        for (CssSight sight : sightList) {
-            if (sight != null && sight.getWatchers() != null && sight.getWatchers().containsKey(objGuid)) {
-                result.add(sight);
-            }
+    public Set<CssSight> getTrackedSightsForObject(long objGuid) {
+        Set<CssSight> result = objectToSights.get(objGuid);
+        if (result == null || result.isEmpty()) {
+            return Collections.emptySet();
         }
-        return result.isEmpty() ? Collections.emptySet() : result;
+        return new HashSet<>(result);
     }
 
-    private boolean trackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid) {
-        if (visible == null || watcherGuid <= 0 || objGuid <= 0) {
+    /**
+     * 将 objGuid 加入 watcher 在指定 sight 中的可见集合，并维护 objectToSights 映射。
+     * 强制执行 {@link #MAX_SIGHTS_PER_OBJECT} 限制。
+     *
+     * @param sight       当前所在的 CssSight（必须为非 null）
+     * @param visible     watcher 的可见集合（即 sight.getWatchers().get(watcherGuid)）
+     * @param watcherGuid watcher GUID
+     * @param objGuid     对象 GUID
+     * @return 如果成功加入可见集合则返回 true；若达到 max 限制被拒绝则返回 false
+     */
+    private boolean trackVisibleObject(CssSight sight, Set<Long> visible, long watcherGuid, long objGuid) {
+        if (sight == null || visible == null || watcherGuid <= 0 || objGuid <= 0) {
             return false;
         }
         if (!visible.add(objGuid)) {
+            // 已在可见集合中，无需重复添加，但需确保 objectToSights 中有记录
+            objectToSights.computeIfAbsent(objGuid, k -> new HashSet<>()).add(sight);
             return false;
         }
-        if (!onExternalVisibilityAdded(watcherGuid, objGuid)) {
+
+        // 检查 MAX_SIGHTS_PER_OBJECT 限制
+        Set<CssSight> sighted = objectToSights.computeIfAbsent(objGuid, k -> new HashSet<>());
+        if (!sighted.contains(sight)) {
+            // 该对象尚未在这个 sight 中，检查是否达到上限
+            if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
+                visible.remove(objGuid);
+                return false;
+            }
+            sighted.add(sight);
+        }
+
+        if (!onExternalVisibilityAdded(watcherGuid, objGuid, sight)) {
             visible.remove(objGuid);
+            // 如果这是该 sight 中最后一个引用，清理 objectToSights
+            removeSightFromObject(objGuid, sight);
             return false;
         }
         return true;
     }
 
-    private boolean untrackVisibleObject(Set<Long> visible, long watcherGuid, long objGuid) {
-        if (visible == null || watcherGuid <= 0 || objGuid <= 0) {
+    /**
+     * 将 objGuid 从 watcher 在指定 sight 中的可见集合移除，并维护 objectToSights 映射。
+     */
+    private boolean untrackVisibleObject(CssSight sight, Set<Long> visible, long watcherGuid, long objGuid) {
+        if (sight == null || visible == null || watcherGuid <= 0 || objGuid <= 0) {
             return false;
         }
         if (!visible.remove(objGuid)) {
             return false;
         }
-        onExternalVisibilityRemoved(watcherGuid, objGuid);
+        onExternalVisibilityRemoved(watcherGuid, objGuid, sight);
+        removeSightFromObject(objGuid, sight);
         return true;
+    }
+
+    /** 从 objectToSights 中移除 sight 引用，若为空则清理整个条目。 */
+    private void removeSightFromObject(long objGuid, CssSight sight) {
+        Set<CssSight> sighted = objectToSights.get(objGuid);
+        if (sighted != null) {
+            sighted.remove(sight);
+            if (sighted.isEmpty()) {
+                objectToSights.remove(objGuid);
+            }
+        }
     }
 
     private void addWatcherToObjIndex(long objGuid, long watcherGuid) {
@@ -773,10 +817,26 @@ public final class CssSightMgr {
      *
      * 注意：该方法只更新反向索引；可见集合的真实存储由 {@link WatcherSource#getOrCreateVisibleSet(long, Collection)} 决定。
      */
-    public boolean onExternalVisibilityAdded(long watcherGuid, long objGuid) {
+    public boolean onExternalVisibilityAdded(long watcherGuid, long objGuid, CssSight sight) {
         if (watcherGuid <= 0 || objGuid <= 0) {
             return false;
         }
+
+        // 强制执行 MAX_SIGHTS_PER_OBJECT 限制
+        if (sight != null) {
+            Set<CssSight> sighted = objectToSights.computeIfAbsent(objGuid, k -> new HashSet<>());
+            if (!sighted.contains(sight)) {
+                if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
+                    // 诊断日志
+                    System.err.println("[CssSightMgr] REJECTED: objGuid=" + objGuid + 
+                            ", sight.hash=" + System.identityHashCode(sight) + 
+                            ", sighted.size()=" + sighted.size() + " (max=" + MAX_SIGHTS_PER_OBJECT + ")");
+                    return false; // 达到上限，拒绝加入
+                }
+                sighted.add(sight);
+            }
+        }
+
         addWatcherToObjIndex(objGuid, watcherGuid);
         return true;
     }
@@ -784,11 +844,31 @@ public final class CssSightMgr {
     /**
      * 供外部做"即时 disappear/移除"时同步反向索引。
      */
-    public void onExternalVisibilityRemoved(long watcherGuid, long objGuid) {
+    public void onExternalVisibilityRemoved(long watcherGuid, long objGuid, CssSight sight) {
         if (watcherGuid <= 0 || objGuid <= 0) {
             return;
         }
         removeWatcherFromObjIndex(objGuid, watcherGuid);
+
+        // 维护 objectToSights
+        if (sight != null) {
+            removeSightFromObject(objGuid, sight);
+        }
+    }
+
+    public CssSight getDefaultSight() {
+        return defaultSight;
+    }
+
+    /**
+     * 返回指定 watcher 所在的 CssSight。
+     * 若 watcher 尚未绑定到任何 sight，返回 {@link #getDefaultSight()}。
+     */
+    public CssSight getSightForWatcher(long watcherGuid) {
+        if (watcherGuid <= 0) {
+            return defaultSight;
+        }
+        return watcherToSightMap.getOrDefault(watcherGuid, defaultSight);
     }
 
     private void removeWatcherFromObjIndex(long objGuid, long watcherGuid) {

@@ -113,9 +113,16 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
         if (sight == null) {
             return false;
         }
-        // TODO: 根据 CssSight 类型判断是否属于该容器
         // CAMP sight: 判断阵营是否匹配
+        if (sight.isCampSight()) {
+            if (campGroup > 0) {
+                return sight.getCamp() != null && sight.getCamp().getCode() == campGroup;
+            }
+        }
         // SPECIAL sight: 判断是否为当前 scoped sight
+        if (sight.getSpecialGroup() > 0) {
+            return sight.getSpecialGroup() == specialGroup;
+        }
         return false;
     }
 
