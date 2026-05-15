@@ -113,9 +113,10 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
         if (sight == null) {
             return false;
         }
-        // CAMP sight: 判断阵营是否匹配
+        // CAMP sight: 只有具备有效 Light 半径的 Range 才按阵营容器强制可见。
+        // 未配置范围半径的普通 Range 仍按空间位置 seed，避免同阵营远端 watcher 收到不应收到的 RangeEnd。
         if (sight.isCampSight()) {
-            if (campGroup > 0) {
+            if (campGroup > 0 && getLightDistance(ctx) > 0.0) {
                 return sight.getCamp() != null && sight.getCamp().getCode() == campGroup;
             }
         }

@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
@@ -531,8 +530,8 @@ public class SightSystem {
                 GameObjectCamp camp = observer != null ? observer.getCamp() : null;
                 if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
                     // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享"多 light 并集"
-                    // 使用共享的 CssSight 实例（按 camp ordinal 分组）
-                    return campToSight.computeIfAbsent(camp.ordinal(), k -> {
+                    // 使用共享的 CssSight 实例（按 camp code 分组，对齐 C++ EGameObjectCamp 值）
+                    return campToSight.computeIfAbsent(camp.getCode(), k -> {
                         CssSight s = new CssSight();
                         s.setCampSight(true);
                         s.setCamp(camp);
@@ -1666,39 +1665,48 @@ public class SightSystem {
             return;
         }
 
-        // 创建 SightContext 用于 isAlwaysVisibleTo 检查
-        SightContext ctx = new SightContext(session, System::currentTimeMillis);
-
-        Set<Long> watchers = (sightObject.getSpecialGroup() > 0)
-                ? getWatchersBySpecialGroup(sightObject.getSpecialGroup())
-                : getWatchersForPosition(sightObject.getPos());
-        if (watchers == null || watchers.isEmpty()) {
+        Set<Long> watchers = new LinkedHashSet<>();
+        if (sightObject.getSpecialGroup() > 0) {
+            watchers.addAll(getWatchersBySpecialGroup(sightObject.getSpecialGroup()));
+        } else {
+            var playerToHero = session.getPlayerRegistry() != null
+                    ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
+                    : null;
+            if (playerToHero != null && !playerToHero.isEmpty()) {
+                for (Long w : playerToHero.keySet()) {
+                    long watcherGuid = w != null ? w : 0L;
+                    if (!isWatcherEligibleForAoi(watcherGuid)) {
+                        continue;
+                    }
+                    CssSight sight = getSightForWatcher(watcherGuid);
+                    if (sightObject.isInSightContainer(sight, sightContext)) {
+                        watchers.add(watcherGuid);
+                    }
+                }
+            }
+            watchers.addAll(getWatchersForPosition(sightObject.getPos()));
+            Long owner = session.resolvePlayerGuidByHeroObjGuid(sightObject.getCasterGuid());
+            if (owner != null && isWatcherEligibleForAoi(owner)) {
+                watchers.add(owner);
+            }
+        }
+        if (watchers.isEmpty()) {
             return;
         }
 
         // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
-        // 强制执行 MAX_SIGHTS_PER_OBJECT 限制，避免依赖 getSightForWatcher 的正确性。
+        // 强制执行 MAX_SIGHTS_PER_OBJECT 限制，但允许同一 sight 内的多个 watcher 共享同一个对象。
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
                 continue;
             }
 
-            // 对齐 C++ owner-sight 语义：只有 owner 才能立即看到 owner-only 对象（如 Range）
-            boolean isVisible = sightObject.isAlwaysVisibleTo(watcherGuid, ctx);
-            System.out.println("[DEBUG] seedRange: watcherGuid=" + watcherGuid + ", casterGuid=" + sightObject.getCasterGuid() + ", isAlwaysVisibleTo=" + isVisible);
-            if (!isVisible) {
-                continue;
-            }
-
-            // 检查 MAX_SIGHTS_PER_OBJECT 限制：如果 objGuid 已在足够多的 sight 中，跳过该 watcher
-            Set<CssSight> tracked = cssSightMgr.getTrackedSightsForObject(sightObject.getSightGuid());
-            if (tracked != null && tracked.size() >= CssSightMgr.MAX_SIGHTS_PER_OBJECT) {
-                continue;
-            }
-
-            // 正确获取 watcher 所在的 CssSight
             CssSight sight = getSightForWatcher(watcherGuid);
+            Set<CssSight> tracked = cssSightMgr.getTrackedSightsForObject(sightObject.getSightGuid());
+            if (tracked != null && tracked.size() >= CssSightMgr.MAX_SIGHTS_PER_OBJECT && !tracked.contains(sight)) {
+                continue;
+            }
 
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
             if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible, sight)) {
