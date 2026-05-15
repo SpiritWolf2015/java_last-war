@@ -69,8 +69,8 @@ class BattleCombatAppServiceTargetingTest {
         long enemyGuid = 2701L;
 
         ImmediateBattleSession session = prepareSession(40001L, "enemy-chase", playerGuid);
-        Hero hero = createHero(heroGuid, playerGuid, 1, GameObjectCamp.RED, 0, 0);
-        Hero enemy = createHero(enemyGuid, enemyPlayerGuid, 2, GameObjectCamp.BLUE, 40, 0);
+        Hero hero = createHero(heroGuid, playerGuid, 1, GameObjectCamp.CAMP_1, 0, 0);
+        Hero enemy = createHero(enemyGuid, enemyPlayerGuid, 2, GameObjectCamp.CAMP_2, 40, 0);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -107,7 +107,7 @@ class BattleCombatAppServiceTargetingTest {
         long heroGuid = 1711L;
 
         ImmediateBattleSession session = prepareSession(40002L, "self-skill", playerGuid);
-        Hero hero = createHero(heroGuid, playerGuid, 3, GameObjectCamp.RED, 18, 0);
+        Hero hero = createHero(heroGuid, playerGuid, 3, GameObjectCamp.CAMP_1, 18, 0);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
@@ -142,8 +142,8 @@ class BattleCombatAppServiceTargetingTest {
         long allyGuid = 2721L;
 
         ImmediateBattleSession session = prepareSession(40003L, "ally-skill", playerGuid);
-        Hero hero = createHero(heroGuid, playerGuid, 4, GameObjectCamp.RED, 10, 0);
-        Hero ally = createHero(allyGuid, allyPlayerGuid, 5, GameObjectCamp.RED, 35, 0);
+        Hero hero = createHero(heroGuid, playerGuid, 4, GameObjectCamp.CAMP_1, 10, 0);
+        Hero ally = createHero(allyGuid, allyPlayerGuid, 5, GameObjectCamp.CAMP_1, 35, 0);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.registerUnit(ally);
@@ -178,7 +178,7 @@ class BattleCombatAppServiceTargetingTest {
         long heroGuid = 1731L;
 
         ImmediateBattleSession session = prepareSession(40004L, "trans-home", playerGuid);
-        Hero hero = createHero(heroGuid, playerGuid, 6, GameObjectCamp.RED, 66, 0);
+        Hero hero = createHero(heroGuid, playerGuid, 6, GameObjectCamp.CAMP_1, 66, 0);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
@@ -212,8 +212,8 @@ class BattleCombatAppServiceTargetingTest {
         long enemyGuid = 2741L;
 
         ImmediateBattleSession session = prepareSession(40005L, "normal-attack-pursue", playerGuid);
-        Hero hero = createHero(heroGuid, playerGuid, 7, GameObjectCamp.RED, 0, 0);
-        Hero enemy = createHero(enemyGuid, 742L, 8, GameObjectCamp.BLUE, 220, 0);
+        Hero hero = createHero(heroGuid, playerGuid, 7, GameObjectCamp.CAMP_1, 0, 0);
+        Hero enemy = createHero(enemyGuid, 742L, 8, GameObjectCamp.CAMP_2, 220, 0);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.registerUnit(enemy);
@@ -238,9 +238,9 @@ class BattleCombatAppServiceTargetingTest {
         long enemyTwoGuid = 2752L;
 
         ImmediateBattleSession session = prepareSession(40006L, "retarget-auto-attack", playerGuid);
-        Hero hero = createHero(heroGuid, playerGuid, 9, GameObjectCamp.RED, 0, 0);
-        Hero enemyOne = createHero(enemyOneGuid, 752L, 10, GameObjectCamp.BLUE, 60, 0);
-        Hero enemyTwo = createHero(enemyTwoGuid, 753L, 11, GameObjectCamp.BLUE, 90, 0);
+        Hero hero = createHero(heroGuid, playerGuid, 9, GameObjectCamp.CAMP_1, 0, 0);
+        Hero enemyOne = createHero(enemyOneGuid, 752L, 10, GameObjectCamp.CAMP_2, 60, 0);
+        Hero enemyTwo = createHero(enemyTwoGuid, 753L, 11, GameObjectCamp.CAMP_2, 90, 0);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.registerUnit(enemyOne);

@@ -848,10 +848,11 @@ public class BattleService {
 
 
                     // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
+                    // 对齐 C++：teamId == 2 对应 CAMP_2，teamId == 1 对应 CAMP_1
                     com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp campEnum =
                             (teamId == 2)
-                                    ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.BLUE
-                                    : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.RED;
+                                    ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_2
+                                    : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1;
 
                     com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
                             new com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero(

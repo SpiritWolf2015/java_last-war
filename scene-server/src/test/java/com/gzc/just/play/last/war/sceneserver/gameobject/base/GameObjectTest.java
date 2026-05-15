@@ -23,7 +23,7 @@ class GameObjectTest {
     
     @BeforeEach
     void setUp() {
-        gameObject = new TestGameObject(12345L, GameObjectType.HERO, GameObjectCamp.RED);
+        gameObject = new TestGameObject(12345L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
     }
     
     @Test
@@ -32,7 +32,7 @@ class GameObjectTest {
         // 验证基本属性
         assertEquals(12345L, gameObject.getObjectId());
         assertEquals(GameObjectType.HERO, gameObject.getObjectType());
-        assertEquals(GameObjectCamp.RED, gameObject.getCamp());
+        assertEquals(GameObjectCamp.CAMP_1, gameObject.getCamp());
         assertNotNull(gameObject.getObjectUUID());
         
         // 验证初始状态
@@ -167,7 +167,7 @@ class GameObjectTest {
     @DisplayName("测试距离计算")
     void testDistanceCalculation() {
         // 创建另一个对象
-        GameObject other = new TestGameObject(54321L, GameObjectType.NPC, GameObjectCamp.NEUTRAL);
+        GameObject other = new TestGameObject(54321L, GameObjectType.NPC, GameObjectCamp.ALL_PEACE);
         other.setPosX(3.0);
         other.setPosY(4.0);
         other.setPosZ(0.0);  // 3-4-5 三角形

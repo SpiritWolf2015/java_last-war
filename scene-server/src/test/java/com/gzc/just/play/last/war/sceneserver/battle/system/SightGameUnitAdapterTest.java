@@ -37,7 +37,7 @@ class SightGameUnitAdapterTest {
         BattleSession session = new BattleSession(81L, "sight-gameunit-registry");
 
         long heroGuid = 8101L;
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -77,14 +77,14 @@ class SightGameUnitAdapterTest {
 
         session.bindPlayerHeroObjGuid(playerGuid, watcherGuid);
 
-        TestGameUnit watcher = new TestGameUnit(watcherGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit watcher = new TestGameUnit(watcherGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         watcher.initialize();
         watcher.setVisible(true);
         watcher.setActive(true);
         watcher.setPosX(0);
         watcher.setPosZ(0);
 
-        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -112,7 +112,7 @@ class SightGameUnitAdapterTest {
         BattleSession session = new BattleSession(83L, "sight-unit-death-cleanup");
 
         long heroGuid = 8301L;
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);

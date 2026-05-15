@@ -66,14 +66,14 @@ class SightOwnerRangeVisibilityTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);

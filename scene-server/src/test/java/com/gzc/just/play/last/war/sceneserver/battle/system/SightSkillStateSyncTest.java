@@ -55,7 +55,7 @@ class SightSkillStateSyncTest {
         });
 
         // observer hero
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -63,7 +63,7 @@ class SightSkillStateSyncTest {
         hero.setPosZ(0);
 
         // caster unit
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -106,7 +106,7 @@ class SightSkillStateSyncTest {
             return true;
         });
 
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);

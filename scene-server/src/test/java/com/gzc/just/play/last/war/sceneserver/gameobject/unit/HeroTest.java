@@ -35,7 +35,7 @@ class HeroTest {
             1,                   // heroTypeId
             "Test Hero",         // heroName
             "TestPlayer",        // nickname
-            GameObjectCamp.RED, // camp
+            GameObjectCamp.CAMP_1, // camp
             1000,                // maxHealth
             500                  // maxMana
         );
@@ -51,7 +51,7 @@ class HeroTest {
         assertEquals("Test Hero", hero.getHeroName());
         assertEquals("TestPlayer", hero.getNickname());
         assertEquals(GameObjectType.HERO, hero.getObjectType());
-        assertEquals(GameObjectCamp.RED, hero.getCamp());
+        assertEquals(GameObjectCamp.CAMP_1, hero.getCamp());
         
         // 验证初始等级和经验
         assertEquals(1, hero.getLevel());
@@ -217,7 +217,7 @@ class HeroTest {
         assertEquals(2, hero.getBuyRebornTimes());
         assertEquals(Hero.SECOND_BUY_REBORN_COST, hero.getBuyRebornCost());
 
-        Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.BLUE, 1000, 500);
+        Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.CAMP_2, 1000, 500);
         vipHero.die();
         vipHero.setVipLevel(2);
         assertEquals(Hero.VIP_FIRST_BUY_REBORN_COST, vipHero.getBuyRebornCost());

@@ -106,8 +106,8 @@ class GameUnitTest {
     @BeforeEach
 
     void setUp() {
-        gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
-        enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE, 800, 400, 80, 40, 80);
+        gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
+        enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80);
 
         gameUnit.initialize();
         enemy.initialize();
@@ -561,7 +561,7 @@ class GameUnitTest {
     @DisplayName("测试移动: 旧 battle 绑定残留不能覆盖本地 navMap")
     void testMoveStaticCollisionShouldIgnoreStaleBattleBinding() {
         BattleSession staleSession = new BattleSession(1001L, "stale-session");
-        TestGameUnit staleUnit = new TestGameUnit(gameUnit.getObjectId(), GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        TestGameUnit staleUnit = new TestGameUnit(gameUnit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         staleUnit.initialize();
         staleSession.registerUnit(staleUnit);
 
@@ -590,8 +590,8 @@ class GameUnitTest {
     void testAIControllerAutoAttackInBattleSession() {
         BattleSession session = new BattleSession(999L, "ai-test");
 
-        TestGameUnit ai = new TestGameUnit(100L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
-        TestGameUnit target = new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 500, 100, 50, 100);
+        TestGameUnit ai = new TestGameUnit(100L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
+        TestGameUnit target = new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 500, 100, 50, 100);
 
         ai.initialize();
         target.initialize();
@@ -657,7 +657,7 @@ class GameUnitTest {
     @DisplayName("攻速属性入口：setAttackSpeed 应派发到 SkillManager 并回写普攻 release/CD")
     void testSetAttackSpeedShouldRewriteNormalAttackTimingThroughSkillManager() {
         BattleSession session = new BattleSession(1002L, "attack-speed-dispatch");
-        TestGameUnit unit = new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        TestGameUnit unit = new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         unit.initialize();
         unit.setAttackSpeed(100);
         session.registerUnit(unit);

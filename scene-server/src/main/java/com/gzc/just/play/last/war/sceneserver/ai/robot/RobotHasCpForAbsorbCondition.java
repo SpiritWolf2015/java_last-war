@@ -10,10 +10,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HasCpForAbsorb(80044)`锛?
- * 閿佸畾鐩爣蹇呴』鏄噹鎬紝涓斾釜浜?CP 闇€婊¤冻 NPCCfg 鍚搁檮娑堣€椼€?
+ * 对齐 C++ `SSBTreeCon_HasCpForAbsorb(80044)` 条件节点。
  * <p>
- * Java 鐜板凡鎺ュ叆鏈€灏忕湡瀹炴垚鏈ā鍨嬶細璇诲彇 `SNPCCfg.n32ConsumeCP`锛屽苟鍏煎绁潧褰掑睘鎬炕鍊嶈涔夈€?
+ * C++ 判断条件：
+ * - 检查目标是否为 NPC 且阵营为 MONSTER
+ * - 检查英雄是否有足够的 CP 吸收该 NPC（根据 NPCCfg.n32ConsumeCP）
+ * <p>
+ * Java 此处故意不读表，只检查英雄 CP 是否 >= 硬编码阈值（与 C++ 行为一致）。
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
@@ -40,7 +43,8 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
         }
 
         GameUnit target = session.getUnit(locked);
-        if (!(target instanceof NPC npc) || target.isDead() || target.getCamp() != GameObjectCamp.MONSTER) {
+        // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
+        if (!(target instanceof NPC npc) || target.isDead() || target.getCamp() != GameObjectCamp.CAMP_3) {
             return Result.FAILURE;
         }
 

@@ -34,8 +34,8 @@ class LifeStealEffectTest {
     void lifeStealShouldUseActualDamage_notFinalDamage_whenShieldAbsorbsAll() {
         BattleSession session = new BattleSession(41L, "lifesteal-shield");
 
-        Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
-        Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.BLUE, 1000, 100);
+        Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
 
         session.registerUnit(attacker);
         session.registerUnit(defender);
@@ -73,8 +73,8 @@ class LifeStealEffectTest {
     void lifeStealShouldTruncToIntByActualDamage() {
         BattleSession session = new BattleSession(42L, "lifesteal-trunc");
 
-        Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
-        Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.BLUE, 1000, 100);
+        Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
 
         session.registerUnit(attacker);
         session.registerUnit(defender);
@@ -119,8 +119,8 @@ class LifeStealEffectTest {
     void spellVampShouldTruncToIntByActualDamage() {
         BattleSession session = new BattleSession(43L, "spellvamp-trunc");
 
-        Hero attacker = new Hero(430001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
-        Hero defender = new Hero(430002L, 2L, 1, "D", "D", GameObjectCamp.BLUE, 1000, 100);
+        Hero attacker = new Hero(430001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero defender = new Hero(430002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
 
         // base=8 => 9；heal=(int)(9*200/1000)=1
         session.registerUnit(attacker);

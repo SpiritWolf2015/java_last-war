@@ -125,7 +125,7 @@ class SkillEffectCooldownTimingTest {
     }
 
     private static Hero createHero(long heroGuid, long playerGuid) {
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);

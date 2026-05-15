@@ -33,8 +33,8 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("正护甲：defFactor = 1 + def/100")
     void positiveDefenseShouldReduceDamageByFactor() {
-        Hero attacker = hero(1001L, GameObjectCamp.RED);
-        Hero defender = hero(1002L, GameObjectCamp.BLUE);
+        Hero attacker = hero(1001L, GameObjectCamp.CAMP_1);
+        Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(100);
         attacker.setArmorPenetration(0);
@@ -50,8 +50,8 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("负护甲：defFactor 使用有界增伤函数")
     void negativeDefenseShouldIncreaseDamageWithBoundedFormula() {
-        Hero attacker = hero(1001L, GameObjectCamp.RED);
-        Hero defender = hero(1002L, GameObjectCamp.BLUE);
+        Hero attacker = hero(1001L, GameObjectCamp.CAMP_1);
+        Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(-50);
         attacker.setArmorPenetration(0);
@@ -69,8 +69,8 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("穿透百分比：def>=0 时 def*(1-passPercent) - passNum")
     void penetrationPercentShouldReducePositiveDefense() {
-        Hero attacker = hero(1001L, GameObjectCamp.RED);
-        Hero defender = hero(1002L, GameObjectCamp.BLUE);
+        Hero attacker = hero(1001L, GameObjectCamp.CAMP_1);
+        Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(100);
         attacker.setArmorPenetration(10);
@@ -88,8 +88,8 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("穿透百分比：def<0 时 def*(1+passPercent) - passNum（增伤更强）")
     void penetrationPercentShouldAmplifyNegativeDefense() {
-        Hero attacker = hero(1001L, GameObjectCamp.RED);
-        Hero defender = hero(1002L, GameObjectCamp.BLUE);
+        Hero attacker = hero(1001L, GameObjectCamp.CAMP_1);
+        Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(-50);
         attacker.setArmorPenetration(10);
@@ -109,8 +109,8 @@ class DamageCalculatorTest {
     @Test
     @DisplayName("分类型减伤：final = (afterDefense - reduceNum) * (1 - reducePercent)")
     void typeDamageReductionShouldApplyNumThenRate() {
-        Hero attacker = hero(1001L, GameObjectCamp.RED);
-        Hero defender = hero(1002L, GameObjectCamp.BLUE);
+        Hero attacker = hero(1001L, GameObjectCamp.CAMP_1);
+        Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(0);
         attacker.setArmorPenetration(0);

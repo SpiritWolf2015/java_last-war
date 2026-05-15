@@ -26,8 +26,8 @@ class LegacyCalculateDamageDelegationTest {
     void legacyCalculateDamage_shouldDelegateToEffectDamage() {
         BattleSession session = new BattleSession(9100L, "legacy");
 
-        TestUnit atk = new TestUnit(9100011, GameObjectType.HERO, GameObjectCamp.RED);
-        TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.BLUE);
+        TestUnit atk = new TestUnit(9100011, GameObjectType.HERO, GameObjectCamp.CAMP_1);
+        TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.CAMP_2);
 
         // 避免闪避/暴击干扰
         atk.setCritRate(0);

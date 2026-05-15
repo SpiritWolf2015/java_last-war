@@ -24,8 +24,8 @@ class SkillDamageCritFallbackTest {
 
     @Test
     void skillDamage_canCritButNoBlastConfig_shouldNotFallbackToUnitCrit() {
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.RED);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.BLUE);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
         def.setPhysicalDefense(0);
 
         // 单位基础暴击：100%

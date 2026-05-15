@@ -26,7 +26,7 @@ class AbsorbFpChangeTest {
 
     @BeforeEach
     void setUp() {
-        hero = new Hero(1001L, 1001L, 1, "hero", "tester", GameObjectCamp.RED, 1000, 500);
+        hero = new Hero(1001L, 1001L, 1, "hero", "tester", GameObjectCamp.CAMP_1, 1000, 500);
         hero.setPhysicalAttack(100);
         hero.setMagicAttack(80);
         hero.setPhysicalDefense(50);

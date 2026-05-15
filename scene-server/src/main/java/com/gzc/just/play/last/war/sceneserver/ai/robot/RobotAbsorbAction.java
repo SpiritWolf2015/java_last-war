@@ -9,17 +9,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 瀵归綈 C++ `SSBTreeAct_Absorb(90009)`锛氬惛闄?鎹曡幏閲庢€€?
+ * 对齐 C++ `SSBTreeAct_Absorb(90009)` 行为树动作节点。
  * <p>
- * C++ 閫昏緫瑕佺偣锛?
- * - 蹇呴』閿佸畾鐩爣涓旂洰鏍囦负 WildNPC
- * - 鏍规嵁褰撳墠鍚搁檮妲藉崰鐢ㄦ儏鍐甸€夋嫨 remove slot锛圕++ 瀹炵幇涓衡€滄渶鍚庝竴涓潪绌烘Ы浣嶏紝鍚﹀垯 0鈥濓級
- * - 鍙戦€?AskAbsorbMonster(absorbSlot)
+ * C++ 判断条件：
+ * - 检查目标是否为 WildNPC（阵营为 MONSTER）
+ * - 检查英雄是否有可吸收的怪物（getAbsorbMonsterTypeId(slot) != 0）
+ * - 发送 AskAbsorbMonster(absorbSlot)
  */
 public class RobotAbsorbAction extends ActionNode {
 
     public RobotAbsorbAction(String name) {
-
         super(name);
     }
 
@@ -50,13 +49,13 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        // 杩戜技瀵归綈 C++ IfWildNPC锛氱洰鏍囦负鎬墿闃佃惀鐨?NPC
-        if (target.getCamp() != GameObjectCamp.MONSTER) {
+        // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
+        if (target.getCamp() != GameObjectCamp.CAMP_3) {
             return Result.FAILURE;
         }
 
         int absorbSlot = 0;
-        // 瀵归綈 C++锛氶€夋嫨鈥滄渶鍚庝竴涓潪绌烘Ы浣嶏紝鍚﹀垯 0鈥?
+        // 对齐 C++：检查英雄是否有可吸收的怪物（getAbsorbMonsterTypeId(slot) != 0）
         if (hero.getAbsorbMonsterTypeId(0) != 0) {
             absorbSlot = 0;
         }
@@ -70,4 +69,3 @@ public class RobotAbsorbAction extends ActionNode {
 
     }
 }
-

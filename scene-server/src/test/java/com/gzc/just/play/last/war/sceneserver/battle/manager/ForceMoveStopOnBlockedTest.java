@@ -22,7 +22,7 @@ class ForceMoveStopOnBlockedTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId) {
-            super(objectId, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+            super(objectId, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         }
 
         @Override

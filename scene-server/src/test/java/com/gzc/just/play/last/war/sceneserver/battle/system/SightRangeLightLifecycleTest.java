@@ -131,14 +131,14 @@ class SightRangeLightLifecycleTest {
         assertTrue(loaded.getRangePar1() > 0f || loaded.getRange() > 0f, "测试前置：range 半径必须>0");
 
 
-        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -148,7 +148,7 @@ class SightRangeLightLifecycleTest {
 
 
         // 敌人放到非常远：正常情况下两个英雄都看不到。
-        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -255,28 +255,28 @@ class SightRangeLightLifecycleTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        TestGameUnit heroDefault = new TestGameUnit(hDefault, GameObjectType.HERO, GameObjectCamp.NEUTRAL, 1000, 200, 10, 10, 10);
+        TestGameUnit heroDefault = new TestGameUnit(hDefault, GameObjectType.HERO, GameObjectCamp.ALL_PEACE, 1000, 200, 10, 10, 10);
         heroDefault.initialize();
         heroDefault.setVisible(true);
         heroDefault.setActive(true);
         heroDefault.setPosX(0);
         heroDefault.setPosZ(0);
 
-        TestGameUnit heroSpecial = new TestGameUnit(hSpecial, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit heroSpecial = new TestGameUnit(hSpecial, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroSpecial.initialize();
         heroSpecial.setVisible(true);
         heroSpecial.setActive(true);

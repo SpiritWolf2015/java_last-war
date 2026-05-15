@@ -48,7 +48,7 @@ class SummonEffectNotifyTest {
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(30001L);
-        when(caster.getCamp()).thenReturn(GameObjectCamp.RED);
+        when(caster.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
         when(caster.getPosition()).thenReturn(new Position(10, 0, 10));
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
         when(caster.getPosX()).thenReturn(10.0);

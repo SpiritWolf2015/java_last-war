@@ -19,7 +19,7 @@ class UnitCollisionConfigFromCsCfgTest {
 
     static class TestNpc extends NPC {
         public TestNpc(long objectId, int npcTypeId) {
-            super(objectId, npcTypeId, "test-npc", GameObjectCamp.NEUTRAL, 100, 0, 0, 0, 0);
+            super(objectId, npcTypeId, "test-npc", GameObjectCamp.ALL_PEACE, 100, 0, 0, 0, 0);
         }
 
         @Override
@@ -47,7 +47,7 @@ class UnitCollisionConfigFromCsCfgTest {
                 .build();
         mgr.loadHeroCfgList(heroMsg);
 
-        Hero hero = new Hero(90001L, 1L, heroTypeId, "h", "n", GameObjectCamp.RED, 100, 0);
+        Hero hero = new Hero(90001L, 1L, heroTypeId, "h", "n", GameObjectCamp.CAMP_1, 100, 0);
         mgr.applyTo(hero);
         assertEquals(0.50, hero.getCollisionRadius(), 1e-9);
         assertEquals(GameUnit.ImpactType.GROUP, hero.getImpactType());

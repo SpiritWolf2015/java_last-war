@@ -30,7 +30,7 @@ class NPCTest {
             54321L,              // objectId
             100,                 // npcTypeId
             "Test Monster",      // npcName
-            GameObjectCamp.MONSTER, // camp
+            GameObjectCamp.CAMP_3, // camp
             800,                 // maxHealth
             200,                 // maxMana
             60.0,                // attack
@@ -47,7 +47,7 @@ class NPCTest {
         assertEquals(100, npc.getNpcTypeId());
         assertEquals("Test Monster", npc.getNpcName());
         assertEquals(GameObjectType.NPC, npc.getObjectType());
-        assertEquals(GameObjectCamp.MONSTER, npc.getCamp());
+        assertEquals(GameObjectCamp.CAMP_3, npc.getCamp());
         
         // 验证初始AI状态
         assertFalse(npc.isHasAI());

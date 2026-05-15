@@ -32,8 +32,8 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(1, "t");
         session.setNavMap(map);
 
-        Hero mover = new Hero(1001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
-        Hero blocker = new Hero(1002, 2, 1, "H2", "p2", GameObjectCamp.BLUE, 100, 0);
+        Hero mover = new Hero(1001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0);
+        Hero blocker = new Hero(1002, 2, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0);
 
         mover.setPosition(new Position(2, 0, 2));
         blocker.setPosition(new Position(4, 0, 2));
@@ -72,8 +72,8 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(2, "t2");
         session.setNavMap(map);
 
-        Hero mover = new Hero(2001, 11, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
-        Hero blocker = new Hero(2002, 12, 1, "H2", "p2", GameObjectCamp.BLUE, 100, 0);
+        Hero mover = new Hero(2001, 11, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0);
+        Hero blocker = new Hero(2002, 12, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0);
 
         mover.setPosition(new Position(2, 0, 2));
         blocker.setPosition(new Position(4, 0, 2));
@@ -132,7 +132,7 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(4, "t4");
         session.setNavMap(map);
 
-        Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.BLUE, 100, 0);
+        Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0);
         blocker.setPosition(new Position(6, 0, 6));
         blocker.setNavMap(map);
         session.registerUnit(blocker);
@@ -205,7 +205,7 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(41, "tp");
         session.setNavMap(map);
 
-        Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0);
         mover.setNavMap(map);
         mover.setPosition(new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
@@ -231,7 +231,7 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(42, "fm");
         session.setNavMap(map);
 
-        Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0);
         mover.setNavMap(map);
         mover.setPosition(new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
@@ -285,15 +285,15 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(5, "grp");
         session.setNavMap(map);
 
-        Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0);
         mover.setPosition(new Position(2, 0, 2));
         mover.setNavMap(map);
 
-        DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         soldier.setPosition(new Position(2.6, 0, 2));
         soldier.setNavMap(map);
 
-        DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.BLUE);
+        DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
         building.setPosition(new Position(2.6, 0, 2));
         building.setNavMap(map);
 
@@ -315,11 +315,11 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(6, "noimpact");
         session.setNavMap(map);
 
-        NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.RED);
+        NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.CAMP_1);
         mover.setPosition(new Position(2, 0, 2));
         mover.setNavMap(map);
 
-        Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.BLUE, 100, 0);
+        Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0);
         blocker.setPosition(new Position(2.2, 0, 2));
         blocker.setNavMap(map);
 
@@ -336,12 +336,12 @@ class GameUnitMovementStabilityTest {
         BattleSession session = new BattleSession(7, "grp-move");
         session.setNavMap(map);
 
-        Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.RED, 100, 0);
+        Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0);
         mover.setPosition(new Position(2, 0, 2));
         mover.setNavMap(map);
 
         // SOLDIER 与 HERO 不同 ImpactGroup（默认都是 GROUP 碰撞，但组不同）
-        DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         soldier.setPosition(new Position(4, 0, 2));
         soldier.setNavMap(map);
 

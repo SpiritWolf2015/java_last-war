@@ -92,7 +92,7 @@ class PassiveSkillChildSightTest {
         });
 
         // 注册 owner hero 并绑定到 playerGuid
-        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
@@ -185,7 +185,7 @@ class PassiveSkillChildSightTest {
             return true;
         });
 
-        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);

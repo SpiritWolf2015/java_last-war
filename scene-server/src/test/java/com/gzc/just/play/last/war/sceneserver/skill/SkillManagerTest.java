@@ -88,7 +88,7 @@ class SkillManagerTest {
     }
 
     private static Hero createBattleHero(long heroGuid, long playerGuid) {
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -578,8 +578,8 @@ class SkillManagerTest {
         GameUnit enemy = mock(GameUnit.class);
         when(mockOwner.getObjectId()).thenReturn(92004L);
         when(enemy.getObjectId()).thenReturn(92005L);
-        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.RED);
-        when(enemy.getCamp()).thenReturn(GameObjectCamp.BLUE);
+        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
+        when(enemy.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
         when(mockOwner.getPosition()).thenReturn(new Position(0, 0, 0));
         when(enemy.getPosition()).thenReturn(new Position(100, 0, 0));
 
@@ -650,8 +650,8 @@ class SkillManagerTest {
         GameUnit enemy = mock(GameUnit.class);
         when(mockOwner.getObjectId()).thenReturn(92006L);
         when(enemy.getObjectId()).thenReturn(92007L);
-        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.RED);
-        when(enemy.getCamp()).thenReturn(GameObjectCamp.BLUE);
+        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
+        when(enemy.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 
         assertTrue(s.startCast(1000, enemy, 0, 0, 0));
         assertNull(s.getTarget());
@@ -815,8 +815,8 @@ class SkillManagerTest {
         GameUnit target = mock(GameUnit.class);
         when(mockOwner.getObjectId()).thenReturn(91001L);
         when(target.getObjectId()).thenReturn(91002L);
-        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.RED);
-        when(target.getCamp()).thenReturn(GameObjectCamp.BLUE);
+        when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
+        when(target.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
         when(mockOwner.getPosition()).thenReturn(new Position(0, 0, 0));
         when(target.getPosition()).thenReturn(new Position(50, 0, 0), new Position(1300, 0, 0));
 
@@ -909,12 +909,12 @@ class SkillManagerTest {
     void testLeadingTargetDeathClearsSkillSyncStateForRobotUsingSkillCondition() {
         BattleSession session = new BattleSession(98101L, "leading-target-death");
         long playerGuid = 18101L;
-        Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
-        Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.BLUE, 1000, 100);
+        Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -972,17 +972,17 @@ class SkillManagerTest {
     void testLeadingLockedTargetChangeClearsSkillSyncStateForRobotUsingSkillCondition() {
         BattleSession session = new BattleSession(98104L, "leading-locked-target-change");
         long playerGuid = 18104L;
-        Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
-        Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.BLUE, 1000, 100);
+        Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
-        Hero otherTarget = new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.BLUE, 1000, 100);
+        Hero otherTarget = new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100);
         otherTarget.initialize();
         otherTarget.setVisible(true);
         otherTarget.setActive(true);

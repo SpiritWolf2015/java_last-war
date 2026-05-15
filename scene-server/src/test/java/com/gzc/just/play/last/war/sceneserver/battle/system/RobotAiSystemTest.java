@@ -23,7 +23,7 @@ class RobotAiSystemTest {
         BattleSession session = new BattleSession(8821L, "robot-ai-system");
         RobotAiSystem system = new RobotAiSystem(session);
 
-        Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.registerUnit(hero);
 
         CountingBehaviorTree tree = new CountingBehaviorTree(hero);

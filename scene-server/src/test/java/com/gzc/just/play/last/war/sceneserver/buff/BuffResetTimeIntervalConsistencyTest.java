@@ -30,7 +30,7 @@ class BuffResetTimeIntervalConsistencyTest {
 
     @BeforeEach
     void setUp() {
-        target = new TestGameUnit(3001L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 0, 10);
+        target = new TestGameUnit(3001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 0, 10);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);

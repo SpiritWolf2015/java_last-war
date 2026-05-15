@@ -108,7 +108,7 @@ public class CssSightTest {
     @Test
     void testSetAndGetCamp() {
         // 设置阵营
-        GameObjectCamp camp = GameObjectCamp.RED;  // 假设有这个枚举值
+        GameObjectCamp camp = GameObjectCamp.CAMP_1;  // 假设有这个枚举值
         sight.setCamp(camp);
         assertEquals(camp, sight.getCamp());
 

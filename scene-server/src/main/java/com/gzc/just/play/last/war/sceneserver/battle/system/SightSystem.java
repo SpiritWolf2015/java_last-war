@@ -528,7 +528,7 @@ public class SightSystem {
                 long heroObjGuid = getObserverObjGuid(watcherGuid);
                 GameUnit observer = units.get(heroObjGuid);
                 GameObjectCamp camp = observer != null ? observer.getCamp() : null;
-                if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+                if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
                     // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享"多 light 并集"
                     // 使用共享的 CssSight 实例（按 camp ordinal 分组）
                     return campToSight.computeIfAbsent(camp.ordinal(), k -> {
@@ -1340,7 +1340,7 @@ public class SightSystem {
                 continue;
             }
             GameObjectCamp camp = hero.getCamp();
-            if (camp == null || camp == GameObjectCamp.NEUTRAL) {
+            if (camp == null || camp == GameObjectCamp.ALL_PEACE) {
                 continue;
             }
             campToLights.computeIfAbsent(camp, k -> new HashSet<>()).add(heroGuid);
@@ -1351,7 +1351,7 @@ public class SightSystem {
                 continue;
             }
             GameObjectCamp camp = sight.getCamp();
-            if (camp == null || camp == GameObjectCamp.NEUTRAL) {
+            if (camp == null || camp == GameObjectCamp.ALL_PEACE) {
                 continue;
             }
             // 从 CssSight 的 lightSet 中提取 objGuid 集合
@@ -1398,7 +1398,7 @@ public class SightSystem {
             GameObjectCamp camp = observer.getCamp();
 
             boolean ok = false;
-            if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+            if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
                 Set<Long> lights = campToLights.get(camp);
                 if (lights != null && !lights.isEmpty()) {
                     for (Long lightGuid : lights) {
@@ -1495,7 +1495,7 @@ public class SightSystem {
         if (specialGroup == 0 && session != null && session.getUnitRegistry() != null) {
             GameUnit caster = session.getUnitRegistry().getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
-            if (camp != null && camp != GameObjectCamp.NEUTRAL) {
+            if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
                 campGroup = camp.getCode();
             }
         }
@@ -1530,15 +1530,12 @@ public class SightSystem {
             if (resolvedCampGroup > 0) {
                 // 添加到新阵营 sight 中
                 GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
-                CssSight newSight = campToSight.computeIfAbsent(resolvedCampGroup, k -> {
-                    CssSight s = new CssSight();
-                    s.setCampSight(true);
-                    s.setCamp(campForSight);
-                    return s;
-                });
-                ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
-                if (light != null) {
-                    newSight.addSightLight(light);
+                CssSight sight = getSightByCamp(campForSight, true, false);
+                if (sight != null) {
+                    ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                    if (light != null) {
+                        sight.addSightLight(light);
+                    }
                 }
             }
         }
@@ -1548,15 +1545,12 @@ public class SightSystem {
             if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
                 GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
-                CssSight newSight = campToSight.computeIfAbsent(resolvedCampGroup, k -> {
-                    CssSight s = new CssSight();
-                    s.setCampSight(true);
-                    s.setCamp(campForSight);
-                    return s;
-                });
-                ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
-                if (light != null) {
-                    newSight.addSightLight(light);
+                CssSight sight = getSightByCamp(campForSight, true, false);
+                if (sight != null) {
+                    ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                    if (light != null) {
+                        sight.addSightLight(light);
+                    }
                 }
             }
             seedRangeToCurrentWatchers(sightObject);
@@ -1735,14 +1729,12 @@ public class SightSystem {
                     : null;
             if (hero != null) {
                 GameObjectCamp camp = hero.getCamp();
-                if (camp != null && camp != GameObjectCamp.NEUTRAL) {
-                    int campCode = camp.getCode();
-                    return campToSight.computeIfAbsent(campCode, k -> {
-                        CssSight s = new CssSight();
-                        s.setCampSight(true);
-                        s.setCamp(camp);
-                        return s;
-                    });
+                if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
+                    // 对齐 C++：复用 getSightByCamp 获取/创建阵营视野
+                    CssSight campSight = getSightByCamp(camp, true, false);
+                    if (campSight != null) {
+                        return campSight;
+                    }
                 }
             }
         }
@@ -1752,6 +1744,38 @@ public class SightSystem {
 
 
 
+
+    /**
+     * 对齐 C++ {@code CSSBattle::GetSightByCamp(EGameObjectCamp eCamp, bool bIfAutoBuild, bool bIfOBSight)}。
+     */
+    public CssSight getSightByCamp(GameObjectCamp camp, boolean ifAutoBuild, boolean ifOBSight) {
+        if (camp == null) {
+            return null;
+        }
+
+        Integer campCode = camp.getCode();
+        CssSight sight = campToSight.get(campCode);
+
+        if (sight != null) {
+            if (ifOBSight) {
+                sight.setSightType(SightType.OB);
+            }
+            return sight;
+        }
+
+        if (ifAutoBuild && camp != GameObjectCamp.ALL_ENEMY) {
+            CssSight newSight = new CssSight();
+            newSight.setCampSight(true);
+            newSight.setCamp(camp);
+            if (ifOBSight) {
+                newSight.setSightType(SightType.OB);
+            }
+            campToSight.put(campCode, newSight);
+            return newSight;
+        }
+
+        return null;
+    }
 
     public long registerOrUpdateLinkModel(long casterGuid,
                                           Position beginPos,

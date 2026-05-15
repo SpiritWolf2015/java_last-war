@@ -58,12 +58,12 @@ class AltarBornSoldierSpawnTest {
             }
         });
 
-        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPosX(0);
         hero.setPosZ(0);
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
 
-        NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.RED, 1000, 0, 30, 10, 4) {
+        NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }
@@ -108,12 +108,12 @@ class AltarBornSoldierSpawnTest {
             }
         });
 
-        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPosX(0);
         hero.setPosZ(0);
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
 
-        NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.RED, 1000, 0, 30, 10, 4) {
+        NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }
@@ -146,7 +146,7 @@ class AltarBornSoldierSpawnTest {
 
         GSToGC.BornSoler bornMsg = bornMsgs.get(bornMsgs.size() - 1);
         assertEquals(ALTAR_SOLDIER_TYPE, bornMsg.getType());
-        assertEquals(GameObjectCamp.RED.getCode(), bornMsg.getCamp());
+        assertEquals(GameObjectCamp.CAMP_1.getCode(), bornMsg.getCamp());
         assertEquals(bornNpc.getObjectId(), bornMsg.getGuid());
         assertEquals(8334, bornMsg.getPos().getX());
         assertEquals(9182, bornMsg.getPos().getZ());

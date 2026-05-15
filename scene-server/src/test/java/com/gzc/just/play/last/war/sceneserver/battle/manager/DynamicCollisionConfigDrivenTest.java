@@ -31,21 +31,21 @@ class DynamicCollisionConfigDrivenTest {
     void groupCollision_obeysGroupAndAllRules() {
         BattleSession session = new BattleSession(1L, "dyn-collision-1");
 
-        TestUnit mover = new TestUnit(10001L, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit mover = new TestUnit(10001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
         mover.setCollisionRadius(0.5);
         mover.setImpactType(ImpactType.GROUP);
         mover.setImpactGroupId(ImpactGroup.HERO);
 
-        TestUnit obstacleOtherGroup = new TestUnit(10002L, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        TestUnit obstacleOtherGroup = new TestUnit(10002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacleOtherGroup.setPosX(0);
         obstacleOtherGroup.setPosZ(0);
         obstacleOtherGroup.setCollisionRadius(0.5);
         obstacleOtherGroup.setImpactType(ImpactType.GROUP);
         obstacleOtherGroup.setImpactGroupId(ImpactGroup.SOLDIER);
 
-        TestUnit obstacleAll = new TestUnit(10003L, GameObjectType.BUILDING, GameObjectCamp.BLUE);
+        TestUnit obstacleAll = new TestUnit(10003L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
         obstacleAll.setPosX(0);
         obstacleAll.setPosZ(0);
         obstacleAll.setCollisionRadius(0.5);
@@ -72,14 +72,14 @@ class DynamicCollisionConfigDrivenTest {
     void allCollision_hitsAnyGroup() {
         BattleSession session = new BattleSession(1L, "dyn-collision-2");
 
-        TestUnit mover = new TestUnit(11001L, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit mover = new TestUnit(11001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
         mover.setCollisionRadius(0.5);
         mover.setImpactType(ImpactType.ALL);
         mover.setImpactGroupId(ImpactGroup.HERO);
 
-        TestUnit obstacle = new TestUnit(11002L, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        TestUnit obstacle = new TestUnit(11002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacle.setPosX(0);
         obstacle.setPosZ(0);
         obstacle.setCollisionRadius(0.5);
@@ -100,14 +100,14 @@ class DynamicCollisionConfigDrivenTest {
     void collisionRadius_usesConfiguredRadius() {
         BattleSession session = new BattleSession(1L, "dyn-collision-3");
 
-        TestUnit mover = new TestUnit(12001L, GameObjectType.HERO, GameObjectCamp.RED);
+        TestUnit mover = new TestUnit(12001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
         mover.setCollisionRadius(0.10);
         mover.setImpactType(ImpactType.ALL);
         mover.setImpactGroupId(ImpactGroup.HERO);
 
-        TestUnit obstacle = new TestUnit(12002L, GameObjectType.SOLDIER, GameObjectCamp.BLUE);
+        TestUnit obstacle = new TestUnit(12002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacle.setPosX(0.25);
         obstacle.setPosZ(0);
         obstacle.setCollisionRadius(0.10);

@@ -30,8 +30,8 @@ class HeroWantUseSkillChaseTest {
         session.addPlayer(playerGuid, "P1");
         session.addPlayer(enemyPlayerGuid, "P2");
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p1", GameObjectCamp.RED, 1000, 1000);
-        Hero enemy = new Hero(enemyGuid, enemyPlayerGuid, 2, "E", "p2", GameObjectCamp.BLUE, 1000, 1000);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p1", GameObjectCamp.CAMP_1, 1000, 1000);
+        Hero enemy = new Hero(enemyGuid, enemyPlayerGuid, 2, "E", "p2", GameObjectCamp.CAMP_2, 1000, 1000);
 
         SkillConfig cfg = SkillConfigManager.getInstance().getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)

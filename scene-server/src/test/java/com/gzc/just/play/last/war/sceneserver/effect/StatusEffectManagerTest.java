@@ -106,7 +106,7 @@ class StatusEffectManagerTest {
         MockitoAnnotations.openMocks(this);
         
         // 使用真实的 GameUnit 实例进行测试
-        GameUnit owner = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.RED, 1000, 500, 100, 50, 100);
+        GameUnit owner = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         owner.initialize();
         effectManager = new StatusEffectManager(owner);
         

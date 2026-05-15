@@ -71,10 +71,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         long heroGuid = 1101L;
         long enemyGuid = 2201L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
         hero.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0);
         enemy.setPosition(new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -137,7 +137,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         long playerGuid = 111L;
         long heroGuid = 1111L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
         hero.setPosition(new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -145,7 +145,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.registerUnit(hero);
         // 对齐线上：HeroRuntime 通常由 EnterBattle/初始化阶段注入；测试里手动初始化出生点。
 
-        session.initHeroRuntime(heroGuid, GameObjectCamp.RED.getCode(), 1, 0, 0, 0);
+        session.initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
 

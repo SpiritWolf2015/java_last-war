@@ -69,21 +69,21 @@ class SightStealthVisibilityTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        TestGameUnit stealthUnit = new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit stealthUnit = new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         stealthUnit.initialize();
         stealthUnit.setVisible(true);
         stealthUnit.setActive(true);
@@ -163,21 +163,21 @@ class SightStealthVisibilityTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        TestGameUnit hiddenUnit = new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit hiddenUnit = new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         hiddenUnit.initialize();
         hiddenUnit.setVisible(true);
         hiddenUnit.setActive(true);

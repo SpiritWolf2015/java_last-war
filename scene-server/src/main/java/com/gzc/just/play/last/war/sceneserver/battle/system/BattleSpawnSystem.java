@@ -464,7 +464,7 @@ public class BattleSpawnSystem {
                 objGuid,
                 npcTypeId,
                 npcName,
-                GameObjectCamp.MONSTER,
+                GameObjectCamp.CAMP_3,  // 对齐 C++ 的 eGOCamp_3
                 1000,
                 0,
                 30,
@@ -525,7 +525,7 @@ public class BattleSpawnSystem {
 
     private static GameObjectCamp toGuideCamp(int campId) {
         if (campId == -1) {
-            return GameObjectCamp.MONSTER;
+            return GameObjectCamp.ALL_ENEMY; // 对齐 C++ 的 eGOCamp_AllEnemy = -1
         }
         return GameObjectCamp.fromCode(campId);
     }

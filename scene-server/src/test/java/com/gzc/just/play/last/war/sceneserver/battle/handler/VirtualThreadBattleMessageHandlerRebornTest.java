@@ -82,7 +82,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
     @Test
     @DisplayName("死亡英雄钻石足够时应复活并扣减 diamondUsed/复活次数")
     void buyRebornHeroShouldConsumeDiamondAndRebornCountOnSuccess() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         when(battleSession.getBattleId()).thenReturn(101L);
         when(enhancedBattleSessionManager.sendToUser(anyLong(), anyInt(), any(byte[].class))).thenReturn(true);
 
@@ -97,7 +97,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
-        when(battleSession.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, GameObjectCamp.RED.getCode(), 13001, 10, 20, 45));
+        when(battleSession.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, GameObjectCamp.CAMP_1.getCode(), 13001, 10, 20, 45));
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -128,7 +128,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
     @Test
     @DisplayName("钻石不足时不应复活也不应扣费")
     void buyRebornHeroShouldRejectWhenDiamondNotEnough() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGems(0);
         hero.die();
         assertTrue(hero.isDead());

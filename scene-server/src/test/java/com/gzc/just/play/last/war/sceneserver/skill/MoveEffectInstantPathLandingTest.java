@@ -32,13 +32,13 @@ class MoveEffectInstantPathLandingTest {
         BattleSession session = new BattleSession(94001L, "move-instant-path");
         session.setNavMap(map);
 
-        Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.RED, 1000, 100);
+        Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.CAMP_1, 1000, 100);
         caster.setNavMap(map);
         caster.setPosition(new Position(0.5, 0, 0.5));
         caster.setDirection(new Vector3(1, 0, 0));
         session.registerUnit(caster);
 
-        Hero target = new Hero(9400102L, 2L, 1, "Target", "target", GameObjectCamp.BLUE, 1000, 100);
+        Hero target = new Hero(9400102L, 2L, 1, "Target", "target", GameObjectCamp.CAMP_2, 1000, 100);
         target.setPosition(new Position(2.5, 0, 0.5));
 
         try {

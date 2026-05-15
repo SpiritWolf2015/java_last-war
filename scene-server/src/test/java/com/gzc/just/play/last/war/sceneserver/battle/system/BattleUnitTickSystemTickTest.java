@@ -40,8 +40,8 @@ class BattleUnitTickSystemTickTest {
     @DisplayName("tick 应按单位流水线顺序执行并在 loop 后统一 auto-remove")
     void tickShouldRunUnitPipelineInOrderAndDrainAutoRemoveAfterLoop() {
         BattleSession session = new BattleSession(8803L, "unit-tick-order");
-        TestGameUnit first = new TestGameUnit(101L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
-        TestGameUnit second = new TestGameUnit(102L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit first = new TestGameUnit(101L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit second = new TestGameUnit(102L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         session.registerUnit(first);
         session.registerUnit(second);
 
@@ -74,8 +74,8 @@ class BattleUnitTickSystemTickTest {
     @DisplayName("tick 应隔离单个单位异常并继续后续单位")
     void tickShouldIsolateUnitFailureAndContinueNextUnit() {
         BattleSession session = new BattleSession(8804L, "unit-tick-failure");
-        TestGameUnit first = new TestGameUnit(201L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
-        TestGameUnit second = new TestGameUnit(202L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit first = new TestGameUnit(201L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit second = new TestGameUnit(202L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         session.registerUnit(first);
         session.registerUnit(second);
 
@@ -155,7 +155,7 @@ class BattleUnitTickSystemTickTest {
         registerSkillConfig(93012, 5000);
         registerSkillConfig(93003, 5000);
 
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroTimeout", "P3", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroTimeout", "P3", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -234,13 +234,13 @@ class BattleUnitTickSystemTickTest {
         long playerGuid = 981L;
         long heroGuid = 982L;
         long enemyGuid = 983L;
-        Hero hero = new Hero(heroGuid, playerGuid, 13021, "AutoHero", "P981", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(heroGuid, playerGuid, 13021, "AutoHero", "P981", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
-        Hero enemy = new Hero(enemyGuid, 984L, 13022, "EnemyHero", "P984", GameObjectCamp.BLUE, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 984L, 13022, "EnemyHero", "P984", GameObjectCamp.CAMP_2, 1000, 0);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -280,14 +280,14 @@ class BattleUnitTickSystemTickTest {
         session.addPlayer(playerGuid, "P991");
         registerNormalAttackConfig(120f, 1000);
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
-        Hero enemy = new Hero(enemyGuid, 994L, 13032, "StandEnemy", "P994", GameObjectCamp.BLUE, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 994L, 13032, "StandEnemy", "P994", GameObjectCamp.CAMP_2, 1000, 0);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -321,14 +321,14 @@ class BattleUnitTickSystemTickTest {
         session.setPlayerIsAi(playerGuid, true);
         registerNormalAttackConfig(120f, 1000);
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
-        Hero enemy = new Hero(enemyGuid, 998L, 13034, "AiStandEnemy", "P998", GameObjectCamp.BLUE, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 998L, 13034, "AiStandEnemy", "P998", GameObjectCamp.CAMP_2, 1000, 0);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -359,7 +359,7 @@ class BattleUnitTickSystemTickTest {
         session.addPlayer(playerGuid, "P999");
         registerNormalAttackConfig(120f, 1000);
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -406,7 +406,7 @@ class BattleUnitTickSystemTickTest {
                 actionStateSyncSystem,
                 movementSyncSystem);
 
-        NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.RED, 1000, 0, 30, 10, 4) {
+        NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }

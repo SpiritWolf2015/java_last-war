@@ -71,7 +71,7 @@ class BattlePassiveTickSystemTickTest {
                 session.getUnitRegistry(),
                 actionStateSyncSystem);
 
-        TestGameUnit owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);
@@ -79,7 +79,7 @@ class BattlePassiveTickSystemTickTest {
         owner.setPosZ(0);
         session.registerUnit(owner);
 
-        TestGameUnit attacker = new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit attacker = new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         attacker.initialize();
 
         int passiveId = 9003;

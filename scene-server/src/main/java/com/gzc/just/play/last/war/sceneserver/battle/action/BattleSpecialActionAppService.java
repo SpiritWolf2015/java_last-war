@@ -41,7 +41,8 @@ public class BattleSpecialActionAppService {
             }
 
             GameUnit targetUnit = session.getUnit(lockedTarget);
-            if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.MONSTER) {
+            // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
+            if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.CAMP_3) {
                 return;
             }
 

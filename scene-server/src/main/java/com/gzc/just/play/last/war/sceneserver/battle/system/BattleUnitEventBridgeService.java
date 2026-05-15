@@ -207,7 +207,8 @@ public class BattleUnitEventBridgeService {
                 return false;
             }
             GameObjectCamp camp = npc.getCamp();
-            return camp != null && camp != GameObjectCamp.MONSTER && camp != GameObjectCamp.NEUTRAL;
+            // 对齐 C++：CAMP_3 对应原 MONSTER，ALL_PEACE 对应原 NEUTRAL
+            return camp != null && camp != GameObjectCamp.CAMP_3 && camp != GameObjectCamp.ALL_PEACE;
         }
 
         private void syncPlayerAssist(GameUnit attacker, GameUnit victim) {

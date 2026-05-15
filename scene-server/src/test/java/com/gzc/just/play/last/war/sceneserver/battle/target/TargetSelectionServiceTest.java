@@ -69,11 +69,11 @@ class TargetSelectionServiceTest {
     void shouldPreferValidLockedTarget() {
         TestSession session = new TestSession(30001L, "target-lock-priority");
         long playerGuid = 701L;
-        Hero attacker = new Hero(1701L, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero attacker = new Hero(1701L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         attacker.setPosition(new Position(0, 0, 0));
-        Hero lockedHero = new Hero(2701L, 9001L, 2, "EH", "e", GameObjectCamp.BLUE, 1000, 0);
+        Hero lockedHero = new Hero(2701L, 9001L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         lockedHero.setPosition(new Position(30, 0, 0));
-        TestUnit nearSoldier = new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.BLUE, 1000, false, true, false);
+        TestUnit nearSoldier = new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
         nearSoldier.setPosition(new Position(5, 0, 0));
 
         session.registerUnit(attacker);
@@ -90,14 +90,14 @@ class TargetSelectionServiceTest {
     void shouldPreferLowerHateValueBeforeDistance() {
         TestSession session = new TestSession(30002L, "target-hate-priority");
         long playerGuid = 702L;
-        Hero attacker = new Hero(1702L, playerGuid, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero attacker = new Hero(1702L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         attacker.setPosition(new Position(0, 0, 0));
 
-        Hero engagedEnemyHero = new Hero(2702L, 9002L, 2, "EH", "e", GameObjectCamp.BLUE, 1000, 0);
+        Hero engagedEnemyHero = new Hero(2702L, 9002L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         engagedEnemyHero.setPosition(new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
-        TestUnit nearBuilding = new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.BLUE, 2000, false, false, true);
+        TestUnit nearBuilding = new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         nearBuilding.setPosition(new Position(5, 0, 0));
 
         session.registerUnit(attacker);

@@ -21,10 +21,10 @@ class AIControllerChaseBoundaryTest {
         long ownerGuid = 3001L;
         long enemyGuid = 3002L;
 
-        Hero owner = new Hero(ownerGuid, 901L, 1, "O", "o", GameObjectCamp.RED, 1000, 500);
+        Hero owner = new Hero(ownerGuid, 901L, 1, "O", "o", GameObjectCamp.CAMP_1, 1000, 500);
         owner.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(enemyGuid, 902L, 2, "E", "e", GameObjectCamp.BLUE, 1000, 500);
+        Hero enemy = new Hero(enemyGuid, 902L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 500);
         // 距离=8（attackRange=5 之外，但在 detectionRange 内）
         enemy.setPosition(new Position(8, 0, 0));
 

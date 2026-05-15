@@ -30,7 +30,7 @@ class PassiveEffectValueTruncationTest {
     @Test
     @DisplayName("BloodSeek：percent*para1/1000 采用截断（0.999 -> 0）")
     void bloodSeekPercentShouldTruncate() {
-        TestGameUnit owner = new TestGameUnit(1L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 100, 0, 0, 0);
+        TestGameUnit owner = new TestGameUnit(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 100, 0, 0, 0);
         owner.initialize();
 
         // para1=999, percent=1permille => 0.999 -> trunc 0
@@ -52,8 +52,8 @@ class PassiveEffectValueTruncationTest {
     @Test
     @DisplayName("Rebound：最后一项使用 targetHealthPercent*ownerMaxHP（对齐 C++ Rebound 的特殊写法）")
     void reboundShouldUseTargetPercentForOwnerMaxHpTerm() {
-        TestGameUnit owner = new TestGameUnit(1L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 100, 0, 0, 0);
-        TestGameUnit target = new TestGameUnit(2L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 100, 0, 0, 0);
+        TestGameUnit owner = new TestGameUnit(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 100, 0, 0, 0);
+        TestGameUnit target = new TestGameUnit(2L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 100, 0, 0, 0);
         owner.initialize();
         target.initialize();
 

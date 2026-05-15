@@ -46,8 +46,8 @@ class ObjCanBeHurtHookTest {
         BattleSession session = new BattleSession(31L, "obj-can-be-hurt-dmg");
         session.setObjCanBeHurtChecker((beHurt, atk) -> false);
 
-        Hero attacker = new Hero(310001L, 1L, 1, "A", "A", GameObjectCamp.RED, 1000, 100);
-        Hero defender = new Hero(310002L, 2L, 1, "B", "B", GameObjectCamp.BLUE, 1000, 100);
+        Hero attacker = new Hero(310001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero defender = new Hero(310002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
         session.registerUnit(attacker);
         session.registerUnit(defender);
 
@@ -69,8 +69,8 @@ class ObjCanBeHurtHookTest {
         BattleSession session = new BattleSession(32L, "obj-can-be-hurt-heal");
         session.setObjCanBeHurtChecker((beHurt, atk) -> false);
 
-        Hero healer = new Hero(320001L, 1L, 1, "H", "H", GameObjectCamp.RED, 1000, 100);
-        Hero target = new Hero(320002L, 2L, 1, "T", "T", GameObjectCamp.RED, 1000, 100);
+        Hero healer = new Hero(320001L, 1L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero target = new Hero(320002L, 2L, 1, "T", "T", GameObjectCamp.CAMP_1, 1000, 100);
         target.setCurrentHealth(500);
 
         session.registerUnit(healer);
@@ -91,7 +91,7 @@ class ObjCanBeHurtHookTest {
     @Test
     @DisplayName("GameUnit.setLifeSteal/setSpellVamp 支持比例输入自动转千分比")
     void lifeStealRatioShouldBeConvertedToPermille() {
-        Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.RED, 1000, 100);
+        Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.CAMP_1, 1000, 100);
 
         u.setLifeSteal(0.15f);
         u.setSpellVamp(0.20f);

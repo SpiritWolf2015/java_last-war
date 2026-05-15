@@ -158,7 +158,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
     }
 
     private static BehaviorTree newTree(BehaviorNode root) {
-        Hero hero = new Hero(90001L, 80001L, 1, "H", "p", GameObjectCamp.RED, 1000, 0);
+        Hero hero = new Hero(90001L, 80001L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         BehaviorTree tree = new BehaviorTree("robot-composite-test", hero, root);
         tree.initialize();
         return tree;

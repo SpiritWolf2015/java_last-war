@@ -180,6 +180,89 @@ private final Map<SightKey, CssSight> sights = new HashMap<>();
 
 ---
 
+## 9. `getSightByCamp` 方法实现
+
+> 新增时间：2026-05-15  
+> 目的：记录 `getSightByCamp` 方法的 Java 实现，对齐 C++ `CSSBattle::GetSightByCamp`。
+
+### 9.1 Java 方法签名
+
+```java
+/**
+ * 对齐 C++ {@code CSSBattle::GetSightByCamp(EGameObjectCamp eCamp, bool bIfAutoBuild, bool bIfOBSight)}。
+ */
+public CssSight getSightByCamp(GameObjectCamp camp, boolean ifAutoBuild, boolean ifOBSight)
+```
+
+### 9.2 对齐 C++ 的设计决策
+
+| Java 实现 | C++ 对应 | 说明 |
+|-----------|--------|------|
+| `campToSight` (`Map<Integer, CssSight>`) | `m_pSightMap` (`map<EGameObjectCamp, CSSight*>`) | 阵营 → 视野容器映射 |
+| `getSightByCamp(camp, true, ...)` 自动创建 | `bIfAutoBuild=true` 时 `new CSSight` 并插入 `m_pSightMap` | 自动构建阵营视野 |
+| `ifOBSight=true` 设置 `SightType.OB` | `bIfOBSight=true` 设置 `m_sightType = ESightType_OB` | OB 视野类型 |
+| `camp != GameObjectCamp.ALL_ENEMY` 时不自动创建 | `eCamp != eGOCamp_AllEnemy` 时才创建 | 全敌方不设专属视野 |
+| 返回 `null` | 返回 `NULL` | 未找到且不自动创建 |
+
+### 9.3 方法实现代码片段
+
+```java
+public CssSight getSightByCamp(GameObjectCamp camp, boolean ifAutoBuild, boolean ifOBSight) {
+    if (camp == null) {
+        return null;
+    }
+
+    Integer campCode = camp.getCode();
+    CssSight sight = campToSight.get(campCode);
+
+    if (sight != null) {
+        if (ifOBSight) {
+            sight.setSightType(SightType.OB);
+        }
+        return sight;
+    }
+
+    if (ifAutoBuild && camp != GameObjectCamp.ALL_ENEMY) {
+        CssSight newSight = new CssSight();
+        newSight.setCampSight(true);
+        newSight.setCamp(camp);
+        if (ifOBSight) {
+            newSight.setSightType(SightType.OB);
+        }
+        campToSight.put(campCode, newSight);
+        return newSight;
+    }
+
+    return null;
+}
+```
+
+### 9.4 与 `getSightForWatcher` 方法的关系
+
+`getSightForWatcher` 方法在对齐 C++ 语义时，会调用 `getSightByCamp` 来获取/创建阵营视野：
+
+```java
+// getSightForWatcher 中的相关代码片段
+if (hero != null) {
+    GameObjectCamp camp = hero.getCamp();
+    if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
+        // 对齐 C++：复用 getSightByCamp 获取/创建阵营视野
+        CssSight sight = getSightByCamp(camp, true, false);
+        if (sight != null) {
+            return sight;
+        }
+    }
+}
+```
+
+### 9.5 迁移提示
+
+1. **自动创建逻辑**：C++ 中 `bIfAutoBuild=true` 时调用 `CSSightMgr::CreateSight()` 创建新实例；Java 中用 `new CssSight()` 直接创建。
+2. **OB 类型设置**：C++ 中直接设置 `m_sightType`；Java 中通过 `setSightType(SightType.OB)` 设置。
+3. **ALL_ENEMY 处理**：C++ 中 `eGOCamp_AllEnemy` 不创建专属视野；Java 中对应 `GameObjectCamp.ALL_ENEMY`，同样不自动创建。
+
+---
+
 ## 8. 参考资料
 
 - C++ 源码：`SceneServer/SSBattleMgr/SSight.h`、`SSight.cpp`

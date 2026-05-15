@@ -139,7 +139,7 @@ class PassiveSkillSightSnapshotTest {
         });
 
         // 创建 unit owner（先进场，带被动技能）
-        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
                 1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
@@ -160,7 +160,7 @@ class PassiveSkillSightSnapshotTest {
         unloads.clear();
 
         // 创建 watcher hero（迟到进场）
-        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
@@ -221,7 +221,7 @@ class PassiveSkillSightSnapshotTest {
         });
 
         // 双方初始位置接近（互相可见）
-        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
@@ -229,7 +229,7 @@ class PassiveSkillSightSnapshotTest {
         watcherHero.setPosX(0);
         watcherHero.setPosZ(0);
 
-        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
                 1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
@@ -305,7 +305,7 @@ class PassiveSkillSightSnapshotTest {
         });
 
         // unitOwner 带 hasStartEffect=false 的被动
-        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
                 1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
@@ -322,7 +322,7 @@ class PassiveSkillSightSnapshotTest {
         loads.clear();
 
         // watcher 迟到进场
-        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
@@ -373,7 +373,7 @@ class PassiveSkillSightSnapshotTest {
             return true;
         });
 
-        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.BLUE,
+        TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
                 1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
@@ -393,7 +393,7 @@ class PassiveSkillSightSnapshotTest {
         loads.clear();
 
         // watcher 迟到进场
-        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
@@ -440,7 +440,7 @@ class PassiveSkillSightSnapshotTest {
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
 
-        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
@@ -481,7 +481,7 @@ class PassiveSkillSightSnapshotTest {
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
 
-        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.RED,
+        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
                 1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);

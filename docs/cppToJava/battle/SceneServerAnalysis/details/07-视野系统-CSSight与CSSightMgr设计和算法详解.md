@@ -57,6 +57,53 @@
 - **业务层调度入口**：什么时候把什么东西纳入 AOI
 - **广播层桥接点**：拿可见集去发消息
 
+#### `GetSightByCamp` 函数详解
+
+**函数签名**：
+```cpp
+CSSight* CSSBattle::GetSightByCamp(EGameObjectCamp eCamp, bool bIfAutoBuild = FALSE, bool bIfOBSight = FALSE)
+```
+
+**参数含义**：
+- `eCamp`：阵营枚举值（`eGOCamp_AllEnemy = -1`、`eGOCamp_AllPeace = 0`、`eGOCamp_1` 到 `eGOCamp_6`）
+- `bIfAutoBuild`：如果为 `TRUE`，当阵营视野不存在时自动创建
+- `bIfOBSight`：如果为 `TRUE`，设置返回的视野为 OB（观察者）类型
+
+**返回值**：
+- 成功：返回 `CSSight*`（阵营视野指针）
+- 失败：返回 `NULL`（当 `bIfAutoBuild=FALSE` 且阵营视野不存在时）
+
+**实现逻辑**（对应 `SSBattle.cpp` 第 934-961 行）：
+1. 从 `m_pSightMap` 中查找指定阵营的 `CSSight*`
+2. 如果找到：
+   - 如果 `bIfOBSight=true`，设置 `iter->second->m_sightType = ESightType_OB`
+   - 返回 `iter->second`
+3. 如果没找到且 `bIfAutoBuild=true` 且 `eCamp != eGOCamp_AllEnemy`：
+   - 创建新的 `CSSight*`：`CSSight* pSight = m_pSightMgr->CreateSight()`
+   - 存入 `m_pSightMap[eCamp] = pSight`
+   - 如果 `bIfOBSight=true`，设置 `pSight->m_sightType = ESightType_OB`
+   - 返回 `pSight`
+4. 否则（`bIfAutoBuild=false` 或 `eCamp == eGOCamp_AllEnemy`）：
+   - 返回 `NULL`
+
+**调用点分析**（完整调用流程逻辑链条）：
+1. **`AddISSUserToSight`（第 975 行）**：添加用户到阵营视野
+   - 调用：`GetSightByCamp(eCamp, TRUE, bIfOBSight)`
+   - 如果返回非 `NULL`，则调用 `m_pSightMgr->AddWatcherAndCheck(pSight, pIUser)`
+   - **Java 对应**：`SightSystem.addWatcher(...)` 方法
+2. **`RemoveISSUserToSight`（第 985 行）**：从阵营视野移除用户
+   - 调用：`GetSightByCamp(eCamp)`
+   - 如果返回非 `NULL`，则调用 `pSight->RemoveWatcher(pWatcher)`
+   - **Java 对应**：`SightSystem.removeWatcher(...)` 方法
+3. **`AddSightLight`（第 1015 行）**：添加视野光源（如 Range 效果）
+   - 调用：`GetSightByCamp(eCamp, true)`
+   - 如果返回非 `NULL`，则调用 `pSight->AddSightLight(pLight, pAsSightObj)`
+   - **Java 对应**：`SightSystem.registerRange(...)` 方法
+4. **`RemoveSightLight`（第 1025 行）**：移除视野光源
+   - 调用：`GetSightByCamp(eCamp)`
+   - 如果返回非 `NULL`，则调用 `pSight->RemoveSightLight(pLight, pAsSightObj)`
+   - **Java 对应**：`SightSystem.unregisterRange(...)` 方法
+
 ### 2. `CSSight`
 
 `CSSight` 是单个视野容器。

@@ -43,7 +43,7 @@ class BuffRuleTest {
 
     @BeforeEach
     void setUp() {
-        target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -193,7 +193,7 @@ class BuffRuleTest {
     @Test
     @DisplayName("CONTROL：应按 Debuff 处理并应用控制状态")
     void controlEffectShouldApplyAsDebuff() {
-        TestGameUnit caster = new TestGameUnit(2002L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit caster = new TestGameUnit(2002L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -213,7 +213,7 @@ class BuffRuleTest {
     @Test
     @DisplayName("非英雄施法者死亡：下一次心跳应移除其 Buff")
     void deadNonHeroCasterShouldExpireBuffOnHeartbeat() {
-        TestGameUnit caster = new TestGameUnit(2003L, GameObjectType.MONSTER, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        TestGameUnit caster = new TestGameUnit(2003L, GameObjectType.MONSTER, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -231,7 +231,7 @@ class BuffRuleTest {
     @Test
     @DisplayName("英雄施法者死亡：Buff 不应按 NPC 口径提前移除")
     void deadHeroCasterShouldNotExpireBuffOnHeartbeat() {
-        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2004L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2004L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -248,7 +248,7 @@ class BuffRuleTest {
     @Test
     @DisplayName("clearAtDie=true：目标死亡后应移除 Buff")
     void clearAtDieTrueShouldExpireBuffWhenTargetDies() {
-        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2005L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2005L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -266,7 +266,7 @@ class BuffRuleTest {
     @Test
     @DisplayName("clearAtDie=false：目标死亡后 Buff 仍保留")
     void clearAtDieFalseShouldKeepBuffWhenTargetDies() {
-        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2006L, GameObjectType.HERO, GameObjectCamp.RED, 1000, 200, 10, 10, 10);
+        HeroLikeTestGameUnit caster = new HeroLikeTestGameUnit(2006L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);

@@ -98,7 +98,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @DisplayName("AskBuyGoods：应按 GoodsCfg 扣真实 CP、写入物品槽并同步 CurCP")
     void buyGoodsShouldConsumeRealCpAndUpdateGoodsSlotInBattleCommand() throws Exception {
 
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(3);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -135,7 +135,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskBuyGoods：应同步物品属性效果并挂上 goods passive")
     void buyGoodsShouldApplyGoodsEffectsAndMountGoodsPassive() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
 
         int passiveSkillId = 98501;
@@ -192,7 +192,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskBuyGoods：rate 类物品效果应让 value 与 percent 同时生效")
     void buyGoodsShouldApplyRateValueAndPercentTogether() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
         hero.setCritRate(0);
 
@@ -229,7 +229,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @DisplayName("Goods passive：同被动 ID 不应重复挂载，最后一件离槽时才卸载")
     void goodsPassiveShouldDeduplicateAndOnlyRemoveOnLastGoods() throws Exception {
 
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(10);
 
         int passiveSkillId = 98502;
@@ -285,7 +285,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @DisplayName("AskBuyGoods：应按补差价消耗旧件，并在免费上合成时插入父物品")
     void buyGoodsShouldConsumeComposeMaterialsAndUpgradeToParentGoods() throws Exception {
 
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(3);
         hero.setGoodsSlot(1, 5101, 1);
         hero.setGoodsSlot(2, 5102, 1);
@@ -350,7 +350,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskBuyGoods：唯一类型冲突时不应购买成功")
     void buyGoodsShouldRejectWhenUniqueTypeAlreadyOwned() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
         hero.setGoodsSlot(0, 8201, 98201, 1);
 
@@ -397,7 +397,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
 
 
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGoodsSlot(2, 9901, 9001, 2);
 
 
@@ -427,7 +427,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskUseGoods：无限使用物品成功释放后不应扣减槽位")
     void useGoodsShouldKeepInfiniteUseItemAfterCommandExecutes() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGoodsSlot(2, 9902, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         hero.setGoodsStateAt(2, SkillState.USING.getValue(), 1234L);
@@ -462,7 +462,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskUseGoods：InvalidButNotDestory 物品不应走普通使用链")
     void useGoodsShouldRejectInvalidButNotDestroyItem() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGoodsSlot(2, 9903, 9003, 1, false, Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
 
@@ -491,7 +491,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @DisplayName("AskSellGoods：应返还一半 CP 并同步物品与英雄信息")
     void sellGoodsShouldRefundHalfCpAndNotify() throws Exception {
 
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(1);
         hero.setGoodsSlot(3, 9931, 9301, 2, true);
         hero.setGoodsStateAt(3, SkillState.USING.getValue(), System.currentTimeMillis());
@@ -527,7 +527,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskMoveGoods：应交换整段物品运行态而不是重置展示字段")
     void moveGoodsShouldSwapFullGoodsRuntime() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGoodsSlot(1, 9941, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
         hero.setGoodsStateAt(1, SkillState.USING.getValue(), 1111L);
         hero.setGoodsSlot(4, 9942, 9402, 2);
@@ -571,9 +571,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
 
 
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 200);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
-        NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.MONSTER, 500, 0, 10, 5, 3) {
+        NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 5, 3) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }
@@ -609,7 +609,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskGasExplosion：满 Fury 时应进入怒气运行态并清空代理值")
     void gasExplosionShouldEnterFuryRunStateWhenFuryFull() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentMana(100);
         hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
 
@@ -636,7 +636,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("Hero Fury：18 秒运行态结束后应回到 NullState 并清空 FuryValue")
     void furyRunStateShouldTimeoutAfter18Seconds() {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentFuryValue(100);
 
         long start = 10_000L;
@@ -653,7 +653,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("Hero Fury：入场重置应清空 FuryValue/State")
     void resetFuryOnEnterBattleShouldClearFuryValueAndState() {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentFuryValue(100);
         hero.setFuryRunState(true);
         hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
@@ -669,7 +669,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Test
     @DisplayName("AskGasExplosion：Fury 未满时不应进入怒气运行态")
     void gasExplosionShouldIgnoreWhenFuryNotFull() throws Exception {
-        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentMana(40);
         hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
 

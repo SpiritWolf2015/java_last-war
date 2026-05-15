@@ -58,7 +58,7 @@ class BattleWorldLifecycleServiceTest {
     @DisplayName("registerUnit 应保留 unit->session 绑定并为 NPC 补齐 AIController")
     void registerUnitShouldPreserveSessionBindingAndNpcAiController() {
         BattleSession session = new BattleSession(7901L, "lifecycle-register");
-        NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.RED, 1000, 0, 30, 10, 4) {
+        NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }
@@ -79,8 +79,8 @@ class BattleWorldLifecycleServiceTest {
         BattleSession session = new BattleSession(7902L, "lifecycle-unregister");
         long playerGuid = 501L;
 
-        Hero hero = new Hero(7902001L, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.RED, 1000, 200);
-        Hero target = new Hero(7902002L, 502L, 13002, "HeroB", "P2", GameObjectCamp.BLUE, 1000, 200);
+        Hero hero = new Hero(7902001L, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero target = new Hero(7902002L, 502L, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200);
 
         session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.registerUnit(hero);
@@ -144,21 +144,21 @@ class BattleWorldLifecycleServiceTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 13011, "HeroOwner", "P1", GameObjectCamp.RED, 1000, 200);
+        Hero hero1 = new Hero(h1, p1, 13011, "HeroOwner", "P1", GameObjectCamp.CAMP_1, 1000, 200);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        Hero hero2 = new Hero(h2, p2, 13012, "HeroMate", "P2", GameObjectCamp.RED, 1000, 200);
+        Hero hero2 = new Hero(h2, p2, 13012, "HeroMate", "P2", GameObjectCamp.CAMP_1, 1000, 200);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(50);
 
-        NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.BLUE, 1000, 0, 30, 10, 4) {
+        NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.CAMP_2, 1000, 0, 30, 10, 4) {
             @Override
             protected void processAI(long currentTime, long deltaTime) {
             }

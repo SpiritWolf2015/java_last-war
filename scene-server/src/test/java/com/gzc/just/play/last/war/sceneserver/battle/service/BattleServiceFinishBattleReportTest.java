@@ -84,7 +84,7 @@ class BattleServiceFinishBattleReportTest {
         userInfo.setIsObserver(false);
         battle.getBattleUsers().put(userId, userInfo);
 
-        Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.RED, 1000, 100);
+        Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setLevel(7);
         hero.setGold(500);
         assertTrue(hero.spendGold(120));

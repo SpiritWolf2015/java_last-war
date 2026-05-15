@@ -57,7 +57,7 @@ class SightObserverFullMapTest {
         });
 
         // 一个离得非常远的对象：非 OB 理论上不可见
-        TestGameUnit farNpc = new TestGameUnit(farNpcGuid, GameObjectType.NPC, GameObjectCamp.BLUE, 1000, 200, 10, 10, 10);
+        TestGameUnit farNpc = new TestGameUnit(farNpcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         farNpc.initialize();
         farNpc.setVisible(true);
         farNpc.setActive(true);

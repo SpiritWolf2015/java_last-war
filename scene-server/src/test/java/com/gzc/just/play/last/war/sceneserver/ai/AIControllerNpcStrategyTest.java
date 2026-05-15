@@ -69,9 +69,9 @@ class AIControllerNpcStrategyTest {
         wildCfg.npcCate = 1;
         configManager.registerNpcConfig(91013, wildCfg);
 
-        NPC soldier = newNpc(51001L, 91011, GameObjectCamp.RED);
-        NPC building = newNpc(51002L, 91012, GameObjectCamp.RED);
-        NPC altarWild = newNpc(51003L, 91013, GameObjectCamp.RED);
+        NPC soldier = newNpc(51001L, 91011, GameObjectCamp.CAMP_1);
+        NPC building = newNpc(51002L, 91012, GameObjectCamp.CAMP_1);
+        NPC altarWild = newNpc(51003L, 91013, GameObjectCamp.CAMP_1);
         altarWild.setBelongAltar(7);
 
         soldier.setPosition(new Position(0, 0, 0));
@@ -98,7 +98,7 @@ class AIControllerNpcStrategyTest {
     void soldierShouldPatrolAlongOccupyPath() {
         BattleSession session = new BattleSession(21002L, "soldier-patrol");
 
-        NPC soldier = newNpc(52001L, 92011, GameObjectCamp.RED);
+        NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1);
         soldier.setObjectType(GameObjectType.SOLDIER);
         soldier.setPosition(new Position(0, 0, 0));
         soldier.setOccupyPath(List.of(
@@ -127,12 +127,12 @@ class AIControllerNpcStrategyTest {
     void wildShouldWakeOnHurtAndClearEnemyAfterReturningHome() {
         BattleSession session = new BattleSession(21003L, "wild-return-home");
 
-        NPC wild = newNpc(53001L, 93011, GameObjectCamp.RED);
+        NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1);
         wild.setObjectType(GameObjectType.MONSTER);
         wild.setPosition(new Position(0, 0, 0));
         wild.setWmBornPos(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500);
 
         enemy.setPosition(new Position(20, 0, 0));
 
@@ -173,11 +173,11 @@ class AIControllerNpcStrategyTest {
     void wildShouldClearEnemyGuidWhenAttackerIsNotHero() {
         BattleSession session = new BattleSession(21004L, "wild-hero-only-target");
 
-        NPC wild = newNpc(54001L, 94011, GameObjectCamp.RED);
+        NPC wild = newNpc(54001L, 94011, GameObjectCamp.CAMP_1);
         wild.setObjectType(GameObjectType.MONSTER);
         wild.setPosition(new Position(0, 0, 0));
 
-        NPC attackerNpc = newNpc(54002L, 94012, GameObjectCamp.BLUE);
+        NPC attackerNpc = newNpc(54002L, 94012, GameObjectCamp.CAMP_2);
         attackerNpc.setObjectType(GameObjectType.MONSTER);
         attackerNpc.setPosition(new Position(10, 0, 0));
 
@@ -207,11 +207,11 @@ class AIControllerNpcStrategyTest {
     void buildingShouldNeverMoveEvenIfConfigAllowsChaseOrPatrol() {
         BattleSession session = new BattleSession(21005L, "building-no-move-guard");
 
-        NPC building = newNpc(55001L, 95011, GameObjectCamp.RED);
+        NPC building = newNpc(55001L, 95011, GameObjectCamp.CAMP_1);
         building.setObjectType(GameObjectType.BUILDING);
         building.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.BLUE, 1000, 500);
+        Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500);
         enemy.setPosition(new Position(80, 0, 0));
 
         AIConfig cfg = AIConfig.createDefault();
@@ -244,11 +244,11 @@ class AIControllerNpcStrategyTest {
     void nonSummonedBuildingShouldIgnoreWildEvenWithThreatEntry() {
         BattleSession session = new BattleSession(21006L, "building-ignore-wild-threat");
 
-        NPC building = newNpc(56001L, 96011, GameObjectCamp.RED);
+        NPC building = newNpc(56001L, 96011, GameObjectCamp.CAMP_1);
         building.setObjectType(GameObjectType.BUILDING);
         building.setPosition(new Position(0, 0, 0));
 
-        NPC wildEnemy = newNpc(56002L, 96012, GameObjectCamp.BLUE);
+        NPC wildEnemy = newNpc(56002L, 96012, GameObjectCamp.CAMP_2);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
         wildEnemy.setPosition(new Position(8, 0, 0));
 
@@ -274,15 +274,15 @@ class AIControllerNpcStrategyTest {
     void summonedBuildingShouldAllowWildTarget() {
         BattleSession session = new BattleSession(21007L, "summoned-building-can-target-wild");
 
-        Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.RED, 1000, 500);
+        Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500);
         ownerHero.setPosition(new Position(0, 0, -5));
 
-        NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.RED);
+        NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.CAMP_1);
         summonedBuilding.setObjectType(GameObjectType.BUILDING);
         summonedBuilding.setMasterGuid(ownerHero.getObjectId());
         summonedBuilding.setPosition(new Position(0, 0, 0));
 
-        NPC wildEnemy = newNpc(57002L, 97012, GameObjectCamp.BLUE);
+        NPC wildEnemy = newNpc(57002L, 97012, GameObjectCamp.CAMP_2);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
         wildEnemy.setPosition(new Position(8, 0, 0));
 
@@ -308,10 +308,10 @@ class AIControllerNpcStrategyTest {
     void threatDecayShouldKeepVisibleTargetAndClearStaleEntry() {
         BattleSession session = new BattleSession(21008L, "npc-threat-decay");
 
-        NPC owner = newNpc(58001L, 98011, GameObjectCamp.RED);
+        NPC owner = newNpc(58001L, 98011, GameObjectCamp.CAMP_1);
         owner.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500);
         enemy.setPosition(new Position(6, 0, 0));
 
         AIConfig cfg = AIConfig.createDefault();
@@ -348,10 +348,10 @@ class AIControllerNpcStrategyTest {
     void npcShouldPrioritizeSpecialSelfSkillOverPlainEnemySkill() {
         BattleSession session = new BattleSession(21009L, "npc-special-skill-priority");
 
-        NPC owner = newNpc(59001L, 99011, GameObjectCamp.RED);
+        NPC owner = newNpc(59001L, 99011, GameObjectCamp.CAMP_1);
         owner.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500);
         enemy.setPosition(new Position(5, 0, 0));
 
         AIConfig cfg = AIConfig.createDefault();
@@ -387,10 +387,10 @@ class AIControllerNpcStrategyTest {
     void castingAndStunnedShouldTemporarilyOverrideCombatState() {
         BattleSession session = new BattleSession(21010L, "npc-state-boundary");
 
-        StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.RED);
+        StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.CAMP_1);
         owner.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.BLUE, 1000, 500);
+        Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500);
         enemy.setPosition(new Position(5, 0, 0));
 
         AIConfig cfg = AIConfig.createDefault();

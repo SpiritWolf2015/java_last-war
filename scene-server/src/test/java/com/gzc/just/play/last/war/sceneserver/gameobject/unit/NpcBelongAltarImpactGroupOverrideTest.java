@@ -17,7 +17,7 @@ class NpcBelongAltarImpactGroupOverrideTest {
 
     static class TestNpc extends NPC {
         public TestNpc(long objectId, int npcTypeId) {
-            super(objectId, npcTypeId, "test-npc", GameObjectCamp.NEUTRAL, 100, 0, 0, 0, 0);
+            super(objectId, npcTypeId, "test-npc", GameObjectCamp.ALL_PEACE, 100, 0, 0, 0, 0);
         }
 
         @Override

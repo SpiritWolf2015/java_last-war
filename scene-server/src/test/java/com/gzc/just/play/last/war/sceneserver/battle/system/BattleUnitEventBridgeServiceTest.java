@@ -183,11 +183,11 @@ class BattleUnitEventBridgeServiceTest {
 
         NPC laneSoldier = mock(NPC.class);
         when(laneSoldier.getObjectType()).thenReturn(GameObjectType.SOLDIER);
-        when(laneSoldier.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.RED);
+        when(laneSoldier.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1);
 
         NPC wildMonster = mock(NPC.class);
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
-        when(wildMonster.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.MONSTER);
+        when(wildMonster.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_3);
 
         GameUnitListener listener = service.createListener(55011L);
         listener.onKillAchieved(killer, building);
