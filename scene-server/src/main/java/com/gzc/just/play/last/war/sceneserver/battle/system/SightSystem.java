@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -1500,6 +1500,8 @@ public class SightSystem {
             }
         }
 
+        final int resolvedCampGroup = campGroup;
+
         // 获取旧的 RangeSightObject（替代从 rangeObjGuidToModel 获取旧 Model）
         RangeSightObject prev = (RangeSightObject) sightRegistryCenter.getObject(rangeObjGuid);
         RangeSightObject sightObject = new RangeSightObject(
@@ -1514,7 +1516,7 @@ public class SightSystem {
         sightRegistryCenter.registerObject(sightObject);
         sightRegistryCenter.registerLight(sightObject);
 
-        if (prev != null && prev.getCampGroup() != campGroup) {
+        if (prev != null && prev.getCampGroup() != resolvedCampGroup) {
             if (prev.getCampGroup() > 0) {
                 // 从旧阵营 sight 中移除光源
                 CssSight oldSight = campToSight.get(prev.getCampGroup());
@@ -1525,11 +1527,13 @@ public class SightSystem {
                     }
                 }
             }
-            if (campGroup > 0) {
+            if (resolvedCampGroup > 0) {
                 // 添加到新阵营 sight 中
-                CssSight newSight = campToSight.computeIfAbsent(campGroup, k -> {
+                GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
+                CssSight newSight = campToSight.computeIfAbsent(resolvedCampGroup, k -> {
                     CssSight s = new CssSight();
                     s.setCampSight(true);
+                    s.setCamp(campForSight);
                     return s;
                 });
                 ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
@@ -1539,12 +1543,15 @@ public class SightSystem {
             }
         }
 
+
         if (prev == null) {
-            if (campGroup > 0) {
+            if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
-                CssSight newSight = campToSight.computeIfAbsent(campGroup, k -> {
+                GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
+                CssSight newSight = campToSight.computeIfAbsent(resolvedCampGroup, k -> {
                     CssSight s = new CssSight();
                     s.setCampSight(true);
+                    s.setCamp(campForSight);
                     return s;
                 });
                 ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
@@ -1555,6 +1562,8 @@ public class SightSystem {
             seedRangeToCurrentWatchers(sightObject);
         }
 
+        // Range 作为 extra light 会影响 camp sight 对敌方对象的判定，下一拍强制全量刷新。
+        lastSightFullUpdateMillis = 0;
         return rangeObjGuid;
     }
 
@@ -1585,9 +1594,10 @@ public class SightSystem {
 
         // 从 sightRegistryCenter 获取 RangeSightObject（替代从 rangeObjGuidToModel 获取 Model）
         RangeSightObject sightObject = (RangeSightObject) sightRegistryCenter.getObject(rangeObjGuid);
-        sightRegistryCenter.unregisterObject(rangeObjGuid);
-        sightRegistryCenter.unregisterLight(rangeObjGuid);
+        ISSightLight registeredLight = sightRegistryCenter.getLight(rangeObjGuid);
         if (sightObject == null) {
+            sightRegistryCenter.unregisterObject(rangeObjGuid);
+            sightRegistryCenter.unregisterLight(rangeObjGuid);
             // 仍尝试把残留的可见集合清掉（保险）。
             for (var e : playerVisibleObjGuids.entrySet()) {
                 long watcherGuid = e.getKey();
@@ -1596,6 +1606,7 @@ public class SightSystem {
                     removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible);
                 }
             }
+            lastSightFullUpdateMillis = 0;
             return true;
         }
 
@@ -1603,13 +1614,13 @@ public class SightSystem {
         if (sightObject.getCampGroup() > 0) {
             // 从阵营 sight 中移除光源
             CssSight sight = campToSight.get(sightObject.getCampGroup());
-            if (sight != null) {
-                ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
-                if (light != null) {
-                    sight.removeSightLight(light);
-                }
+            if (sight != null && registeredLight != null) {
+                sight.removeSightLight(registeredLight);
             }
         }
+
+        sightRegistryCenter.unregisterObject(rangeObjGuid);
+        sightRegistryCenter.unregisterLight(rangeObjGuid);
 
         // 逐玩家清理可见集合并发送 RangeEnd（精确可见集合）。
         for (var e : playerVisibleObjGuids.entrySet()) {
@@ -1623,6 +1634,8 @@ public class SightSystem {
             }
         }
 
+        // Range light 被回收后，下一拍需要重新全量校正由其揭示的非 Sensitive 目标。
+        lastSightFullUpdateMillis = 0;
         return true;
     }
 
@@ -1703,7 +1716,16 @@ public class SightSystem {
             return sight;
         }
 
-        // fallback：根据 watcher 的阵营或 specialGroup 查找正确的 CssSight
+        // fallback：优先 SPECIAL / OB，再回落 CAMP/DEFAULT，保持与 tick 路径一致。
+        if (session.isPlayerObserver(watcherGuid)) {
+            return obSight;
+        }
+
+        CssSight specialSight = watcherSightOverrides.get(watcherGuid);
+        if (specialSight != null) {
+            return specialSight;
+        }
+
         Long heroObjGuid = session.getPlayerRegistry() != null
                 ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid)
                 : null;
@@ -1715,18 +1737,14 @@ public class SightSystem {
                 GameObjectCamp camp = hero.getCamp();
                 if (camp != null && camp != GameObjectCamp.NEUTRAL) {
                     int campCode = camp.getCode();
-                    CssSight campSight = campToSight.get(campCode);
-                    if (campSight != null) {
-                        return campSight;
-                    }
+                    return campToSight.computeIfAbsent(campCode, k -> {
+                        CssSight s = new CssSight();
+                        s.setCampSight(true);
+                        s.setCamp(camp);
+                        return s;
+                    });
                 }
             }
-        }
-
-        // 检查是否绑定到 SPECIAL sight
-        CssSight specialSight = watcherSightOverrides.get(watcherGuid);
-        if (specialSight != null) {
-            return specialSight;
         }
 
         return cssSightMgr.getDefaultSight();

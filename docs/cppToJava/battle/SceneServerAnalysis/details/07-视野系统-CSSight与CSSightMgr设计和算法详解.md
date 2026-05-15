@@ -895,6 +895,9 @@ if (pObject->GetOwner() == pSight || pSight->IsInSight(pObject))
 - 后面 `RemoveSightObject(...)` 才知道该向哪些 watcher 发 `RangeEffectEnd`
 - 如果 watcher 未来重连或新加入，`AddWatcherAndCheck(...)` 才能把现有 Range 重新补发给它
 
+> **Java 迁移补充（2026-05-15）**：这一段 `owner/light -> sightArray` 的时序在 Java 里对应 `SightSystem.registerOrUpdateRangeModelInternal(...)`。本轮回归专门修正了一个很容易破坏该语义的实现缝：普通 Range 首次创建时必须先把 `RangeSightObject` 真正挂入 `campToSight.lightSet`，并带上正确的 `CssSight.camp` 元数据，否则 `CSSight::IsInSight` 等价链上的 extra light 并集就会丢失，表现为“Range 自己能即时 seed 给同 camp watcher，但下一拍 camp sight 却无法用该 light 揭示远处敌人”。同时，Java 的即时 seed fallback 也必须保持 `OB -> SPECIAL -> CAMP -> DEFAULT` 的容器优先级，才能与 C++ `owner==pSight / sightArray[3]` 的多容器语义一致，避免 SPECIAL watcher 被普通 Range 误计入第 4 个 sight 槽。
+
+
 ##### `T5`：如果 sight 当前已经有 watcher，就立刻触发 `OnAppearInSight(...)`
 
 `AddSightObject(...)` 对每个命中的 sight 都会继续判断：

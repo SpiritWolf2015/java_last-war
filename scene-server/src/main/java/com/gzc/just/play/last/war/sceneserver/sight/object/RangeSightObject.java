@@ -165,4 +165,21 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
         }
         return Math.min((double) r, 200.0);
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        RangeSightObject that = (RangeSightObject) o;
+        return rangeObjGuid == that.rangeObjGuid;
+    }
+
+    @Override
+    public int hashCode() {
+        return Long.hashCode(rangeObjGuid);
+    }
 }
