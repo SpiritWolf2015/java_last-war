@@ -230,7 +230,7 @@ class NPCTest {
         assertTrue(npcString.contains("id=54321"));
         assertTrue(npcString.contains("npcId=100"));
         assertTrue(npcString.contains("npcName=Test Monster"));
-        assertTrue(npcString.contains("camp=MONSTER"));
+        assertTrue(npcString.contains("camp=CAMP_3"));
         assertTrue(npcString.contains("hp=800/800"));
         assertTrue(npcString.contains("hasAI=false"));
         assertTrue(npcString.contains("alive=true"));

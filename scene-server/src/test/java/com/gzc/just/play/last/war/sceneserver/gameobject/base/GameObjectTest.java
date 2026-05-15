@@ -188,7 +188,7 @@ class GameObjectTest {
         // 验证字符串包含关键信息
         assertTrue(debugString.contains("id=12345"));
         assertTrue(debugString.contains("type=HERO"));
-        assertTrue(debugString.contains("camp=RED"));
+        assertTrue(debugString.contains("camp=CAMP_1"));
         assertTrue(debugString.contains("pos=(0.000000,0.000000,0.000000)"));
         assertTrue(debugString.contains("active=false"));
         assertTrue(debugString.contains("destroyed=false"));

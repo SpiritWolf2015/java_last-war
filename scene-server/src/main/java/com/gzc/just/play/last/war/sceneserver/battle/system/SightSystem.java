@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
@@ -1665,6 +1666,9 @@ public class SightSystem {
             return;
         }
 
+        // 创建 SightContext 用于 isAlwaysVisibleTo 检查
+        SightContext ctx = new SightContext(session, System::currentTimeMillis);
+
         Set<Long> watchers = (sightObject.getSpecialGroup() > 0)
                 ? getWatchersBySpecialGroup(sightObject.getSpecialGroup())
                 : getWatchersForPosition(sightObject.getPos());
@@ -1677,6 +1681,13 @@ public class SightSystem {
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
+                continue;
+            }
+
+            // 对齐 C++ owner-sight 语义：只有 owner 才能立即看到 owner-only 对象（如 Range）
+            boolean isVisible = sightObject.isAlwaysVisibleTo(watcherGuid, ctx);
+            System.out.println("[DEBUG] seedRange: watcherGuid=" + watcherGuid + ", casterGuid=" + sightObject.getCasterGuid() + ", isAlwaysVisibleTo=" + isVisible);
+            if (!isVisible) {
                 continue;
             }
 
