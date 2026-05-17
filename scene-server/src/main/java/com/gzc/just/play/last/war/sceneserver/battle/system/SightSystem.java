@@ -1766,6 +1766,17 @@ public class SightSystem {
 
     /**
      * 对齐 C++ {@code CSSBattle::GetSightByCamp(EGameObjectCamp eCamp, bool bIfAutoBuild, bool bIfOBSight)}。
+     *
+     * <ul>
+     *   <li>若找到且 {@code ifOBSight == true}，设置视野类型为 {@link SightType#OB} 并返回</li>
+     *   <li>若未找到且 {@code ifAutoBuild == true} 且阵营不是 {@link GameObjectCamp#ALL_ENEMY}，自动创建新 {@link CssSight} 并返回</li>
+     *   <li>若未找到且 {@code ifAutoBuild == false}，返回 {@code null}</li>
+     * </ul>
+     *
+     * @param camp          阵营（对应 C++ {@code EGameObjectCamp}）
+     * @param ifAutoBuild   当阵营视野不存在时，是否自动创建
+     * @param ifOBSight    是否设置为 OB 视野类型
+     * @return 对应阵营的 {@link CssSight}，若不存在且不允许自动创建则返回 {@code null}
      */
     public CssSight getSightByCamp(GameObjectCamp camp, boolean ifAutoBuild, boolean ifOBSight) {
         if (camp == null) {
