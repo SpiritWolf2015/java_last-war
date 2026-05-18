@@ -201,6 +201,20 @@ public final class CssSightMgr {
         sight.removeSightLight(light);
     }
 
+    /**
+     * 对齐 C++ {@code CSSightMgr::RemoveSight(CSSight*)}：
+     * 从管理器中移除指定视野。
+     *
+     * @param sight 要移除的视野（对齐 C++ {@code CSSight*} 指针）
+     */
+    public void removeSight(CssSight sight) {
+        if (sight == null) {
+            return;
+        }
+        // 从 sightList 中移除视野（sightList 会在下次 tick 时重建，此处用于立即清理）
+        sightList.remove(sight);
+    }
+
     // ==================== ChildSightObject（父子可见性联动） ====================
 
     /**

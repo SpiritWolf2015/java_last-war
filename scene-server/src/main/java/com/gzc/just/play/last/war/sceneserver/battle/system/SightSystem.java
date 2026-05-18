@@ -1807,6 +1807,39 @@ public class SightSystem {
         return null;
     }
 
+    /**
+     * 对齐 C++ {@code CSSBattle::RemoveSightByCamp(EGameObjectCamp eCamp)}。
+     *
+     * <p>移除指定阵营的视野：
+     * <ul>
+     *   <li>若 {@code camp} 为 {@code null}，直接返回（无操作）</li>
+     *   <li>若指定阵营的视野存在，从 {@code CssSightMgr} 中删除该视野，并从 {@code campToSight} Map中移除引用</li>
+     *   <li>若指定阵营的视野不存在，直接返回（无操作）</li>
+     * </ul>
+     *
+     * @param camp 阵营（对应 C++ {@code EGameObjectCamp}）
+     */
+    public void removeSightByCamp(GameObjectCamp camp) {
+        // 对齐 C++：如果 camp 为 null，直接返回
+        if (camp == null) {
+            return;
+        }
+
+        Integer campCode = camp.getCode();
+        CssSight sight = campToSight.get(campCode);
+
+        // 对齐 C++：如果视野不存在，直接返回（无操作）
+        if (sight == null) {
+            return;
+        }
+
+        // 决策3：先从 CssSightMgr 中删除视野
+        cssSightMgr.removeSight(sight);
+
+        // 再从 campToSight Map 中移除引用
+        campToSight.remove(campCode);
+    }
+
     public long registerOrUpdateLinkModel(long casterGuid,
                                           Position beginPos,
                                           long targetGuid,

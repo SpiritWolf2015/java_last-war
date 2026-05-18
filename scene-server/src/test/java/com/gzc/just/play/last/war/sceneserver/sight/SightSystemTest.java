@@ -98,4 +98,39 @@ public class SightSystemTest {
         CssSight sight = sightSystem.getSightByCamp(null, true, false);
         assertNull(sight);
     }
+
+    // ==================== removeSightByCamp 测试 ====================
+
+    @Test
+    @DisplayName("2.1: 当阵营视野存在时，移除该阵营视野")
+    void testRemoveSightByCamp_WhenSightExists_shouldRemoveSight() {
+        // 先创建一个阵营视野
+        CssSight sight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_1, true, false);
+        assertNotNull(sight);
+
+        // 验证视野存在
+        CssSight existingSight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_1, false, false);
+        assertSame(sight, existingSight);
+
+        // 移除阵营视野
+        sightSystem.removeSightByCamp(GameObjectCamp.CAMP_1);
+
+        // 验证视野已被移除（再次获取时应返回 null，因为 ifAutoBuild=false）
+        CssSight removedSight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_1, false, false);
+        assertNull(removedSight);
+    }
+
+    @Test
+    @DisplayName("2.2: 当阵营视野不存在时，什么都不做（无异常）")
+    void testRemoveSightByCamp_WhenSightNotExists_shouldDoNothing() {
+        // CAMP_2 尚未创建，调用 removeSightByCamp 应该什么都不做（无异常）
+        assertDoesNotThrow(() -> sightSystem.removeSightByCamp(GameObjectCamp.CAMP_2));
+    }
+
+    @Test
+    @DisplayName("2.3: 当阵营为 null 时，什么都不做（无异常）")
+    void testRemoveSightByCamp_WhenCampIsNull_shouldDoNothing() {
+        // camp 为 null，调用 removeSightByCamp 应该直接返回（无异常）
+        assertDoesNotThrow(() -> sightSystem.removeSightByCamp(null));
+    }
 }
