@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -132,5 +133,89 @@ public class SightSystemTest {
     void testRemoveSightByCamp_WhenCampIsNull_shouldDoNothing() {
         // camp 为 null，调用 removeSightByCamp 应该直接返回（无异常）
         assertDoesNotThrow(() -> sightSystem.removeSightByCamp(null));
+    }
+
+    // ==================== addUserToSight 测试 ====================
+
+    @Test
+    @DisplayName("3.1: 当阵营视野存在时，将玩家添加为观察者")
+    void testAddUserToSight_WhenSightExists_shouldAddWatcher() throws Exception {
+        // 先创建一个阵营视野
+        CssSight sight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_1, true, false);
+        assertNotNull(sight);
+
+        long playerGuid = 12345L;
+
+        // 调用 addUserToSight
+        sightSystem.addUserToSight(playerGuid, GameObjectCamp.CAMP_1, false);
+
+        // 验证玩家被绑定到正确的阵营视野（通过 watcherSightOverrides）
+        java.lang.reflect.Field field = SightSystem.class.getDeclaredField("watcherSightOverrides");
+        field.setAccessible(true);
+        java.util.concurrent.ConcurrentHashMap<Long, CssSight> overrides =
+                (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
+        assertEquals(sight, overrides.get(playerGuid));
+
+        // 验证玩家被添加为观察者（通过 CssSight.watchers）
+        java.lang.reflect.Field watchersField = CssSight.class.getDeclaredField("watchers");
+        watchersField.setAccessible(true);
+        java.util.Map<Long, Set<Long>> watchers =
+                (java.util.Map<Long, Set<Long>>) watchersField.get(sight);
+        assertTrue(watchers.containsKey(playerGuid));
+    }
+
+    @Test
+    @DisplayName("3.2: 当阵营视野不存在时，自动创建并添加观察者")
+    void testAddUserToSight_WhenSightNotExists_shouldCreateSightAndAddWatcher() throws Exception {
+        long playerGuid = 12345L;
+
+        // CAMP_2 尚未创建
+        CssSight sightBefore = sightSystem.getSightByCamp(GameObjectCamp.CAMP_2, false, false);
+        assertNull(sightBefore);
+
+        // 调用 addUserToSight（会自动创建）
+        sightSystem.addUserToSight(playerGuid, GameObjectCamp.CAMP_2, false);
+
+        // 验证阵营视野已被创建
+        CssSight createdSight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_2, false, false);
+        assertNotNull(createdSight);
+
+        // 验证玩家被绑定到该视野
+        java.lang.reflect.Field field = SightSystem.class.getDeclaredField("watcherSightOverrides");
+        field.setAccessible(true);
+        java.util.concurrent.ConcurrentHashMap<Long, CssSight> overrides =
+                (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
+        assertEquals(createdSight, overrides.get(playerGuid));
+    }
+
+    @Test
+    @DisplayName("3.3: 当阵营为 null 时，什么都不做（无异常）")
+    void testAddUserToSight_WhenCampIsNull_shouldDoNothing() {
+        long playerGuid = 12345L;
+
+        // camp 为 null，应该什么都不做（无异常）
+        assertDoesNotThrow(() -> sightSystem.addUserToSight(playerGuid, null, false));
+    }
+
+    @Test
+    @DisplayName("3.4: 当 playerGuid 无效时，什么都不做（无异常）")
+    void testAddUserToSight_WhenPlayerGuidInvalid_shouldDoNothing() {
+        // playerGuid <= 0，应该什么都不做（无异常）
+        assertDoesNotThrow(() -> sightSystem.addUserToSight(0, GameObjectCamp.CAMP_1, false));
+        assertDoesNotThrow(() -> sightSystem.addUserToSight(-1, GameObjectCamp.CAMP_1, false));
+    }
+
+    @Test
+    @DisplayName("3.5: 当 ifOBSight=true 时，创建的视野类型为 SightType.OB")
+    void testAddUserToSight_WhenIfOBSightTrue_setsOBType() {
+        long playerGuid = 12345L;
+
+        // 调用 addUserToSight 并设置 ifOBSight=true
+        sightSystem.addUserToSight(playerGuid, GameObjectCamp.CAMP_3, true);
+
+        // 验证阵营视野类型为 OB
+        CssSight sight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_3, false, false);
+        assertNotNull(sight);
+        assertEquals(SightType.OB, sight.getSightType());
     }
 }

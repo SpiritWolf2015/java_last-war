@@ -53,7 +53,7 @@ public class CssSight {
      *
      * @param watcherGuid 观察者 GUID
      */
-    void addWatcher(long watcherGuid) {
+    public void addWatcher(long watcherGuid) {
         watchers.computeIfAbsent(watcherGuid, k -> new HashSet<>());
     }
 
@@ -62,7 +62,7 @@ public class CssSight {
      *
      * @param watcherGuid 观察者 GUID
      */
-    void removeWatcher(long watcherGuid) {
+    public void removeWatcher(long watcherGuid) {
         watchers.remove(watcherGuid);
     }
 

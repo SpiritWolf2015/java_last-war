@@ -1840,6 +1840,44 @@ public class SightSystem {
         campToSight.remove(campCode);
     }
 
+    /**
+     * 对齐 C++ {@code CSSBattle::AddISSUserToSight(CSSUser* pIUser, EGameObjectCamp eCamp, bool bIfOBSight)}。
+     *
+     * <p>将玩家添加到指定阵营的视野中：
+     * <ul>
+     *   <li>若 {@code camp} 为 {@code null} 或 {@code playerGuid <= 0}，直接返回（无操作）</li>
+     *   <li>通过 {@link #getSightByCamp} 获取或创建阵营视野</li>
+     *   <li>将玩家添加到 {@code watcherSightOverrides}，使其在下一次 {@code tick()} 时使用该阵营视野</li>
+     *   <li>将玩家添加为视野的观察者（调用 {@code CssSight.addWatcher}）</li>
+     *   <li>重置 {@code lastSightFullUpdateMillis} 以强制下一次 tick 进行全量更新</li>
+     * </ul>
+     *
+     * @param playerGuid 玩家 GUID（对应 C++ {@code CSSUser*}）
+     * @param camp       阵营（对应 C++ {@code EGameObjectCamp}）
+     * @param ifOBSight  是否设置为 OB 视野类型
+     */
+    public void addUserToSight(long playerGuid, GameObjectCamp camp, boolean ifOBSight) {
+        // 对齐 C++：如果 camp 为 null 或 playerGuid 无效，直接返回
+        if (camp == null || playerGuid <= 0) {
+            return;
+        }
+
+        // 获取或创建阵营视野（对齐 C++ bIfAutoBuild=TRUE）
+        CssSight sight = getSightByCamp(camp, true, ifOBSight);
+        if (sight == null) {
+            return;
+        }
+
+        // 将玩家添加到 watcherSightOverrides，使其使用此阵营视野
+        watcherSightOverrides.put(playerGuid, sight);
+
+        // 将玩家添加为视野的观察者
+        sight.addWatcher(playerGuid);
+
+        // 强制下一次 tick 进行全量更新
+        lastSightFullUpdateMillis = 0;
+    }
+
     public long registerOrUpdateLinkModel(long casterGuid,
                                           Position beginPos,
                                           long targetGuid,
