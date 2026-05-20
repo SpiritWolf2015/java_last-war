@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
 
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -502,7 +503,71 @@ public class BattleSession {
             battleInProgressStartTimeMillis = System.currentTimeMillis();
             battleRushNpcUnlocked = battleRushDelayMillis <= 0;
             battleRushNpcTimeMillis = battleRushNpcUnlocked ? battleInProgressStartTimeMillis : 0L;
+
+            // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
+            addAllPlayersToSight();
         }
+    }
+
+    /**
+     * 对齐 C++ CSSBattle::SetBattleState 中的调用逻辑：
+     * 循环所有玩家，调用 addUserToSight(playerGuid, camp, false)。
+     */
+    public void addAllPlayersToSight() {
+        var playerToHeroObjGuidMap = playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap();
+        for (Long playerGuid : playerToHeroObjGuidMap.keySet()) {
+            if (playerGuid == null || playerGuid <= 0) {
+                continue;
+            }
+
+            // 获取玩家阵营
+            Long heroObjGuid = playerToHeroObjGuidMap.get(playerGuid);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                continue;
+            }
+
+            GameUnit unit = unitRegistry.getUnit(heroObjGuid);
+            if (unit == null) {
+                continue;
+            }
+
+            GameObjectCamp camp = unit.getCamp();
+            if (camp == null) {
+                continue;
+            }
+
+            // 调用 addUserToSight（非 OB 观众，ifOBSight=false）
+            sightSystem.addUserToSight(playerGuid, camp, false);
+        }
+    }
+
+    /**
+     * 对齐 C++ CSSBattle::UserReconnectToBattleSS：
+     * 玩家重连时，调用 addUserToSight(piUser, pHero->GetCampID())。
+     */
+    public void addUserToSightForReconnect(long playerGuid) {
+        if (playerGuid <= 0) {
+            return;
+        }
+
+        // 获取玩家阵营
+        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = getUnit(heroObjGuid);
+        if (unit == null) {
+            return;
+        }
+
+        GameObjectCamp camp = unit.getCamp();
+        if (camp == null) {
+            return;
+        }
+
+        // 调用 addUserToSight（非 OB 观众，ifOBSight=false）
+        sightSystem.addUserToSight(playerGuid, camp, false);
     }
 
     
@@ -917,6 +982,9 @@ public class BattleSession {
         if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectWorldSnapshots(playerGuid))) {
             return;
         }
+
+        // 对齐 C++ CSSBattle::UserReconnectToBattleSS：调用 AddISSUserToSight(piUser, pHero->GetCampID())
+        addUserToSightForReconnect(playerGuid);
 
         sendReconnectBattleTimingSnapshots(playerGuid);
 
