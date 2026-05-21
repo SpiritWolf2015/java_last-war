@@ -20,8 +20,16 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 
 import com.google.protobuf.Message;
+
+
+
+
+
+
+
 
 
 
@@ -138,6 +146,18 @@ public class SightSystem {
     /** 第四阶段开始收口的通知服务：统一承接 Unit/Range/Link 的视野协议发送。 */
     private final SightNotifyService sightNotifyService;
 
+    // 用于立即检查：存储当前的 watcher/object 快照（对齐 C++ AddWatcherAndCheck 的立即检查）
+    private final List<Long> currentWatcherGuids = new ArrayList<>();
+    private final List<Long> currentObjectGuids = new ArrayList<>();
+    private ConcurrentHashMap<Long, Long> currentPlayerToHeroObjGuid = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<Long, GameUnit> currentUnits = new ConcurrentHashMap<>();
+
+    // WatcherSource/ObjectSource/EventSink 作为字段，便于 addUserToSight() 触发立即检查
+    private CssSightMgr.WatcherSource watcherSource;
+    private CssSightMgr.ObjectSource objectSource;
+    private CssSightMgr.EventSink legacySink;
+    private CssSightSourceAdapter sourceAdapter;
+
     public SightSystem(BattleSession session) {
 
         this.session = session;
@@ -146,6 +166,227 @@ public class SightSystem {
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例
         this.obSight.setSightType(SightType.OB);
+
+        // 初始化 watcherSource（引用 currentWatcherGuids / currentPlayerToHeroObjGuid / currentUnits）
+        this.watcherSource = new CssSightMgr.WatcherSource() {
+            @Override
+            public Collection<Long> getWatcherGuids() {
+                return new ArrayList<>(currentWatcherGuids);
+            }
+
+            @Override
+            public long getObserverObjGuid(long watcherGuid) {
+                Long hero = currentPlayerToHeroObjGuid.get(watcherGuid);
+                return hero != null ? hero : 0L;
+            }
+
+            @Override
+            public double getSightRange(long watcherGuid) {
+                long heroObjGuid = getObserverObjGuid(watcherGuid);
+                GameUnit observer = currentUnits.get(heroObjGuid);
+                return SightSystem.this.getSightRange(observer);
+            }
+
+            @Override
+            public boolean isObWatcher(long watcherGuid) {
+                return session.isPlayerObserver(watcherGuid);
+            }
+
+            @Override
+            public CssSight getSight(long watcherGuid) {
+                if (isObWatcher(watcherGuid)) {
+                    return obSight;
+                }
+                CssSight override = watcherSightOverrides.get(watcherGuid);
+                if (override != null) {
+                    return override;
+                }
+                long heroObjGuid = getObserverObjGuid(watcherGuid);
+                GameUnit observer = currentUnits.get(heroObjGuid);
+                GameObjectCamp camp = observer != null ? observer.getCamp() : null;
+                if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
+                    return campToSight.computeIfAbsent(camp.getCode(), k -> {
+                        CssSight s = new CssSight();
+                        s.setCampSight(true);
+                        s.setCamp(camp);
+                        return s;
+                    });
+                }
+                return new CssSight();
+            }
+
+            @Override
+            public Set<Long> getOrCreateVisibleSet(long watcherGuid, Collection<Long> seedAllObjects) {
+                if (watcherGuid <= 0) {
+                    return null;
+                }
+                return playerVisibleObjGuids.compute(watcherGuid, (k, v) -> {
+                    if (v != null) {
+                        return v;
+                    }
+                    if (seedAllObjects != null && !seedAllObjects.isEmpty()) {
+                        return new HashSet<>(seedAllObjects);
+                    }
+                    return new HashSet<>();
+                });
+            }
+
+            @Override
+            public boolean shouldSeedAllVisible(long watcherGuid) {
+                return false;
+            }
+        };
+
+        // 初始化 objectSource（引用 currentObjectGuids / currentUnits / sightRegistryCenter）
+        this.objectSource = new CssSightMgr.ObjectSource() {
+            @Override
+            public Collection<Long> getObjectGuids() {
+                return new ArrayList<>(currentObjectGuids);
+            }
+
+            @Override
+            public double getX(long objGuid) {
+                GameUnit u = currentUnits.get(objGuid);
+                if (u != null) {
+                    return u.getPosX();
+                }
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.getSightX(sightContext);
+                }
+                return 0.0;
+            }
+
+            @Override
+            public double getZ(long objGuid) {
+                GameUnit u = currentUnits.get(objGuid);
+                if (u != null) {
+                    return u.getPosZ();
+                }
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.getSightZ(sightContext);
+                }
+                return 0.0;
+            }
+
+            @Override
+            public boolean isVisible(long objGuid) {
+                GameUnit u = currentUnits.get(objGuid);
+                if (u != null) {
+                    return u.isVisible();
+                }
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.isSightVisible(sightContext);
+                }
+                return false;
+            }
+
+            @Override
+            public boolean isInvisible(long watcherGuid, long objGuid) {
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.isInvisibleTo(watcherGuid, sightContext);
+                }
+                return true;
+            }
+
+            @Override
+            public boolean isInSightContainer(CssSight sight, long objGuid) {
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.isInSightContainer(sight, sightContext);
+                }
+                return false;
+            }
+
+            @Override
+            public double getLightRange(long lightObjGuid) {
+                GameUnit u = currentUnits.get(lightObjGuid);
+                if (u != null) {
+                    if (u.isDead() || !u.isVisible()) {
+                        return 0.0;
+                    }
+                    return SightSystem.this.getSightRange(u);
+                }
+                ISSightLight lightObject = sightRegistryCenter.getLight(lightObjGuid);
+                if (lightObject != null && lightObject instanceof RangeSightObject) {
+                    return ((RangeSightObject) lightObject).getLightDistance(sightContext);
+                }
+                return 0.0;
+            }
+
+            @Override
+            public Collection<Long> getExtraLights(CssSight sight) {
+                if (sight == null) {
+                    return Collections.emptyList();
+                }
+                Set<Long> result = new HashSet<>();
+                for (ISSightLight light : sight.getLightSet()) {
+                    if (light != null) {
+                        result.add(light.getSightGuid());
+                    }
+                }
+                return result;
+            }
+
+            @Override
+            public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
+                if (watcherGuid <= 0 || objGuid <= 0) {
+                    return false;
+                }
+                Long heroObjGuid = currentPlayerToHeroObjGuid.get(watcherGuid);
+                long observerObjGuid = (heroObjGuid != null) ? heroObjGuid : 0L;
+                if (observerObjGuid <= 0) {
+                    return false;
+                }
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.isAlwaysVisibleTo(watcherGuid, sightContext);
+                }
+                GameUnit target = currentUnits.get(objGuid);
+                if (target != null) {
+                    return target.getMasterGuid() == observerObjGuid;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean isSensitive(long objGuid) {
+                GameUnit u = currentUnits.get(objGuid);
+                if (u != null) {
+                    return u.isHero() || u.isMoving() || u.isInvisibleForSight();
+                }
+                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+                if (sightObject != null) {
+                    return sightObject.isSensitive(sightContext);
+                }
+                return false;
+            }
+        };
+
+        // 初始化 legacySink
+        this.legacySink = new CssSightMgr.EventSink() {
+            @Override
+            public void onAppear(long watcherGuid, List<Long> objGuids) {
+                sendAppear(watcherGuid, objGuids, currentUnits);
+            }
+
+            @Override
+            public void onDisappear(long watcherGuid, List<Long> objGuids) {
+                sendDisappear(watcherGuid, objGuids, currentUnits);
+            }
+        };
+
+        // 初始化 sourceAdapter
+        this.sourceAdapter = new com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter(
+                sightContext,
+                sightRegistryCenter,
+                sightRegistryCenter,
+                watcherSource,
+                objectSource,
+                legacySink);
     }
 
     public void onPlayerRemoved(long playerGuid) {
@@ -469,305 +710,28 @@ public class SightSystem {
             return;
         }
 
-
-        // 统一在 tick 时做一次快照，避免并发 map 在遍历时抖动。
-        final ArrayList<Long> watcherSnapshot = new ArrayList<>();
+        // 更新 current* 字段，供类级 watcherSource/objectSource 使用
+        currentWatcherGuids.clear();
         for (Long watcherGuid : playerToHeroObjGuid.keySet()) {
             long resolvedWatcherGuid = watcherGuid != null ? watcherGuid : 0L;
             if (resolvedWatcherGuid <= 0 || disconnectedWatchers.contains(resolvedWatcherGuid)) {
                 continue;
             }
-            watcherSnapshot.add(resolvedWatcherGuid);
+            currentWatcherGuids.add(resolvedWatcherGuid);
         }
 
+        currentObjectGuids.clear();
+        currentObjectGuids.addAll(units.keySet());
+        // 使用 sightRegistryCenter 获取所有已注册的 sight 对象
+        currentObjectGuids.addAll(sightRegistryCenter.snapshotObjectGuids());
 
-        final ArrayList<Long> objSnapshot = new ArrayList<>(units.keySet());
-        // 使用 sightRegistryCenter 获取所有已注册的 sight 对象（替代直接访问 Model Map）
-        objSnapshot.addAll(sightRegistryCenter.snapshotObjectGuids());
+        // 更新 currentPlayerToHeroObjGuid 和 currentUnits
+        currentPlayerToHeroObjGuid.clear();
+        currentPlayerToHeroObjGuid.putAll(playerToHeroObjGuid);
+        currentUnits.clear();
+        currentUnits.putAll(units);
 
-
-
-
-        CssSightMgr.WatcherSource watcherSource = new CssSightMgr.WatcherSource() {
-            @Override
-            public Collection<Long> getWatcherGuids() {
-                return watcherSnapshot;
-            }
-
-            @Override
-            public long getObserverObjGuid(long watcherGuid) {
-                Long hero = playerToHeroObjGuid.get(watcherGuid);
-                return hero != null ? hero : 0L;
-            }
-
-            @Override
-            public double getSightRange(long watcherGuid) {
-                long heroObjGuid = getObserverObjGuid(watcherGuid);
-                GameUnit observer = units.get(heroObjGuid);
-                return SightSystem.this.getSightRange(observer);
-            }
-
-            @Override
-            public boolean isObWatcher(long watcherGuid) {
-                return session.isPlayerObserver(watcherGuid);
-            }
-
-            @Override
-            public CssSight getSight(long watcherGuid) {
-                // OB watcher 使用共享的 OB CssSight
-                if (isObWatcher(watcherGuid)) {
-                    return obSight;
-                }
-
-                // 非 CAMP/OB 的专用 sight 绑定（优先于 camp/default）
-                CssSight override = watcherSightOverrides.get(watcherGuid);
-                if (override != null) {
-                    return override;
-                }
-
-                long heroObjGuid = getObserverObjGuid(watcherGuid);
-                GameUnit observer = units.get(heroObjGuid);
-                GameObjectCamp camp = observer != null ? observer.getCamp() : null;
-                if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
-                    // 对齐 C++：按阵营拆分 sight 容器，让同阵营 watcher 共享"多 light 并集"
-                    // 使用共享的 CssSight 实例（按 camp code 分组，对齐 C++ EGameObjectCamp 值）
-                    return campToSight.computeIfAbsent(camp.getCode(), k -> {
-                        CssSight s = new CssSight();
-                        s.setCampSight(true);
-                        s.setCamp(camp);
-                        return s;
-                    });
-                }
-
-                // 默认 watcher 各自持有独立 CssSight 实例（可见性按各自位置计算）
-                return new CssSight();
-            }
-
-
-
-
-            @Override
-            public Set<Long> getOrCreateVisibleSet(long watcherGuid, Collection<Long> seedAllObjects) {
-                if (watcherGuid <= 0) {
-                    return null;
-                }
-                return playerVisibleObjGuids.compute(watcherGuid, (k, v) -> {
-                    if (v != null) {
-                        return v;
-                    }
-                    if (seedAllObjects != null && !seedAllObjects.isEmpty()) {
-                        return new HashSet<>(seedAllObjects);
-                    }
-                    return new HashSet<>();
-                });
-            }
-
-            @Override
-            public boolean shouldSeedAllVisible(long watcherGuid) {
-                // 视野系统本身负责 Appear/Disappear 增量同步；默认不做"全量 seed"。
-                return false;
-            }
-        };
-
-
-        CssSightMgr.ObjectSource objectSource = new CssSightMgr.ObjectSource() {
-            @Override
-            public Collection<Long> getObjectGuids() {
-                return objSnapshot;
-            }
-
-            @Override
-            public double getX(long objGuid) {
-                GameUnit u = units.get(objGuid);
-                if (u != null) {
-                    return u.getPosX();
-                }
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.getSightX(sightContext);
-                }
-                return 0.0;
-
-            }
-
-            @Override
-            public double getZ(long objGuid) {
-                GameUnit u = units.get(objGuid);
-                if (u != null) {
-                    return u.getPosZ();
-                }
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.getSightZ(sightContext);
-                }
-                return 0.0;
-
-            }
-
-
-            @Override
-            public boolean isVisible(long objGuid) {
-                GameUnit u = units.get(objGuid);
-                if (u != null) {
-                    return u.isVisible();
-                }
-                // 从 sightRegistryCenter 检查对象是否存在（替代直接访问 Model Map）
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.isSightVisible(sightContext);
-                }
-                return false;
-
-            }
-
-
-
-            @Override
-            public boolean isInvisible(long watcherGuid, long objGuid) {
-                // 统一使用 ISSightObject.isInvisibleTo() 判断（替代手动检查 Model Map）
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.isInvisibleTo(watcherGuid, sightContext);
-                }
-
-                // 兜底：对象不存在时按不可见处理
-                return true;
-
-            }
-
-
-            @Override
-            public boolean isInSightContainer(CssSight sight, long objGuid) {
-                if (sight == null) {
-                    return false;
-                }
-
-                // 统一使用 ISSightObject.isInSightContainer() 判断（替代直接访问 Model Map）
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.isInSightContainer(sight, sightContext);
-                }
-
-                return false;
-            }
-
-
-
-            @Override
-            public double getLightRange(long lightObjGuid) {
-                GameUnit u = units.get(lightObjGuid);
-                if (u != null) {
-                    // 对齐 C++：死亡/不可见的单位不再提供视野。
-                    if (u.isDead() || !u.isVisible()) {
-                        return 0.0;
-                    }
-                    return SightSystem.this.getSightRange(u);
-                }
-
-                // Range/场域也可能作为 Light（对齐 C++ AddSightLight(effect, effect, camp)）。
-                ISSightLight lightObject = sightRegistryCenter.getLight(lightObjGuid);
-                if (lightObject != null && lightObject instanceof RangeSightObject) {
-                    return ((RangeSightObject) lightObject).getLightDistance(sightContext);
-                }
-
-                return 0.0;
-            }
-
-            @Override
-            public Collection<Long> getExtraLights(CssSight sight) {
-                if (sight == null) {
-                    return Collections.emptyList();
-                }
-                // 从 CssSight 的 lightSet 中提取光源对象的 objGuid 集合
-                // 对齐 C++ CSSight::IsInSight：遍历所有光源，只要有一个能看到该对象，就返回 true
-                Set<Long> result = new HashSet<>();
-                for (ISSightLight light : sight.getLightSet()) {
-                    if (light != null) {
-                        result.add(light.getSightGuid());  // 获取光源对象的 objGuid
-                    }
-                }
-                return result;
-            }
-
-
-            @Override
-            public boolean isAlwaysVisibleToWatcher(long watcherGuid, long objGuid) {
-                if (watcherGuid <= 0 || objGuid <= 0) {
-                    return false;
-                }
-
-                Long heroObjGuid = playerToHeroObjGuid.get(watcherGuid);
-                long observerObjGuid = (heroObjGuid != null) ? heroObjGuid : 0L;
-                if (observerObjGuid <= 0) {
-                    return false;
-                }
-
-                // 对齐 C++ owner-sight：某些对象应对"拥有者"强制可见（不受距离/隐身影响）。
-                // 使用 ISSightObject.isAlwaysVisibleTo() 统一判断（替代直接访问 Model Map）
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.isAlwaysVisibleTo(watcherGuid, sightContext);
-                }
-
-
-                // 3) Unit owner：masterGuid（owner objGuid）匹配当前 observer 时强制可见。
-                GameUnit target = units.get(objGuid);
-                if (target != null) {
-                    // 一般单位的"友军恒可见"由 CAMP sight 容器兜底。
-                    return target.getMasterGuid() == observerObjGuid;
-                }
-
-                return false;
-            }
-
-
-
-
-            @Override
-            public boolean isSensitive(long objGuid) {
-
-                GameUnit u = units.get(objGuid);
-                if (u != null) {
-                    // 对齐 C++：Hero 等"需要高频刷位置/状态"的对象先归为 Sensitive。
-                    // 额外：隐身状态变化也需要更快生效，避免等到 500ms fullUpdate。
-                    return u.isHero() || u.isMoving() || u.isInvisibleForSight();
-                }
-
-                // 非单位对象：使用 ISSightObject.isSensitive() 统一判断（替代直接访问 Model Map）
-                ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
-                if (sightObject != null) {
-                    return sightObject.isSensitive(sightContext);
-                }
-                return false;
-
-            }
-
-
-
-        };
-
-        CssSightMgr.EventSink legacySink = new CssSightMgr.EventSink() {
-            @Override
-            public void onAppear(long watcherGuid, List<Long> objGuids) {
-                sendAppear(watcherGuid, objGuids, units);
-            }
-
-            @Override
-            public void onDisappear(long watcherGuid, List<Long> objGuids) {
-                sendDisappear(watcherGuid, objGuids, units);
-            }
-
-        };
-
-        com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter sourceAdapter =
-                new com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter(
-                sightContext,
-                sightRegistryCenter,
-                sightRegistryCenter,
-                watcherSource,
-                objectSource,
-                legacySink);
-
+        // 使用类级 watcherSource/objectSource/legacySink/sourceAdapter 调用 tick
         // 对齐 C++：500ms 全量 diff，其余 tick 仅更新敏感对象。
         boolean fullUpdate = (nowMillis - lastSightFullUpdateMillis) >= SIGHT_FULL_UPDATE_INTERVAL_MS;
         if (fullUpdate) {
@@ -1874,8 +1838,61 @@ public class SightSystem {
         // 将玩家添加为视野的观察者
         sight.addWatcher(playerGuid);
 
-        // 强制下一次 tick 进行全量更新
-        lastSightFullUpdateMillis = 0;
+        // 对齐 C++ AddWatcherAndCheck()：立即检查所有现有视野对象并发送 Appear 消息
+        // 而不是延迟到下一次 tick
+        triggerImmediateCheckForWatcher(playerGuid);
+    }
+
+    /**
+     * 对齐 C++ AddWatcherAndCheck()：为新添加的观察者立即执行一次视野检查。
+     * <p>
+     * 该方法会检查所有现有视野对象，将新观察者可见的对象立即标记为 Appear。
+     */
+    private void triggerImmediateCheckForWatcher(long playerGuid) {
+        if (playerGuid <= 0 || session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+
+        // 获取当前的 playerToHeroObjGuid 和 units
+        var playerToHeroObjGuid = session.getPlayerRegistry() != null 
+                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() 
+                : null;
+        var units = session.getUnitRegistry() != null 
+                ? session.getUnitRegistry().getUnitsMap() 
+                : null;
+
+        if (playerToHeroObjGuid == null || units == null) {
+            return;
+        }
+
+        // 更新 current* 字段，供类级 watcherSource/objectSource 使用
+        currentWatcherGuids.clear();
+        currentWatcherGuids.add(playerGuid);  // 只检查新观察者
+
+        currentObjectGuids.clear();
+        currentObjectGuids.addAll(units.keySet());
+        currentObjectGuids.addAll(sightRegistryCenter.snapshotObjectGuids());
+
+        currentPlayerToHeroObjGuid.clear();
+        currentPlayerToHeroObjGuid.putAll(playerToHeroObjGuid);
+
+        currentUnits.clear();
+        currentUnits.putAll(units);
+
+        // 调用 cssSightMgr.tick() 对新观察者执行立即检查
+        long nowMillis = System.currentTimeMillis();
+        boolean fullUpdate = true;  // 新观察者需要全量更新
+        cssSightMgr.tick(nowMillis, fullUpdate, sourceAdapter, sourceAdapter, sourceAdapter, sightContext);
+
+        // 恢复 currentWatcherGuids 为所有观察者（供后续正常 tick 使用）
+        currentWatcherGuids.clear();
+        for (Long watcherGuid : playerToHeroObjGuid.keySet()) {
+            long resolvedWatcherGuid = watcherGuid != null ? watcherGuid : 0L;
+            if (resolvedWatcherGuid <= 0 || disconnectedWatchers.contains(resolvedWatcherGuid)) {
+                continue;
+            }
+            currentWatcherGuids.add(resolvedWatcherGuid);
+        }
     }
 
     public long registerOrUpdateLinkModel(long casterGuid,
