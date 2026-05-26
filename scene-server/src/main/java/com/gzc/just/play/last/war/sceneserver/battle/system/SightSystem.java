@@ -1895,6 +1895,40 @@ public class SightSystem {
         }
     }
 
+    /**
+     * 对齐 C++ {@code CSSBattle::RemoveISSUserToSight(EGameObjectCamp eCamp, CSSUser* pWatcher)}。
+     *
+     * <p>从指定阵营的视野中移除玩家观察者（{@code addUserToSight} 的逆操作）：
+     * <ul>
+     *   <li>若 {@code camp} 为 {@code null} 或 {@code playerGuid <= 0}，直接返回（无操作）</li>
+     *   <li>通过 {@link #getSightByCamp} 获取阵营视野（不自动创建）</li>
+     *   <li>若视野存在，调用 {@code CssSight.removeWatcher(playerGuid)} 移除观察者</li>
+     *   <li>清理 {@code watcherSightOverrides} 中的玩家-视野绑定关系</li>
+     * </ul>
+     *
+     * @param playerGuid 玩家 GUID（对应 C++ {@code CSSUser*}）
+     * @param camp       阵营（对应 C++ {@code EGameObjectCamp}）
+     */
+    public void removeUserFromSight(long playerGuid, GameObjectCamp camp) {
+        // 对齐 C++：如果 camp 为 null 或 playerGuid 无效，直接返回
+        if (camp == null || playerGuid <= 0) {
+            return;
+        }
+
+        // 获取阵营视野（对齐 C++ bIfAutoBuild=FALSE，不自动创建）
+        CssSight sight = getSightByCamp(camp, false, false);
+        if (sight == null) {
+            // 视野不存在，说明已被清理，直接返回
+            return;
+        }
+
+        // 从视野中移除观察者（对齐 C++ pSight->RemoveWatcher(pWatcher)）
+        sight.removeWatcher(playerGuid);
+
+        // 清理 watcherSightOverrides 中的玩家-视野绑定（对齐 C++ 行为）
+        watcherSightOverrides.remove(playerGuid);
+    }
+
     public long registerOrUpdateLinkModel(long casterGuid,
                                           Position beginPos,
                                           long targetGuid,
