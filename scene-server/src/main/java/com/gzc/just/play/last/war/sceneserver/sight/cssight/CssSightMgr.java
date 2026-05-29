@@ -176,6 +176,22 @@ public final class CssSightMgr {
     }
 
     /**
+     * 清理所有资源，重置为初始状态。
+     * 对齐 C++ CSSightMgr 销毁时的清理逻辑。
+     */
+    public void cleanup() {
+        sightList.clear();
+        watcherToSightMap.clear();
+        objectToWatchers.clear();
+        objectToSights.clear();
+        parentToChildren.clear();
+        childToParent.clear();
+        sightObjectRegistry = null;
+        // 重新初始化 defaultSight
+        defaultSight.clear();
+    }
+
+    /**
      * 对齐 C++ `CSSightMgr::AddSightLight()`：为指定 sight 添加光源。
      *
      * @param sight 视野容器对象（对齐 C++ CSSight* 指针）

@@ -983,6 +983,18 @@ public class BattleSession {
             return;
         }
 
+        // 对齐 C++ CSSBattle::UserReconnectToBattleSS：先调用 RemoveISSUserToSight 清理旧的视野注册
+        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid != null && heroObjGuid > 0) {
+            GameUnit unit = getUnit(heroObjGuid);
+            if (unit != null) {
+                GameObjectCamp camp = unit.getCamp();
+                if (camp != null) {
+                    sightSystem.removeUserFromSight(playerGuid, camp);
+                }
+            }
+        }
+
         // 对齐 C++ CSSBattle::UserReconnectToBattleSS：调用 AddISSUserToSight(piUser, pHero->GetCampID())
         addUserToSightForReconnect(playerGuid);
 
@@ -995,7 +1007,6 @@ public class BattleSession {
 
         broadcastBattleHeroInfoSnapshot();
 
-        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             GameUnit unit = getUnit(heroObjGuid);
             if (unit instanceof Hero hero && (hero.isDead() || hero.isReliving())) {

@@ -2289,7 +2289,54 @@ public class SightSystem {
         }
     }
 
+    /**
+     * 销毁视野系统，清理所有资源。
+     * 对齐 C++ CSSBattle 销毁时调用 RemoveISSUserToSight 清理所有玩家视野注册。
+     */
+    public void destroy() {
+        // 清理所有 player 的视野注册
+        for (Long playerGuid : new HashSet<>(watcherSightOverrides.keySet())) {
+            CssSight sight = watcherSightOverrides.get(playerGuid);
+            if (sight != null) {
+                GameObjectCamp camp = sight.getCamp();
+                if (camp != null) {
+                    removeUserFromSight(playerGuid, camp);
+                }
+            }
+        }
 
+        // 清理主要数据结构
+        playerVisibleObjGuids.clear();
+        campToSight.clear();
+        unitToSight.clear();
+        specialGroupToSight.clear();
+        watcherSightOverrides.clear();
+        disconnectedWatchers.clear();
+
+        // 清理虚拟对象注册表
+        rangeKeyToObjGuid.clear();
+        linkKeyToObjGuid.clear();
+        virtualKeyToObjGuid.clear();
+        buffIdToChildObjGuid.clear();
+        buffChildObjects.clear();
+        passiveUniqueIdToChildObjGuid.clear();
+        passiveChildObjects.clear();
+
+        // 清理 CssSightMgr
+        cssSightMgr.cleanup();
+
+        // 重置序列号
+        rangeObjGuidSeq.set(Long.MAX_VALUE);
+        linkObjGuidSeq.set(Long.MAX_VALUE - 500_000_000L);
+        virtualObjGuidSeq.set(Long.MAX_VALUE - 1_000_000_000L);
+        buffChildObjGuidSeq.set(Long.MAX_VALUE - 1_500_000_000L);
+        passiveChildObjGuidSeq.set(Long.MAX_VALUE - 2_000_000_000L);
+
+        // 重置时间戳
+        lastSightSyncMillis = 0;
+        lastSightFullUpdateMillis = 0;
+        lastTickNowMillis = 0;
+    }
 
 }
 
