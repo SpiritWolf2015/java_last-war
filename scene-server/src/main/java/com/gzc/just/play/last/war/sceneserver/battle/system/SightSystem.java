@@ -403,7 +403,10 @@ public class SightSystem {
             return;
         }
         GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
-        sightRegistryCenter.registerObject(sightObject);
+        
+        // 对齐 C++ CSSightMgr::AddSightObject：注册为视野对象并立即向可见观察者发送 Appear 消息
+        addSightObject(sightObject);
+        
         sightRegistryCenter.registerLight(sightObject);
 
         // 对齐 C++ CSSightMgr::AddSightLight()：将单位注册为光源
@@ -745,13 +748,19 @@ public class SightSystem {
             return;
         }
 
+        // 对齐 C++ CSSightMgr::RemoveSightObject：先注销可见对象并发送 Disappear 消息
+        ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
+        if (sightObject != null) {
+            removeSightObject(sightObject);
+        }
+
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
 
         // 对齐 C++ CSSightMgr::RemoveSightLight()：将单位从光源集合中移除
         CssSight sight = unitToSight.remove(objGuid);
         if (sight != null) {
-            GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
-            cssSightMgr.removeSightLight(sight, sightObject);
+            GameUnitSightAdapter sightObject2 = new GameUnitSightAdapter(objGuid);
+            cssSightMgr.removeSightLight(sight, sightObject2);
         }
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
@@ -1480,32 +1489,10 @@ public class SightSystem {
         sightRegistryCenter.registerObject(sightObject);
         sightRegistryCenter.registerLight(sightObject);
 
-        if (prev != null && prev.getCampGroup() != resolvedCampGroup) {
-            if (prev.getCampGroup() > 0) {
-                // 从旧阵营 sight 中移除光源
-                CssSight oldSight = campToSight.get(prev.getCampGroup());
-                if (oldSight != null) {
-                    ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
-                    if (light != null) {
-                        oldSight.removeSightLight(light);
-                    }
-                }
-            }
-            if (resolvedCampGroup > 0) {
-                // 添加到新阵营 sight 中
-                GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
-                CssSight sight = getSightByCamp(campForSight, true, false);
-                if (sight != null) {
-                    ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
-                    if (light != null) {
-                        sight.addSightLight(light);
-                    }
-                }
-            }
-        }
-
-
         if (prev == null) {
+            // 对齐 C++ CSSkillEffect_Range::Begin：注册为可见对象并发送 Appear 消息
+            addSightObject(sightObject);
+            
             if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
                 GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
@@ -1518,6 +1505,31 @@ public class SightSystem {
                 }
             }
             seedRangeToCurrentWatchers(sightObject);
+        } else {
+            // 更新现有对象：如果阵营发生变化，需要更新光源
+            if (prev.getCampGroup() != resolvedCampGroup) {
+                if (prev.getCampGroup() > 0) {
+                    // 从旧阵营 sight 中移除光源
+                    CssSight oldSight = campToSight.get(prev.getCampGroup());
+                    if (oldSight != null) {
+                        ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                        if (light != null) {
+                            oldSight.removeSightLight(light);
+                        }
+                    }
+                }
+                if (resolvedCampGroup > 0) {
+                    // 添加到新阵营 sight 中
+                    GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
+                    CssSight sight = getSightByCamp(campForSight, true, false);
+                    if (sight != null) {
+                        ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
+                        if (light != null) {
+                            sight.addSightLight(light);
+                        }
+                    }
+                }
+            }
         }
 
         // Range 作为 extra light 会影响 camp sight 对敌方对象的判定，下一拍强制全量刷新。
@@ -1568,8 +1580,13 @@ public class SightSystem {
             return true;
         }
 
+        // 对齐 C++ CSSkillEffect_Range::End：注销可见对象并发送 Disappear 消息
+        if (sightObject != null) {
+            removeSightObject(sightObject);
+        }
+
         // 回收 SightLight（对齐 C++ RemoveSightLight）。
-        if (sightObject.getCampGroup() > 0) {
+        if (sightObject != null && sightObject.getCampGroup() > 0) {
             // 从阵营 sight 中移除光源
             CssSight sight = campToSight.get(sightObject.getCampGroup());
             if (sight != null && registeredLight != null) {
@@ -1588,7 +1605,9 @@ public class SightSystem {
                 continue;
             }
             if (removeVisibleObjectForWatcher(watcherGuid, rangeObjGuid, visible)) {
-                sightNotifyService.sendRangeDisappear(watcherGuid, sightObject);
+                if (sightObject != null) {
+                    sightNotifyService.sendRangeDisappear(watcherGuid, sightObject);
+                }
             }
         }
 
@@ -1927,6 +1946,117 @@ public class SightSystem {
 
         // 清理 watcherSightOverrides 中的玩家-视野绑定（对齐 C++ 行为）
         watcherSightOverrides.remove(playerGuid);
+    }
+
+    /**
+     * 对齐 C++ {@code CSSightMgr::AddSightObject}：
+     * 将视野对象注册到视野系统，并立即向可见观察者发送 Appear 消息。
+     *
+     * @param obj 视野对象（如 GameUnit、RangeSightObject 等）
+     */
+    public void addSightObject(ISSightObject obj) {
+        if (obj == null) {
+            return;
+        }
+
+        // 遍历所有 CssSight（对齐 C++ m_SightVec）
+        for (CssSight sight : cssSightMgr.getSightList()) {
+            if (sight == null) {
+                continue;
+            }
+
+            // 判断对象是否在该 sight 中可见（对齐 C++ pObject->GetOwner() == pSight || pSight->IsInSight(pObject)）
+            boolean visible = obj.isInSightContainer(sight, sightContext)
+                    || sight.isInSight(sightContext, obj);
+            if (!visible) {
+                continue;
+            }
+
+            // 对齐 C++ pSight->HasWatcher()：若该 sight 有观察者，立即发送 Appear
+            if (sight.hasWatcher()) {
+                // getWatchers() 返回 Map<watcherGuid, Set<childObjGuid>>
+                for (Long watcherGuid : sight.getWatchers().keySet()) {
+                    if (watcherGuid == null || watcherGuid <= 0) {
+                        continue;
+                    }
+                    try {
+                        obj.onAppearInSight(watcherGuid, sightContext);
+                    } catch (Exception e) {
+                        // 记录日志，不抛出异常
+                    }
+                }
+            }
+        }
+
+        // 对齐 C++ m_SightObjectMap.insert(pair(pObject, info))：注册到 sightRegistryCenter
+        sightRegistryCenter.registerObject(obj);
+    }
+
+    /**
+     * 对齐 C++ {@code CSSightMgr::RemoveSightObject}：
+     * 将视野对象从视野系统注销，并立即向观察者发送 Disappear 消息。
+     *
+     * @param obj 视野对象（如 GameUnit、RangeSightObject 等）
+     */
+    public void removeSightObject(ISSightObject obj) {
+        if (obj == null) {
+            return;
+        }
+
+        long objGuid = obj.getSightGuid();
+
+        // 对齐 C++ m_SightObjectMap.find(pObject)：获取对象当前可见的 sight 集合
+        Set<CssSight> trackedSights = cssSightMgr.getTrackedSightsForObject(objGuid);
+
+        if (trackedSights != null) {
+            for (CssSight sight : trackedSights) {
+                if (sight == null) {
+                    continue;
+                }
+
+                // 对齐 C++ pInfo->childSet：先对子对象发送 OnDisappearInSight
+                Set<Long> children = cssSightMgr.getChildrenSnapshot(objGuid);
+                if (children != null) {
+                    for (Long childObjGuid : children) {
+                        if (childObjGuid == null || childObjGuid <= 0) {
+                            continue;
+                        }
+                        ISSightObject child = sightRegistryCenter.getObject(childObjGuid);
+                        if (child != null && sight.hasWatcher()) {
+                            // getWatchers() 返回 Map<watcherGuid, Set<childObjGuid>>
+                            for (Long watcherGuid : sight.getWatchers().keySet()) {
+                                if (watcherGuid == null || watcherGuid <= 0) {
+                                    continue;
+                                }
+                                try {
+                                    child.onDisappearInSight(watcherGuid, sightContext);
+                                } catch (Exception e) {
+                                    // 记录日志，不抛出异常
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 对齐 C++ pObject->OnDisappearInSight(pSight->GetWatchers())
+                if (sight.hasWatcher()) {
+                    // getWatchers() 返回 Map<watcherGuid, Set<childObjGuid>>
+                    for (Long watcherGuid : sight.getWatchers().keySet()) {
+                        if (watcherGuid == null || watcherGuid <= 0) {
+                            continue;
+                        }
+                        try {
+                            obj.onDisappearInSight(watcherGuid, sightContext);
+                        } catch (Exception e) {
+                            // 记录日志，不抛出异常
+                        }
+                    }
+                }
+            }
+        }
+
+        // 对齐 C++ m_SightObjectMap.erase(iter)：将对象从 sightRegistryCenter 注销
+        sightRegistryCenter.unregisterObject(objGuid);
     }
 
     public long registerOrUpdateLinkModel(long casterGuid,

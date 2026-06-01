@@ -44,7 +44,7 @@ public class CssSight {
      *
      * @return 如果 watchers 非空则返回 true
      */
-    boolean hasWatcher() {
+    public boolean hasWatcher() {
         return !watchers.isEmpty();
     }
 
@@ -105,7 +105,7 @@ public class CssSight {
      * @param pObject 被观察对象
      * @return 是否在视野内
      */
-    boolean isInSight(SightContext ctx, ISSightObject pObject) {
+    public boolean isInSight(SightContext ctx, ISSightObject pObject) {
         // OB 系统具有全视野（优先级最高，不受 hasWatcher 限制）
         if (sightType == SightType.OB) {
             return true;
@@ -134,7 +134,7 @@ public class CssSight {
 
     // Getters（包级私有，供 CssSightMgr 访问）：
 
-    Map<Long, Set<Long>> getWatchers() {
+    public Map<Long, Set<Long>> getWatchers() {
         return watchers;
     }
 
