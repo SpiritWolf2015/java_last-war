@@ -2082,6 +2082,8 @@ public class SightSystem {
                 beginPos,
                 useCasterPosAsStartPoint);
         sightRegistryCenter.registerObject(sightObject);
+        // 对齐 C++ CSSkillEffect_Link::Begin()：将 Link 注册为 target 的 child sight object
+        bindChildSightObject(targetGuid, linkObjGuid, null);
         if (prev == null) {
             seedLinkToCurrentWatchers(sightObject);
         }
@@ -2101,6 +2103,10 @@ public class SightSystem {
 
         // 从 sightRegistryCenter 获取 LinkSightObject（替代从 linkObjGuidToModel 获取 Model）
         LinkSightObject sightObject = (LinkSightObject) sightRegistryCenter.getObject(linkObjGuid);
+        // 对齐 C++ CSSkillEffect_Link::End()：先解绑 child sight object，再注销
+        if (sightObject != null) {
+            unbindChildSightObject(sightObject.getTargetGuid(), linkObjGuid, null);
+        }
         sightRegistryCenter.unregisterObject(linkObjGuid);
         if (sightObject == null) {
             for (var e : playerVisibleObjGuids.entrySet()) {
