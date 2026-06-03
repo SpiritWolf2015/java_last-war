@@ -98,6 +98,9 @@ public class SightSystem {
     /** 单位 objGuid -> CssSight 映射（对齐 C++ CSSightMgr::AddSightLight） */
     private final Map<Long, CssSight> unitToSight = new HashMap<>();
 
+    /** 单位 objGuid -> camp 缓存（用于 onUnitRemoved 时获取阵营） */
+    private final Map<Long, GameObjectCamp> unitCampCache = new HashMap<>();
+
     /** SPECIAL 分组 -> 共享 CssSight 映射（同一 specialGroup 的 watcher 共享同一 sight） */
     private final ConcurrentHashMap<Integer, CssSight> specialGroupToSight = new ConcurrentHashMap<>();
 
@@ -394,6 +397,12 @@ public class SightSystem {
         clearWatcherVisibility(playerGuid, true);
     }
 
+    /**
+     * 对齐 C++ {@code CSSBattle::EnterBattle} 中的 {@code AddSightLight(pcGO, pcGO, pcGO->GetCampID())}。
+     * <p>
+     * 当单位的 {@code getLightDistance() > 0} 时，将单位注册为阵营 sight 的光源。
+     * 每个阵营共享一个 {@code CssSight} 实例（对齐 C++ 的阵营 sight 语义）。
+     */
     public void onUnitRegistered(GameUnit unit) {
         if (unit == null) {
             return;
@@ -409,10 +418,64 @@ public class SightSystem {
         
         sightRegistryCenter.registerLight(sightObject);
 
-        // 对齐 C++ CSSightMgr::AddSightLight()：将单位注册为光源
-        CssSight sight = new CssSight();
-        unitToSight.put(objGuid, sight);
-        cssSightMgr.addSightLight(sight, sightObject);
+        // 对齐 C++ CSSBattle::AddSightLight(pcGO, pcGO, pcGO->GetCampID())：
+        // 当 LightDistance > 0 时，将单位注册为阵营 sight 的光源
+        // 注意：getLightDistance() 定义在 ISSightLight 接口中，通过 GameUnitSightAdapter 获取
+        if (unit.getCamp() != null) {
+            double lightDistance = sightObject.getLightDistance(sightContext);
+            if (lightDistance > 0) {
+                addSightLight(sightObject, sightObject, unit.getCamp());
+                unitCampCache.put(objGuid, unit.getCamp());
+            }
+        }
+    }
+
+    /**
+     * 对齐 C++ {@code CSSBattle::AddSightLight(ISSightLight* pLight, ISSightObject* pAsSightObj, EGameObjectCamp eCamp)}。
+     * <p>
+     * 将视野光源注册到指定阵营的 sight（对齐 C++ {@code CSSightMgr::AddSightLight}）。
+     *
+     * @param light       视野光源（实现 ISSightLight 接口）
+     * @param asSightObj 作为视野对象注册的实体（实现 ISSightObject 接口）
+     * @param camp       阵营枚举
+     */
+    public void addSightLight(ISSightLight light, ISSightObject asSightObj, GameObjectCamp camp) {
+        if (light == null || camp == null) {
+            return;
+        }
+        
+        // 对齐 C++ CSSBattle::AddSightLight：GetSightByCamp(eCamp, true)
+        CssSight sight = getSightByCamp(camp, true, false);
+        if (sight == null) {
+            return;
+        }
+        
+        // 对齐 C++ CSSight::AddSightLight：pAsSightObj->SetOwner(this) + m_sightLishtMap.insert(pISightLight)
+        cssSightMgr.addSightLight(sight, light);
+    }
+
+    /**
+     * 对齐 C++ {@code CSSBattle::RemoveSightLight(ISSightLight* pLight, ISSightObject* pAsSightObj, EGameObjectCamp eCamp)}。
+     * <p>
+     * 将视野光源从指定阵营的 sight 中移除（对齐 C++ {@code CSSightMgr::RemoveSightLight}）。
+     *
+     * @param light       视野光源（实现 ISSightLight 接口）
+     * @param asSightObj 作为视野对象注册的实体（实现 ISSightObject 接口）
+     * @param camp       阵营枚举
+     */
+    public void removeSightLight(ISSightLight light, ISSightObject asSightObj, GameObjectCamp camp) {
+        if (light == null || camp == null) {
+            return;
+        }
+        
+        // 对齐 C++ CSSBattle::RemoveSightLight：GetSightByCamp(eCamp, false, false)
+        CssSight sight = getSightByCamp(camp, false, false);
+        if (sight == null) {
+            return;
+        }
+        
+        // 对齐 C++ CSSight::RemoveSightLight：pAsSightObj->SetOwner(NULL) + m_sightLishtMap.remove(pISightLight)
+        cssSightMgr.removeSightLight(sight, light);
     }
 
     public void registerBuffSightObject(BuffInstance buff, long nowMillis) {
@@ -756,11 +819,14 @@ public class SightSystem {
 
         cleanupOwnedSightModelsOnUnitRemoved(objGuid);
 
-        // 对齐 C++ CSSightMgr::RemoveSightLight()：将单位从光源集合中移除
-        CssSight sight = unitToSight.remove(objGuid);
-        if (sight != null) {
-            GameUnitSightAdapter sightObject2 = new GameUnitSightAdapter(objGuid);
-            cssSightMgr.removeSightLight(sight, sightObject2);
+        // 对齐 C++ CSSBattle::LeaveBattle 中的 RemoveSightLight(pcGO, pcGO, pcGO->GetCampID())
+        GameObjectCamp camp = unitCampCache.remove(objGuid);
+        if (camp != null) {
+            ISSightLight light = sightRegistryCenter.getLight(objGuid);
+            ISSightObject asSightObj = sightRegistryCenter.getObject(objGuid);
+            if (light != null && asSightObj != null) {
+                removeSightLight(light, asSightObj, camp);
+            }
         }
 
         // 对齐 C++：如果该对象有 childSightObject，则 child 也随父对象一起消失。
