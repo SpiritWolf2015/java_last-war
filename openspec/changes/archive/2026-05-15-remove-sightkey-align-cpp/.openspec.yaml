@@ -1,0 +1,20 @@
+schema: default
+name: remove-sightkey-align-cpp
+description: 移除 SightGroup 和 SightKey，让 Java 像 C++ 一样通过 CssSight 对象引用管理 sight 实例
+createdAt: 2026-05-11
+artifacts:
+  proposal:
+    status: done
+  design:
+    status: done
+    dependsOn:
+      - proposal
+  tasks:
+    status: done
+    dependsOn:
+      - design
+      - proposal
+applyRequires:
+  - proposal
+  - design
+  - tasks
