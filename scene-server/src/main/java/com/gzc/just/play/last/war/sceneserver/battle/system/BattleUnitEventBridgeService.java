@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -63,30 +64,30 @@ public class BattleUnitEventBridgeService {
 
         @Override
         public void onDamageTaken(GameUnit unit, int damage) {
-            if (unit == null) {
+            if (unit == null || session == null) {
                 return;
             }
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             syncPlayerHealth(unit, currentHealth);
-            notifyService.broadcastHpChange(objGuid, currentHealth, unit.getLastHpChangeReason());
+            sendHpChangeViaAllWatcher(currentHealth, unit.getLastHpChangeReason());
         }
 
         @Override
         public void onHealthRestored(GameUnit unit, int amount) {
-            if (unit == null) {
+            if (unit == null || session == null) {
                 return;
             }
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             syncPlayerHealth(unit, currentHealth);
-            notifyService.broadcastHpChange(objGuid, currentHealth, unit.getLastHpChangeReason());
+            sendHpChangeViaAllWatcher(currentHealth, unit.getLastHpChangeReason());
         }
 
         @Override
         public void onManaRestored(GameUnit unit, int amount) {
-            if (unit == null) {
+            if (unit == null || session == null) {
                 return;
             }
-            notifyService.broadcastMpChange(objGuid, unit.getCurrentMana(), unit.getLastMpChangeReason());
+            sendMpChangeViaAllWatcher(unit.getCurrentMana(), unit.getLastMpChangeReason());
         }
 
         @Override
@@ -133,6 +134,30 @@ public class BattleUnitEventBridgeService {
         }
 
 
+
+
+
+        private void sendHpChangeViaAllWatcher(int hp, GSToGC.HPMPChangeReason reason) {
+            // 对齐 C++ SSGUParameterMgr::SynHP：构建 HPChange 后调用 SendMsgToAllWatcher
+            GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+                    .setGuid(objGuid)
+                    .setHp(hp)
+                    .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
+                    .build();
+            session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
+        }
+
+        private void sendMpChangeViaAllWatcher(int mp, GSToGC.HPMPChangeReason reason) {
+            // 对齐 C++ SSGUParameterMgr::SynMP：构建 MpChange 后调用 SendMsgToAllWatcher
+            GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+                    .setGuid(objGuid)
+                    .setMp(mp)
+                    .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
+                    .build();
+            session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+        }
 
         private void handleNpcDead(NPC npc) {
             if (npc.getBelongAltar() > 0) {

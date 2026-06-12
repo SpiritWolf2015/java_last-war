@@ -161,20 +161,25 @@ public class LeadingEffect extends SkillEffect {
             this.suppressEndNextEffects = true;
         }
 
-        if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0) {
+        if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0 || session == null) {
             return;
         }
 
-        BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(casterGuid);
-        if (s == null) {
-            return;
+        // 对齐 C++：构建 NotifySkillModelLeading 协议并调用 SendMsgToAllWatcher
+        int state = success ? STATE_END : STATE_FAIL;
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.Builder b =
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+                .setGuid(casterGuid)
+                .setEffectid(effectId)
+                .setUniqueid(modelUniqueId)
+                .setState(state);
+        if (leadingTargetGuid > 0) {
+            b.setTarguid(leadingTargetGuid);
         }
 
-        s.notifySkillModelLeading(casterGuid,
-                effectId,
-                modelUniqueId,
-                leadingTargetGuid,
-                success ? STATE_END : STATE_FAIL);
+        session.sendMsgToAllWatcher(casterGuid, b.build(),
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
     }
 
     @Override

@@ -576,9 +576,19 @@ public class FlyEffect extends SkillEffect {
                 p.turningBack = true;
                 p.hitTargets.clear();
 
-                // 对齐 C++：转向事件下行
-                if (session != null) {
-                    session.notifySkillModelEmitTurn(caster.getObjectId(), config.getEffectId(), p.projectileId);
+                // 对齐 C++：转向事件下行（直接调用 sendMsgToAllWatcher）
+                if (session != null && caster != null && config != null) {
+                    long guid = caster.getObjectId();
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn msg =
+                            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn.newBuilder()
+                            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
+                            .setGuid(guid)
+                            .setEffectid(config.getEffectId())
+                            .setProgectid(p.projectileId)
+                            .build();
+
+                    session.sendMsgToAllWatcher(guid, msg,
+                            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
                 }
                 return;
             }
@@ -774,19 +784,33 @@ public class FlyEffect extends SkillEffect {
         if (session == null || startUnit == null || p == null || dir == null || config == null) {
             return;
         }
+        long guid = startUnit.getObjectId();
         long targGuid = (target != null) ? target.getObjectId() : 0L;
         Position tarPos = resolveOnHitPosition(target);
 
+        // 对齐 C++：构建 EmitSkill 协议并调用 SendMsgToAllWatcher
+        int angle = com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.calcAngleDeg(dir);
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.Builder b =
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
+                .setGuid(guid)
+                .setEffectid(config.getEffectId())
+                .setUniqueid(p.projectileId)
+                .setDir(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setIfAbsorbSkill(false);
 
-        session.notifySkillModelEmit(
-                startUnit.getObjectId(),
-                config.getEffectId(),
-                p.projectileId,
-                dir,
-                targGuid,
-                tarPos,
-                false
-        );
+        if (targGuid > 0) {
+            b.setTarguid(targGuid);
+        }
+        if (tarPos != null) {
+            b.setTarpos(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Pos.newBuilder()
+                    .setX((int) Math.round(tarPos.getX()))
+                    .setZ((int) Math.round(tarPos.getZ()))
+                    .build());
+        }
+
+        session.sendMsgToAllWatcher(guid, b.build(),
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
     }
 
     private void notifyDestroyIfNeeded(Projectile p, EffectConfig.FlyEmitType emitType) {
@@ -804,7 +828,16 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        session.notifySkillModelEmitDestroy(caster.getObjectId(), p.projectileId);
+        // 对齐 C++：构建 DestroyEmitEffect 协议并调用 SendMsgToAllWatcher
+        long anchorGuid = caster.getObjectId();
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect msg =
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
+                .setUniqueid(p.projectileId)
+                .build();
+
+        session.sendMsgToAllWatcher(anchorGuid, msg,
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
         p.destroyNotified = true;
     }
 

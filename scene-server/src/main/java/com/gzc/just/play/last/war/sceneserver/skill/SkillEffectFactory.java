@@ -368,7 +368,18 @@ public class SkillEffectFactory {
                                 session.registerUnit(npc);
 
                                 // 对齐 C++ SendSummonMsg：SummonEffect + SummonLife
-                                session.notifySkillModelSummonEffect(caster.getObjectId(), config.getEffectId(), objGuid);
+                                // 直接调用 sendMsgToAllWatcher（对齐 C++ SendMsgToAllWatcher）
+                                long casterGuid = caster.getObjectId();
+                                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect summonMsg =
+                                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect.newBuilder()
+                                        .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
+                                        .setGuid(casterGuid)
+                                        .setEffectid(config.getEffectId())
+                                        .setNpcguid(objGuid)
+                                        .build();
+                                session.sendMsgToAllWatcher(casterGuid, summonMsg,
+                                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
+
                                 session.notifySummonLifeTime(
                                         caster.getObjectId(),
                                         objGuid,

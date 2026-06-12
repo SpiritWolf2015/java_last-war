@@ -88,6 +88,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import java.util.function.BiPredicate;
 import java.util.function.LongFunction;
@@ -721,7 +722,49 @@ public class BattleSession {
     }
 
 
+    // ==================== SendMsgToAllWatcher（对齐 C++ CSSBattle::SendMsgToAllWatcher） ====================
 
+    /**
+     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID, pGU)}：
+     * 向能看见指定对象的 watcher 发送消息。
+     * <p>
+     * C++ 底层：{@code GetWatcher(pGU, watcherArray, length)} → 逐个 {@code PostMsgToGCLIULU}。
+     * Java 底层：委托给 {@link SightSystem#sendMsgToAllWatcher(long, Message, int)}。
+     *
+     * @param objGuid 对象的 GUID（能看见该对象的 watcher 才会收到消息）
+     * @param msg     要发送的消息
+     * @param msgId   消息 ID（protobuf MsgID 的 int 值）
+     */
+    public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId) {
+        sightSystem.sendMsgToAllWatcher(objGuid, msg, msgId);
+    }
+
+    /**
+     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}：
+     * 向战斗中所有 watcher 广播消息。
+     * <p>
+     * C++ 底层：{@code GetAllWatcher(pWatcherVec)} → {@code SendMsgToWatchers}。
+     * Java 底层：委托给 {@link SightSystem#sendMsgToAllWatcher(Message, int)}。
+     *
+     * @param msg    要广播的消息
+     * @param msgId 消息 ID（protobuf MsgID 的 int 值）
+     */
+    public void sendMsgToAllWatcher(Message msg, int msgId) {
+        sightSystem.sendMsgToAllWatcher(msg, msgId);
+    }
+
+    /**
+     * 对齐 C++ {@code SendMsgToWatchers}：向指定的 watcher 集合发送消息。
+     * <p>
+     * 可用于：向 OB 观众单独发送、向特定分组发送等场景。
+     *
+     * @param msg          要发送的消息
+     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
+     * @param watcherGuids 目标 watcher 的 GUID 集合
+     */
+    public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
+        sightSystem.sendMsgToWatchers(msg, msgId, watcherGuids);
+    }
 
     // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================
 

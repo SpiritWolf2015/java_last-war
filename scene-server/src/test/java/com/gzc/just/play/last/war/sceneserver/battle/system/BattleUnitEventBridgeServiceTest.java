@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -138,10 +139,25 @@ class BattleUnitEventBridgeServiceTest {
         listener.onManaRestored(unit, 30);
         listener.onRevived(unit);
 
-        verify(notifyService).broadcastHpChange(44001L, 345, GSToGC.HPMPChangeReason.NormalHurt);
-        verify(notifyService).broadcastHpChange(44001L, 420, GSToGC.HPMPChangeReason.RecoverHurt);
+        verify(session).sendMsgToAllWatcher(eq(44001L),
+                argThat(msg -> msg instanceof GSToGC.HPChange hp
+                        && hp.getGuid() == 44001L
+                        && hp.getHp() == 345
+                        && hp.getReason() == GSToGC.HPMPChangeReason.NormalHurt),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE));
+        verify(session).sendMsgToAllWatcher(eq(44001L),
+                argThat(msg -> msg instanceof GSToGC.HPChange hp
+                        && hp.getGuid() == 44001L
+                        && hp.getHp() == 420
+                        && hp.getReason() == GSToGC.HPMPChangeReason.RecoverHurt),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE));
+        verify(session).sendMsgToAllWatcher(eq(44001L),
+                argThat(msg -> msg instanceof GSToGC.MpChange mp
+                        && mp.getGuid() == 44001L
+                        && mp.getMp() == 67
+                        && mp.getReason() == GSToGC.HPMPChangeReason.RecoverHurt),
+                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE));
         verify(notifyService).broadcastHpChange(44001L, 500, GSToGC.HPMPChangeReason.RecoverHurt);
-        verify(notifyService).broadcastMpChange(44001L, 67, GSToGC.HPMPChangeReason.RecoverHurt);
         verify(notifyService).broadcastMpChange(44001L, 80, GSToGC.HPMPChangeReason.RecoverHurt);
         assertEquals(500, heroStats.getCurrentHealth());
         assertTrue(heroStats.isAlive());
