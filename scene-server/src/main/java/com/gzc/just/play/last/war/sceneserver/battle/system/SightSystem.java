@@ -1304,6 +1304,71 @@ public class SightSystem {
         }
     }
 
+    // --------------------------------------------------------------------------
+    // SendMsgToAllWatcher 两个重载 & 底层 sendMsgToWatchers
+    // 对齐 C++ CSSBattle::SendMsgToAllWatcher / SendMsgToWatchers
+    // --------------------------------------------------------------------------
+
+    /**
+     * 重载1：向能看见指定对象的 watcher 发送消息（对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID, pGU)}）。
+     * <p>
+     * C++ 底层：{@code GetWatcher(pGU, watcherArray, length)} → 逐个 {@code PostMsgToGCLIULU}。
+     * Java 底层：委托给 {@link #aoiSendToVisibleWatchers}。
+     *
+     * @param objGuid  对象的 GUID（能看见该对象的 watcher 才会收到消息）
+     * @param msg      要发送的消息
+     * @param msgId   消息 ID（protobuf MsgID 的 int 值）
+     */
+    public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId) {
+        aoiSendToVisibleWatchers(objGuid, msgId, msg);
+    }
+
+    /**
+     * 重载2：向战斗中所有 watcher 广播消息（对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}）。
+     * <p>
+     * C++ 底层：{@code GetAllWatcher(pWatcherVec)} → {@code SendMsgToWatchers}。
+     * Java 底层：通过 {@link BattleSession.BattleOutbound#broadcast} 广播到整个战斗。
+     * <p>
+     * 注意：v1 不包含延迟发送（C++ 的 {@code dealyTime > 0} 分支），
+     * 如需延迟发送，在调用侧自行控制时序。
+     *
+     * @param msg    要广播的消息
+     * @param msgId 消息 ID（protobuf MsgID 的 int 值）
+     */
+    public void sendMsgToAllWatcher(Message msg, int msgId) {
+        if (msg == null || msgId <= 0) {
+            return;
+        }
+        if (session.getBattleOutboundInternal() != null) {
+            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, msgId);
+        }
+    }
+
+    /**
+     * 向指定的 watcher 集合发送消息（对齐 C++ {@code SendMsgToWatchers}）。
+     * <p>
+     * 可用于：向 OB 观众单独发送、向特定分组发送等场景。
+     *
+     * @param msg          要发送的消息
+     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
+     * @param watcherGuids 目标 watcher 的 GUID 集合
+     */
+    public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
+        if (msg == null || msgId <= 0 || watcherGuids == null || watcherGuids.isEmpty()) {
+            return;
+        }
+        if (session.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+        byte[] payload = msg.toByteArray();
+        for (Long watcherGuid : watcherGuids) {
+            if (watcherGuid == null || watcherGuid <= 0) {
+                continue;
+            }
+            session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msgId, payload);
+        }
+    }
+
     private boolean isWatcherEligibleForAoi(long watcherGuid) {
         return watcherGuid > 0 && !disconnectedWatchers.contains(watcherGuid);
     }
