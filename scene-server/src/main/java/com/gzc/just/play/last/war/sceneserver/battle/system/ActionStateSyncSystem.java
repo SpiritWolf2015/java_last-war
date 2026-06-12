@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * 当前优先补齐：DeadState / ReliveState（回生中间态）以及从这些中间态恢复后的 FreeState。
  * <p>
- * 说明：Java 已有 {@link MovementSyncSystem} 负责高频 Free/Run 同步；本类只补“状态切换”缺口，
+ * 说明：Java 已有 {@link MovementSyncSystem} 负责高频 Free/Run 同步；本类只补"状态切换"缺口，
  * 避免客户端在死亡/回生阶段缺表现。
  */
 public class ActionStateSyncSystem {
@@ -24,14 +24,12 @@ public class ActionStateSyncSystem {
     }
 
     private final BattleSession session;
-    private final SightSystem sightSystem;
 
     /** objGuid -> last synced special state */
     private final ConcurrentHashMap<Long, State> lastState = new ConcurrentHashMap<>();
 
     public ActionStateSyncSystem(BattleSession session, SightSystem sightSystem) {
         this.session = session;
-        this.sightSystem = sightSystem;
     }
 
     public void onUnitRemoved(long objGuid) {
@@ -41,7 +39,7 @@ public class ActionStateSyncSystem {
     }
 
     /**
-     * 每 tick 调用：如果检测到 Dead/Reliving 相关状态变化，则向“可见 watcher”发送对应消息。
+     * 每 tick 调用：如果检测到 Dead/Reliving 相关状态变化，则向"可见 watcher"发送对应消息。
      */
     public void syncIfNeeded(GameUnit unit) {
         if (unit == null) {
@@ -80,15 +78,12 @@ public class ActionStateSyncSystem {
     }
 
     /**
-     * 对齐 C++ 的构造：如果需要给某个 watcher 补发“当前 SyncState 快照”，用这个方法。
+     * 对齐 C++ 的构造：如果需要给某个 watcher 补发"当前 SyncState 快照"，用这个方法。
      * <p>
      * 典型场景：对象 Appear 进某个 watcher 视野时（补发快照）。
      */
     public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
         if (watcherGuid <= 0 || unit == null) {
-            return;
-        }
-        if (session.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -102,7 +97,7 @@ public class ActionStateSyncSystem {
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleDeg(unit.getDirection());
 
-        // 仅补齐当前“缺口最大”的几个状态：Reliving/Dead/Free/Run
+        // 仅补齐当前"缺口最大"的几个状态：Reliving/Dead/Free/Run
         if (unit.isReliving()) {
             GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
@@ -110,7 +105,8 @@ public class ActionStateSyncSystem {
                     .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .build();
-            session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE, msg.toByteArray());
+            // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
+            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE, java.util.Collections.singleton(watcherGuid));
             return;
         }
 
@@ -122,7 +118,8 @@ public class ActionStateSyncSystem {
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .setSpot(false)
                     .build();
-            session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE, msg.toByteArray());
+            // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
+            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE, java.util.Collections.singleton(watcherGuid));
             return;
         }
 
@@ -135,7 +132,8 @@ public class ActionStateSyncSystem {
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .setMovespeed(moveSpeed)
                     .build();
-            session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE, msg.toByteArray());
+            // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
+            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE, java.util.Collections.singleton(watcherGuid));
             return;
         }
 
@@ -145,7 +143,8 @@ public class ActionStateSyncSystem {
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();
-        session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, msg.toByteArray());
+        // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
+        session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, java.util.Collections.singleton(watcherGuid));
     }
 
     private State resolveState(GameUnit unit) {
@@ -173,11 +172,8 @@ public class ActionStateSyncSystem {
                 .setSpot(false)
                 .build();
 
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE, msg);
-        } else if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE);
-        }
+        // 对齐 C++ CSSBattle::SyncState -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE);
     }
 
     private void sendReliveStateToVisibleWatchers(GameUnit unit) {
@@ -193,11 +189,8 @@ public class ActionStateSyncSystem {
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();
 
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE, msg);
-        } else if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE);
-        }
+        // 对齐 C++ CSSBattle::SyncState -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE);
     }
 
     private void sendFreeStateToVisibleWatchers(GameUnit unit) {
@@ -213,10 +206,7 @@ public class ActionStateSyncSystem {
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();
 
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, msg);
-        } else if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
-        }
+        // 对齐 C++ CSSBattle::SyncState -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
     }
 }

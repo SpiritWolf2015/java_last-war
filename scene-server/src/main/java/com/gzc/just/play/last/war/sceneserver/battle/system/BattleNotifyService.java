@@ -38,7 +38,7 @@ public class BattleNotifyService {
     }
 
     public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
-        if (guid <= 0 || effectId <= 0 || beginPos == null || dir == null || !hasOutbound()) {
+        if (guid <= 0 || effectId <= 0 || beginPos == null || dir == null) {
             return;
         }
 
@@ -55,11 +55,12 @@ public class BattleNotifyService {
                 .setSpeed(speed)
                 .build();
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE, msg);
+        // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStartMoveToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE);
     }
 
     public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
-        if (guid <= 0 || effectId <= 0 || pos == null || !hasOutbound()) {
+        if (guid <= 0 || effectId <= 0 || pos == null) {
             return;
         }
 
@@ -73,7 +74,8 @@ public class BattleNotifyService {
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .build();
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE, msg);
+        // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStopMoveToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE);
     }
 
     public void notifySkillModelStartForceMoveTeleport(long guid,
@@ -81,7 +83,7 @@ public class BattleNotifyService {
                                                        Position beginPos,
                                                        Vector3 beginDir,
                                                        Position tarPos) {
-        if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null || !hasOutbound()) {
+        if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null) {
             return;
         }
 
@@ -100,7 +102,8 @@ public class BattleNotifyService {
                 .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
                 .build();
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE, msg);
+        // 对齐 C++ SSSkillEffect_Move.cpp: NotifyMoveToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE);
     }
 
     public void notifySkillModelEmit(long guid,
@@ -133,7 +136,8 @@ public class BattleNotifyService {
                     .build());
         }
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE, b.build());
+        // 对齐 C++ SSSkillEffect_Fly.cpp: NotifyNewEmitObjectToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(guid, b.build(), GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
     }
 
     public void notifySkillModelEmitDestroy(long anchorGuid, int uniqueId) {
@@ -146,7 +150,8 @@ public class BattleNotifyService {
                 .setUniqueid(uniqueId)
                 .build();
 
-        sendToVisibleOrBroadcast(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE, msg);
+        // 对齐 C++ SSSkillEffect_Fly.cpp: NotifyDestroyIfNeeded -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(anchorGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
     }
 
     public void notifySkillModelEmitTurn(long guid, int effectId, int projectileId) {
@@ -161,11 +166,12 @@ public class BattleNotifyService {
                 .setProgectid(projectileId)
                 .build();
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE, msg);
+        // 对齐 C++ SSSkillEffect_Fly.cpp: NotifyTurnEmitObjectToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
     }
 
     public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
-        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0 || !hasOutbound()) {
+        if (casterGuid <= 0 || effectId <= 0 || targetGuid <= 0) {
             return;
         }
 
@@ -177,7 +183,8 @@ public class BattleNotifyService {
                 .setTarguid(targetGuid)
                 .build();
 
-        sendToVisibleOrBroadcast(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE, msg);
+        // 对齐 C++ SendMsgToAllWatcher（按目标对象的可见watcher发送）
+        session.sendMsgToAllWatcher(targetGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE);
     }
 
     public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
@@ -225,7 +232,8 @@ public class BattleNotifyService {
             }
         }
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, msg);
+        // 对齐 C++ SendMsgToAllWatcher（按对象的可见watcher发送）
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE);
     }
 
     public long notifySkillModelRangeInSpecialSight(int specialGroup,
@@ -265,24 +273,8 @@ public class BattleNotifyService {
                 .setUniqueid(uniqueId)
                 .build();
 
-        if (session.getBattleUnicastOutboundInternal() != null) {
-            var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
-            if (playerToHero != null && !playerToHero.isEmpty()) {
-                byte[] payload = msg.toByteArray();
-                for (Long watcher : playerToHero.keySet()) {
-                    if (watcher == null || watcher <= 0) {
-                        continue;
-                    }
-                    session.getBattleUnicastOutboundInternal().sendToUser(
-                            watcher,
-                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
-                            payload);
-                }
-                return;
-            }
-        }
-
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, msg);
+        // 对齐 C++ SendMsgToAllWatcher（按对象的可见watcher发送）
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE);
     }
 
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
@@ -309,7 +301,8 @@ public class BattleNotifyService {
             b.setTarguid(targetGuid);
         }
 
-        sendToVisibleOrBroadcast(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE, b.build());
+        // 对齐 C++ SSSkillEffect_Leading.cpp: NotifySkillModelLeadingToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(anchorGuid, b.build(), GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
     }
 
     public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
@@ -324,7 +317,8 @@ public class BattleNotifyService {
                 .setNpcguid(npcGuid)
                 .build();
 
-        sendToVisibleOrBroadcast(casterGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE, msg);
+        // 对齐 C++ SSSkillEffect_Summon.cpp: NotifySummonEffectToGC -> GetBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(casterGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
     }
 
     public void notifySummonLifeTime(long anchorGuid,
@@ -350,8 +344,8 @@ public class BattleNotifyService {
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();
 
-        long anchor = anchorGuid > 0 ? anchorGuid : npcGuid;
-        sendToVisibleOrBroadcast(anchor, GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE, msg);
+        // 对齐 C++ SendMsgToAllWatcher（按召唤物对象的可见watcher发送）
+        session.sendMsgToAllWatcher(npcGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE);
     }
 
     public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
@@ -366,7 +360,8 @@ public class BattleNotifyService {
                 .setOptype(Math.max(0, opType))
                 .build();
 
-        sendToVisibleOrBroadcast(altarGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE, msg);
+        // 对齐 C++ SSBattle_Func.cpp: SendAltarIco -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(altarGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE);
     }
 
     public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
@@ -434,12 +429,8 @@ public class BattleNotifyService {
                     .build());
         }
 
-        if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(
-                    session.getBattleId(),
-                    b.build(),
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE);
-        }
+        // 对齐 C++ SendMsgToAllWatcher（广播给所有watcher）
+        session.sendMsgToAllWatcher(b.build(), GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE);
         return 0L;
     }
 
@@ -460,7 +451,8 @@ public class BattleNotifyService {
                 .setUniqueid(uniqueId)
                 .build();
 
-        sendToVisibleOrBroadcast(anchorGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE, msg);
+        // 对齐 C++ SendMsgToAllWatcher（按锚点对象的可见watcher发送）
+        session.sendMsgToAllWatcher(anchorGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE);
     }
 
     public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
@@ -476,11 +468,12 @@ public class BattleNotifyService {
             b.setTargetguid(targetGuid);
         }
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE, b.build());
+        // 对齐 C++ SendMsgToAllWatcher（按对象的可见watcher发送）
+        session.sendMsgToAllWatcher(guid, b.build(), GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification_VALUE);
     }
 
     public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
-        if (guid <= 0 || passiveSkillId <= 0 || !hasOutbound()) {
+        if (guid <= 0 || passiveSkillId <= 0) {
             return;
         }
 
@@ -491,13 +484,14 @@ public class BattleNotifyService {
                 .setTimeLeft(Math.max(0, timeLeftMillis))
                 .build();
 
-        sendToVisibleOrBroadcast(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE, msg);
+        // 对齐 C++ SSPassiveSkill.cpp: NotifyPassitiveSkillReleaseToGC -> GetCurBattle()->SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE);
     }
 
 
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
-        if (targetGuid <= 0 || !hasOutbound()) {
+        if (targetGuid <= 0) {
             return;
         }
 
@@ -508,12 +502,12 @@ public class BattleNotifyService {
                 .setTeamCp(Math.max(0, teamCp))
                 .build();
 
+        // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
-
     }
 
     public void notifyFuryValueChanged(long heroObjGuid) {
-        if (heroObjGuid <= 0 || !hasOutbound()) {
+        if (heroObjGuid <= 0) {
             return;
         }
 
@@ -522,6 +516,7 @@ public class BattleNotifyService {
             return;
         }
 
+        // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(
                 heroObjGuid,
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
@@ -530,7 +525,7 @@ public class BattleNotifyService {
 
 
     public void notifyFuryStateChanged(long heroObjGuid) {
-        if (heroObjGuid <= 0 || !hasOutbound()) {
+        if (heroObjGuid <= 0) {
             return;
         }
 
@@ -539,10 +534,10 @@ public class BattleNotifyService {
             return;
         }
 
-        sendToVisibleOrBroadcast(
-                heroObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE,
-                buildFuryStateMessage(hero));
+        // 对齐 C++ SendMsgToAllWatcher（按英雄对象的可见watcher发送）
+        session.sendMsgToAllWatcher(heroObjGuid,
+                buildFuryStateMessage(hero),
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE);
     }
 
     public void sendFuryValueSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -650,10 +645,10 @@ public class BattleNotifyService {
             return;
         }
 
-        sendToVisibleOrBroadcast(
-                heroObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
-                buildHeroInfoMessage(hero));
+        // 对齐 C++ SendMsgToAllWatcher（按英雄对象的可见watcher发送）
+        session.sendMsgToAllWatcher(heroObjGuid,
+                buildHeroInfoMessage(hero),
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
     }
 
     public void notifyGoodsInfoChanged(long heroObjGuid) {
@@ -742,7 +737,7 @@ public class BattleNotifyService {
 
 
     public void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
-        if (objGuid <= 0 || !hasOutbound()) {
+        if (objGuid <= 0) {
             return;
         }
 
@@ -753,11 +748,12 @@ public class BattleNotifyService {
                 .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
                 .build();
 
-        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE, msg);
+        // 对齐 C++ SSGUParameterMgr::SynHP -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
     }
 
     public void broadcastMpChange(long objGuid, int mp, GSToGC.HPMPChangeReason reason) {
-        if (objGuid <= 0 || !hasOutbound()) {
+        if (objGuid <= 0) {
             return;
         }
 
@@ -768,11 +764,12 @@ public class BattleNotifyService {
                 .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
                 .build();
 
-        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE, msg);
+        // 对齐 C++ SSGUParameterMgr::SynMP -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
     }
 
     public void notifyBlastHurt(long objGuid, int blastHp) {
-        if (objGuid <= 0 || blastHp <= 0 || !hasOutbound()) {
+        if (objGuid <= 0 || blastHp <= 0) {
             return;
         }
 
@@ -782,7 +779,8 @@ public class BattleNotifyService {
                 .setBlasthp(blastHp)
                 .build();
 
-        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE, msg);
+        // 对齐 C++ SendMsgToAllWatcher（按对象的可见watcher发送）
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE);
     }
 
     public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
@@ -823,7 +821,8 @@ public class BattleNotifyService {
                 .setGuid(objGuid)
                 .build();
 
-        sendToVisibleOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE, msg);
+        // 对齐 C++ SSBattle_Func.cpp: SendMsgWhenAltarBornSolder -> SendMsgToAllWatcher
+        session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE);
     }
 
     private GSToGC.NotifyHeroInfo buildHeroInfoMessage(Hero hero) {
@@ -940,25 +939,6 @@ public class BattleNotifyService {
         }
         long remainMillis = Math.max(0L, skillManager.getSkillCooldown(skillId));
         return remainMillis > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) remainMillis;
-    }
-
-    private boolean hasOutbound() {
-
-        return session.getBattleUnicastOutboundInternal() != null || session.getBattleOutboundInternal() != null;
-    }
-
-
-    private void sendToVisibleOrBroadcast(long anchorGuid, int otherMsgId, Message msg) {
-        if (anchorGuid <= 0 || msg == null) {
-            return;
-        }
-        if (sightSystem != null) {
-            sightSystem.aoiSendToVisibleWatchers(anchorGuid, otherMsgId, msg);
-            return;
-        }
-        if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, otherMsgId);
-        }
     }
 
     /**

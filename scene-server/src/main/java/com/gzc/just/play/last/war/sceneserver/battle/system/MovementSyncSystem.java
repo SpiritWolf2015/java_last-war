@@ -15,13 +15,11 @@ public class MovementSyncSystem {
     private static final long MOVE_SYNC_INTERVAL_MS = 100;
 
     private final BattleSession session;
-    private final SightSystem sightSystem;
 
     private final ConcurrentHashMap<Long, UnitMoveSyncState> unitMoveSyncStates = new ConcurrentHashMap<>();
 
     public MovementSyncSystem(BattleSession session, SightSystem sightSystem) {
         this.session = session;
-        this.sightSystem = sightSystem;
     }
 
     public void onUnitRemoved(long objGuid) {
@@ -75,7 +73,8 @@ public class MovementSyncSystem {
                         .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                         .setMovespeed(moveSpeed)
                         .build();
-                sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE, msg);
+                // 对齐 C++ SSSkillEffect_Move.cpp: NotifyMoveToGC -> GetBattle()->SendMsgToAllWatcher
+                session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE);
 
                 // 同步 HeroRuntime（如果是英雄）
                 session.updateHeroPos(objGuid, x, z, angle);
@@ -97,7 +96,8 @@ public class MovementSyncSystem {
                         .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                         .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                         .build();
-                sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, msg);
+                // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStopMoveToGC -> GetBattle()->SendMsgToAllWatcher
+                session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
 
                 // 同步 HeroRuntime（如果是英雄）
                 session.updateHeroPos(objGuid, x, z, angle);
