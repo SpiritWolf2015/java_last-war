@@ -386,6 +386,68 @@
 
 也就是说，Java 不能只做“事件触发型广播”，还必须做“**状态快照型补发**”。
 
+## Java 侧实现情况（2026-06-12）
+
+### 1. 被动技能通知重构
+
+> 重构目标：统一被动技能通知的消息发送入口，消除冗余依赖。
+
+#### 1.1 重构前
+
+```
+PassiveSkillNotifyHelper / BattleNotifyService
+    ↓ 调用
+SightSystem.sendMsgToAllWatcher(...) / sendToVisibleOrBroadcast(...)
+    ↓ 委托
+BattleSession.BattleOutbound.broadcast(...) / BattleUnicastOutbound.sendToUser(...)
+```
+
+#### 1.2 重构后
+
+```
+PassiveSkillNotifyHelper / BattleNotifyService
+    ↓ 直接调用
+BattleSession.sendMsgToAllWatcher(...) / sendMsgToWatchers(...)
+    ↓ 内部路由
+BattleSession.BattleOutbound.broadcast(...) / BattleUnicastOutbound.sendToUser(...)
+```
+
+#### 1.3 重构内容
+
+1. **`BattleNotifyService` 被动技能相关方法重构**：
+   - `notifyPassiveSkillLoad`：改为 `session.sendMsgToAllWatcher()`
+   - `notifyPassiveSkillUnload`：改为 `session.sendMsgToAllWatcher()`
+   - `notifyPassiveSkillCoolDown`：改为 `session.sendMsgToAllWatcher()`
+   - `notifyPassiveSkillRelease`：改为 `session.sendMsgToAllWatcher()`
+
+2. **删除 `SightSystem` 中的冗余方法**：
+   - `sendMsgToAllWatcher(objGuid, msg, msgId)` → 改为业务系统直接调用 `session.sendMsgToAllWatcher(objGuid, msg, msgId)`
+   - `sendToVisibleOrBroadcast()` → 已删除，由 `session.sendMsgToAllWatcher()` 替代
+
+#### 1.4 对齐情况
+
+| C++ 调用点 | Java 调用点 | 状态 |
+|---|---|---|
+| `SSPassiveSkill.cpp:273`（`NotifyPassitiveSkillReleaseToGC`） | `PassiveSkillNotifyHelper.notifyPassiveSkillRelease` | ✅ 已对齐 |
+| `SSPassiveSkill.cpp:OnAppearInSight`（`NotifyPassitiveSkillLoad`） | `PassiveSkillNotifyHelper.notifyPassiveSkillLoad` | ✅ 已对齐 |
+| `SSPassiveSkill.cpp:OnDisappearInSight`（`NotifyPassitiveSkillUnLoad`） | `PassiveSkillNotifyHelper.notifyPassiveSkillUnload` | ✅ 已对齐 |
+
+### 2. Java 对应面
+
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveSkillNotifyHelper.java`
+  - `notifyPassiveSkillLoad(...)`
+  - `notifyPassiveSkillUnload(...)`
+  - `notifyPassiveSkillCoolDown(...)`
+  - `notifyPassiveSkillRelease(...)`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleNotifyService.java`
+  - `notifyPassiveSkillLoad(...)`
+  - `notifyPassiveSkillUnload(...)`
+  - `notifyPassiveSkillCoolDown(...)`
+  - `notifyPassiveSkillRelease(...)`
+- `java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java`
+  - `sendMsgToAllWatcher(...)`
+  - `sendMsgToWatchers(...)`
+
 ---
 
 ## 最值得回看的源码定位
