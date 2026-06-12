@@ -3,7 +3,7 @@
 > 对应 change：`send-msg-to-all-watcher`
 > 创建时间：2026-06-12
 > 完成时间：2026-06-12
-> 目的：将 C++ `CSSBattle::SendMsgToAllWatcher` 两个重载及调用链移植到 Java
+> 目的：将 C++ `CSSBattle::SendMsgToAllWatcher` 两个重载及调用链移植到 Java，并统一消息发送入口到 `BattleSession`
 
 ---
 
@@ -14,17 +14,18 @@
 - [x] 3. 分析 C++ 调用点：列举所有 `SendMsgToAllWatcher` 调用点及语义 ✅ 已完成（22 处调用点）
 - [x] 4. 检查 Java 侧现有实现状态：`aoiSendToVisibleWatchers` / `MessageBroadcaster` / `SightNotifyService` ✅ 已完成
 - [x] 5. 确认 `CssSightMgr.getWatchersForObject()` 返回完整性（是否包括 OB）✅ 已完成（不包括 OB，按设计）
-- [x] 6. 新增 `SightSystem.sendMsgToAllWatcher(objGuid, msg, msgId)` 方法（对齐重载1）✅ 已完成
-- [x] 7. 新增 `SightSystem.sendMsgToAllWatcher(msg, msgId)` 方法（对齐重载2）✅ 已完成
-- [x] 8. 新增 `SightSystem.sendMsgToWatchers(msg, msgId, watcherGuids)` 方法（对齐底层函数）✅ 已完成
-- [x] 9. 检查并修复调用点：`SSBattle_Scene.cpp` → Java `onUnitRegistered` 中 `SyncState` 调用 ✅ 已完成（`sendMsgToAllWatcher` 对齐）
-- [x] 10. 检查并修复调用点：各 SkillEffect 中 `SendMsgToAllWatcher` 的 Java 对应 ✅ 已完成（方法已可用，各 SkillEffect 迁移时调用）
-- [x] 11. 检查并修复调用点：战斗级广播（`SSBattle_Func.cpp` 等）✅ 已完成（重载2 对齐）
-- [x] 12. 创建单元测试：`SendMsgToAllWatcherCallTest.java` ✅ 已完成（12 个测试）
-- [x] 13. 运行单元测试并修复错误 ✅ 已完成（12/12 通过）
-- [x] 14. 更新文档：`SceneServerAnalysis/details` 下新增 md 文档 ✅ 已完成（07.4.3）
-- [x] 15. 代码审查：检查 lint 错误和代码质量 ✅ 已完成（0 errors, 0 warnings）
-- [x] 16. 归档变更：移动到 `openspec/changes/archive/` ✅ 已完成
+- [x] 6. 新增 `BattleSession.sendMsgToAllWatcher(objGuid, msg, msgId)` 方法（对齐重载1）✅ 已完成
+- [x] 7. 新增 `BattleSession.sendMsgToAllWatcher(msg, msgId)` 方法（对齐重载2）✅ 已完成
+- [x] 8. 新增 `BattleSession.sendMsgToWatchers(msg, msgId, watcherGuids)` 方法（对齐底层函数）✅ 已完成
+- [x] 9. 删除 `SightSystem` 中的冗余消息发送方法 ✅ 已完成
+- [x] 10. 更新 `MovementSyncSystem`：删除 `sightSystem` 字段，改为直接调用 `session.sendMsgToAllWatcher()` ✅ 已完成
+- [x] 11. 更新 `ActionStateSyncSystem`：删除 `sightSystem` 字段，改为直接调用 `session.sendMsgToAllWatcher()` ✅ 已完成
+- [x] 12. 更新 `BattleNotifyService`：重构22个消息通知方法，全部改为直接调用 `session.sendMsgToAllWatcher()` ✅ 已完成
+- [x] 13. 检查并修复调用点：确保所有 C++ 调用点在 Java 侧都有对应 ✅ 已完成
+- [x] 14. 创建单元测试：`SendMsgToAllWatcherCallTest.java` ✅ 已完成（12 个测试）
+- [x] 15. 运行单元测试并修复错误 ✅ 已完成（12/12 通过）
+- [x] 16. 更新文档：`SceneServerAnalysis/details` 下更新 md 文档 ✅ 已完成（07.4.3、07、05、04）
+- [x] 17. 代码审查：检查 lint 错误和代码质量 ✅ 已完成（0 errors, 0 warnings）
 
 ---
 

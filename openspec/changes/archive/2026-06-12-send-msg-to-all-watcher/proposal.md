@@ -1,17 +1,19 @@
 # Proposal: send-msg-to-all-watcher
 
 > 创建时间：2026-06-12
+> 完成时间：2026-06-12
 > 对应 C++ 源码：`SceneServer/SSBattleMgr/SSBattle.h` 第 408、413 行
 
 ---
 
 ## 目的
 
-将 C++ `CSSBattle::SendMsgToAllWatcher` 的**两个重载函数**及其**完整调用链**移植到 Java 场景服务器，确保：
+将 C++ `CSSBattle::SendMsgToAllWatcher` 的**两个重载函数**及其**完整调用链**移植到 Java 场景服务器，并**统一消息发送入口到 `BattleSession`**，确保：
 
 1. **重载1**（带 `pGU` 参数）：向能看见指定单位的 watcher 发送消息（对象级定向通知）
 2. **重载2**（不带 `pGU` 参数）：向战斗中所有 watcher 广播消息（战斗级广播）
-3. **底层函数** `SendMsgToWatchers`：支持立即/延迟发送消息给指定 watcher 列表
+3. **底层函数** `SendMsgToWatchers`：支持立即发送消息给指定 watcher 列表
+4. **统一入口**：所有消息发送都通过 `BattleSession`，消除 `SightSystem` 中的冗余消息发送方法
 
 ---
 
@@ -27,10 +29,15 @@ C++ `CSSBattle` 提供了多层消息发送函数：
 | `SendMsgToSelfAndOB(sMsg, id, user)` | 向自身 + OB 观众发送 |
 | `SendMsgToOB(sMsg, id)` | 仅向 OB 观众广播 |
 
-Java 侧目前：
-- `SightSystem.aoiSendToVisibleWatchers()` 部分对齐重载1
-- 缺少战斗级广播方法的显式封装（依赖 `MessageBroadcaster.broadcast()`）
-- 需要统一消息发送入口，对齐 C++ 调用语义
+Java 侧重构前：
+- `SightSystem.sendMsgToAllWatcher()` 等方法分散在 `SightSystem` 中
+- 业务系统（`MovementSyncSystem`、`ActionStateSyncSystem`、`BattleNotifyService` 等）依赖 `SightSystem` 发送消息
+- 消息发送入口不统一，耦合度较高
+
+Java 侧重构后：
+- 所有消息发送方法统一到 `BattleSession`
+- 业务系统直接调用 `BattleSession.sendMsgToAllWatcher()` 等方法
+- 消除 `SightSystem` 中的冗余消息发送方法，降低耦合
 
 ---
 
@@ -51,14 +58,15 @@ Java 侧目前：
 | `SSSkillEffect_Leading.cpp` | 103 | `SendMsgToAllWatcher(sNotifySkillModelLeading, ..., m_pcMasterGO)` | 引导技能通知 |
 | `SSSkillEffect_Fly.cpp` | 514, 526, 539 | `SendMsgToAllWatcher(sEmitSkill, ..., m_pcMasterGO)` | 发射物技能通知 |
 
-### Java 需修改/新增的文件
+### Java 修改/新增的文件
 
 | 文件 | 修改类型 | 说明 |
 |------|----------|------|
-| `SightSystem.java` | 新增/完善 | 新增 `sendMsgToAllWatcher(objGuid, msg, msgId)` 方法（对齐重载1） |
-| `SightSystem.java` | 新增 | 新增 `sendMsgToAllWatcher(msg, msgId)` 方法（对齐重载2） |
-| `SightNotifyService.java` | 完善 | 承接消息拼装与发送，对齐 C++ `SendMsgToWatchers` |
-| 各调用点文件 | 检查/修改 | 确保 Java 调用点对齐 C++ 语义 |
+| `BattleSession.java` | 新增 | 新增 `sendMsgToAllWatcher(...)` 两个重载和 `sendMsgToWatchers(...)` 方法 |
+| `SightSystem.java` | 删除冗余 | 删除 `sendMsgToAllWatcher(...)`、`sendMsgToWatchers(...)` 等冗余方法 |
+| `MovementSyncSystem.java` | 修改 | 删除 `sightSystem` 字段，改为直接调用 `session.sendMsgToAllWatcher()` |
+| `ActionStateSyncSystem.java` | 修改 | 删除 `sightSystem` 字段，改为直接调用 `session.sendMsgToAllWatcher()` |
+| `BattleNotifyService.java` | 修改 | 重构22个消息通知方法，全部改为直接调用 `session.sendMsgToAllWatcher()` |
 
 ---
 

@@ -1,17 +1,19 @@
 # Spec: send-msg-to-all-watcher
 
-> 对应 change：`send-msg-to-all-watcher`
-> 创建时间：2026-06-12
-> 目的：定义 `SendMsgToAllWatcher` 两个重载的功能、数据、测试规格
+> 功能模块：战斗消息发送
+> 最后更新：2026-06-12
+> 目的：定义 `BattleSession.sendMsgToAllWatcher` 方法的功能、数据、测试规格
 
 ---
 
 ## 1. 功能规格
 
-### 1.1 重载1：`sendMsgToAllWatcher(objGuid, msg, msgId)`
+### 1.1 重载1：`BattleSession.sendMsgToAllWatcher(objGuid, msg, msgId)`
 
 **功能描述：**
 向能看见 `objGuid` 对应对象的所有 watcher 发送 protobuf 消息。
+
+**所在文件：** `BattleSession.java`
 
 **输入：**
 | 参数 | 类型 | 必填 | 说明 |
@@ -39,10 +41,12 @@
 | watcher 集合为空 | 兜底为全战斗广播 |
 | 某 watcher 已断线 | 跳过该 watcher（不发送） |
 
-### 1.2 重载2：`sendMsgToAllWatcher(msg, msgId)`
+### 1.2 重载2：`BattleSession.sendMsgToAllWatcher(msg, msgId)`
 
 **功能描述：**
 向战斗中所有 watcher 广播 protobuf 消息。
+
+**所在文件：** `BattleSession.java`
 
 **输入：**
 | 参数 | 类型 | 必填 | 说明 |
@@ -65,10 +69,12 @@
 | `outbound == null` | 静默返回，不发送 |
 | 战斗中没有在线 player | 静默返回，不发送 |
 
-### 1.3 底层方法：`sendMsgToWatchers(msg, msgId, watcherGuids)`
+### 1.3 底层方法：`BattleSession.sendMsgToWatchers(msg, msgId, watcherGuids)`
 
 **功能描述：**
 向指定的 watcher 列表发送 protobuf 消息（对齐 C++ `SendMsgToWatchers`）。
+
+**所在文件：** `BattleSession.java`
 
 **输入：**
 | 参数 | 类型 | 必填 | 说明 |
@@ -124,28 +130,9 @@
 
 **覆盖率目标：** > 80%
 
-### 3.2 集成测试（可选）
-
-| ID | 测试场景 | 预期结果 |
-|----|----------|----------|
-| I1 | 对象进入战场 → `SyncState` → `sendMsgToAllWatcher(objGuid, ...)` | watcher 收到 `GOAppear` 消息 |
-| I2 | 技能释放 → `NotifyEmitSkillToGC` → `sendMsgToAllWatcher(objGuid, ...)` | watcher 收到 `EmitSkill` 消息 |
-| I3 | 祭坛 BUFF → `PostMsgToGC_NotifyAltarBSIco` → `sendMsgToAllWatcher(msg, ...)` | 所有 player 收到通知 |
-
 ---
 
-## 4. 验收标准
-
-- [ ] 两个 `sendMsgToAllWatcher` 重载方法签名正确，语义对齐 C++
-- [ ] `sendMsgToWatchers` 底层方法可用
-- [ ] 所有 C++ 调用点在 Java 侧都有对应实现
-- [ ] 单元测试全部通过（10/10）
-- [ ] 无 lint 错误
-- [ ] 文档更新完成
-
----
-
-## 5. 依赖与假设
+## 4. 依赖与假设
 
 | 依赖 | 状态 | 说明 |
 |--------|--------|------|
@@ -156,7 +143,7 @@
 
 ---
 
-## 6. 开放问题
+## 5. 开放问题
 
 1. **Q1：重载2 是否应该包括 OB 观众？**
    - C++ `GetAllWatcher` 包括所有 watcher（包括 OB）
@@ -166,6 +153,6 @@
    - C++ `SendMsgToWatchers` 支持 `dealyTime > 0`
    - Java 侧目前未见使用场景，可 v1 不包含，留 TODO
 
-3. **Q3：`SendMsgToSelfAndOB` 和 `SendMsgToOB` 是否在本 change 中一起处理？**
-   - 建议：本 change 只处理 `SendMsgToAllWatcher` 两个重载
+3. **Q3：`SendMsgToSelfAndOB` 和 `SendMsgToOB` 是否在本 spec 中一起处理？**
+   - 建议：本 spec 只处理 `SendMsgToAllWatcher` 两个重载
    - `SendMsgToSelfAndOB` 和 `SendMsgToOB` 可后续单独处理
