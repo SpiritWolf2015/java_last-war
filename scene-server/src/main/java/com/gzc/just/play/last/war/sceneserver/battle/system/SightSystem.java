@@ -1516,16 +1516,14 @@ public class SightSystem {
      */
     public Set<Long> getObWatchers() {
         Set<Long> obWatchers = new HashSet<>();
-        if (watcherSource == null) {
+        if (session == null || session.getPlayerRegistry() == null) {
             return obWatchers;
         }
-        Collection<Long> allWatchers = watcherSource.getWatcherGuids();
-        if (allWatchers == null) {
-            return obWatchers;
-        }
-        for (Long watcherGuid : allWatchers) {
-            if (watcherGuid != null && watcherGuid > 0 && watcherSource.isObWatcher(watcherGuid)) {
-                obWatchers.add(watcherGuid);
+        // 直接从 PlayerRegistry 获取 OB 观众，不依赖 currentWatcherGuids（tick 时序）
+        // 对齐 C++：OB 观众无论是否在 AOI watcher 列表里，都应收到 SendMsgToSelfAndOB 消息
+        for (Long playerGuid : session.getPlayerRegistry().getPlayerToHeroObjGuidMap().keySet()) {
+            if (playerGuid != null && playerGuid > 0 && session.isPlayerObserver(playerGuid)) {
+                obWatchers.add(playerGuid);
             }
         }
         return obWatchers;
