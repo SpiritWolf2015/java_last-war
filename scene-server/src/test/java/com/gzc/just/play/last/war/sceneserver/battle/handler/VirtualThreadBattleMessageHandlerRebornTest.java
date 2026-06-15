@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -28,10 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -63,7 +60,6 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(battleRecoveryAppService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
 
 
@@ -84,7 +80,6 @@ class VirtualThreadBattleMessageHandlerRebornTest {
     void buyRebornHeroShouldConsumeDiamondAndRebornCountOnSuccess() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         when(battleSession.getBattleId()).thenReturn(101L);
-        when(enhancedBattleSessionManager.sendToUser(anyLong(), anyInt(), any(byte[].class))).thenReturn(true);
 
         hero.setPosX(88.0);
 
@@ -120,9 +115,8 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         verify(battleSession).updateHeroPos(1001L, 10, 20, 45);
         verify(battleSession).notifyHeroInfoChanged(1001L);
-        verify(enhancedBattleSessionManager).sendToUser(eq(1L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE), any(byte[].class));
-        verify(enhancedBattleSessionManager).sendToUser(eq(1L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE), any(byte[].class));
-        verify(enhancedBattleSessionManager).broadcastToBattle(eq(101L), any(), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE));
+        verify(battleSession).notifyHeroReborn(1001L);
+        verify(battleSession).notifyBuyRebornSuccess(1001L);
     }
 
     @Test
@@ -152,7 +146,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         verify(battleSession, never()).updateHeroPos(anyLong(), anyInt(), anyInt(), anyInt());
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
-        verify(enhancedBattleSessionManager, never()).sendToUser(eq(1L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE), any(byte[].class));
-        verify(enhancedBattleSessionManager, never()).sendToUser(eq(1L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE), any(byte[].class));
+        verify(battleSession, never()).notifyHeroReborn(1001L);
+        verify(battleSession, never()).notifyBuyRebornSuccess(1001L);
     }
 }

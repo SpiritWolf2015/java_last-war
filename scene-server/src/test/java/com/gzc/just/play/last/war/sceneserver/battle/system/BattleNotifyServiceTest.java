@@ -501,6 +501,185 @@ class BattleNotifyServiceTest {
         assertEquals(BattleSession.ALTAR_ICON_OP_DEL, delMsg.getOptype());
     }
 
+    @Test
+    @DisplayName("notifyExpChanged：应仅向英雄本人和 OB watcher 发送经验消息")
+    void notifyExpChangedShouldSendToSelfAndObserversOnly() throws Exception {
+        BattleSession session = new BattleSession(27L, "notify-exp");
+
+        long ownerPlayerGuid = 331L;
+        long ownerHeroGuid = 5301L;
+        long visiblePlayerGuid = 332L;
+        long observerPlayerGuid = 333L;
+
+        ConcurrentHashMap<Long, List<GSToGC.Exp>> expMsgs = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo_VALUE) {
+                    expMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.Exp.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100);
+        hero.setExperience(500L);
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6302L);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(hero);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.notifyExpChanged(ownerHeroGuid);
+
+        List<GSToGC.Exp> ownerMsgs = expMsgs.get(ownerPlayerGuid);
+        assertNotNull(ownerMsgs, "英雄本人应收到经验消息");
+        assertEquals(ownerHeroGuid, ownerMsgs.get(ownerMsgs.size() - 1).getGuid());
+        assertEquals(500, ownerMsgs.get(ownerMsgs.size() - 1).getExp());
+
+        assertFalse(expMsgs.containsKey(visiblePlayerGuid), "普通 watcher 不应收到经验私有同步");
+
+        List<GSToGC.Exp> observerMsgs = expMsgs.get(observerPlayerGuid);
+        assertNotNull(observerMsgs, "OB watcher 应收到经验消息");
+        assertEquals(ownerHeroGuid, observerMsgs.get(observerMsgs.size() - 1).getGuid());
+    }
+
+    @Test
+    @DisplayName("notifyKillNPCChanged：应仅向英雄本人和 OB watcher 发送击杀NPC计数消息")
+    void notifyKillNPCChangedShouldSendToSelfAndObserversOnly() throws Exception {
+        BattleSession session = new BattleSession(28L, "notify-kill-npc");
+
+        long ownerPlayerGuid = 341L;
+        long ownerHeroGuid = 5401L;
+        long visiblePlayerGuid = 342L;
+        long observerPlayerGuid = 343L;
+
+        ConcurrentHashMap<Long, List<GSToGC.NotifyKillNPC>> killNpcMsgs = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE) {
+                    killNpcMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifyKillNPC.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000, 100);
+        hero.addKillNPC();
+        hero.addKillNPC();
+        hero.addKillNPC();
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6402L);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(hero);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.notifyKillNPCChanged(ownerHeroGuid);
+
+        List<GSToGC.NotifyKillNPC> ownerMsgs = killNpcMsgs.get(ownerPlayerGuid);
+        assertNotNull(ownerMsgs, "英雄本人应收到击杀NPC计数消息");
+        assertEquals(ownerHeroGuid, ownerMsgs.get(ownerMsgs.size() - 1).getGuid());
+        assertEquals(3, ownerMsgs.get(ownerMsgs.size() - 1).getKillnum());
+
+        assertFalse(killNpcMsgs.containsKey(visiblePlayerGuid), "普通 watcher 不应收到击杀NPC计数私有同步");
+
+        List<GSToGC.NotifyKillNPC> observerMsgs = killNpcMsgs.get(observerPlayerGuid);
+        assertNotNull(observerMsgs, "OB watcher 应收到击杀NPC计数消息");
+        assertEquals(ownerHeroGuid, observerMsgs.get(observerMsgs.size() - 1).getGuid());
+        assertEquals(3, observerMsgs.get(observerMsgs.size() - 1).getKillnum());
+    }
+
+    @Test
+    @DisplayName("notifyHeroReborn：应仅向英雄本人和 OB watcher 发送复活消息")
+    void notifyHeroRebornShouldSendToSelfAndObserversOnly() throws Exception {
+        BattleSession session = new BattleSession(29L, "notify-reborn");
+
+        long ownerPlayerGuid = 351L;
+        long ownerHeroGuid = 5501L;
+        long visiblePlayerGuid = 352L;
+        long observerPlayerGuid = 353L;
+
+        ConcurrentHashMap<Long, Integer> rebornMsgCount = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE) {
+                rebornMsgCount.computeIfAbsent(guid, k -> 0);
+                rebornMsgCount.put(guid, rebornMsgCount.get(guid) + 1);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000, 100);
+        hero.die();
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6502L);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(hero);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.notifyHeroReborn(ownerHeroGuid);
+
+        assertTrue(rebornMsgCount.containsKey(ownerPlayerGuid), "英雄本人应收到复活消息");
+        assertEquals(1, rebornMsgCount.get(ownerPlayerGuid).intValue());
+
+        assertFalse(rebornMsgCount.containsKey(visiblePlayerGuid), "普通 watcher 不应收到复活消息");
+
+        assertTrue(rebornMsgCount.containsKey(observerPlayerGuid), "OB watcher 应收到复活消息");
+        assertEquals(1, rebornMsgCount.get(observerPlayerGuid).intValue());
+    }
+
+    @Test
+    @DisplayName("notifyBuyRebornSuccess：应仅向英雄本人和 OB watcher 发送购买复活成功消息")
+    void notifyBuyRebornSuccessShouldSendToSelfAndObserversOnly() throws Exception {
+        BattleSession session = new BattleSession(30L, "notify-buy-reborn-success");
+
+        long ownerPlayerGuid = 361L;
+        long ownerHeroGuid = 5601L;
+        long visiblePlayerGuid = 362L;
+        long observerPlayerGuid = 363L;
+
+        ConcurrentHashMap<Long, List<GSToGC.RebornSuccess>> rebornSuccessMsgs = new ConcurrentHashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            try {
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE) {
+                    rebornSuccessMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.RebornSuccess.parseFrom(payload));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        });
+
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000, 100);
+
+        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6602L);
+        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.setPlayerObserver(observerPlayerGuid, true);
+        session.registerUnit(hero);
+
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        notifyService.notifyBuyRebornSuccess(ownerHeroGuid);
+
+        List<GSToGC.RebornSuccess> ownerMsgs = rebornSuccessMsgs.get(ownerPlayerGuid);
+        assertNotNull(ownerMsgs, "英雄本人应收到购买复活成功消息");
+        assertEquals(ownerHeroGuid, ownerMsgs.get(ownerMsgs.size() - 1).getGuid());
+
+        assertFalse(rebornSuccessMsgs.containsKey(visiblePlayerGuid), "普通 watcher 不应收到购买复活成功消息");
+
+        List<GSToGC.RebornSuccess> observerMsgs = rebornSuccessMsgs.get(observerPlayerGuid);
+        assertNotNull(observerMsgs, "OB watcher 应收到购买复活成功消息");
+        assertEquals(ownerHeroGuid, observerMsgs.get(observerMsgs.size() - 1).getGuid());
+    }
+
     private static void registerSkillConfig(int skillId, int cooldownMs) {
         SkillConfig cfg = new SkillConfig();
         cfg.setSkillId(skillId);

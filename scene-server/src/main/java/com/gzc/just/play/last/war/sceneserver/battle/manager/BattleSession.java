@@ -1356,6 +1356,23 @@ public class BattleSession {
 
 
     /**
+     * 对齐 C++ `CSSBattle::PostMsgToGC_NotifyHeroReborn()`：通知英雄复活
+     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
+     */
+    public void notifyHeroReborn(long heroObjGuid) {
+        notifyService.notifyHeroReborn(heroObjGuid);
+    }
+
+    /**
+     * 对齐 C++ 复活成功消息：通知购买复活成功
+     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
+     */
+    public void notifyBuyRebornSuccess(long heroObjGuid) {
+        notifyService.notifyBuyRebornSuccess(heroObjGuid);
+    }
+
+
+    /**
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
      */
 

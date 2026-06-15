@@ -55,6 +55,7 @@ public class Hero extends GameUnit {
     private int killStreak;             // 连杀数
     private int maxKillStreak;          // 最多连杀数
     private int assistCount;            // 助攻数
+    private long killNPC;               // 击杀NPC计数（对齐 C++ m_n64KillNPC）
     
     // 选择状态
     private boolean heroChoosed;        // 是否已选择英雄
@@ -290,6 +291,13 @@ public class Hero extends GameUnit {
         diamondUsed += cost;
         heroRebornTimes = Math.max(0, heroRebornTimes - 1);
         buyRebornTimes++;
+    }
+
+    /**
+     * 对齐 C++ `CSSHero::AddKillNPC()`：增加击杀NPC计数
+     */
+    public void addKillNPC() {
+        killNPC++;
     }
 
     /**

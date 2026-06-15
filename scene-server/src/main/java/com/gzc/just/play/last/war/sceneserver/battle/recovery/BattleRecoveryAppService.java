@@ -1,8 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.recovery;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -20,9 +18,6 @@ public class BattleRecoveryAppService {
 
     @Autowired
     private BattleCommandExecutor battleCommandExecutor;
-
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
         battleCommandExecutor.executeInBattle(userId, session -> {
@@ -50,7 +45,8 @@ public class BattleRecoveryAppService {
                 targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
             }
 
-            sendNotifyHeroReborn(userId);
+            // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
+            session.notifyHeroReborn(heroObjGuid);
             hero.revive(100);
             hero.applyBuyRebornSuccess(rebornCost);
 
@@ -62,7 +58,8 @@ public class BattleRecoveryAppService {
             if (freeStateSyncBridge != null) {
                 freeStateSyncBridge.syncFreeState(session, heroObjGuid, hero);
             }
-            sendBuyRebornSuccess(userId, heroObjGuid);
+            // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
+            session.notifyBuyRebornSuccess(heroObjGuid);
         });
     }
 
@@ -73,27 +70,6 @@ public class BattleRecoveryAppService {
 
         GameUnit unit = session.getUnit(heroObjGuid);
         return unit instanceof Hero hero ? hero : null;
-    }
-
-    private void sendNotifyHeroReborn(long userId) {
-        GSToGC.NotifyHeroReborn msg = GSToGC.NotifyHeroReborn.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn)
-                .build();
-        enhancedBattleSessionManager.sendToUser(
-                userId,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE,
-                msg.toByteArray());
-    }
-
-    private void sendBuyRebornSuccess(long userId, long heroObjGuid) {
-        GSToGC.RebornSuccess msg = GSToGC.RebornSuccess.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess)
-                .setGuid(heroObjGuid)
-                .build();
-        enhancedBattleSessionManager.sendToUser(
-                userId,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE,
-                msg.toByteArray());
     }
 
     private static int normalizeAngleDeg(int angle) {

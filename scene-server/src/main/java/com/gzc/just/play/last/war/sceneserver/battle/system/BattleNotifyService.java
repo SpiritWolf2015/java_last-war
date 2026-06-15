@@ -523,6 +523,104 @@ public class BattleNotifyService {
                 buildFuryValueMessage(hero));
     }
 
+    /**
+     * 对齐 C++ `CSSHero::SyncExpInfoToGC()`：通知经验变化
+     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
+     */
+    public void notifyExpChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
+        sendToHeroOwnerAndObservers(
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo_VALUE,
+                buildExpMessage(hero));
+    }
+
+    /**
+     * 构建经验消息（对齐 C++ `GSToGC::Exp`）
+     */
+    private GSToGC.Exp buildExpMessage(Hero hero) {
+        return GSToGC.Exp.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo)
+                .setGuid(hero.getObjectId())
+                .setExp(Math.max(0, (int) hero.getExperience()))
+                .build();
+    }
+
+    /**
+     * 对齐 C++ `CSSHero::AddKillNPC()`：通知击杀NPC计数变化
+     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
+     */
+    public void notifyKillNPCChanged(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = session.getUnitRegistry().getUnit(heroObjGuid);
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+
+        // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
+        sendToHeroOwnerAndObservers(
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE,
+                buildKillNPCMessage(hero));
+    }
+
+    /**
+     * 构建击杀NPC计数消息（对齐 C++ `GSToGC::NotifyKillNPC`）
+     */
+    private GSToGC.NotifyKillNPC buildKillNPCMessage(Hero hero) {
+        return GSToGC.NotifyKillNPC.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC)
+                .setGuid(hero.getObjectId())
+                .setKillnum((int) Math.max(0, hero.getKillNPC()))
+                .build();
+    }
+
+    /**
+     * 对齐 C++ `CSSBattle::PostMsgToGC_NotifyHeroReborn()`：通知英雄复活
+     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
+     */
+    public void notifyHeroReborn(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        GSToGC.NotifyHeroReborn msg = GSToGC.NotifyHeroReborn.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn)
+                .build();
+
+        // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
+        sendToHeroOwnerAndObservers(heroObjGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE, msg);
+    }
+
+    /**
+     * 对齐 C++ 复活成功消息：通知购买复活成功
+     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
+     */
+    public void notifyBuyRebornSuccess(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+
+        GSToGC.RebornSuccess msg = GSToGC.RebornSuccess.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess)
+                .setGuid(heroObjGuid)
+                .build();
+
+        // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
+        sendToHeroOwnerAndObservers(heroObjGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE, msg);
+    }
 
     public void notifyFuryStateChanged(long heroObjGuid) {
         if (heroObjGuid <= 0) {
