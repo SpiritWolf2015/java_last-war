@@ -9,13 +9,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 
-
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 视野通知服务：承接 Unit / Range / Link 进入/离开视野时的协议拼装与发送，
@@ -44,7 +46,10 @@ public final class SightNotifyService {
         }
         ArrayList<GameUnit> single = new ArrayList<>(1);
         single.add(unit);
-        sendUnitsDisappear(watcherGuid, single, nowMillis);
+        // 使用批量发送方法发送消失消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendUnitsDisappearToWatchers(watcherGuids, single, nowMillis, 0);
     }
 
     public void sendUnitsAppear(long watcherGuid,
@@ -72,10 +77,10 @@ public final class SightNotifyService {
             return;
         }
 
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE,
-                msg.toByteArray());
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
 
         for (GameUnit unit : validUnits) {
             session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
@@ -95,6 +100,69 @@ public final class SightNotifyService {
             session.getSightSystem().notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
         }
 
+    }
+
+    /**
+     * 批量发送单位出现消息（对齐 C++ SendMsgToWatchersByType）。
+     * 向一批观察者发送相同的单位出现消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param units 单位集合
+     * @param nowMillis 当前时间戳（毫秒）
+     * @param includeSummonLifeSnapshot 是否包含召唤物生命周期快照
+     */
+    public void sendUnitsAppearToWatchers(Set<Long> watcherGuids,
+                                Collection<GameUnit> units,
+                                long nowMillis,
+                                boolean includeSummonLifeSnapshot) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || units == null || units.isEmpty()) {
+            return;
+        }
+
+        ArrayList<GameUnit> validUnits = new ArrayList<>();
+        GSToGC.GOAppear.Builder builder = GSToGC.GOAppear.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
+
+        for (GameUnit unit : units) {
+            if (unit == null || unit.getObjectId() <= 0) {
+                continue;
+            }
+            validUnits.add(unit);
+            builder.addInfo(buildAppearInfo(unit));
+        }
+
+        GSToGC.GOAppear msg = builder.build();
+        if (msg.getInfoCount() <= 0) {
+            return;
+        }
+
+        // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids, 0L);
+
+        // 注意：以下快照消息仍然是逐个观察者发送的，因为它们可能包含观察者特定的信息
+        for (Long watcherGuid : watcherGuids) {
+            if (watcherGuid == null || watcherGuid <= 0) {
+                continue;
+            }
+            for (GameUnit unit : validUnits) {
+                session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
+            }
+            if (includeSummonLifeSnapshot) {
+                for (GameUnit unit : validUnits) {
+                    session.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
+                }
+            }
+            for (GameUnit unit : validUnits) {
+                session.sendStateSnapshotToWatcher(watcherGuid, unit);
+            }
+            for (GameUnit unit : validUnits) {
+                session.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
+            }
+            for (GameUnit unit : validUnits) {
+                session.getSightSystem().notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
+            }
+        }
     }
 
     public void sendUnitsDisappear(long watcherGuid, Collection<GameUnit> units, long nowMillis) {
@@ -120,6 +188,78 @@ public final class SightNotifyService {
         }
         sendDisappearInfo(watcherGuid, objGuids);
 
+    }
+
+    /**
+     * 批量发送单位消失消息（对齐 C++ SendMsgToWatchersByType）。
+     * 向一批观察者发送相同的单位消失消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param units 单位集合
+     * @param nowMillis 当前时间戳（毫秒）
+     * @param delayTimeMs 延迟发送时间（毫秒），0 表示立即发送
+     */
+    public void sendUnitsDisappearToWatchers(Set<Long> watcherGuids, Collection<GameUnit> units, long nowMillis, long delayTimeMs) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || units == null || units.isEmpty()) {
+            return;
+        }
+
+        ArrayList<GameUnit> validUnits = new ArrayList<>();
+        ArrayList<Long> objGuids = new ArrayList<>();
+        for (GameUnit unit : units) {
+            if (unit == null || unit.getObjectId() <= 0) {
+                continue;
+            }
+            validUnits.add(unit);
+            objGuids.add(unit.getObjectId());
+        }
+        if (objGuids.isEmpty()) {
+            return;
+        }
+
+        // 注意：以下通知仍然是逐个观察者发送的，因为它们可能包含观察者特定的信息
+        for (Long watcherGuid : watcherGuids) {
+            if (watcherGuid == null || watcherGuid <= 0) {
+                continue;
+            }
+            for (GameUnit unit : validUnits) {
+                session.getSightSystem().notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
+            }
+        }
+
+        // 使用批量发送方法发送消失消息
+        sendDisappearInfoToWatchers(watcherGuids, objGuids, delayTimeMs);
+    }
+
+    /**
+     * 批量发送消失信息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的消失信息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param objGuids 对象 GUID 集合
+     * @param delayTimeMs 延迟发送时间（毫秒），0 表示立即发送
+     */
+    private void sendDisappearInfoToWatchers(Set<Long> watcherGuids, Collection<Long> objGuids, long delayTimeMs) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || objGuids == null || objGuids.isEmpty()) {
+            return;
+        }
+
+        GSToGC.DisappearInfo.Builder builder = GSToGC.DisappearInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear);
+        for (Long objGuid : objGuids) {
+            if (objGuid != null && objGuid > 0) {
+                builder.addGuid(objGuid);
+            }
+        }
+
+        GSToGC.DisappearInfo msg = builder.build();
+        if (msg.getGuidCount() <= 0) {
+            return;
+        }
+
+        // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE, watcherGuids, delayTimeMs);
     }
 
     public void sendDisappearInfo(long watcherGuid, Collection<Long> objGuids) {
@@ -150,100 +290,229 @@ public final class SightNotifyService {
         if (!canSendToWatcher(watcherGuid) || sightObject == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendRangeAppearToWatchers(watcherGuids, sightObject);
+    }
+
+    /**
+     * 批量发送 Range 出现消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Range 出现消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param sightObject Range 视野对象
+     */
+    public void sendRangeAppearToWatchers(Set<Long> watcherGuids, RangeSightObject sightObject) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || sightObject == null) {
+            return;
+        }
         GSToGC.RangeEffect msg = buildRangeMsg(sightObject);
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, watcherGuids, 0L);
     }
 
     public void sendRangeDisappear(long watcherGuid, RangeSightObject sightObject) {
         if (!canSendToWatcher(watcherGuid) || sightObject == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendRangeDisappearToWatchers(watcherGuids, sightObject);
+    }
+
+    /**
+     * 批量发送 Range 消失消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Range 消失消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param sightObject Range 视野对象
+     */
+    public void sendRangeDisappearToWatchers(Set<Long> watcherGuids, RangeSightObject sightObject) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || sightObject == null) {
+            return;
+        }
         GSToGC.RangeEffectEnd msg = buildRangeEndMsg(sightObject.getCasterGuid(), sightObject.getUniqueId());
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, watcherGuids, 0L);
     }
 
     public void sendLinkAppear(long watcherGuid, LinkSightObject sightObject) {
         if (!canSendToWatcher(watcherGuid) || sightObject == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendLinkAppearToWatchers(watcherGuids, sightObject);
+    }
+
+    /**
+     * 批量发送 Link 出现消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Link 出现消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param sightObject Link 视野对象
+     */
+    public void sendLinkAppearToWatchers(Set<Long> watcherGuids, LinkSightObject sightObject) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || sightObject == null) {
+            return;
+        }
         GSToGC.NotifySkillModelStartLink msg = buildLinkStartMsg(sightObject);
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE, watcherGuids, 0L);
     }
 
     public void sendLinkDisappear(long watcherGuid, LinkSightObject sightObject) {
         if (!canSendToWatcher(watcherGuid) || sightObject == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendLinkDisappearToWatchers(watcherGuids, sightObject);
+    }
+
+    /**
+     * 批量发送 Link 消失消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Link 消失消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param sightObject Link 视野对象
+     */
+    public void sendLinkDisappearToWatchers(Set<Long> watcherGuids, LinkSightObject sightObject) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || sightObject == null) {
+            return;
+        }
         GSToGC.NotifySkillModelStopLink msg = buildLinkStopMsg(sightObject.getUniqueId());
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE, watcherGuids, 0L);
     }
 
     public void sendBuffAppear(long watcherGuid, BuffInstance buff, long nowMillis) {
         if (!canSendToWatcher(watcherGuid) || buff == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendBuffAppearToWatchers(watcherGuids, buff, nowMillis);
+    }
+
+    /**
+     * 批量发送 Buff 出现消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Buff 出现消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param buff Buff 实例
+     * @param nowMillis 当前时间戳（毫秒）
+     */
+    public void sendBuffAppearToWatchers(Set<Long> watcherGuids, BuffInstance buff, long nowMillis) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || buff == null) {
+            return;
+        }
         GSToGC.BuffEffect msg = buildBuffMsg(buff, nowMillis, 0);
         if (msg == null) {
             return;
         }
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE, watcherGuids, 0L);
     }
 
     public void sendBuffDisappear(long watcherGuid, BuffInstance buff) {
         if (!canSendToWatcher(watcherGuid) || buff == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendBuffDisappearToWatchers(watcherGuids, buff);
+    }
+
+    /**
+     * 批量发送 Buff 消失消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Buff 消失消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param buff Buff 实例
+     */
+    public void sendBuffDisappearToWatchers(Set<Long> watcherGuids, BuffInstance buff) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || buff == null) {
+            return;
+        }
         GSToGC.BuffEffect msg = buildBuffMsg(buff, 0L, 1);
         if (msg == null) {
             return;
         }
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE, watcherGuids, 0L);
     }
 
     public void sendPassiveAppear(long watcherGuid, PassiveSkillInstance passive) {
         if (!canSendToWatcher(watcherGuid) || passive == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendPassiveAppearToWatchers(watcherGuids, passive);
+    }
+
+    /**
+     * 批量发送 Passive 出现消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Passive 出现消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param passive Passive 技能实例
+     */
+    public void sendPassiveAppearToWatchers(Set<Long> watcherGuids, PassiveSkillInstance passive) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || passive == null) {
+            return;
+        }
         GSToGC.NotifyPassitiveSkillLoad msg = buildPassiveLoadMsg(passive);
         if (msg == null) {
             return;
         }
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE, watcherGuids, 0L);
     }
 
     public void sendPassiveDisappear(long watcherGuid, PassiveSkillInstance passive) {
         if (!canSendToWatcher(watcherGuid) || passive == null) {
             return;
         }
+        // 使用批量发送方法发送消息
+        Set<Long> watcherGuids = new HashSet<>();
+        watcherGuids.add(watcherGuid);
+        sendPassiveDisappearToWatchers(watcherGuids, passive);
+    }
+
+    /**
+     * 批量发送 Passive 消失消息（对齐 C++ SendMsgToWatchers）。
+     * 向一批观察者发送相同的 Passive 消失消息。
+     *
+     * @param watcherGuids 观察者 GUID 集合
+     * @param passive Passive 技能实例
+     */
+    public void sendPassiveDisappearToWatchers(Set<Long> watcherGuids, PassiveSkillInstance passive) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || passive == null) {
+            return;
+        }
         GSToGC.NotifyPassitiveSkillUnLoad msg = buildPassiveUnloadMsg(passive);
         if (msg == null) {
             return;
         }
-        session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE,
-                msg.toByteArray());
+        // 对齐 C++ SendMsgToWatchersByType
+        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE, watcherGuids, 0L);
     }
 
     private boolean canSendToWatcher(long watcherGuid) {

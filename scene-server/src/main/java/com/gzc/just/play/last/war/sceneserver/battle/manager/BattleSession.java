@@ -66,6 +66,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
@@ -754,6 +755,31 @@ public class BattleSession {
     }
 
     /**
+     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID, pGU)}（带延迟）：
+     * 向能看见指定对象的 watcher 发送消息，支持延迟发送。
+     *
+     * @param objGuid     对象的 GUID（能看见该对象的 watcher 才会收到消息）
+     * @param msg         要发送的消息
+     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId, long delayTimeMs) {
+        sightSystem.sendMsgToAllWatcher(objGuid, msg, msgId, delayTimeMs);
+    }
+
+    /**
+     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}（带延迟）：
+     * 向战斗中所有 watcher 广播消息，支持延迟发送。
+     *
+     * @param msg         要广播的消息
+     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToAllWatcher(Message msg, int msgId, long delayTimeMs) {
+        sightSystem.sendMsgToAllWatcher(msg, msgId, delayTimeMs);
+    }
+
+    /**
      * 对齐 C++ {@code SendMsgToWatchers}：向指定的 watcher 集合发送消息。
      * <p>
      * 可用于：向 OB 观众单独发送、向特定分组发送等场景。
@@ -764,6 +790,53 @@ public class BattleSession {
      */
     public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
         sightSystem.sendMsgToWatchers(msg, msgId, watcherGuids);
+    }
+
+    /**
+     * 对齐 C++ {@code SendMsgToWatchers}：向指定的 watcher 集合发送消息，支持延迟发送。
+     *
+     * @param msg          要发送的消息
+     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
+     * @param watcherGuids 目标 watcher 的 GUID 集合
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids, long delayTimeMs) {
+        sightSystem.sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
+    }
+
+    /**
+     * 按类型发送消息（对齐 C++ {@code SendMsgToWatchersByType}）。
+     *
+     * @param sightType   消息发送类型
+     * @param msg         要发送的消息
+     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
+     * @param watcherGuids 目标 watcher 的 GUID 集合
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToWatchersByType(SightMsgType sightType, Message msg, int msgId,
+                                          Set<Long> watcherGuids, long delayTimeMs) {
+        sightSystem.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
+    }
+
+    /**
+     * 向自身玩家和 OB 观众发送消息（对齐 C++ {@code SendMsgToSelfAndOB}）。
+     *
+     * @param msg           要发送的消息
+     * @param msgId        消息 ID（protobuf MsgID 的 int 值）
+     * @param selfUserGuid 自身玩家 GUID
+     */
+    public void sendMsgToSelfAndOB(Message msg, int msgId, long selfUserGuid) {
+        sightSystem.sendMsgToSelfAndOB(msg, msgId, selfUserGuid);
+    }
+
+    /**
+     * 仅向 OB 观众发送消息（对齐 C++ {@code SendMsgToOB}）。
+     *
+     * @param msg   要发送的消息
+     * @param msgId 消息 ID（protobuf MsgID 的 int 值）
+     */
+    public void sendMsgToOB(Message msg, int msgId) {
+        sightSystem.sendMsgToOB(msg, msgId);
     }
 
     // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================

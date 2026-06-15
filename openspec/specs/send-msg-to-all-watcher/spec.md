@@ -69,10 +69,10 @@
 | `outbound == null` | 静默返回，不发送 |
 | 战斗中没有在线 player | 静默返回，不发送 |
 
-### 1.3 底层方法：`BattleSession.sendMsgToWatchers(msg, msgId, watcherGuids)`
+### 1.3 底层方法：`BattleSession.sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs)`
 
 **功能描述：**
-向指定的 watcher 列表发送 protobuf 消息（对齐 C++ `SendMsgToWatchers`）。
+向指定的 watcher 列表发送 protobuf 消息（对齐 C++ `SendMsgToWatchers`），支持延迟发送。
 
 **所在文件：** `BattleSession.java`
 
@@ -82,10 +82,75 @@
 | `msg` | `Message` | 是 | protobuf 消息对象 |
 | `msgId` | `int` | 是 | 消息 ID |
 | `watcherGuids` | `Set<Long>` | 是 | watcher GUID 集合 |
+| `delayTimeMs` | `long` | 否 | 延迟发送时间（毫秒），默认 0（立即发送） |
 
 **处理逻辑：**
 1. 参数校验：`msg == null` 或 `watcherGuids == null` → 返回
-2. 逐个调用 `BattleUnicastOutbound.sendToUser(watcherGuid, msgId, msg.toByteArray())`
+2. 如果 `delayTimeMs > 0`：创建 `DelayedSendMsg` 并加入延迟发送队列
+3. 否则：逐个调用 `BattleUnicastOutbound.sendToUser(watcherGuid, msgId, msg.toByteArray())`
+
+**输出：**
+- 无返回值
+- 副作用：向 watcher 发送网络消息，或加入延迟发送队列
+
+### 1.4 按类型发送方法：`BattleSession.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs)`
+
+**功能描述：**
+按 `SightMsgType` 类型发送消息（对齐 C++ `SendMsgToWatchersByType`）。
+
+**所在文件：** `BattleSession.java`
+
+**输入：**
+| 参数 | 类型 | 必填 | 说明 |
+|--------|--------|------|------|
+| `sightType` | `SightMsgType` | 是 | 视野类型（`ALL`、`SELF_AND_OB`、`OB_ONLY`、`DEFAULT`） |
+| `msg` | `Message` | 是 | protobuf 消息对象 |
+| `msgId` | `int` | 是 | 消息 ID |
+| `watcherGuids` | `Set<Long>` | 是 | watcher GUID 集合 |
+| `delayTimeMs` | `long` | 否 | 延迟发送时间（毫秒），默认 0 |
+
+**处理逻辑：**
+1. 参数校验：`sightType == null` 或 `msg == null` 或 `watcherGuids == null` → 返回
+2. 如果 `sightType` 为 `ALL` 或 `SELF_AND_OB` 或 `DEFAULT`：调用 `sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs)`
+3. 如果 `sightType` 为 `OB_ONLY`：不发送消息（与 C++ 行为一致）
+
+### 1.5 自身+OB 发送方法：`BattleSession.sendMsgToSelfAndOB(msg, msgId, selfUserGuid)`
+
+**功能描述：**
+向自身玩家和 OB 观众发送消息（对齐 C++ `SendMsgToSelfAndOB`）。
+
+**所在文件：** `BattleSession.java`
+
+**输入：**
+| 参数 | 类型 | 必填 | 说明 |
+|--------|--------|------|------|
+| `msg` | `Message` | 是 | protobuf 消息对象 |
+| `msgId` | `int` | 是 | 消息 ID |
+| `selfUserGuid` | `long` | 是 | 自身用户 GUID |
+
+**处理逻辑：**
+1. 参数校验：`msg == null` 或 `selfUserGuid <= 0` → 返回
+2. 获取 OB 观众列表：`cssSightMgr.getObWatchers()`
+3. 将 `selfUserGuid` 添加到观众列表
+4. 调用 `sendMsgToWatchers(msg, msgId, watcherGuids, 0)`
+
+### 1.6 OB-only 发送方法：`BattleSession.sendMsgToOB(msg, msgId)`
+
+**功能描述：**
+仅向 OB 观众发送消息（对齐 C++ `SendMsgToOB`）。
+
+**所在文件：** `BattleSession.java`
+
+**输入：**
+| 参数 | 类型 | 必填 | 说明 |
+|--------|--------|------|------|
+| `msg` | `Message` | 是 | protobuf 消息对象 |
+| `msgId` | `int` | 是 | 消息 ID |
+
+**处理逻辑：**
+1. 参数校验：`msg == null` → 返回
+2. 获取 OB 观众列表：`cssSightMgr.getObWatchers()`
+3. 调用 `sendMsgToWatchers(msg, msgId, watcherGuids, 0)`
 
 ---
 

@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
@@ -41,6 +42,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -138,6 +140,39 @@ public class SightSystem {
 
     /** 断线 watcher 的临时退订集合；重连前不参与 AOI tick。 */
     private final Set<Long> disconnectedWatchers = ConcurrentHashMap.newKeySet();
+
+    /** 延迟消息优先队列：按到期时间排序，由 tick 驱动发送到期消息。 */
+    private final PriorityQueue<DelayedSendMsg> delayedSendMsgQueue = new PriorityQueue<>();
+
+    /** 延迟消息数据结构：实现 Comparable，按到期时间排序（早到期的排在前面）。 */
+    private static final class DelayedSendMsg implements Comparable<DelayedSendMsg> {
+        final byte[] msgBytes;          // 序列化后的消息
+        final int msgId;                // 消息 ID
+        final long delayTimeMs;         // 延迟时间（毫秒）
+        final long submitTimeMs;        // 提交时间（System.currentTimeMillis()）
+        final Set<Long> targetPlayerGuids; // 目标玩家 GUID 集合
+
+        DelayedSendMsg(byte[] msgBytes, int msgId, long delayTimeMs, Set<Long> targetPlayerGuids) {
+            this.msgBytes = msgBytes;
+            this.msgId = msgId;
+            this.delayTimeMs = delayTimeMs;
+            this.submitTimeMs = System.currentTimeMillis();
+            this.targetPlayerGuids = targetPlayerGuids;
+        }
+
+        /** 按到期时间排序（早到期的排在前面）。 */
+        @Override
+        public int compareTo(DelayedSendMsg other) {
+            long myReadyTime = this.submitTimeMs + this.delayTimeMs;
+            long otherReadyTime = other.submitTimeMs + other.delayTimeMs;
+            return Long.compare(myReadyTime, otherReadyTime);
+        }
+
+        /** 判断消息是否已到期。 */
+        boolean isReady(long currentTimeMs) {
+            return currentTimeMs >= submitTimeMs + delayTimeMs;
+        }
+    }
 
     /** 第一阶段接口化骨架：统一承载 guid -> sight object / sight light 注册。 */
     private final com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter sightRegistryCenter =
@@ -804,6 +839,9 @@ public class SightSystem {
             lastSightFullUpdateMillis = nowMillis;
         }
         cssSightMgr.tick(nowMillis, fullUpdate, sourceAdapter, sourceAdapter, sourceAdapter, sightContext);
+
+        // 处理到期延迟消息
+        processDelayedMessages(nowMillis);
     }
 
     public void onUnitRemoved(long objGuid) {
@@ -1345,6 +1383,52 @@ public class SightSystem {
     }
 
     /**
+     * 重载1（带延迟）：向能看见指定对象的 watcher 发送消息（对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID, pGU)}）。
+     * <p>
+     * 如果 {@code delayTimeMs > 0}，则延迟发送；否则立即发送。
+     *
+     * @param objGuid      对象的 GUID（能看见该对象的 watcher 才会收到消息）
+     * @param msg          要发送的消息
+     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId, long delayTimeMs) {
+        if (delayTimeMs > 0) {
+            // 延迟发送：获取可见watcher列表，然后调用sendMsgToWatchers with delay
+            Set<Long> visibleWatchers = getWatchersForObject(objGuid);
+            sendMsgToWatchers(msg, msgId, visibleWatchers, delayTimeMs);
+        } else {
+            // 立即发送
+            aoiSendToVisibleWatchers(objGuid, msgId, msg);
+        }
+    }
+
+    /**
+     * 重载2（带延迟）：向战斗中所有 watcher 广播消息（对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}）。
+     * <p>
+     * 如果 {@code delayTimeMs > 0}，则延迟发送；否则立即广播。
+     *
+     * @param msg          要广播的消息
+     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToAllWatcher(Message msg, int msgId, long delayTimeMs) {
+        if (msg == null || msgId <= 0) {
+            return;
+        }
+        if (delayTimeMs > 0) {
+            // 延迟发送：获取所有watcher，然后调用sendMsgToWatchers with delay
+            Set<Long> allWatchers = getAllWatcherGuids();
+            sendMsgToWatchers(msg, msgId, allWatchers, delayTimeMs);
+        } else {
+            // 立即广播
+            if (session.getBattleOutboundInternal() != null) {
+                session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, msgId);
+            }
+        }
+    }
+
+    /**
      * 向指定的 watcher 集合发送消息（对齐 C++ {@code SendMsgToWatchers}）。
      * <p>
      * 可用于：向 OB 观众单独发送、向特定分组发送等场景。
@@ -1354,12 +1438,38 @@ public class SightSystem {
      * @param watcherGuids 目标 watcher 的 GUID 集合
      */
     public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
+        sendMsgToWatchers(msg, msgId, watcherGuids, 0);
+    }
+
+    /**
+     * 向指定的 watcher 集合发送消息（对齐 C++ {@code SendMsgToWatchers}），支持延迟发送。
+     * <p>
+     * 如果 {@code delayTimeMs > 0}，消息将被加入延迟队列，由 {@code tick} 驱动发送；
+     * 否则立即发送消息。
+     *
+     * @param msg          要发送的消息
+     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
+     * @param watcherGuids 目标 watcher 的 GUID 集合
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids, long delayTimeMs) {
         if (msg == null || msgId <= 0 || watcherGuids == null || watcherGuids.isEmpty()) {
             return;
         }
         if (session.getBattleUnicastOutboundInternal() == null) {
             return;
         }
+
+        // 延迟发送：将消息加入延迟队列
+        if (delayTimeMs > 0) {
+            byte[] payload = msg.toByteArray();
+            Set<Long> targetPlayerGuids = new HashSet<>(watcherGuids);
+            DelayedSendMsg delayedMsg = new DelayedSendMsg(payload, msgId, delayTimeMs, targetPlayerGuids);
+            delayedSendMsgQueue.offer(delayedMsg);
+            return;
+        }
+
+        // 立即发送
         byte[] payload = msg.toByteArray();
         for (Long watcherGuid : watcherGuids) {
             if (watcherGuid == null || watcherGuid <= 0) {
@@ -1367,6 +1477,146 @@ public class SightSystem {
             }
             session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msgId, payload);
         }
+    }
+
+    /**
+     * 处理到期延迟消息（由 {@code tick} 驱动调用）。
+     * <p>
+     * 遍历 {@code delayedSendMsgQueue}，发送所有已到期的消息。
+     * 由于 {@code PriorityQueue} 按到期时间排序，如果头部消息未到期，则后续消息都未到期。
+     *
+     * @param nowMillis 当前时间戳（毫秒）
+     */
+    public void processDelayedMessages(long nowMillis) {
+        while (!delayedSendMsgQueue.isEmpty()) {
+            DelayedSendMsg msg = delayedSendMsgQueue.peek();
+            if (msg != null && msg.isReady(nowMillis)) {
+                delayedSendMsgQueue.poll(); // 移除并发送
+                if (session.getBattleUnicastOutboundInternal() == null) {
+                    continue;
+                }
+                for (Long watcherGuid : msg.targetPlayerGuids) {
+                    if (watcherGuid == null || watcherGuid <= 0) {
+                        continue;
+                    }
+                    session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msg.msgId, msg.msgBytes);
+                }
+            } else {
+                break; // 后续消息都未到期
+            }
+        }
+    }
+
+    /**
+     * 获取所有 OB 观众（对齐 C++ 获取 OB 观众列表的逻辑）。
+     * <p>
+     * 遍历所有 watcher，通过 {@code watcherSource.isObWatcher()} 判断是否为 OB 观众。
+     *
+     * @return OB 观众 GUID 集合
+     */
+    public Set<Long> getObWatchers() {
+        Set<Long> obWatchers = new HashSet<>();
+        if (watcherSource == null) {
+            return obWatchers;
+        }
+        Collection<Long> allWatchers = watcherSource.getWatcherGuids();
+        if (allWatchers == null) {
+            return obWatchers;
+        }
+        for (Long watcherGuid : allWatchers) {
+            if (watcherGuid != null && watcherGuid > 0 && watcherSource.isObWatcher(watcherGuid)) {
+                obWatchers.add(watcherGuid);
+            }
+        }
+        return obWatchers;
+    }
+
+    /**
+     * 清空延迟消息队列（用于战斗结束或系统关闭时清理资源）。
+     * <p>
+     * 对齐 C++ 中释放 {@code CSSBattle} 时的清理逻辑。
+     */
+    public void clearDelayedMessages() {
+        delayedSendMsgQueue.clear();
+    }
+
+    /**
+     * 获取所有 watcher 的 GUID 集合（对齐 C++ {@code GetAllWatcher}）。
+     *
+     * @return 所有 watcher 的 GUID 集合
+     */
+    public Set<Long> getAllWatcherGuids() {
+        Set<Long> allWatchers = new HashSet<>();
+        if (watcherSource == null) {
+            return allWatchers;
+        }
+        Collection<Long> watcherGuids = watcherSource.getWatcherGuids();
+        if (watcherGuids == null) {
+            return allWatchers;
+        }
+        for (Long watcherGuid : watcherGuids) {
+            if (watcherGuid != null && watcherGuid > 0) {
+                allWatchers.add(watcherGuid);
+            }
+        }
+        return allWatchers;
+    }
+
+    /**
+     * 按类型发送消息（对齐 C++ {@code SendMsgToWatchersByType}）。
+     * <p>
+     * 根据 {@code SightMsgType} 类型决定行为：
+     * - {@code ALL} 和 {@code SELF_AND_OB}：调用 {@code sendMsgToWatchers}
+     * - {@code OB_ONLY}：什么都不做（C++ 中此类型的消息不通过此方法发送）
+     * - {@code DEFAULT}：调用 {@code sendMsgToWatchers}
+     *
+     * @param sightType   消息发送类型
+     * @param msg         要发送的消息
+     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
+     * @param watcherGuids 目标 watcher 的 GUID 集合
+     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
+     */
+    public void sendMsgToWatchersByType(SightMsgType sightType, Message msg, int msgId,
+                                         Set<Long> watcherGuids, long delayTimeMs) {
+        if (sightType == null) {
+            return;
+        }
+        switch (sightType) {
+            case ALL:
+            case SELF_AND_OB:
+            case DEFAULT:
+                sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
+                break;
+            case OB_ONLY:
+                // C++ 中 OB_ONLY 类型的消息不通过此方法发送
+                break;
+        }
+    }
+
+    /**
+     * 向自身玩家和 OB 观众发送消息（对齐 C++ {@code SendMsgToSelfAndOB}）。
+     *
+     * @param msg           要发送的消息
+     * @param msgId        消息 ID（protobuf MsgID 的 int 值）
+     * @param selfUserGuid 自身玩家 GUID
+     */
+    public void sendMsgToSelfAndOB(Message msg, int msgId, long selfUserGuid) {
+        Set<Long> watchers = getObWatchers();
+        if (selfUserGuid > 0) {
+            watchers.add(selfUserGuid);
+        }
+        sendMsgToWatchers(msg, msgId, watchers, 0);
+    }
+
+    /**
+     * 仅向 OB 观众发送消息（对齐 C++ {@code SendMsgToOB}）。
+     *
+     * @param msg   要发送的消息
+     * @param msgId 消息 ID（protobuf MsgID 的 int 值）
+     */
+    public void sendMsgToOB(Message msg, int msgId) {
+        Set<Long> watchers = getObWatchers();
+        sendMsgToWatchers(msg, msgId, watchers, 0);
     }
 
     private boolean isWatcherEligibleForAoi(long watcherGuid) {
@@ -1810,6 +2060,8 @@ public class SightSystem {
 
         // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
         // 强制执行 MAX_SIGHTS_PER_OBJECT 限制，但允许同一 sight 内的多个 watcher 共享同一个对象。
+        // 收集所有需要接收消息的观察者，然后批量发送。
+        Set<Long> needSendWatchers = new LinkedHashSet<>();
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
@@ -1824,8 +2076,13 @@ public class SightSystem {
 
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
             if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible, sight)) {
-                sightNotifyService.sendRangeAppear(watcherGuid, sightObject);
+                needSendWatchers.add(watcherGuid);
             }
+        }
+
+        // 批量发送 Range 出现消息
+        if (!needSendWatchers.isEmpty()) {
+            sightNotifyService.sendRangeAppearToWatchers(needSendWatchers, sightObject);
         }
     }
 
@@ -2250,6 +2507,8 @@ public class SightSystem {
             return true;
         }
 
+        // 收集所有需要接收消息的观察者，然后批量发送
+        Set<Long> needSendWatchers = new LinkedHashSet<>();
         for (var e : playerVisibleObjGuids.entrySet()) {
             long watcherGuid = e.getKey();
             Set<Long> visible = e.getValue();
@@ -2257,8 +2516,13 @@ public class SightSystem {
                 continue;
             }
             if (removeVisibleObjectForWatcher(watcherGuid, linkObjGuid, visible)) {
-                sightNotifyService.sendLinkDisappear(watcherGuid, sightObject);
+                needSendWatchers.add(watcherGuid);
             }
+        }
+
+        // 批量发送 Link 消失消息
+        if (!needSendWatchers.isEmpty()) {
+            sightNotifyService.sendLinkDisappearToWatchers(needSendWatchers, sightObject);
         }
 
         return true;
@@ -2277,6 +2541,8 @@ public class SightSystem {
             return;
         }
 
+        // 收集所有需要接收消息的观察者，然后批量发送
+        Set<Long> needSendWatchers = new LinkedHashSet<>();
         for (Long w : watchers) {
             long watcherGuid = w != null ? w : 0L;
             if (watcherGuid <= 0) {
@@ -2284,8 +2550,13 @@ public class SightSystem {
             }
             Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
             if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible)) {
-                sightNotifyService.sendLinkAppear(watcherGuid, sightObject);
+                needSendWatchers.add(watcherGuid);
             }
+        }
+
+        // 批量发送 Link 出现消息
+        if (!needSendWatchers.isEmpty()) {
+            sightNotifyService.sendLinkAppearToWatchers(needSendWatchers, sightObject);
         }
     }
 
