@@ -1,11 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.sight;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -217,5 +221,154 @@ public class SightSystemTest {
         CssSight sight = sightSystem.getSightByCamp(GameObjectCamp.CAMP_3, false, false);
         assertNotNull(sight);
         assertEquals(SightType.OB, sight.getSightType());
+    }
+
+    // ==================== getObWatchers 测试 ====================
+
+    @Test
+    @DisplayName("4.4: getObWatchers 只返回 OB 观众")
+    void getObWatchersShouldReturnOnlyObWatchers() {
+        // 创建 mock PlayerRegistry
+        BattleSession mockSession = mock(BattleSession.class);
+        PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
+
+        // 设置 PlayerRegistry 返回混合的玩家列表（OB 和非 OB）
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
+        playerToHeroMap.put(200L, 2000L);  // OB 观众
+        playerToHeroMap.put(300L, 3000L);  // OB 观众
+        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
+
+        // 设置 session.isPlayerObserver() 返回结果
+        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.isPlayerObserver(200L)).thenReturn(true);
+        when(mockSession.isPlayerObserver(300L)).thenReturn(true);
+        when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
+
+        // 创建 SightSystem  with mock session
+        SightSystem testSightSystem = new SightSystem(mockSession);
+
+        // 调用 getObWatchers()
+        Set<Long> obWatchers = testSightSystem.getObWatchers();
+
+        // 验证只返回 OB 观众
+        assertEquals(2, obWatchers.size());
+        assertTrue(obWatchers.contains(200L));
+        assertTrue(obWatchers.contains(300L));
+        assertFalse(obWatchers.contains(100L));
+    }
+
+    @Test
+    @DisplayName("4.4: getObWatchers 当没有 OB 观众时返回空集合")
+    void getObWatchersShouldReturnEmptyWhenNoObWatchers() {
+        BattleSession mockSession = mock(BattleSession.class);
+        PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
+
+        // 设置 PlayerRegistry 返回只有非 OB 观众的列表
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
+        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
+
+        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
+
+        SightSystem testSightSystem = new SightSystem(mockSession);
+
+        Set<Long> obWatchers = testSightSystem.getObWatchers();
+
+        assertTrue(obWatchers.isEmpty());
+    }
+
+    // ==================== sendMsgToOB 测试 ====================
+
+    @Test
+    @DisplayName("4.1: sendMsgToOB 只发送给 OB 观众")
+    void sendMsgToOBShouldSendToObWatchersOnly() {
+        BattleSession mockSession = mock(BattleSession.class);
+        PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
+        BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
+
+        // 设置 PlayerRegistry 返回混合的玩家列表
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
+        playerToHeroMap.put(200L, 2000L);  // OB 观众
+        playerToHeroMap.put(300L, 3000L);  // OB 观众
+        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
+
+        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.isPlayerObserver(200L)).thenReturn(true);
+        when(mockSession.isPlayerObserver(300L)).thenReturn(true);
+        when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
+        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
+
+        SightSystem testSightSystem = new SightSystem(mockSession);
+
+        // 创建测试消息
+        com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+                .setBulidguid(12345L)
+                .build();
+
+        // 调用 sendMsgToOB()
+        testSightSystem.sendMsgToOB(testMsg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+
+        // 验证只发送给 OB 观众（200 和 300）
+        verify(mockOutbound, times(1)).sendToUser(eq(200L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE), any(byte[].class));
+        verify(mockOutbound, times(1)).sendToUser(eq(300L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE), any(byte[].class));
+        verify(mockOutbound, never()).sendToUser(eq(100L), anyInt(), any(byte[].class));
+    }
+
+    @Test
+    @DisplayName("4.2: sendMsgToOB 不发送给非 OB 观众")
+    void sendMsgToOBShouldNotSendToNonObWatchers() {
+        BattleSession mockSession = mock(BattleSession.class);
+        PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
+        BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
+
+        // 设置 PlayerRegistry 返回只有非 OB 观众的列表
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
+        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
+
+        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
+        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
+
+        SightSystem testSightSystem = new SightSystem(mockSession);
+
+        com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+                .setBulidguid(12345L)
+                .build();
+
+        testSightSystem.sendMsgToOB(testMsg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+
+        // 验证没有发送消息（因为没有 OB 观众）
+        verify(mockOutbound, never()).sendToUser(anyLong(), anyInt(), any(byte[].class));
+    }
+
+    @Test
+    @DisplayName("4.3: sendMsgToOB 当没有 OB 观众时不发送消息")
+    void sendMsgToOBShouldNotSendWhenNoObWatchers() {
+        BattleSession mockSession = mock(BattleSession.class);
+        PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
+        BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
+
+        // 设置 PlayerRegistry 返回空地图（没有 OB 观众）
+        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new java.util.concurrent.ConcurrentHashMap<>());
+        when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
+        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
+
+        SightSystem testSightSystem = new SightSystem(mockSession);
+
+        com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+                .setBulidguid(12345L)
+                .build();
+
+        testSightSystem.sendMsgToOB(testMsg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+
+        // 验证没有发送消息
+        verify(mockOutbound, never()).sendToUser(anyLong(), anyInt(), any(byte[].class));
     }
 }

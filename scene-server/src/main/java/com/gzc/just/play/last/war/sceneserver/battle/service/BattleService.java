@@ -241,14 +241,23 @@ public class BattleService {
                     battle.getBattleId(), userId, userInfo.getPosition(), heroId);
         }
 
-        // 广播 TryToChooseHero 消息
+        // 广播 TryToChooseHero 消息给所有战斗参与者
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.Builder builder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.newBuilder();
         builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
         builder.setPos(userInfo.getPosition());
         builder.setHeroid(heroId);
 
-        broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero msg = builder.build();
+        broadcastToBattle(battle, msg, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+
+        // 单独通知 OB 观众（对齐 C++ BroadMsgToGC_TrySelectHero -> SendMsgToOB）
+        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session != null) {
+            session.sendMsgToOB(msg,
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+        }
+
         return true;
     }
 
@@ -543,7 +552,7 @@ public class BattleService {
             // 1) 广播结束状态（客户端使用 7 表示结束）
             broadcastBattleStateChange(battle, 7, 0);
 
-            // 2) 广播 BattleFinish
+            // 2) 广播 BattleFinish 给所有战斗参与者
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish finish =
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish.newBuilder()
                             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
@@ -551,6 +560,13 @@ public class BattleService {
                             .build();
             broadcastToBattle(battle, finish,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+
+            // 3) 单独通知 OB 观众（对齐 C++ PostMsgToGC_BattleResult -> SendMsgToOB）
+            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
+            if (session != null) {
+                session.sendMsgToOB(finish,
+                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+            }
 
             log.info("[BATTLE_FINISH] broadcasted: battleId={}, reason={}", battleId, reason);
 
