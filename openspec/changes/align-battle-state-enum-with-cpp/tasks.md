@@ -1,0 +1,57 @@
+## 1. 创建新枚举
+
+- [ ] 1.1 创建新的 `BattleState.java` 枚举文件，枚举值对齐 C++ `ESSBattleState`（0-4）
+- [ ] 1.2 验证枚举值正确：`SELECTING_HERO=0`, `SELECTING_RUNE=1`, `LOADING=2`, `IN_PROGRESS=3`, `FINISHED=4`
+- [ ] 1.3 添加枚举文档注释，说明与 C++ `ESSBattleState` 的对应关系
+
+## 2. 更新 BattleInfo
+
+- [ ] 2.1 删除 `BattleInfo.java` 中的内部枚举 `BattleStatus`
+- [ ] 2.2 更新 `BattleInfo.java` 中的 `battleStatus` 字段类型，从 `BattleStatus` 改为 `BattleState`
+- [ ] 2.3 更新 `BattleInfo` 构造函数和工厂方法，使用新的 `BattleState` 枚举
+- [ ] 2.4 处理 `WAITING` 状态迁移：将原使用 `WAITING` 的地方改为 `SELECTING_HERO`
+- [ ] 2.5 处理 `CANCELLED` 状态迁移：将原使用 `CANCELLED` 的地方改为 `FINISHED`，并添加额外字段记录取消原因
+
+## 3. 更新 BattleService
+
+- [ ] 3.1 更新 `BattleService.java` 中所有引用 `BattleInfo.BattleStatus` 的地方，改为 `BattleState`
+- [ ] 3.2 更新 `BattleService.java` 中的状态转换逻辑，对齐 C++ `CSSBattle::SetBattleState()`
+- [ ] 3.3 验证状态持续时间与 C++ 对齐（`SELECT_HERO_DURATION_MS=60s`, `SELECT_RUNE_DURATION_MS=10s`, `LOADING_DURATION_MS=15s`）
+
+## 4. 更新其他引用代码
+
+- [ ] 4.1 搜索整个项目中所有引用 `BattleInfo.BattleStatus` 或 `BattleState` 的代码
+- [ ] 4.2 更新 `EnhancedBattleSessionManager.java` 中的战斗状态管理逻辑
+- [ ] 4.3 更新所有 Handler 和 Service 中的战斗状态引用
+- [ ] 4.4 删除旧的 `BattleState.java`（如果存在且内容不同）
+
+## 5. 协议兼容性检查
+
+- [ ] 5.1 检查协议定义（proto 文件）中是否使用战斗状态枚举值
+- [ ] 5.2 如果协议中使用枚举值，评估是否需要协调客户端升级
+- [ ] 5.3 更新协议相关代码，确保枚举值正确
+
+## 6. 单元测试
+
+- [ ] 6.1 创建 `BattleStateTest.java`，验证枚举值正确对应 C++
+- [ ] 6.2 创建 `BattleInfoTest.java`，验证状态转换逻辑正确
+- [ ] 6.3 更新现有测试，使用新的 `BattleState` 枚举
+
+## 7. 集成测试
+
+- [ ] 7.1 创建 `BattleStateIntegrationTest.java`，验证完整战斗流程的状态转换
+- [ ] 7.2 验证英雄选择阶段 → 符文选择阶段 → 加载阶段 → 战斗进行中 → 战斗结束
+- [ ] 7.3 验证状态持续时间与 C++ 对齐
+
+## 8. 文档更新
+
+- [ ] 8.1 更新 `BattleState.java` 文档注释，说明与 C++ 的对应关系
+- [ ] 8.2 更新设计文档，记录枚举重命名和值对齐的决策
+- [ ] 8.3 更新迁移指南（如果有）
+
+## 9. 代码审查与合并
+
+- [ ] 9.1 检查所有修改文件是否有 lint 错误
+- [ ] 9.2 运行全量测试，确保没有破坏现有功能
+- [ ] 9.3 提交代码审查，根据反馈修改
+- [ ] 9.4 合并到主分支
