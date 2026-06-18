@@ -187,11 +187,55 @@ sudo systemctl restart docker
 
 ### 4.1 基础镜像 Dockerfile (Ubuntu 18.04)
 
+#### 准备工作：创建 docker-lib 文件夹并放入依赖包
+
+在构建镜像之前，需要在**项目根目录**创建 `docker-lib` 文件夹，并手动下载以下依赖包到该文件夹：
+
+```bash
+# 1. 在项目根目录创建 docker-lib 文件夹
+mkdir -p /root/Server/docker-lib
+
+# 2. 手动下载以下依赖包到 docker-lib 文件夹
+# (由于网络原因，wget 下载可能超时，建议手动下载后放入)
+cd /root/Server/docker-lib
+
+# 需要下载的文件列表：
+# - boost_1_55_0.tar.gz
+# - protobuf-2.6.1.tar.gz
+# - mysql-connector-c-6.1.11-linux-glibc2.12-x86_64.tar.gz
+# - curl-7.38.0.tar.gz
+# - openssl-1.0.2.tar.gz  (注意：文件名可能是 openssl-1.0.2.tar.gz、openssl-1.0.2a.tar.gz、openssl-1.0.2g.tar.gz 或 openssl-1.0.2u.tar.gz)
+# - gperftools-2.2.1.tar.gz
+# - ice-3.5.1.tar.gz  (ZeroC Ice 3.5.1 源码，从 GitHub 下载)
+# - hiredis-0.13.3.tar.gz  (Redis 客户端源码，从 GitHub 下载)
+
+# 3. 验证文件是否齐全
+ls -lh /root/Server/docker-lib/
+```
+
+**依赖包下载地址**（参考）：
+
+| 依赖包 | 推荐下载地址 |
+|--------|-------------|
+| boost_1_55_0.tar.gz | https://sourceforge.net/projects/boost/files/boost/1.55.0/ |
+| protobuf-2.6.1.tar.gz | https://github.com/protocolbuffers/protobuf/releases/tag/v2.6.1 |
+| mysql-connector-c-6.1.11-linux-glibc2.12-x86_64.tar.gz | https://downloads.mysql.com/archives/c-connector/ |
+| curl-7.38.0.tar.gz | https://curl.haxx.se/download/ |
+| openssl-1.0.2.tar.gz | https://www.openssl.org/source/old/1.0.2/ |
+| gperftools-2.2.1.tar.gz | https://github.com/gperftools/gperftools/releases/tag/gperftools-2.2.1 |
+| ice-3.5.1.tar.gz | https://github.com/zeroc-ice/ice/archive/refs/tags/v3.5.1.tar.gz (下载后重命名为 ice-3.5.1.tar.gz) |
+| hiredis-0.13.3.tar.gz | https://github.com/redis/hiredis/archive/refs/tags/v0.13.3.tar.gz (下载后重命名为 hiredis-0.13.3.tar.gz) |
+
+---
+
+#### Dockerfile 内容
+
 在项目根目录创建 `Dockerfile`:
 
 ```dockerfile
 # Dockerfile for LastWar Server 2015021 C++ Compilation Environment
 # Base Image: Ubuntu 18.04 LTS
+# 依赖包来源: 从本地 docker-lib/ 文件夹复制 (避免 wget 下载超时)
 
 FROM ubuntu:18.04
 
@@ -227,117 +271,209 @@ RUN apt-get update && apt-get install -y python python-dev && \
     python --version && \
     rm -rf /var/lib/apt/lists/*
 
-# 5. 安装 Boost 1.55
-RUN cd /tmp && \
-    wget https://sourceforge.net/projects/boost/files/boost/1.55.0/boost_1_55_0.tar.gz && \
+# 5. 复制依赖包到容器 (从本地 docker-lib/ 文件夹)
+COPY docker-lib/ /tmp/deps/
+
+# 6. 安装 Boost 1.55 (从本地文件)
+# 注意: Boost 1.55 不能同时编译 debug 和 release (会导致静态库文件名冲突)
+# 注意: Boost 1.55 的 b2 命令可能会报告非关键错误（如 link.jam 缺失），添加 || true 忽略这些错误
+RUN cd /tmp/deps && \
     tar -xzf boost_1_55_0.tar.gz && \
     cd boost_1_55_0 && \
     ./bootstrap.sh --prefix=/usr/local/boost-1.55 && \
-    ./b2 link=static runtime-link=shared threading=multi variant=debug,release install && \
-    rm -rf /tmp/boost_1_55_0*
+    ./b2 link=static runtime-link=shared threading=multi variant=release install || true && \
+    echo "Verifying Boost installation..." && \
+    ls -lh /usr/local/boost-1.55/include/boost/ && \
+    ls -lh /usr/local/boost-1.55/lib/libboost_* && \
+    echo "Boost installation verified!" && \
+    cd /tmp && rm -rf /tmp/deps/boost_1_55_0*
 
-# 6. 安装 Protobuf 2.6.1
-RUN cd /tmp && \
-    wget https://github.com/protocolbuffers/protobuf/releases/download/v2.6.1/protobuf-2.6.1.tar.gz && \
+# 7. 安装 Protobuf 2.6.1 (从本地文件)
+RUN cd /tmp/deps && \
     tar -xzf protobuf-2.6.1.tar.gz && \
     cd protobuf-2.6.1 && \
     ./configure --prefix=/usr/local/protobuf-2.6.1 && \
     make -j$(nproc) && \
     make install && \
-    rm -rf /tmp/protobuf-2.6.1*
+    cd /tmp && rm -rf /tmp/deps/protobuf-2.6.1*
 
-# 7. 安装 MySQL Connector/C 6.1
-RUN cd /tmp && \
-    wget https://downloads.mysql.com/archives/get/file/mysql-connector-c-6.1.11-linux-glibc2.12-x86_64.tar.gz && \
+# 8. 安装 MySQL Connector/C 6.1 (从本地文件)
+RUN cd /tmp/deps && \
     tar -xzf mysql-connector-c-6.1.11-linux-glibc2.12-x86_64.tar.gz && \
     mv mysql-connector-c-6.1.11-linux-glibc2.12-x86_64 /usr/local/mysql-connector-c-6.1.11 && \
-    rm -rf /tmp/mysql-connector-c-6.1.11*
+    cd /tmp && rm -rf /tmp/deps/mysql-connector-c-6.1.11*
 
-# 8. 安装 ZeroC Ice 3.5
+# 9. 安装 OpenSSL 1.0.2 (从本地文件，必须在 Ice 3.5 之前安装)
+# 注意: 文件名可能是 openssl-1.0.2.tar.gz、openssl-1.0.2a.tar.gz、openssl-1.0.2g.tar.gz 或 openssl-1.0.2u.tar.gz
+# 注意: Ubuntu 18.04 默认 OpenSSL 1.1 与 Ice 3.5 不兼容，需使用 OpenSSL 1.0.2
+# 注意: 不能用括号包裹 if/fi，否则 cd 在子 shell 中执行，后续命令找不到 ./config
+RUN cd /tmp/deps && \
+    if [ -f openssl-1.0.2.tar.gz ]; then tar -xzf openssl-1.0.2.tar.gz && cd openssl-1.0.2; \
+    elif [ -f openssl-1.0.2a.tar.gz ]; then tar -xzf openssl-1.0.2a.tar.gz && cd openssl-1.0.2a; \
+    elif [ -f openssl-1.0.2g.tar.gz ]; then tar -xzf openssl-1.0.2g.tar.gz && cd openssl-1.0.2g; \
+    elif [ -f openssl-1.0.2u.tar.gz ]; then tar -xzf openssl-1.0.2u.tar.gz && cd openssl-1.0.2u; \
+    else echo "ERROR: OpenSSL source package not found!" && exit 1; fi && \
+    ./config --prefix=/usr/local/openssl-1.0.2 shared no-fips no-ssl2 no-ssl3 && \
+    # 只编译库文件，跳过测试程序（测试程序链接时会找不到尚未安装的 libssl）
+    make -j$(nproc) build_libs && \
+    make install && \
+    # Ice 3.5 的部分 Makefile 不会正确继承 OPENSSL_HOME，补充默认搜索路径软链
+    ln -sfn /usr/local/openssl-1.0.2/include/openssl /usr/local/include/openssl && \
+    ln -sfn /usr/local/openssl-1.0.2/lib/libssl.so /usr/local/lib/libssl.so && \
+    ln -sfn /usr/local/openssl-1.0.2/lib/libcrypto.so /usr/local/lib/libcrypto.so && \
+    ldconfig && \
+    cd /tmp && rm -rf /tmp/deps/openssl-1.0.2*
+
+# 10. 安装 ZeroC Ice 3.5 (从源码编译)
+# 注意: Ice 3.5 需要 OpenSSL 1.0.x，已在第9步安装到 /usr/local/openssl-1.0.2
+# 10.1 安装 Ice 3.5 编译依赖 (不包括 libssl-dev，使用本地编译的 OpenSSL 1.0.2)
 RUN apt-get update && \
-    apt-get install -y libzeroc-ice35 libzeroc-ice35-dev && \
+    apt-get install -y libmcpp-dev libbz2-dev libexpat1-dev libdb5.3-dev libdb5.3++-dev && \
     rm -rf /var/lib/apt/lists/*
 
-# 9. 安装 hiredis (Redis 客户端)
-RUN cd /tmp && \
-    git clone https://github.com/redis/hiredis.git && \
-    cd hiredis && \
-    git checkout v0.13.3 && \
+# 提前设置 bash 为默认 shell（Ice 编译需要 bash 以支持多行变量传递）
+SHELL ["/bin/bash", "-c"]
+
+# 10.2 从本地文件编译安装 Ice 3.5
+# 注意: GitHub 下载的 tarball 解压后目录名可能带 prefix，用 tar 列出顶层目录动态获取
+RUN cd /tmp/deps && \
+    tar -xzf ice-3.5.1.tar.gz && \
+    ICE_DIR=$(tar -tzf ice-3.5.1.tar.gz | head -1 | cut -d'/' -f1) && \
+    echo "Ice source directory: $ICE_DIR" && \
+    cd $ICE_DIR && \
+    # 移除所有平台规则里的 -Werror，避免 GCC 7 警告被当作错误
+    find cpp/config -type f -name 'Make.rules*' -exec sed -i 's/-Werror//g' {} \; && \
+    # 设置 OpenSSL 路径为本地编译的 OpenSSL 1.0.2
+    sed -i 's|OPENSSL_HOME ?= /usr|OPENSSL_HOME ?= /usr/local/openssl-1.0.2|g' cpp/config/Make.rules && \
+    # 只编译并安装 C++ 组件到 /opt/Ice-3.5，避免顶层 make 继续编译 Java 组件而依赖 ant
+    make -C cpp -j$(nproc) prefix=/opt/Ice-3.5 OPENSSL_HOME=/usr/local/openssl-1.0.2 DB_HOME=/usr && \
+    make -C cpp install prefix=/opt/Ice-3.5 OPENSSL_HOME=/usr/local/openssl-1.0.2 DB_HOME=/usr && \
+    # 更新动态库缓存
+    ldconfig && \
+    cd /tmp && rm -rf /tmp/deps/ice-3.5.1*
+
+# 11. 安装 hiredis (Redis 客户端，从本地文件)
+RUN cd /tmp/deps && \
+    tar -xzf hiredis-0.13.3.tar.gz && \
+    cd hiredis-0.13.3 && \
     make -j$(nproc) && \
     make install && \
-    rm -rf /tmp/hiredis
+    cd /tmp && rm -rf /tmp/deps/hiredis-0.13.3*
 
-# 10. 安装 libcurl 7.38.0
-RUN cd /tmp && \
-    wget https://curl.haxx.se/download/curl-7.38.0.tar.gz && \
+# 12. 安装 libcurl 7.38.0 (从本地文件)
+RUN cd /tmp/deps && \
     tar -xzf curl-7.38.0.tar.gz && \
     cd curl-7.38.0 && \
-    ./configure --prefix=/usr/local/curl-7.38.0 --with-ssl && \
+    ./configure --prefix=/usr/local/curl-7.38.0 --with-ssl=/usr/local/openssl-1.0.2 && \
     make -j$(nproc) && \
     make install && \
-    rm -rf /tmp/curl-7.38.0*
+    cd /tmp && rm -rf /tmp/deps/curl-7.38.0*
 
-# 11. 安装 OpenSSL 1.0.2
-RUN cd /tmp && \
-    wget https://www.openssl.org/source/openssl-1.0.2.tar.gz && \
-    tar -xzf openssl-1.0.2.tar.gz && \
-    cd openssl-1.0.2 && \
-    ./config --prefix=/usr/local/openssl-1.0.2 shared && \
-    make -j$(nproc) && \
-    make install && \
-    rm -rf /tmp/openssl-1.0.2*
+# 13. 安装 tcmalloc (gperftools) (从本地文件)
+# 注意: gperftools 2.2.1 在 x86_64 下需要 libunwind，否则 configure 会报 No frame pointers and no libunwind
+RUN apt-get update && \
+    apt-get install -y libunwind-dev && \
+    rm -rf /var/lib/apt/lists/*
 
-# 12. 安装 tcmalloc (gperftools)
-RUN cd /tmp && \
-    wget https://github.com/gperftools/gperftools/releases/download/gperftools-2.2.1/gperftools-2.2.1.tar.gz && \
+RUN cd /tmp/deps && \
     tar -xzf gperftools-2.2.1.tar.gz && \
     cd gperftools-2.2.1 && \
     ./configure --prefix=/usr/local/gperftools-2.2.1 && \
     make -j$(nproc) && \
     make install && \
-    rm -rf /tmp/gperftools-2.2.1*
+    cd /tmp && rm -rf /tmp/deps/gperftools-2.2.1*
 
-# 13. 配置环境变量
-ENV ServerRoot=/workspace/Server_2015021
+# 14. 清理依赖包 (减小镜像大小)
+RUN rm -rf /tmp/deps
+
+# 15. 配置环境变量
+ENV SERVER_ROOT=/workspace/Server
 ENV Platform=x64
 ENV Configuration=Debug
 ENV CompilerSetting=gcc
 ENV BOOST_ROOT=/usr/local/boost-1.55
 ENV PROTOBUF_ROOT=/usr/local/protobuf-2.6.1
 ENV MYSQL_CONNECTOR_ROOT=/usr/local/mysql-connector-c-6.1.11
-ENV ICE_ROOT=/usr
+ENV ICE_ROOT=/opt/Ice-3.5
 ENV CURL_ROOT=/usr/local/curl-7.38.0
 ENV OPENSSL_ROOT=/usr/local/openssl-1.0.2
 ENV TCMALLOC_ROOT=/usr/local/gperftools-2.2.1
-ENV LD_LIBRARY_PATH=$BOOST_ROOT/lib:$PROTOBUF_ROOT/lib:$MYSQL_CONNECTOR_ROOT/lib:$ICE_ROOT/lib:$CURL_ROOT/lib:$OPENSSL_ROOT/lib:$TCMALLOC_ROOT/lib:/usr/local/lib:$LD_LIBRARY_PATH
-ENV PATH=$PROTOBUF_ROOT/bin:$PATH
+# 注意: 第一次定义 LD_LIBRARY_PATH 时不能引用自身，否则会出现 UndefinedVar 警告
+ENV LD_LIBRARY_PATH=/usr/local/boost-1.55/lib:/usr/local/protobuf-2.6.1/lib:/usr/local/mysql-connector-c-6.1.11/lib:/usr/lib/x86_64-linux-gnu:/usr/local/curl-7.38.0/lib:/usr/local/openssl-1.0.2/lib:/usr/local/gperftools-2.2.1/lib:/usr/local/lib:/opt/Ice-3.5/lib
+ENV PATH=/usr/local/protobuf-2.6.1/bin:/opt/Ice-3.5/bin:$PATH
 
-# 14. 创建工作目录
-WORKDIR $ServerRoot
+# 16. 创建工作目录
+WORKDIR $SERVER_ROOT
 
-# 15. 默认 Shell
+# 17. 默认 Shell
 SHELL ["/bin/bash", "-c"]
 
 CMD ["/bin/bash"]
 ```
 
+**关键修改说明**：
+
+1. **添加 `COPY docker-lib/ /tmp/deps/` 指令**：将本地 `docker-lib/` 文件夹中的所有依赖包复制到容器的 `/tmp/deps/` 目录
+2. **修改所有依赖安装步骤**：从 `/tmp/deps/` 目录解压和安装，而不是从网络下载
+3. **添加兼容性处理**：OpenSSL 的文件名可能有多个版本（1.0.2、1.0.2a、1.0.2g、1.0.2u），使用条件判断来处理
+4. **添加清理步骤**：安装完成后删除 `/tmp/deps/` 目录，减小镜像大小
+5. **调整安装顺序**：OpenSSL 1.0.2 安装移到 Ice 3.5 之前，解决 OpenSSL 版本兼容性问题
+6. **Ice 3.5 编译配置**：移除所有 `Make.rules*` 中的 `-Werror`，设置 `OPENSSL_HOME` 指向 OpenSSL 1.0.2
+7. **修复 OpenSSL 安装步骤的子 shell 问题**：`if/fi` 不能用括号包裹，否则 `cd` 在子 shell 中执行，后续 `./config` 找不到文件
+8. **Ice 3.5 指定安装路径**：`make` 和 `make install` 需显式传入 `prefix=/opt/Ice-3.5`，否则安装到默认路径
+9. **补充 Ice 依赖路径**：安装 `libdb5.3++-dev` 提供 `db_cxx.h`，并将 OpenSSL 1.0.2 软链到默认搜索路径，避免 `openssl/ssl.h` 找不到
+10. **只编译 Ice C++ 组件**：使用 `make -C cpp` 和 `make -C cpp install`，避免顶层 `make` 继续编译 Java 组件导致 `ant: Command not found`
+11. **补充 gperftools 依赖**：安装 `libunwind-dev`，避免 gperftools 2.2.1 在 x86_64 下 `configure` 报 `No frame pointers and no libunwind`
+
 ### 4.2 构建镜像
+
+#### 注意事项：检查 .dockerignore 文件
+
+在构建镜像之前，请确保项目根目录的 `.dockerignore` 文件**没有排除** `docker-lib/` 文件夹。如果 `.dockerignore` 中包含 `docker-lib/` 或 `*.tar.gz`，Docker 将无法复制依赖包到镜像中。
+
+```bash
+# 1. 检查 .dockerignore 文件
+cat /root/Server/.dockerignore
+
+# 2. 如果 .dockerignore 中包含 docker-lib/ 或 *.tar.gz，请删除这些行
+# 或者临时重命名 .dockerignore 文件
+mv /root/Server/.dockerignore /root/Server/.dockerignore.bak
+```
+
+#### 构建镜像
 
 ```bash
 # 1. 切换到项目根目录
-cd /home/user/Server_2015021
+cd /root/Server
 
-# 2. 构建镜像
+# 2. 验证 docker-lib/ 文件夹是否存在
+ls -lh docker-lib/
+
+# 3. 构建镜像 (注意：构建上下文是项目根目录 ".", 这样 Docker 才能访问 docker-lib/ 文件夹)
 docker build -t lastwar-build-env:latest .
 
-# 3. 查看构建的镜像
+# 4. 查看构建的镜像
 docker images | grep lastwar-build-env
 
-# 4. 导出镜像（可选，用于分发）
+# 5. 导出镜像（可选，用于分发）
 docker save -o lastwar-build-env.tar lastwar-build-env:latest
 
-# 5. 导入镜像（在另一台机器上）
+# 6. 导入镜像（在另一台机器上）
 docker load -i lastwar-build-env.tar
+```
+
+#### 构建过程说明
+
+1. **构建上下文**：`docker build -t lastwar-build-env:latest .` 中的 `.` 表示当前目录是构建上下文，Docker 可以访问当前目录下的所有文件（除了 `.dockerignore` 排除的文件）
+2. **复制依赖包**：Dockerfile 中的 `COPY docker-lib/ /tmp/deps/` 指令会将本地 `docker-lib/` 文件夹中的所有文件复制到镜像的 `/tmp/deps/` 目录
+3. **安装依赖**：后续的 `RUN` 指令会从 `/tmp/deps/` 目录解压和安装依赖包
+4. **清理**：安装完成后，`RUN rm -rf /tmp/deps` 会删除依赖包，减小镜像大小
+
+#### 恢复 .dockerignore 文件（如果之前备份了）
+
+```bash
+# 恢复 .dockerignore 文件
+mv /root/Server/.dockerignore.bak /root/Server/.dockerignore
 ```
 
 ### 4.3 多阶段构建 Dockerfile (可选，用于优化镜像大小)
@@ -356,7 +492,7 @@ COPY --from=builder /usr/local/protobuf-2.6.1 /usr/local/protobuf-2.6.1
 # ... (仅复制运行时需要的库和可执行文件)
 
 # 运行可执行文件
-CMD ["/workspace/Server_2015021/Bin/x64/Debug/SSBattleMgr"]
+CMD ["/workspace/Server/Bin/x64/Debug/SSBattleMgr"]
 ```
 
 ---
@@ -370,22 +506,22 @@ CMD ["/workspace/Server_2015021/Bin/x64/Debug/SSBattleMgr"]
 ```bash
 # 1. 启动容器 (挂载项目目录到容器)
 docker run -it --name lastwar-builder \
-    -v /home/user/Server_2015021:/workspace/Server_2015021 \
+    -v /root/Server:/workspace/Server \
     lastwar-build-env:latest \
     /bin/bash
 
 # 2. 进入容器后，生成 Protobuf C++ 代码
-cd $ServerRoot/ThirdFunc/ProtoFile
+cd $SERVER_ROOT/ThirdFunc/ProtoFile
 protoc --cpp_out=../MsgLists *.proto
 
 # 3. 编译 ELogging
-cd $ServerRoot/ELogging/ELogging
+cd $SERVER_ROOT/ELogging/ELogging
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 # 4. 编译 SceneServer
-cd $ServerRoot/SceneServer
+cd $SERVER_ROOT/SceneServer
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
@@ -404,7 +540,7 @@ make -j$(nproc)
 set -e  # 遇到错误立即退出
 
 echo "=== 设置环境变量 ==="
-export ServerRoot=/workspace/Server_2015021
+export SERVER_ROOT=/workspace/Server
 export Platform=x64
 export Configuration=Debug
 export CompilerSetting=gcc
@@ -415,39 +551,40 @@ export ICE_ROOT=/usr
 export CURL_ROOT=/usr/local/curl-7.38.0
 export OPENSSL_ROOT=/usr/local/openssl-1.0.2
 export TCMALLOC_ROOT=/usr/local/gperftools-2.2.1
-export LD_LIBRARY_PATH=$BOOST_ROOT/lib:$PROTOBUF_ROOT/lib:$MYSQL_CONNECTOR_ROOT/lib:$ICE_ROOT/lib:$CURL_ROOT/lib:$OPENSSL_ROOT/lib:$TCMALLOC_ROOT/lib:/usr/local/lib:$LD_LIBRARY_PATH
+# 注意: 不要引用未定义的 LD_LIBRARY_PATH，直接使用绝对路径
+export LD_LIBRARY_PATH=/usr/local/boost-1.55/lib:/usr/local/protobuf-2.6.1/lib:/usr/local/mysql-connector-c-6.1.11/lib:/usr/lib/x86_64-linux-gnu:/usr/local/curl-7.38.0/lib:/usr/local/openssl-1.0.2/lib:/usr/local/gperftools-2.2.1/lib:/usr/local/lib
 
 echo "=== 生成 Protobuf C++ 代码 ==="
-cd $ServerRoot/ThirdFunc/ProtoFile
+cd $SERVER_ROOT/ThirdFunc/ProtoFile
 protoc --cpp_out=../MsgLists *.proto
 
 echo "=== 编译 ELogging ==="
-cd $ServerRoot/ELogging/ELogging
+cd $SERVER_ROOT/ELogging/ELogging
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译 SceneServer ==="
-cd $ServerRoot/SceneServer
+cd $SERVER_ROOT/SceneServer
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译 CentralServer ==="
-cd $ServerRoot/CentralServer
+cd $SERVER_ROOT/CentralServer
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译 GateServer ==="
-cd $ServerRoot/GateServer
+cd $SERVER_ROOT/GateServer
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译完成! ==="
-echo "输出路径: $ServerRoot/Bin/$Platform/$Configuration/"
-ls -lh $ServerRoot/Bin/$Platform/$Configuration/
+echo "输出路径: $SERVER_ROOT/Bin/$Platform/$Configuration/"
+ls -lh $SERVER_ROOT/Bin/$Platform/$Configuration/
 ```
 
 2. 执行编译:
@@ -455,11 +592,11 @@ ls -lh $ServerRoot/Bin/$Platform/$Configuration/
 ```bash
 # 使用 docker run 执行编译脚本
 docker run --rm \
-    -v /home/user/Server_2015021:/workspace/Server_2015021 \
+    -v /root/Server:/workspace/Server \
     lastwar-build-env:latest \
-    /bin/bash /workspace/Server_2015021/docker_build.sh
+    /bin/bash /workspace/Server/docker_build.sh
 
-# 编译完成后，可执行文件将出现在宿主机的 /home/user/Server_2015021/Bin/ 目录下
+# 编译完成后，可执行文件将出现在宿主机的 /root/Server/Bin/ 目录下
 ```
 
 ### 5.2 在运行的容器中编译
@@ -467,7 +604,7 @@ docker run --rm \
 ```bash
 # 1. 启动容器 (后台运行)
 docker run -d --name lastwar-builder \
-    -v /home/user/Server_2015021:/workspace/Server_2015021 \
+    -v /root/Server:/workspace/Server \
     lastwar-build-env:latest \
     tail -f /dev/null
 
@@ -475,7 +612,7 @@ docker run -d --name lastwar-builder \
 docker exec -it lastwar-builder /bin/bash
 
 # 3. 在容器中编译项目
-cd /workspace/Server_2015021
+cd /workspace/Server
 bash docker_build.sh
 
 # 4. 退出容器
@@ -508,8 +645,8 @@ services:
     image: lastwar-build-env:latest
     container_name: lastwar-builder
     volumes:
-      - .:/workspace/Server_2015021
-    working_dir: /workspace/Server_2015021
+      - .:/workspace/Server
+    working_dir: /workspace/Server
     command: tail -f /dev/null  # 保持容器运行
     networks:
       - lastwar-network
@@ -549,8 +686,8 @@ services:
       - mysql
       - redis
     volumes:
-      - .:/workspace/Server_2015021
-    working_dir: /workspace/Server_2015021/Bin/x64/Debug
+      - .:/workspace/Server
+    working_dir: /workspace/Server/Bin/x64/Debug
     command: ./SSBattleMgr
     ports:
       - "8080:8080"
@@ -584,7 +721,7 @@ docker compose logs -f sceneserver
 
 # 5. 进入 builder 容器编译项目
 docker compose exec builder /bin/bash
-cd /workspace/Server_2015021
+cd /workspace/Server
 bash docker_build.sh
 
 # 6. 停止所有服务
@@ -777,9 +914,87 @@ permission denied
 3. 检查宿主机目录权限
    ```bash
    # 确保当前用户有权限访问挂载的目录
-   sudo chown -R $USER:$USER /home/user/Server_2015021
-   chmod -R 755 /home/user/Server_2015021
+   sudo chown -R $USER:$USER /root/Server
+   chmod -R 755 /root/Server
    ```
+
+### 8.3 编译依赖问题
+
+#### 问题 1: Boost 1.55 编译失败 (Duplicate name of actual target)
+
+**错误信息**:
+```
+error: Duplicate name of actual target: <p/usr/local/boost-1.55/lib>libboost_atomic.a
+error: previous virtual target { common%common.copy-libboost_atomic.a.STATIC_LIB ... }
+error: created from ./install-proper-lib-static
+error: another virtual target { common%common.copy-libboost_atomic.a.STATIC_LIB ... }
+error: added properties: <debug-symbols>off <define>NDEBUG <inlining>full <optimization>speed <runtime-debugging>off <variant>release
+error: removed properties: <debug-symbols>on <inlining>off <optimization>off <runtime-debugging>on <variant>debug
+```
+
+**原因**: Boost 1.55 的 Boost.Build 系统有一个已知 bug：当使用 `variant=debug,release` 同时编译 debug 和 release 版本时，静态库文件名相同导致冲突。
+
+**解决方法**:
+
+**方法一：只编译 release 版本并忽略非关键错误（推荐）**
+```dockerfile
+# 修改 Dockerfile 中的 Boost 编译命令
+# 注意: 添加 || true 忽略 "link.jam: No such file or directory" 等非关键错误
+RUN cd /tmp/deps && \
+    tar -xzf boost_1_55_0.tar.gz && \
+    cd boost_1_55_0 && \
+    ./bootstrap.sh --prefix=/usr/local/boost-1.55 && \
+    ./b2 link=static runtime-link=shared threading=multi variant=release install || true && \
+    echo "Verifying Boost installation..." && \
+    ls -lh /usr/local/boost-1.55/include/boost/ && \
+    ls -lh /usr/local/boost-1.55/lib/libboost_* && \
+    echo "Boost installation verified!" && \
+    cd /tmp && rm -rf /tmp/deps/boost_1_55_0*
+```
+
+**关键说明**：
+1. **`|| true` 的作用**：忽略 `./b2` 命令返回的非零退出码（由非关键错误导致，如 `link.jam: No such file or directory`）
+2. **验证步骤**：即使 `./b2` 报告错误，只要核心头文件和库文件已安装，编译项目就不会有问题
+3. **验证方法**：检查 `/usr/local/boost-1.55/include/boost/` 和 `/usr/local/boost-1.55/lib/` 目录是否存在预期的文件
+
+**方法二：分别编译 debug 和 release 版本（如果需要两个版本）**
+```dockerfile
+# 安装 Boost 1.55 (分别编译 debug 和 release)
+RUN cd /tmp/deps && \
+    tar -xzf boost_1_55_0.tar.gz && \
+    cd boost_1_55_0 && \
+    ./bootstrap.sh --prefix=/usr/local/boost-1.55 && \
+    ./b2 link=static runtime-link=shared threading=multi variant=debug install && \
+    ./b2 link=static runtime-link=shared threading=multi variant=release install && \
+    cd /tmp && rm -rf /tmp/deps/boost_1_55_0*
+```
+
+**方法三：使用不同的安装前缀（如果上述方法仍然失败）**
+```dockerfile
+# 安装 Boost 1.55 (debug 和 release 安装到不同目录)
+RUN cd /tmp/deps && \
+    tar -xzf boost_1_55_0.tar.gz && \
+    cd boost_1_55_0 && \
+    ./bootstrap.sh --prefix=/usr/local/boost-1.55-debug && \
+    ./b2 link=static runtime-link=shared threading=multi variant=debug install && \
+    ./b2 --prefix=/usr/local/boost-1.55-release link=static runtime-link=shared threading=multi variant=release install && \
+    cd /tmp && rm -rf /tmp/deps/boost_1_55_0*
+```
+
+#### 问题 2: OpenSSL 文件名不匹配
+
+**错误信息**:
+```
+ERROR: OpenSSL source package not found!
+```
+
+**原因**: OpenSSL 1.0.2 的源代码压缩包文件名可能有多个版本（如 `openssl-1.0.2.tar.gz`、`openssl-1.0.2a.tar.gz`、`openssl-1.0.2g.tar.gz`、`openssl-1.0.2u.tar.gz` 等）。
+
+**解决方法**:
+1. 检查 `docker-lib/` 文件夹中的 OpenSSL 文件名
+2. 如果文件名不是 `openssl-1.0.2.tar.gz`，请重命名或修改 Dockerfile 中的解压命令
+
+**推荐**: 使用条件判断来处理多个可能的文件名（已在本文档的 Dockerfile 中提供）
 
 ---
 
@@ -831,7 +1046,7 @@ permission denied
 
 | 环境变量 | 说明 | 示例 |
 |---------|------|------|
-| `ServerRoot` | 项目根目录 | `/workspace/Server_2015021` |
+| `SERVER_ROOT` | 项目根目录 | `/workspace/Server` |
 | `Platform` | 平台 (x64) | `x64` |
 | `Configuration` | 配置 (Debug/Release) | `Debug` |
 | `CompilerSetting` | 编译器 (gcc) | `gcc` |
@@ -842,8 +1057,13 @@ permission denied
 | `CURL_ROOT` | libcurl 目录 | `/usr/local/curl-7.38.0` |
 | `OPENSSL_ROOT` | OpenSSL 目录 | `/usr/local/openssl-1.0.2` |
 | `TCMALLOC_ROOT` | gperftools 目录 | `/usr/local/gperftools-2.2.1` |
-| `LD_LIBRARY_PATH` | 动态库搜索路径 | `$BOOST_ROOT/lib:$LD_LIBRARY_PATH` |
-| `PATH` | 可执行文件搜索路径 | `$PROTOBUF_ROOT/bin:$PATH` |
+| `LD_LIBRARY_PATH` | 动态库搜索路径 | `/usr/local/boost-1.55/lib:/usr/local/protobuf-2.6.1/lib:...` |
+| `PATH` | 可执行文件搜索路径 | `/usr/local/protobuf-2.6.1/bin:$PATH` |
+
+**注意**：
+1. 环境变量名使用大写字母（`SERVER_ROOT` 而不是 `ServerRoot`）
+2. `LD_LIBRARY_PATH` 首次定义时不应引用自身，直接使用绝对路径
+3. 如果项目需要同时支持 Debug 和 Release 版本，请参考 8.3 节的解决方案
 
 ### 9.3 参考文档
 
