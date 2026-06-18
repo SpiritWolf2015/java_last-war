@@ -388,6 +388,8 @@ RUN rm -rf /tmp/deps
 
 # 15. 配置环境变量
 ENV SERVER_ROOT=/workspace/Server
+# 兼容现有 CMakeLists.txt 中使用的 $ENV{ServerRoot}
+ENV ServerRoot=/workspace/Server
 ENV Platform=x64
 ENV Configuration=Debug
 ENV CompilerSetting=gcc
@@ -424,6 +426,7 @@ CMD ["/bin/bash"]
 9. **补充 Ice 依赖路径**：安装 `libdb5.3++-dev` 提供 `db_cxx.h`，并将 OpenSSL 1.0.2 软链到默认搜索路径，避免 `openssl/ssl.h` 找不到
 10. **只编译 Ice C++ 组件**：使用 `make -C cpp` 和 `make -C cpp install`，避免顶层 `make` 继续编译 Java 组件导致 `ant: Command not found`
 11. **补充 gperftools 依赖**：安装 `libunwind-dev`，避免 gperftools 2.2.1 在 x86_64 下 `configure` 报 `No frame pointers and no libunwind`
+12. **补充编译头文件路径**：脚本中设置 `CXXFLAGS`，并修复 `ELogging/ELogging/CMakeLists.txt` 的 Boost/CommonCPlus include 路径，避免 `boost/thread.hpp` 找不到
 
 ### 4.2 构建镜像
 
@@ -510,23 +513,43 @@ docker run -it --name lastwar-builder \
     lastwar-build-env:latest \
     /bin/bash
 
-# 2. 进入容器后，生成 Protobuf C++ 代码
-cd $SERVER_ROOT/ThirdFunc/ProtoFile
-protoc --cpp_out=../MsgLists *.proto
+# 2. 进入容器后，确认环境变量（ServerRoot 用于兼容现有 CMakeLists.txt）
+export SERVER_ROOT=/workspace/Server
+export ServerRoot=$SERVER_ROOT
 
-# 3. 编译 ELogging
+# 3. 生成 Protobuf C++ 代码
+# 注意: 不要使用 protoc *.proto 一次性编译；LSToGS.proto 与 CSToGS.proto 同 package 且内容重复，会触发重复定义错误
+cd $SERVER_ROOT/ThirdFunc/ProtoFile
+mkdir -p ../MsgLists
+PROTO_FILES=(
+  SSToCS.proto SSToGS.proto
+  GSToBS.proto GSToSS.proto GSToCS.proto GSToGC.proto
+  BSToLS.proto BSToGS.proto BSToGC.proto
+  GCToLS.proto GCToBS.proto GCToCS.proto GCToSS.proto
+  CSToSS.proto CSToGS.proto CSToRC.proto CSToMail.proto
+  LSToBS.proto LSToGC.proto
+  RCToCS.proto
+  CSToDB.proto DBToCS.proto
+  LSToSDK.proto SDKToLS.proto
+  ToLog.proto
+)
+for proto in "${PROTO_FILES[@]}"; do
+  protoc "$proto" --cpp_out=../MsgLists
+done
+
+# 4. 编译 ELogging
 cd $SERVER_ROOT/ELogging/ELogging
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
-# 4. 编译 SceneServer
+# 5. 编译 SceneServer
 cd $SERVER_ROOT/SceneServer
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
-# 5. 编译其他组件...
+# 6. 编译其他组件...
 ```
 
 #### 方法二: 执行编译脚本 (推荐用于自动化构建)
@@ -541,43 +564,67 @@ set -e  # 遇到错误立即退出
 
 echo "=== 设置环境变量 ==="
 export SERVER_ROOT=/workspace/Server
+export ServerRoot=$SERVER_ROOT
 export Platform=x64
 export Configuration=Debug
 export CompilerSetting=gcc
 export BOOST_ROOT=/usr/local/boost-1.55
 export PROTOBUF_ROOT=/usr/local/protobuf-2.6.1
 export MYSQL_CONNECTOR_ROOT=/usr/local/mysql-connector-c-6.1.11
-export ICE_ROOT=/usr
+export ICE_ROOT=/opt/Ice-3.5
 export CURL_ROOT=/usr/local/curl-7.38.0
 export OPENSSL_ROOT=/usr/local/openssl-1.0.2
 export TCMALLOC_ROOT=/usr/local/gperftools-2.2.1
 # 注意: 不要引用未定义的 LD_LIBRARY_PATH，直接使用绝对路径
-export LD_LIBRARY_PATH=/usr/local/boost-1.55/lib:/usr/local/protobuf-2.6.1/lib:/usr/local/mysql-connector-c-6.1.11/lib:/usr/lib/x86_64-linux-gnu:/usr/local/curl-7.38.0/lib:/usr/local/openssl-1.0.2/lib:/usr/local/gperftools-2.2.1/lib:/usr/local/lib
+export LD_LIBRARY_PATH=/usr/local/boost-1.55/lib:/usr/local/protobuf-2.6.1/lib:/usr/local/mysql-connector-c-6.1.11/lib:/usr/lib/x86_64-linux-gnu:/usr/local/curl-7.38.0/lib:/usr/local/openssl-1.0.2/lib:/usr/local/gperftools-2.2.1/lib:/usr/local/lib:/opt/Ice-3.5/lib
+export CXXFLAGS="-I$BOOST_ROOT/include -I$ServerRoot/CommonCPlus -I$ServerRoot/CommonCPlus/Include -I$ServerRoot/CommonCPlus/CommonCPlus"
+
+mkdir -p "$SERVER_ROOT/Bin/$Platform/$Configuration"
+mkdir -p "$SERVER_ROOT/Lib/$Platform/$Configuration"
 
 echo "=== 生成 Protobuf C++ 代码 ==="
-cd $SERVER_ROOT/ThirdFunc/ProtoFile
-protoc --cpp_out=../MsgLists *.proto
+cd "$SERVER_ROOT/ThirdFunc/ProtoFile"
+mkdir -p ../MsgLists
+PROTO_FILES=(
+  SSToCS.proto SSToGS.proto
+  GSToBS.proto GSToSS.proto GSToCS.proto GSToGC.proto
+  BSToLS.proto BSToGS.proto BSToGC.proto
+  GCToLS.proto GCToBS.proto GCToCS.proto GCToSS.proto
+  CSToSS.proto CSToGS.proto CSToRC.proto CSToMail.proto
+  LSToBS.proto LSToGC.proto
+  RCToCS.proto
+  CSToDB.proto DBToCS.proto
+  LSToSDK.proto SDKToLS.proto
+  ToLog.proto
+)
+for proto in "${PROTO_FILES[@]}"; do
+  protoc "$proto" --cpp_out=../MsgLists
+done
 
 echo "=== 编译 ELogging ==="
-cd $SERVER_ROOT/ELogging/ELogging
+cd "$SERVER_ROOT/ELogging/ELogging"
+rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译 SceneServer ==="
-cd $SERVER_ROOT/SceneServer
+cd "$SERVER_ROOT/SceneServer"
+rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译 CentralServer ==="
-cd $SERVER_ROOT/CentralServer
+cd "$SERVER_ROOT/CentralServer"
+rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
 
 echo "=== 编译 GateServer ==="
-cd $SERVER_ROOT/GateServer
+cd "$SERVER_ROOT/GateServer"
+rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make -j$(nproc)
@@ -1053,7 +1100,7 @@ ERROR: OpenSSL source package not found!
 | `BOOST_ROOT` | Boost 安装目录 | `/usr/local/boost-1.55` |
 | `PROTOBUF_ROOT` | Protobuf 安装目录 | `/usr/local/protobuf-2.6.1` |
 | `MYSQL_CONNECTOR_ROOT` | MySQL Connector/C 目录 | `/usr/local/mysql-connector-c-6.1.11` |
-| `ICE_ROOT` | ZeroC Ice 目录 | `/usr` |
+| `ICE_ROOT` | ZeroC Ice 目录 | `/opt/Ice-3.5` |
 | `CURL_ROOT` | libcurl 目录 | `/usr/local/curl-7.38.0` |
 | `OPENSSL_ROOT` | OpenSSL 目录 | `/usr/local/openssl-1.0.2` |
 | `TCMALLOC_ROOT` | gperftools 目录 | `/usr/local/gperftools-2.2.1` |
@@ -1061,7 +1108,7 @@ ERROR: OpenSSL source package not found!
 | `PATH` | 可执行文件搜索路径 | `/usr/local/protobuf-2.6.1/bin:$PATH` |
 
 **注意**：
-1. 环境变量名使用大写字母（`SERVER_ROOT` 而不是 `ServerRoot`）
+1. Dockerfile/脚本使用 `SERVER_ROOT`，但当前 CMakeLists.txt 中仍有 `$ENV{ServerRoot}` 引用，因此需要同时设置 `ServerRoot=$SERVER_ROOT`
 2. `LD_LIBRARY_PATH` 首次定义时不应引用自身，直接使用绝对路径
 3. 如果项目需要同时支持 Debug 和 Release 版本，请参考 8.3 节的解决方案
 
