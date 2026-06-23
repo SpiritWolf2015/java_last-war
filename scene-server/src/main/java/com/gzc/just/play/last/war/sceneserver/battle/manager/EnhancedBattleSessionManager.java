@@ -69,7 +69,8 @@ public class EnhancedBattleSessionManager {
 
         BattleInfo existingBattle = sessionRegistry.getBattleInfo(battleId);
         BattleSession existingSession = sessionRegistry.getBattleSession(battleId);
-        if (existingBattle != null && existingSession != null) {
+        if (existingBattle != null && existingSession != null
+                && !runtimeFactory.requiresRuntimeReplacement(existingSession, battleType)) {
             runtimeFactory.refreshExistingRuntime(existingBattle,
                     existingSession,
                     battleType,
@@ -84,6 +85,12 @@ public class EnhancedBattleSessionManager {
                     mapId,
                     existingSession.getProcessingThread() != null ? existingSession.getProcessingThread().getName() : "N/A");
             return existingBattle;
+        }
+        if (existingBattle != null && existingSession != null) {
+            log.info("Recreating battle runtime due to specialization change: battleId={}, oldGuideSpecialized={}, requestedType={}",
+                    battleId,
+                    existingSession.supportsGuideBattleSpecialization(),
+                    battleType);
         }
 
         if (existingSession != null) {

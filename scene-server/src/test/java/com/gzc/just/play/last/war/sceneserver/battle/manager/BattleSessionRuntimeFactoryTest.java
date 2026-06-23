@@ -7,7 +7,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -70,4 +73,82 @@ class BattleSessionRuntimeFactoryTest {
         assertEquals(Integer.valueOf(0), battleInfo.getMapId());
         assertEquals(Integer.valueOf(0), session.getMapId());
     }
+
+    @Test
+    @DisplayName("FREE/ROOM/MATCH 应创建普通 runtime 且不启用 guide 规则")
+    void normalBattleTypesShouldCreatePlainRuntimeWithoutGuideRule() {
+        NavMapManager navMapManager = mock(NavMapManager.class);
+        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager);
+
+        for (BattleInfo.BattleType type : new BattleInfo.BattleType[]{
+                BattleInfo.BattleType.FREE,
+                BattleInfo.BattleType.ROOM,
+                BattleInfo.BattleType.MATCH,
+                BattleInfo.BattleType.GUIDE2
+        }) {
+            BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
+                    9500L + type.getCode(),
+                    type,
+                    0,
+                    10,
+                    null,
+                    (battleId, msg, otherMsgId) -> {
+                    },
+                    (guid, otherMsgId, payload) -> true
+            );
+            BattleSession session = runtime.getBattleSession();
+            try {
+                assertFalse(session.supportsGuideBattleSpecialization(), type + " 不应启用 guide runtime");
+                assertNull(session.getGuideBattleEventRuleIfPresent(), type + " 不应隐式创建 guide rule");
+                assertEquals(type, runtime.getBattleInfo().getBattleType());
+                assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
+            } finally {
+                session.stop();
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("GUIDE1 应创建 GuideBattleSession 并启用 guide rule")
+    void guide1ShouldCreateGuideRuntime() {
+        NavMapManager navMapManager = mock(NavMapManager.class);
+        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager);
+
+        BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
+                9511L,
+                BattleInfo.BattleType.GUIDE1,
+                0,
+                10,
+                null,
+                (battleId, msg, otherMsgId) -> {
+                },
+                (guid, otherMsgId, payload) -> true
+        );
+
+        BattleSession session = runtime.getBattleSession();
+        try {
+            assertInstanceOf(GuideBattleSession.class, session);
+            assertTrue(session.supportsGuideBattleSpecialization());
+            assertNotNull(session.getGuideBattleEventRuleIfPresent());
+            assertEquals(BattleInfo.BattleType.GUIDE1, runtime.getBattleInfo().getBattleType());
+            assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
+        } finally {
+            session.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("runtime specialization 不匹配时应要求重建")
+    void shouldRequireReplacementWhenSpecializationMismatches() {
+        NavMapManager navMapManager = mock(NavMapManager.class);
+        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager);
+        BattleSession normal = new BattleSession(9521L, "normal");
+        GuideBattleSession guide = new GuideBattleSession(9522L, "guide");
+
+        assertTrue(factory.requiresRuntimeReplacement(normal, BattleInfo.BattleType.GUIDE1));
+        assertTrue(factory.requiresRuntimeReplacement(guide, BattleInfo.BattleType.MATCH));
+        assertFalse(factory.requiresRuntimeReplacement(normal, BattleInfo.BattleType.MATCH));
+        assertFalse(factory.requiresRuntimeReplacement(guide, BattleInfo.BattleType.GUIDE1));
+    }
 }
+

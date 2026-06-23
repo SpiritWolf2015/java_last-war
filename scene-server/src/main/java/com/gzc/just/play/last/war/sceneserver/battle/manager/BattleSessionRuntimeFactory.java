@@ -30,7 +30,7 @@ public class BattleSessionRuntimeFactory {
                                               BattleUnicastOutbound battleUnicastOutbound) {
         BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
-        BattleSession battleSession = new BattleSession(battleId, battleName);
+        BattleSession battleSession = createBattleSession(battleId, battleName, battleType);
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
@@ -48,6 +48,24 @@ public class BattleSessionRuntimeFactory {
         refreshBattleInfo(battleInfo, battleType, mapId, maxPlayers);
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, false);
+    }
+
+    public boolean requiresRuntimeReplacement(BattleSession existingSession, BattleInfo.BattleType requestedType) {
+        if (existingSession == null) {
+            return false;
+        }
+        return existingSession.supportsGuideBattleSpecialization() != isGuideBattleRuntimeType(requestedType);
+    }
+
+    private BattleSession createBattleSession(long battleId, String battleName, BattleInfo.BattleType battleType) {
+        if (isGuideBattleRuntimeType(battleType)) {
+            return new GuideBattleSession(battleId, battleName);
+        }
+        return new BattleSession(battleId, battleName);
+    }
+
+    private boolean isGuideBattleRuntimeType(BattleInfo.BattleType battleType) {
+        return battleType == BattleInfo.BattleType.GUIDE1;
     }
 
     private BattleInfo createBattleInfo(long battleId,

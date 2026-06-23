@@ -664,6 +664,15 @@ public class BattleSession {
     void setBattleInfo(BattleInfo battleInfo) {
         this.battleInfo = battleInfo;
     }
+
+    /**
+     * 是否具备引导战斗特化能力。
+     * <p>
+     * 普通 BattleSession 对齐 C++ CSSBattle，默认不承接 CSSGuideBattle 专用逻辑。
+     */
+    public boolean supportsGuideBattleSpecialization() {
+        return false;
+    }
     
     public String getBattleName() {
         return battleName;
@@ -1738,7 +1747,29 @@ public class BattleSession {
     }
 
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
+        BattleInfo info = getBattleInfo();
+        BattleInfo.BattleType battleType = info == null ? BattleInfo.BattleType.FREE : info.getBattleType();
+        if (!supportsGuideBattleSpecialization() || battleType != BattleInfo.BattleType.GUIDE1) {
+            logger.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
+                    battleId,
+                    playerId,
+                    battleType,
+                    supportsGuideBattleSpecialization());
+            return;
+        }
         guideEventService.handleGuideStepComp(playerId, msg);
+    }
+
+    void processSpecializedHeartbeat(long nowMillis, long deltaMillis) {
+        // default CSSBattle path has no guide-only heartbeat hook
+    }
+
+    void processSpecializedTimeout(long nowMillis) {
+        // default CSSBattle path has no guide-only timeout hook
+    }
+
+    void onBattleFinished() {
+        // default CSSBattle path has no guide-only finish hook
     }
 
 

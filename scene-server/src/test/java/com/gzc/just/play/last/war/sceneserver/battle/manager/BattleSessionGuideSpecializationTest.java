@@ -1,0 +1,92 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("BattleSession guide specialization")
+class BattleSessionGuideSpecializationTest {
+
+    @Test
+    @DisplayName("普通 BattleSession 应拒绝 guide step 且不初始化 guide rule")
+    void normalSessionShouldRejectGuideStepAndKeepGuideRuleDisabled() {
+        BattleSession session = new BattleSession(9601L, "normal");
+        BattleInfo battleInfo = new BattleInfo();
+        battleInfo.setBattleId(9601L);
+        battleInfo.setBattleType(BattleInfo.BattleType.MATCH);
+        session.setBattleInfo(battleInfo);
+
+        session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
+
+        assertFalse(session.supportsGuideBattleSpecialization());
+        assertNull(session.getGuideBattleEventRuleIfPresent(), "普通 runtime 不应因 guide step 隐式启用 guide rule");
+        assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
+    }
+
+    @Test
+    @DisplayName("GUIDE1 GuideBattleSession 应接受 guide step 并驱动 guide rule")
+    void guideSessionShouldAcceptGuideStepAndApplyGuideRule() {
+        GuideBattleSession session = new GuideBattleSession(9602L, "guide");
+        BattleInfo battleInfo = new BattleInfo();
+        battleInfo.setBattleId(9602L);
+        battleInfo.setBattleType(BattleInfo.BattleType.GUIDE1);
+        session.setBattleInfo(battleInfo);
+        session.bindPlayerHeroObjGuid(1L, 1001L);
+
+        session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
+
+        GuideBattleEventRule rule = session.getGuideBattleEventRuleIfPresent();
+        assertTrue(session.supportsGuideBattleSpecialization());
+        assertNotNull(rule);
+        assertFalse(rule.test(hero(1001L), mock(GameUnit.class)), "ebornhero 后应将玩家英雄置为不可受击");
+        assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
+    }
+
+    @Test
+    @DisplayName("Guide lifecycle hook 不应改变 BattleState 契约")
+    void guideLifecycleHooksShouldKeepBattleStateContract() {
+        GuideBattleSession session = new GuideBattleSession(9603L, "guide-lifecycle");
+        BattleInfo battleInfo = new BattleInfo();
+        battleInfo.setBattleId(9603L);
+        battleInfo.setBattleType(BattleInfo.BattleType.GUIDE1);
+        session.setBattleInfo(battleInfo);
+
+        session.processSpecializedHeartbeat(1_000L, 16L);
+        session.processSpecializedTimeout(1_000L);
+        session.onBattleFinished();
+
+        assertEquals(1_000L, session.getLastGuideHeartbeatMillis());
+        assertEquals(1_000L, session.getLastGuideTimeoutCheckMillis());
+        assertTrue(session.isGuideFinishHookInvoked());
+        assertEquals(BattleState.SELECTING_HERO, session.getBattleState(), "hook 本身不应引入 guide-only state");
+    }
+
+    private static GCToSS.AskSSGuideStepComp guideStep(GCToSS.AskSSGuideStepComp.edotype type, int stepId) {
+        return GCToSS.AskSSGuideStepComp.newBuilder()
+                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                        .setDtype(type)
+                        .setStepid(stepId)
+                        .build())
+                .build();
+    }
+
+    private static GameUnit hero(long objGuid) {
+        GameUnit hero = mock(GameUnit.class);
+        when(hero.getObjectId()).thenReturn(objGuid);
+        when(hero.isDead()).thenReturn(false);
+        when(hero.isHero()).thenReturn(true);
+        return hero;
+    }
+}

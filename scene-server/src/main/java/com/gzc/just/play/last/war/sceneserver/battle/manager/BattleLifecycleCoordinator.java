@@ -80,6 +80,7 @@ public class BattleLifecycleCoordinator {
     public void stopInBattleThread() {
         actorRuntime.markStoppedInBattleThread();
         battleState = SessionLifecycleState.FINISHED;
+        session.onBattleFinished();
         unitRegistry.clearUnitToSessionBindings();
     }
 
@@ -94,6 +95,8 @@ public class BattleLifecycleCoordinator {
         }
         lastTickMillis = nowMillis;
         session.setCurrentBattleTimeMillis(nowMillis);
+        session.processSpecializedHeartbeat(nowMillis, deltaMillis);
+        session.processSpecializedTimeout(nowMillis);
 
         session.processRobotAiTick(nowMillis);
         session.processUnitTick(nowMillis, deltaMillis);
