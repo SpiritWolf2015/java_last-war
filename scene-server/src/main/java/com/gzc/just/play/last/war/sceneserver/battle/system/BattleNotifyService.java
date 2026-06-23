@@ -43,7 +43,7 @@ public class BattleNotifyService {
 
         int x = (int) Math.round(beginPos.getX());
         int z = (int) Math.round(beginPos.getZ());
-        int angle = BattleMath.calcAngleDeg(dir);
+        int angle = BattleMath.calcAngleRadTimes10000(dir);
 
         GSToGC.NotifySkillModelStartForceMove msg = GSToGC.NotifySkillModelStartForceMove.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
@@ -90,7 +90,7 @@ public class BattleNotifyService {
         int bz = (int) Math.round(beginPos.getZ());
         int tx = (int) Math.round(tarPos.getX());
         int tz = (int) Math.round(tarPos.getZ());
-        int angle = BattleMath.calcAngleDeg(beginDir);
+        int angle = BattleMath.calcAngleRadTimes10000(beginDir);
 
         GSToGC.NotifySkillModelStartForceMoveTeleport msg = GSToGC.NotifySkillModelStartForceMoveTeleport.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
@@ -116,7 +116,7 @@ public class BattleNotifyService {
             return;
         }
 
-        int angle = BattleMath.calcAngleDeg(dir);
+        int angle = BattleMath.calcAngleRadTimes10000(dir);
         GSToGC.EmitSkill.Builder b = GSToGC.EmitSkill.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
                 .setGuid(guid)
@@ -203,7 +203,7 @@ public class BattleNotifyService {
                 .setUniqueid(uniqueId);
 
         if (dir != null) {
-            int angle = BattleMath.calcAngleDeg(dir);
+            int angle = BattleMath.calcAngleRadTimes10000(dir);
             b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (pos != null) {
@@ -332,7 +332,7 @@ public class BattleNotifyService {
 
         int x = (int) Math.round(pos.getX());
         int z = (int) Math.round(pos.getZ());
-        int angle = dir != null ? BattleMath.calcAngleDeg(dir) : 0;
+        int angle = dir != null ? BattleMath.calcAngleRadTimes10000(dir) : 0;
 
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
@@ -785,7 +785,7 @@ public class BattleNotifyService {
         }
 
         long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
                 .setGuid(unit.getObjectId())

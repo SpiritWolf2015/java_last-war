@@ -523,7 +523,7 @@ public final class SightNotifyService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.ObjType objType = unit.isHero() ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
         int objTypeId = 0;
@@ -554,7 +554,7 @@ public final class SightNotifyService {
                 .setUniqueid(sightObject.getUniqueId());
 
         if (sightObject.getDir() != null) {
-            int angle = BattleMath.calcAngleDeg(sightObject.getDir());
+            int angle = BattleMath.calcAngleRadTimes10000(sightObject.getDir());
             builder.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (sightObject.getPos() != null) {

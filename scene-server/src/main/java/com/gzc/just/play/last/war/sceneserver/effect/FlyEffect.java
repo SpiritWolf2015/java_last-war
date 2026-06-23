@@ -789,7 +789,7 @@ public class FlyEffect extends SkillEffect {
         Position tarPos = resolveOnHitPosition(target);
 
         // 对齐 C++：构建 EmitSkill 协议并调用 SendMsgToAllWatcher
-        int angle = com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.calcAngleDeg(dir);
+        int angle = com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.calcAngleRadTimes10000(dir);
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.Builder b =
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
                 .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)

@@ -95,7 +95,7 @@ public class ActionStateSyncSystem {
         // 构造通用 pos/dir
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         // 仅补齐当前"缺口最大"的几个状态：Reliving/Dead/Free/Run
         if (unit.isReliving()) {
@@ -162,7 +162,7 @@ public class ActionStateSyncSystem {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.DeadState msg = GSToGC.DeadState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
@@ -180,7 +180,7 @@ public class ActionStateSyncSystem {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
@@ -197,7 +197,7 @@ public class ActionStateSyncSystem {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)

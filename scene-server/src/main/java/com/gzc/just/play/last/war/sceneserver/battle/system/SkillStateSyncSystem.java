@@ -158,7 +158,7 @@ public class SkillStateSyncSystem {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         if (snap.state == SkillState.PREPARING) {
             int speed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
@@ -229,7 +229,7 @@ public class SkillStateSyncSystem {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)

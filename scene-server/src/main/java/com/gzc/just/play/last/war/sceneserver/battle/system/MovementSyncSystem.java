@@ -54,7 +54,7 @@ public class MovementSyncSystem {
         // GS->GC 协议使用 int32 坐标
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleDeg(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
         boolean moving = unit.isMoving();
 
         UnitMoveSyncState st = unitMoveSyncStates.computeIfAbsent(objGuid, k -> new UnitMoveSyncState());
