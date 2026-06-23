@@ -12,36 +12,6 @@ public final class BattleMath {
      * <pre>{@code
      *   toDir.set_angle(atan2f(dir.m_fZ, dir.m_fX) * 10000);
      * }</pre>
-     * 返回 {@code atan2(z, x) * 10000}，整型存储，与客户端协议口径一致。
-     *
-     * @deprecated 协议角度请使用 {@link #calcAngleRadTimes10000(Vector3)}。
-     *             此方法返回角度值（0–359），与 C++ SetDir 口径不符。
-     */
-    @Deprecated
-    public static int calcAngleDeg(Vector3 dir) {
-        if (dir == null) {
-            return 0;
-        }
-        double dx = dir.getX();
-        double dz = dir.getZ();
-        if (Math.abs(dx) < 1e-6 && Math.abs(dz) < 1e-6) {
-            return 0;
-        }
-
-        double deg = Math.toDegrees(Math.atan2(dz, dx));
-        int angle = (int) Math.round(deg);
-        angle %= 360;
-        if (angle < 0) {
-            angle += 360;
-        }
-        return angle;
-    }
-
-    /**
-     * 对齐 C++ {@code CSSBattle::SetDir}：
-     * <pre>{@code
-     *   toDir.set_angle(atan2f(dir.m_fZ, dir.m_fX) * 10000);
-     * }</pre>
      * 计算 {@code atan2(z, x) * 10000}，返回整型，直接填入 {@code GSToGC.Dir.angle}。
      *
      * <p>与 C++ 完全对齐：null 时返回 0；零向量时 atan2(0,0)=0。</p>
