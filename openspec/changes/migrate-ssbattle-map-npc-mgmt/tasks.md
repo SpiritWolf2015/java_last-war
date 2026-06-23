@@ -8,16 +8,16 @@
 ## 2. 实现地图加载函数（对齐 `LoadMapData`）
 
 - [x] 2.1 实现 `loadMapData(int mapId)` 方法：通过 `ApplicationContextProvider` 获取 `NavMapManager`，加载 `.map` 二进制文件构造 `GridNavMap`
-- [ ] 2.2 读取地图配置 `SMapCfg`（确认 Java 侧配置表名）
+- [ ] 2.2 读取地图配置 `SMapCfg`（Java 侧无对应配置表，`SMapCfg` 包含 mapId/mapSize/objNum，暂无迁移）
 - [x] 2.3 读取地图静态数据 `MapStaticData`（通过 `NavMapManager` + `MapFileNavMapLoader` 加载）
 - [x] 2.4 将静态阻挡、三角阻挡加入导航系统（`GridNavMap` 已在构造时包含）
-- [ ] 2.5 新增 `ApplicationContextProvider`：桥接 Spring 管理的 `NavMapManager` 到非 Spring 管理的 `BattleMapNpcManager`
+- [x] 2.5 新增 `ApplicationContextProvider`：桥接 Spring 管理的 `NavMapManager` 到非 Spring 管理的 `BattleMapNpcManager`
 - [ ] 2.6 补充单元测试：`loadMapData` 成功/fallback 场景
 
 ## 3. 实现静态 NPC 加载函数（对齐 `LoadMapConfigNpc`）
 
 - [x] 3.1 实现 `loadMapConfigNpc()` 方法（文档化实现方案，待配置表就绪）
-- [ ] 3.2 创建 `MapObjConfigManager` 配置管理器，加载 `map/SS_MapObjConfig.xml`
+- [ ] 3.2 创建 `MapObjConfigManager` 配置管理器，加载 `map/SS_MapObjConfig.xml`（暂无此 XML）
 - [ ] 3.3 遍历所有静态 NPC（基地、炮塔、祭坛），调用 `session.registerUnit()` 创建
 - [ ] 3.4 补充单元测试：验证静态 NPC 正确创建
 
@@ -45,10 +45,10 @@
 
 ## 7. 集成到 BattleSession
 
-- [x] 7.1 在 `BattleSession.setMapId()` 中调用 `loadMapData()` 和 `loadMapConfigNpc()`
-- [x] 7.2 在 `BattleSession.setMapId()` 中调用 `initBattleParamCfg()`
+- [x] 7.1 `BattleSessionRuntimeFactory.configureSession()` 中调用 `mapNpcMgr.ensureNavMapLoaded()`（对齐 `LoadMapData`）+ `CommonWildMonsterConfigManager.applyToSession()`（对齐 `InitBattleParamCfg`）
+- [x] 7.2 `BattleSession.setMapId()` 仅存储 mapId 值，不触发副作用
 - [x] 7.3 在 `BattleUnitEventBridgeService` 中调用 `doNpcBuildDead()`（NPC 死亡时）
-- [x] 7.4 验证集成后逻辑正确执行
+- [x] 7.4 验证集成后逻辑正确执行（`mvn clean install` 全部通过）
 
 ## 8. 更新分析文档
 

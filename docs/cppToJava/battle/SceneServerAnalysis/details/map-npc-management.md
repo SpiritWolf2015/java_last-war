@@ -181,10 +181,39 @@ C++ `CSSBattle` 的 5.9 节"地图与 NPC 管理"包含 11 个函数。Java 侧�
 
 3. **测试覆盖**：建议为 `BattleMapNpcManager` 的每个方法补充单元测试，特别是地图加载、静态 NPC 创建、建筑死亡处理等场景。
 
-## 6. 后续工作
+## 6. 集成点与数据流
 
-1. 完善 `loadMapData()`：读取地图静态数据，将静态阻挡加入 `GridNavMap`
-2. 完善 `loadMapConfigNpc()`：读取静态 NPC 配置表，创建静态 NPC
-3. 完善 `doNpcBuildDead()`：触发超级兵提示和出兵逻辑
-4. 完善 `setWildNpcGroupCurEnemy()`：设置野怪 AI 敌人
-5. 补充单元测试，覆盖所有关键场景
+### 6.1 生产环境初始化流程
+
+```
+EnhancedBattleSessionManager.createBattleWithId()
+  → BattleSessionRuntimeFactory.createStartedRuntime()
+    → configureSession()
+      ├─ battleSession.setMapId(mapId)          // 仅存储 mapId
+      ├─ navMapManager.getNavMap(mapId)          // 加载 .map 二进制文件
+      ├─ battleSession.setNavMap(navMap)
+      ├─ mapNpcMgr.ensureNavMapLoaded(mapId, navMap)  // 同步内部状态
+      └─ CommonWildMonsterConfigManager.applyToSession(mapId, session)  // 野怪配置
+```
+
+### 6.2 `setMapId()` 设计原则
+
+`BattleSession.setMapId()` 仅存储 mapId 值，**不触发任何副作用**（不调用 `loadMapData`/`initBattleParamCfg` 等）。原因：
+
+1. **避免重复初始化**：`configureSession()` 已通过 `NavMapManager` 和 `CommonWildMonsterConfigManager` 完成初始化
+2. **测试隔离**：测试代码直接调用 `setMapId(1000)` 不应触发 XML 配置中的野怪刷怪点加载
+3. **职责清晰**：setter 是纯数据操作，初始化是工厂的职责
+
+### 6.3 `ensureNavMapLoaded()` vs `loadMapData()`
+
+| 方法 | 用途 | navMap 来源 |
+|------|------|-------------|
+| `ensureNavMapLoaded(mapId, navMap)` | 工厂流程中使用，接受已创建的 navMap | 工厂传入 |
+| `loadMapData(mapId)` | 独立调用时使用，通过 `ApplicationContextProvider` 获取 | `NavMapManager` |
+
+## 7. 后续工作
+
+1. `loadMapData()`：读取 `SMapCfg` 地图元信息（Java 侧暂无对应配置表）
+2. `loadMapConfigNpc()`：创建 `MapObjConfigManager` 读取 `SS_MapObjConfig.xml`（暂无此 XML）
+3. `broadcastGameTips()`：编译 `GSToGC.GameTips` protobuf 消息
+4. 补充 `doNpcBuildDead()` 中超级兵出兵逻辑的完整 tick 实现（`processSuperSolderBorn`）
