@@ -7,11 +7,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 战斗信息类 - 增强版，包含所有被引用的方法
+ *
+ * <p>战斗状态现在使用独立的 {@link BattleState} 枚举，与 C++ ESSBattleState 完全对齐。
  */
 public class BattleInfo {
     private long battleId;
     private BattleType battleType;
-    private BattleStatus battleStatus;
+    private BattleState battleStatus;  // 已更新为 BattleState 枚举（与 C++ ESSBattleState 对齐）
 
     /**
      * key: userId
@@ -31,6 +33,12 @@ public class BattleInfo {
     private int mapId;
     private boolean inProgressInitialized;
     private Integer winnerTeamId;
+
+    /**
+     * 战斗取消原因（当 battleStatus = FINISHED 且战斗被取消时使用）
+     * 原 C++ 中无 CANCELLED 状态，用此字段区分正常结束和取消
+     */
+    private String cancelReason;
 
     /**
      * 队伍预设（某些流程会提前下发两队玩家列表）
@@ -73,40 +81,6 @@ public class BattleInfo {
         }
     }
 
-    /**
-     * 战斗状态枚举
-     */
-    public enum BattleStatus {
-        WAITING(1),          // 等待中
-        SELECTING_HERO(2),   // 选择英雄
-        SELECTING_RUNE(7),   // 选择符文（新增：对齐 C++ battle 状态机）
-        LOADING(3),          // 加载中
-        IN_PROGRESS(4),      // 进行中
-        FINISHED(5),         // 已结束
-        CANCELLED(6)         // 已取消
-        ;
-
-
-        private final int code;
-
-        BattleStatus(int code) {
-            this.code = code;
-        }
-
-        public int getCode() {
-            return code;
-        }
-
-        public static BattleStatus fromCode(int code) {
-            for (BattleStatus status : values()) {
-                if (status.code == code) {
-                    return status;
-                }
-            }
-            return WAITING;
-        }
-    }
-
     public BattleInfo() {
     }
 
@@ -126,11 +100,17 @@ public class BattleInfo {
         this.battleType = battleType;
     }
 
-    public BattleStatus getStatus() {
+    /**
+     * 获取战斗状态（使用 BattleState 枚举，与 C++ ESSBattleState 对齐）
+     */
+    public BattleState getStatus() {
         return battleStatus;
     }
 
-    public void setStatus(BattleStatus battleStatus) {
+    /**
+     * 设置战斗状态（使用 BattleState 枚举，与 C++ ESSBattleState 对齐）
+     */
+    public void setStatus(BattleState battleStatus) {
         this.battleStatus = battleStatus;
     }
 
@@ -223,6 +203,30 @@ public class BattleInfo {
 
     public void setWinnerTeamId(Integer winnerTeamId) {
         this.winnerTeamId = winnerTeamId;
+    }
+
+    /**
+     * 获取战斗取消原因（当 battleStatus = FINISHED 且战斗被取消时使用）
+     * 原 C++ 中无 CANCELLED 状态，用此字段区分正常结束和取消
+     */
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    /**
+     * 设置战斗取消原因
+     * @param cancelReason 取消原因，null 表示正常结束
+     */
+    public void setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
+    }
+
+    /**
+     * 判断战斗是否被取消（通过 cancelReason 字段判断）
+     * @return true 表示战斗被取消，false 表示正常结束
+     */
+    public boolean isCancelled() {
+        return cancelReason != null && !cancelReason.isEmpty();
     }
 
     public List<Long> getTeam1Players() {

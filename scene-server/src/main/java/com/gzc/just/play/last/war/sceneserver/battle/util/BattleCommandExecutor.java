@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.util;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -59,7 +60,7 @@ public class BattleCommandExecutor {
 
     public BattleSession resolveInProgressBattleSession(long userId) {
         BattleInfo battle = resolveBattle(userId);
-        if (battle == null || battle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
+        if (battle == null || battle.getStatus() != BattleState.IN_PROGRESS) {
             return null;
         }
         return enhancedBattleSessionManager.getBattleSession(battle.getBattleId());

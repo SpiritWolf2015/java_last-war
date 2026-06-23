@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -418,15 +419,21 @@ public class EnhancedBattleSessionManager {
             return false;
         }
         
-        if (battle.getStatus() != BattleInfo.BattleStatus.WAITING) {
+        // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
+        if (battle.getStatus() != BattleState.SELECTING_HERO) {
             log.warn("Incorrect battle status: battleId={}, status={}", 
                     battleId, battle.getStatus());
             return false;
         }
         
         // 更新BattleInfo状态
-        battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        battle.setStatus(BattleState.IN_PROGRESS);
         battle.setStartTime(System.currentTimeMillis());
+        
+        // 更新BattleSession状态（对齐 C++ CSSBattle::SetBattleState）
+        if (session != null) {
+            session.setBattleState(BattleState.IN_PROGRESS);
+        }
         
         // 启动BattleSession战斗循环
         session.startBattle();
@@ -450,7 +457,7 @@ public class EnhancedBattleSessionManager {
         
         // 更新BattleInfo状态
         if (battle != null) {
-            battle.setStatus(BattleInfo.BattleStatus.FINISHED);
+            battle.setStatus(BattleState.FINISHED);
             battle.setEndTime(System.currentTimeMillis());
             battle.setDuration(battle.getEndTime() - battle.getStartTime());
             
@@ -460,6 +467,11 @@ public class EnhancedBattleSessionManager {
                 playerIds.add(user.getUserId());
             }
             playerIds.forEach(this::removePlayerFromBattle);
+        }
+        
+        // 更新BattleSession状态（对齐 C++ CSSBattle::SetBattleState）
+        if (session != null) {
+            session.setBattleState(BattleState.FINISHED);
         }
         
         // 停止BattleSession
@@ -599,7 +611,8 @@ public class EnhancedBattleSessionManager {
         List<Long> timeoutBattles = new ArrayList<>();
 
         for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
-            if (battle.getStatus() == BattleInfo.BattleStatus.WAITING) {
+            // WAITING 状态已删除，用 SELECTING_HERO 替代
+            if (battle.getStatus() == BattleState.SELECTING_HERO) {
                 if (currentTime - battle.getStartTime() > timeoutThreshold) {
                     timeoutBattles.add(battle.getBattleId());
                 }

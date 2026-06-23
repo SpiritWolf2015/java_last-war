@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import org.slf4j.Logger;
@@ -35,10 +35,10 @@ public class BattlePlayerMembershipService {
     }
 
     public boolean addPlayer(long battleId,
-                             BattleState battleState,
+                             SessionLifecycleState battleState,
                              long playerId,
                              String playerName) {
-        if (battleState != BattleState.PREPARING) {
+        if (battleState != SessionLifecycleState.PREPARING) {
             logger.warn("Cannot add player {} to battle {} that is not in PREPARING state", playerName, battleId);
             return false;
         }

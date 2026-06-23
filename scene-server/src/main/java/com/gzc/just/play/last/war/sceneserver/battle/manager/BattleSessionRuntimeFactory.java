@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import org.springframework.stereotype.Component;
@@ -62,7 +63,7 @@ public class BattleSessionRuntimeFactory {
                                    Integer mapId,
                                    Integer maxPlayers) {
         long now = System.currentTimeMillis();
-        battle.setStatus(BattleInfo.BattleStatus.WAITING);
+        battle.setStatus(BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
         battle.setMapId(mapId);
         battle.setMaxPlayers(maxPlayers);

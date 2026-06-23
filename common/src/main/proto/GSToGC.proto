@@ -886,12 +886,11 @@ repeated PosInfo posinfo = 2;
 
 enum BattleState
 {
-free = 0;
-waiting = 1;
-selecthero = 2;
-loading = 3;
-playing = 4;
-finish = 5;
+selecthero = 0;
+selectrune = 1;
+loading = 2;
+playing = 3;
+finish = 4;
 }
 
 //???OnNetMsg_NotifyBattleStateChange

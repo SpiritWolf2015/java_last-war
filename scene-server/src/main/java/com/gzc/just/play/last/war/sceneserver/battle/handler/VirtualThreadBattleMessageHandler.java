@@ -249,7 +249,7 @@ public class VirtualThreadBattleMessageHandler {
 
                 BattleInfo currentBattle = battleService.getUserBattle(uid);
                 boolean battleAlreadyPlaying = s.getBattleState() == BattleState.IN_PROGRESS
-                        || (currentBattle != null && currentBattle.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS);
+                        || (currentBattle != null && currentBattle.getStatus() == BattleState.IN_PROGRESS);
                 if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                     s.sendReconnectWorldSnapshots(uid);
                     if (userInfo != null) {

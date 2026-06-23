@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -83,7 +84,7 @@ public class BattleSessionRegistry {
 
     public int getActiveBattleCount() {
         return (int) battleInfos.values().stream()
-                .filter(b -> b.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS)
+                .filter(b -> b.getStatus() == BattleState.IN_PROGRESS)
                 .count();
     }
 

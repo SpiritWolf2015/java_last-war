@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -67,7 +68,7 @@ class BattleServiceFinishBattleReportTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        battle.setStatus(BattleState.IN_PROGRESS);
         battle.setWinnerTeamId(2);
         battle.setStartTime(now - 12_000L);
 

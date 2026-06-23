@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import org.springframework.stereotype.Component;
 
@@ -56,7 +57,7 @@ public class BattleReconnectAssembler {
             }
             int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
             boolean heroSelected = info.getHeroChoosed()
-                    || (battle.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS
+                    || (battle.getStatus() == BattleState.IN_PROGRESS
                     && info.getCharacterTypeId() != null
                     && info.getCharacterTypeId() > 0);
             builder.addReconnectinfo(GSToGC.NotifyReconnectInfo.ReconnectInfo.newBuilder()
@@ -72,17 +73,16 @@ public class BattleReconnectAssembler {
         return builder.build();
     }
 
-    public int mapBattleState(BattleInfo.BattleStatus status) {
+    public int mapBattleState(BattleState status) {
         if (status == null) {
             return 0;
         }
         return switch (status) {
-            case WAITING -> 1;
-            case SELECTING_HERO -> 2;
-            case LOADING -> 3;
-            case SELECTING_RUNE -> 4;
-            case IN_PROGRESS -> 5;
-            case FINISHED, CANCELLED -> 7;
+            case SELECTING_HERO -> 0;
+            case SELECTING_RUNE -> 1;
+            case LOADING -> 2;
+            case IN_PROGRESS -> 3;
+            case FINISHED -> 4;
         };
     }
 

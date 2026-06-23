@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -95,8 +96,9 @@ public class BattleService {
             return false;
         }
 
-        BattleInfo.BattleStatus status = battle.getStatus();
-        if (status != BattleInfo.BattleStatus.WAITING && status != BattleInfo.BattleStatus.SELECTING_HERO) {
+        BattleState status = battle.getStatus();
+        // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
+        if (status != BattleState.SELECTING_HERO) {
             log.warn("战斗状态不对，无法加入: battleId={}, status={}", battleId, status);
             return false;
         }
@@ -141,7 +143,7 @@ public class BattleService {
                 10
         );
         long now = System.currentTimeMillis();
-        battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
+        battle.setStatus(BattleState.SELECTING_HERO);
         battle.setStateStartTime(now);
         battle.setSelectHeroDeadline(now + SELECT_HERO_DURATION_MS);
         // SelectRune 阶段尚未开始，deadline 先置 0；进入 SELECTING_RUNE 时再写入。
@@ -304,9 +306,9 @@ public class BattleService {
         // 如果所有玩家均已锁定英雄，进入“选符文”阶段（对齐 C++ 状态机：SelectHero -> SelectRune -> Loading）。
         boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
 
-        if (allChosen && battle.getStatus() == BattleInfo.BattleStatus.SELECTING_HERO) {
+        if (allChosen && battle.getStatus() == BattleState.SELECTING_HERO) {
             long now = System.currentTimeMillis();
-            battle.setStatus(BattleInfo.BattleStatus.SELECTING_RUNE);
+            battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
             battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
             broadcastBattleStateChange(battle, 4, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
@@ -324,7 +326,7 @@ public class BattleService {
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
 
         // 仅在选人阶段允许
-        if (battle.getStatus() != BattleInfo.BattleStatus.SELECTING_HERO) {
+        if (battle.getStatus() != BattleState.SELECTING_HERO) {
             // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
             if (log.isDebugEnabled()) {
                 log.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
@@ -389,7 +391,7 @@ public class BattleService {
             return false;
         }
 
-        if (battle.getStatus() != BattleInfo.BattleStatus.SELECTING_RUNE) {
+        if (battle.getStatus() != BattleState.SELECTING_RUNE) {
             // 迟到包：状态已推进，忽略即可
             return false;
         }
@@ -418,7 +420,7 @@ public class BattleService {
 
         if (allSelected) {
             long now = System.currentTimeMillis();
-            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + LOADING_DURATION_MS);
             broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
@@ -433,7 +435,7 @@ public class BattleService {
         boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
         if ((deadline != null && now >= deadline) || allChosen) {
             // 进入选符文阶段（对齐 C++）
-            battle.setStatus(BattleInfo.BattleStatus.SELECTING_RUNE);
+            battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
             battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
             broadcastBattleStateChange(battle, 4, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
@@ -451,7 +453,7 @@ public class BattleService {
 
         if (timeout || allSelected) {
             // 进入加载阶段
-            battle.setStatus(BattleInfo.BattleStatus.LOADING);
+            battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + LOADING_DURATION_MS);
             broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
@@ -542,7 +544,8 @@ public class BattleService {
             return;
         }
 
-        if (battle.getStatus() == BattleInfo.BattleStatus.FINISHED || battle.getStatus() == BattleInfo.BattleStatus.CANCELLED) {
+        // C++ 中无 CANCELLED 状态，用 FINISHED + cancelReason 区分
+        if (battle.getStatus() == BattleState.FINISHED) {
             return;
         }
 
@@ -712,7 +715,7 @@ public class BattleService {
         }
 
         // 幂等保护：避免重复广播，但允许补齐 bootstrap / 启动 tick
-        if (battle.getStatus() == BattleInfo.BattleStatus.IN_PROGRESS) {
+        if (battle.getStatus() == BattleState.IN_PROGRESS) {
             bootstrapBattleWorldIfNeeded(battle, "reenter:" + reason);
 
             var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
@@ -722,7 +725,7 @@ public class BattleService {
             return;
         }
 
-        battle.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        battle.setStatus(BattleState.IN_PROGRESS);
         battle.setStartTime(now);
         broadcastBattleStateChange(battle, 5, 0);
 
@@ -953,7 +956,7 @@ public class BattleService {
                 .filter(u -> u != null)
                 .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
                 .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
-        if (allLoaded && battle.getStatus() == BattleInfo.BattleStatus.LOADING) {
+        if (allLoaded && battle.getStatus() == BattleState.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete");
         }

@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +35,7 @@ class BattlePlayerMembershipServiceTest {
         long playerGuid = 101L;
         long heroGuid = 1001L;
 
-        assertTrue(service.addPlayer(battleId, BattleState.PREPARING, playerGuid, "P1"));
+        assertTrue(service.addPlayer(battleId, SessionLifecycleState.PREPARING, playerGuid, "P1"));
         assertTrue(service.containsPlayer(playerGuid));
         assertEquals(1, service.getPlayerCount());
         assertEquals(playerGuid, service.getPlayers().get(0).getPlayerId());
@@ -59,9 +59,9 @@ class BattlePlayerMembershipServiceTest {
         long battleId = 9002L;
         long playerGuid = 102L;
 
-        assertFalse(service.addPlayer(battleId, BattleState.IN_PROGRESS, playerGuid, "P2"));
-        assertTrue(service.addPlayer(battleId, BattleState.PREPARING, playerGuid, "P2"));
-        assertFalse(service.addPlayer(battleId, BattleState.PREPARING, playerGuid, "P2"));
+        assertFalse(service.addPlayer(battleId, SessionLifecycleState.IN_PROGRESS, playerGuid, "P2"));
+        assertTrue(service.addPlayer(battleId, SessionLifecycleState.PREPARING, playerGuid, "P2"));
+        assertFalse(service.addPlayer(battleId, SessionLifecycleState.PREPARING, playerGuid, "P2"));
         assertEquals(1, service.getPlayerCount());
     }
 

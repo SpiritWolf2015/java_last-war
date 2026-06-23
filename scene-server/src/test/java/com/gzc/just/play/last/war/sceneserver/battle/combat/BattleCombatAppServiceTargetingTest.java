@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
@@ -264,7 +265,7 @@ class BattleCombatAppServiceTargetingTest {
         BattleInfo battleInfo = new BattleInfo();
 
         battleInfo.setBattleId(battleId);
-        battleInfo.setStatus(BattleInfo.BattleStatus.IN_PROGRESS);
+        battleInfo.setStatus(BattleState.IN_PROGRESS);
         when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(battleId)).thenReturn(session);
         return session;

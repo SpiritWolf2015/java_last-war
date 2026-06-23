@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -67,7 +68,7 @@ public class BattleCombatAppService {
         if (curBattle == null || curBattle.getBattleId() != session.getBattleId()) {
             return;
         }
-        if (curBattle.getStatus() != BattleInfo.BattleStatus.IN_PROGRESS) {
+        if (curBattle.getStatus() != BattleState.IN_PROGRESS) {
             return;
         }
 

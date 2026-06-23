@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattle
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -128,15 +129,15 @@ public class BattleEntryAppService {
     }
 
     private void autoAdvanceWaitingBattleIfNeeded(BattleInfo battle) {
-        if (battle == null || battle.getStatus() != BattleInfo.BattleStatus.WAITING) {
+        if (battle == null || battle.getStatus() != BattleState.SELECTING_HERO) {
             return;
         }
 
         long now = System.currentTimeMillis();
-        battle.setStatus(BattleInfo.BattleStatus.SELECTING_HERO);
+        battle.setStatus(BattleState.SELECTING_HERO);
         battle.setStateStartTime(now);
         battle.setSelectHeroDeadline(now + BattleService.SELECT_HERO_DURATION_MS);
         battle.setSelectRuneDeadline(0L);
-        log.info("Auto-switch battle {} status from WAITING to SELECTING_HERO on player enter", battle.getBattleId());
+        log.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());
     }
 }

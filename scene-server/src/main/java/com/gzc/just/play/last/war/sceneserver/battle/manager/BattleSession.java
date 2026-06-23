@@ -204,6 +204,9 @@ public class BattleSession {
     /** 对齐 C++ `m_BattleRushNpcTime`：解锁瞬间固化给客户端的时间戳。 */
     private volatile long battleRushNpcTimeMillis;
 
+    /** 对齐 C++ `m_eBattleState`：战斗业务状态，与 C++ `ESSBattleState` 对应。 */
+    private volatile BattleState battleState = BattleState.SELECTING_HERO;
+
     /** 战斗内系统：AOI/视野增量。 */
 
     private final SightSystem sightSystem = new SightSystem(this);
@@ -493,15 +496,19 @@ public class BattleSession {
 
     /**
      * 开始战斗
+     * 对齐 C++ CSSBattle::SetBattleState(eSSBS_Playing)
      */
     public void startBattle() {
         if (gateHelper.runVoid(s -> s.startBattle())) {
             return;
         }
 
-        boolean enteringInProgress = lifecycleCoordinator.getBattleState() != BattleState.IN_PROGRESS;
+        boolean enteringInProgress = this.battleState != BattleState.IN_PROGRESS;
         lifecycleCoordinator.startBattle();
-        if (enteringInProgress && lifecycleCoordinator.getBattleState() == BattleState.IN_PROGRESS) {
+        
+        // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
+        if (enteringInProgress && lifecycleCoordinator.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
+            this.battleState = BattleState.IN_PROGRESS;
             battleInProgressStartTimeMillis = System.currentTimeMillis();
             battleRushNpcUnlocked = battleRushDelayMillis <= 0;
             battleRushNpcTimeMillis = battleRushNpcUnlocked ? battleInProgressStartTimeMillis : 0L;
@@ -645,7 +652,14 @@ public class BattleSession {
     }
     
     public BattleState getBattleState() {
-        return lifecycleCoordinator.getBattleState();
+        return this.battleState;
+    }
+
+    /**
+     * 对齐 C++ CSSBattle::SetBattleState()：设置战斗业务状态。
+     */
+    public void setBattleState(BattleState battleState) {
+        this.battleState = battleState;
     }
 
 

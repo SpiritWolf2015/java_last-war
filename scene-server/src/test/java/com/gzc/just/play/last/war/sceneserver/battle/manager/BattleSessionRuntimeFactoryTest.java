@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ class BattleSessionRuntimeFactoryTest {
         try {
             assertNotNull(runtime.getBattleInfo());
             assertEquals(9401L, runtime.getBattleInfo().getBattleId());
-            assertEquals(BattleInfo.BattleStatus.WAITING, runtime.getBattleInfo().getStatus());
+            assertEquals(BattleState.SELECTING_HERO, runtime.getBattleInfo().getStatus());
             assertTrue(session.isRunning());
             assertNotNull(session.getProcessingThread());
         } finally {
