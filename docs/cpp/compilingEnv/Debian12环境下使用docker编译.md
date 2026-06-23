@@ -256,6 +256,7 @@ RUN apt-get update && apt-get install -y \
     libtool \
     pkg-config \
     software-properties-common \
+    zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # 2. 安装 GCC 7 (Ubuntu 18.04 默认)
@@ -304,7 +305,7 @@ RUN cd /tmp/deps && \
     cd /tmp && rm -rf /tmp/deps/mysql-connector-c-6.1.11*
 
 # 9. 安装 OpenSSL 1.0.2 (从本地文件，必须在 Ice 3.5 之前安装)
-# 注意: 文件名可能是 openssl-1.0.2.tar.gz、openssl-1.0.2a.tar.gz、openssl-1.0.2g.tar.gz 或 openssl-1.0.2u.tar.gz
+# 注意: 文件名可能是 openssl-1.0.2.tar.gz 或 openssl-1.0.2a.tar.gz 等
 # 注意: Ubuntu 18.04 默认 OpenSSL 1.1 与 Ice 3.5 不兼容，需使用 OpenSSL 1.0.2
 # 注意: 不能用括号包裹 if/fi，否则 cd 在子 shell 中执行，后续命令找不到 ./config
 RUN cd /tmp/deps && \
@@ -371,14 +372,15 @@ RUN cd /tmp/deps && \
 
 # 13. 安装 tcmalloc (gperftools) (从本地文件)
 # 注意: gperftools 2.2.1 在 x86_64 下需要 libunwind，否则 configure 会报 No frame pointers and no libunwind
+# 解决方案: 安装 libunwind-dev，并在 configure 时启用 frame pointers 以支持堆栈跟踪
 RUN apt-get update && \
-    apt-get install -y libunwind-dev && \
+    apt-get install -y libunwind-dev liblzma-dev && \
     rm -rf /var/lib/apt/lists/*
 
 RUN cd /tmp/deps && \
     tar -xzf gperftools-2.2.1.tar.gz && \
     cd gperftools-2.2.1 && \
-    ./configure --prefix=/usr/local/gperftools-2.2.1 && \
+    ./configure --prefix=/usr/local/gperftools-2.2.1 --enable-frame-pointers --with-libunwind=/usr && \
     make -j$(nproc) && \
     make install && \
     cd /tmp && rm -rf /tmp/deps/gperftools-2.2.1*
@@ -406,9 +408,6 @@ ENV PATH=/usr/local/protobuf-2.6.1/bin:/opt/Ice-3.5/bin:$PATH
 
 # 16. 创建工作目录
 WORKDIR $SERVER_ROOT
-
-# 17. 默认 Shell
-SHELL ["/bin/bash", "-c"]
 
 CMD ["/bin/bash"]
 ```
@@ -560,7 +559,7 @@ make -j$(nproc)
 #!/bin/bash
 # docker_build.sh: 在 Docker 容器中编译项目的脚本
 
-set -e  # 遇到错误立即退出
+set -e
 
 echo "=== 设置环境变量 ==="
 export SERVER_ROOT=/workspace/Server
@@ -575,9 +574,8 @@ export ICE_ROOT=/opt/Ice-3.5
 export CURL_ROOT=/usr/local/curl-7.38.0
 export OPENSSL_ROOT=/usr/local/openssl-1.0.2
 export TCMALLOC_ROOT=/usr/local/gperftools-2.2.1
-# 注意: 不要引用未定义的 LD_LIBRARY_PATH，直接使用绝对路径
 export LD_LIBRARY_PATH=/usr/local/boost-1.55/lib:/usr/local/protobuf-2.6.1/lib:/usr/local/mysql-connector-c-6.1.11/lib:/usr/lib/x86_64-linux-gnu:/usr/local/curl-7.38.0/lib:/usr/local/openssl-1.0.2/lib:/usr/local/gperftools-2.2.1/lib:/usr/local/lib:/opt/Ice-3.5/lib
-export CXXFLAGS="-I$BOOST_ROOT/include -I$ServerRoot/CommonCPlus -I$ServerRoot/CommonCPlus/Include -I$ServerRoot/CommonCPlus/CommonCPlus"
+export CXXFLAGS="-I$BOOST_ROOT/include -I$ServerRoot/CommonCPlus -I$ServerRoot/CommonCPlus/Include -I$ServerRoot/CommonCPlus/CommonCPlus -Wno-deprecated-declarations"
 
 mkdir -p "$SERVER_ROOT/Bin/$Platform/$Configuration"
 mkdir -p "$SERVER_ROOT/Lib/$Platform/$Configuration"
@@ -606,32 +604,32 @@ cd "$SERVER_ROOT/ELogging/ELogging"
 rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
-make -j$(nproc)
+make -j"$(nproc)"
 
 echo "=== 编译 SceneServer ==="
 cd "$SERVER_ROOT/SceneServer"
 rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
-make -j$(nproc)
+make -j"$(nproc)"
 
 echo "=== 编译 CentralServer ==="
 cd "$SERVER_ROOT/CentralServer"
 rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
-make -j$(nproc)
+make -j"$(nproc)"
 
 echo "=== 编译 GateServer ==="
 cd "$SERVER_ROOT/GateServer"
 rm -rf build
 mkdir -p build && cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
-make -j$(nproc)
+make -j"$(nproc)"
 
 echo "=== 编译完成! ==="
 echo "输出路径: $SERVER_ROOT/Bin/$Platform/$Configuration/"
-ls -lh $SERVER_ROOT/Bin/$Platform/$Configuration/
+ls -lh "$SERVER_ROOT/Bin/$Platform/$Configuration/"
 ```
 
 2. 执行编译:
