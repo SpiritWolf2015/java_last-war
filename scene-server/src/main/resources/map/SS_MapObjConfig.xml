@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  地图静态 NPC 配置（对齐 C++ SMapObjCfg）。
+  包含基地、炮塔、祭坛等静态建筑 NPC 的出生位置和属性。
+
+  字段说明：
+    MapID            - 地图 ID
+    ObjIdx           - 对象索引（对齐 un32ObjIdx）
+    ObjTypeId        - 对象类型 ID（对齐 eObjTypeID，对应 UnitConfigManager 中的 unitTypeId）
+    CampId           - 阵营 ID（对齐 n32CampID，-1 表示中立/野怪）
+    BornCoordinates  - 出生坐标 "x,y,z"
+    Orientation      - 出生方向 "dx,dy,dz"
+    Visibility       - 可见范围（默认 1000）
+    AttackMode       - 攻击模式（0=被动, 1=主动）
+
+  注意：具体的 NPC typeId 和坐标需要从 C++ 侧的地图数据中迁移。
+  当前文件为占位，实际数据将在后续迁移时填充。
+-->
+<MapObjConfig xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <!--
+    MapID=1000 样例（待填充真实数据）：
+    <info MapID="1000">
+        <ObjIdx>1</ObjIdx>
+        <ObjTypeId>20101</ObjTypeId>    <!-\- 基地建筑 typeId -\->
+        <CampId>1</CampId>
+        <BornCoordinates>1000,6000,8000</BornCoordinates>
+        <Orientation>1,0,0</Orientation>
+        <Visibility>1000</Visibility>
+        <AttackMode>0</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>2</ObjIdx>
+        <ObjTypeId>103</ObjTypeId>      <!-\- 炮塔 typeId -\->
+        <CampId>1</CampId>
+        <BornCoordinates>2000,6000,8000</BornCoordinates>
+        <Orientation>1,0,0</Orientation>
+        <Visibility>800</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    -->
+</MapObjConfig>

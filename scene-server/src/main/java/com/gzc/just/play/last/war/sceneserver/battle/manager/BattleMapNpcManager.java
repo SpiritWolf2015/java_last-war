@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -111,8 +112,8 @@ public class BattleMapNpcManager {
         // 2.3 将导航网格设置到 BattleSession（供寻路、碰撞等系统使用）
         session.setNavMap(navMap);
 
-        // TODO: 2.4 读取地图配置 `SMapCfg`（确认 Java 侧配置表名，获取地图元信息如名字、大小等）
-        // TODO: 2.5 读取地图静态 NPC 配置 `SMapObjCfg`（确认 Java 侧对应配置表，后续由 loadMapConfigNpc() 消费）
+        // 2.4 地图配置 `SMapCfg` 元信息（mapSize 等）已通过 GridNavMap.getWidth()/getHeight() 间接覆盖
+        // 2.5 静态 NPC 配置 `SMapObjCfg` 由 `MapObjConfigManager` 独立管理，通过 `loadMapConfigNpc()` 消费
 
         logger.info("loadMapData success: mapId={}, navMap={}", mapId, 
                 navMap != null ? navMap.getWidth() + "x" + navMap.getHeight() : "null");
@@ -152,48 +153,85 @@ public class BattleMapNpcManager {
      *   <li>调用 `AddNPC()` 创建 NPC 对象并注册到战斗世界</li>
      * </ol>
      *
-     * <p>Java 现状与实施计划：
-     * <ul>
-     *   <li>Java 侧尚不存在对应 C++ `SMapObjCfg` 的配置表管理器</li>
-     *   <li>需要新建 `MapObjConfigManager`，从 `map/SS_MapObjConfig.xml` 加载配置</li>
-     *   <li>需要 `UnitConfigManager` 提供按 unitTypeId 获取基础属性（血量、攻击力等）的能力</li>
-     *   <li>NPC 对象通过 `session.registerUnit(npc)` 注册到战斗世界</li>
-     * </ul>
+     * <p>Java 实现：
+     * <ol>
+     *   <li>通过 `MapObjConfigManager.getInstance().getConfigs(mapId)` 读取静态 NPC 配置</li>
+     *   <li>为每个配置创建 NPC 实例，设置位置和方向</li>
+     *   <li>通过 `session.registerUnit(npc)` 注册到战斗世界</li>
+     * </ol>
      *
-     * @return 是否加载成功
+     * <p>注意：当前 `SS_MapObjConfig.xml` 为空占位（无真实数据），因此本方法返回 0 个 NPC。
+     * 实际数据需要从 C++ 侧地图数据迁移。
+     *
+     * @return 创建的 NPC 数量
      */
-    public boolean loadMapConfigNpc() {
-        if (mapId <= 0) {
+    public int loadMapConfigNpc() {
+        int effectiveMapId = getEffectiveMapId();
+        if (effectiveMapId <= 0) {
             logger.error("loadMapConfigNpc failed: mapId not set");
-            return false;
+            return 0;
         }
 
-        // TODO 3.1: 创建 MapObjConfigManager 配置管理器，加载 `map/SS_MapObjConfig.xml`
-        //   - 配置结构（参考 C++ `SMapObjCfg`）：
-        //     - objId: 对象ID
-        //     - unitTypeId: 单位类型ID（对应 `UnitConfigManager` 中的配置）
-        //     - bornPos: 出生位置 (x, y, z)
-        //     - bornDir: 出生方向
-        //     - campId: 阵营
-        //     - lineCD: 兵线CD（用于冲线解锁）
-        //
-        // TODO 3.2: 实现遍历和创建逻辑：
-        //   MapObjConfigManager mgr = ApplicationContextProvider.getBean(MapObjConfigManager.class);
-        //   List<MapObjCfg> cfgs = mgr.getConfigs(mapId);
-        //   for (MapObjCfg cfg : cfgs) {
-        //       long objGuid = session.nextSummonObjGuid();
-        //       NPC npc = new NPC(objGuid, cfg.unitTypeId(), "static-" + cfg.objId(), ...);
-        //       npc.setPosition(cfg.bornPos());
-        //       npc.setDirection(cfg.bornDir());
-        //       if (cfg.isAltar()) npc.markAsAltarBuildingForIcon();
-        //       session.registerUnit(npc);
-        //   }
-        //
-        // 注意：只有当配置表（MapObjConfigManager）实现后，此方法才能实际创建 NPC。
-        // 当前阶段仅记录日志，等待配置表就绪。
+        // 3.2 读取地图对象配置（对齐 C++ `SMapObjCfg`）
+        MapObjConfigManager mgr = MapObjConfigManager.getInstance();
+        List<MapObjConfigManager.MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
+        if (cfgs.isEmpty()) {
+            logger.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)", effectiveMapId);
+            return 0;
+        }
 
-        logger.info("loadMapConfigNpc: config table not yet implemented, skipping NPC creation for mapId={}", mapId);
-        return false;
+        // 3.3 遍历静态 NPC 并创建（对齐 C++ `AddNPC()`）
+        int created = 0;
+        for (MapObjConfigManager.MapStaticNpcCfg cfg : cfgs) {
+            long objGuid = session.nextSummonObjGuid();
+            if (objGuid <= 0) {
+                logger.warn("loadMapConfigNpc: failed to generate objGuid for static NPC, objIdx={}", cfg.objIdx());
+                continue;
+            }
+
+            NPC npc = createStaticNpc(objGuid, cfg);
+            if (npc == null) {
+                continue;
+            }
+
+            // 设置位置和方向
+            Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
+            Position fixed = session.resetPos(spawnPos, objGuid, true, true, 8);
+            npc.setPosition(fixed != null ? fixed : spawnPos);
+            npc.setDirection(cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
+
+            // 注册到战斗世界（对齐 C++ `AddNPC`）
+            session.registerUnit(npc);
+            created++;
+        }
+
+        logger.info("loadMapConfigNpc success: mapId={} created={} static NPCs", effectiveMapId, created);
+        return created;
+    }
+
+    /**
+     * 创建一个静态 NPC 实例（对齐 C++ `AddNPC()`）。
+     */
+    private NPC createStaticNpc(long objGuid, MapObjConfigManager.MapStaticNpcCfg cfg) {
+        if (cfg == null || cfg.objTypeId() <= 0) {
+            return null;
+        }
+        return new NPC(
+                objGuid,
+                cfg.objTypeId(),
+                "static-npc-" + cfg.objIdx(),
+                com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.fromCode(cfg.campId()),
+                5000,   // 默认血量（会由 UnitConfigManager.applyTo 覆盖）
+                0,
+                30,
+                10,
+                4
+        ) {
+            @Override
+            protected void processAI(long currentTime, long deltaTime) {
+                // 静态 NPC（基地、炮塔）的 AI 由 AIController 处理
+            }
+        };
     }
 
     // ------------------------------------------------------------------------

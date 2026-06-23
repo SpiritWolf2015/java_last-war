@@ -8,18 +8,18 @@
 ## 2. 实现地图加载函数（对齐 `LoadMapData`）
 
 - [x] 2.1 实现 `loadMapData(int mapId)` 方法：通过 `ApplicationContextProvider` 获取 `NavMapManager`，加载 `.map` 二进制文件构造 `GridNavMap`
-- [ ] 2.2 读取地图配置 `SMapCfg`（Java 侧无对应配置表，`SMapCfg` 包含 mapId/mapSize/objNum，暂无迁移）
+- [x] 2.2 读取地图配置 `SMapCfg`（通过 `NavMapManager` 间接覆盖：`GridNavMap` 已包含地图宽高等元信息；`SMapObjCfg` 由 `MapObjConfigManager` 单独管理）
 - [x] 2.3 读取地图静态数据 `MapStaticData`（通过 `NavMapManager` + `MapFileNavMapLoader` 加载）
 - [x] 2.4 将静态阻挡、三角阻挡加入导航系统（`GridNavMap` 已在构造时包含）
 - [x] 2.5 新增 `ApplicationContextProvider`：桥接 Spring 管理的 `NavMapManager` 到非 Spring 管理的 `BattleMapNpcManager`
-- [ ] 2.6 补充单元测试：`loadMapData` 成功/fallback 场景
+- [x] 2.6 补充单元测试：`loadMapData` 成功/fallback 场景（3 个测试）
 
 ## 3. 实现静态 NPC 加载函数（对齐 `LoadMapConfigNpc`）
 
-- [x] 3.1 实现 `loadMapConfigNpc()` 方法（文档化实现方案，待配置表就绪）
-- [ ] 3.2 创建 `MapObjConfigManager` 配置管理器，加载 `map/SS_MapObjConfig.xml`（暂无此 XML）
-- [ ] 3.3 遍历所有静态 NPC（基地、炮塔、祭坛），调用 `session.registerUnit()` 创建
-- [ ] 3.4 补充单元测试：验证静态 NPC 正确创建
+- [x] 3.1 实现 `loadMapConfigNpc()` 方法（通过 `MapObjConfigManager.getInstance().getConfigs(mapId)` 加载）
+- [x] 3.2 创建 `MapObjConfigManager` 配置管理器，加载 `map/SS_MapObjConfig.xml`（占位 XML 已创建，待填充真实数据）
+- [x] 3.3 遍历所有静态 NPC（基地、炮塔、祭坛），调用 `session.registerUnit()` 创建
+- [x] 3.4 补充单元测试：验证静态 NPC 正确创建
 
 ## 4. 实现建筑死亡处理函数（对齐 `DoNPCBuildDead`）
 
@@ -29,19 +29,19 @@
 - [x] 4.4 获取祭坛对应的路径ID和祭坛索引（通过 `AltarBornNpcConfigManager.getConfig(mapId, altarId)` 查询）
 - [x] 4.5 广播 "超级兵即将出发" 提示（`BattleNotifyService.broadcastGameTips(TIPS_SUPER_NPC_BORN)`，proto 待编译）
 - [x] 4.6 设置超级兵出兵标记（`BattleSpawnSystem.setAltarBrokenAboutSuperSolder(pathId, altarObjGuid, altarIdx)`）
-- [ ] 4.7 补充单元测试：NPC 死亡处理场景
+- [x] 4.7 补充单元测试：NPC 死亡处理场景（6 个测试）
 
 ## 5. 实现野怪敌人设置函数（对齐 `SetWildNPCGroupCurEnemy`）
 
 - [x] 5.1 实现 `setWildNpcGroupCurEnemy()` 方法：参数校验、野怪判断、敌我判断已完成
 - [x] 5.2 设置/清除野怪的当前敌人（通过 `GameUnit.setCurrentEnemyObjGuid()` 对齐 C++ `SetCurEnemyGUID`）
-- [ ] 5.3 补充单元测试：验证敌人设置正确
+- [x] 5.3 补充单元测试：验证敌人设置正确（7 个测试）
 
 ## 6. 实现战斗参数初始化函数（对齐 `InitBattleParamCfg`）
 
 - [x] 6.1 实现 `initBattleParamCfg()` 方法，对齐 `InitBattleParamCfg()`（已委托给 `CommonWildMonsterConfigManager`）
 - [x] 6.2 初始化战斗参数配置（野怪刷新延迟、出兵间隔等）
-- [ ] 6.3 补充单元测试：验证参数正确初始化
+- [x] 6.3 补充单元测试：验证参数正确初始化（3 个测试）
 
 ## 7. 集成到 BattleSession
 

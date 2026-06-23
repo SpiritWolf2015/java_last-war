@@ -3,8 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -95,17 +98,50 @@ class BattleMapNpcManagerTest {
     // ------------------------------------------------------------------------
 
     @Test
-    @DisplayName("loadMapConfigNpc: mapId 未设置时应返回 false")
-    void loadMapConfigNpc_mapIdNotSet_returnsFalse() {
-        assertFalse(manager.loadMapConfigNpc());
+    @DisplayName("loadMapConfigNpc: mapId 未设置时应返回 0")
+    void loadMapConfigNpc_mapIdNotSet_returnsZero() {
+        assertEquals(0, manager.loadMapConfigNpc());
     }
 
     @Test
-    @DisplayName("loadMapConfigNpc: mapId 有效但配置表不存在时返回 false")
-    void loadMapConfigNpc_configTableMissing_returnsFalse() {
+    @DisplayName("loadMapConfigNpc: mapId 有效但无配置数据时应返回 0")
+    void loadMapConfigNpc_noConfigData_returnsZero() {
         manager.ensureNavMapLoaded(1000, GridNavMap.createDefaultBattleMap());
-        // MapObjConfigManager 尚未实现，应返回 false
-        assertFalse(manager.loadMapConfigNpc());
+        // SS_MapObjConfig.xml 为空占位 → 0 个 NPC
+        assertEquals(0, manager.loadMapConfigNpc());
+    }
+
+    @Test
+    @DisplayName("loadMapConfigNpc: 注册静态 NPC 配置后应能创建 NPC")
+    void loadMapConfigNpc_withRegisteredConfig_createsNpc() {
+        // 使用独立的 mapId=9999 避免与空配置测试（mapId=1000）冲突
+        MapObjConfigManager mgr = MapObjConfigManager.getInstance();
+        mgr.register(9999, new MapObjConfigManager.MapStaticNpcCfg(
+                9999,      // mapId
+                20101,     // objTypeId（对齐 C++ eObjTypeID）
+                1,         // objIdx
+                1,         // campId
+                new Position(5000, 6000, 8000),
+                new Vector3(1, 0, 0),
+                1000,      // visibility
+                0          // attackMode
+        ));
+
+        manager.ensureNavMapLoaded(9999, GridNavMap.createDefaultBattleMap());
+        when(mockSession.nextSummonObjGuid()).thenReturn(9001L);
+        // loadMapConfigNpc 内部调用 session.resetPos
+        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+                .thenReturn(new Position(5000, 6000, 8000));
+
+        int created = manager.loadMapConfigNpc();
+        assertEquals(1, created);
+
+        // 验证 registerUnit 被调用，NPC typeId 正确
+        ArgumentCaptor<NPC> npcCaptor = ArgumentCaptor.forClass(NPC.class);
+        verify(mockSession).registerUnit(npcCaptor.capture());
+        NPC createdNpc = npcCaptor.getValue();
+        assertNotNull(createdNpc);
+        assertEquals(20101, createdNpc.getNpcTypeId());
     }
 
     // ------------------------------------------------------------------------
