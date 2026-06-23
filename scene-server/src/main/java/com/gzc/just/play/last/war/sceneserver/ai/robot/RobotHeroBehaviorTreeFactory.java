@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -27,7 +29,9 @@ public final class RobotHeroBehaviorTreeFactory {
         if (session != null) {
             Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(heroUnit.getObjectId());
             if (playerGuid != null && playerGuid > 0 && session.isPlayerAi(playerGuid)) {
-                BehaviorTree cfgTree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(heroUnit);
+                // 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
+                int aiType = resolveAiTypeFromBattle(session);
+                BehaviorTree cfgTree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(heroUnit, aiType);
                 if (cfgTree != null) {
                     return cfgTree;
                 }
@@ -50,10 +54,36 @@ public final class RobotHeroBehaviorTreeFactory {
         root.addChild(createLockedNormalAttackChaseBranch());
         root.addChild(createAcquireTargetBranch());
         root.addChild(new RobotIdleAction("Idle"));
-
+        
         BehaviorTree tree = new BehaviorTree("HeroRobotBT", heroUnit, root);
         tree.initialize();
         return tree;
+    }
+
+    /**
+     * 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
+     * 
+     * C++ 逻辑：
+     * - Free/Room → eRobotAIType_PvE (1)
+     * - Match → eRobotAIType_Match (2)
+     * - Guide → eRobotAIType_Guide (0)
+     */
+    private static int resolveAiTypeFromBattle(BattleSession session) {
+        if (session == null) {
+            return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
+        }
+        
+        BattleInfo battleInfo = session.getBattleInfo();
+        if (battleInfo == null) {
+            return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
+        }
+        
+        BattleInfo.BattleType battleType = battleInfo.getBattleType();
+        if (battleType == null) {
+            return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
+        }
+        
+        return battleType.toRobotAiType();
     }
 
     private static SequenceNode createTransHomeRetreatBranch() {

@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -136,6 +137,9 @@ public class BattleSession {
 
     private final long battleId;
     private final String battleName;
+
+    /** 战斗信息（对齐 C++ CSSBattle 的战斗元数据）。 */
+    private volatile BattleInfo battleInfo;
 
     /** battle 地图 ID（用于导航网格/机器人路径等按地图配置的逻辑）。 */
     private volatile Integer mapId;
@@ -645,6 +649,20 @@ public class BattleSession {
     // Getters
     public long getBattleId() {
         return battleId;
+    }
+
+    /**
+     * 获取战斗信息（对齐 C++ CSSBattle 的战斗元数据）
+     */
+    public BattleInfo getBattleInfo() {
+        return battleInfo;
+    }
+
+    /**
+     * 设置战斗信息（由 BattleSessionRuntimeFactory 在创建时调用）
+     */
+    void setBattleInfo(BattleInfo battleInfo) {
+        this.battleInfo = battleInfo;
     }
     
     public String getBattleName() {

@@ -510,7 +510,7 @@ public class EnhancedBattleSessionManager {
                 // 兜底创建占位 battle session，让 EnterBattle 能进 battle 线程完成 join/映射建立
                 log.warn("EnterBattle received before CreateBattle, creating placeholder battle: battleId={}, userId={}", battleId, userId);
                 try {
-                    createBattleWithId(battleId, BattleInfo.BattleType.PVP, 1002, 10);
+                    createBattleWithId(battleId, BattleInfo.BattleType.MATCH, 1002, 10); // 默认匹配战斗
                 } catch (Exception e) {
                     log.error("Failed to create placeholder battle for EnterBattle: battleId={}, userId={}", battleId, userId, e);
                     return false;

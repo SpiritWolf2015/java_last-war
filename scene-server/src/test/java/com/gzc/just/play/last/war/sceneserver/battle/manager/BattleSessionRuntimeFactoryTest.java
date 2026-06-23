@@ -22,7 +22,7 @@ class BattleSessionRuntimeFactoryTest {
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
                 9401L,
-                BattleInfo.BattleType.PVP,
+                BattleInfo.BattleType.MATCH, // 匹配战斗
                 0,
                 10,
                 null,
@@ -56,7 +56,7 @@ class BattleSessionRuntimeFactoryTest {
         factory.refreshExistingRuntime(
                 battleInfo,
                 session,
-                BattleInfo.BattleType.PVE,
+                BattleInfo.BattleType.FREE, // 自由战斗（原 PVE）
                 0,
                 6,
                 null,
@@ -65,7 +65,7 @@ class BattleSessionRuntimeFactoryTest {
                 (guid, otherMsgId, payload) -> true
         );
 
-        assertEquals(BattleInfo.BattleType.PVE, battleInfo.getBattleType());
+        assertEquals(BattleInfo.BattleType.FREE, battleInfo.getBattleType());
         assertEquals(6, battleInfo.getMaxPlayers());
         assertEquals(Integer.valueOf(0), battleInfo.getMapId());
         assertEquals(Integer.valueOf(0), session.getMapId());

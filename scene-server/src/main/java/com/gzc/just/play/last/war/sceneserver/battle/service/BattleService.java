@@ -138,7 +138,7 @@ public class BattleService {
         int defaultMapId = 1002;
         BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(
                 battleId,
-                BattleInfo.BattleType.PVP,
+                BattleInfo.BattleType.MATCH, // 默认匹配战斗
                 defaultMapId,
                 10
         );

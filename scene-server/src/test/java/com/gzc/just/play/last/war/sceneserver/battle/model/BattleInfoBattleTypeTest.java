@@ -1,0 +1,74 @@
+package com.gzc.just.play.last.war.sceneserver.battle.model;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 测试 BattleInfo 的 BattleType 字段（对齐 C++ EBattleType）
+ */
+class BattleInfoBattleTypeTest {
+
+    @Test
+    @DisplayName("BattleInfo 默认 battleType 应为 FREE")
+    void defaultBattleTypeShouldBeFree() {
+        BattleInfo battle = new BattleInfo();
+        assertEquals(BattleInfo.BattleType.FREE, battle.getBattleType(), "默认应为 FREE");
+    }
+
+    @Test
+    @DisplayName("setBattleType() / getBattleType() 应正确工作")
+    void setAndGetBattleTypeShouldWork() {
+        BattleInfo battle = new BattleInfo();
+
+        battle.setBattleType(BattleInfo.BattleType.ROOM);
+        assertEquals(BattleInfo.BattleType.ROOM, battle.getBattleType());
+
+        battle.setBattleType(BattleInfo.BattleType.MATCH);
+        assertEquals(BattleInfo.BattleType.MATCH, battle.getBattleType());
+
+        battle.setBattleType(BattleInfo.BattleType.GUIDE1);
+        assertEquals(BattleInfo.BattleType.GUIDE1, battle.getBattleType());
+
+        battle.setBattleType(BattleInfo.BattleType.GUIDE2);
+        assertEquals(BattleInfo.BattleType.GUIDE2, battle.getBattleType());
+    }
+
+    @Test
+    @DisplayName("BattleType 枚举值应与 C++ EBattleType 完全对齐")
+    void battleTypeValuesShouldAlignWithCpp() {
+        // C++ EBattleType 枚举值：
+        // eBattleType_Free = 0
+        // eBattleType_Room = 1
+        // eBattleType_Match = 2
+        // eBattleType_Guide1 = 3
+        // eBattleType_Guide2 = 4
+
+        assertEquals(0, BattleInfo.BattleType.FREE.getCode(), "FREE 应对应 0");
+        assertEquals(1, BattleInfo.BattleType.ROOM.getCode(), "ROOM 应对应 1");
+        assertEquals(2, BattleInfo.BattleType.MATCH.getCode(), "MATCH 应对应 2");
+        assertEquals(3, BattleInfo.BattleType.GUIDE1.getCode(), "GUIDE1 应对应 3");
+        assertEquals(4, BattleInfo.BattleType.GUIDE2.getCode(), "GUIDE2 应对应 4");
+    }
+
+    @Test
+    @DisplayName("BattleType.fromProto() 应正确映射协议枚举值")
+    void fromProtoShouldMapProtoValuesCorrectly() {
+        assertEquals(BattleInfo.BattleType.FREE, BattleInfo.BattleType.fromProto(0));
+        assertEquals(BattleInfo.BattleType.ROOM, BattleInfo.BattleType.fromProto(1));
+        assertEquals(BattleInfo.BattleType.MATCH, BattleInfo.BattleType.fromProto(2));
+        assertEquals(BattleInfo.BattleType.GUIDE1, BattleInfo.BattleType.fromProto(3));
+        assertEquals(BattleInfo.BattleType.GUIDE2, BattleInfo.BattleType.fromProto(4));
+    }
+
+    @Test
+    @DisplayName("BattleType.toProto() 应正确返回协议枚举值")
+    void toProtoShouldReturnCorrectProtoValues() {
+        assertEquals(0, BattleInfo.BattleType.FREE.toProto());
+        assertEquals(1, BattleInfo.BattleType.ROOM.toProto());
+        assertEquals(2, BattleInfo.BattleType.MATCH.toProto());
+        assertEquals(3, BattleInfo.BattleType.GUIDE1.toProto());
+        assertEquals(4, BattleInfo.BattleType.GUIDE2.toProto());
+    }
+}

@@ -31,6 +31,7 @@ public class BattleSessionRuntimeFactory {
         BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = new BattleSession(battleId, battleName);
+        battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
@@ -45,6 +46,7 @@ public class BattleSessionRuntimeFactory {
                                        BattleOutbound battleOutbound,
                                        BattleUnicastOutbound battleUnicastOutbound) {
         refreshBattleInfo(battleInfo, battleType, mapId, maxPlayers);
+        battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, false);
     }
 

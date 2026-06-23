@@ -12,7 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class BattleInfo {
     private long battleId;
-    private BattleType battleType;
+    /**
+     * 默认对齐 C++ eBattleType_Free，避免临时构造的 BattleInfo 出现 null 类型。
+     */
+    private BattleType battleType = BattleType.FREE;
     private BattleState battleStatus;  // 已更新为 BattleState 枚举（与 C++ ESSBattleState 对齐）
 
     /**
@@ -48,18 +51,42 @@ public class BattleInfo {
 
     /**
      * 战斗类型枚举
+     * 
+     * 对齐 C++ `EBattleType` 枚举（SSBattle.h 第119-126行）
+     * 
+     * C++ 枚举值映射：
+     * - eBattleType_Free = 0：自由战斗
+     * - eBattleType_Room = 1：房间战斗
+     * - eBattleType_Match = 2：匹配战斗
+     * - eBattleType_Guide1 = 3：引导1战斗
+     * - eBattleType_Guide2 = 4：引导2战斗
      */
     public enum BattleType {
-        PVP(1),    // PVP战斗
-        PVE(2),    // PVE战斗
-        SOLO(3),   // 单人战斗
-        TEAM(4),   // 团队战斗
-        ARENA(5),  // 竞技场
-        DUNGEON(6) // 副本
-        ;
+        FREE(0),     // 自由战斗（对齐 C++ eBattleType_Free）
+        ROOM(1),     // 房间战斗（对齐 C++ eBattleType_Room）
+        MATCH(2),    // 匹配战斗（对齐 C++ eBattleType_Match）
+        GUIDE1(3),   // 引导1战斗（对齐 C++ eBattleType_Guide1）
+        GUIDE2(4);   // 引导2战斗（对齐 C++ eBattleType_Guide2）
 
-        public static final int PVP_CODE = 1;
-        public static final int PVE_CODE = 2;
+        /**
+         * 从协议枚举转换（CSToSS.CreateBattle.BattleType）
+         * 协议枚举值与 C++ 完全一致
+         */
+        public static BattleType fromProto(int protoValue) {
+            for (BattleType type : values()) {
+                if (type.code == protoValue) {
+                    return type;
+                }
+            }
+            return FREE; // 默认自由战斗
+        }
+
+        /**
+         * 转换为协议枚举值
+         */
+        public int toProto() {
+            return this.code;
+        }
 
         private final int code;
 
@@ -77,7 +104,26 @@ public class BattleInfo {
                     return type;
                 }
             }
-            return PVP;
+            return FREE; // 默认自由战斗
+        }
+
+        /**
+         * 对齐 C++ ERobotAIType 枚举
+         * 根据战斗类型返回对应的 AI 类型
+         * 
+         * C++ 逻辑（SSHero.cpp ResetAI()）：
+         * - Free/Room → eRobotAIType_PvE (1)
+         * - Match → eRobotAIType_Match (2)
+         * - Guide → eRobotAIType_Guide (0)
+         * 
+         * @return AI 类型值（0=Guide, 1=PvE, 2=Match）
+         */
+        public int toRobotAiType() {
+            return switch (this) {
+                case FREE, ROOM -> 1;  // eRobotAIType_PvE
+                case MATCH -> 2;          // eRobotAIType_Match
+                case GUIDE1, GUIDE2 -> 0; // eRobotAIType_Guide
+            };
         }
     }
 

@@ -151,13 +151,10 @@ public class BattleMessageService {
 
     private BattleInfo.BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
         if (type == null) {
-            return BattleInfo.BattleType.PVP;
+            return BattleInfo.BattleType.FREE; // 默认自由战斗
         }
-        return switch (type) {
-            case eBattleType_Guide1, eBattleType_Guide2 -> BattleInfo.BattleType.PVE;
-            case eBattleType_Room, eBattleType_Match, eBattleType_Free -> BattleInfo.BattleType.PVP;
-            default -> BattleInfo.BattleType.PVP;
-        };
+        // 协议枚举值与 Java 枚举值完全一致，直接映射
+        return BattleInfo.BattleType.fromProto(type.getNumber());
     }
 
     private void sendBattleBaseInfo(CSToSS.CreateBattle.CreateBattleUserInfo userInfo, long battleId, Integer mapId) {
