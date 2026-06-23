@@ -242,6 +242,9 @@ public class BattleSession {
     /** 出生/刷新系统。 */
     private final BattleSpawnSystem spawnSystem = new BattleSpawnSystem(this);
 
+    /** 地图与 NPC 管理器（对齐 C++ 5.9 节）。 */
+    private final BattleMapNpcManager mapNpcManager;
+
     /** battle 级空间放置与碰撞服务。 */
     private final BattleSpaceService spaceService = new BattleSpaceService(this);
 
@@ -339,6 +342,7 @@ public class BattleSession {
         this.actorRuntime = new BattleActorRuntime(this);
         this.lifecycleCoordinator = new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
         this.runtimeContext = new BattleRuntimeContext(battleId);
+        this.mapNpcManager = new BattleMapNpcManager(this, worldLifecycleService, spawnSystem);
     }
 
 
@@ -692,6 +696,14 @@ public class BattleSession {
 
     public Integer getMapId() {
         return mapId;
+    }
+
+    public BattleMapNpcManager getMapNpcManager() {
+        return mapNpcManager;
+    }
+
+    public BattleNotifyService getNotifyService() {
+        return notifyService;
     }
 
     public void setMapId(Integer mapId) {

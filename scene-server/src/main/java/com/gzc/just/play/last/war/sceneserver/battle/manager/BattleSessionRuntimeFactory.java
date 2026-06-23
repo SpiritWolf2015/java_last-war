@@ -111,8 +111,13 @@ public class BattleSessionRuntimeFactory {
             battleSession.setNavMap(navMapManager.getNavMap(mapId));
         }
 
+        // 对齐 C++ `LoadMapData()` + `LoadMapConfigNpc()` + `InitBattleParamCfg()`
         int effectiveMapId = mapId == null ? 0 : mapId;
         if (effectiveMapId > 0) {
+            BattleMapNpcManager mapNpcMgr = battleSession.getMapNpcManager();
+            if (mapNpcMgr != null) {
+                mapNpcMgr.ensureNavMapLoaded(effectiveMapId, battleSession.getNavMap());
+            }
             CommonWildMonsterConfigManager.getInstance().applyToSession(effectiveMapId, battleSession);
         }
 

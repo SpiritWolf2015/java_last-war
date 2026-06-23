@@ -51,6 +51,9 @@ public class BattleSpawnSystem {
     /** 野怪等级刷新延迟（对齐 C++ `m_WMLevelDelayTimeCfg`）。key=level。 */
     private final ConcurrentHashMap<Integer, Long> commonWildMonsterLevelDelayUntilMillis = new ConcurrentHashMap<>();
 
+    /** 超级兵出兵状态（对齐 C++ `SSSolderSev::SetAltarBrokenAboutSuperSolder`）。key=pathId。 */
+    private final ConcurrentHashMap<Integer, SuperSolderState> superSolderStates = new ConcurrentHashMap<>();
+
     public BattleSpawnSystem(BattleSession session) {
         this.session = session;
         this.unitRegistry = session.getUnitRegistry();
@@ -291,6 +294,57 @@ public class BattleSpawnSystem {
             return;
         }
         altarBornSoldierStates.remove(altarId);
+    }
+
+    // ------------------------------------------------------------------------
+    // 超级兵出兵管理（对齐 C++ `SSSolderSev::SetAltarBrokenAboutSuperSolder`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 设置超级兵出兵标记（对齐 C++ `SSSolderSev::SetAltarBrokenAboutSuperSolder()`）。
+     *
+     * <p>C++ 逻辑：当祭坛被摧毁时，标记该路径为"超级兵已解锁"，后续出兵逻辑会沿该路径派出超级兵。
+     *
+     * <p>Java 实现：
+     * <ol>
+     *   <li>记录 pathId → SuperSolderState 映射</li>
+     *   <li>状态中包含：已摧毁的祭坛 objGuid 列表、已摧毁的祭坛索引列表</li>
+     *   <li>后续在 `tick()` 中调用 `processSuperSolderBorn()` 实现超级兵出生</li>
+     * </ol>
+     *
+     * @param pathId      路径 ID（对齐 C++ 的 pathId）
+     * @param altarObjGuid 被摧毁的祭坛 objGuid
+     * @param altarIdx    被摧毁的祭坛在该兵线上的索引列表
+     */
+    public void setAltarBrokenAboutSuperSolder(int pathId, int altarObjGuid, List<Integer> altarIdx) {
+        if (pathId <= 0 || altarObjGuid <= 0) {
+            return;
+        }
+
+        superSolderStates.compute(pathId, (k, old) -> {
+            if (old == null) {
+                List<Integer> idxCopy = altarIdx == null ? new ArrayList<>() : new ArrayList<>(altarIdx);
+                return new SuperSolderState(pathId, altarObjGuid, idxCopy, System.currentTimeMillis());
+            }
+            old.addBrokenAltar(altarObjGuid, altarIdx);
+            return old;
+        });
+
+        logger.info("superSolderState registered: pathId={} altarObjGuid={} altarIdx={}", pathId, altarObjGuid, altarIdx);
+    }
+
+    /**
+     * 获取指定路径的超级兵状态。
+     */
+    public SuperSolderState getSuperSolderState(int pathId) {
+        return superSolderStates.get(pathId);
+    }
+
+    /**
+     * 是否有超级兵出兵状态。
+     */
+    public boolean hasSuperSolderState() {
+        return !superSolderStates.isEmpty();
     }
 
     public int getGuideWildMonsterAliveCount(int pointId) {
@@ -591,6 +645,36 @@ public class BattleSpawnSystem {
             this.bornPos = bornPos;
             this.bornDir = bornDir;
             this.refreshTimeMillis = refreshTimeMillis;
+        }
+    }
+
+    /**
+     * 超级兵出兵状态（对齐 C++ `SSSolderSev` 超级兵出兵标记）。
+     * 当祭坛被摧毁后，记录对应的兵线路径和已摧毁的祭坛信息。
+     */
+    private static final class SuperSolderState {
+        final int pathId;
+        /** 已摧毁的祭坛 objGuid 列表。 */
+        final Set<Integer> brokenAltarObjGuids = new HashSet<>();
+        /** 已摧毁的祭坛索引列表（对齐 C++ `tAltarIdx`）。 */
+        final Set<Integer> brokenAltarIdx = new HashSet<>();
+        /** 标记时间。 */
+        final long markTimeMillis;
+
+        SuperSolderState(int pathId, int firstAltarObjGuid, List<Integer> firstAltarIdx, long markTimeMillis) {
+            this.pathId = pathId;
+            this.brokenAltarObjGuids.add(firstAltarObjGuid);
+            if (firstAltarIdx != null) {
+                this.brokenAltarIdx.addAll(firstAltarIdx);
+            }
+            this.markTimeMillis = markTimeMillis;
+        }
+
+        void addBrokenAltar(int altarObjGuid, List<Integer> altarIdx) {
+            this.brokenAltarObjGuids.add(altarObjGuid);
+            if (altarIdx != null) {
+                this.brokenAltarIdx.addAll(altarIdx);
+            }
         }
     }
 }

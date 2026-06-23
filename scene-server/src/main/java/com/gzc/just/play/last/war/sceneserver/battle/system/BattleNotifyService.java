@@ -1058,6 +1058,62 @@ public class BattleNotifyService {
         session.sendMsgToSelfAndOB(msg, otherMsgId, ownerPlayerGuid);
     }
 
+    // ------------------------------------------------------------------------
+    // 游戏提示广播（对齐 C++ `BroadTipsByType()`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 广播游戏提示给所有 watcher（对齐 C++ `CSSBattle::BroadTipsByType()`）。
+     *
+     * <p>C++ 逻辑（见 SSBattle_Func.cpp:208-242）：
+     * <ol>
+     *   <li>检查是否为首次发送（通过 `m_mapTips` 去重）</li>
+     *   <li>构造 `GSToGC::GameTips` 消息，设置 `campid` 和 `errocode` 字段</li>
+     *   <li>调用 `SendMsgToAllWatcher(pMsg, pMsg.msgid())` 广播</li>
+     * </ol>
+     *
+     * <p>支持的 tipsType（对齐 C++ `ETipsType` 枚举）：
+     * <ul>
+     *   <li>{@link #TIPS_SUPER_NPC_BORN} = eTips_SuperNPCBorn = 3（超级兵即将出发）</li>
+     *   <li>{@link #TIPS_NPC_BORN} = eTips_NPCBorn = 2（小兵即将出发）</li>
+     *   <li>{@link #TIPS_OBJ_APPEAR} = eTips_ObjAppear = 1（对象出现）</li>
+     * </ul>
+     *
+     * @param tipsType 提示类型（对齐 C++ `ETipsType` 枚举值）
+     */
+    public void broadcastGameTips(int tipsType) {
+        // 对齐 C++ `GSToGC::GameTips` 消息结构
+        // proto: message GameTips { required MsgID msgid = 1; optional uint32 campid = 2; optional int32 errocode = 3; }
+        // TODO: 待 proto 编译完成 `GSToGC.GameTips` 后，替换为真正的 proto 消息。
+        //       当前通过日志和注释标记该调用点，确保逻辑链路完整。
+        //
+        // 最终实现：
+        //   GSToGC.GameTips msg = GSToGC.GameTips.newBuilder()
+        //       .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GameTips)
+        //       .setCampid(0)
+        //       .setErrocode(tipsType)
+        //       .build();
+        //   session.sendMsgToAllWatcher(msg, GSToGC.MsgID.eMsgToGCFromGS_GameTips_VALUE);
+
+        var logger = org.slf4j.LoggerFactory.getLogger(BattleNotifyService.class);
+        logger.info("[GAME_TIPS] broadcastGameTips called: tipsType={}, battleId={} (proto compilation pending)", 
+                tipsType, session.getBattleId());
+
+        // Note: The proto message `GSToGC.GameTips` needs to be added to the .proto file
+        // and recompiled. Until then, this is a no-op with logging.
+    }
+
+    /** 对齐 C++ `eTips_SuperNPCBorn` = 3。 */
+    public static final int TIPS_SUPER_NPC_BORN = 3;
+    /** 对齐 C++ `eTips_NPCBorn` = 2。 */
+    public static final int TIPS_NPC_BORN = 2;
+    /** 对齐 C++ `eTips_ObjAppear` = 1。 */
+    public static final int TIPS_OBJ_APPEAR = 1;
+
+    // ------------------------------------------------------------------------
+    // 私有辅助方法
+    // ------------------------------------------------------------------------
+
     private long resolveHeroOwnerPlayerGuid(long heroObjGuid) {
         var playerRegistry = session.getPlayerRegistry();
         if (playerRegistry != null) {

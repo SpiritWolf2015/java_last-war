@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -34,6 +35,7 @@ public class BattleUnitEventBridgeService {
 
     private final BattleNotifyService notifyService;
     private final BattleSpawnSystem spawnSystem;
+    private final BattleMapNpcManager mapNpcManager;
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
 
     public BattleUnitEventBridgeService(BattleSession session,
@@ -42,6 +44,7 @@ public class BattleUnitEventBridgeService {
         this.session = session;
         this.notifyService = notifyService;
         this.spawnSystem = spawnSystem;
+        this.mapNpcManager = session.getMapNpcManager();
     }
 
     public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
@@ -162,10 +165,18 @@ public class BattleUnitEventBridgeService {
         private void handleNpcDead(NPC npc) {
             if (npc.getBelongAltar() > 0) {
                 spawnSystem.onAltarBornSoldierDead(npc);
+                // 对齐 C++ `DoNPCBuildDead()`：祭坛兵死亡，更新祭坛出兵数量
+                if (mapNpcManager != null) {
+                    mapNpcManager.doNpcBuildDead(npc, null);
+                }
                 return;
             }
             if (npc.isAltarBuildingForIcon()) {
                 spawnSystem.removeAltarBornSoldierState((int) npc.getObjectId());
+                // 对齐 C++ `DoNPCBuildDead()`：祭坛本身死亡，清理祭坛信息
+                if (mapNpcManager != null) {
+                    mapNpcManager.doNpcBuildDead(npc, null);
+                }
                 return;
             }
             if (npc.getObjectType() == GameObjectType.MONSTER) {

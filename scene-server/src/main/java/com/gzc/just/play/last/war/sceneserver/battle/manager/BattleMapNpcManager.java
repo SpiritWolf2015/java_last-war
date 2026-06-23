@@ -1,0 +1,422 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 地图与 NPC 管理器：覆盖 C++ `CSSBattle` 5.9 节中未实现的 5 个函数。
+ *
+ * <p>已覆盖（由 `BattleSpawnSystem` 实现）：
+ * <ul>
+ *   <li>`OnBornNPCFunc()` → `BattleSpawnSystem.processGuideBornSoldier()`</li>
+ *   <li>`DoAltarBornMonster()` → `BattleSpawnSystem.processAltarBornSoldier()`</li>
+ *   <li>`CheckWildMonsterBorn()` → `BattleSpawnSystem.processCommonWildMonsterBorn()`</li>
+ *   <li>`DoWildMonsterBorn()` → `BattleSpawnSystem.startCommonWildMonsterBorn()`</li>
+ *   <li>`StartBornWildMonster()` → `BattleSpawnSystem.spawnWildMonsterNpc()`</li>
+ *   <li>`DoWildMonsterDead()` → `BattleSpawnSystem.onWildMonsterDead()`</li>
+ * </ul>
+ *
+ * <p>本类覆盖：
+ * <ul>
+ *   <li>`LoadMapData()` → {@link #loadMapData(int)}</li>
+ *   <li>`LoadMapConfigNpc()` → {@link #loadMapConfigNpc()}</li>
+ *   <li>`DoNPCBuildDead()` → {@link #doNpcBuildDead(NPC, GameUnit)}</li>
+ *   <li>`SetWildNPCGroupCurEnemy()` → {@link #setWildNpcGroupCurEnemy(GameUnit, GameUnit)}</li>
+ *   <li>`InitBattleParamCfg()` → {@link #initBattleParamCfg()}</li>
+ * </ul>
+ */
+public class BattleMapNpcManager {
+
+    private static final Logger logger = LoggerFactory.getLogger(BattleMapNpcManager.class);
+
+    private final BattleSession session;
+    private final BattleWorldLifecycleService worldLifecycleService;
+    private final BattleSpawnSystem spawnSystem;
+
+    /** 地图 ID */
+    private int mapId;
+
+    /** 导航网格（对齐 C++ `CSSMoveMgr`） */
+    private GridNavMap navMap;
+
+    /** 静态 NPC 配置（对齐 C++ `SMapObjCfg`） */
+    private final Map<Integer, StaticNpcCfg> staticNpcCfgMap = new ConcurrentHashMap<>();
+
+    public BattleMapNpcManager(BattleSession session,
+                               BattleWorldLifecycleService worldLifecycleService,
+                               BattleSpawnSystem spawnSystem) {
+        this.session = session;
+        this.worldLifecycleService = worldLifecycleService;
+        this.spawnSystem = spawnSystem;
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. 地图加载（对齐 C++ `LoadMapData()`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 加载地图数据（对齐 C++ `CSSBattle::LoadMapData()`）。
+     *
+     * <p>C++ 流程：
+     * <ol>
+     *   <li>根据 `un32MapID` 获取 `SMapCfg` 地图配置</li>
+     *   <li>获取 `MapStaticData` 地图静态数据</li>
+     *   <li>将静态阻挡、三角阻挡加入 `m_pMoveMgr`</li>
+     * </ol>
+     *
+     * <p>Java 实现：
+     * <ol>
+     *   <li>通过 `NavMapManager`（Spring Bean）加载 C++ `.map` 二进制文件，构造带静态阻挡和三角阻挡的 `GridNavMap`</li>
+     *   <li>将 `GridNavMap` 设置到 `BattleSession`，供寻路和碰撞使用</li>
+     * </ol>
+     *
+     * @param mapId 地图 ID
+     * @return 是否加载成功
+     */
+    public boolean loadMapData(int mapId) {
+        if (mapId <= 0) {
+            logger.error("loadMapData failed: invalid mapId={}", mapId);
+            return false;
+        }
+
+        this.mapId = mapId;
+
+        // 2.2 通过 ApplicationContextProvider 获取 NavMapManager（Spring Bean）
+        NavMapManager navMapManager = ApplicationContextProvider.getBean(NavMapManager.class);
+        if (navMapManager == null) {
+            logger.warn("NavMapManager not available, using default battle map for mapId={}", mapId);
+            this.navMap = GridNavMap.createDefaultBattleMap();
+        } else {
+            this.navMap = navMapManager.getNavMap(mapId);
+        }
+
+        // 2.3 将导航网格设置到 BattleSession（供寻路、碰撞等系统使用）
+        session.setNavMap(navMap);
+
+        // TODO: 2.4 读取地图配置 `SMapCfg`（确认 Java 侧配置表名，获取地图元信息如名字、大小等）
+        // TODO: 2.5 读取地图静态 NPC 配置 `SMapObjCfg`（确认 Java 侧对应配置表，后续由 loadMapConfigNpc() 消费）
+
+        logger.info("loadMapData success: mapId={}, navMap={}", mapId, 
+                navMap != null ? navMap.getWidth() + "x" + navMap.getHeight() : "null");
+        return true;
+    }
+
+    /**
+     * 确保内部地图数据已加载（用于 `BattleSessionRuntimeFactory.configureSession()` 流程）。
+     *
+     * <p>与 {@link #loadMapData(int)} 不同，本方法不负责加载 navMap——navMap 已由
+     * `BattleSessionRuntimeFactory` 通过 `NavMapManager` 加载并设置到 `BattleSession`。
+     * 本方法仅确保 `BattleMapNpcManager` 内部状态（mapId、navMap 引用）与 session 一致。
+     *
+     * <p>当 `navMap` 参数为 null 或 `mapId <= 0` 时不做任何操作。
+     *
+     * @param mapId  地图 ID
+     * @param navMap 已加载的地图导航网格（可能为 null）
+     */
+    public void ensureNavMapLoaded(int mapId, GridNavMap navMap) {
+        if (mapId <= 0 || navMap == null) {
+            return;
+        }
+        this.mapId = mapId;
+        this.navMap = navMap;
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. 静态 NPC 加载（对齐 C++ `LoadMapConfigNpc()`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 加载地图静态 NPC（对齐 C++ `CSSBattle::LoadMapConfigNpc()`）。
+     *
+     * <p>C++ 流程：
+     * <ol>
+     *   <li>根据 `SMapObjCfg` 地图对象配置，遍历所有静态 NPC（基地、炮塔、祭坛等）</li>
+     *   <li>调用 `AddNPC()` 创建 NPC 对象并注册到战斗世界</li>
+     * </ol>
+     *
+     * <p>Java 现状与实施计划：
+     * <ul>
+     *   <li>Java 侧尚不存在对应 C++ `SMapObjCfg` 的配置表管理器</li>
+     *   <li>需要新建 `MapObjConfigManager`，从 `map/SS_MapObjConfig.xml` 加载配置</li>
+     *   <li>需要 `UnitConfigManager` 提供按 unitTypeId 获取基础属性（血量、攻击力等）的能力</li>
+     *   <li>NPC 对象通过 `session.registerUnit(npc)` 注册到战斗世界</li>
+     * </ul>
+     *
+     * @return 是否加载成功
+     */
+    public boolean loadMapConfigNpc() {
+        if (mapId <= 0) {
+            logger.error("loadMapConfigNpc failed: mapId not set");
+            return false;
+        }
+
+        // TODO 3.1: 创建 MapObjConfigManager 配置管理器，加载 `map/SS_MapObjConfig.xml`
+        //   - 配置结构（参考 C++ `SMapObjCfg`）：
+        //     - objId: 对象ID
+        //     - unitTypeId: 单位类型ID（对应 `UnitConfigManager` 中的配置）
+        //     - bornPos: 出生位置 (x, y, z)
+        //     - bornDir: 出生方向
+        //     - campId: 阵营
+        //     - lineCD: 兵线CD（用于冲线解锁）
+        //
+        // TODO 3.2: 实现遍历和创建逻辑：
+        //   MapObjConfigManager mgr = ApplicationContextProvider.getBean(MapObjConfigManager.class);
+        //   List<MapObjCfg> cfgs = mgr.getConfigs(mapId);
+        //   for (MapObjCfg cfg : cfgs) {
+        //       long objGuid = session.nextSummonObjGuid();
+        //       NPC npc = new NPC(objGuid, cfg.unitTypeId(), "static-" + cfg.objId(), ...);
+        //       npc.setPosition(cfg.bornPos());
+        //       npc.setDirection(cfg.bornDir());
+        //       if (cfg.isAltar()) npc.markAsAltarBuildingForIcon();
+        //       session.registerUnit(npc);
+        //   }
+        //
+        // 注意：只有当配置表（MapObjConfigManager）实现后，此方法才能实际创建 NPC。
+        // 当前阶段仅记录日志，等待配置表就绪。
+
+        logger.info("loadMapConfigNpc: config table not yet implemented, skipping NPC creation for mapId={}", mapId);
+        return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. 建筑死亡处理（对齐 C++ `DoNPCBuildDead()`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 处理建筑类 NPC 死亡（对齐 C++ `CSSBattle::DoNPCBuildDead()`）。
+     *
+     * <p>C++ 逻辑（见 SSBattle_Func.cpp:38-66）：
+     * <ol>
+     *   <li>若 NPC 的 `belongAltar` > 0（祭坛兵死亡）：
+     *     → 委托 `m_cpAltarSev->MinusAltarSolderNumWhenDead(belongAltar)` 减少出兵计数</li>
+     *   <li>若 NPC 是建筑且 `eNPCChild_BUILD_Altar`（祭坛本体死亡）：
+     *     <ul>
+     *       <li>将祭坛从 altar info 中移除 `m_cpAltarSev->RemoveAltarInfoWhenDead(objGuid)`</li>
+     *       <li>获取该祭坛对应的路径ID和祭坛索引 `GetSSAltarBelongPathCfg(mapId, objGuid, altarIdx)`</li>
+     *       <li>若 pathId > 0 且 altarIdx 非空：
+     *         <ul>
+     *           <li>广播所有玩家 "超级兵即将出发" 提示 `BroadTipsByType(eTips_SuperNPCBorn)`</li>
+     *           <li>设置超级兵出兵标记 `m_SolderSev->SetAltarBrokenAboutSuperSolder(pathId, objGuid, altarIdx)`</li>
+     *         </ul>
+     *       </li>
+     *     </ul>
+     *   </li>
+     * </ol>
+     *
+     * <p>Java 现状：
+     * <ul>
+     *   <li>祭坛兵死亡 → 已委托 `BattleSpawnSystem.onAltarBornSoldierDead()` 处理</li>
+     *   <li>祭坛本体死亡 → 已委托 `BattleSpawnSystem.removeAltarBornSoldierState()` 清理</li>
+     *   <li>超级兵出兵逻辑 → 需要实现 `BattleSpawnSystem.setAltarBrokenAboutSuperSolder()`</li>
+     *   <li>超级兵提示通知 → 需要实现 `BattleNotifyService.broadcastTips(eTips_SuperNPCBorn)`</li>
+     * </ul>
+     *
+     * @param npc    死亡的 NPC
+     * @param killer 杀手
+     */
+    public void doNpcBuildDead(NPC npc, GameUnit killer) {
+        if (npc == null) {
+            return;
+        }
+
+        // 4.2 若为祭坛兵，更新祭坛出兵数量
+        // 对齐 C++: `m_cpAltarSev->MinusAltarSolderNumWhenDead(pNPC->GetBelongAltar())`
+        if (npc.getBelongAltar() > 0) {
+            spawnSystem.onAltarBornSoldierDead(npc);
+            return;
+        }
+
+        // 4.3 若为祭坛本身，清理祭坛信息，触发超级兵提示和出兵逻辑
+        // 对齐 C++: `pNPC->IfNPC_Building() && pNPC->GetNPCCfg()->eNPCCateChild == eNPCChild_BUILD_Altar`
+        if (npc.isAltarBuildingForIcon()) {
+            int altarId = (int) npc.getObjectId();
+            spawnSystem.removeAltarBornSoldierState(altarId);
+
+            // 4.4 获取该祭坛对应的路径ID和祭坛索引
+            // 对齐 C++: `CSSCfgMgr::GetInstance().GetSSAltarBelongPathCfg(m_un32MapID, pNPC->GetObjGUID(), tAltarIdx)`
+            int effectiveMapId = getEffectiveMapId();
+            AltarBornNpcConfigManager altarMgr = AltarBornNpcConfigManager.getInstance();
+            AltarBornNpcConfigManager.AltarBornNpcCfg altarCfg = altarMgr.getConfig(effectiveMapId, altarId);
+            
+            if (altarCfg != null && altarCfg.pathId() > 0) {
+                int pathId = altarCfg.pathId();
+                
+                // 收集同路径下的所有祭坛索引（对齐 C++ tAltarIdx）
+                List<Integer> altarIdx = new ArrayList<>();
+                List<AltarBornNpcConfigManager.AltarBornNpcCfg> allCfgs = altarMgr.getConfigs(effectiveMapId);
+                for (AltarBornNpcConfigManager.AltarBornNpcCfg cfg : allCfgs) {
+                    if (cfg.pathId() == pathId) {
+                        altarIdx.add(cfg.altarId());
+                    }
+                }
+
+                // 4.5 广播 "超级兵即将出发" 提示给所有玩家
+                // 对齐 C++: `this->BroadTipsByType(eTips_SuperNPCBorn)`
+                session.getNotifyService().broadcastGameTips(BattleNotifyService.TIPS_SUPER_NPC_BORN);
+
+                // 4.6 设置超级兵出兵标记
+                // 对齐 C++: `m_SolderSev->SetAltarBrokenAboutSuperSolder(pathId, pNPC->GetObjGUID(), tAltarIdx)`
+                spawnSystem.setAltarBrokenAboutSuperSolder(pathId, altarId, altarIdx);
+
+                logger.info("altar destroyed: altarId={} pathId={} altarIdx={}, super soldier broadcast + spawn marked",
+                        altarId, pathId, altarIdx);
+            } else {
+                logger.warn("altar destroyed but no config found: altarId={} mapId={}", altarId, mapId);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. 野怪敌人设置（对齐 C++ `SetWildNPCGroupCurEnemy()`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 设置野怪的当前敌人（对齐 C++ `CSSBattle::SetWildNPCGroupCurEnemy()`）。
+     *
+     * <p>C++ 逻辑（见 SSBattle_Scene.cpp:337-389）：
+     * <ol>
+     *   <li>若 masterObj 为 null → 返回 false</li>
+     *   <li>若不是野怪 NPC（`!pNpc->IfWildNPC()`）→ 返回 false</li>
+     *   <li>若 reasonGo 不为 null：
+     *     <ul>
+     *       <li>若 reasonGo 对 master 不是敌人（`!pcReasonGO->IfEnemy(pcMasterObj)`）→ 返回 false</li>
+     *       <li>设置当前敌人 GUID 为 reasonGo 的 GUID</li>
+     *       <li>将 reasonGo 所在的整组 Enemy 都加入 master 的仇人列表</li>
+     *     </ul>
+     *   </li>
+     *   <li>若 reasonGo 为 null → 清除当前敌人（野怪进入巡逻/归位状态）</li>
+     * </ol>
+     *
+     * <p>Java 实现：
+     * <ul>
+     *   <li>野怪判断：`npc.getObjectType() == GameObjectType.MONSTER`</li>
+     *   <li>敌我判断：通过 `GameObjectCamp` 比较阵营（不同阵营即为敌人）</li>
+     *   <li>敌人设置：通过 AI Controller 设置仇恨目标</li>
+     * </ul>
+     *
+     * @param master   野怪单位
+     * @param reasonGo 敌人单位（null 表示清除敌人）
+     * @return 是否成功设置
+     */
+    public boolean setWildNpcGroupCurEnemy(GameUnit master, GameUnit reasonGo) {
+        // 5.2 参数校验
+        if (master == null || !(master instanceof NPC npc)) {
+            return false;
+        }
+
+        // 5.3 野怪判断（对齐 C++ `!pNpc->IfWildNPC()`）
+        // 使用 GameObjectType.MONSTER 判断野怪（参见 BattleSpawnSystem.spawnWildMonsterNpc 中 setObjectType(GameObjectType.MONSTER)）
+        if (npc.getObjectType() != GameObjectType.MONSTER) {
+            return false;
+        }
+
+        // 5.4 若 reasonGo 不为 null，检查敌我关系并设置敌人
+        if (reasonGo != null) {
+            // 对齐 C++: `pcReasonGO->IfEnemy(pcMasterObj)`
+            // Java 侧通过阵营判断：不同阵营即为敌人
+            if (npc.getCamp() != null && npc.getCamp().equals(reasonGo.getCamp())) {
+                logger.debug("setWildNpcGroupCurEnemy: not enemy, skip. npc={} camp={}, reasonGo={} camp={}",
+                        npc.getObjectId(), npc.getCamp(), reasonGo.getObjectId(), reasonGo.getCamp());
+                return false;
+            }
+
+            // 5.5 设置敌人仇恨目标
+            // 对齐 C++ `pNpc->SetCurEnemyGUID(pcReasonGO->GetObjGUID())`
+            // Java 侧通过 `GameUnit.setCurrentEnemyObjGuid()` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
+            // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AIController.selectWildTarget()）
+            npc.setCurrentEnemyObjGuid(reasonGo.getObjectId());
+
+            // 对齐 C++: 将 reasonGo 所在 group 的所有单位加入野怪的敌人列表
+            // Java 侧 AI Controller 在 tick 中通过 `selectTarget()` 从 threatTable 选择目标，
+            // threatTable 由受伤时自动添加（GameUnit 第 1088-1091 行），此处只需设置 CurEnemyGUID
+        } else {
+            // 5.6 清除敌人（对齐 C++ 野怪归位 `SetWildNPCGroupCurEnemy(m_pcWildGU, NULL)`）
+            // 对齐 C++ 行为：清除当前敌人 → AI 进入巡逻/归位状态
+            // Java 侧通过清空 CurEnemyObjGuid 让 AI 失去目标，配合 AIController 的 WILD 策略自动归位
+            npc.setCurrentEnemyObjGuid(0);
+        }
+
+        logger.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",
+                npc.getObjectId(), npc.getObjectType(),
+                reasonGo != null ? reasonGo.getObjectId() : 0);
+        return true;
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. 战斗参数初始化（对齐 C++ `InitBattleParamCfg()`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 初始化战斗参数配置（对齐 C++ `CSSBattle::InitBattleParamCfg()`）。
+     *
+     * <p>C++ 逻辑：
+     * <ol>
+     *   <li>初始化野怪刷新延迟</li>
+     *   <li>初始化出兵间隔</li>
+     * </ol>
+     */
+    public void initBattleParamCfg() {
+        if (mapId <= 0) {
+            logger.warn("initBattleParamCfg skipped: mapId not set");
+            return;
+        }
+
+        // 6.2 初始化战斗参数配置（野怪刷新延迟、出兵间隔等）
+        // 委托给 CommonWildMonsterConfigManager
+        CommonWildMonsterConfigManager.getInstance().applyToSession(mapId, session);
+
+        logger.info("initBattleParamCfg success: mapId={}", mapId);
+    }
+
+    // ------------------------------------------------------------------------
+    // 内部配置记录与辅助方法
+    // ------------------------------------------------------------------------
+
+    /**
+     * 获取有效的 mapId：优先使用内部 `mapId`，若未设置则回退到 `session.getMapId()`。
+     *
+     * <p>内部 `mapId` 通过 `loadMapData()` 或 `ensureNavMapLoaded()` 设置；
+     * 若两者均未调用（如测试中直接调用 `setMapId()`），则从 session 获取。
+     */
+    private int getEffectiveMapId() {
+        if (this.mapId > 0) {
+            return this.mapId;
+        }
+        Integer sessionMapId = session.getMapId();
+        return sessionMapId != null ? sessionMapId : 0;
+    }
+
+    /**
+     * 静态 NPC 配置（对齐 C++ `SMapObjCfg`）。
+     *
+     * @param objTypeId  NPC 类型 ID
+     * @param objIdx    NPC 索引
+     * @param bornPos   出生位置
+     * @param bornDir   出生方向
+     * @param campId    阵营 ID
+     */
+    private record StaticNpcCfg(int objTypeId,
+                                int objIdx,
+                                Position bornPos,
+                                Vector3 bornDir,
+                                int campId) {
+    }
+}
