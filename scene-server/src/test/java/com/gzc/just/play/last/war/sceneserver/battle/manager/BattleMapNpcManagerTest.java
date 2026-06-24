@@ -350,4 +350,139 @@ class BattleMapNpcManagerTest {
         // getEffectiveMapId() 应从 session 回退获取
         assertDoesNotThrow(() -> manager.initBattleParamCfg());
     }
+
+    // ------------------------------------------------------------------------
+    // 7. 集成测试：loadMapConfigNpc 从真实 XML 创建 NPC（任务 4.1）
+    // ------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("loadMapConfigNpc: 从真实 XML 创建 mapId=1000 的 12 个静态 NPC")
+    void loadMapConfigNpc_realXml_map1000_creates12Npcs() {
+        // 设置 mapId=1000
+        manager.ensureNavMapLoaded(1000, GridNavMap.createDefaultBattleMap());
+
+        // mock nextSummonObjGuid 返回唯一的 GUID
+        when(mockSession.nextSummonObjGuid())
+                .thenReturn(9001L).thenReturn(9002L).thenReturn(9003L)
+                .thenReturn(9004L).thenReturn(9005L).thenReturn(9006L)
+                .thenReturn(9007L).thenReturn(9008L).thenReturn(9009L)
+                .thenReturn(9010L).thenReturn(9011L).thenReturn(9012L);
+
+        // mock resetPos 返回出生位置（原位置）
+        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        // 调用 loadMapConfigNpc
+        int created = manager.loadMapConfigNpc();
+
+        assertEquals(12, created, "mapId=1000 应创建 12 个静态 NPC");
+        verify(mockSession, times(12)).registerUnit(any(NPC.class));
+    }
+
+    @Test
+    @DisplayName("loadMapConfigNpc: 从真实 XML 创建 mapId=1001 的 14 个静态 NPC")
+    void loadMapConfigNpc_realXml_map1001_creates14Npcs() {
+        manager.ensureNavMapLoaded(1001, GridNavMap.createDefaultBattleMap());
+
+        // 14 个 NPC 需要 14 个 GUID
+        Long[] guids = new Long[14];
+        for (int i = 0; i < 14; i++) {
+            guids[i] = 9100L + i;
+        }
+        when(mockSession.nextSummonObjGuid()).thenReturn(guids[0], java.util.Arrays.copyOfRange(guids, 1, 14));
+
+        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        int created = manager.loadMapConfigNpc();
+
+        assertEquals(14, created, "mapId=1001 应创建 14 个静态 NPC");
+        verify(mockSession, times(14)).registerUnit(any(NPC.class));
+    }
+
+    @Test
+    @DisplayName("loadMapConfigNpc: 创建的 NPC 属性正确（typeId/camp）")
+    void loadMapConfigNpc_realXml_verifiesNpcAttributes() {
+        manager.ensureNavMapLoaded(1000, GridNavMap.createDefaultBattleMap());
+
+        when(mockSession.nextSummonObjGuid())
+                .thenReturn(9001L).thenReturn(9002L).thenReturn(9003L)
+                .thenReturn(9004L).thenReturn(9005L).thenReturn(9006L)
+                .thenReturn(9007L).thenReturn(9008L).thenReturn(9009L)
+                .thenReturn(9010L).thenReturn(9011L).thenReturn(9012L);
+
+        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        manager.loadMapConfigNpc();
+
+        // 捕获所有创建的 NPC
+        ArgumentCaptor<NPC> npcCaptor = ArgumentCaptor.forClass(NPC.class);
+        verify(mockSession, times(12)).registerUnit(npcCaptor.capture());
+        java.util.List<NPC> npcs = npcCaptor.getAllValues();
+
+        // 验证存在祭坛 (typeId=21006)、基地 (typeId=21002)、炮塔 (typeId=21008)、箭塔 (typeId=21004)
+        boolean hasAltar = npcs.stream().anyMatch(n -> n.getNpcTypeId() == 21006);
+        boolean hasBase = npcs.stream().anyMatch(n -> n.getNpcTypeId() == 21002);
+        boolean hasTurret = npcs.stream().anyMatch(n -> n.getNpcTypeId() == 21008);
+        boolean hasTower = npcs.stream().anyMatch(n -> n.getNpcTypeId() == 21004);
+
+        assertTrue(hasAltar, "应包含祭坛 (typeId=21006)");
+        assertTrue(hasBase, "应包含基地 (typeId=21002)");
+        assertTrue(hasTurret, "应包含炮塔 (typeId=21008)");
+        assertTrue(hasTower, "应包含箭塔 (typeId=21004)");
+
+        // 验证阵营：基地的 campId=0（中立）
+        NPC baseNpc = npcs.stream().filter(n -> n.getNpcTypeId() == 21002).findFirst().orElse(null);
+        assertNotNull(baseNpc, "应存在基地 NPC");
+        assertEquals(GameObjectCamp.ALL_PEACE, baseNpc.getCamp(), "基地阵营应为中立 (0)");
+    }
+
+    // ------------------------------------------------------------------------
+    // 8. 集成测试：broadcastGameTips 发送正确消息（任务 4.2）
+    // ------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("broadcastGameTips: 发送 TIPS_SUPER_NPC_BORN 应构造正确 proto 消息")
+    void broadcastGameTips_superNpcBorn_sendsCorrectProto() {
+        // 直接测试 BattleNotifyService.broadcastGameTips()
+        // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
+        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null);
+
+        // mock sendMsgToAllWatcher 以捕获发送的消息
+        doAnswer(inv -> {
+            com.google.protobuf.Message msg = inv.getArgument(0);
+            int msgId = inv.getArgument(1);
+            assertTrue(msg instanceof com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips tips =
+                    (com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips) msg;
+            assertEquals(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips, tips.getMsgid());
+            assertEquals(3, tips.getErrocode());  // TIPS_SUPER_NPC_BORN = 3
+            assertEquals(0, tips.getCampid());
+            assertEquals(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips_VALUE, msgId);
+            return null;
+        }).when(mockSession).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
+
+        notifyService.broadcastGameTips(BattleNotifyService.TIPS_SUPER_NPC_BORN);
+        verify(mockSession).sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
+    }
+
+    @Test
+    @DisplayName("broadcastGameTips: 发送 TIPS_NPC_BORN 应构造正确 proto 消息")
+    void broadcastGameTips_npcBorn_sendsCorrectProto() {
+        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null);
+
+        doAnswer(inv -> {
+            com.google.protobuf.Message msg = inv.getArgument(0);
+            int msgId = inv.getArgument(1);
+            assertTrue(msg instanceof com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips tips =
+                    (com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips) msg;
+            assertEquals(2, tips.getErrocode());  // TIPS_NPC_BORN = 2
+            return null;
+        }).when(mockSession).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
+
+        notifyService.broadcastGameTips(BattleNotifyService.TIPS_NPC_BORN);
+        verify(mockSession).sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
+    }
 }

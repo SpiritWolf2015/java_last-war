@@ -1082,25 +1082,13 @@ public class BattleNotifyService {
      * @param tipsType 提示类型（对齐 C++ `ETipsType` 枚举值）
      */
     public void broadcastGameTips(int tipsType) {
-        // 对齐 C++ `GSToGC::GameTips` 消息结构
-        // proto: message GameTips { required MsgID msgid = 1; optional uint32 campid = 2; optional int32 errocode = 3; }
-        // TODO: 待 proto 编译完成 `GSToGC.GameTips` 后，替换为真正的 proto 消息。
-        //       当前通过日志和注释标记该调用点，确保逻辑链路完整。
-        //
-        // 最终实现：
-        //   GSToGC.GameTips msg = GSToGC.GameTips.newBuilder()
-        //       .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GameTips)
-        //       .setCampid(0)
-        //       .setErrocode(tipsType)
-        //       .build();
-        //   session.sendMsgToAllWatcher(msg, GSToGC.MsgID.eMsgToGCFromGS_GameTips_VALUE);
-
-        var logger = org.slf4j.LoggerFactory.getLogger(BattleNotifyService.class);
-        logger.info("[GAME_TIPS] broadcastGameTips called: tipsType={}, battleId={} (proto compilation pending)", 
-                tipsType, session.getBattleId());
-
-        // Note: The proto message `GSToGC.GameTips` needs to be added to the .proto file
-        // and recompiled. Until then, this is a no-op with logging.
+        // 对齐 C++ `CSSBattle::BroadTipsByType()`（SSBattle_Func.cpp:208-242）
+        GSToGC.GameTips msg = GSToGC.GameTips.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips)
+                .setCampid(0)
+                .setErrocode(tipsType)
+                .build();
+        session.sendMsgToAllWatcher(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips_VALUE);
     }
 
     /** 对齐 C++ `eTips_SuperNPCBorn` = 3。 */

@@ -1,41 +1,379 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!--
-  地图静态 NPC 配置（对齐 C++ SMapObjCfg）。
+  地图静态 NPC 配置（从 C++ MapObjCfg.xml 迁移）。
   包含基地、炮塔、祭坛等静态建筑 NPC 的出生位置和属性。
 
   字段说明：
-    MapID            - 地图 ID
-    ObjIdx           - 对象索引（对齐 un32ObjIdx）
-    ObjTypeId        - 对象类型 ID（对齐 eObjTypeID，对应 UnitConfigManager 中的 unitTypeId）
-    CampId           - 阵营 ID（对齐 n32CampID，-1 表示中立/野怪）
+    MapID            - 地图 ID（XML 属性）
+    ObjIdx           - 对象索引（对齐 C++ un32ObjIdx）
+    ObjTypeId        - 对象类型 ID（对齐 C++ eObjectTypeID）
+    CampId           - 阵营 ID（对齐 C++ n32Camp，0=中立/野怪，1=阵营1，2=阵营2）
     BornCoordinates  - 出生坐标 "x,y,z"
     Orientation      - 出生方向 "dx,dy,dz"
-    Visibility       - 可见范围（默认 1000）
+    Visibility       - 可见范围（0 表示使用默认值）
     AttackMode       - 攻击模式（0=被动, 1=主动）
 
-  注意：具体的 NPC typeId 和坐标需要从 C++ 侧的地图数据中迁移。
-  当前文件为占位，实际数据将在后续迁移时填充。
+  数据类型 ID 说明：
+    21002 - 基地 (BUILD_Base)
+    21004 - 箭塔 (BUILD_Tower)
+    21005 - 箭塔变种
+    21006 - 祭坛 (BUILD_Altar)
+    21007 - 祭坛变种
+    21008 - 炮塔 (BUILD_Turret)
+    21009 - 炮塔变种
+    21014 - 特殊建筑
+    21015 - 特殊建筑
+    21019 - 特殊建筑
+    21021 - 特殊建筑
 -->
 <MapObjConfig xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <!--
-    MapID=1000 样例（待填充真实数据）：
+
+    <!-- ==================== MapID=1000 ==================== -->
     <info MapID="1000">
-        <ObjIdx>1</ObjIdx>
-        <ObjTypeId>20101</ObjTypeId>    <!-\- 基地建筑 typeId -\->
+        <ObjIdx>100</ObjIdx>
+        <ObjTypeId>21006</ObjTypeId>
         <CampId>1</CampId>
-        <BornCoordinates>1000,6000,8000</BornCoordinates>
-        <Orientation>1,0,0</Orientation>
-        <Visibility>1000</Visibility>
-        <AttackMode>0</AttackMode>
-    </info>
-    <info MapID="1000">
-        <ObjIdx>2</ObjIdx>
-        <ObjTypeId>103</ObjTypeId>      <!-\- 炮塔 typeId -\->
-        <CampId>1</CampId>
-        <BornCoordinates>2000,6000,8000</BornCoordinates>
-        <Orientation>1,0,0</Orientation>
-        <Visibility>800</Visibility>
+        <BornCoordinates>6269,6000,9998</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
         <AttackMode>1</AttackMode>
     </info>
-    -->
+    <info MapID="1000">
+        <ObjIdx>101</ObjIdx>
+        <ObjTypeId>21002</ObjTypeId>
+        <CampId>0</CampId>
+        <BornCoordinates>5195,6003,10952</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>102</ObjIdx>
+        <ObjTypeId>21008</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>8109,6014,9150</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>103</ObjIdx>
+        <ObjTypeId>21008</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>8223,6014,10924</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>104</ObjIdx>
+        <ObjTypeId>21004</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>11248,6006,9576</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>105</ObjIdx>
+        <ObjTypeId>21021</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>23740,6100,10000</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>106</ObjIdx>
+        <ObjTypeId>21002</ObjTypeId>
+        <CampId>0</CampId>
+        <BornCoordinates>25220,6008,8817</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>107</ObjIdx>
+        <ObjTypeId>21023</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>21780,6014,11041</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>108</ObjIdx>
+        <ObjTypeId>21023</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>21738,6014,9169</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>109</ObjIdx>
+        <ObjTypeId>21019</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>18498,6006,10512</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>110</ObjIdx>
+        <ObjTypeId>21014</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>3669,6650,10067</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1000">
+        <ObjIdx>111</ObjIdx>
+        <ObjTypeId>21015</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>26504,6250,9981</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+
+    <!-- ==================== MapID=1001 ==================== -->
+    <info MapID="1001">
+        <ObjIdx>1</ObjIdx>
+        <ObjTypeId>21006</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>9029,5981,10004</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>2</ObjIdx>
+        <ObjTypeId>21008</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>7984,6000,7172</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>3</ObjIdx>
+        <ObjTypeId>21008</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>8014,6000,12804</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>4</ObjIdx>
+        <ObjTypeId>21004</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>12676,6000,6144</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>5</ObjIdx>
+        <ObjTypeId>21004</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>11184,6000,13731</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>6</ObjIdx>
+        <ObjTypeId>21007</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>21122,5950,10005</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>7</ObjIdx>
+        <ObjTypeId>21009</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>22074,6000,12860</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>8</ObjIdx>
+        <ObjTypeId>21009</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>22091,6000,7138</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>9</ObjIdx>
+        <ObjTypeId>21005</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>17818,6000,13646</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>10</ObjIdx>
+        <ObjTypeId>21005</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>19173,6000,6190</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>11</ObjIdx>
+        <ObjTypeId>21002</ObjTypeId>
+        <CampId>0</CampId>
+        <BornCoordinates>6927,6000,10715</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>12</ObjIdx>
+        <ObjTypeId>21002</ObjTypeId>
+        <CampId>0</CampId>
+        <BornCoordinates>23553,6000,9222</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>13</ObjIdx>
+        <ObjTypeId>21014</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>6008,6000,10005</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1001">
+        <ObjIdx>14</ObjIdx>
+        <ObjTypeId>21015</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>24273,6000,10005</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+
+    <!-- ==================== MapID=1002 ==================== -->
+    <info MapID="1002">
+        <ObjIdx>15</ObjIdx>
+        <ObjTypeId>21006</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>6169,6010,9943</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>16</ObjIdx>
+        <ObjTypeId>21002</ObjTypeId>
+        <CampId>0</CampId>
+        <BornCoordinates>5195,6003,10952</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>17</ObjIdx>
+        <ObjTypeId>21008</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>7956,6014,9150</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>18</ObjIdx>
+        <ObjTypeId>21008</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>8029,6014,10924</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>19</ObjIdx>
+        <ObjTypeId>21004</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>11248,6006,9576</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>20</ObjIdx>
+        <ObjTypeId>21007</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>23700,6010,10100</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>21</ObjIdx>
+        <ObjTypeId>21002</ObjTypeId>
+        <CampId>0</CampId>
+        <BornCoordinates>25220,6008,8817</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>22</ObjIdx>
+        <ObjTypeId>21009</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>21958,6014,11041</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>23</ObjIdx>
+        <ObjTypeId>21009</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>21944,6014,9146</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>24</ObjIdx>
+        <ObjTypeId>21005</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>18498,6006,10512</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>25</ObjIdx>
+        <ObjTypeId>21014</ObjTypeId>
+        <CampId>1</CampId>
+        <BornCoordinates>3749,6649,10060</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+    <info MapID="1002">
+        <ObjIdx>26</ObjIdx>
+        <ObjTypeId>21015</ObjTypeId>
+        <CampId>2</CampId>
+        <BornCoordinates>26344,6253,9970</BornCoordinates>
+        <Orientation>0,0,1</Orientation>
+        <Visibility>0</Visibility>
+        <AttackMode>1</AttackMode>
+    </info>
+
 </MapObjConfig>
