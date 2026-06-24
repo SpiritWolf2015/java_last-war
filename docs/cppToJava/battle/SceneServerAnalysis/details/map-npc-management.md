@@ -139,14 +139,21 @@ C++ `CSSBattle` 的 5.9 节"地图与 NPC 管理"包含 11 个函数。Java 侧�
 
 ### 4.1 已对齐的函数
 
-以下函数已由 `BattleSpawnSystem` 实现，行为已对齐 C++：
+以下函数已由 `BattleSpawnSystem` 实现，`BattleMapNpcManager` 提供对齐 C++ 命名的门面方法：
 
-1. `OnBornNPCFunc()` → `BattleSpawnSystem.processGuideBornSoldier()`
-2. `DoAltarBornMonster()` → `BattleSpawnSystem.processAltarBornSoldier()`
-3. `CheckWildMonsterBorn()` → `BattleSpawnSystem.processCommonWildMonsterBorn()`
-4. `DoWildMonsterBorn()` → `BattleSpawnSystem.startCommonWildMonsterBorn()`
-5. `StartBornWildMonster()` → `BattleSpawnSystem.spawnWildMonsterNpc()`
-6. `DoWildMonsterDead()` → `BattleSpawnSystem.onWildMonsterDead()`
+| C++ 函数名 | Java 门面方法（BattleMapNpcManager） | Java 实现（BattleSpawnSystem） |
+|-------------|--------------------------------------|-------------------------------|
+| `OnBornNPCFunc()` | `onBornNpcFunc(long)` | `processGuideBornSoldier(long)` |
+| `DoAltarBornMonster()` | `doAltarBornMonster(long)` | `processAltarBornSoldier(long)` |
+| `CheckWildMonsterBorn()` | `checkWildMonsterBorn(long)` | `processCommonWildMonsterBorn(long)` |
+| `DoWildMonsterBorn()` | `doWildMonsterBorn(CommonWildMonsterSpawnPoint)` | `startCommonWildMonsterBorn(CommonWildMonsterSpawnPoint)` |
+| `StartBornWildMonster()` | `startBornWildMonster(...)` | `spawnWildMonsterNpc(...)` |
+| `DoWildMonsterDead()` | `doWildMonsterDead(NPC)` | `onWildMonsterDead(NPC)` |
+
+**设计说明**（方案 C：门面方法委托）：
+- `BattleMapNpcManager` 作为对外 API 的统一入口，提供对齐 C++ 命名的门面方法
+- 门面方法内部委托给 `BattleSpawnSystem` 的对应实现，不修改内部逻辑
+- 此设计保持 `BattleSpawnSystem` 的独立性和职责清晰，同时提供符合迁移规范的 API 命名
 
 ### 4.2 部分对齐的函数
 

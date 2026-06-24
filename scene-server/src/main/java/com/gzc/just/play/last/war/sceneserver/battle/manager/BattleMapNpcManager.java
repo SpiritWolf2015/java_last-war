@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleS
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem.CommonWildMonsterSpawnPoint;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -456,5 +457,75 @@ public class BattleMapNpcManager {
                                 Position bornPos,
                                 Vector3 bornDir,
                                 int campId) {
+    }
+
+    // ------------------------------------------------------------------------
+    // 5.9 节门面方法：命名对齐 C++ CSSBattle，内部委托给 BattleSpawnSystem
+    // ------------------------------------------------------------------------
+
+    /**
+     * 引导/普通出兵心跳（对齐 C++ {@code CSSBattle::OnBornNPCFunc()}）。
+     *
+     * @param nowMillis 当前时间戳（毫秒）
+     */
+    public void onBornNpcFunc(long nowMillis) {
+        // 对齐 C++ CSSBattle::OnBornNPCFunc()
+        spawnSystem.processGuideBornSoldier(nowMillis);
+    }
+
+    /**
+     * 祭坛出兵心跳（对齐 C++ {@code CSSBattle::DoAltarBornMonster()}）。
+     *
+     * @param nowMillis 当前时间戳（毫秒）
+     */
+    public void doAltarBornMonster(long nowMillis) {
+        // 对齐 C++ CSSBattle::DoAltarBornMonster()
+        spawnSystem.processAltarBornSoldier(nowMillis);
+    }
+
+    /**
+     * 检查并触发野怪刷新（对齐 C++ {@code CSSBattle::CheckWildMonsterBorn()}）。
+     *
+     * @param nowMillis 当前时间戳（毫秒）
+     */
+    public void checkWildMonsterBorn(long nowMillis) {
+        // 对齐 C++ CSSBattle::CheckWildMonsterBorn()
+        spawnSystem.processCommonWildMonsterBorn(nowMillis);
+    }
+
+    /**
+     * 执行野怪出生（对齐 C++ {@code CSSBattle::DoWildMonsterBorn()}）。
+     *
+     * @param point 野怪刷新点配置
+     */
+    public void doWildMonsterBorn(CommonWildMonsterSpawnPoint point) {
+        // 对齐 C++ CSSBattle::DoWildMonsterBorn()
+        spawnSystem.startCommonWildMonsterBorn(point);
+    }
+
+    /**
+     * 在指定野怪点创建野怪 NPC（对齐 C++ {@code CSSBattle::StartBornWildMonster()}）。
+     *
+     * @param npcName            NPC 名称
+     * @param bornPos            出生位置
+     * @param bornDir            出生方向
+     * @param npcTypeId         NPC 类型 ID
+     * @param belongPoint       所属刷新点 ID
+     * @param nextBornTimeCfgMillis 下次刷新时间配置（毫秒）
+     */
+    public void startBornWildMonster(String npcName, Position bornPos, Vector3 bornDir,
+                                     int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
+        // 对齐 C++ CSSBattle::StartBornWildMonster()
+        spawnSystem.spawnWildMonsterNpc(npcName, bornPos, bornDir, npcTypeId, belongPoint, nextBornTimeCfgMillis);
+    }
+
+    /**
+     * 野怪死亡处理（对齐 C++ {@code CSSBattle::DoWildMonsterDead()}）。
+     *
+     * @param npc 死亡的野怪 NPC
+     */
+    public void doWildMonsterDead(NPC npc) {
+        // 对齐 C++ CSSBattle::DoWildMonsterDead()
+        spawnSystem.onWildMonsterDead(npc);
     }
 }

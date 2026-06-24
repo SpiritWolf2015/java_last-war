@@ -388,7 +388,7 @@ public class BattleSpawnSystem {
         return until == null || nowMillis >= until;
     }
 
-    private void startCommonWildMonsterBorn(CommonWildMonsterSpawnPoint point) {
+    public void startCommonWildMonsterBorn(CommonWildMonsterSpawnPoint point) {
         if (point == null || point.npcTypeIds == null || point.npcTypeIds.isEmpty()) {
             return;
         }
@@ -505,7 +505,7 @@ public class BattleSpawnSystem {
         npc.applyOccupyPathMoveIfNeeded();
     }
 
-    private void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
+    public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
                                      int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
         long objGuid = session.nextSummonObjGuid();
         if (objGuid <= 0 || npcTypeId <= 0 || belongPoint <= 0) {
@@ -625,7 +625,7 @@ public class BattleSpawnSystem {
         private final Set<Integer> aliveMonsterTypeIds = new HashSet<>();
     }
 
-    private static final class CommonWildMonsterSpawnPoint {
+    public static final class CommonWildMonsterSpawnPoint {
         private final int pointId;
         private final int level;
         private final List<Integer> npcTypeIds;
