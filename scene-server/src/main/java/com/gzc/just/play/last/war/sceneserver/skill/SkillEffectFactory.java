@@ -333,10 +333,6 @@ public class SkillEffectFactory {
                                         5,
                                         4
                                 ) {
-                                    @Override
-                                    protected void processAI(long currentTime, long deltaTime) {
-                                        // 当前阶段：召唤物只需要作为可被选中的单位存在（后续接入 AI/技能）。
-                                    }
                                 };
 
                                 npc.setMasterGuid(caster.getObjectId());

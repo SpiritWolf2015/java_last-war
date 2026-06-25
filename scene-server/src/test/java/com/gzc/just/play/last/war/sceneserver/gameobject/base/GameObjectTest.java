@@ -204,11 +204,11 @@ class GameObjectTest {
         long deltaTime = 100;
         
         // 初始对象未激活，心跳不应产生任何效果
-        gameObject.processHeartbeat(currentTime, deltaTime);
+        gameObject.onHeartBeat(currentTime, deltaTime);
         
         // 激活对象后再处理心跳
         gameObject.activate();
-        gameObject.processHeartbeat(currentTime + 100, deltaTime);
+        gameObject.onHeartBeat(currentTime + 100, deltaTime);
         
         // 测试对象会更新自己的lastUpdateTime
         assertEquals(currentTime + 100, gameObject.getLastUpdateTime());
@@ -233,7 +233,7 @@ class GameObjectTest {
         }
         
         @Override
-        public void processHeartbeat(long currentTime, long deltaTime) {
+        public void onHeartBeat(long currentTime, long deltaTime) {
             if (isAlive()) {
                 setLastUpdateTime(currentTime);
             }

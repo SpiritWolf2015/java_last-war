@@ -64,9 +64,7 @@ class AltarBornSoldierSpawnTest {
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
 
         NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         altar.setPosX(10);
         altar.setPosZ(0);
@@ -114,9 +112,7 @@ class AltarBornSoldierSpawnTest {
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
 
         NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         altar.setPosX(10);
         altar.setPosZ(0);

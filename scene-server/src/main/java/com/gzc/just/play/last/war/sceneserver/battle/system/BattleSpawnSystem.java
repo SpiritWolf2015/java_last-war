@@ -447,9 +447,6 @@ public class BattleSpawnSystem {
                 10,
                 4
         ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
         };
         npc.setBelongAltar(state.altarId);
         npc.setOccupyPath(state.cfg.pathPoints());
@@ -490,9 +487,6 @@ public class BattleSpawnSystem {
                 10,
                 4
         ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
         };
         npc.setOccupyPath(state.cfg.pathPoints());
 
@@ -525,9 +519,6 @@ public class BattleSpawnSystem {
                 10,
                 4
         ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
         };
         npc.setObjectType(GameObjectType.MONSTER);
 

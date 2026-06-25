@@ -99,7 +99,7 @@ public class BattleUnitTickSystem {
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
         unit.setNavMap(session.getNavMap());
-        unit.processHeartbeat(nowMillis, deltaMillis);
+        unit.onHeartBeat(nowMillis, deltaMillis);
 
         if (session.getPassiveSkillManager() != null) {
             session.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);

@@ -183,10 +183,6 @@ class GuideBattleEventRuleTest {
         private TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 50, 30, 2.0);
         }
-
-        @Override
-        protected void processAI(long currentTime, long deltaTime) {
-        }
     }
 }
 

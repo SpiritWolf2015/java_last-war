@@ -207,12 +207,12 @@ public abstract class GameObject implements Serializable {
     public abstract void destroy();
 
     /**
-     * 处理心跳
+     * 处理心跳（对齐 C++ CSSGameUnit::OnHeartBeat()）
      * 
      * @param currentTime 当前时间（毫秒）
      * @param deltaTime   时间差（毫秒）
      */
-    public abstract void processHeartbeat(long currentTime, long deltaTime);
+    public abstract void onHeartBeat(long currentTime, long deltaTime);
 
     /**
      * 获取对象位置

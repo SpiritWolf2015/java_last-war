@@ -175,14 +175,15 @@ public class Hero extends GameUnit {
     }
 
     /**
-     * 处理心跳
+     * 处理心跳（对齐 C++ CSSHero::OnHeartBeat()）
+     * <p>英雄是玩家控制的，不需要 AI 逻辑
      */
     @Override
-    public void processHeartbeat(long currentTime, long deltaTime) {
+    public void onHeartBeat(long currentTime, long deltaTime) {
         if (!isAlive() || offline) {
             return;
         }
-        super.processHeartbeat(currentTime, deltaTime);
+        super.onHeartBeat(currentTime, deltaTime);
     }
 
     /**

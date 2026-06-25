@@ -408,7 +408,7 @@ public abstract class GameUnit extends GameObject {
      * <p>
      * 说明：
      * - 仅当外部显式注入时启用（默认 null）。
-     * - 由 {@link #processHeartbeat(long, long)} 在 battle tick 内驱动。
+     * - 由 {@link #onHeartBeat(long, long)} 在 battle tick 内驱动（对齐 C++ CSSGameUnit::OnHeartBeat()）。
      */
     private transient AIController aiController;
 
@@ -878,10 +878,12 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
-     * 处理心跳（包含恢复逻辑）
+     * 处理心跳（对齐 C++ CSSGameUnit::OnHeartBeat()）
+     * <p>C++ 逻辑：检查生命周期 → 检查死亡状态 → 检查异常状态 → 调用 m_pAI->HeartBeat()
+     * <p>Java 实现：恢复逻辑 → 移动逻辑 → 死亡检查（AI 逻辑移到 NPC.onHeartBeat() 中）
      */
     @Override
-    public void processHeartbeat(long currentTime, long deltaTime) {
+    public void onHeartBeat(long currentTime, long deltaTime) {
         if (!isAlive() || !alive) {
             return;
         }
@@ -890,16 +892,6 @@ public abstract class GameUnit extends GameObject {
         recoverHealth(currentTime, deltaTime);
         recoverMana(currentTime, deltaTime);
 
-        // 通用 AI（可选）：在 battle tick 内驱动，优先于移动推进（让 AI 当帧发起 MoveTar 生效）
-        if (aiController != null) {
-            try {
-                int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(0, deltaTime);
-                aiController.heartBeat(currentTime, tickSpan);
-            } catch (Exception e) {
-                log.debug("AIController heartbeat failed: unit={}", getObjectId(), e);
-            }
-        }
-
         // 处理移动
         if (moving) {
             updateMove(currentTime, deltaTime);
@@ -907,7 +899,6 @@ public abstract class GameUnit extends GameObject {
 
         // 检查死亡状态
         checkDeadState();
-
     }
 
     /**

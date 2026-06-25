@@ -228,10 +228,6 @@ public class BattleMapNpcManager {
                 10,
                 4
         ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-                // 静态 NPC（基地、炮塔）的 AI 由 AIController 处理
-            }
         };
     }
 

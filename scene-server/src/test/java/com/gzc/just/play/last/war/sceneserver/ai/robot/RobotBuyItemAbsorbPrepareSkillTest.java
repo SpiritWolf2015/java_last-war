@@ -157,9 +157,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         hero.setAbsorbSlot(1, 30001, 40001);
 
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         monster.setPosition(new Position(5, 0, 0));
 

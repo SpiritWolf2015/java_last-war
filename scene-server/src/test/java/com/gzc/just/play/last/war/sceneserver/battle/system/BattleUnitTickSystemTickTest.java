@@ -407,9 +407,7 @@ class BattleUnitTickSystemTickTest {
                 movementSyncSystem);
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         summon.setMasterGuid(9001L);
         session.registerUnit(summon);

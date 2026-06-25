@@ -59,9 +59,7 @@ class BattleWorldLifecycleServiceTest {
     void registerUnitShouldPreserveSessionBindingAndNpcAiController() {
         BattleSession session = new BattleSession(7901L, "lifecycle-register");
         NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
 
         session.registerUnit(npc);
@@ -159,9 +157,7 @@ class BattleWorldLifecycleServiceTest {
         hero2.setPosZ(50);
 
         NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.CAMP_2, 1000, 0, 30, 10, 4) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         enemy.initialize();
         enemy.setVisible(true);

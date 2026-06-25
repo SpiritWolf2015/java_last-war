@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -332,26 +333,31 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
-     * 处理心跳
+     * 处理心跳（对齐 C++ CSSNPC::OnHeartBeat()）
+     * <p>C++ 逻辑：检查生命周期 → 调用 m_pAI->HeartBeat()
+     * <p>Java 实现：调用父类逻辑 → 调用 aiController.heartBeat()（对应 C++ 的 m_pAI->HeartBeat()）
      */
     @Override
-    public void processHeartbeat(long currentTime, long deltaTime) {
+    public void onHeartBeat(long currentTime, long deltaTime) {
         if (!isAlive()) {
             return;
         }
 
-        super.processHeartbeat(currentTime, deltaTime);
+        // 1. 调用父类逻辑（恢复、移动、死亡检查）
+        super.onHeartBeat(currentTime, deltaTime);
         
-        // NPC特定逻辑
-        if (hasAI) {
-            processAI(currentTime, deltaTime);
+        // 2. 对齐 C++：调用 AI 心跳（m_pAI->HeartBeat()）
+        // 对应 C++ CSSNPC::OnHeartBeat() 中的 m_pAI->HeartBeat(t, span)
+        AIController ai = getAiController();
+        if (ai != null) {
+            try {
+                int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(0, deltaTime);
+                ai.heartBeat(currentTime, tickSpan);
+            } catch (Exception e) {
+                log.debug("NPC AIController heartbeat failed: unit={}", getObjectId(), e);
+            }
         }
     }
-
-    /**
-     * 处理AI逻辑
-     */
-    protected abstract void processAI(long currentTime, long deltaTime);
 
     /**
      * 检查死亡状态

@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Hero类的单元测试
@@ -27,6 +29,9 @@ class HeroTest {
     @Mock
     private GameUnitListener mockListener;
     
+    @Mock
+    private AIController mockAIController;
+    
     @BeforeEach
     void setUp() {
         hero = new Hero(
@@ -39,6 +44,9 @@ class HeroTest {
             1000,                // maxHealth
             500                  // maxMana
         );
+        
+        // 设置 mock AIController（用于测试 Hero.onHeartBeat() 不调用 AI 逻辑）
+        hero.setAiController(mockAIController);
     }
     
     @Test
@@ -307,12 +315,12 @@ class HeroTest {
         long deltaTime = 100;
         
         // 正常情况下的心跳处理
-        hero.processHeartbeat(currentTime, deltaTime);
+        hero.onHeartBeat(currentTime, deltaTime);
         assertTrue(hero.isActive());
         
         // 设置为离线状态后再处理心跳
         hero.setOffline(true);
-        hero.processHeartbeat(currentTime + 100, deltaTime);
+        hero.onHeartBeat(currentTime + 100, deltaTime);
         
         // 离线状态下应该正常处理
         assertTrue(hero.isOffline());
@@ -410,5 +418,36 @@ class HeroTest {
         // 由于浮点数运算可能存在精度问题，使用容差比较
         assertEquals(expectedRemainingExp, hero.getExperience(), 1);
         assertEquals(expectedNextLevelExp, hero.getNextLevelExp(), 1);
+    }
+    
+    @Test
+    @DisplayName("测试Hero.onHeartBeat()不调用AIController.heartBeat() - 任务3.3")
+    void testOnHeartBeatDoesNotCallAIControllerHeartBeat() {
+        hero.initialize();
+        
+        long currentTime = System.currentTimeMillis();
+        long deltaTime = 100;
+        
+        // 调用Hero的onHeartBeat方法（Hero是玩家控制的，不应该调用AI逻辑）
+        hero.onHeartBeat(currentTime, deltaTime);
+        
+        // 验证AIController.heartBeat()没有被调用（对齐C++：英雄不需要AI逻辑）
+        verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
+    }
+    
+    @Test
+    @DisplayName("测试Hero.onHeartBeat()在离线时不调用AIController.heartBeat()")
+    void testOnHeartBeatDoesNotCallAIControllerWhenOffline() {
+        hero.initialize();
+        hero.setOffline(true);
+        
+        long currentTime = System.currentTimeMillis();
+        long deltaTime = 100;
+        
+        // 调用离线Hero的onHeartBeat方法
+        hero.onHeartBeat(currentTime, deltaTime);
+        
+        // 验证AIController.heartBeat()没有被调用
+        verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
     }
 }

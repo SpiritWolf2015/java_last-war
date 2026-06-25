@@ -422,9 +422,7 @@ class RobotHighFreqNodesSemanticTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -454,15 +452,14 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1905L;
         long monsterGuid = 2905L;
 
+
         UnitConfigManager.UnitConfig monsterCfg = new UnitConfigManager.UnitConfig();
         monsterCfg.absorbConsumeCp = 2;
         UnitConfigManager.getInstance().registerNpcConfig(30002, monsterCfg);
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -513,16 +510,12 @@ class RobotHighFreqNodesSemanticTest {
         UnitConfigManager.getInstance().registerNpcConfig(altarNpcTypeId, altarCfg);
 
         NPC enemyAltar = new NPC(enemyAltarGuid, altarNpcTypeId, "EnemyAltar", GameObjectCamp.CAMP_2, 1000, 0, 0, 0, 0) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         enemyAltar.setPosition(new Position(5, 0, 0));
 
         NPC allyAltar = new NPC(allyAltarGuid, altarNpcTypeId, "AllyAltar", GameObjectCamp.CAMP_1, 1000, 0, 0, 0, 0) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         allyAltar.setPosition(new Position(10, 0, 0));
 
@@ -740,6 +733,7 @@ class RobotHighFreqNodesSemanticTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
 
+
         int smallNpcTypeId = 39002;
         UnitConfigManager.UnitConfig smallCfg = new UnitConfigManager.UnitConfig();
         smallCfg.npcCate = 1;
@@ -753,14 +747,10 @@ class RobotHighFreqNodesSemanticTest {
         UnitConfigManager.getInstance().registerNpcConfig(bigNpcTypeId, bigCfg);
 
         NPC small = new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
         NPC big = new NPC(bigMonsterGuid, bigNpcTypeId, "Big", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);

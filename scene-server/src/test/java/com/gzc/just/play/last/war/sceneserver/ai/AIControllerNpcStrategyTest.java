@@ -29,10 +29,6 @@ class AIControllerNpcStrategyTest {
         }
 
         @Override
-        protected void processAI(long currentTime, long deltaTime) {
-        }
-
-        @Override
         public boolean isCasting() {
             return casting;
         }
@@ -115,10 +111,13 @@ class AIControllerNpcStrategyTest {
         soldier.setAiController(controller);
         session.registerUnit(soldier);
 
-        soldier.processHeartbeat(1000L, 1000L);
+        // 第一次心跳：AI 决策沿 occupyPath 巡逻，设置 moving=true 和 moveTarget
+        soldier.onHeartBeat(1000L, 1000L);
+        // 第二次心跳：应用第一次心跳中 AI 决定的移动，位置才会实际更新
+        soldier.onHeartBeat(2000L, 1000L);
 
         assertEquals(AIController.NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
-        assertTrue(soldier.getX() > 0.5f, "Soldier 首帧应沿路径向前推进");
+        assertTrue(soldier.getX() > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
         assertEquals(0.0, soldier.getZ(), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
     }
 
@@ -149,19 +148,19 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(wild);
         session.registerUnit(enemy);
 
-        wild.processHeartbeat(1000L, 1000L);
+        wild.onHeartBeat(1000L, 1000L);
         assertNull(controller.getCurrentTarget(), "未受击前 Wild 不应主动开怪");
 
         wild.takeFinalDamage(10, enemy);
         assertEquals(enemy.getObjectId(), wild.getCurrentEnemyObjGuid());
 
-        wild.processHeartbeat(2000L, 1000L);
+        wild.onHeartBeat(2000L, 1000L);
         assertEquals(enemy, controller.getCurrentTarget(), "受击后 Wild 应锁定攻击者");
 
         wild.setPosition(new Position(40, 0, 0));
         enemy.setPosition(new Position(80, 0, 0));
         for (int i = 0; i < 15; i++) {
-            wild.processHeartbeat(3000L + i * 1000L, 1000L);
+            wild.onHeartBeat(3000L + i * 1000L, 1000L);
         }
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "回到出生点后应清空 CurEnemyGUID");
@@ -196,7 +195,7 @@ class AIControllerNpcStrategyTest {
         wild.takeFinalDamage(10, attackerNpc);
         assertEquals(attackerNpc.getObjectId(), wild.getCurrentEnemyObjGuid(), "受击瞬间会记录来源 GUID");
 
-        wild.processHeartbeat(1000L, 1000L);
+        wild.onHeartBeat(1000L, 1000L);
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "Wild 仅接受 Hero 作为唤醒目标，非 Hero 来源应被清理");
         assertNull(controller.getCurrentTarget(), "非 Hero 攻击者不应成为 Wild 当前目标");
@@ -231,7 +230,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(enemy);
 
         for (int i = 0; i < 8; i++) {
-            building.processHeartbeat(1000L + i * 1000L, 1000L);
+            building.onHeartBeat(1000L + i * 1000L, 1000L);
         }
 
         assertEquals(AIController.NpcStrategyType.BUILDING, controller.getNpcStrategyType());
@@ -264,7 +263,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(wildEnemy);
 
         controller.addThreat(wildEnemy, 999f);
-        building.processHeartbeat(1000L, 1000L);
+        building.onHeartBeat(1000L, 1000L);
 
         assertNull(controller.getCurrentTarget(), "非召唤 Building 不应把 Wild 作为锁定目标");
     }
@@ -298,7 +297,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(summonedBuilding);
         session.registerUnit(wildEnemy);
 
-        summonedBuilding.processHeartbeat(1000L, 1000L);
+        summonedBuilding.onHeartBeat(1000L, 1000L);
 
         assertEquals(wildEnemy, controller.getCurrentTarget(), "召唤 Building 应允许锁定 Wild 目标");
     }
@@ -328,7 +327,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(owner);
         session.registerUnit(enemy);
 
-        owner.processHeartbeat(1000L, 100L);
+        owner.onHeartBeat(1000L, 100L);
         Float visibleThreat = controller.getThreatTable().get(enemy);
         assertNotNull(visibleThreat, "可见目标应写入 threatTable");
         assertTrue(visibleThreat > 0f, "可见目标应保留正向 threat 基线");
@@ -336,7 +335,7 @@ class AIControllerNpcStrategyTest {
 
         enemy.setPosition(new Position(200, 0, 0));
         for (int i = 0; i < 4; i++) {
-            owner.processHeartbeat(2000L + i * 100L, 100L);
+            owner.onHeartBeat(2000L + i * 100L, 100L);
         }
 
         assertTrue(controller.getThreatTable().isEmpty(), "离场旧目标的 threat 应衰减到阈值以下并清表");
@@ -375,7 +374,7 @@ class AIControllerNpcStrategyTest {
         skillManager.learnSkill(new Skill(enemySkill(99101), owner));
         skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner));
 
-        owner.processHeartbeat(1000L, 100L);
+        owner.onHeartBeat(1000L, 100L);
 
         Skill lastCasted = skillManager.getLastCastedSkill();
         assertNotNull(lastCasted, "应至少释放一个技能");
@@ -407,23 +406,23 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(owner);
         session.registerUnit(enemy);
 
-        owner.processHeartbeat(100L, 50L);
+        owner.onHeartBeat(100L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "进入攻击距离后应先进入 COMBAT");
 
         owner.setCastingFlag(true);
-        owner.processHeartbeat(200L, 50L);
+        owner.onHeartBeat(200L, 50L);
         assertEquals(AIState.CASTING, controller.getCurrentState(), "运行中施法应覆盖为 CASTING");
 
         owner.setCastingFlag(false);
-        owner.processHeartbeat(300L, 50L);
+        owner.onHeartBeat(300L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "施法结束后应恢复到 COMBAT");
 
         owner.setStunnedFlag(true);
-        owner.processHeartbeat(400L, 50L);
+        owner.onHeartBeat(400L, 50L);
         assertEquals(AIState.STUNNED, controller.getCurrentState(), "眩晕期间应切到 STUNNED");
 
         owner.setStunnedFlag(false);
-        owner.processHeartbeat(500L, 50L);
+        owner.onHeartBeat(500L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "眩晕恢复后应重新回到 COMBAT");
     }
 
@@ -460,13 +459,12 @@ class AIControllerNpcStrategyTest {
         return cfg;
     }
 
+
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
 
 
         return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
     }
 }

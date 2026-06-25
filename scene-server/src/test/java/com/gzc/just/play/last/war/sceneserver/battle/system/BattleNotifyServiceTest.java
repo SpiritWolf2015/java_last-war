@@ -33,11 +33,6 @@ class BattleNotifyServiceTest {
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10);
         }
-
-        @Override
-        protected void processAI(long currentTime, long deltaTime) {
-            // 测试实现
-        }
     }
 
     @Test

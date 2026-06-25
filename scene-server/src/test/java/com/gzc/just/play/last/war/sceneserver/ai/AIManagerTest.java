@@ -17,38 +17,12 @@ class AIManagerTest {
     void testAiControllerDetectEnemyAndChase() {
         BattleSession session = new BattleSession(1L, "ai-test");
 
-        NPC owner = new NPC(
-                1001L,
-                1,
-                "owner",
-                GameObjectCamp.CAMP_3,
-                200,
-                0,
-                20,
-                5,
-                4
-        ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-                // legacy NPC AI（本用例不使用）
-            }
+        NPC owner = new NPC(1001L, 1, "owner", GameObjectCamp.CAMP_3, 200, 0, 20, 5, 4) {
+            // 匿名内部类，NPC不再是抽象类，无需实现processAI
         };
 
-        NPC enemy = new NPC(
-                1002L,
-                2,
-                "enemy",
-                GameObjectCamp.CAMP_1,
-                200,
-                0,
-                20,
-                5,
-                4
-        ) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-                // no-op
-            }
+        NPC enemy = new NPC(1002L, 2, "enemy", GameObjectCamp.CAMP_1, 200, 0, 20, 5, 4) {
+            // 匿名内部类
         };
 
         owner.setPosition(new Position(0, 0, 0));
@@ -69,7 +43,7 @@ class AIManagerTest {
         session.registerUnit(enemy);
 
         long now = System.currentTimeMillis();
-        owner.processHeartbeat(now, 50);
+        owner.onHeartBeat(now, 50);
 
         assertTrue(controller.getEnemiesInRange().contains(enemy), "enemy 应出现在 enemiesInRange 中");
         assertEquals(enemy, controller.getCurrentTarget(), "应锁定 enemy 作为当前目标（用于追击/战斗）");

@@ -49,10 +49,10 @@ class GameUnitMovementStabilityTest {
         long now = System.currentTimeMillis();
         double minDist = Double.MAX_VALUE;
 
-        // 运行一段时间：允许 TryTurnDir 绕行，但不允许“穿模/重叠”。
+        // 运行一段时间：允许 TryTurnDir 绕行，但不允许"穿模/重叠"。
         for (int i = 0; i < 80; i++) {
             now += 100;
-            mover.processHeartbeat(now, 100);
+            mover.onHeartBeat(now, 100);
 
             double dx = mover.getPosX() - blocker.getPosX();
             double dz = mover.getPosZ() - blocker.getPosZ();
@@ -91,7 +91,7 @@ class GameUnitMovementStabilityTest {
 
         for (int i = 0; i < 80 && mover.isMoving(); i++) {
             now += 50;
-            mover.processHeartbeat(now, 50);
+            mover.onHeartBeat(now, 50);
             Vector3 dir = mover.getDirection();
             if (dir != null && Math.abs(dir.getZ()) > 1e-3) {
                 changedDirZ = true;
@@ -243,7 +243,7 @@ class GameUnitMovementStabilityTest {
         long now = start;
         for (int i = 0; i < 10; i++) {
             now += 100;
-            mover.processHeartbeat(now, 100);
+            mover.onHeartBeat(now, 100);
         }
 
         assertFalse(mover.isMoving(), "期望 FORCE 位移到期后停止");
@@ -353,7 +353,7 @@ class GameUnitMovementStabilityTest {
         long now = System.currentTimeMillis();
         for (int i = 0; i < 30 && mover.isMoving(); i++) {
             now += 100;
-            mover.processHeartbeat(now, 100);
+            mover.onHeartBeat(now, 100);
         }
 
         assertTrue(mover.getPosX() > 4.5, "不同碰撞组不应导致 mover 在 soldier 前停住");

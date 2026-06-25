@@ -19,11 +19,6 @@ class NpcBelongAltarImpactGroupOverrideTest {
         public TestNpc(long objectId, int npcTypeId) {
             super(objectId, npcTypeId, "test-npc", GameObjectCamp.ALL_PEACE, 100, 0, 0, 0, 0);
         }
-
-        @Override
-        protected void processAI(long currentTime, long deltaTime) {
-            // noop
-        }
     }
 
     @Test

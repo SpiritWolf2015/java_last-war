@@ -571,12 +571,11 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
 
 
+
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
         NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 5, 3) {
-            @Override
-            protected void processAI(long currentTime, long deltaTime) {
-            }
+            // 匿名内部类
         };
 
         UnitConfigManager.UnitConfig npcCfg = new UnitConfigManager.UnitConfig();

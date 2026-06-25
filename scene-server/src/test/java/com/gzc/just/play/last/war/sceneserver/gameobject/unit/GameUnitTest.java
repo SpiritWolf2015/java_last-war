@@ -550,7 +550,7 @@ class GameUnitTest {
         gameUnit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
 
         long now = System.currentTimeMillis();
-        gameUnit.processHeartbeat(now, 300);
+        gameUnit.onHeartBeat(now, 300);
 
         // 应该在撞到静态阻挡后停止，并回退到 < 6 的最后可落点
         assertFalse(gameUnit.isMoving());
@@ -575,7 +575,7 @@ class GameUnitTest {
             gameUnit.setPosY(0.0);
             gameUnit.setPosZ(0.5);
             gameUnit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
-            gameUnit.processHeartbeat(System.currentTimeMillis(), 300);
+            gameUnit.onHeartBeat(System.currentTimeMillis(), 300);
 
             assertFalse(gameUnit.isMoving());
             assertTrue(gameUnit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
@@ -631,7 +631,8 @@ class GameUnitTest {
         int before = target.getCurrentHealth();
 
         long t0 = 1000;
-        ai.processHeartbeat(t0, 50);
+        // 直接调用 AIController.heartBeat（TestGameUnit 是 HERO 类型，onHeartBeat 不触发 AI 逻辑）
+        controller.heartBeat(t0, 50);
 
         // AI 普攻现在走技能/效果系统：
         // - t0+250：prepare(200ms) 结束，技能进入 RELEASING
