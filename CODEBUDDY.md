@@ -15,6 +15,33 @@ JDK 21 在 `D:\soft\green\jdk\konaJdk\21`。Bash 下每个命令前置覆盖（�
 export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH" && java -version
 ```
 
+## 铁律：C++ 源码目录只读
+
+本工程是把同机器上 VS2010 的 C++ 老服务器（`C:\lastWar\Server_2015021`，已下线终结、**不受 Git 管理**）
+逐模块移植为 Java。C++ 与 Java 是父子目录关系，但只有 `java_last-war` 有 Git。
+
+- **只读**：对 C++ 目录只允许 Read / Grep / Glob。**禁止** Write / Edit / 批量替换 / 格式化。
+  C++ 侧没有 Git 兜底，误写无法回滚，而它是唯一的原件。
+- **只写 Java**：所有产出落在 `java_last-war` 内，C++ 仅作语义参考。
+- 引用 C++ 代码一律用绝对路径（`C:/lastWar/Server_2015021/...` 或 `/c/lastWar/Server_2015021/...`）。
+- C++ 源文件是 GBK + CRLF；Read 工具能正确解码中文注释，无需手动转码。
+- 确需修改 C++（例如补注释）必须先向用户确认。
+- 移植范围：第一方代码约 560 个文件（`SceneServer` 260、`CentralServer` 116、`LoginServer` 37、
+  `Share` 36、`GateServer` 30、`Robot` 39、`BalanceServer` 12、`ELogging` 18）。
+  `CommonCPlus`(10105) 与 `ThirdFunc`(2314) 绝大多数是第三方库
+  （boost / ice / mysql / protobuf / curl / openssl / tbb / libevent / lua / breakpad），**不是移植对象**，
+  检索时排除，否则噪声极大。
+
+检索 C++ 战斗逻辑优先用 skill 自带脚本（已改为自动定位 C++ 根，不再依赖 `parents[4]` 的层级巧合）：
+
+```bash
+python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs
+python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py --list-modules
+```
+
+C++ 工程根可显式指定：`LASTWAR_REPO_ROOT=C:/lastWar/Server_2015021`；不设则自动向上探测
+（同时含有 `SceneServer/SSBattleMgr` 与 `java_last-war` 的目录）。
+
 ## 常用命令
 
 无 mvnw、无 `.mvn/maven.config`、无 CI 配置。Windows 平台，Maven 3.9.9。
