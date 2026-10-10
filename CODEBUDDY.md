@@ -1,0 +1,192 @@
+# CODEBUDDY.md
+
+This file provides guidance to CodeBuddy Code when working with code in this repository.
+
+Last War 游戏服务器（Java 21 + Spring Boot 3.2.8 + Netty 4.1.115，多模块 Maven，根包 `com.gzc.just.play.last.war`）。
+
+## 环境前提：必须先切 JDK 21
+
+`pom.xml` 固定 `maven.compiler.source/target=21`，且代码大量使用虚拟线程（`Thread.ofVirtual()`）。
+默认 `JAVA_HOME` 指向 **Java 11**（`D:\soft\green\jdk\konaJdk\11`），直接跑 `mvn` 一定编译失败。
+
+JDK 21 在 `D:\soft\green\jdk\konaJdk\21`。Bash 下每个命令前置覆盖（不污染全局）：
+
+```bash
+export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH" && java -version
+```
+
+## 常用命令
+
+无 mvnw、无 `.mvn/maven.config`、无 CI 配置。Windows 平台，Maven 3.9.9。
+
+### 构建
+
+```bash
+# 全量构建安装（仓库自带 run_mvn_all_install.bat，等价命令；会输出 mvn_build_all_install.log）
+mvn clean install -DskipTests
+
+# 单模块（含依赖模块），仓库自带 run_mvn_scene_compile.bat
+mvn -pl scene-server -am clean compile -DskipTests
+```
+
+注意：`-DskipTests` 会激活 root pom 的 `skip-tests-fully` profile，它连带设置 `maven.test.skip=true`，
+即**连测试代码都不编译**。想跑测试就不要带这个参数。
+
+模块固定 9 个，无 profile 增减：`common, scene-server, gate-server, login-server, central-server, balance-server, robot-client, integration-test, all-in-one`。
+
+### 测试
+
+Surefire 默认 include 模式（`Test*` / `*Test` / `*Tests` / `*TestCase`），无自定义 includes。全仓库**无 failsafe**。
+
+```bash
+mvn test                                          # 全量
+mvn test -pl scene-server                         # 单模块
+mvn test -pl scene-server -Dtest=PositionTest     # 单个测试类
+mvn test -pl scene-server -Dtest=PositionTest#someMethod   # 单个方法
+mvn test -pl common -Dtest=ByteOrderTest
+```
+
+- 测试分布（实测）：`scene-server` 163 个、`central-server` 9 个、`common` 3 个。
+  `gate-server` / `login-server` / `balance-server` / `robot-client` / `integration-test` / `all-in-one` **均为 0 个**。
+- `all-in-one/pom.xml` 的 surefire 硬编码 `<skipTests>true</skipTests>`，`-DskipTests=false` 无法覆盖。
+- `scene-server/pom.xml` 自建 surefire（3.2.5），`argLine=-Djdk.net.URLClassPath.disableClassPathURLCheck=true`
+  + `systemPropertyVariables/LOG_PATH`，是 Windows+JDK21 的必要兜底——**不要覆盖 argLine**，否则 Windows 下报
+  URLClassPath / Log4j2 `InvalidPathException`。它还把 `../common/target/classes` 和
+  `../common/target/generated-sources/protobuf/java` 追加到 classpath。
+- `scene-server/src/test` 下的 `*Benchmark.java` 是 JMH，命名不匹配默认 include，**不会被 surefire 执行**。
+- `integration-test` 是空壳模块（只有 pom，无源文件）；`scripts/cmd/run-integration-tests.bat` 实际上无测试可跑。
+
+### Lint / 静态分析
+
+**没有任何** checkstyle / spotbugs / PMD / spotless / enforcer。JaCoCo（0.8.8，含 80% 覆盖率 check）在
+`login-server` / `central-server` / `balance-server` 中存在但已注释禁用（注释原因：Java 21 不兼容）。
+所以"跑 lint"这件事在本仓库不存在，别去找。
+
+### 启动
+
+各模块启动类（`mvn spring-boot:run` 或用 `scripts/cmd/start-*.bat`）：
+
+| 模块 | 主类 | HTTP | Netty TCP |
+|---|---|---|---|
+| login-server | `...loginserver.LoginServerApplication` | 8080 | 30001 |
+| gate-server | `...gateserver.GateServerApplication` | 8082 | 40001 |
+| scene-server | `...sceneserver.SceneServerApplication` | 8083 | 50001 |
+| central-server | `...centralserver.CentralServerApplication` | 8084 | 60001 |
+| balance-server | `...balanceserver.BalanceServerApplication` | 8085 | 70001 |
+| robot-client | `...robotclient.RobotClientApplication` | 0（关闭） | — |
+| all-in-one | `...allinone.AllInOneApplication` | 8088 | 见下 |
+
+```bash
+# 单进程起全部服务（开发调试首选）
+java -jar all-in-one/target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one --spring.main.allow-bean-definition-overriding=false
+```
+
+## 架构
+
+### 运行时拓扑
+
+服务器之间**全部走 Netty TCP + protobuf 二进制**；HTTP 端口只是 Spring Boot 运维端口。
+
+```
+robot-client / Unity  ──TCP 40001──▶  gate-server
+                                        │  Nacos 服务发现
+                                        ├──▶ login-server    (认证/令牌)
+                                        ├──▶ central-server  (持久化/排行榜/匹配)
+                                        └──▶ scene-server    (战斗核心)
+```
+
+反向链路：scene-server 通过 `GSToSS.AskRegiste`(gsid+password) 主动连 gate-server 建立回推路由
+（`gate-server/.../connection/GateServerConnector.java`）。
+`balance-server` 向客户端下发服务器列表，数据源只有 Nacos。
+
+`all-in-one` 端口与独立部署**不同**：scene 51001、gate 40001、login 30001、central 6001、balance 7001。
+
+### Nacos 是强制的
+
+`common/.../connection/NacosAwareConnector.java` 和 `VirtualThreadNettyServer.registerToNacos()`
+在 `spring.cloud.nacos.discovery.enabled=false` 时直接抛 `IllegalStateException`——**已无静态 host/port 兜底**，
+关掉 Nacos 或直接启动会失败。约定时序：TCP bind **成功后**才注册，并携带元数据 `tcpReady=true`；
+连接方只连 `tcpReady=true` 的实例。默认 `127.0.0.1:8848`，namespace `lastwar`，
+可用 `NACOS_SERVER_ADDR` / `NACOS_NAMESPACE` / `NACOS_REGISTER_ENABLED` 环境变量覆盖。
+
+### common 模块：协议与网络骨架
+
+- **协议**：`common/src/main/proto/*.proto`（26 个，proto2），由 protobuf-maven-plugin 生成到
+  `com.gzc.just.play.last.war.protobuf.<对端>.<类>`（如 `GCToSS`、`GSToGC`）。**消息 ID 就是 proto 枚举值**，
+  如 `GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE = 16386`。
+- **两种线格式，别混用**：
+  - 客户端↔服务器：`NetUtils.addNettyCodec()` = `LengthFieldBasedFrameDecoder` + `LengthFieldPrepender`（**小端 LE**，4 字节长度），
+    帧体为 `[int32LE msgId][protobuf payload]`。发消息用 `NetUtils.sendByteMsg`。
+  - 服务器↔服务器：`connection/ServerToServerMessageEncoder/Decoder`，包装成 `ServerMessage(msgId, payload)` 对象。用 `sendServerMessage`。
+- **线程模型（两级）**：boss/worker 只做拆帧；`ServerSession` 构造时 `Thread.ofVirtual()` 起一条**每连接一个的虚拟线程**，
+  循环 poll `ConcurrentLinkedQueue`（空闲 `Thread.sleep(1)`）。业务逻辑在该虚拟线程上串行执行，天然单线程。
+- **消息分发是注解+注册表，没有 switch**：实现 `SimpleMessageHandler` 并标
+  `@MessageHandler(name=..., serverTypes={...})`（`common/.../annotation/MessageHandler.java`）；
+  `MessageHandlerScanner` 按 serverType 扫描进 `MessageHandlerManager` 的 `ConcurrentHashMap<Integer, SimpleMessageHandler>`。
+  反序列化同理：`@MessageDeserializer` + `*DeserializerConfig` 类（见 `robot-client/.../config/RobotClientDeserializerConfig.java`）。
+  启动时会 `checkMissingDeserializers()` 并打印 `[CONFIG ERROR]`——见到就补反序列化器。
+- **心跳是应用层的**：`IdleStateHandler` 在源码里被注释掉了（`VirtualThreadNettyServer.java` 约 261 行），
+  靠 `common/.../heartbeat/ServerHeartbeatRequestHandler.java`（8193→24577）+ 虚拟线程定时任务。别指望 Netty 空闲检测。
+
+### scene-server：战斗核心（最大的模块，302 个源文件，占全库一半以上）
+
+入口 `SceneNettyServer`，handler 在 `sceneserver/handler/*Handler.java`。
+
+- 状态中心：`battle/manager/BattleSession.java`（子类 `GuideBattleSession`）。
+- 每场战斗一个 `BattleActorRuntime`：**单虚拟线程 actor** + `BattleInbox` 队列，`TICK_INTERVAL_MS=50`（20Hz），
+  `MAX_MESSAGES_PER_TICK=256`。所有写操作经 `BattleThreadGateHelper` 入队。
+- Tick 阶段（`processUnitTick` / `processPassiveTick` / `processEffectTick` / `processSpawnTick` / `processSightTick` / `processRobotAiTick`）
+  分发到 `battle/system/`：`BattleUnitTickSystem`、`BattleSpawnSystem`（野怪刷新）、`BattleEffectTickSystem`、
+  `BattlePassiveTickSystem`、`SightSystem`、`MovementSyncSystem`、`SkillStateSyncSystem`。
+- 配套：`battle/effect/BattleEffectManager`、`battle/combat/BattleCombatAppService`、`battle/heartbeat/BattleHeartbeatManager`、
+  `skill/`(7)、`buff/`(5)、`damage/`(4)、`passive/`；广播 `network/broadcast/MessageBroadcaster`；
+  AOI 在 `sight/`；Gate 路由 `gs/GateServerManager` + `battle/manager/UserNetRegistry`（gsid+nsid→guid）。
+- 配置由 `config/*ConfigManager` 读 `scene-server/src/main/resources/map/*.xml`、`guide/*.xml`。
+
+### robot-client
+
+`NettyRobotClient` 用 Bootstrap 连 Gate，复用 `VirtualThreadServerFramework(ServerType.ROBOT_CLIENT)`；
+状态机 `statemachine/RobotStateMachine.java`。走完整链路的固定消息 ID 序列：
+LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹配 8284 → SS 进战斗 16386 →
+选英雄 16505/16506 → 加载完成 16520 → 移动 16409 / 技能 16395。
+`RobotClientManager` 用虚拟线程池批量起机器人（心跳巡检 30s、统计 60s、Nacos 地址刷新 30s）。
+
+### all-in-one
+
+`AllInOneApplication` 排除 Redis 自动装配，`@ComponentScan` 覆盖全部 8 个包，`@Import` 五个 NettyServer 并 `@Bean` 实例化；
+`main()` 强制 profile `dev-all-in-one`、`spring.cloud.nacos.discovery.register-enabled=false`（改由 TCP bind 后手动注册）。
+`application-dev-all-in-one.yml` 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine 替代 MySQL + Redis。
+编排逻辑在 `allinone/orchestration/{ServerDependencyGraph,ServerStateManager,ServerHealthChecker}.java`，
+仪表盘 `all-in-one/src/main/resources/templates/orchestration-dashboard.html`。
+
+## 已知陷阱
+
+1. **README.md 已过时**，别照抄：写的 `application.properties`（实际各模块都是 `application.yml`）、
+   Spring Boot 3.2.0 / Netty 4.1.100（实际 3.2.8 / 4.1.115）、端口 8081/8001-8005（错）、
+   `test-client` 模块（不存在，实际是 `robot-client`）、`start-login-server.bat` 在根目录（实际在 `scripts/cmd/`）。
+   以代码和 `docs/nacos/` 为准。
+2. **同名类泛滥**，导错包是高频错误：`MessageHandler` 同时存在于 `annotation/`、`message/`、`thread/`；
+   `MessageDeserializer` 同时存在于 `annotation/`、`message/`、`serializer/`；
+   `SimpleMessageHandler` 在 `message/` 和 `handler/` 各一份；`SerializerFactory`/`MessageDeserializerFactory` 各有两份。
+3. `gate-server` / `scene-server` / `robot-client` 的 spring-boot-maven-plugin 用了 `<classifier>exec</classifier>`，
+   可执行 jar 是 `*-1.0.0-exec.jar`；而 `scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、`docker-compose.yml`
+   仍写 `gate-server-1.0.0.jar` / `scene-server-1.0.0.jar` → **这些脚本已失效**。
+4. `scene-server/pom.xml` 里 exec-maven-plugin 的 mainClass 写成旧包名
+   `...last.war.scene.server.SceneServerApplication`（实际是 `...sceneserver...`），`mvn exec:java` 会失败。
+5. `ServerConnectionManager.ServerType` 中的 defaultPort（8001–8005）是历史残留，真实端口来自 Nacos。
+6. `common` 用 protobuf-maven-plugin + os-maven-plugin extension + build-helper 加源码根；
+   `scene-server` 额外把 `../common/target/generated-sources/protobuf/java` 加为源码根。
+   改 proto 后要先 `mvn install -pl common` 才能被其它模块看到。
+
+## 设计原则
+
+`openspec/architecture-principles.md` 是本仓库的评审依据（SOLID 等），新增代码和重构应参照。
+`openspec/specs/` 有 19 个 spec（多为 sight / 广播），`openspec/changes/archive/` 有约 30 个带日期的变更记录。
+
+## 值得读的文档
+
+- `docs/nacos/NACOS_INTEGRATION.md` — 最权威的启动时序说明
+- `docs/network/` — `NETWORK_PROTOCOL_ANALYSIS.md`、`NETWORK_CONNECTION_ARCHITECTURE.md`、`BATTLE_NETWORK_FLOW_ANALYSIS.md`、`ROBOT_NETWORK_PROTOCOL_ANALYSIS.md`
+- `docs/thread/VIRTUAL_THREAD_*.md` — 虚拟线程模型
+- `docs/cppToJava/battle/SceneServerAnalysis/` — C++→Java 移植的一手资料（含 `details/` 子目录）
+- `docs/all-in-one/`、`docs/cacheAndDB/ER_Diagram.md`
