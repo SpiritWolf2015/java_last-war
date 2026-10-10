@@ -6,6 +6,11 @@ target/
 *.log
 *.db
 
+### Python ###
+__pycache__/
+**/__pycache__/
+*.pyc
+
 ### IntelliJ IDEA ###
 .idea/*
 *.iws

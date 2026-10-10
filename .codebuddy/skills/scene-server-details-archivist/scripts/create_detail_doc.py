@@ -8,26 +8,25 @@ import os
 from pathlib import Path
 
 
-def _resolve_repo_root() -> Path:
-    """定位 C++ 工程根目录（Server_2015021）：SceneServer 与 java_last-war 的共同父目录。
+def _resolve_java_root() -> Path:
+    """定位 java_last-war 工程根。
 
-    不依赖 parents[N] 的固定层级，脚本被复制到 java_last-war/.codebuddy 后依然可用。
-    优先级：环境变量 LASTWAR_REPO_ROOT > 自脚本位置向上探测 > 兜底 parents[4]。
+    不依赖 parents[N] 的固定层级。可用 LASTWAR_JAVA_ROOT 显式覆盖。
     """
-    env_root = os.environ.get("LASTWAR_REPO_ROOT")
+    env_root = os.environ.get("LASTWAR_JAVA_ROOT")
     if env_root:
         return Path(env_root).resolve()
 
     here = Path(__file__).resolve()
     for candidate in (here, *here.parents):
-        if (candidate / "SceneServer" / "SSBattleMgr").is_dir() and (candidate / "java_last-war").is_dir():
-            return candidate
+        if (candidate / "java_last-war").is_dir():
+            return candidate / "java_last-war"
 
-    return here.parents[4]
+    return here.parents[4] / "java_last-war"
 
 
-REPO_ROOT = _resolve_repo_root()
-DETAILS_DIR = REPO_ROOT / "java_last-war" / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis" / "details"
+JAVA_ROOT = _resolve_java_root()
+DETAILS_DIR = JAVA_ROOT / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis" / "details"
 
 TEMPLATE = """## 背景与范围
 

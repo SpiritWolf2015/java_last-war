@@ -12,27 +12,45 @@ from pathlib import Path
 from typing import Iterable
 
 
-def _resolve_repo_root() -> Path:
-    """定位 C++ 工程根目录（Server_2015021）：SceneServer 与 java_last-war 的共同父目录。
+def _resolve_roots() -> tuple[Path, Path]:
+    """返回 (CPP_ROOT, JAVA_ROOT)。
 
-    不依赖 parents[N] 的固定层级，脚本被复制到 java_last-war/.codebuddy 后依然可用。
-    优先级：环境变量 LASTWAR_REPO_ROOT > 自脚本位置向上探测 > 兜底 parents[4]。
+    支持两种布局：
+    - 同级（当前）：<parent>/cpp_last-war + <parent>/java_last-war
+    - 旧嵌套：C++ 直接位于 <parent>，java_last-war 是其子目录
+
+    不依赖 parents[N] 的固定层级。可用 LASTWAR_CPP_ROOT / LASTWAR_JAVA_ROOT 显式覆盖。
     """
-    env_root = os.environ.get("LASTWAR_REPO_ROOT")
-    if env_root:
-        return Path(env_root).resolve()
-
     here = Path(__file__).resolve()
-    for candidate in (here, *here.parents):
-        if (candidate / "SceneServer" / "SSBattleMgr").is_dir() and (candidate / "java_last-war").is_dir():
-            return candidate
 
-    return here.parents[4]
+    java_root = None
+    if os.environ.get("LASTWAR_JAVA_ROOT"):
+        java_root = Path(os.environ["LASTWAR_JAVA_ROOT"]).resolve()
+
+    parent = None
+    for candidate in here.parents:
+        if (candidate / "java_last-war").is_dir():
+            parent = candidate
+            if java_root is None:
+                java_root = candidate / "java_last-war"
+            break
+    if parent is None:
+        parent = here.parents[4] if len(here.parents) > 4 else here
+        if java_root is None:
+            java_root = parent / "java_last-war"
+
+    if os.environ.get("LASTWAR_CPP_ROOT"):
+        cpp_root = Path(os.environ["LASTWAR_CPP_ROOT"]).resolve()
+    else:
+        sibling = parent / "cpp_last-war"
+        cpp_root = sibling if (sibling / "SceneServer" / "SSBattleMgr").is_dir() else parent
+
+    return cpp_root, java_root
 
 
-REPO_ROOT = _resolve_repo_root()
-SCENE_SERVER_DIR = REPO_ROOT / "SceneServer" / "SSBattleMgr"
-ANALYSIS_DIR = REPO_ROOT / "java_last-war" / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis"
+CPP_ROOT, JAVA_ROOT = _resolve_roots()
+SCENE_SERVER_DIR = CPP_ROOT / "SceneServer" / "SSBattleMgr"
+ANALYSIS_DIR = JAVA_ROOT / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis"
 DETAILS_DIR = ANALYSIS_DIR / "details"
 
 CPP_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".inl"}
@@ -151,10 +169,12 @@ def search_file(path: Path, pattern: re.Pattern[str]) -> list[Match]:
 
 
 def shorten_root(path: Path) -> str:
-    try:
-        return path.relative_to(REPO_ROOT).as_posix()
-    except ValueError:
-        return path.as_posix()
+    for root in (CPP_ROOT, JAVA_ROOT):
+        try:
+            return path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+    return path.as_posix()
 
 
 def print_summary(results: list[Match]) -> None:
@@ -198,7 +218,8 @@ def main() -> int:
         if len(results) >= args.head:
             break
 
-    print(f"ROOT: {REPO_ROOT.as_posix()}")
+    print(f"CPP_ROOT: {CPP_ROOT.as_posix()}")
+    print(f"JAVA_ROOT: {JAVA_ROOT.as_posix()}")
     print(f"MODULES: {', '.join(modules)}")
     print(f"QUERY: {args.query}")
     print(f"SCANNED FILES: {scanned}")
