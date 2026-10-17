@@ -261,7 +261,9 @@ public abstract class VirtualThreadNettyServer {
                             // pipeline.addLast("idleStateHandler",
                             //     new IdleStateHandler(0, 0, idleTime));
                             
-                            // 添加消息编码和解码器，支持与Unity客户端的兼容性
+                            // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性。
+                            // 客户端与服务器间共用同一套“长度含自身4字节”的约定（与 C++ SNetHeader.size 一致），
+                            // 因此 acceptor 不再区分客户端/服务器间，统一走 addNettyCodec。
                             NetUtils.addNettyCodec(pipeline);
                             // 添加我们的消息处理器
                             pipeline.addLast("handler", new ServerChannelHandler());

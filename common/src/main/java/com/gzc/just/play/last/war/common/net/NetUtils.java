@@ -54,12 +54,15 @@ public class NetUtils {
         channel.writeAndFlush(buffer);
     }
 
-    // 添加消息编码和解码器，支持与Unity客户端的兼容性
+    // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性
     public static void addNettyCodec(ChannelPipeline pipeline) {
+        // 解码器：长度字段“含自身 4 字节”（C++ SNetHeader.size 的语义），
+        // lengthAdjustment = -4 表示实际内容长度 = 读到的长度值 - 4（去掉长度字段本身）。
         pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(
-                ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, 0, 4, true));
+                ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, -4, 4, true));
+        // 编码器：LengthFieldPrepender 长度“含自身 4 字节”，与 C++ 客户端 / 服务器间约定一致。
         pipeline.addLast("encoder", new LengthFieldPrepender(
-                ByteOrder.LITTLE_ENDIAN, 4, 0, false));
+                ByteOrder.LITTLE_ENDIAN, 4, 0, true));
     }
 
     // 发送转发消息给客户端

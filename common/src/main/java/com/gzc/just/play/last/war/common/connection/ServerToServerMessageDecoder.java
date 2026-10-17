@@ -13,8 +13,10 @@ import java.nio.ByteOrder;
 public class ServerToServerMessageDecoder extends LengthFieldBasedFrameDecoder {
     
     public ServerToServerMessageDecoder() {
-        // 使用小端序配置，最大帧长度1MB，长度字段偏移0，长度字段长度4字节
-        super(ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, 0, 4, true);
+        // 使用小端序配置，最大帧长度1MB，长度字段偏移0，长度字段长度4字节。
+        // 长度字段“含自身 4 字节”（与 C++ SNetHeader.size 及 acceptor 的 addNettyCodec 一致），
+        // 因此 lengthAdjustment = -4：实际内容长度 = 读到的长度值 - 4。
+        super(ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, -4, 4, true);
     }
     
     @Override

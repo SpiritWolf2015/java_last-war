@@ -48,6 +48,8 @@ public class ServerHeartbeatRequestHandler implements SimpleMessageHandler {
             .setTime(System.currentTimeMillis())
             .build();
 
+        // 心跳响应走 acceptor 的 addNettyCodec（长度含自身4字节），与对端 ServerToServerMessageDecoder
+        // （lengthAdjustment=-4）约定一致；统一用一套“长度含自身”约定，无需单独编码器。
         NetUtils.sendMsg(ctx.channel(), RESPONSE_ID, pong);
 
     }
