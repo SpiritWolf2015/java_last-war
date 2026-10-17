@@ -78,22 +78,42 @@ caffeine:
 # 应用配置
 server:
   port: 8080
-  host: 127.0.0.1
+  # 监听所有网卡，允许虚拟机外的客户端连接
+  host: 0.0.0.0
   
 # 日志配置 - 在log4j2.xml中设置
 logging:
   config: classpath:log4j2.xml
 
-# 服务注册IP配置 - 开发环境使用127.0.0.1
+# 服务注册IP配置 - 必须填虚拟机网卡上真实可达的LAN IP，客户端/其它服务器靠它连接
+# 注意：这里是“别人连过来用的地址”，不能是 0.0.0.0（无法作为连接目标）
 nacos:
   service:
     register:
-      ip: 127.0.0.1
+      ip: 192.168.56.1
+
+# 各游戏服务器 TCP 监听绑定地址：绑定 0.0.0.0 监听所有网卡
+# （基础 application.yml 里这些值是 127.0.0.1，这里覆盖为 0.0.0.0）
+login:
+  server:
+    host: 0.0.0.0
+gate:
+  server:
+    host: 0.0.0.0
+scene:
+  server:
+    host: 0.0.0.0
+central:
+  server:
+    host: 0.0.0.0
+balance:
+  server:
+    host: 0.0.0.0
 
 # Robot Client 配置 - 开发环境启用
 robot:
   client:
-    enabled: true
+    enabled: false
     initial-count: 3
 
 
