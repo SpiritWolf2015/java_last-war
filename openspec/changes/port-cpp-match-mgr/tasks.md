@@ -50,10 +50,10 @@
 
 ## 阶段 6：删除 Java 自研 BattleMatchManager
 
-- [ ] 6.1 删除 `central-server/src/main/java/.../centralserver/match/BattleMatchManager.java`
-- [ ] 6.2 删除 `match/model/` 下的 `MatchTeam.java` / `MatchType.java` / `MatchRequest.java` / `MatchResult.java`
-- [ ] 6.3 清理 `BattleManager.java` 中的 `matchManager` 字段（:43）与 import（:4）
-- [ ] 6.4 全量编译 + `mvn test` 通过，确认无残留引用
+- [x] 6.1 删除 `central-server/src/main/java/.../centralserver/match/BattleMatchManager.java`
+- [x] 6.2 删除 `match/model/` 下的 `MatchTeam.java` / `MatchType.java` / `MatchRequest.java` / `MatchResult.java`（与移植版 `match.team.MatchTeam` 同名但不同包，删除前已确认无其他文件引用 `centralserver.match.model`）
+- [x] 6.3 清理 `BattleManager`：删除 import 与带 `@Autowired(required=false)` + `@Lazy` 注解的 `matchManager` 字段（该字段从未被使用）
+- [x] 6.4 全量编译 + `mvn test` 通过，确认无残留引用
 
 ## 7. 收尾
 

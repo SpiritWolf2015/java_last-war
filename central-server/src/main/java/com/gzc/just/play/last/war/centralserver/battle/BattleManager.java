@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
-import com.gzc.just.play.last.war.centralserver.match.BattleMatchManager;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
@@ -38,10 +37,6 @@ public class BattleManager {
     @Autowired(required = false)
     private UserStatusService userService;
     
-    @Autowired(required = false)
-    @org.springframework.context.annotation.Lazy
-    private BattleMatchManager matchManager;
-
     @Autowired(required = false)
     private BattleSettlementService battleSettlementService;
 
