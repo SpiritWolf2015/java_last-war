@@ -1,14 +1,20 @@
 ## 阶段 1：移植 CCSMatchTeam（含并入 send-notify-match-team-info）
 
-- [ ] 1.1 建立 `SMapLogicCfg` 最小映射：新增 `MapLogicCfg` 类，含 `PlayerModel` 容量列表；按 mapId 提供容量（初期可配置化），集中在一处便于后续替换为真实配置加载
-- [ ] 1.2 移植 `CCSMatchTeam`：字段 `mTeamId`（静态自增）/ `mVPlayer` / `mMatchType` / `mMapId` / `mInMatch` / `mStopedPlayer` / `mStartTime`
-- [ ] 1.3 移植 `AddOneUser`：先做 `PlayerModel` 容量校验，再下发 222（teamid/matchtype/mapid）与 223（postion/nickname/headid/userlevel/isinsert=true），单人时 postion=0
-- [ ] 1.4 移植 `GetLeader()`（= `mVPlayer[0]`）、首人 `bIfMaster`、`IsCanMatch()`
-- [ ] 1.5 移植 `RemoveOneUser` / `Dissolve`（含解散时下发 `teamid=0` 的 222）/ `Switch(bool)`（下发 224）
-- [ ] 1.6 移植 `PushDataOnlinePlayer`（222 的下发点之一）
-- [ ] 1.7 定义 `EBattleMatchType` 枚举（`None=0 / VsAI=1 / Nomal=2 / Tianti=3`），与 C++ `CMatchTeam.h` 一致
-- [ ] 1.8 单测：容量边界、222/223 字段、解散时 `teamid=0`、成功路径不发 `AskRet`
-- [ ] 1.9 归档 change `send-notify-match-team-info`（其 222/223 范围已并入本阶段）
+- [x] 1.1 **完整移植 `SMapLogicCfg` 与配置加载**（不做最小映射）：
+  - 新增 `SMapLogicCfg`（`config/SMapLogicCfg.java`），字段对齐 `FBAll_Const.h:2166`：`MapId` / `MapName` / `MapPic` / `SeatCount` / `PlayerModel`
+  - 新增 `MapLogicCfgManager`（`config/MapLogicCfgManager.java`），移植 `CCSCfgMgr::LoadMapLogicCfg()`（`CSCfgMgr.cpp:429`）：读 XML 取 `<info>` 的 `MapID` / `NameCn` / `ShowPic` / `PlayerNum` / `PlayerMode`，并保留 `SeatCount == sum(PlayerModel)` 断言（C++ 的 Assert 改为抛 `IllegalStateException`）
+  - 移植 `CFunction::SplitInt`（`FBAll_Const.h:2857`）：扫描字符串跳过非数字、对每段连续数字取 `atoi`，`"3V3"` → `[3,3]`
+  - 把 C++ `conf/CSBattleMgr/MapLoadCfg.xml` 纳入 `central-server/src/main/resources/CSBattleMgr/`（3 个地图：1001 / 1002 / 1000，均 `PlayerNum=6` / `PlayerMode=3V3`），以 JDK DOM 替代 boost `property_tree`
+  - 单测 `MapLogicCfgManagerTest`（7 用例）：SplitInt 解析（含 `3V3` / `1V5` / 空串 / 负号）、XML 加载结果、`SeatCount == sum(PlayerModel)`
+
+- [x] 1.2 移植 `CCSMatchTeam`：字段 `mTeamId`（静态自增）/ `mVPlayer` / `mMatchType` / `mMapId` / `mInMatch` / `mStopedPlayer` / `mStartTime`
+- [x] 1.3 移植 `AddOneUser`：先做 `PlayerModel` 容量校验，再下发 222（teamid/matchtype/mapid）与 223（postion/nickname/headid/userlevel/isinsert=true），单人时 postion=0
+- [x] 1.4 移植 `GetLeader()`（= `mVPlayer[0]`）、首人 `bIfMaster`、`IsCanMatch()`
+- [x] 1.5 移植 `RemoveOneUser` / `Dissolve`（含解散时下发 `teamid=0` 的 222）/ `Switch(bool)`（下发 224）
+- [x] 1.6 移植 `PushDataOnlinePlayer`（222 的下发点之一）
+- [x] 1.7 定义 `EBattleMatchType` 枚举（`None=0 / VsAI=1 / Nomal=2 / Tianti=3`），与 C++ `CMatchTeam.h` 一致
+- [x] 1.8 单测：容量边界、222/223 字段、解散时 `teamid=0`、成功路径不发 `AskRet`
+- [x] 1.9 归档 change `send-notify-match-team-info`（其 222/223 范围已并入本阶段）
 
 ## 阶段 2：移植 ICSMatchList 与 CMatchList_VsAI
 
