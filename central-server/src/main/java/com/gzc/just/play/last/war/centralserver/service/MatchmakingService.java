@@ -2,9 +2,11 @@ package com.gzc.just.play.last.war.centralserver.service;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.match.player.CsMatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 
@@ -42,7 +44,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 负责处理玩家匹配逻辑
  */
 @Service("central-matchmakingService")
-public class MatchmakingService {
+public class MatchmakingService implements BattleMatchedHandler {
     private static final Logger logger = LoggerFactory.getLogger(MatchmakingService.class);
     private static final int DEFAULT_MAP_ID = 1002;
 
@@ -64,6 +66,9 @@ public class MatchmakingService {
     
     // 战斗 ID 生成器
     private final AtomicLong battleIdGenerator = new AtomicLong(System.currentTimeMillis());
+    /** AI 机器人的 guid 基数与昵称前缀（CreateBattle 中 ifAiRobot=true 的座位） */
+    private static final long AI_ROBOT_GUID_BASE = 900_000_000L;
+    private static final String AI_ROBOT_NAME_PREFIX = "AI-";
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
@@ -89,6 +94,10 @@ public class MatchmakingService {
     @PostConstruct
     public void init() {
         matchingTask = scheduler.scheduleAtFixedRate(this::processMatching, 0, 2000, TimeUnit.MILLISECONDS);
+        // 注册匹配达成回调：CCSMatchMgr::OnBattleMached 的移植实现在本类
+        if (matchMgr != null) {
+            matchMgr.setMatchedHandler(this);
+        }
         // 驱动移植后的匹配列表判定（CCSMatchMgr::Update 的等价调度）
         scheduler.scheduleAtFixedRate(() -> {
             if (matchMgr != null) {
@@ -433,9 +442,57 @@ public class MatchmakingService {
     private volatile long lastSceneNotReadyLogMs = 0L;
 
     /**
+     * 匹配达成回调（移植 C++ CCSBattleMgr::OnBattleMached 的第一段）。
+     *
+     * 原件行为：先把参战队伍的匹配标记关掉（Switch(false)），再按阵营收集玩家，
+     * 连同 AI 补位表一起交给建战流程。
+     */
+    @Override
+    public void onBattleMatched(EBattleMatchType matchType, int mapId,
+                               Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots) {
+        List<PlayerQueueInfo> players = new ArrayList<>();
+        if (teamList != null) {
+            for (Map.Entry<Integer, List<MatchTeam>> entry : teamList.entrySet()) {
+                int camp = entry.getKey();
+                if (entry.getValue() == null) {
+                    continue;
+                }
+                for (MatchTeam team : entry.getValue()) {
+                    // 与 C++ 一致：达成后关闭匹配标记
+                    team.switchMatch(false);
+                    for (MatchPlayer member : team.getPlayers()) {
+                        if (!(member instanceof CsMatchPlayer)) {
+                            continue;
+                        }
+                        CsMatchPlayer csPlayer = (CsMatchPlayer) member;
+                        PlayerQueueInfo info = new PlayerQueueInfo();
+                        info.setPlayerId(csPlayer.getUserId());
+                        info.setNsid(csPlayer.getNsid());
+                        info.setPlayerName(csPlayer.getNickname());
+                        info.setLevel(csPlayer.getLevel());
+                        info.setMapId(mapId);
+                        info.setGateCtx(csPlayer.getGateCtx());
+                        info.setGrpId(camp);
+                        info.setQueueTime(System.currentTimeMillis());
+                        players.add(info);
+                    }
+                }
+            }
+        }
+        logger.info("OnBattleMached: type={} mapId={} players={} aiRobots={}",
+                matchType, mapId, players.size(), aiRobots == null ? 0 : aiRobots.size());
+
+        createBattle(players, mapId, aiRobots);
+    }
+
+    /**
      * 创建战斗
      */
     private boolean createBattle(List<PlayerQueueInfo> players, int mapId) {
+        return createBattle(players, mapId, java.util.Collections.emptyMap());
+    }
+
+    private boolean createBattle(List<PlayerQueueInfo> players, int mapId, Map<Integer, Integer> aiRobots) {
         if (players.size() < 2) {
             logger.warn("创建战斗时玩家数量不足: {}", players.size());
             return false;
@@ -458,7 +515,7 @@ public class MatchmakingService {
                 battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
 
         // 1. 发送 CreateBattle 到 SceneServer
-        boolean sent = sendCreateBattleToScene(battleId, mapId, players);
+        boolean sent = sendCreateBattleToScene(battleId, mapId, players, aiRobots);
         if (!sent) {
             return false;
         }
@@ -476,7 +533,7 @@ public class MatchmakingService {
         return true;
     }
 
-    private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players) {
+    private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players, Map<Integer, Integer> aiRobots) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -504,10 +561,29 @@ public class MatchmakingService {
 
                 // 设置队伍ID (GrpID)
                 // 假设前一半是队1，后一半是队2
-                userBuilder.setGrpID(resolveGroupIdBySeat(seat, players.size()));
+                userBuilder.setGrpID(player.getGrpId() > 0 ? player.getGrpId() : resolveGroupIdBySeat(seat, players.size()));
 
 
                 builder.addUserinfo(userBuilder);
+            }
+            // AI 补位（aiRobots: key=座位号, value=阵营）
+            if (aiRobots != null) {
+                for (Map.Entry<Integer, Integer> ai : aiRobots.entrySet()) {
+                    CSToSS.SUserNetInfo aiNet = CSToSS.SUserNetInfo.newBuilder()
+                        .setN32GSID(defaultGateServerId)
+                        .setN32GCNSID(0)
+                        .build();
+                    CSToSS.CreateBattle.CreateBattleUserInfo.Builder aiUser =
+                        CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
+                        .setUsernetinfo(aiNet)
+                        .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
+                        .setSeat(ai.getKey())
+                        .setGrpID(ai.getValue())
+                        .setNickName(AI_ROBOT_NAME_PREFIX + ai.getKey())
+                        .setVipLv(0)
+                        .setIfAiRobot(true);
+                    builder.addUserinfo(aiUser);
+                }
             }
 
             boolean ok = centralServerConnector.getConnectionManager().trySendMsg(
@@ -579,6 +655,7 @@ public class MatchmakingService {
         private String playerName;
         private int level;
         private int matchType;
+    private int grpId;
         private int mapId;
         private long queueTime;
         private boolean matching;
@@ -598,6 +675,8 @@ public class MatchmakingService {
         public void setLevel(int level) { this.level = level; }
         
         public int getMatchType() { return matchType; }
+        public int getGrpId() { return grpId; }
+        public void setGrpId(int grpId) { this.grpId = grpId; }
         public void setMatchType(int matchType) { this.matchType = matchType; }
         
         public int getMapId() { return mapId; }

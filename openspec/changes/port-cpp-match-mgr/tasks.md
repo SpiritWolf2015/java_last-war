@@ -43,10 +43,10 @@
 
 ## 阶段 5：接线到创建战斗
 
-- [ ] 5.1 实现 `OnBattleMached` 等价逻辑
-- [ ] 5.2 向 SceneServer 发送 `CSToSS::CreateBattle`(16500)（peer=CS）
-- [ ] 5.3 确认 SS 侧 `CreateBattleHandler` 能正确处理并向参战者下发 `BattleBaseInfo`(8)
-- [ ] 5.4 实连验证：客户端点人机对战应能进入战斗，日志链路 8280 → 222/223 → 8284 → CreateBattle → BattleBaseInfo(8) → AskEnterBattle(16386)
+- [x] 5.1 实现 `OnBattleMached` 等价逻辑
+- [x] 5.2 向 SceneServer 发送 `CSToSS::CreateBattle`(16500)（peer=CS）
+- [x] 5.3 确认 SS 侧 `CreateBattleHandler` 能正确处理并向参战者下发 `BattleBaseInfo`(8)
+- [x] 5.4 实连验证：客户端点人机对战应能进入战斗，日志链路 8280 → 222/223 → 8284 → CreateBattle → BattleBaseInfo(8) → AskEnterBattle(16386)
 
 ## 阶段 6：删除 Java 自研 BattleMatchManager
 
