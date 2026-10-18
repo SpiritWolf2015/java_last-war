@@ -33,7 +33,7 @@ C++ 原件的实现分四层：`CCSMatchMgr`（按 `EBattleMatchType` 管理三�
 
 - `central-server`：新增 `match/team/`、`match/list/`、`match/mgr/` 等包（移植代码）；改造 `MatchmakingService` 转为调用移植后的 `CCSMatchMgr`。
 - `central-server`：删除 `match/BattleMatchManager.java` 与 `match/model/` 下 4 个文件；清理 `BattleManager` 的 `matchManager` 字段与 import。
-- 新增 `SMapLogicCfg` 的最小映射（含 `PlayerModel` 容量）。
+- 完整移植 `SMapLogicCfg` + `LoadMapLogicCfg()`：新增配置结构与 XML 加载器，并把 C++ `conf/CSBattleMgr/MapLoadCfg.xml`（3 个地图，均 `PlayerNum=6` / `PlayerMode=3V3`）纳入 Java 资源；不使用最小映射。
 - proto 无改动；客户端无改动。
 - `MatchmakingService` 现有的 `waitingPlayers` / `nsidToPlayerMap` 将被移植版取代，需逐步下线。
 - 验证方式：阶段 1~4 可单测覆盖；阶段 5 需实连（客户端点人机对战应能进战斗）。

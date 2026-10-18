@@ -48,7 +48,7 @@ class CCSMatchTeam {
 **Non-Goals:**
 - 不移植 `CMatchList_Tianti`（仅 12 行且天梯需积分系统）。
 - 不移植 `TeamAddInvitePlayer`（邀请组队，依赖好友/房间系统）。
-- 不移植完整的 `SMapLogicCfg` 配置加载（先建最小映射，见决策 3）。
+- 不移植 `CSCfgMgr` 的其它几十种配置（NPC / Hero / Goods / Shop / Skill* 等）——它们与匹配无关；匹配唯一依赖的 `SMapLogicCfg` 及其 XML 加载已在阶段 1 **完整移植**（见决策 3）。
 - 不改动 SS 侧战斗逻辑（阶段 5 只做接线，`CreateBattleHandler` 已存在）。
 - 不涉及客户端修改。
 
@@ -63,9 +63,27 @@ class CCSMatchTeam {
 
 理由：751 行 C++ 一次性移植风险过高，且阶段 5 依赖 SS 侧联动。分阶段让阶段 1~4（纯移植）各自闭环验证，阶段 5 才进入跨服务联调。并入的 `send-notify-match-team-info` 正好落在阶段 1。
 
-**决策 3：`SMapLogicCfg` 先建最小映射，不移植配置加载。**
+**决策 3：完整移植 `SMapLogicCfg` 与 `LoadMapLogicCfg()`，不做最小映射。**
 
-理由：C++ 的 `AddOneUser` 容量校验依赖 `m_pMapLogicCfg->PlayerModel`（容量列表：只要当前人数小于其中任一项即可加入），而 Java 侧完全没有 `MapLogicCfg` / `PlayerModel`（全仓库 grep 无命中）。完整移植配置加载是独立议题；先建 `MapLogicCfg` 类 + 按 mapId 提供 `PlayerModel` 容量即可解锁阶段 1。
+C++ 的结构与加载方式已核查清楚（此前误判为「需要最小映射」，实际原件很完整）：
+
+- 结构定义在 `CommonCPlus/Include/FBAll_Const.h:2166`（该头文件实为第一方的游戏配置结构，非第三方库）：
+
+```cpp
+struct SMapLogicCfg {
+    UINT32 MapId;
+    string MapName;
+    UINT32 MapPic;
+    UINT32 SeatCount;      // 最大玩家数
+    vector<UINT32> PlayerModel;  // 玩家模式：3v3 2v4 1v5 5v5
+};
+```
+
+- 加载函数 `CCSCfgMgr::LoadMapLogicCfg()`（`CSCfgMgr.cpp:429`）读 XML 文件 `./CSBattleMgr/MapLoadCfg.xml`（实际位于 `conf/CSBattleMgr/MapLoadCfg.xml`），取 `<MapLoadCfg>` 下各 `<info>` 的 `MapID` / `NameCn` / `ShowPic` / `PlayerNum` / `PlayerMode`，并断言 `SeatCount == sum(PlayerModel)`。
+- `PlayerMode` 是形如 `"3V3"` 的字符串，由 `CFunction::SplitInt`（`FBAll_Const.h:2857`）解析为 `[3, 3]`——规则是扫描字符串、跳过非数字字符、对每段连续数字取 `atoi`。
+- Java 侧**完全没有**该配置（全仓库无 `MapLoadCfg` / `MapLogicCfg` / `SeatCount` / `PlayerModel`），需连同配置文件一并移植。
+
+理由：本项目的目标是完整移植 C++ 逻辑，任何「先建最小映射」的捷径都会留下与原件不一致的实现、后续仍需返工。`SMapLogicCfg` 的消费者只有匹配子系统（`CMatchTeam.h` / `IMatchList.h` / `CMatchList_Nomal.cpp` / `CMatchList_VsAI.cpp`），边界清晰、规模很小（结构 6 字段 + 加载约 40 行 + SplitInt 约 25 行 + 一个 XML 数据文件），因此**并入本 change 阶段 1 完整移植**，不单独开 proposal。
 
 **决策 4：`Update` 用虚拟线程定时调度驱动。**
 
@@ -81,7 +99,8 @@ class CCSMatchTeam {
 
 ## Risks / Trade-offs
 
-- 【风险】`SMapLogicCfg` / `PlayerModel` 缺失，容量校验可能与实际地图不符 → **缓解**：阶段 1 先建最小映射并集中在一处，便于后续替换为真实配置；单测覆盖容量边界。
+- 【风险】Java 侧无 `MapLoadCfg.xml`，需连同配置文件与 XML 解析一并移植 → **缓解**：直接移植 `conf/CSBattleMgr/MapLoadCfg.xml`（当前 3 个地图：1001 / 1002 / 1000，均为 `PlayerNum=6` / `PlayerMode=3V3`），用 Java XML 解析替代 boost `property_tree`；单测覆盖 `SplitInt` 解析（含 `3V3` → `[3,3]`）与 `SeatCount == sum(PlayerModel)` 断言。
+- 【风险】`CSCfgMgr` 还有几十种其它配置（NPC / Hero / Goods / Shop / Skill* 等），本次不移植 → **缓解**：它们与匹配无关，本 change 只移植匹配真正依赖的 `SMapLogicCfg`；将来需要时另开 proposal。
 - 【风险】阶段 5 跨服务联调链路长，任一环不通都无法进战斗 → **缓解**：阶段 1~4 先单测闭环，阶段 5 用日志逐级确认（8280 → 222/223 → 8284 → CreateBattle → BattleBaseInfo(8) → AskEnterBattle）。
 - 【风险】删除 `BattleMatchManager` 时若有隐藏引用未清理会编译失败 → **缓解**：已知引用仅 `BattleManager:4,43`，删除后全量编译验证。
 - 【风险】`MatchmakingService` 改造期间新旧两套并存导致行为不一致 → **缓解**：阶段 4 完成后一次性切换调用方，切换前 `waitingPlayers` 仍保留但标注废弃。
@@ -89,7 +108,7 @@ class CCSMatchTeam {
 
 ## Migration Plan
 
-1. 阶段 1：`CCSMatchTeam` + `MapLogicCfg` 最小映射 + 222/223/224 下发（含单测）。
+1. 阶段 1：完整移植 `SMapLogicCfg` + `LoadMapLogicCfg()`（含 `MapLoadCfg.xml` 数据文件与 `SplitInt`），再移植 `CCSMatchTeam` 与 222/223/224 下发（含单测）。
 2. 阶段 2：`ICSMatchList` + `CMatchList_VsAI`。
 3. 阶段 3：`CMatchList_Nomal`（含 aiRobots）。
 4. 阶段 4：`CCSMatchMgr` + Update 调度；`MatchmakingService` 切换为调用移植版。
@@ -100,7 +119,7 @@ class CCSMatchTeam {
 
 ## Open Questions
 
-- `SMapLogicCfg` 的完整配置加载（C++ `CSCfgMgr::GetMapLogicCfg` 的数据来源）何时移植？当前只有最小映射。
+- `CSCfgMgr` 的其余几十种配置（NPC / Hero / Goods / Shop / Skill* 等）何时移植？本 change 只移植匹配依赖的 `SMapLogicCfg`，其余与匹配无关。
 - `CMatchList_Nomal` 的 `aiRobots` 需要哪些机器人数据？Java 侧 `robot-client` 是否可作为数据源？
 - `CMatchList_Tianti` 是否在本项目范围内（需积分/段位系统）？
 - `NotifyOneMatchNeedOne`(230) 与客户端回 `NotifyOneMatchNeedOneRet`(8288) 是否在普通匹配流程中实现？（C++ 存在于 `CMatchList_Nomal.cpp:180`）
