@@ -1,7 +1,7 @@
 ## 1. 步骤一：注册冲突检测（只加校验，不改索引行为）
 
 - [x] 1.1 `MessageHandlerManager` 的两个 `registerHandler` 在 put 前调用 `checkNoConflict`：同一 `(peer, msgId)` 已被不同 handler 占用则抛 `IllegalStateException`，消息含新旧 handler 的 `getName()` 与 `getClass().getName()`。同一 handler 的重复注册视为幂等（`@GcForward` 转发器会被多次初始化）
-- [ ] 1.2 全量启动收集冲突清单——**未能自验**：Port 57313 被 PID 18024 占用（`BindException: Address already in use`），需你重启验证
+- [x] 1.2 全量启动收集冲突清单（2026-10-18 20:0x 由你重启验证）：启动未出现 fail-fast 误报，当前已注册的 handler 无同 `(peer, msgId)` 冲突
 - [x] 1.3 新增 `MessageHandlerConflictTest`（4 用例）：同 msgId 不同 handler 抛异常且不覆盖、异常含双方类名、重复注册幂等、同一 handler 多 msgId 正常
 
 ## 2. 步骤二：按发送方划分并改造索引
@@ -37,12 +37,14 @@
 
 - [x] 4.1 `mvn test` 全量通过
 - [x] 4.2 `mvn -pl common "-Dtest=MessageHandlerConflictTest,MessagePeerOverlapTest" test` 通过（4 + 4 用例）
-- [ ] 4.3 重启 `all-in-one`：确认无重复注册、可见 `[PEER OVERLAP]` 审计输出（需你操作，端口被占）
-- [ ] 4.4 客户端实连：登录 → 大厅驻留 30 秒不掉线 → 点人机对战（后者仍受阻于 `send-notify-match-team-info`）
+- [x] 4.3 重启 `all-in-one` 验证（2026-10-18 20:0x 由你完成）：无重复注册；登录链路恢复正常（此前因 2.12 的注解桥接缺失导致 `LoginMessageHandler` 注册到 `GS` 而入站按 `GC` 查表，已修复）
+- [~] 4.4 客户端实连——**部分达成**：
+  - ✅ 登录 → 大厅驻留不掉线（2026-10-18 20:04 后确认：Unity 客户端能正常登录到大厅）
+  - ❌ 点人机对战仍无 UI 反应，受阻于 change `send-notify-match-team-info`（CentralServer 未下发 `NotifyMatchTeamBaseInfo`(222) / `NotifyMatchTeamPlayerInfo`(223)），属另一个 change 的范围
 
 ## 5. 收尾
 
-- [ ] 5.1 变更归档（`/opsx:archive`），把 `message-peer-routing` 合入 `openspec/specs/`
+- [x] 5.1 变更归档（`/opsx:archive`），把 `message-peer-routing` 合入 `openspec/specs/`
 
 ## 经验教训（务必记住）
 
