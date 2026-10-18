@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * 处理 Scene(SS) -> Central(CS) 的 FinishBattle (SSToCS, msgId=8310)。
  */
 @Component("central-finishBattleHandler")
-@MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER)
+@MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class FinishBattleHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(FinishBattleHandler.class);

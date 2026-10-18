@@ -168,5 +168,14 @@ public class MessageHandlerScanner {
         }
         
         logger.info("Registered {} handlers for server type: {}", handlers.size(), serverType.getName());
+
+        // 启动自检：打印跨命名空间的 msgId 重叠清单（数值段天然重叠，分表后不再互相覆盖，但需登记核对）
+        try {
+            if (framework.getHandlerManager() != null) {
+                framework.getHandlerManager().auditPeerOverlaps();
+            }
+        } catch (Exception e) {
+            logger.warn("Peer overlap audit failed for server type: {}", serverType.getName(), e);
+        }
     }
 }

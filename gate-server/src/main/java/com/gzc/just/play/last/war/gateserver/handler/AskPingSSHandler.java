@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 // bean 名必须显式指定：scene-server 已存在同名类 AskPingSSHandler（SCENE_SERVER 侧），
 // 默认 bean 名均为 askPingSSHandler，会在 all-in-one 的 ComponentScan 下冲突。
 @Component("gateAskPingSSHandler")
-@MessageHandler(name = "GateAskPingSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER)
+@MessageHandler(name = "GateAskPingSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.GC)
 public class AskPingSSHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(AskPingSSHandler.class);
 

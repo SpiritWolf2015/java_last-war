@@ -29,7 +29,7 @@ C++ 侧不存在此问题，因为它按**连接来源**分派：GS 侧 `GSKerne
 
 ### New Capabilities
 
-- `server-message-routing-namespace`: 服务器 handler 注册表的命名空间隔离契约——客户端命名空间(GC→X)与服务器间命名空间(GS→X/SS→X/CS→X) 必须分表索引、注册冲突必须 fail-fast、`ReportGCMsg` 包装入口的语义归属必须显式声明。
+- `message-peer-routing`: 服务器 handler 注册表的发送方隔离契约——按 proto 文件的发送方前缀（GC / GS / CS / SS / BS / LS）分表索引，注册冲突必须 fail-fast，服务器间消息按 sourceType 选择发送方，`ReportGCMsg` 包装入口的语义归属必须显式声明。
 
 ### Modified Capabilities
 

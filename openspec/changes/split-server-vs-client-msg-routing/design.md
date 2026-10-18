@@ -38,7 +38,18 @@ C++ 侧不存在此问题，因为它按**连接来源**分派：GS 的 `GSKerne
 
 ## Decisions
 
-**决策 1：引入 `MessageNamespace` 枚举（`CLIENT` / `SERVER`）作为 `MessageHandler` 注解与 `SimpleMessageHandler` 的一等属性；注册表改为 `Map<MessageNamespace, Map<Integer, SimpleMessageHandler>>`。**
+**决策 1：按 proto 文件的发送方划分——引入 `MessagePeer` 枚举（`GC` / `GS` / `CS` / `SS` / `BS` / `LS`），注册表按 `(peer, msgId)` 索引。**
+
+最初的设计是 `CLIENT` / `SERVER` 二分，已废弃：核实 proto 枚举后发现「服务器间」这一侧内部同样重叠，二分无法覆盖——
+
+| 接收方 | 数值 | 发送方 A | 发送方 B |
+|---|---|---|---|
+| SceneServer | 16387 | `GSToSS.ReportGCMsg` | `CSToSS.NotifyUserInfo` |
+| SceneServer | 16386 | `GSToSS.AskRegiste` | `CSToSS.AskRegisteRet` |
+| CentralServer | 8195 | `GSToCS.ReportGCMsg` | `SSToCS.ReportBattleFinished` |
+| CentralServer | 8194 | `GSToCS.AskRegiste` | `SSToCS.AskRegiste` |
+
+即：即便修好了 GC 与 GS 的隔离，`CSToSS` 与 `GSToSS` 仍会抢同一个坑位，16387 事故换个对端还能再发生一次。按发送方划分与 proto 文件一一对应，天然无歧义。
 理由：改动面最小、语义最直白，且与 C++「按连接来源分派」的隔离方式同构。
 备选方案 A「给 GC→X 的 id 加偏移量（如 +100000）」被否决：proto 数值是客户端契约，不可改；加偏移会让 msgId 与协议文件脱节，抓包与日志对照变得困难。
 备选方案 B「用消息类型（泛型/Class）区分」被否决：需要每个 handler 都声明消息类型，改造量远大于加一个枚举属性，且 `handle(Object message, ...)` 的现有签名就是弱类型的。
@@ -55,7 +66,9 @@ C++ 侧不存在此问题，因为它按**连接来源**分派：GS 的 `GSKerne
 **决策 4：冲突时抛 `IllegalStateException` 并打印冲突双方的 handler 名称与类名，而不是 warn 后覆盖。**
 理由：静默覆盖正是本次事故定位成本高昂的直接原因。这一取向与仓库既有约定一致——`NacosAwareConnector` 在 Nacos 关闭时也是直接抛 `IllegalStateException`、不留本地兜底：架构约束宁可启动失败，也不要带病运行。
 
-**决策 5：`MessageNamespace` 默认 `SERVER`。**
+**决策 5：`MessagePeer` 默认 `GS`。**
+
+理由：服务器间消息多数来自 GateServer，漏标时会落到 `GS` 一侧，配合冲突检测更容易被发现，而不是悄悄吃掉消息。全部 handler 均已显式声明发送方，默认值只是兜底。
 理由：现有 handler 绝大多数是服务器间消息（GS→SS / GS→CS / CS→GS / SS→GS）。默认 SERVER 让步骤二的标注工作量最小，且漏标时会落到"服务器间"这一更严格的一侧，配合冲突检测更容易被发现，而不是悄悄吃掉客户端消息。
 
 **决策 6：不在本 change 中重排 proto 枚举。**
@@ -72,7 +85,7 @@ C++ 侧不存在此问题，因为它按**连接来源**分派：GS 的 `GSKerne
 ## Migration Plan
 
 1. **步骤一（检测）**：`MessageHandlerManager` 加重复检测 → 冲突即抛；全量启动收集冲突清单。
-2. **步骤二（索引）**：加 `MessageNamespace`、标注全部 handler、改两级索引、`ServerSession` 按通道选命名空间。
+2. **步骤二（索引）**：加 `MessagePeer`、标注全部 handler、改两级索引、`ServerSession` 按服务器类型映射默认发送方、`ServerConnectionManager` 回调按 sourceType 选发送方。
 3. **步骤三（清理）**：统一 `ReportGCMsg` 入口语义；补重叠值测试；核对 login-server / balance-server。
 4. 全量 `mvn test` + 客户端实连（登录 → 大厅驻留 30 秒 → 人机对战进战斗）。
 

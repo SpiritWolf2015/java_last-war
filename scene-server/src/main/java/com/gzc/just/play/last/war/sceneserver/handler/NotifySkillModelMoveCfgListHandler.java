@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelMoveCfg`，用于位移/强制移动模块加载。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifySkillModelMoveCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifySkillModelMoveCfgListHandler.class);

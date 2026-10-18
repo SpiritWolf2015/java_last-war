@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * 处理 NotifyHeroInfo（msgId=36）。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class NotifyHeroInfoHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyHeroInfoHandler.class);
 

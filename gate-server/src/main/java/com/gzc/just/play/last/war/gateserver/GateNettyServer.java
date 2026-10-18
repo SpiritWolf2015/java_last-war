@@ -112,6 +112,30 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     }
     
     /**
+     * 服务器间连接的消息来源 -> 发送方枚举。
+     * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 回调到这里，
+     * 因此必须显式按 sourceType 选择发送方，否则 CSToGS / SSToGS 会共用同一个 msgId 坑位。
+     */
+    private static com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer toPeer(
+            com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType sourceType) {
+        if (sourceType == null) {
+            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
+        }
+        switch (sourceType) {
+            case CENTRAL_SERVER:
+                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.CS;
+            case SCENE_SERVER:
+                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.SS;
+            case LOGIN_SERVER:
+                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.LS;
+            case BALANCE_SERVER:
+                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.BS;
+            default:
+                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
+        }
+    }
+
+    /**
      * 设置服务器间消息处理
      */
     private void setupServerMessageHandling() {
@@ -125,7 +149,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                     || messageId == SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE) {
                     handled = true;
                     if (framework != null && framework.getHandlerManager() != null) {
-                        framework.getHandlerManager().processMessage(messageId, messageData, null);
+                        framework.getHandlerManager().processMessage(messageId, messageData, null, toPeer(sourceType));
                     } else {
                         logger.error("Framework or HandlerManager is null, cannot process message");
                     }

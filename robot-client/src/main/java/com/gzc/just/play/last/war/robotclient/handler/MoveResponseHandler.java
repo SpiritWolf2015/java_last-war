@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * 机器人移动响应处理器
  */
 @Component
-@MessageHandler(name = "MoveResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+@MessageHandler(name = "MoveResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class MoveResponseHandler implements SimpleMessageHandler {
     
     private static final Logger log = LoggerFactory.getLogger(MoveResponseHandler.class);

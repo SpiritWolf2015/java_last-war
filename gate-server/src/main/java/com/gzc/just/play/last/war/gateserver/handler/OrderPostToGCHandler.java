@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 
 @Component
-@MessageHandler(name = "OrderPostToGCHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER)
+@MessageHandler(name = "OrderPostToGCHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class OrderPostToGCHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(OrderPostToGCHandler.class);
 

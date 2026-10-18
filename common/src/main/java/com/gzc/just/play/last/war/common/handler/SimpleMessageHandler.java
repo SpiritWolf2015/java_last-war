@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 
@@ -25,6 +26,18 @@ public interface SimpleMessageHandler {
      * @return 消息ID
      */
     int getMessageId();
+
+    /**
+     * 获取消息发送方（与 proto 文件的发送方前缀一一对应）。
+     *
+     * 默认 GS：服务器间消息多数来自 GateServer，漏标时会落到 GS 一侧，
+     * 配合 {@code MessageHandlerManager} 的冲突检测更容易被发现。
+     *
+     * @return 发送方
+     */
+    default MessageHandler.MessagePeer getMessagePeer() {
+        return MessageHandler.MessagePeer.GS;
+    }
     
     /**
      * 获取处理器名称，用于日志和调试

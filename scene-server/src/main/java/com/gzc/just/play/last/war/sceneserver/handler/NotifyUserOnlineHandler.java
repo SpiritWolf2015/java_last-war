@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * CS -> SS: OneUserOnline（对齐 C++：通知 SS 更新 guid -> (gsid,gcnid)）。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserOnlineHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyUserOnlineHandler.class);
 

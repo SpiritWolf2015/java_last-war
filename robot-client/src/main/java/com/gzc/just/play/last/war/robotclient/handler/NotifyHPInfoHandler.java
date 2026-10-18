@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * 当前阶段：robot 仅需能消费该消息避免“No handler found”，逻辑先做轻量记录。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class NotifyHPInfoHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyHPInfoHandler.class);
 

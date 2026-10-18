@@ -23,7 +23,7 @@ import java.util.Map;
  * 处理用户登录请求
  */
 @Component
-@MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER)
+@MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER, peer = MessageHandler.MessagePeer.GC)
 public class LoginMessageHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(LoginMessageHandler.class);
 

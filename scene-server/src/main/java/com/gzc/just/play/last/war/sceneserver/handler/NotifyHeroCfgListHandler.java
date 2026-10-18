@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 对齐 C++：cfg[i] 为二进制 struct `SHeroCfg`，用于英雄体型/碰撞参数（collideRadius）。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyHeroCfgListHandler.class);

@@ -21,7 +21,7 @@ import java.util.HashSet;
  * 本消息用于在 battle 运行过程中刷新 OB 列表。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyOBUserHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyOBUserHandler.class);

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 对齐 C++：cfg[i] 为二进制 struct `SNPCCfg`，用于 NPC 体型/碰撞参数（collideRadius + eNPCCate）。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyNPCCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyNPCCfgListHandler.class);

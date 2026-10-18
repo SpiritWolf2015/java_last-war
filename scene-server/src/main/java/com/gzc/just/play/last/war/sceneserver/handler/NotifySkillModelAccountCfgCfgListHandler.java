@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelAccountCfg`，用于结算模块(Account/Caculate)加载。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifySkillModelAccountCfgCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifySkillModelAccountCfgCfgListHandler.class);

@@ -20,9 +20,12 @@ import org.springframework.stereotype.Component;
  * 将客户端发送的匹配/房间相关消息转发到 Central Server
  */
 @Component
-@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
+@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 @GcForward(target = ServerConnectionManager.ServerType.CENTRAL_SERVER, msgIds = {
-        8195,  // eMsgToGSToCSFromGC_AskComleteUserInfo
+        // 8195 在 GC->CS 命名空间是 eMsgToGSToCSFromGC_AskComleteUserInfo，
+        // 但本转发器实际发出的是 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg（GS->CS 命名空间，同为 8195）。
+        // 数值相同、语义不同，注释务必沿用 GS 语义，避免误导后续按 GC 语义注册 handler。
+        8195,  // eMsgToCSFromGS_ReportGCMsg
         8280,  // eMsgToGSToCSFromGC_AskCreateMatchTeam
         8281,  // eMsgToGSToCSFromGC_AskAddMatchTeam
         8282,  // eMsgToGSToCSFromGC_AskRemoveMatchTeam

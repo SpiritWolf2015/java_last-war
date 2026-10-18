@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * CS -> SS: NotifyUsetNetInfoChange（对齐 C++：netinfo 变更/重连后迁移）。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserNetInfoChangeHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyUserNetInfoChangeHandler.class);
 

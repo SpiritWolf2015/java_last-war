@@ -20,7 +20,13 @@ import org.springframework.stereotype.Component;
  * 将客户端的战斗/场景相关消息转发到 Scene Server。
  */
 @Component
-@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
+@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
+// 说明：本列表里的 msgId 是**客户端消息的原始 id**（GC->SS 命名空间，如 16386 = AskEnterBattle），
+// 用 GCToSS 语义命名是正确的——它们会被放进 ReportGCMsg.othermsgid 转发出去。
+// 真正发往 SceneServer 的**外层** msgId 是 GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg(16387)，见下方 sendMsg。
+// 两者数值不同，不要混淆。（对比 CentralMessageForwarder：那里列表里的 8195 既是 GC 语义的
+// AskComleteUserInfo 又是 GS 语义的 ReportGCMsg，属数值撞车，注释已按 GS 语义标注。）
+//
 // 注意：AskPingSS(16385) 不在本列表内——ping 由 GateServer 本地应答（AskPingSSHandler），
 // 对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93（在 TransToSS 之前 return），不转发给 SceneServer。
 @GcForward(target = ServerConnectionManager.ServerType.SCENE_SERVER, msgIds = {

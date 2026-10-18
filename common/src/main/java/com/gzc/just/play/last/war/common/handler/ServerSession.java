@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 import io.netty.channel.ChannelHandlerContext;
@@ -72,6 +73,32 @@ public class ServerSession {
      * @param serverType 服务器类型
      * @param handlerManager 消息处理器管理器
      */
+    /**
+     * 入站连接的默认发送方。
+     *
+     * ServerSession 同时服务客户端连接与服务器间连接，而连接本身不带对端类型标记，
+     * 因此只能按本服务器的类型静态判定：
+     * - Gate / Login / Balance 的监听端口只接客户端（40001 / 30001 / 7001）；
+     * - Central / Scene 的监听端口只接 GateServer（30003 / 51001）；
+     * - RobotClient 扮演客户端角色，收的是服务器下发消息。
+     *
+     * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 的回调直接调用
+     * processMessage(...)，那里使用 SERVER 命名空间。
+     */
+    private static final Map<VirtualThreadServerFramework.ServerType, MessageHandler.MessagePeer>
+            INBOUND_PEER = Map.of(
+            VirtualThreadServerFramework.ServerType.GATE_SERVER, MessageHandler.MessagePeer.GC,
+            VirtualThreadServerFramework.ServerType.LOGIN_SERVER, MessageHandler.MessagePeer.GC,
+            VirtualThreadServerFramework.ServerType.BALANCE_SERVER, MessageHandler.MessagePeer.GC,
+            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, MessageHandler.MessagePeer.GC,
+            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, MessageHandler.MessagePeer.GS,
+            VirtualThreadServerFramework.ServerType.SCENE_SERVER, MessageHandler.MessagePeer.GS
+    );
+
+    private MessageHandler.MessagePeer inboundPeer() {
+        return INBOUND_PEER.getOrDefault(serverType, MessageHandler.MessagePeer.GS);
+    }
+
     public ServerSession(long sessionId, ChannelHandlerContext ctx, 
                       VirtualThreadServerFramework.ServerType serverType,
                       MessageHandlerManager handlerManager) {
@@ -131,10 +158,10 @@ public class ServerSession {
             return false;
         }
         
-        // 查找消息处理器
-        SimpleMessageHandler handler = handlerManager.getHandler(messageId);
+        // 查找消息处理器（按本服务器入站连接的默认发送方）
+        SimpleMessageHandler handler = handlerManager.getHandler(messageId, inboundPeer());
         if (handler == null) {
-            String messageName = handlerManager.getMessageName(messageId);
+            String messageName = handlerManager.getMessageName(messageId, inboundPeer());
             logger.error("submitMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
                        messageName, messageId, sessionId, serverType.getName());
             return false;
@@ -211,10 +238,10 @@ public class ServerSession {
         byte[] messageBytes = messageContext.getMessageBytes();
         
         try {
-            // 查找消息处理器
-            SimpleMessageHandler messageHandler = handlerManager.getHandler(messageId);
+            // 查找消息处理器（按本服务器入站连接的默认发送方）
+            SimpleMessageHandler messageHandler = handlerManager.getHandler(messageId, inboundPeer());
             if (messageHandler == null) {
-                String messageName = handlerManager.getMessageName(messageId);
+                String messageName = handlerManager.getMessageName(messageId, inboundPeer());
                 logger.error("processMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
                            messageName, messageId, sessionId, serverType.getName());
                 return;

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * 处理 Central(CS) -> Scene(SS) 的 FinishBattleResponse (CSToSS, msgId=16510)。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class FinishBattleResponseHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(FinishBattleResponseHandler.class);

@@ -23,7 +23,7 @@ import java.util.List;
  * Handles client login requests and provides Gate Server address
  */
 @Component
-@MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER)
+@MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER, peer = MessageHandler.MessagePeer.GC)
 public class BalanceLoginHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(BalanceLoginHandler.class);
 

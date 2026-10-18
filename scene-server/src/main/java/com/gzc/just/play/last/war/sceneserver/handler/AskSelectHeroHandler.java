@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
-@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER})
+@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 public class AskSelectHeroHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(AskSelectHeroHandler.class);
 

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 对齐 C++：cfg[i] 为二进制 struct {@code SSNewSkillCfg}，用于主动技能主配置加载。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyNewSkillCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyNewSkillCfgListHandler.class);

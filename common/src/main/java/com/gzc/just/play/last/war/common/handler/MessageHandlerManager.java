@@ -1,22 +1,34 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import io.netty.channel.ChannelHandlerContext;
+import org.springframework.core.annotation.AnnotationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 消息处理器管理器
  * 负责管理和分发消息处理器
+ *
+ * 注册表按 (namespace, msgId) 两级索引：客户端命名空间（CLIENT）与服务器间命名空间（SERVER）
+ * 的 msgId 数值段是重叠的（如 16387 同时是 GSToSS.ReportGCMsg 与 GCToSS.AskMoveDir），
+ * 必须分表存放，否则后注册者会静默覆盖先注册者。
  */
 public class MessageHandlerManager {
     private static final Logger logger = LoggerFactory.getLogger(MessageHandlerManager.class);
-    
+
     // 服务器类型
     private final VirtualThreadServerFramework.ServerType serverType;
-    // 消息处理器映射表
-    private final ConcurrentHashMap<Integer, SimpleMessageHandler> handlers = new ConcurrentHashMap<>();
+
+    // 消息处理器映射表：namespace -> (msgId -> handler)
+    private final ConcurrentHashMap<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>>
+            handlersByPeer = new ConcurrentHashMap<>();
 
     /**
      * 构造函数
@@ -28,7 +40,7 @@ public class MessageHandlerManager {
     }
 
     /**
-     * 注册消息处理器
+     * 注册消息处理器（命名空间取自 handler 自身声明）
      * @param handler 消息处理器
      */
     public void registerHandler(SimpleMessageHandler handler) {
@@ -36,15 +48,11 @@ public class MessageHandlerManager {
             logger.warn("Attempted to register null handler for server: {}", serverType.getName());
             return;
         }
-        
-        int messageId = handler.getMessageId();
-        handlers.put(messageId, handler);
-        logger.info("Registered message handler: {} for message: {} (ID: {}) in server: {}",
-                   handler.getName(), handler.getName(), messageId, serverType.getName());
+        registerHandler(handler.getMessageId(), resolvePeer(handler), handler);
     }
-    
+
     /**
-     * 注册消息处理器（指定消息ID）
+     * 注册消息处理器（指定消息ID，命名空间取自 handler 自身声明）
      * @param messageId 消息ID
      * @param handler 消息处理器
      */
@@ -53,59 +61,151 @@ public class MessageHandlerManager {
             logger.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
             return;
         }
-        
-        handlers.put(messageId, handler);
-        logger.info("Registered message handler: {} for target message: {} (ID: {}) in server: {}",
-                   handler.getName(), handler.getName(), messageId, serverType.getName());
+        registerHandler(messageId, resolvePeer(handler), handler);
     }
-    
+
     /**
-     * 获取消息处理器
+     * 注册消息处理器（显式指定命名空间与消息ID）
+     * @param messageId 消息ID
+     * @param namespace 命名空间
+     * @param handler 消息处理器
+     */
+    public void registerHandler(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
+        if (handler == null) {
+            logger.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
+            return;
+        }
+
+        checkNoConflict(messageId, namespace, handler);
+        table(namespace).put(messageId, handler);
+        logger.info("Registered message handler: {} for target message: {} (ID: {}, ns: {}) in server: {}",
+                   handler.getName(), handler.getName(), messageId, namespace, serverType.getName());
+    }
+
+    /**
+     * 解析 handler 的发送方：优先取 `MessageHandler(peer = ...)` 注解值，取不到时回退到
+     * `SimpleMessageHandler.getMessagePeer()`。
+     *
+     * 注解只是元数据，不会自动改变接口方法的返回值——若不在这里做桥接，所有 handler 都会落到
+     * `getMessagePeer()` 的默认值，按发送方分表就形同虚设（表现为消息找不到 handler）。
+     * 用 `AnnotationUtils` 而非 `getClass().getAnnotation()`，以兼容 Spring 代理类。
+     */
+    private MessageHandler.MessagePeer resolvePeer(SimpleMessageHandler handler) {
+        MessageHandler annotation = AnnotationUtils.findAnnotation(handler.getClass(), MessageHandler.class);
+        if (annotation != null) {
+            return annotation.peer();
+        }
+        return handler.getMessagePeer();
+    }
+
+    /**
+     * 注册前校验 (peer, msgId) 未被其他 handler 占用。
+     *
+     * 历史行为是 handlers.put 静默覆盖，后注册者无声胜出——这正是 SceneServer 16387 事故的成因：
+     * AskMoveDirHandler（GC 语义）覆盖掉 SceneReportGCMsgHandler（GS 语义），全部 Gate→Scene 转发包被丢弃，
+     * 且只能靠翻启动日志的注册顺序才能定位。这里改为 fail-fast。
+     *
+     * 同一 handler 对同一 (namespace, msgId) 的重复注册视为幂等，不报错（@GcForward 转发器可能被多次初始化）。
+     */
+    private void checkNoConflict(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
+        ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
+        SimpleMessageHandler existing = table == null ? null : table.get(messageId);
+        if (existing != null && existing != handler) {
+            throw new IllegalStateException(String.format(
+                    "Message handler conflict in server '%s': (ns=%s, msgId=%d) already bound to '%s' (%s), "
+                            + "cannot rebind to '%s' (%s). Different proto namespaces (GC->X vs GS->X) "
+                            + "share overlapping msgId ranges; register them under distinct namespaces.",
+                    serverType.getName(), namespace, messageId,
+                    existing.getName(), existing.getClass().getName(),
+                    handler.getName(), handler.getClass().getName()));
+        }
+    }
+
+    private ConcurrentHashMap<Integer, SimpleMessageHandler> table(MessageHandler.MessagePeer namespace) {
+        return handlersByPeer.computeIfAbsent(namespace, k -> new ConcurrentHashMap<>());
+    }
+
+    /**
+     * 获取消息处理器（SERVER 命名空间，兼容旧调用）
      * @param messageId 消息ID
      * @return 消息处理器，如果没有找到则返回null
      */
     public SimpleMessageHandler getHandler(int messageId) {
-        return handlers.get(messageId);
+        return getHandler(messageId, MessageHandler.MessagePeer.GS);
     }
-    
+
     /**
-     * 获取消息名称
+     * 获取消息处理器（指定命名空间）
+     * @param messageId 消息ID
+     * @param namespace 命名空间
+     * @return 消息处理器，如果没有找到则返回null
+     */
+    public SimpleMessageHandler getHandler(int messageId, MessageHandler.MessagePeer namespace) {
+        ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
+        return table == null ? null : table.get(messageId);
+    }
+
+    /**
+     * 获取消息名称（SERVER 命名空间，兼容旧调用）
      * @param messageId 消息ID
      * @return 消息名称，如果没有找到则返回"Unknown"
      */
     public String getMessageName(int messageId) {
-        var h = getHandler(messageId);
+        return getMessageName(messageId, MessageHandler.MessagePeer.GS);
+    }
+
+    /**
+     * 获取消息名称（指定命名空间）
+     */
+    public String getMessageName(int messageId, MessageHandler.MessagePeer namespace) {
+        var h = getHandler(messageId, namespace);
         return h == null ? "Unknown" : h.getName();
     }
 
     /**
-     * 获取已注册的处理器数量
+     * 获取已注册的处理器总数（跨所有命名空间）
      */
     public int getHandlerCount() {
-        return handlers.size();
+        int total = 0;
+        for (ConcurrentHashMap<Integer, SimpleMessageHandler> table : handlersByPeer.values()) {
+            total += table.size();
+        }
+        return total;
     }
-    
+
     /**
-     * 处理消息
+     * 处理消息（SERVER 命名空间，兼容旧调用）
      * @param messageId 消息ID
      * @param messageData 消息数据
      * @param ctx Netty通道上下文
      */
     public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx) {
-        SimpleMessageHandler handler = handlers.get(messageId);
+        processMessage(messageId, messageData, ctx, MessageHandler.MessagePeer.GS);
+    }
+
+    /**
+     * 处理消息（指定命名空间）
+     * @param messageId 消息ID
+     * @param messageData 消息数据
+     * @param ctx Netty通道上下文
+     * @param namespace 命名空间
+     */
+    public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx,
+                               MessageHandler.MessagePeer namespace) {
+        SimpleMessageHandler handler = getHandler(messageId, namespace);
         if (handler != null) {
             try {
                 handler.handle(messageData, ctx);
             } catch (Exception e) {
-                logger.error("Error processing message: {} for server: {}", 
-                          messageId, serverType.getName(), e);
+                logger.error("Error processing message: {} (ns: {}) for server: {}",
+                          messageId, namespace, serverType.getName(), e);
             }
         } else {
-            logger.error("No handler found for message: {} for Server: {}",
-                       messageId, serverType.getName());
+            logger.error("No handler found for message: {} (ns: {}) for Server: {}",
+                       messageId, namespace, serverType.getName());
         }
     }
-    
+
     /**
      * 获取服务器类型
      */
@@ -114,30 +214,87 @@ public class MessageHandlerManager {
     }
 
     /**
+     * 审计跨命名空间的 msgId 重叠。
+     *
+     * 客户端命名空间与服务器间命名空间的数值段天然重叠（如 16387 同时是 GSToSS.ReportGCMsg 与
+     * GCToSS.AskMoveDir，8195 同时是 GSToCS.ReportGCMsg 与 GCToCS.AskComleteUserInfo）。
+     * 分表之后这类重叠不再互相覆盖，但仍需显式登记以便核对——启动时打印清单。
+     */
+    /**
+     * 审计跨发送方的 msgId 重叠。
+     *
+     * 不同 proto 文件的 msgId 数值段天然重叠（如 16387 同时是 GSToSS.ReportGCMsg、
+     * CSToSS.NotifyUserInfo 与 GCToSS.AskMoveDir），分表之后不再互相覆盖，但仍需登记核对。
+     */
+    public void auditPeerOverlaps() {
+        Map<Integer, List<String>> byMsgId = new HashMap<>();
+        handlersByPeer.forEach((peer, table) -> table.forEach((msgId, h) ->
+                byMsgId.computeIfAbsent(msgId, k -> new ArrayList<>())
+                        .add(peer + ":'" + h.getName() + "'")));
+        byMsgId.forEach((msgId, owners) -> {
+            if (owners.size() > 1) {
+                logger.info("[PEER OVERLAP] server={} msgId={} -> {}",
+                        serverType.getName(), msgId, String.join(" / ", owners));
+            }
+        });
+    }
+
+    /**
+     * 列出指定命名空间下的全部注册项，供启动自检使用
+     */
+    public List<Registration> listRegistrations(MessageHandler.MessagePeer namespace) {
+        List<Registration> result = new ArrayList<>();
+        ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
+        if (table != null) {
+            table.forEach((msgId, handler) -> result.add(new Registration(msgId, namespace, handler)));
+        }
+        return result;
+    }
+
+    /**
+     * 注册项快照
+     */
+    public static class Registration {
+        private final int messageId;
+        private final MessageHandler.MessagePeer namespace;
+        private final SimpleMessageHandler handler;
+
+        Registration(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
+            this.messageId = messageId;
+            this.namespace = namespace;
+            this.handler = handler;
+        }
+
+        public int getMessageId() { return messageId; }
+        public MessageHandler.MessagePeer getNamespace() { return namespace; }
+        public SimpleMessageHandler getHandler() { return handler; }
+    }
+
+    /**
      * 检查是否有Handler缺少对应的反序列化器
      * @param scanner 反序列化器扫描器
      */
     public void checkMissingDeserializers(com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner scanner) {
         if (scanner == null) return;
-        
-        handlers.forEach((msgId, handler) -> {
-            // msgId < 0 代表连接事件/内部事件等“非业务消息”，不需要反序列化器
+
+        handlersByPeer.forEach((ns, table) -> table.forEach((msgId, handler) -> {
+            // msgId < 0 代表连接事件/内部事件等"非业务消息"，不需要反序列化器
             if (msgId != null && msgId < 0) {
                 return;
             }
 
             if (scanner.getDeserializer(msgId) == null) {
                 // 尝试用模块名查找
-                String moduleName = serverType.getCode().equals("gate") ? "gate-server" : 
+                String moduleName = serverType.getCode().equals("gate") ? "gate-server" :
                                   serverType.getCode().equals("scene") ? "scene-server" :
                                   serverType.getCode();
-                                  
+
                 if (scanner.getDeserializer(msgId, moduleName) == null) {
-                    logger.error("[CONFIG ERROR] Handler '{}' (ID: {}) is registered but NO Deserializer found! " +
-                               "Please add @MessageDeserializer to your DeserializerConfig.", 
-                               handler.getName(), msgId);
+                    logger.error("[CONFIG ERROR] Handler '{}' (ID: {}, ns: {}) is registered but NO Deserializer found! " +
+                               "Please add @MessageDeserializer to your DeserializerConfig.",
+                               handler.getName(), msgId, ns);
                 }
             }
-        });
+        }));
     }
 }

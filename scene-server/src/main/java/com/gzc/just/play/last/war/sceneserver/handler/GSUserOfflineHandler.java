@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  * 通过 (gsid, usernetid=nsid) 反查 guid，清理 netinfo 并标记 battle 内离线。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.GS)
 public class GSUserOfflineHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(GSUserOfflineHandler.class);
 

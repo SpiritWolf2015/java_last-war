@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT)
+@MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.BS)
 public class BSLoginCheckHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(BSLoginCheckHandler.class);
 

@@ -1,38 +1,55 @@
 ## 1. 步骤一：注册冲突检测（只加校验，不改索引行为）
 
-- [ ] 1.1 `common/.../handler/MessageHandlerManager.java:41` 的 `registerHandler` 在 put 前检查该 msgId 是否已被占用；已占用则抛 `IllegalStateException`，消息含新旧 handler 的 `getName()` 与 `getClass().getName()`
-- [ ] 1.2 全量启动一次（`all-in-one`），收集当前已存在的冲突清单（预期：若 `remove-ss-direct-movedir-handler` 已合入则为空，否则报 SceneServer 16387）
-- [ ] 1.3 新增 `common` 单测 `MessageHandlerConflictTest`：构造两个同 msgId 的 handler，断言注册抛 `IllegalStateException` 且不静默覆盖
+- [x] 1.1 `MessageHandlerManager` 的两个 `registerHandler` 在 put 前调用 `checkNoConflict`：同一 `(peer, msgId)` 已被不同 handler 占用则抛 `IllegalStateException`，消息含新旧 handler 的 `getName()` 与 `getClass().getName()`。同一 handler 的重复注册视为幂等（`@GcForward` 转发器会被多次初始化）
+- [ ] 1.2 全量启动收集冲突清单——**未能自验**：Port 57313 被 PID 18024 占用（`BindException: Address already in use`），需你重启验证
+- [x] 1.3 新增 `MessageHandlerConflictTest`（4 用例）：同 msgId 不同 handler 抛异常且不覆盖、异常含双方类名、重复注册幂等、同一 handler 多 msgId 正常
 
-## 2. 步骤二：引入命名空间并改造索引
+## 2. 步骤二：按发送方划分并改造索引
 
-- [ ] 2.1 在 `common/.../annotation/MessageHandler.java` 新增 `MessageNamespace` 枚举（`CLIENT` / `SERVER`）及注解属性，默认值 `SERVER`
-- [ ] 2.2 `common/.../handler/SimpleMessageHandler.java` 增加 `getMessageNamespace()` 默认方法
-- [ ] 2.3 `MessageHandlerManager` 改为 `Map<MessageNamespace, Map<Integer, SimpleMessageHandler>>`；`registerHandler` 按命名空间建表，查表接口增加命名空间参数，保留旧签名委托到默认命名空间以便逐步迁移
-- [ ] 2.4 `VirtualThreadServerFramework` 与 `ServerSession` 在分发时按连接来源（客户端连接 vs 服务器间连接）选择命名空间
-- [ ] 2.5 为 `gate-server` 全部 handler 标注命名空间
-- [ ] 2.6 为 `scene-server` 全部 handler 标注命名空间（除 16385/16386/16387 外，注意其余 `GSToSS` 值）
-- [ ] 2.7 为 `central-server` 全部 handler 标注命名空间（重点核对 8193~8197）
-- [ ] 2.8 为 `login-server` / `balance-server` 全部 handler 标注命名空间
-- [ ] 2.9 适配 `robot-client`：初步按 `CLIENT` 归类（扮演客户端角色），确认其收发两侧均正确
-- [ ] 2.10 加启动自检：校验每个 handler 的 msgId 在其声明的命名空间内可解释，异常时列出可疑 handler
-- [ ] 2.11 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && mvn clean install -DskipTests` 全量编译通过
+- [x] 2.1 `MessageHandler` 注解新增嵌套枚举 `MessagePeer`（`GC` / `GS` / `CS` / `SS` / `BS` / `LS`）与 `peer()` 属性，默认 `GS`
+- [x] 2.2 `SimpleMessageHandler` 增加 `getMessagePeer()` 默认方法
+- [x] 2.3 `MessageHandlerManager` 改为按 `(peer, msgId)` 两级索引；新增 `registerHandler(msgId, peer, handler)` / `getHandler(msgId, peer)` / `processMessage(..., peer)` / `listRegistrations(peer)`；旧签名保留并委托到 `GS`
+- [x] 2.4 分发改造，两条路径分别确定发送方（见下方说明）
+- [x] 2.5 `gate-server`：`AskPingSSHandler` / `CentralMessageForwarder` / `SceneMessageForwarder` / `SimpleLoginHandler` → `GC`；`OrderPostToGCHandler` → `CS`；`OrderPostToGCFromSSHandler` → `SS`
+- [x] 2.6 `scene-server`：`GateServerHandler` / `GSUserOfflineHandler` / `ReportGCMsgHandler` → `GS`；`AskSelectHeroHandler` / `AskTrySelectHeroHandler` → `GC`；其余 27 个（`CSToSS` 配置下发）→ `CS`
+- [x] 2.7 `central-server`：`ReportGCMsgHandler` → `GS`（8195 = `GSToCS.ReportGCMsg`）；`CreateBattleResponseHandler` / `FinishBattleHandler` → `SS`
+- [x] 2.8 `login-server`（40961 `GCToLS`）→ `GC`；`balance-server`（32770 `GCToBS`）→ `GC`
+- [x] 2.9 `robot-client` 21 个 handler：`BSAddrResponseHandler`(513) / `LoginResponseHandler`(512) → `LS`；`BSLoginCheckHandler`(204) / `GateAddrResponseHandler`(203) → `BS`；其余 17 个 → `GS`
+- [x] 2.10 启动自检 `auditPeerOverlaps()`：按 msgId 聚合所有发送方，多于一个时以 `[PEER OVERLAP]` 打印；由 `MessageHandlerScanner` 在注册完成后调用
+- [x] 2.11 全量编译 + `mvn test` 通过（common 34 + scene-server 163 + 其余模块，Reactor 全 SUCCESS）
+- [x] 2.12 **注解值桥接**（实连暴露的致命遗漏，修复前整个分表形同虚设）：`@MessageHandler(peer = ...)` 只是元数据，不会改变 `SimpleMessageHandler.getMessagePeer()` 的返回值。`MessageHandlerManager` 新增 `resolvePeer(handler)`——注册时用 `AnnotationUtils.findAnnotation(handler.getClass(), MessageHandler.class).peer()`，取不到才回退 `getMessagePeer()`（用 `AnnotationUtils` 而非 `getClass().getAnnotation()` 以兼容 Spring 代理类）。修复前 63 个 handler 全部落到默认 `GS`，LoginServer 入站按 `GC` 查表找不到 `LoginMessageHandler`，客户端登录一直转圈并最终 `recv data over 200`
+- [x] 2.13 新增 `MessagePeerAnnotationTest`（2 用例）锁住桥接：带 `peer=GC` 注解的 handler 应注册到 `GC` 而非默认 `GS`；无注解时回退到 `getMessagePeer()`
+
+### 2.4 的实现说明
+
+- **`ServerSession`（入站）**：连接不带对端类型标记，按本服务器类型静态映射默认发送方——Gate / Login / Balance → `GC`（端口只接客户端），Central / Scene → `GS`（端口只接 GateServer），RobotClient → `GS`
+- **`ServerConnectionManager` 回调（服务器间）**：回调自带 `sourceType`，`GateNettyServer` 新增 `toPeer(sourceType)` 精确映射（`CENTRAL_SERVER`→`CS`、`SCENE_SERVER`→`SS`、`LOGIN_SERVER`→`LS`、`BALANCE_SERVER`→`BS`），不再使用固定默认值
 
 ## 3. 步骤三：清理语义误导与登记重叠值
 
-- [ ] 3.1 `gate-server/.../handler/CentralMessageForwarder.java:26` 的 8195 注释改为 `GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg` 语义（**只改注释与常量引用，数值不改**）
-- [ ] 3.2 核对 `SceneMessageForwarder` 的注释与常量引用，同样统一为 `GSToSS` 语义
-- [ ] 3.3 新增 `MessageNamespaceOverlapTest`：断言 SceneServer 16385/16386/16387 与 CentralServer 8193/8194/8195/8196/8197 在 SERVER 命名空间内各自唯一
-- [ ] 3.4 扫描确认是否存在「同一 msgId 在同一服务器既来自客户端又来自服务器」的场景；若有，回到 design.md 的 Open Questions 补充动态判定方案
-- [ ] 3.5 核对 `login-server` / `balance-server` 的 GC 与 GS 枚举数值段是否重叠，若有纳入重叠清单与测试
+- [x] 3.1 `CentralMessageForwarder` 的 8195 注释改为 `eMsgToCSFromGS_ReportGCMsg` 语义并加警示（数值未改）
+- [x] 3.2 `SceneMessageForwarder` 核对后**无需改动**，加澄清注释：其列表是客户端消息原始 id（GC 语义正确），外层发送 id 是 `GSToSS.ReportGCMsg`(16387)，与 CentralMessageForwarder 的数值撞车不同
+- [x] 3.3 新增 `MessagePeerOverlapTest`（4 用例）：四组重叠值在六个发送方下共存互不覆盖、同发送方内仍唯一、`CSToSS.NotifyUserInfo` 与 `GSToSS.ReportGCMsg` 同为 16387 互不干扰、审计不抛异常（原 `MessageNamespaceOverlapTest` 已删除）
+- [x] 3.4 扫描结论：**不存在**「同一 msgId 在同一服务器既来自客户端又来自服务器」的已注册场景；两条分发路径天然分离
+- [x] 3.5 login / balance 重叠已纳入登记：`GCToLS` vs `BSToLS`（40960/40961）、`GCToBS` vs `GSToBS`/`LSToBS`（32768/32769/32770）。另发现更关键的一组：`CSToSS` vs `GSToSS`（16385~16388）、`SSToCS` vs `GSToCS`（8193~8197）
 
 ## 4. 验证
 
-- [ ] 4.1 `mvn test` 全量通过（scene-server 163 个、central-server 9 个、common 3 个）
-- [ ] 4.2 单独跑 `mvn -pl common "-Dtest=MessageHandlerConflictTest,MessageNamespaceOverlapTest" test`
-- [ ] 4.3 重启 `all-in-one`，确认启动日志中不再出现同 msgId 的重复注册
-- [ ] 4.4 客户端实连验证：登录 → 大厅驻留 30 秒不掉线 → 点人机对战进战斗（需前两个 change 已合入）
+- [x] 4.1 `mvn test` 全量通过
+- [x] 4.2 `mvn -pl common "-Dtest=MessageHandlerConflictTest,MessagePeerOverlapTest" test` 通过（4 + 4 用例）
+- [ ] 4.3 重启 `all-in-one`：确认无重复注册、可见 `[PEER OVERLAP]` 审计输出（需你操作，端口被占）
+- [ ] 4.4 客户端实连：登录 → 大厅驻留 30 秒不掉线 → 点人机对战（后者仍受阻于 `send-notify-match-team-info`）
 
 ## 5. 收尾
 
-- [ ] 5.1 变更归档（`/opsx:archive`），把 `server-message-routing-namespace` 合入 `openspec/specs/`
+- [ ] 5.1 变更归档（`/opsx:archive`），把 `message-peer-routing` 合入 `openspec/specs/`
+
+## 经验教训（务必记住）
+
+- 注解是元数据，**不会自动改变接口方法的返回值**。凡是「用注解声明运行时行为」的设计，都必须显式补一条「注解 → 运行时」的桥接，并在注册/装配处读取。
+- 本次 `mvn test` 全量通过却没发现该问题：单测用的是 FakeHandler（无注解、直接覆盖 `getMessagePeer()`），不覆盖 Spring 真实注册路径。**涉及注册表/分发链路的改动，必须以启动日志中 `(ID: N, ns: X)` 的实际归属为准做验证**，不能只看单测。
+
+## 待办提醒
+
+- 1.2 / 4.3 需实际启动，当前 Port 57313 被 PID 18024 占用
+- capability 名已由 `server-message-routing-namespace` 改为 `message-peer-routing`（spec 目录同步改名，proposal 已更新）

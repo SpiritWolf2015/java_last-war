@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
  * 场景服 -> Gate -> 客户端 的 OrderPostToGC 透传
  */
 @Component
-@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER)
+@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
 

@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * 处理创建战斗的消息
  */
 @org.springframework.stereotype.Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class CreateBattleHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(CreateBattleHandler.class);

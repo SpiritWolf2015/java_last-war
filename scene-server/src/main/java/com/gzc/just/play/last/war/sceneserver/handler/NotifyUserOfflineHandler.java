@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * CS -> SS: OneUserOffline（对齐 C++：通知 SS 清理 guid 的 netinfo，并标记战斗内离线状态）。
  */
 @Component
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER)
+@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserOfflineHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyUserOfflineHandler.class);
 

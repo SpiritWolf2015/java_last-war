@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * Scene 把该消息误投递到了 Gate。</p>
  */
 @Component("central-createBattleResponseHandler")
-@MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER)
+@MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(CreateBattleResponseHandler.class);

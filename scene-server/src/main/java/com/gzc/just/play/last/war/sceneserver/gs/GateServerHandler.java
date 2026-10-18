@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 说明：这条链路用于在 Scene 侧建立 gsid -> Channel 的路由表，从而支持“按GS定向回推”。
  */
 @Component
-@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER})
+@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GS)
 public class GateServerHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(GateServerHandler.class);
 
