@@ -35,6 +35,11 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     private static final int LOGINRESULT = 512; // eMsgToGCFromLS_NotifyLoginResult
     private static final int BSADDR = 513; // eMsgToGCFromLS_NotifyServerBSAddr
 
+    // 登录失败错误码：协议语义上 result 非 0 即失败（0 为成功），禁止把 userId 等内部标识当作 result 下发。
+    private static final int RESULT_INVALID_MESSAGE = -2; // 消息体类型无法识别
+    private static final int RESULT_EMPTY_UIN = -1;       // uin 为空
+    private static final int RESULT_AUTH_FAILED = -1;     // 认证失败
+
     @Autowired
     private AuthService authService;
 
@@ -58,7 +63,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             askLogin = (GCToLS.AskLogin) message;
         } else {
             logger.error("Unexpected message type: {}", message.getClass().getName());
-            sendLoginResult(ctx, -2);
+            sendLoginResult(ctx, RESULT_INVALID_MESSAGE);
             return;
         }
 
@@ -69,7 +74,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
         if (username == null || username.trim().isEmpty()) {
             logger.warn("Login request with empty uin");
-            sendLoginResult(ctx, -1);
+            sendLoginResult(ctx, RESULT_EMPTY_UIN);
             return;
         }
 
@@ -80,7 +85,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         boolean success = (Boolean) loginResult.getOrDefault("success", false);
 
         if (!success) {
-            sendLoginResult(ctx, -1);
+            sendLoginResult(ctx, RESULT_AUTH_FAILED);
             logger.warn("Login failed for user: {}", username);
             return;
         }
@@ -90,14 +95,18 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         io.netty.util.AttributeKey<Long> userIdKey = io.netty.util.AttributeKey.valueOf("userId");
         ctx.channel().attr(userIdKey).set(userId);
 
-        // 1) 发送登录结果
-        sendLoginResult(ctx, userId.intValue());
+        // 登录成功不下发 LoginResult(512)：客户端 OnNetMsg_NotifySdkLoginResult 不检查 result、
+        // 收到 512 就无条件判为登录失败。与 C++ 登录服一致 —— 成功只下发 ServerBSAddr(513)。
         logger.info("User {} (ID: {}) logged in successfully", username, userId);
 
-        // 2) 通过 Nacos 获取/等待 tcpReady 的 balance-server 实例，再下发 BS 地址
+        // 通过 Nacos 获取/等待 tcpReady 的 balance-server 实例，再下发 BS 地址
         Thread.startVirtualThread(() -> sendServerBSAddr(ctx));
     }
 
+    /**
+     * 仅登录失败时调用：下发 LoginResult(512) 通知客户端登录失败。
+     * 约束：result 必须是非 0 错误码（0 表示成功，但成功时不得下发本消息）；禁止传入 userId 等内部标识。
+     */
     private void sendLoginResult(ChannelHandlerContext ctx, int result) {
         try {
             LSToGC.LoginResult response = LSToGC.LoginResult.newBuilder()
@@ -120,7 +129,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             for (ServiceInstance instance : instances) {
                 LSToGC.ServerInfo.Builder serverInfo = LSToGC.ServerInfo.newBuilder();
                 serverInfo.setServerName("BalanceServer@" + instance.getHost() + ":" + instance.getPort());
-                serverInfo.setServerState(1); // 正常状态
+                serverInfo.setServerState(0); // 0 = Fluent(正常)，对应客户端 SelectServerData.ServerState 枚举（1=Busy, 2=HouseFull）
                 serverInfo.setServerAddr(instance.getHost());
                 serverInfo.setServerPort(instance.getPort());
                 builder.addServerinfo(serverInfo);
