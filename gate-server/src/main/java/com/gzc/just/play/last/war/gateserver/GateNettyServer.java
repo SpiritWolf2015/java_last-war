@@ -90,6 +90,12 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 OrderPostToGCFromSSHandler orderPostToGCFromSSHandler = applicationContext.getBean(OrderPostToGCFromSSHandler.class);
                 framework.registerHandler(orderPostToGCFromSSHandler);
 
+                // AskPingSS(16385)：由 GateServer 本地回复 GSToGC.PingRet，不再转发给 SceneServer
+                // （对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93）。
+                // 必须在此显式注册：GateServer 不走 @MessageHandler 注解扫描，仅靠注解不会进入注册表。
+                AskPingSSHandler askPingSSHandler = applicationContext.getBean(AskPingSSHandler.class);
+                framework.registerHandler(askPingSSHandler);
+
                 // 扫描并注册带 @GcForward 的转发器
                 registerGcForwarders();
                 logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());

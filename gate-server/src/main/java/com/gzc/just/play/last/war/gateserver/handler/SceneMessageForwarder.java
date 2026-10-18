@@ -21,8 +21,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER})
+// 注意：AskPingSS(16385) 不在本列表内——ping 由 GateServer 本地应答（AskPingSSHandler），
+// 对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93（在 TransToSS 之前 return），不转发给 SceneServer。
 @GcForward(target = ServerConnectionManager.ServerType.SCENE_SERVER, msgIds = {
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE,
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
@@ -117,8 +118,10 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
 
     @Override
     public int getMessageId() {
-        // 默认返回第一个处理的消息 ID
-        return GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE;
+        // 默认返回本转发器处理的第一个消息 ID。
+        // 不得再返回 AskPingSS(16385)：ping 已改由 AskPingSSHandler 本地应答，
+        // 若默认值仍是 16385，channel 上 CURRENT_MSG_ID 缺失时会按 16385 包装转发，形成隐蔽残留。
+        return GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE;
     }
 
     @Override
