@@ -18,9 +18,12 @@
 
 ## 阶段 2：移植 ICSMatchList 与 CMatchList_VsAI
 
-- [ ] 2.1 移植 `ICSMatchList` 接口：`AddOneTeam` / `RemoveOneTeam` / `Update` / `mMapLogicCfg`
-- [ ] 2.2 移植 `CMatchList_VsAI`（97 行）
-- [ ] 2.3 单测覆盖人机匹配的达成条件
+- [x] 2.1 移植 `ICSMatchList` 接口：`AddOneTeam` / `RemoveOneTeam` / `Update` / `mMapLogicCfg`
+- [x] 2.2 移植 `CMatchList_VsAI`（97 行）
+- [x] 2.3 单测 `MatchListVsAITest`（6 用例）：加入/移除时广播匹配计数、凑满 PlayerModel[0] 立即达成、AI 补位表内容、人数不足等待、超重队伍留下一轮
+- [x] 2.4 定义 `BattleMatchedHandler`（对应 C++ `OnBattleMached`），真实实现（CreateBattle）在阶段 5
+
+> 阶段 2 待确认：`GSToGC.BattleMatcherCount` 在 proto 中**没有**对应的 msgId 枚举常量（message 注释写的是 `eMsgToGCFromGS_NotifyBattleMatherCount`，但 `GSToGC.MsgID` 枚举里未定义）；C++ 也未 `set_msgid`，故 `msg.msgid()` 取默认值 0（`eMsgToGCFromGS_Begin`）。此处忠实保留发 0。文档 `36b-玩家生命周期时序图.md` 标注为 130，二者不一致，需确认是否补 proto 枚举并改发 130。
 
 ## 阶段 3：移植 CMatchList_Nomal
 
