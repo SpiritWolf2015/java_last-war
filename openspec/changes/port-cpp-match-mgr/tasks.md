@@ -27,10 +27,10 @@
 
 ## 阶段 3：移植 CMatchList_Nomal
 
-- [ ] 3.1 移植 `CMatchList_Nomal`（212 行）
-- [ ] 3.2 移植 `aiRobots` AI 补位逻辑（对齐 `CMatchList_Nomal.cpp:148-159`）
-- [ ] 3.3 评估是否需要 `NotifyOneMatchNeedOne`(230) 与客户端回 `NotifyOneMatchNeedOneRet`(8288)
-- [ ] 3.4 单测覆盖普通匹配的达成与补位
+- [x] 3.1 移植 `CMatchList_Nomal`（212 行）
+- [x] 3.2 移植 `aiRobots` AI 补位逻辑（对齐 `CMatchList_Nomal.cpp:148-159`）
+- [x] 3.3 评估结论：**不移植**。C++ 中邀请推送 `NotifyOneMatchNeedOne`(230) 所在分支已被 `if (false && mCurRoomTime==eRoomTime_Random4 && ...)` 屏蔽（`CMatchList_Nomal.cpp:176`），没有触发路径；`AddInvitePlayer` 随之无调用方，一并跳过。已在 `MatchListNomal` 类注释中说明
+- [x] 3.4 单测 `MatchListNomalTest`（7 用例）：创建房间、两队填满两阵营、满员达成无需补 AI、人数不足等待、时间阶梯走到 Finish 后达成、未满阵营由 AI 补足（含座位号计算）、队伍清空后房间失效并被移除
 
 ## 阶段 4：移植 CCSMatchMgr 并切换调用方
 
