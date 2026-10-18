@@ -87,6 +87,20 @@ public class MatchTeam {
         return players;
     }
 
+    /** 已停止匹配的玩家（C++ 的 mStopedPlayer） */
+    public Map<Long, Boolean> getStoppedPlayers() {
+        return stoppedPlayers;
+    }
+
+    /** 对应 C++ 的 mStartTime（开始匹配的时间） */
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    public long getStartTime() {
+        return startTime;
+    }
+
     /**
      * 加入队员（移植 `CCSMatchTeam::AddOneUser`）。
      *

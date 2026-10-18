@@ -1,6 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -57,6 +62,12 @@ class MatchmakingServiceIdentityTest {
     void handleCreateMatchTeamShouldUseBoundUserId() {
         MatchmakingService service = new MatchmakingService();
         setField(service, "userStatusService", userStatusService);
+        // 阶段 4 起走移植后的 CCSMatchMgr，需注入地图配置与匹配管理器
+        MapLogicCfgManager cfgManager = new MapLogicCfgManager();
+        cfgManager.loadMapLogicCfg();
+        setField(service, "mapLogicCfgManager", cfgManager);
+        MatchMgr matchMgr = new MatchMgr(cfgManager);
+        setField(service, "matchMgr", matchMgr);
 
         User user = new User();
         user.setUserId(10001L);
@@ -75,19 +86,18 @@ class MatchmakingServiceIdentityTest {
 
         service.handleCreateMatchTeam(77, request, gateCtx);
 
-        Map<Long, MatchmakingService.PlayerQueueInfo> waitingPlayers = getField(service, "waitingPlayers");
-        Map<Integer, Long> nsidToPlayerMap = getField(service, "nsidToPlayerMap");
+        // 移植后：队伍由 CCSMatchMgr 创建，身份信息落在 MatchTeam / MatchPlayer 上
+        Map<Integer, MatchTeam> teamMap = matchMgr.getAllTeamMap();
+        assertEquals(1, teamMap.size(), "应创建 1 支队伍");
 
-        assertTrue(waitingPlayers.containsKey(10001L));
-        assertFalse(waitingPlayers.containsKey(77L));
-        assertEquals(10001L, nsidToPlayerMap.get(77));
+        MatchTeam team = teamMap.values().iterator().next();
+        assertEquals(EBattleMatchType.Nomal, team.getMatchType(), "matchType=2 应为普通对战");
+        assertEquals(1002, team.getMapId());
+        assertEquals(1, team.getPlayerCount());
 
-        MatchmakingService.PlayerQueueInfo info = waitingPlayers.get(10001L);
-        assertEquals(10001L, info.getPlayerId());
-        assertEquals(77, info.getNsid());
-        assertEquals("CommanderAlice", info.getPlayerName());
-        assertEquals(12, info.getLevel());
-        assertEquals(2, info.getMatchType());
-        assertEquals(1002, info.getMapId());
+        MatchPlayer player = team.getPlayers().get(0);
+        assertEquals(10001L, player.getUserId(), "应使用绑定的真实 userId 入队，而不是 nsid");
+        assertEquals("CommanderAlice", player.getNickname());
+        assertEquals(12, player.getLevel());
     }
 }

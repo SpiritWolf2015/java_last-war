@@ -34,12 +34,12 @@
 
 ## 阶段 4：移植 CCSMatchMgr 并切换调用方
 
-- [ ] 4.1 移植 `CCSMatchMgr`：`mAllMatchList[eMatchType]` / `mAllTeamMap`
-- [ ] 4.2 移植 `UserCreateTeam` / `UserAddTeam` / `UserRemoveTeam` / `IsUserTeamInMatch` / `TeamStartMatch` / `TeamStopMatch` / `UserStopTeam` / `PushDataOnlinePlayer`
-- [ ] 4.3 移植 `Update` 并用虚拟线程定时调度驱动（参考 `scene-server` 的 `vt-scheduler-*` 先例）
-- [ ] 4.4 改造 `MatchmakingService` 转为调用移植版 `CCSMatchMgr`
-- [ ] 4.5 补齐 C++ `OnMsgFromGC_AskCreateMatchTeam` 的前置校验：玩家不在战斗中、mapId 有效（当前 Java 缺失，导致客户端可重复发 43 次 8280）
-- [ ] 4.6 下线 `waitingPlayers` / `nsidToPlayerMap`（先标注废弃）
+- [x] 4.1 移植 `CCSMatchMgr`：`mAllMatchList[eMatchType]` / `mAllTeamMap`
+- [x] 4.2 移植 `UserCreateTeam` / `UserAddTeam` / `UserRemoveTeam` / `IsUserTeamInMatch` / `TeamStartMatch` / `TeamStopMatch` / `UserStopTeam` / `PushDataOnlinePlayer`
+- [x] 4.3 移植 Update：由 MatchmakingService 既有的 VirtualExecutors 调度器每秒驱动 matchMgr.update()
+- [x] 4.4 改造 `MatchmakingService` 转为调用移植版 `CCSMatchMgr`
+- [x] 4.5 补齐 C++ `OnMsgFromGC_AskCreateMatchTeam` 的前置校验：玩家不在战斗中、mapId 有效（当前 Java 缺失，导致客户端可重复发 43 次 8280）
+- [x] 4.6 下线旧结构：create / start / stop 三条路径已不再使用 waitingPlayers（PlayerQueueInfo 仅保留类定义，待阶段 5 后清理）。既有测试 MatchmakingServiceIdentityTest 已改为断言 MatchTeam / MatchPlayer 上的身份信息
 
 ## 阶段 5：接线到创建战斗
 

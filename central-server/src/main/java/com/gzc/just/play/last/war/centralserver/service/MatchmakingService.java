@@ -1,6 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
+import com.gzc.just.play.last.war.centralserver.match.player.CsMatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
@@ -66,6 +71,15 @@ public class MatchmakingService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private UserStatusService userStatusService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private MapLogicCfgManager mapLogicCfgManager;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private MatchMgr matchMgr;
+
+    /** nsid -> 匹配玩家：需跨请求保留 teamId 等匹配态 */
+    private final Map<Integer, CsMatchPlayer> matchPlayers = new ConcurrentHashMap<>();
+
     // 定时匹配任务（虚拟线程版，禁止使用 Spring 的定时注解）
 
 
@@ -75,6 +89,12 @@ public class MatchmakingService {
     @PostConstruct
     public void init() {
         matchingTask = scheduler.scheduleAtFixedRate(this::processMatching, 0, 2000, TimeUnit.MILLISECONDS);
+        // 驱动移植后的匹配列表判定（CCSMatchMgr::Update 的等价调度）
+        scheduler.scheduleAtFixedRate(() -> {
+            if (matchMgr != null) {
+                matchMgr.update();
+            }
+        }, 0, 1000, TimeUnit.MILLISECONDS);
     }
 
     @PreDestroy
@@ -90,6 +110,12 @@ public class MatchmakingService {
     /**
      * 处理创建匹配队伍请求
      */
+    /**
+     * 处理创建匹配队伍请求。
+     *
+     * 已改为调用移植后的 CCSMatchMgr：队伍信息与 222/223 由 MatchTeam 下发。
+     * 与 C++ OnMsgFromGC_AskCreateMatchTeam 一致，成功路径不下发 AskRet。
+     */
     public void handleCreateMatchTeam(int nsid, GCToCS.AskCreateMatchTeam msg, ChannelHandlerContext gateCtx) {
         int matchType = msg.getMatchtype();
         int mapId = msg.hasMapid() ? msg.getMapid() : DEFAULT_MAP_ID;
@@ -100,74 +126,103 @@ public class MatchmakingService {
             sendAskRet(gateCtx, nsid, 8280, 3);
             return;
         }
-
         User user = userStatusService.getUserInfoObject(userId);
         if (user == null) {
             logger.warn("Bound user {} for nsid {} not found, reject create match team", userId, nsid);
             sendAskRet(gateCtx, nsid, 8280, 4);
             return;
         }
-        
-        // 存储 nsid 到 Gate 上下文的映射
+
+        // 前置校验（移植 C++：matchtype 合法、mapid 有效、玩家未处于非空闲战斗态）
+        EBattleMatchType type = EBattleMatchType.fromValue(matchType);
+        if (type == EBattleMatchType.None || type == EBattleMatchType.Total) {
+            logger.warn("nsid {} invalid matchType={}, reject create match team", nsid, matchType);
+            sendAskRet(gateCtx, nsid, 8280, 5);
+            return;
+        }
+        if (mapLogicCfgManager == null || mapLogicCfgManager.getMapLogicCfg(mapId) == null) {
+            logger.warn("nsid {} invalid mapId={}, reject create match team", nsid, mapId);
+            sendAskRet(gateCtx, nsid, 8280, 6);
+            return;
+        }
+        CsMatchPlayer player = getOrCreateMatchPlayer(nsid, userId, user, gateCtx);
+        if (player.getMatchTeamId() != 0) {
+            logger.warn("nsid {} already in team {}, reject create match team", nsid, player.getMatchTeamId());
+            sendAskRet(gateCtx, nsid, 8280, 7);
+            return;
+        }
+        if (matchMgr == null) {
+            logger.error("MatchMgr unavailable, cannot create match team for nsid {}", nsid);
+            sendAskRet(gateCtx, nsid, 8280, 8);
+            return;
+        }
+
+        MatchTeam team = matchMgr.userCreateTeam(player, type, mapId);
+        if (team == null) {
+            logger.warn("nsid {} create match team failed", nsid);
+            sendAskRet(gateCtx, nsid, 8280, 9);
+            return;
+        }
         nsidToGateCtx.put(nsid, gateCtx);
-        
-        // 创建玩家队列信息
-        PlayerQueueInfo playerInfo = new PlayerQueueInfo();
-        playerInfo.setPlayerId(userId);
-        playerInfo.setNsid(nsid);
-        playerInfo.setPlayerName(resolvePlayerDisplayName(user, nsid));
-        playerInfo.setLevel(Math.max(1, user.getLevel() != null ? user.getLevel() : 1));
-        playerInfo.setMatchType(matchType);
-        playerInfo.setMapId(mapId);
-        playerInfo.setQueueTime(System.currentTimeMillis());
-        playerInfo.setGateCtx(gateCtx);
-        
-        waitingPlayers.put(userId, playerInfo);
         nsidToPlayerMap.put(nsid, userId);
-        
-        logger.info("User {} (nsid {}) created match team, matchType={}, mapId={}", userId, nsid, matchType, mapId);
-        
-        // 发送成功响应
-        sendAskRet(gateCtx, nsid, 8280, 0);
+        logger.info("User {} (nsid {}) created match team, type={} mapId={} teamId={}", userId, nsid, type, mapId, team.getTeamId());
     }
 
-
     /**
-     * 处理开始匹配请求
+     * 处理开始匹配请求（改为调用 CCSMatchMgr::TeamStartMatch）。
      */
     public void handleStartMatch(int nsid, GCToCS.AskStartMatch msg, ChannelHandlerContext gateCtx) {
-        Long playerId = nsidToPlayerMap.get(nsid);
-        if (playerId == null) {
+        CsMatchPlayer player = matchPlayers.get(nsid);
+        if (player == null || player.getMatchTeamId() == 0) {
             logger.warn("Player nsid {} not in match team, cannot start match", nsid);
-            sendAskRet(gateCtx, nsid, 8284, 1); // 错误码 1: 未创建队伍
+            sendAskRet(gateCtx, nsid, 8284, 1);
             return;
         }
-        
-        PlayerQueueInfo playerInfo = waitingPlayers.get(playerId);
-        if (playerInfo == null) {
-            logger.warn("Player nsid {} queue info not found", nsid);
-            sendAskRet(gateCtx, nsid, 8284, 2); // 错误码 2: 队列信息丢失
+        if (matchMgr == null) {
+            logger.error("MatchMgr unavailable, cannot start match for nsid {}", nsid);
+            sendAskRet(gateCtx, nsid, 8284, 3);
             return;
         }
-        
-        playerInfo.setMatching(true);
+        MatchMgr.TeamStartMatchResult result = matchMgr.teamStartMatch(player);
+        if (result != MatchMgr.TeamStartMatchResult.OK) {
+            logger.warn("nsid {} start match rejected: {}", nsid, result);
+            sendAskRet(gateCtx, nsid, 8284, 2);
+            return;
+        }
         logger.info("Player nsid {} started matching", nsid);
-        
-        // 发送成功响应
-        sendAskRet(gateCtx, nsid, 8284, 0);
+        // 与 C++ 一致：成功路径不下发 AskRet
     }
 
     /**
-     * 处理停止匹配请求
+     * 处理停止匹配请求（改为调用 CCSMatchMgr::TeamStopMatch）。
      */
     public void handleStopMatch(int nsid, GCToCS.AskStopMatch msg, ChannelHandlerContext gateCtx) {
-        Long playerId = nsidToPlayerMap.remove(nsid);
-        if (playerId != null) {
-            waitingPlayers.remove(playerId);
-            logger.info("Player nsid {} stopped matching", nsid);
+        CsMatchPlayer player = matchPlayers.get(nsid);
+        if (player == null || player.getMatchTeamId() == 0) {
+            logger.warn("Player nsid {} not in match team, cannot stop match", nsid);
+            sendAskRet(gateCtx, nsid, 8285, 1);
+            return;
         }
-        nsidToGateCtx.remove(nsid);
-        sendAskRet(gateCtx, nsid, 8285, 0);
+        if (matchMgr != null) {
+            matchMgr.teamStopMatch(player);
+        }
+        logger.info("Player nsid {} stopped matching", nsid);
+        // 与 C++ 一致：成功路径不下发 AskRet
+    }
+
+    /** 取（或按需创建）匹配玩家；重连时仅更新下发通道，保留 teamId 等匹配态 */
+    private CsMatchPlayer getOrCreateMatchPlayer(int nsid, Long userId, User user, ChannelHandlerContext gateCtx) {
+        int level = Math.max(1, user.getLevel() != null ? user.getLevel() : 1);
+        int headId = user.getHeadId() != null ? user.getHeadId() : 0;
+        String name = resolvePlayerDisplayName(user, nsid);
+        CsMatchPlayer player = matchPlayers.get(nsid);
+        if (player == null) {
+            player = new CsMatchPlayer(userId, name, headId, level, nsid, gateCtx);
+            matchPlayers.put(nsid, player);
+        } else {
+            player.updateGateCtx(gateCtx);
+        }
+        return player;
     }
 
     /**

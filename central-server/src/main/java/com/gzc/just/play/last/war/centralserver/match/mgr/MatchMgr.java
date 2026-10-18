@@ -1,0 +1,239 @@
+package com.gzc.just.play.last.war.centralserver.match.mgr;
+
+import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
+import com.gzc.just.play.last.war.centralserver.match.list.IMatchList;
+import com.gzc.just.play.last.war.centralserver.match.list.MatchListNomal;
+import com.gzc.just.play.last.war.centralserver.match.list.MatchListVsAI;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 匹配管理器。
+ *
+ * 移植 C++ `CCSMatchMgr`（`BattleMatcher/CMatchMgr.h` 与 `src/CMatchMgr.cpp`）：
+ * 持有 `mAllMatchList[eMatchType][mapId]`（每种匹配类型每个地图一份 `ICSMatchList`）与
+ * `mAllTeamMap`（teamId → 队伍）。
+ *
+ * 与原件的一处差异：C++ 用 `GetUserBattleInfoEx().GetBattleType() / GetBattleState()`
+ * 判断玩家是否处于「已组队待匹配」，Java 侧暂无等价的战斗状态模型，这里用
+ * `player.getMatchTeamId()` 与 `team.isInMatch()` 表达同一语义（见 `userRemoveTeam`）。
+ */
+@Component("matchMgr")
+public class MatchMgr {
+
+    private static final Logger logger = LoggerFactory.getLogger(MatchMgr.class);
+
+    /** 对应 C++ `TeamStartMatch` 的返回码 */
+    public enum TeamStartMatchResult {
+        OK,
+        NO_TEAM,
+        /** 有队员已停止匹配（C++ `eEC_MatchTeamateStoped`） */
+        TEAMMATE_STOPPED,
+        /** 队伍已在匹配中或不可匹配（C++ `IsCanMatch()==false`） */
+        NOT_MATCHABLE,
+        UNSUPPORTED_MATCH_TYPE,
+        UNKNOWN_ERROR
+    }
+
+    private final MapLogicCfgManager cfgManager;
+    private final Map<EBattleMatchType, Map<Integer, IMatchList>> allMatchList = new EnumMap<>(EBattleMatchType.class);
+    private final Map<Integer, MatchTeam> allTeamMap = new LinkedHashMap<>();
+    private BattleMatchedHandler matchedHandler;
+
+    @Autowired
+    public MatchMgr(MapLogicCfgManager cfgManager) {
+        this.cfgManager = cfgManager;
+    }
+
+    public void setMatchedHandler(BattleMatchedHandler matchedHandler) {
+        this.matchedHandler = matchedHandler;
+    }
+
+    public Map<Integer, MatchTeam> getAllTeamMap() {
+        return allTeamMap;
+    }
+
+    /**
+     * 创建队伍（移植 `UserCreateTeam`）：新建队伍后立刻把创建者加入，并下发 222/223。
+     *
+     * @return 新建的队伍；加入失败返回 null（C++ 中此处为 Assert）
+     */
+    public MatchTeam userCreateTeam(MatchPlayer player, EBattleMatchType matchType, int mapId) {
+        SMapLogicCfg cfg = cfgManager.getMapLogicCfg(mapId);
+        if (cfg == null) {
+            logger.warn("[MatchMgr] cannot create team: no MapLogicCfg for mapId={}", mapId);
+            return null;
+        }
+        MatchTeam team = new MatchTeam(matchType, mapId, cfg);
+        allTeamMap.put(team.getTeamId(), team);
+        if (!team.addOneUser(player)) {
+            allTeamMap.remove(team.getTeamId());
+            logger.warn("[MatchMgr] addOneUser failed after create team, teamId={} mapId={}", team.getTeamId(), mapId);
+            return null;
+        }
+        logger.info("[MatchMgr] teamId={} created by userId={}, type={} mapId={}",
+                team.getTeamId(), player.getUserId(), matchType, mapId);
+        return team;
+    }
+
+    /** 加入他人的队伍（移植 `UserAddTeam`） */
+    public boolean userAddTeam(MatchPlayer player, MatchPlayer leader) {
+        MatchTeam team = allTeamMap.get(leader.getMatchTeamId());
+        if (team == null) {
+            return false;
+        }
+        if (team.getLeader() != leader) {
+            return false;
+        }
+        return team.addOneUser(player);
+    }
+
+    /** 移植 `IsUserTeamInMatch` */
+    public boolean isUserTeamInMatch(MatchPlayer player) {
+        if (player.getMatchTeamId() == 0) {
+            return false;
+        }
+        MatchTeam team = allTeamMap.get(player.getMatchTeamId());
+        return team != null && team.isInMatch();
+    }
+
+    /**
+     * 退出/解散队伍（移植 `UserRemoveTeam`）：队长解散，非队长退出。
+     *
+     * C++ 用 `BattleType==Match && BattleState==Wait` 校验，此处等价为「有队伍且未处于匹配中」。
+     */
+    public boolean userRemoveTeam(MatchPlayer player) {
+        MatchTeam team = allTeamMap.get(player.getMatchTeamId());
+        if (team == null) {
+            return false;
+        }
+        if (team.isInMatch()) {
+            return false;
+        }
+        if (player.isMaster()) {
+            if (team.dissolve(player)) {
+                allTeamMap.remove(team.getTeamId());
+                logger.info("[MatchMgr] teamId={} dissolved by master userId={}", team.getTeamId(), player.getUserId());
+                return true;
+            }
+            return false;
+        }
+        return team.removeOneUser(player);
+    }
+
+    /**
+     * 开始匹配（移植 `TeamStartMatch`）：按队伍的匹配类型与地图取/创建对应列表并加入。
+     */
+    public TeamStartMatchResult teamStartMatch(MatchPlayer player) {
+        MatchTeam team = allTeamMap.get(player.getMatchTeamId());
+        if (team == null) {
+            return TeamStartMatchResult.NO_TEAM;
+        }
+        if (!team.getStoppedPlayers().isEmpty()) {
+            return TeamStartMatchResult.TEAMMATE_STOPPED;
+        }
+        if (!team.isCanMatch()) {
+            return TeamStartMatchResult.NOT_MATCHABLE;
+        }
+        IMatchList list = getOrCreateList(team.getMatchType(), team.getMapId());
+        if (list == null) {
+            return TeamStartMatchResult.UNSUPPORTED_MATCH_TYPE;
+        }
+        boolean ok = list.addOneTeam(team);
+        team.setStartTime(System.currentTimeMillis());
+        logger.info("[MatchMgr] teamId={} start match, type={} mapId={} result={}",
+                team.getTeamId(), team.getMatchType(), team.getMapId(), ok);
+        return ok ? TeamStartMatchResult.OK : TeamStartMatchResult.UNKNOWN_ERROR;
+    }
+
+    /** 停止匹配（移植 `TeamStopMatch`） */
+    public boolean teamStopMatch(MatchPlayer player) {
+        MatchTeam team = allTeamMap.get(player.getMatchTeamId());
+        if (team == null) {
+            return false;
+        }
+        if (!team.isInMatch()) {
+            return false;
+        }
+        IMatchList list = getOrCreateList(team.getMatchType(), team.getMapId());
+        return list != null && list.removeOneTeam(team);
+    }
+
+    /** 移植 `UserStopTeam`：标记该玩家已停止匹配 */
+    public void userStopTeam(MatchPlayer player) {
+        if (player.getMatchTeamId() == 0) {
+            return;
+        }
+        MatchTeam team = allTeamMap.get(player.getMatchTeamId());
+        if (team == null) {
+            return;
+        }
+        team.stop(player);
+    }
+
+    /** 移植 `PushDataOnlinePlayer` */
+    public boolean pushDataOnlinePlayer(MatchPlayer player) {
+        if (player.getMatchTeamId() == 0) {
+            return false;
+        }
+        MatchTeam team = allTeamMap.get(player.getMatchTeamId());
+        return team != null && team.pushDataOnlinePlayer(player);
+    }
+
+    /**
+     * 移植 `CCSMatchMgr::Update`：遍历所有匹配类型、所有地图的列表推进匹配判定。
+     * 由调度器周期驱动（阶段 4）。
+     */
+    public void update() {
+        for (Map<Integer, IMatchList> byMapId : allMatchList.values()) {
+            for (IMatchList list : byMapId.values()) {
+                list.update();
+            }
+        }
+    }
+
+    private IMatchList getOrCreateList(EBattleMatchType matchType, int mapId) {
+        Map<Integer, IMatchList> byMapId = allMatchList.computeIfAbsent(matchType, k -> new LinkedHashMap<>());
+        IMatchList list = byMapId.get(mapId);
+        if (list != null) {
+            return list;
+        }
+        SMapLogicCfg cfg = cfgManager.getMapLogicCfg(mapId);
+        if (cfg == null) {
+            logger.warn("[MatchMgr] no MapLogicCfg for mapId={}, cannot create match list", mapId);
+            return null;
+        }
+        IMatchList created;
+        switch (matchType) {
+            case VsAI:
+                created = new MatchListVsAI(cfg);
+                break;
+            case Nomal:
+                created = new MatchListNomal(cfg);
+                break;
+            default:
+                // Tianti 未在本次移植范围内
+                logger.warn("[MatchMgr] unsupported match type {} for mapId={}", matchType, mapId);
+                return null;
+        }
+        if (created instanceof MatchListVsAI vsAi) {
+            vsAi.setMatchedHandler(matchedHandler);
+        } else if (created instanceof MatchListNomal nomal) {
+            nomal.setMatchedHandler(matchedHandler);
+        }
+        byMapId.put(mapId, created);
+        logger.info("[MatchMgr] created match list type={} mapId={}", matchType, mapId);
+        return created;
+    }
+}
