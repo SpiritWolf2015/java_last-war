@@ -1,3 +1,6 @@
+> **已并入 change `port-cpp-match-mgr` 阶段 1，不再单独实施。**
+> 理由：222/223 本来就是 `CCSMatchTeam::AddOneUser` 的一部分；若按现有 `MatchmakingService` 单独补，等移植 `CCSMatchTeam` 时会重复建模并返工。本 change 的 capability `match-team-info-notify` 的 requirement 已由 `cpp-match-mgr` 覆盖。
+
 ## 1. 抽取通用下发方法
 
 - [ ] 1.1 在 `MatchmakingService` 新增 `private void sendToClient(ChannelHandlerContext gateCtx, int nsid, int msgId, byte[] payload)`：构造 `CSToGS.OrderPostToGC`（`usernetinfo.gcnid=nsid`、`othermsgid=msgId`）并以 24581 发往 GateServer 通道，沿用现有 try/catch 与错误日志

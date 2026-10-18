@@ -1,0 +1,56 @@
+## 阶段 1：移植 CCSMatchTeam（含并入 send-notify-match-team-info）
+
+- [ ] 1.1 建立 `SMapLogicCfg` 最小映射：新增 `MapLogicCfg` 类，含 `PlayerModel` 容量列表；按 mapId 提供容量（初期可配置化），集中在一处便于后续替换为真实配置加载
+- [ ] 1.2 移植 `CCSMatchTeam`：字段 `mTeamId`（静态自增）/ `mVPlayer` / `mMatchType` / `mMapId` / `mInMatch` / `mStopedPlayer` / `mStartTime`
+- [ ] 1.3 移植 `AddOneUser`：先做 `PlayerModel` 容量校验，再下发 222（teamid/matchtype/mapid）与 223（postion/nickname/headid/userlevel/isinsert=true），单人时 postion=0
+- [ ] 1.4 移植 `GetLeader()`（= `mVPlayer[0]`）、首人 `bIfMaster`、`IsCanMatch()`
+- [ ] 1.5 移植 `RemoveOneUser` / `Dissolve`（含解散时下发 `teamid=0` 的 222）/ `Switch(bool)`（下发 224）
+- [ ] 1.6 移植 `PushDataOnlinePlayer`（222 的下发点之一）
+- [ ] 1.7 定义 `EBattleMatchType` 枚举（`None=0 / VsAI=1 / Nomal=2 / Tianti=3`），与 C++ `CMatchTeam.h` 一致
+- [ ] 1.8 单测：容量边界、222/223 字段、解散时 `teamid=0`、成功路径不发 `AskRet`
+- [ ] 1.9 归档 change `send-notify-match-team-info`（其 222/223 范围已并入本阶段）
+
+## 阶段 2：移植 ICSMatchList 与 CMatchList_VsAI
+
+- [ ] 2.1 移植 `ICSMatchList` 接口：`AddOneTeam` / `RemoveOneTeam` / `Update` / `mMapLogicCfg`
+- [ ] 2.2 移植 `CMatchList_VsAI`（97 行）
+- [ ] 2.3 单测覆盖人机匹配的达成条件
+
+## 阶段 3：移植 CMatchList_Nomal
+
+- [ ] 3.1 移植 `CMatchList_Nomal`（212 行）
+- [ ] 3.2 移植 `aiRobots` AI 补位逻辑（对齐 `CMatchList_Nomal.cpp:148-159`）
+- [ ] 3.3 评估是否需要 `NotifyOneMatchNeedOne`(230) 与客户端回 `NotifyOneMatchNeedOneRet`(8288)
+- [ ] 3.4 单测覆盖普通匹配的达成与补位
+
+## 阶段 4：移植 CCSMatchMgr 并切换调用方
+
+- [ ] 4.1 移植 `CCSMatchMgr`：`mAllMatchList[eMatchType]` / `mAllTeamMap`
+- [ ] 4.2 移植 `UserCreateTeam` / `UserAddTeam` / `UserRemoveTeam` / `IsUserTeamInMatch` / `TeamStartMatch` / `TeamStopMatch` / `UserStopTeam` / `PushDataOnlinePlayer`
+- [ ] 4.3 移植 `Update` 并用虚拟线程定时调度驱动（参考 `scene-server` 的 `vt-scheduler-*` 先例）
+- [ ] 4.4 改造 `MatchmakingService` 转为调用移植版 `CCSMatchMgr`
+- [ ] 4.5 补齐 C++ `OnMsgFromGC_AskCreateMatchTeam` 的前置校验：玩家不在战斗中、mapId 有效（当前 Java 缺失，导致客户端可重复发 43 次 8280）
+- [ ] 4.6 下线 `waitingPlayers` / `nsidToPlayerMap`（先标注废弃）
+
+## 阶段 5：接线到创建战斗
+
+- [ ] 5.1 实现 `OnBattleMached` 等价逻辑
+- [ ] 5.2 向 SceneServer 发送 `CSToSS::CreateBattle`(16500)（peer=CS）
+- [ ] 5.3 确认 SS 侧 `CreateBattleHandler` 能正确处理并向参战者下发 `BattleBaseInfo`(8)
+- [ ] 5.4 实连验证：客户端点人机对战应能进入战斗，日志链路 8280 → 222/223 → 8284 → CreateBattle → BattleBaseInfo(8) → AskEnterBattle(16386)
+
+## 阶段 6：删除 Java 自研 BattleMatchManager
+
+- [ ] 6.1 删除 `central-server/src/main/java/.../centralserver/match/BattleMatchManager.java`
+- [ ] 6.2 删除 `match/model/` 下的 `MatchTeam.java` / `MatchType.java` / `MatchRequest.java` / `MatchResult.java`
+- [ ] 6.3 清理 `BattleManager.java` 中的 `matchManager` 字段（:43）与 import（:4）
+- [ ] 6.4 全量编译 + `mvn test` 通过，确认无残留引用
+
+## 7. 收尾
+
+- [ ] 7.1 变更归档（`/opsx:archive`），把 `cpp-match-mgr` 合入 `openspec/specs/`
+
+## 说明
+
+- 阶段 1 已并入 change `send-notify-match-team-info` 的范围（其 222/223 正是 `CCSMatchTeam::AddOneUser` 的一部分），该 change 不单独实施。
+- 各阶段独立提交，便于逐阶段 review 与回滚。
