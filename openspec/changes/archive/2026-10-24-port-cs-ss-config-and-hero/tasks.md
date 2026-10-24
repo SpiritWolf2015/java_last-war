@@ -50,4 +50,5 @@
 - [x] 6.2 全量 mvn install -DskipTests（BUILD SUCCESS）；all-in-one 重启由使用者执行
 - [x] 2.7 服务器间单帧上限 SHALL 容纳最大配置表：ServerToServerMessageDecoder 的 maxFrameLength 由 1MB 提到 16MB
       （SkillModelBuf 302×4976B≈1.5MB 被 LengthFieldBasedFrameDecoder 丢弃并断连，导致其后 10 条配置全部丢失）
-- [ ] 6.3 联调：单人匹配 → 选英雄界面有全量英雄 → 选人 → 进战斗 → 战斗表现用配置驱动
+- [x] 6.3 联调：单人匹配 → 选英雄界面有全量英雄 → 选人 → 进战斗 → 战斗表现用配置驱动
+      （用户 Unity 实测：匹配完毕 → 选英雄/符文完毕 → 加载进度条完毕后正常跳转进入战斗场景）

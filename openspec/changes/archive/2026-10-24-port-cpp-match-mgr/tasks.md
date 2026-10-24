@@ -57,7 +57,7 @@
 
 ## 7. 收尾
 
-- [ ] 7.1 变更归档（`/opsx:archive`），把 `cpp-match-mgr` 合入 `openspec/specs/`
+- [x] 7.1 变更归档，把 `cpp-match-mgr` 合入 `openspec/specs/`（已执行 `openspec archive`，spec 已生成）
 
 ## 说明
 
