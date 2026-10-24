@@ -10,6 +10,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @MessageDeserializer(
+    // SS -> CS：请求全量配置（与 AskRegiste 同属 SceneServer 启动握手）
+    messageId = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE, // 8199
+    messageType = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.AskAllCfgList.class,
+    module = "central-server",
+    name = "SsAskAllCfgListDeserializer"
+)
+@MessageDeserializer(
     messageId = 8195, // eMsgToCSFromGS_ReportGCMsg
     messageType = GSToCS.ReportGCMsg.class,
     module = "central-server",

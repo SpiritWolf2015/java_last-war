@@ -110,6 +110,11 @@ public abstract class NacosAwareConnector {
      * value: ServerType（连接管理器中的服务类型）
      */
     protected abstract Map<String, ServerConnectionManager.ServerType> getDependencies();
+
+    /** 供各服务器的业务代码发送消息（如 SceneServer 向 CentralServer 请求配置） */
+    public ServerConnectionManager getConnectionManager() {
+        return connectionManager;
+    }
     
     /**
      * 处理服务实例变更

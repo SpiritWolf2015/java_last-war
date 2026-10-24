@@ -20,6 +20,11 @@ import org.springframework.stereotype.Component;
 @Profile("!test")
 @Component("sceneNettyServer")
 public class SceneNettyServer extends VirtualThreadNettyServer {
+
+    /** 供配置同步服务按发送方分发 CS 下发的配置消息 */
+    public com.gzc.just.play.last.war.common.handler.MessageHandlerManager getHandlerManager() {
+        return framework != null ? framework.getHandlerManager() : null;
+    }
     private static final Logger logger = LoggerFactory.getLogger(SceneNettyServer.class);
     
     @Value("${scene.server.port:50001}")

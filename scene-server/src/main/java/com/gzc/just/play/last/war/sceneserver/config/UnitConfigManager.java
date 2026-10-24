@@ -379,6 +379,17 @@ public class UnitConfigManager {
      * <p>
      * 当前只落地“碰撞参数”：heroTypeId + collideRadius。
      */
+    /** 机器人可选英雄池的 eOT 区间（C++ AddHeroCfg：eOT >= 10000 && eOT < 15000） */
+    private static final int ROBOT_HERO_EOT_MIN = 10000;
+    private static final int ROBOT_HERO_EOT_MAX = 15000;
+
+    /** GetRobotUseHeroVec 的等价物：AI 选英雄时从这个池里取 */
+    private final java.util.List<Integer> robotChooseHeroList = new java.util.ArrayList<>();
+
+    public java.util.List<Integer> getRobotChooseHeroList() {
+        return java.util.List.copyOf(robotChooseHeroList);
+    }
+
     public void loadHeroCfgList(CSToSS.NotifyHeroCfgList msg) {
         if (msg == null) {
             return;
@@ -386,6 +397,7 @@ public class UnitConfigManager {
 
         // C++ 下发通常是全量表：这里按“全量覆盖”更新。
         heroCfgByTypeId.clear();
+        robotChooseHeroList.clear();
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             ByteString raw = msg.getCfgBytes(i);
@@ -400,6 +412,11 @@ public class UnitConfigManager {
             }
 
             registerHeroConfig(heroTypeId, cfg);
+
+            // 移植 C++ AddHeroCfg（SSCfgMgr.cpp:302）：该区间的英雄额外进入机器人可选英雄池
+            if (heroTypeId >= ROBOT_HERO_EOT_MIN && heroTypeId < ROBOT_HERO_EOT_MAX) {
+                robotChooseHeroList.add(heroTypeId);
+            }
         }
 
 

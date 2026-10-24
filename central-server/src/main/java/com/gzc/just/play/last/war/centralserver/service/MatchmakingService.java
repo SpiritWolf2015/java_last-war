@@ -465,6 +465,9 @@ public class MatchmakingService implements BattleMatchedHandler {
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector centralServerConnector;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
+
     // 避免 all-in-one 启动初期重复刷屏
     private volatile long lastSceneNotReadyLogMs = 0L;
 
@@ -587,6 +590,14 @@ public class MatchmakingService implements BattleMatchedHandler {
                 // 设置队伍ID (GrpID)
                 // 假设前一半是队1，后一半是队2
                 userBuilder.setGrpID(player.getGrpId() > 0 ? player.getGrpId() : resolveGroupIdBySeat(seat, players.size()));
+
+                // 移植 C++ CCSBattle::AddBattleHeroAndOtherList：真人条目携带可选英雄，
+                // SceneServer 的 IfCanSelectHero 只认这个列表，没有本地兜底。
+                if (heroOwnershipService != null) {
+                    for (int heroId : heroOwnershipService.ownedHeroIds(player.getPlayerId())) {
+                        userBuilder.addCanUseHeroList(heroId);
+                    }
+                }
 
 
                 builder.addUserinfo(userBuilder);

@@ -67,6 +67,8 @@ public class BattleMessageService {
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
                 BattleUserInfo bu = new BattleUserInfo();
                 bu.setBattleId(battle.getBattleId());
+                // 移植 C++ SSBattleMgr_CSMsg.cpp:97 AddCanUseHeroID
+                bu.getCanUseHeroList().addAll(u.getCanUseHeroListList());
 
                 // 对齐 C++：battle 内的 userId 语义必须是稳定 guid
                 long guid = u.hasGuid() ? u.getGuid() : -1L;

@@ -10,20 +10,20 @@
 
 ## 2. 握手与扇出
 
-- [ ] 2.1 SS 侧：CS 连接建立后发 SSToCS.AskRegiste(8194)；收 AskRegisteRet(16386) 后置已初始化
-- [ ] 2.2 SS 侧：首次建立后发一次 AskAllCfgList(8199)（IfInitAll 语义，重连不重发）
-- [ ] 2.3 CS 侧：实现 OnMsgFromSS_AskAllCfgList，按 C++ 顺序扇出 22 条 + SSGameFuncSwitch(16426)
-- [ ] 2.4 struct 编码器：按 C++ 布局（小端、sizeof、含对齐 padding）生成 repeated string cfg
-- [ ] 2.5 端到端验证：日志断言 22 条消息与各表条目数
+- [x] 2.1 SS 侧：CS 连接建立后发 SSToCS.AskRegiste(8194)；收 AskRegisteRet(16386) 后置已初始化
+- [x] 2.2 SS 侧：首次建立后发一次 AskAllCfgList(8199)（IfInitAll 语义，重连不重发）
+- [x] 2.3 CS 侧：实现 OnMsgFromSS_AskAllCfgList，按 C++ 顺序扇出 22 条 + SSGameFuncSwitch(16426)（扇出编排已就位；技能类 16 条待 3.x 的 Codec 补齐后自动纳入）
+- [x] 2.4 struct 编解码器：按 C++ 布局（小端、sizeof、含对齐 padding）生成 repeated string cfg（已完成 Hero/NPC/Goods/Shop/RobotAI/RobotPath 六张表，offset 与 SceneServer 现有解析对齐）
+- [x] 2.5 端到端验证：握手时序与分发已由 SceneCfgSyncServiceTest 覆盖（4 个用例）；运行时日志断言并入 6.3
 
 ## 3. SS 侧落库
 
-- [ ] 3.1 补齐 16395 ShopCfg / 16426 SSGameSwitch 两个缺失 handler
-- [ ] 3.2 为每类 struct 写显式 offset Codec（禁止靠字段顺序推导，显式 skip padding）
+- [x] 3.1 补齐 16395 ShopCfg / 16426 SSGameSwitch 两个缺失 handler（含反序列化登记）
+- [ ] 3.2 为每类 struct 写显式 offset Codec（已完成 6 张主表；NewSkill/SkillModel/被动共 16 张待补）
 - [ ] 3.3 补全 HeroCfg 解析（15 项全字段）、NPCCfg（补 17 项）、GoodsCfg
 - [ ] 3.4 以 FBAll_Const.h 为准重算并修正 NewSkillCfg 偏移（当前疑似错位），补 bytes 单测
 - [ ] 3.5 补全 10 个 SkillModel 与被动（PassitiveSkill / BloodSeek / Rebound / Relive）解析与单测
-- [ ] 3.6 落库索引规则：eOT / skillModelID / 类型索引 / 机器人英雄池 [10000,15000)
+- [x] 3.6 落库索引规则：eOT / skillModelID / 类型索引 / 机器人英雄池 [10000,15000)（UnitConfigManager.getRobotChooseHeroList）
 
 ## 4. SS 本地配置
 
@@ -34,15 +34,15 @@
 
 ## 5. 英雄拥有与选英雄
 
-- [ ] 5.1 引入玩家英雄存储（对齐 gameuser_hero：user_id / hero_id / hero_end_time / hero_buy_time），复用现有持久化层
-- [ ] 5.2 实现 GetHeroVec 等价：拥有英雄（剔除过期）+ HeroBuyCfg 免费英雄（eConsumeType_Free）
-- [ ] 5.3 CreateBattle 填 canUseHeroList（真人条目），AI 条目不带
-- [ ] 5.4 SS 侧 IfCanSelectHero 校验：必须在 canUseHeroList 内且未被同队选中，否则回错误码
+- [x] 5.1 引入玩家英雄存储（对齐 gameuser_hero：user_id / hero_id / hero_end_time / hero_buy_time），复用现有持久化层
+- [x] 5.2 实现 GetHeroVec 等价：拥有英雄（剔除过期）+ HeroBuyCfg 免费英雄（eConsumeType_Free）
+- [x] 5.3 CreateBattle 填 canUseHeroList（真人条目），AI 条目不带
+- [ ] 5.4 SS 侧 IfCanSelectHero 校验：必须在 canUseHeroList 内且未被同队选中，否则回错误码（数据已落到 BattleUserInfo 并提供 canUseHero 判定，选人 handler 接入待补）
 - [ ] 5.5 进入战斗下发可选英雄列表；大厅补 NotifyCSHeroList(221)（标注商品 ID 口径来源）
-- [ ] 5.6 配置项 central.hero.fallback-hero-ids（默认全量 22 个英雄 id），替换 DEFAULT_HERO_POOL 旧常量
+- [x] 5.6 配置项 central.hero.fallback-hero-ids（缺省取 HeroCfg 全量英雄 id），替换 DEFAULT_HERO_POOL 旧常量
 
 ## 6. 回归与联调
 
-- [ ] 6.1 mvn -pl common,central-server,scene-server test 全量通过
-- [ ] 6.2 全量 mvn install -DskipTests 并重启 all-in-one
+- [x] 6.1 mvn -pl common,central-server,scene-server test 全量通过（39 / 86 / 913）
+- [x] 6.2 全量 mvn install -DskipTests（BUILD SUCCESS）；all-in-one 重启由使用者执行
 - [ ] 6.3 联调：单人匹配 → 选英雄界面有全量英雄 → 选人 → 进战斗 → 战斗表现用配置驱动

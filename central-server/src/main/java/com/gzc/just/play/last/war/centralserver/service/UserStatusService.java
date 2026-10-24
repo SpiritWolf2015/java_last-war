@@ -30,7 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service("userStatusService")
 public class UserStatusService {
     private static final Logger logger = LoggerFactory.getLogger(UserStatusService.class);
-    private static final List<Integer> DEFAULT_HERO_POOL = List.of(1001, 1002, 1003, 1004);
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
     
     private final StatusRepository statusRepository;
     private final StatusCache statusCache;
@@ -207,7 +208,7 @@ public class UserStatusService {
             logger.info("Sent login success response to Gate for user {}", user.getUsername());
             
             // 4. 发送 HeroList
-            sendHeroList(gateCtx, nsid);
+            sendHeroList(gateCtx, nsid, user.getUserId());
             
         } catch (Exception e) {
             logger.error("Failed to send login success response", e);
@@ -217,11 +218,14 @@ public class UserStatusService {
     /**
      * 发送英雄列表给客户端
      */
-    private void sendHeroList(ChannelHandlerContext gateCtx, int nsid) {
+    private void sendHeroList(ChannelHandlerContext gateCtx, int nsid, Long userId) {
         try {
+            List<Integer> heroIds = heroOwnershipService != null && userId != null
+                    ? heroOwnershipService.ownedHeroIds(userId)
+                    : List.of();
             GSToGC.HeroList heroList = GSToGC.HeroList.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
-                .addAllHeroid(DEFAULT_HERO_POOL)
+                .addAllHeroid(heroIds)
                 .setTimeDiff(0)
                 .build();
             

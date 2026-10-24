@@ -31,6 +31,21 @@ public class BattleUserInfo {
     private boolean isAI;
 
     private boolean heroChoosed;
+
+    /** CreateBattle 下发的可选英雄（C++ canuseherolist，字段 11） */
+    private final java.util.List<Integer> canUseHeroList = new java.util.ArrayList<>();
+
+    public java.util.List<Integer> getCanUseHeroList() {
+        return canUseHeroList;
+    }
+
+    /**
+     * 移植 C++ CSSBattle::IfCanSelectHero：所选英雄必须在可选列表内。
+     * 列表为空（CS 未下发）时放行，避免把未下发配置的情况误判为不可选。
+     */
+    public boolean canUseHero(int heroId) {
+        return canUseHeroList.isEmpty() || canUseHeroList.contains(heroId);
+    }
     private boolean loadComplete;
 
     /** 选符文页（对齐 GCToSS.SelectRunePage.pageindex）。null 表示尚未选择。 */

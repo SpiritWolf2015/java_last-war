@@ -83,6 +83,20 @@ import org.springframework.stereotype.Component;
 )
 
 @MessageDeserializer(
+    // CS -> SS：商店配置（SSCfgMgr::AddShopCfg）
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList_VALUE, // 16395
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyShopCfgList.class,
+    module = "scene-server",
+    name = "NotifyShopCfgListDeserializer"
+)
+@MessageDeserializer(
+    // CS -> SS：功能开关（结构化消息，不走 struct memcpy）
+    messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch_VALUE, // 16426
+    messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.SSGameFuncSwitch.class,
+    module = "scene-server",
+    name = "NotifySSGameSwitchDeserializer"
+)
+@MessageDeserializer(
     messageId = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, // 16393
     messageType = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.NotifyNPCCfgList.class,
     module = "scene-server",
