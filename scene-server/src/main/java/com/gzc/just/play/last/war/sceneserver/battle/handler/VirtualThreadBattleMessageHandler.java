@@ -165,6 +165,19 @@ public class VirtualThreadBattleMessageHandler {
         });
     }
 
+    /** 从战斗信息里定位指定玩家的条目（map 的 key 类型随实现不同，这里按 userId 匹配） */
+    private BattleUserInfo findBattleUser(BattleInfo battle, long userId) {
+        if (battle == null || battle.getBattleUsers() == null) {
+            return null;
+        }
+        for (BattleUserInfo info : battle.getBattleUsers().values()) {
+            if (info != null && info.getUserId() == userId) {
+                return info;
+            }
+        }
+        return null;
+    }
+
     public void handleSelectHero(Long userId, Integer heroId) {
         if (userId == null || userId <= 0) {
             return;

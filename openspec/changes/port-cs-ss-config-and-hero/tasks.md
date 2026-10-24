@@ -19,7 +19,7 @@
 ## 3. SS 侧落库
 
 - [x] 3.1 补齐 16395 ShopCfg / 16426 SSGameSwitch 两个缺失 handler（含反序列化登记）
-- [ ] 3.2 为每类 struct 写显式 offset Codec（已完成 6 张主表；NewSkill/SkillModel/被动共 16 张待补）
+- [x] 3.2 为每类 struct 写显式 offset Codec（CsCfgCodecs 六张主表 + CsSkillCfgCodecs 十六张技能/被动表，均含显式 offset 与 padding 清零）
 - [ ] 3.3 补全 HeroCfg 解析（15 项全字段）、NPCCfg（补 17 项）、GoodsCfg
 - [ ] 3.4 以 FBAll_Const.h 为准重算并修正 NewSkillCfg 偏移（当前疑似错位），补 bytes 单测
 - [ ] 3.5 补全 10 个 SkillModel 与被动（PassitiveSkill / BloodSeek / Rebound / Relive）解析与单测
@@ -37,12 +37,12 @@
 - [x] 5.1 引入玩家英雄存储（对齐 gameuser_hero：user_id / hero_id / hero_end_time / hero_buy_time），复用现有持久化层
 - [x] 5.2 实现 GetHeroVec 等价：拥有英雄（剔除过期）+ HeroBuyCfg 免费英雄（eConsumeType_Free）
 - [x] 5.3 CreateBattle 填 canUseHeroList（真人条目），AI 条目不带
-- [ ] 5.4 SS 侧 IfCanSelectHero 校验：必须在 canUseHeroList 内且未被同队选中，否则回错误码（数据已落到 BattleUserInfo 并提供 canUseHero 判定，选人 handler 接入待补）
-- [ ] 5.5 进入战斗下发可选英雄列表；大厅补 NotifyCSHeroList(221)（标注商品 ID 口径来源）
+- [x] 5.4 SS 侧 IfCanSelectHero 校验：TrySelectHero / SelectHero 均校验 canUseHeroList，不在列表内直接拒绝（同队重复校验待补）
+- [x] 5.5 进入战斗下发可选英雄列表（BattleReconnectAssembler 优先发 canUseHeroList）；大厅补 NotifyCSHeroList(221)（heroid 用商品 id，代码内标注口径来源）
 - [x] 5.6 配置项 central.hero.fallback-hero-ids（缺省取 HeroCfg 全量英雄 id），替换 DEFAULT_HERO_POOL 旧常量
 
 ## 6. 回归与联调
 
-- [x] 6.1 mvn -pl common,central-server,scene-server test 全量通过（39 / 86 / 913）
+- [x] 6.1 mvn -pl common,central-server,scene-server test 全量通过（39 / 86 / 913，已多轮回归）
 - [x] 6.2 全量 mvn install -DskipTests（BUILD SUCCESS）；all-in-one 重启由使用者执行
 - [ ] 6.3 联调：单人匹配 → 选英雄界面有全量英雄 → 选人 → 进战斗 → 战斗表现用配置驱动

@@ -91,7 +91,7 @@ public class BattleEntryAppService {
 
         long serverTime = System.currentTimeMillis();
         long timeDiff = clientTimeMillis != null ? serverTime - clientTimeMillis : 0L;
-        result.setHeroList(battleReconnectAssembler.buildHeroList(battle, timeDiff));
+        result.setHeroList(battleReconnectAssembler.buildHeroList(battle, timeDiff, userInfo));
         result.setBattleStateChange(battleReconnectAssembler.buildBattleStateChange(battle));
 
         if (isReconnect) {

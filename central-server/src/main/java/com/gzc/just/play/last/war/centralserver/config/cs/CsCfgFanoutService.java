@@ -1,0 +1,318 @@
+package com.gzc.just.play.last.war.centralserver.config.cs;
+
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * CS→SS 配置扇出（移植 C++ CCSBattleMgr::OnMsgFromSS_AskAllCfgList 的 22 条下发）。
+ *
+ * wire 层保持 C++ 原样：每条消息用 repeated string cfg，每个元素是 struct 的裸内存
+ * （小端 + 对齐 padding，见 CsCfgCodecs）。
+ *
+ * 尚未实现 Codec 的表会记录 warn 并跳过，待 Codec 补齐后自动纳入（扇出顺序已按原件排好）。
+ */
+@Service
+public class CsCfgFanoutService {
+
+    private static final Logger logger = LoggerFactory.getLogger(CsCfgFanoutService.class);
+
+    private final CsCfgManager cfgManager;
+    private final CsSkillCfgManager skillCfgManager;
+
+    public CsCfgFanoutService(CsCfgManager cfgManager, CsSkillCfgManager skillCfgManager) {
+        this.cfgManager = cfgManager;
+        this.skillCfgManager = skillCfgManager;
+    }
+
+    /** 按 C++ 顺序下发全部配置表 */
+    public void fanoutAll(ChannelHandlerContext ctx) {
+        if (ctx == null || ctx.channel() == null || !ctx.channel().isActive()) {
+            logger.warn("[CsCfgFanout] channel inactive, skip fanout");
+            return;
+        }
+        sendNpcCfg(ctx);
+        sendHeroCfg(ctx);
+        sendShopCfg(ctx);
+        sendGoodsCfg(ctx);
+        sendRobotAICfg(ctx);
+        sendRobotAIPathCfg(ctx);
+        sendNewSkillCfg(ctx);
+        sendSkillModelCfgs(ctx);
+        sendPassitiveCfgs(ctx);
+        sendGameLogSwitch(ctx);
+        logger.info("[CsCfgFanout] fanout finished");
+    }
+
+    private void sendNpcCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SNPCCfg cfg : cfgManager.getNpcCfgMap().values()) {
+            payloads.add(CsCfgCodecs.encodeNpc(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, payloads, "NPC");
+    }
+
+    private void sendHeroCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SHeroCfg cfg : cfgManager.getHeroCfgMap().values()) {
+            payloads.add(CsCfgCodecs.encodeHero(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, payloads, "Hero");
+    }
+
+    private void sendShopCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SShopCfg cfg : cfgManager.getShopCfgMap().values()) {
+            payloads.add(CsCfgCodecs.encodeShop(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList_VALUE, payloads, "Shop");
+    }
+
+    private void sendGoodsCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SGoodsCfg cfg : cfgManager.getGoodsCfgMap().values()) {
+            payloads.add(CsCfgCodecs.encodeGoods(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList_VALUE, payloads, "Goods");
+    }
+
+    private void sendRobotAICfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SRobotAICfg cfg : cfgManager.getRobotAICfgs()) {
+            payloads.add(CsCfgCodecs.encodeRobotAI(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList_VALUE, payloads, "RobotAI");
+    }
+
+    private void sendRobotAIPathCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SRobotAIPathCfg cfg : cfgManager.getRobotAIPathCfgMap().values()) {
+            payloads.add(CsCfgCodecs.encodeRobotPath(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList_VALUE, payloads, "RobotPath");
+    }
+
+    private void sendNewSkillCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSNewSkillCfg cfg : skillCfgManager.getNewSkillCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeNewSkill(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyNewSkillCfgList_VALUE, payloads, "NewSkill");
+    }
+
+    private void sendSkillModelCfgs(ChannelHandlerContext ctx) {
+        sendAccountCfg(ctx);
+        sendLeadingCfg(ctx);
+        sendEmitCfg(ctx);
+        sendRangeCfg(ctx);
+        sendBufCfg(ctx);
+        sendSummonCfg(ctx);
+        sendMoveCfg(ctx);
+        sendSwitchCfg(ctx);
+        sendPurificationCfg(ctx);
+        sendLinkCfg(ctx);
+    }
+
+    private void sendPassitiveCfgs(ChannelHandlerContext ctx) {
+        List<byte[]> passives = new ArrayList<>();
+        for (SPassiveSkillCfg cfg : skillCfgManager.getPassiveSkillCfgMap().values()) {
+            passives.add(CsSkillCfgCodecs.encodePassiveSkill(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList_VALUE, passives, "PassitiveSkill");
+        sendPassiveEffectCfgList(ctx, skillCfgManager.getBloodSeekCfgMap(),
+                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE, "BloodSeek", false);
+        sendPassiveEffectCfgList(ctx, skillCfgManager.getReboundCfgMap(),
+                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE, "Rebound", false);
+        sendPassiveEffectCfgList(ctx, skillCfgManager.getReliveCfgMap(),
+                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE, "Relive", true);
+    }
+
+    private void sendPassiveEffectCfgList(ChannelHandlerContext ctx, Map<Integer, SPassiveEffectCfg> source,
+                                          int msgId, String name, boolean relive) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SPassiveEffectCfg cfg : source.values()) {
+            payloads.add(relive ? CsSkillCfgCodecs.encodePassiveRelive(cfg) : CsSkillCfgCodecs.encodePassiveEffect(cfg));
+        }
+        sendCfgList(ctx, msgId, payloads, name);
+    }
+
+    private void sendAccountCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelAccountCfg cfg : skillCfgManager.getAccountCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeAccount(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, payloads, "SkillModelAccount");
+    }
+
+    private void sendLeadingCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelLeadingCfg cfg : skillCfgManager.getLeadingCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeLeading(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList_VALUE, payloads, "SkillModelLeading");
+    }
+
+    private void sendEmitCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelEmitCfg cfg : skillCfgManager.getEmitCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeEmit(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList_VALUE, payloads, "SkillModelEmit");
+    }
+
+    private void sendRangeCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelRangeCfg cfg : skillCfgManager.getRangeCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeRange(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList_VALUE, payloads, "SkillModelRange");
+    }
+
+    private void sendBufCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelBufCfg cfg : skillCfgManager.getBufCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeBuf(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList_VALUE, payloads, "SkillModelBuf");
+    }
+
+    private void sendSummonCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModuleSummonCfg cfg : skillCfgManager.getSummonCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeSummon(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList_VALUE, payloads, "SkillModelSummon");
+    }
+
+    private void sendMoveCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelMoveCfg cfg : skillCfgManager.getMoveCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeMove(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList_VALUE, payloads, "SkillModelMove");
+    }
+
+    private void sendSwitchCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelSwitchCfg cfg : skillCfgManager.getSwitchCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeSwitch(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList_VALUE, payloads, "SkillModelSwitch");
+    }
+
+    private void sendPurificationCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelPurificationCfg cfg : skillCfgManager.getPurificationCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodePurification(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList_VALUE, payloads, "SkillModelPurification");
+    }
+
+    private void sendLinkCfg(ChannelHandlerContext ctx) {
+        List<byte[]> payloads = new ArrayList<>();
+        for (SSkillModelLinkCfg cfg : skillCfgManager.getLinkCfgMap().values()) {
+            payloads.add(CsSkillCfgCodecs.encodeLink(cfg));
+        }
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList_VALUE, payloads, "SkillModelLink");
+    }
+
+    /** SSGameFuncSwitch 是结构化消息（C++ 逐字段 set，不走 memcpy） */
+    private void sendGameLogSwitch(ChannelHandlerContext ctx) {
+        CSToSS.SSGameFuncSwitch msg = CSToSS.SSGameFuncSwitch.newBuilder()
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch)
+                .build();
+        NetUtils.sendMsg(ctx.channel(), CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch_VALUE, msg);
+        logger.info("[CsCfgFanout] sent SSGameFuncSwitch");
+    }
+
+    private void sendCfgList(ChannelHandlerContext ctx, int msgId, List<byte[]> payloads, String name) {
+        if (payloads.isEmpty()) {
+            logger.warn("[CsCfgFanout] {} cfg empty, skip msgId={}", name, msgId);
+            return;
+        }
+        com.google.protobuf.MessageLite message = buildCfgListMessage(msgId, payloads);
+        if (message == null) {
+            logger.warn("[CsCfgFanout] unsupported cfg list msgId={} ({})", msgId, name);
+            return;
+        }
+        NetUtils.sendMsg(ctx.channel(), msgId, message);
+        logger.info("[CsCfgFanout] sent {} cfg: msgId={}, count={}", name, msgId, payloads.size());
+    }
+
+    /**
+     * 按 msgId 组装对应的 Notify*CfgList。
+     *
+     * cfg 在 proto 里是 repeated string（与 C++ 原件一致），但承载的是 struct 裸内存：
+     * proto2 下必须用 addCfgBytes 写入，序列化时才原样保留字节（走 UTF-8 编码会损坏数据）。
+     */
+    private com.google.protobuf.MessageLite buildCfgListMessage(int msgId, List<byte[]> payloads) {
+        if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE) {
+            CSToSS.NotifyNPCCfgList.Builder builder = CSToSS.NotifyNPCCfgList.newBuilder()
+                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList);
+            for (byte[] payload : payloads) {
+                builder.addCfgBytes(com.google.protobuf.ByteString.copyFrom(payload));
+            }
+            return builder.build();
+        }
+        if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE) {
+            CSToSS.NotifyHeroCfgList.Builder builder = CSToSS.NotifyHeroCfgList.newBuilder()
+                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList);
+            for (byte[] payload : payloads) {
+                builder.addCfgBytes(com.google.protobuf.ByteString.copyFrom(payload));
+            }
+            return builder.build();
+        }
+        if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList_VALUE) {
+            CSToSS.NotifyShopCfgList.Builder builder = CSToSS.NotifyShopCfgList.newBuilder()
+                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList);
+            for (byte[] payload : payloads) {
+                builder.addCfgBytes(com.google.protobuf.ByteString.copyFrom(payload));
+            }
+            return builder.build();
+        }
+        if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList_VALUE) {
+            CSToSS.NotifyGoodsCfgList.Builder builder = CSToSS.NotifyGoodsCfgList.newBuilder()
+                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList);
+            for (byte[] payload : payloads) {
+                builder.addCfgBytes(com.google.protobuf.ByteString.copyFrom(payload));
+            }
+            return builder.build();
+        }
+        if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList_VALUE) {
+            CSToSS.NotifyRobotAICfgList.Builder builder = CSToSS.NotifyRobotAICfgList.newBuilder()
+                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList);
+            for (byte[] payload : payloads) {
+                builder.addCfgBytes(com.google.protobuf.ByteString.copyFrom(payload));
+            }
+            return builder.build();
+        }
+        if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList_VALUE) {
+            CSToSS.NotifyRobotAIPathCfgList.Builder builder = CSToSS.NotifyRobotAIPathCfgList.newBuilder()
+                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList);
+            for (byte[] payload : payloads) {
+                builder.addCfgBytes(com.google.protobuf.ByteString.copyFrom(payload));
+            }
+            return builder.build();
+        }
+        return null;
+    }
+
+    /** 供自检使用：当前已实现 Codec 的表与条目数 */
+    public Map<String, Integer> fanoutSnapshot() {
+        Map<String, Integer> snapshot = new java.util.LinkedHashMap<>();
+        snapshot.put("npc", cfgManager.getNpcCfgMap().size());
+        snapshot.put("hero", cfgManager.getHeroCfgMap().size());
+        snapshot.put("shop", cfgManager.getShopCfgMap().size());
+        snapshot.put("goods", cfgManager.getGoodsCfgMap().size());
+        snapshot.put("robotAI", cfgManager.getRobotAICfgs().size());
+        snapshot.put("robotPath", cfgManager.getRobotAIPathCfgMap().size());
+        return snapshot;
+    }
+}

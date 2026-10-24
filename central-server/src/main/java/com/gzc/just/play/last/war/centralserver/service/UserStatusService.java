@@ -32,6 +32,9 @@ public class UserStatusService {
     private static final Logger logger = LoggerFactory.getLogger(UserStatusService.class);
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager csUserCfgManager;
     
     private final StatusRepository statusRepository;
     private final StatusCache statusCache;
@@ -209,6 +212,8 @@ public class UserStatusService {
             
             // 4. 发送 HeroList
             sendHeroList(gateCtx, nsid, user.getUserId());
+            // 5. 发送大厅英雄列表（221，对齐 C++ CCSUser::SynUser_AllHeroList）
+            sendCsHeroList(gateCtx, nsid, user.getUserId());
             
         } catch (Exception e) {
             logger.error("Failed to send login success response", e);
@@ -247,6 +252,59 @@ public class UserStatusService {
         }
     }
     
+    /**
+     * 大厅英雄列表（GSToGC.NotifyCSHeroList 221）。
+     *
+     * 移植 C++ CCSUser::SynUser_AllHeroList（CSUser_MsgPoster.cpp:101-128）：
+     * 该消息里的 heroid 用 HeroBuyCfg 的商品 id（un32CommondityID），
+     * 与战斗内使用的英雄 id（HeroCfg 的 eOT）不是同一口径，这里显式区分。
+     */
+    private void sendCsHeroList(ChannelHandlerContext gateCtx, int nsid, Long userId) {
+        try {
+            if (heroOwnershipService == null || userId == null) {
+                return;
+            }
+            List<Integer> heroIds = heroOwnershipService.ownedHeroIds(userId);
+            GSToGC.NotifyCSHeroList.Builder builder = GSToGC.NotifyCSHeroList.newBuilder()
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCSHeroList);
+            for (int heroId : heroIds) {
+                int commodityId = heroId;
+                if (csUserCfgManager != null) {
+                    com.gzc.just.play.last.war.centralserver.config.cs.SHeroBuyCfg buyCfg =
+                            csUserCfgManager.getHeroClientMatchMap().get(heroId);
+                    if (buyCfg != null) {
+                        commodityId = buyCfg.commodityID;
+                    }
+                }
+                GSToGC.NotifyCSHeroList.HeroListCfg cfg = GSToGC.NotifyCSHeroList.HeroListCfg.newBuilder()
+                        .setHeroid(commodityId)
+                        .setExpiredTime(-1)
+                        .setIfFree(csUserCfgManager != null && isFreeHero(heroId))
+                        .build();
+                builder.addHerocfg(cfg);
+            }
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                    .setGcnid(nsid)
+                    .build();
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                    .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                    .addUsernetinfo(userNetInfo)
+                    .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCSHeroList_VALUE)
+                    .setOthermsg(builder.build().toByteString())
+                    .build();
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+            logger.debug("Sent NotifyCSHeroList to nsid {}, heroes={}", nsid, heroIds.size());
+        } catch (Exception e) {
+            logger.error("Failed to send NotifyCSHeroList", e);
+        }
+    }
+
+    private boolean isFreeHero(int heroId) {
+        com.gzc.just.play.last.war.centralserver.config.cs.SHeroBuyCfg buyCfg =
+                csUserCfgManager.getHeroClientMatchMap().get(heroId);
+        return buyCfg != null && buyCfg.hasFreeConsume();
+    }
+
     /**
      * 处理用户完善信息请求
      */

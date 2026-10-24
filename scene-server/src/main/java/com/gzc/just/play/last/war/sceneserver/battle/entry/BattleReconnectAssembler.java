@@ -13,10 +13,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class BattleReconnectAssembler {
 
-    public GSToGC.HeroList buildHeroList(BattleInfo battle, long timeDiff) {
+    /**
+     * 进入战斗时下发给该玩家的可选英雄（对齐 C++：选人阶段客户端需要拿到可选列表）。
+     *
+     * 首选 CreateBattle 下发的可选英雄（canUseHeroList）；没有下发时回退为
+     * 各座位已选英雄（旧行为，避免未下发配置时列表为空）。
+     */
+    public GSToGC.HeroList buildHeroList(BattleInfo battle, long timeDiff, BattleUserInfo currentUserInfo) {
         GSToGC.HeroList.Builder builder = GSToGC.HeroList.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
                 .setTimeDiff(Math.max(0L, timeDiff));
+
+        if (currentUserInfo != null && !currentUserInfo.getCanUseHeroList().isEmpty()) {
+            for (int heroId : currentUserInfo.getCanUseHeroList()) {
+                builder.addHeroid(heroId);
+            }
+            return builder.build();
+        }
 
         if (battle == null || battle.getBattleUsers() == null) {
             return builder.build();
@@ -29,6 +42,11 @@ public class BattleReconnectAssembler {
             builder.addHeroid(heroId);
         }
         return builder.build();
+    }
+
+    /** 兼容旧签名：无当前玩家信息时按已选英雄下发 */
+    public GSToGC.HeroList buildHeroList(BattleInfo battle, long timeDiff) {
+        return buildHeroList(battle, timeDiff, null);
     }
 
     public GSToGC.BattleStateChange buildBattleStateChange(BattleInfo battle) {

@@ -7,6 +7,11 @@ package com.gzc.just.play.last.war.centralserver.config.cs;
  */
 public class SSkillModelEmitCfg extends SSkillModelBaseCfg {
 
+    /** C++ struct 中的消耗字段（XML 未配置，保持 0） */
+    public int useMP;
+    public int useHP;
+    public int useCP;
+
     /** XML 键 EmitType */
     public int emitType;
     /** XML 键 FlySpeed */

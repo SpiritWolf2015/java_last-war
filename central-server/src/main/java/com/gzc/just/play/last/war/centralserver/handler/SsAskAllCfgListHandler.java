@@ -1,0 +1,53 @@
+package com.gzc.just.play.last.war.centralserver.handler;
+
+import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * SceneServer 请求全量配置（SSToCS.AskAllCfgList 8199）。
+ *
+ * 移植 C++ CCSBattleMgr::OnMsgFromSS_AskAllCfgList（CSBattleMgr_SSMsg.cpp:93-118）：
+ * 按原件的顺序向该 SS 下发全部配置表。
+ */
+@Component
+@MessageHandler(name = "SsAskAllCfgListHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
+        peer = MessageHandler.MessagePeer.SS)
+public class SsAskAllCfgListHandler implements SimpleMessageHandler {
+
+    private static final Logger logger = LoggerFactory.getLogger(SsAskAllCfgListHandler.class);
+
+    private static final int MSG_ID = SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE;
+
+    private final CsCfgFanoutService fanoutService;
+
+    public SsAskAllCfgListHandler(CsCfgFanoutService fanoutService) {
+        this.fanoutService = fanoutService;
+    }
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        logger.info("[SsAskAllCfgList] scene server requested all cfg, start fanout");
+        fanoutService.fanoutAll(ctx);
+    }
+
+    @Override
+    public int getMessageId() {
+        return MSG_ID;
+    }
+
+    @Override
+    public String getName() {
+        return "SsAskAllCfgListHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return logger;
+    }
+}
