@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.match.mgr;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.list.IMatchList;
@@ -47,13 +48,30 @@ public class MatchMgr {
     }
 
     private final MapLogicCfgManager cfgManager;
+    /** AI 补位等待区间下界（秒），透传给 Nomal 匹配房间 */
+    private final int aiFillWaitMinSeconds;
+    /** AI 补位等待区间上界（秒），透传给 Nomal 匹配房间 */
+    private final int aiFillWaitMaxSeconds;
     private final Map<EBattleMatchType, Map<Integer, IMatchList>> allMatchList = new EnumMap<>(EBattleMatchType.class);
     private final Map<Integer, MatchTeam> allTeamMap = new LinkedHashMap<>();
     private BattleMatchedHandler matchedHandler;
 
     @Autowired
+    public MatchMgr(MapLogicCfgManager cfgManager, MatchAiFillWaitConfig aiFillWaitConfig) {
+        this(cfgManager,
+                aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS : aiFillWaitConfig.getMinSeconds(),
+                aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS : aiFillWaitConfig.getMaxSeconds());
+    }
+
+    /** 兼容构造：沿用 C++ 原件的等待区间 10/30 秒 */
     public MatchMgr(MapLogicCfgManager cfgManager) {
+        this(cfgManager, MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
+    }
+
+    public MatchMgr(MapLogicCfgManager cfgManager, int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
         this.cfgManager = cfgManager;
+        this.aiFillWaitMinSeconds = aiFillWaitMinSeconds;
+        this.aiFillWaitMaxSeconds = aiFillWaitMaxSeconds;
     }
 
     public void setMatchedHandler(BattleMatchedHandler matchedHandler) {
@@ -220,7 +238,7 @@ public class MatchMgr {
                 created = new MatchListVsAI(cfg);
                 break;
             case Nomal:
-                created = new MatchListNomal(cfg);
+                created = new MatchListNomal(cfg, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
                 break;
             default:
                 // Tianti 未在本次移植范围内

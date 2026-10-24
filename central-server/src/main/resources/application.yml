@@ -13,6 +13,11 @@ central:
     idle-time: 300
     id: 1
     password: central_password
+  match:
+    # Nomal 匹配房间「等待多久后必定用 AI 补足开局」的区间（秒）
+    # 缺省 10 / 30，与 C++ 原件 RandInt(10,30) 一致
+    ai-fill-wait-seconds-min: 10
+    ai-fill-wait-seconds-max: 30
   battle:
     reward:
       exp:

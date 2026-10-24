@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
+import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
@@ -44,6 +45,9 @@ public class MatchRoomNomal {
     private final int[] mustCount = new int[ERoomTime.Total.ordinal()];
     private final LongSupplier clock;
     private final Random random;
+    /** Finish 档（必定用 AI 补足开局）的等待区间，缺省沿用 C++ 原件的 10/30 秒 */
+    private final int aiFillWaitMinSeconds;
+    private final int aiFillWaitMaxSeconds;
 
     private ERoomTime curRoomTime;
     private int userCount;
@@ -51,15 +55,27 @@ public class MatchRoomNomal {
     private BattleMatchedHandler matchedHandler;
 
     public MatchRoomNomal(SMapLogicCfg mapLogicCfg) {
-        this(mapLogicCfg, System.currentTimeMillis() / 1000, new Random());
+        this(mapLogicCfg, MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
+    }
+
+    public MatchRoomNomal(SMapLogicCfg mapLogicCfg, int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
+        this(mapLogicCfg, System.currentTimeMillis() / 1000, new Random(),
+                () -> System.currentTimeMillis() / 1000, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
     }
 
     /** 测试用构造器：可注入当前时间（秒）与随机源 */
     MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random) {
-        this(mapLogicCfg, nowSeconds, random, () -> System.currentTimeMillis() / 1000);
+        this(mapLogicCfg, nowSeconds, random, () -> System.currentTimeMillis() / 1000,
+                MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
     }
 
     MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random, LongSupplier clock) {
+        this(mapLogicCfg, nowSeconds, random, clock,
+                MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
+    }
+
+    MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random, LongSupplier clock,
+                   int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
         if (mapLogicCfg == null || mapLogicCfg.getPlayerModel().isEmpty()) {
             throw new IllegalArgumentException("MapLogicCfg with PlayerModel is required");
         }
@@ -67,6 +83,8 @@ public class MatchRoomNomal {
         this.roomId = ROOM_ID_SEQ.incrementAndGet();
         this.random = random;
         this.clock = clock;
+        this.aiFillWaitMinSeconds = aiFillWaitMinSeconds;
+        this.aiFillWaitMaxSeconds = aiFillWaitMaxSeconds;
         this.userCount = 0;
         this.invalid = false;
         initTimeLadder(nowSeconds);
@@ -83,7 +101,8 @@ public class MatchRoomNomal {
         checkTime[ERoomTime.Start.ordinal()] = nowSeconds;
         mustCount[ERoomTime.Start.ordinal()] = 1 + perCount * 0;
 
-        int rand = randInt(10, 30);
+        // C++ 原件为 RandInt(10,30)；改为可配置，缺省仍是 10/30
+        int rand = randInt(aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
         checkTime[ERoomTime.Finish.ordinal()] = nowSeconds + rand;
         mustCount[ERoomTime.Finish.ordinal()] = mapLogicCfg.getSeatCount();
 

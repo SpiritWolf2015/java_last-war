@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
+import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import org.slf4j.Logger;
@@ -25,14 +26,23 @@ public class MatchListNomal implements IMatchList {
     private static final Logger logger = LoggerFactory.getLogger(MatchListNomal.class);
 
     private final SMapLogicCfg mapLogicCfg;
+    /** 新建房间时透传的 AI 补位等待区间（秒） */
+    private final int aiFillWaitMinSeconds;
+    private final int aiFillWaitMaxSeconds;
     private final Map<Integer, MatchRoomNomal> roomList = new LinkedHashMap<>();
     private BattleMatchedHandler matchedHandler;
 
     public MatchListNomal(SMapLogicCfg mapLogicCfg) {
+        this(mapLogicCfg, MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
+    }
+
+    public MatchListNomal(SMapLogicCfg mapLogicCfg, int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
         if (mapLogicCfg == null || mapLogicCfg.getPlayerModel().isEmpty()) {
             throw new IllegalArgumentException("MapLogicCfg with PlayerModel is required");
         }
         this.mapLogicCfg = mapLogicCfg;
+        this.aiFillWaitMinSeconds = aiFillWaitMinSeconds;
+        this.aiFillWaitMaxSeconds = aiFillWaitMaxSeconds;
     }
 
     public void setMatchedHandler(BattleMatchedHandler matchedHandler) {
@@ -56,7 +66,7 @@ public class MatchListNomal implements IMatchList {
                 return true;
             }
         }
-        MatchRoomNomal room = new MatchRoomNomal(mapLogicCfg);
+        MatchRoomNomal room = new MatchRoomNomal(mapLogicCfg, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
         room.setMatchedHandler(matchedHandler);
         room.addOneTeam(team);
         roomList.put(room.getRoomId(), room);
