@@ -24,4 +24,4 @@
       客户端收到 6 条座位（真人 pos=1 guid=1 nick=Nick_1 headid=1 gold=6；AI pos=2..6 guid=900000002..900000006
       nick=AI-2..AI-6 gold=0，ifmaster=false、ifready=true），服务器 `trySelectHero ok: userId=1, pos=1, heroId=10002`
       并回广播 msgId 28（NotifyTryToChooseHero）
-- [ ] 4.6 Unity 客户端复测：选英雄界面点击英雄不再报 `Argument cannot be null. Parameter name: key`，能正常选中并进入加载
+- [x] 4.6 Unity 客户端复测：选英雄界面点击英雄不再报 `Argument cannot be null. Parameter name: key`，能正常选中并进入加载（用户确认：已能成功选择英雄）
