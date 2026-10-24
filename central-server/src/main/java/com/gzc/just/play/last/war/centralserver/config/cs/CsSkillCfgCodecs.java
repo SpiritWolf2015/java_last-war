@@ -7,8 +7,8 @@ import java.nio.ByteOrder;
  * 技能类配置的 struct 编解码器（对应 C++ FillStrOfCfg 的内存布局，小端 + 8 字节对齐 padding）。
  *
  * 布局依据 FBAll_Const.h：
- * - SSkillEffectlBaseCfg 公共前缀 1200 字节（skillModelList[16] × 72 字节收尾）
- * - 派生结构在 1200 之后追加各自字段
+ * - SSkillEffectlBaseCfg 公共前缀 1188 字节（skillModelList[16] × 72 字节收尾）
+ * - 派生结构在 1188 之后追加各自字段
  * - SEffectInfo 284 字节；SSNextSkillEffectCfg 72 字节
  *
  * padding 一律显式写 0，解析时显式跳过，不依赖其取值。
@@ -18,17 +18,17 @@ public final class CsSkillCfgCodecs {
     /** C++ sizeof(SSNewSkillCfg) */
     public static final int NEW_SKILL_CFG_SIZE = 1240;
     /** C++ SSkillEffectlBaseCfg 前缀长度 */
-    public static final int SKILL_MODEL_BASE_SIZE = 1200;
-    public static final int ACCOUNT_CFG_SIZE = 1484;
-    public static final int EMIT_CFG_SIZE = 1252;
-    public static final int RANGE_CFG_SIZE = 1284;
-    public static final int LEADING_CFG_SIZE = 1208;
-    public static final int BUF_CFG_SIZE = 4988;
-    public static final int SUMMON_CFG_SIZE = 1268;
-    public static final int MOVE_CFG_SIZE = 1236;
-    public static final int SWITCH_CFG_SIZE = 1276;
-    public static final int PURIFICATION_CFG_SIZE = 1284;
-    public static final int LINK_CFG_SIZE = 3536;
+    public static final int SKILL_MODEL_BASE_SIZE = 1188;
+    public static final int ACCOUNT_CFG_SIZE = 1472;
+    public static final int EMIT_CFG_SIZE = 1240;
+    public static final int RANGE_CFG_SIZE = 1272;
+    public static final int LEADING_CFG_SIZE = 1196;
+    public static final int BUF_CFG_SIZE = 4976;
+    public static final int SUMMON_CFG_SIZE = 1256;
+    public static final int MOVE_CFG_SIZE = 1224;
+    public static final int SWITCH_CFG_SIZE = 1264;
+    public static final int PURIFICATION_CFG_SIZE = 1272;
+    public static final int LINK_CFG_SIZE = 3524;
     public static final int PASSIVE_SKILL_CFG_SIZE = 3832;
     /** bloodseek / rebound */
     public static final int PASSIVE_EFFECT_CFG_SIZE = 20;
@@ -42,14 +42,12 @@ public final class CsSkillCfgCodecs {
     private static final int BASE_IS_COOL_DOWN = 8;
     private static final int BASE_TRIGGER_RATE = 12;
     private static final int BASE_AFFECT_BUILDING = 16;
-    private static final int BASE_AFFECT_HERO = 20;
-    private static final int BASE_AFFECT_MONSTER = 24;
-    private static final int BASE_CAN_MOVE = 28;
-    private static final int BASE_CAN_BREAK = 32;
-    private static final int BASE_TARGET_TYPE = 36;
-    private static final int BASE_BUFF_TARGET = 40;
-    private static final int BASE_RELEASE_DELAY = 44;
-    private static final int BASE_MODEL_LIST = 48;
+    private static final int BASE_AFFECT_HERO = 17;
+    private static final int BASE_AFFECT_MONSTER = 18;
+    private static final int BASE_TARGET_TYPE = 24;
+    private static final int BASE_BUFF_TARGET = 28;
+    private static final int BASE_RELEASE_DELAY = 32;
+    private static final int BASE_MODEL_LIST = 36;
 
     private static void putBase(ByteBuffer buf, SSkillModelBaseCfg cfg) {
         buf.putInt(BASE_MODEL_ID, cfg.skillModelID);
@@ -59,8 +57,6 @@ public final class CsSkillCfgCodecs {
         buf.put(BASE_AFFECT_BUILDING, (byte) (cfg.ifAffectBuilding ? 1 : 0));
         buf.put(BASE_AFFECT_HERO, (byte) (cfg.ifAffectHero ? 1 : 0));
         buf.put(BASE_AFFECT_MONSTER, (byte) (cfg.ifAffectMonster ? 1 : 0));
-        buf.put(BASE_CAN_MOVE, (byte) (cfg.isCanMove ? 1 : 0));
-        buf.put(BASE_CAN_BREAK, (byte) (cfg.isCanBreak ? 1 : 0));
         buf.putInt(BASE_TARGET_TYPE, cfg.targetType);
         buf.putInt(BASE_BUFF_TARGET, cfg.buffTarget);
         buf.putInt(BASE_RELEASE_DELAY, cfg.releaseTimeDelay);
@@ -75,8 +71,6 @@ public final class CsSkillCfgCodecs {
         cfg.ifAffectBuilding = buf.get(BASE_AFFECT_BUILDING) != 0;
         cfg.ifAffectHero = buf.get(BASE_AFFECT_HERO) != 0;
         cfg.ifAffectMonster = buf.get(BASE_AFFECT_MONSTER) != 0;
-        cfg.isCanMove = buf.get(BASE_CAN_MOVE) != 0;
-        cfg.isCanBreak = buf.get(BASE_CAN_BREAK) != 0;
         cfg.targetType = buf.getInt(BASE_TARGET_TYPE);
         cfg.buffTarget = buf.getInt(BASE_BUFF_TARGET);
         cfg.releaseTimeDelay = buf.getInt(BASE_RELEASE_DELAY);
@@ -244,19 +238,19 @@ public final class CsSkillCfgCodecs {
     public static byte[] encodeEmit(SSkillModelEmitCfg c) {
         ByteBuffer buf = buffer(EMIT_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMP);
-        buf.putInt(1204, c.useHP);
-        buf.putInt(1208, c.useCP);
-        buf.putInt(1212, c.emitType);
-        buf.putInt(1216, c.projFlySpeed);
-        buf.putInt(1220, c.flyPar1);
-        buf.putInt(1224, c.flyPar2);
-        buf.putInt(1228, c.flyPar3);
-        buf.put(1232, (byte) (c.isPenetrate ? 1 : 0));
-        buf.putInt(1236, c.projectileLifeTime);
-        buf.putInt(1240, c.projectileCollideRadius);
-        buf.putInt(1244, c.projectileNum);
-        buf.putInt(1248, c.projectileAngle);
+        buf.putInt(1188, c.useMP);
+        buf.putInt(1192, c.useHP);
+        buf.putInt(1196, c.useCP);
+        buf.putInt(1200, c.emitType);
+        buf.putInt(1204, c.projFlySpeed);
+        buf.putInt(1208, c.flyPar1);
+        buf.putInt(1212, c.flyPar2);
+        buf.putInt(1216, c.flyPar3);
+        buf.put(1220, (byte) (c.isPenetrate ? 1 : 0));
+        buf.putInt(1224, c.projectileLifeTime);
+        buf.putInt(1228, c.projectileCollideRadius);
+        buf.putInt(1232, c.projectileNum);
+        buf.putInt(1236, c.projectileAngle);
         return buf.array();
     }
 
@@ -267,39 +261,39 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelEmitCfg c = new SSkillModelEmitCfg();
         readBase(buf, c);
-        c.useMP = buf.getInt(1200);
-        c.useHP = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.emitType = buf.getInt(1212);
-        c.projFlySpeed = buf.getInt(1216);
-        c.flyPar1 = buf.getInt(1220);
-        c.flyPar2 = buf.getInt(1224);
-        c.flyPar3 = buf.getInt(1228);
-        c.isPenetrate = buf.get(1232) != 0;
-        c.projectileLifeTime = buf.getInt(1236);
-        c.projectileCollideRadius = buf.getInt(1240);
-        c.projectileNum = buf.getInt(1244);
-        c.projectileAngle = buf.getInt(1248);
+        c.useMP = buf.getInt(1188);
+        c.useHP = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.emitType = buf.getInt(1200);
+        c.projFlySpeed = buf.getInt(1204);
+        c.flyPar1 = buf.getInt(1208);
+        c.flyPar2 = buf.getInt(1212);
+        c.flyPar3 = buf.getInt(1216);
+        c.isPenetrate = buf.get(1220) != 0;
+        c.projectileLifeTime = buf.getInt(1224);
+        c.projectileCollideRadius = buf.getInt(1228);
+        c.projectileNum = buf.getInt(1232);
+        c.projectileAngle = buf.getInt(1236);
         return c;
     }
 
     public static byte[] encodeRange(SSkillModelRangeCfg c) {
         ByteBuffer buf = buffer(RANGE_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMp);
-        buf.putInt(1204, c.useHp);
-        buf.putInt(1208, c.useCP);
-        buf.putInt(1212, c.skillAOECate);
-        buf.putInt(1216, c.rangeInterval);
-        buf.putInt(1220, c.rangeTimes);
-        buf.putInt(1224, c.skillShapeType);
-        buf.putInt(1228, c.rangePar1);
-        buf.putInt(1232, c.rangePar2);
-        buf.putInt(1236, c.maxEffectObj);
-        buf.putInt(1240, c.lifeTime);
-        putByteArray(buf, 1244, c.attackEffect, 32);
-        buf.putInt(1276, c.releaseDist);
-        buf.put(1280, (byte) (c.ifHasEffect ? 1 : 0));
+        buf.putInt(1188, c.useMp);
+        buf.putInt(1192, c.useHp);
+        buf.putInt(1196, c.useCP);
+        buf.putInt(1200, c.skillAOECate);
+        buf.putInt(1204, c.rangeInterval);
+        buf.putInt(1208, c.rangeTimes);
+        buf.putInt(1212, c.skillShapeType);
+        buf.putInt(1216, c.rangePar1);
+        buf.putInt(1220, c.rangePar2);
+        buf.putInt(1224, c.maxEffectObj);
+        buf.putInt(1228, c.lifeTime);
+        putByteArray(buf, 1232, c.attackEffect, 32);
+        buf.putInt(1264, c.releaseDist);
+        buf.put(1268, (byte) (c.ifHasEffect ? 1 : 0));
         return buf.array();
     }
 
@@ -310,28 +304,28 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelRangeCfg c = new SSkillModelRangeCfg();
         readBase(buf, c);
-        c.useMp = buf.getInt(1200);
-        c.useHp = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.skillAOECate = buf.getInt(1212);
-        c.rangeInterval = buf.getInt(1216);
-        c.rangeTimes = buf.getInt(1220);
-        c.skillShapeType = buf.getInt(1224);
-        c.rangePar1 = buf.getInt(1228);
-        c.rangePar2 = buf.getInt(1232);
-        c.maxEffectObj = buf.getInt(1236);
-        c.lifeTime = buf.getInt(1240);
-        c.attackEffect = readByteArray(buf, 1244, 32);
-        c.releaseDist = buf.getInt(1276);
-        c.ifHasEffect = buf.get(1280) != 0;
+        c.useMp = buf.getInt(1188);
+        c.useHp = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.skillAOECate = buf.getInt(1200);
+        c.rangeInterval = buf.getInt(1204);
+        c.rangeTimes = buf.getInt(1208);
+        c.skillShapeType = buf.getInt(1212);
+        c.rangePar1 = buf.getInt(1216);
+        c.rangePar2 = buf.getInt(1220);
+        c.maxEffectObj = buf.getInt(1224);
+        c.lifeTime = buf.getInt(1228);
+        c.attackEffect = readByteArray(buf, 1232, 32);
+        c.releaseDist = buf.getInt(1264);
+        c.ifHasEffect = buf.get(1268) != 0;
         return c;
     }
 
     public static byte[] encodeLeading(SSkillModelLeadingCfg c) {
         ByteBuffer buf = buffer(LEADING_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.leadingTime);
-        buf.put(1204, (byte) (c.isCheckTargetSta ? 1 : 0));
+        buf.putInt(1188, c.leadingTime);
+        buf.put(1192, (byte) (c.isCheckTargetSta ? 1 : 0));
         return buf.array();
     }
 
@@ -342,30 +336,30 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelLeadingCfg c = new SSkillModelLeadingCfg();
         readBase(buf, c);
-        c.leadingTime = buf.getInt(1200);
-        c.isCheckTargetSta = buf.get(1204) != 0;
+        c.leadingTime = buf.getInt(1188);
+        c.isCheckTargetSta = buf.get(1192) != 0;
         return c;
     }
 
     public static byte[] encodeBuf(SSkillModelBufCfg c) {
         ByteBuffer buf = buffer(BUF_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMp);
-        buf.putInt(1204, c.useHp);
-        buf.putInt(1208, c.useCP);
-        buf.putInt(1212, c.buffType);
-        buf.putInt(1216, c.effectLastTick);
-        buf.putInt(1220, c.effectInterval);
-        buf.putInt(1224, c.replaceType);
-        buf.putInt(1228, c.replaceTimes);
-        buf.putInt(1232, c.rejectId);
-        buf.putInt(1236, c.replaceId);
-        buf.put(1240, (byte) (c.ifClearAtDie ? 1 : 0));
-        buf.putInt(1244, c.flyEffectID);
-        putEffectInfo(buf, 1248, c.effectInfo);
-        putNextSkillEffectList(buf, 1532, c.startModelList);
-        putNextSkillEffectList(buf, 2684, c.intervalModelList);
-        putNextSkillEffectList(buf, 3836, c.endModelList);
+        buf.putInt(1188, c.useMp);
+        buf.putInt(1192, c.useHp);
+        buf.putInt(1196, c.useCP);
+        buf.putInt(1200, c.buffType);
+        buf.putInt(1204, c.effectLastTick);
+        buf.putInt(1208, c.effectInterval);
+        buf.putInt(1212, c.replaceType);
+        buf.putInt(1216, c.replaceTimes);
+        buf.putInt(1220, c.rejectId);
+        buf.putInt(1224, c.replaceId);
+        buf.put(1228, (byte) (c.ifClearAtDie ? 1 : 0));
+        buf.putInt(1232, c.flyEffectID);
+        putEffectInfo(buf, 1236, c.effectInfo);
+        putNextSkillEffectList(buf, 1520, c.startModelList);
+        putNextSkillEffectList(buf, 2672, c.intervalModelList);
+        putNextSkillEffectList(buf, 3824, c.endModelList);
         return buf.array();
     }
 
@@ -376,37 +370,37 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelBufCfg c = new SSkillModelBufCfg();
         readBase(buf, c);
-        c.useMp = buf.getInt(1200);
-        c.useHp = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.buffType = buf.getInt(1212);
-        c.effectLastTick = buf.getInt(1216);
-        c.effectInterval = buf.getInt(1220);
-        c.replaceType = buf.getInt(1224);
-        c.replaceTimes = buf.getInt(1228);
-        c.rejectId = buf.getInt(1232);
-        c.replaceId = buf.getInt(1236);
-        c.ifClearAtDie = buf.get(1240) != 0;
-        c.flyEffectID = buf.getInt(1244);
-        readEffectInfo(buf, 1248, c.effectInfo);
-        readNextSkillEffectList(buf, 1532, c.startModelList);
-        readNextSkillEffectList(buf, 2684, c.intervalModelList);
-        readNextSkillEffectList(buf, 3836, c.endModelList);
+        c.useMp = buf.getInt(1188);
+        c.useHp = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.buffType = buf.getInt(1200);
+        c.effectLastTick = buf.getInt(1204);
+        c.effectInterval = buf.getInt(1208);
+        c.replaceType = buf.getInt(1212);
+        c.replaceTimes = buf.getInt(1216);
+        c.rejectId = buf.getInt(1220);
+        c.replaceId = buf.getInt(1224);
+        c.ifClearAtDie = buf.get(1228) != 0;
+        c.flyEffectID = buf.getInt(1232);
+        readEffectInfo(buf, 1236, c.effectInfo);
+        readNextSkillEffectList(buf, 1520, c.startModelList);
+        readNextSkillEffectList(buf, 2672, c.intervalModelList);
+        readNextSkillEffectList(buf, 3824, c.endModelList);
         return c;
     }
 
     public static byte[] encodeSummon(SSkillModuleSummonCfg c) {
         ByteBuffer buf = buffer(SUMMON_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMp);
-        buf.putInt(1204, c.useHp);
-        buf.putInt(1208, c.useCP);
-        buf.putInt(1212, c.summonType);
-        buf.putInt(1216, c.summonWayType);
-        putIntArray(buf, 1220, c.npcId);
-        putIntArray(buf, 1240, c.summonNum);
-        buf.putInt(1260, c.distance);
-        buf.putInt(1264, c.lifeTime);
+        buf.putInt(1188, c.useMp);
+        buf.putInt(1192, c.useHp);
+        buf.putInt(1196, c.useCP);
+        buf.putInt(1200, c.summonType);
+        buf.putInt(1204, c.summonWayType);
+        putIntArray(buf, 1208, c.npcId);
+        putIntArray(buf, 1228, c.summonNum);
+        buf.putInt(1248, c.distance);
+        buf.putInt(1252, c.lifeTime);
         return buf.array();
     }
 
@@ -417,30 +411,30 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModuleSummonCfg c = new SSkillModuleSummonCfg();
         readBase(buf, c);
-        c.useMp = buf.getInt(1200);
-        c.useHp = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.summonType = buf.getInt(1212);
-        c.summonWayType = buf.getInt(1216);
-        readIntArray(buf, 1220, c.npcId);
-        readIntArray(buf, 1240, c.summonNum);
-        c.distance = buf.getInt(1260);
-        c.lifeTime = buf.getInt(1264);
+        c.useMp = buf.getInt(1188);
+        c.useHp = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.summonType = buf.getInt(1200);
+        c.summonWayType = buf.getInt(1204);
+        readIntArray(buf, 1208, c.npcId);
+        readIntArray(buf, 1228, c.summonNum);
+        c.distance = buf.getInt(1248);
+        c.lifeTime = buf.getInt(1252);
         return c;
     }
 
     public static byte[] encodeMove(SSkillModelMoveCfg c) {
         ByteBuffer buf = buffer(MOVE_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMP);
-        buf.putInt(1204, c.useHP);
-        buf.putInt(1208, c.useCP);
-        buf.putInt(1212, c.moveType);
-        buf.putInt(1216, c.movedTargetType);
-        buf.putInt(1220, c.moveToTargetType);
-        buf.putInt(1224, c.angle);
-        buf.putInt(1228, c.distance);
-        buf.putInt(1232, c.speed);
+        buf.putInt(1188, c.useMP);
+        buf.putInt(1192, c.useHP);
+        buf.putInt(1196, c.useCP);
+        buf.putInt(1200, c.moveType);
+        buf.putInt(1204, c.movedTargetType);
+        buf.putInt(1208, c.moveToTargetType);
+        buf.putInt(1212, c.angle);
+        buf.putInt(1216, c.distance);
+        buf.putInt(1220, c.speed);
         return buf.array();
     }
 
@@ -451,25 +445,25 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelMoveCfg c = new SSkillModelMoveCfg();
         readBase(buf, c);
-        c.useMP = buf.getInt(1200);
-        c.useHP = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.moveType = buf.getInt(1212);
-        c.movedTargetType = buf.getInt(1216);
-        c.moveToTargetType = buf.getInt(1220);
-        c.angle = buf.getInt(1224);
-        c.distance = buf.getInt(1228);
-        c.speed = buf.getInt(1232);
+        c.useMP = buf.getInt(1188);
+        c.useHP = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.moveType = buf.getInt(1200);
+        c.movedTargetType = buf.getInt(1204);
+        c.moveToTargetType = buf.getInt(1208);
+        c.angle = buf.getInt(1212);
+        c.distance = buf.getInt(1216);
+        c.speed = buf.getInt(1220);
         return c;
     }
 
     public static byte[] encodeSwitch(SSkillModelSwitchCfg c) {
         ByteBuffer buf = buffer(SWITCH_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMP);
-        buf.putInt(1204, c.useHP);
-        buf.putInt(1208, c.useCP);
-        putIntArray(buf, 1212, c.passitiveEffectList);
+        buf.putInt(1188, c.useMP);
+        buf.putInt(1192, c.useHP);
+        buf.putInt(1196, c.useCP);
+        putIntArray(buf, 1200, c.passitiveEffectList);
         return buf.array();
     }
 
@@ -480,22 +474,22 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelSwitchCfg c = new SSkillModelSwitchCfg();
         readBase(buf, c);
-        c.useMP = buf.getInt(1200);
-        c.useHP = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        readIntArray(buf, 1212, c.passitiveEffectList);
+        c.useMP = buf.getInt(1188);
+        c.useHP = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        readIntArray(buf, 1200, c.passitiveEffectList);
         return c;
     }
 
     public static byte[] encodePurification(SSkillModelPurificationCfg c) {
         ByteBuffer buf = buffer(PURIFICATION_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMP);
-        buf.putInt(1204, c.useHP);
-        buf.putInt(1208, c.useCP);
-        buf.putInt(1212, c.purType);
-        putIntArray(buf, 1216, c.purParameters);
-        buf.putInt(1280, c.maxNum);
+        buf.putInt(1188, c.useMP);
+        buf.putInt(1192, c.useHP);
+        buf.putInt(1196, c.useCP);
+        buf.putInt(1200, c.purType);
+        putIntArray(buf, 1204, c.purParameters);
+        buf.putInt(1268, c.maxNum);
         return buf.array();
     }
 
@@ -506,28 +500,28 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelPurificationCfg c = new SSkillModelPurificationCfg();
         readBase(buf, c);
-        c.useMP = buf.getInt(1200);
-        c.useHP = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.purType = buf.getInt(1212);
-        readIntArray(buf, 1216, c.purParameters);
-        c.maxNum = buf.getInt(1280);
+        c.useMP = buf.getInt(1188);
+        c.useHP = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.purType = buf.getInt(1200);
+        readIntArray(buf, 1204, c.purParameters);
+        c.maxNum = buf.getInt(1268);
         return c;
     }
 
     public static byte[] encodeLink(SSkillModelLinkCfg c) {
         ByteBuffer buf = buffer(LINK_CFG_SIZE);
         putBase(buf, c);
-        buf.putInt(1200, c.useMP);
-        buf.putInt(1204, c.useHP);
-        buf.putInt(1208, c.useCP);
-        buf.put(1212, (byte) (c.ifCanBeBreak ? 1 : 0));
-        buf.putInt(1216, c.startPointType);
-        buf.put(1220, (byte) (c.ifMoveBreak ? 1 : 0));
-        buf.putInt(1224, c.farthestDistance);
-        buf.putInt(1228, c.lastTime);
-        putNextSkillEffectList(buf, 1232, c.breakModelList);
-        putNextSkillEffectList(buf, 2384, c.finishModelList);
+        buf.putInt(1188, c.useMP);
+        buf.putInt(1192, c.useHP);
+        buf.putInt(1196, c.useCP);
+        buf.put(1200, (byte) (c.ifCanBeBreak ? 1 : 0));
+        buf.putInt(1204, c.startPointType);
+        buf.put(1208, (byte) (c.ifMoveBreak ? 1 : 0));
+        buf.putInt(1212, c.farthestDistance);
+        buf.putInt(1216, c.lastTime);
+        putNextSkillEffectList(buf, 1220, c.breakModelList);
+        putNextSkillEffectList(buf, 2372, c.finishModelList);
         return buf.array();
     }
 
@@ -538,16 +532,16 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = wrap(data);
         SSkillModelLinkCfg c = new SSkillModelLinkCfg();
         readBase(buf, c);
-        c.useMP = buf.getInt(1200);
-        c.useHP = buf.getInt(1204);
-        c.useCP = buf.getInt(1208);
-        c.ifCanBeBreak = buf.get(1212) != 0;
-        c.startPointType = buf.getInt(1216);
-        c.ifMoveBreak = buf.get(1220) != 0;
-        c.farthestDistance = buf.getInt(1224);
-        c.lastTime = buf.getInt(1228);
-        readNextSkillEffectList(buf, 1232, c.breakModelList);
-        readNextSkillEffectList(buf, 2384, c.finishModelList);
+        c.useMP = buf.getInt(1188);
+        c.useHP = buf.getInt(1192);
+        c.useCP = buf.getInt(1196);
+        c.ifCanBeBreak = buf.get(1200) != 0;
+        c.startPointType = buf.getInt(1204);
+        c.ifMoveBreak = buf.get(1208) != 0;
+        c.farthestDistance = buf.getInt(1212);
+        c.lastTime = buf.getInt(1216);
+        readNextSkillEffectList(buf, 1220, c.breakModelList);
+        readNextSkillEffectList(buf, 2372, c.finishModelList);
         return c;
     }
 
