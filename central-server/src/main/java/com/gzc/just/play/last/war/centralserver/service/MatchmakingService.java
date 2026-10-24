@@ -503,6 +503,8 @@ public class MatchmakingService implements BattleMatchedHandler {
                         info.setMapId(mapId);
                         info.setGateCtx(csPlayer.getGateCtx());
                         info.setGrpId(camp);
+                        info.setHeadId(csPlayer.getHeadId());
+                        info.setGold(resolvePlayerGold(csPlayer.getUserId()));
                         info.setQueueTime(System.currentTimeMillis());
                         players.add(info);
                     }
@@ -550,15 +552,98 @@ public class MatchmakingService implements BattleMatchedHandler {
 
         registerBattleSnapshot(battleId, mapId, players);
 
-        // 2. 向所有匹配的玩家发送 BattleBaseInfo
+        // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
+        //    移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：非房间类型在向 SceneServer
+        //    发 CreateBattle 之后，给每个真人玩家补发一份完整座位表（真人 + AI 补位）。
+        //    客户端只有在收到 MsgId 9 后才会建立 PlayerManager.LocalAccount，
+        //    否则选英雄界面点击英雄时会用 null key 查字典并抛 ArgumentNullException。
+        GSToGC.BattleSeatPosInfo seatInfo = buildBattleSeatPosInfo(players, aiRobots);
 
         for (PlayerQueueInfo player : players) {
             ChannelHandlerContext gateCtx = player.getGateCtx();
             if (gateCtx != null && gateCtx.channel().isActive()) {
                 sendBattleBaseInfo(gateCtx, player.getNsid(), battleId, mapId);
+                sendBattleSeatPosInfo(gateCtx, player.getNsid(), seatInfo);
             }
         }
         return true;
+    }
+
+    /**
+     * 组装战斗座位表（GSToGC.BattleSeatPosInfo，MsgId 9）。
+     *
+     * 移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：真人按 seat 1..N 顺序、AI 按 aiRobots 的
+     * 座位号，逐条填 pos / guid / nickname / headid / gold，ifmaster=false、ifready=true，AI gold=0。
+     * seat 与 guid 必须与 {@link #sendCreateBattleToScene} 下发给 SceneServer 的 CreateBattle 一致，
+     * 否则客户端座位显示会与服务端错位。
+     */
+    GSToGC.BattleSeatPosInfo buildBattleSeatPosInfo(List<PlayerQueueInfo> players, Map<Integer, Integer> aiRobots) {
+        GSToGC.BattleSeatPosInfo.Builder seatMsg = GSToGC.BattleSeatPosInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo);
+
+        int seat = 0;
+        if (players != null) {
+            for (PlayerQueueInfo player : players) {
+                if (player == null) {
+                    continue;
+                }
+                seat++;
+                seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
+                        .setPos(seat)
+                        .setGuid(player.getPlayerId())
+                        .setNickname(player.getPlayerName() == null ? "" : player.getPlayerName())
+                        .setIfmaster(false)
+                        .setIfready(true)
+                        .setHeadid(player.getHeadId())
+                        .setGold(player.getGold()));
+            }
+        }
+        if (aiRobots != null) {
+            for (Map.Entry<Integer, Integer> ai : aiRobots.entrySet()) {
+                // 与 sendCreateBattleToScene 保持一致：AI 的 guid = 900000000 + 座位号
+                seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
+                        .setPos(ai.getKey())
+                        .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
+                        .setNickname(AI_ROBOT_NAME_PREFIX + ai.getKey())
+                        .setIfmaster(false)
+                        .setIfready(true)
+                        .setHeadid(0)
+                        .setGold(0));
+            }
+        }
+        return seatMsg.build();
+    }
+
+    /**
+     * 下发战斗座位表给客户端（经 Gate 转发的 CSToGS.OrderPostToGC，othermsgid=9）。
+     */
+    private void sendBattleSeatPosInfo(ChannelHandlerContext gateCtx, int nsid, GSToGC.BattleSeatPosInfo seatInfo) {
+        try {
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                    .setGcnid(nsid)
+                    .build();
+
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                    .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                    .addUsernetinfo(userNetInfo)
+                    .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo_VALUE)
+                    .setOthermsg(seatInfo.toByteString())
+                    .build();
+
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+            logger.info("Sent BattleSeatPosInfo to nsid {}, seats={}", nsid, seatInfo.getPosinfoCount());
+        } catch (Exception e) {
+            logger.error("Failed to send BattleSeatPosInfo", e);
+        }
+    }
+
+    /** 取玩家金币（对应 C++ CCSUser::GetGold()）；查不到用户时为 0，不阻断建战。 */
+    private long resolvePlayerGold(long userId) {
+        if (userStatusService == null || userId <= 0) {
+            return 0L;
+        }
+        User user = userStatusService.getUserInfoObject(userId);
+        return user != null && user.getGold() != null ? user.getGold() : 0L;
     }
 
     private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players, Map<Integer, Integer> aiRobots) {
@@ -692,6 +777,8 @@ public class MatchmakingService implements BattleMatchedHandler {
         private int level;
         private int matchType;
     private int grpId;
+        private int headId;   // 对应 C++ CCSUser::GetHeadID()
+        private long gold;    // 对应 C++ CCSUser::GetGold()
         private int mapId;
         private long queueTime;
         private boolean matching;
@@ -713,6 +800,10 @@ public class MatchmakingService implements BattleMatchedHandler {
         public int getMatchType() { return matchType; }
         public int getGrpId() { return grpId; }
         public void setGrpId(int grpId) { this.grpId = grpId; }
+        public int getHeadId() { return headId; }
+        public void setHeadId(int headId) { this.headId = headId; }
+        public long getGold() { return gold; }
+        public void setGold(long gold) { this.gold = gold; }
         public void setMatchType(int matchType) { this.matchType = matchType; }
         
         public int getMapId() { return mapId; }
