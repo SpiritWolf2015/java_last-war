@@ -15,6 +15,9 @@
 - [x] 2.3 CS 侧：实现 OnMsgFromSS_AskAllCfgList，按 C++ 顺序扇出 22 条 + SSGameFuncSwitch(16426)（扇出编排已就位；技能类 16 条待 3.x 的 Codec 补齐后自动纳入）
 - [x] 2.4 struct 编解码器：按 C++ 布局（小端、sizeof、含对齐 padding）生成 repeated string cfg（已完成 Hero/NPC/Goods/Shop/RobotAI/RobotPath 六张表，offset 与 SceneServer 现有解析对齐）
 - [x] 2.5 端到端验证：握手时序与分发已由 SceneCfgSyncServiceTest 覆盖（4 个用例）；运行时日志断言并入 6.3
+- [x] 2.6 补齐技能类 15 条扇出：CsCfgFanoutService.buildCfgListMessage 增加 16404–16416/16418/16420 的
+      Notify*CfgList 组装分支（一律 addCfgBytes，与 6 张主表同一 wire 约定）；
+      新增 CsCfgFanoutServiceTest 断言 22 条全部发出且 cfg 条数与配置表一致
 
 ## 3. SS 侧落库
 
@@ -43,6 +46,8 @@
 
 ## 6. 回归与联调
 
-- [x] 6.1 mvn -pl common,central-server,scene-server test 全量通过（39 / 86 / 913，已多轮回归）
+- [x] 6.1 mvn -pl common,central-server,scene-server test 全量通过（central 95 含新增 CsCfgFanoutServiceTest 4 例，已多轮回归）
 - [x] 6.2 全量 mvn install -DskipTests（BUILD SUCCESS）；all-in-one 重启由使用者执行
+- [x] 2.7 服务器间单帧上限 SHALL 容纳最大配置表：ServerToServerMessageDecoder 的 maxFrameLength 由 1MB 提到 16MB
+      （SkillModelBuf 302×4976B≈1.5MB 被 LengthFieldBasedFrameDecoder 丢弃并断连，导致其后 10 条配置全部丢失）
 - [ ] 6.3 联调：单人匹配 → 选英雄界面有全量英雄 → 选人 → 进战斗 → 战斗表现用配置驱动

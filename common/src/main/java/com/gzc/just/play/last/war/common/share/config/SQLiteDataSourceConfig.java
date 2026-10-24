@@ -77,7 +77,8 @@ public class SQLiteDataSourceConfig {
             "com.gzc.just.play.last.war.centralserver.quest.model",
             "com.gzc.just.play.last.war.centralserver.inventory.model",
             "com.gzc.just.play.last.war.centralserver.character.model",
-            "com.gzc.just.play.last.war.centralserver.achievement"
+            "com.gzc.just.play.last.war.centralserver.achievement",
+            "com.gzc.just.play.last.war.centralserver.hero"
         };
         logger.info("Configuring SQLite EntityManagerFactory with packages: {}", Arrays.toString(packagesToScan));
         em.setPackagesToScan(packagesToScan);

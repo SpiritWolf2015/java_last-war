@@ -12,11 +12,15 @@ import java.nio.ByteOrder;
  */
 public class ServerToServerMessageDecoder extends LengthFieldBasedFrameDecoder {
     
+    /** 服务器间单帧上限：CS 下发的配置表中，SkillModelBuf 302 条 × 4976B ≈ 1.5MB，
+     *  C++ 原件对该下发不分包，故上限必须高于最大配置表，否则整帧被丢弃并断开连接。 */
+    private static final int MAX_FRAME_LENGTH = 16 * 1024 * 1024;
+
     public ServerToServerMessageDecoder() {
-        // 使用小端序配置，最大帧长度1MB，长度字段偏移0，长度字段长度4字节。
+        // 使用小端序配置，长度字段偏移0，长度字段长度4字节。
         // 长度字段“含自身 4 字节”（与 C++ SNetHeader.size 及 acceptor 的 addNettyCodec 一致），
         // 因此 lengthAdjustment = -4：实际内容长度 = 读到的长度值 - 4。
-        super(ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, -4, 4, true);
+        super(ByteOrder.LITTLE_ENDIAN, MAX_FRAME_LENGTH, 0, 4, -4, 4, true);
     }
     
     @Override
