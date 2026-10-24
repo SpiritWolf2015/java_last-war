@@ -1,0 +1,64 @@
+package com.gzc.just.play.last.war.common.heartbeat;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * SS -> CS 心跳：收到 {@code SSToCS.AskPing}(8193) 后回 {@code CSToSS.PingRet}(16385)。
+ *
+ * 移植 C++：SceneServer `CSSWorkThreadMgr::CheckCSConnect()`
+ * （`cpp_lastwar/SceneServer/SSBattleMgr/SSWorkThreadMgr.cpp:249-253`）发请求，
+ * CentralServer `CCSKernel::OnMsgFromSS_AskPing()`
+ * （`CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:115-123`）回 `CSToSS::PingRet`。
+ *
+ * 与 {@link GsToCsHeartbeatHandler} 同为 8193，靠 peer=SS / peer=GS 分表共存
+ * （C++ 里对应 OnMsgFromGS_AskPing 与 OnMsgFromSS_AskPing 两个函数）。
+ */
+@Component
+@MessageHandler(
+    name = "SsToCsHeartbeatHandler",
+    serverTypes = {MessageHandler.ServerType.CENTRAL_SERVER},
+    peer = MessageHandler.MessagePeer.SS
+)
+public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(SsToCsHeartbeatHandler.class);
+
+    private static final int REQUEST_ID = SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE;       // 8193
+    private static final int RESPONSE_ID = CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE;   // 16385
+
+    @Override
+    public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        long remoteTime = HeartbeatTime.extract(message, SSToCS.AskPing.getDefaultInstance());
+        log.debug("Received SS heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), remoteTime);
+
+        CSToSS.PingRet pong = CSToSS.PingRet.newBuilder()
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet)
+            .setTime(System.currentTimeMillis())
+            .build();
+
+        NetUtils.sendMsg(ctx.channel(), RESPONSE_ID, pong);
+    }
+
+    @Override
+    public int getMessageId() {
+        return REQUEST_ID;
+    }
+
+    @Override
+    public String getName() {
+        return "SsToCsHeartbeatHandler";
+    }
+
+    @Override
+    public Logger getLogger() {
+        return log;
+    }
+}

@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.common.connection;
 
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.netty.bootstrap.Bootstrap;
@@ -71,6 +73,16 @@ public class ServerConnectionManager {
     private final Map<ServerType, ServerMessageHandler> serverMessageHandlers = new ConcurrentHashMap<>();
     
     private static final Logger log = LoggerFactory.getLogger(ServerConnectionManager.class);
+    /**
+     * 服务器间心跳请求：对齐 C++，本进程（GateServer 角色）只主动 ping 两个对端——
+     * CENTRAL_SERVER 发 {@code GSToCS.Asking}(8193)、SCENE_SERVER 发 {@code GSToSS.AskPing}(16385)。
+     * LoginServer / BalanceServer 不在表内，即不发心跳（C++ 中二者既没有 CheckCSConnect
+     * 也没有 CheckSSConnect，Gate 到 Balance 只有 GSToBS::ReportAllClientInf 负载上报）。
+     */
+    private static final Map<ServerType, Integer> HEARTBEAT_REQUEST_MSG_IDS = Map.of(
+            ServerType.CENTRAL_SERVER, GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE,   // 8193
+            ServerType.SCENE_SERVER, GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE      // 16385
+    );
     private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
     private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
 
@@ -611,22 +623,35 @@ public class ServerConnectionManager {
      * @param serverType Server type
      */
     private void sendHeartbeat(ServerType serverType) {
+        Integer requestMsgId = HEARTBEAT_REQUEST_MSG_IDS.get(serverType);
+        if (requestMsgId == null) {
+            // login / balance 不参与服务器间心跳：发了也没有 handler，只会每 30s 刷一条 ERROR
+            return;
+        }
         Channel channel = getConnection(serverType);
         if (channel == null || !channel.isActive()) {
             return;
         }
         ServerToServerMessageDecoder.ServerMessage heartbeat = new ServerToServerMessageDecoder.ServerMessage(
-                HEARTBEAT_REQUEST_MSG_ID,
-                buildHeartbeatPayload()
+                requestMsgId,
+                buildHeartbeatPayload(serverType)
         );
         channel.writeAndFlush(heartbeat);
-        log.debug("Sent heartbeat ping to {} server", serverType.getName());
+        log.debug("Sent heartbeat ping to {} server (msgId={})", serverType.getName(), requestMsgId);
     }
 
-    private byte[] buildHeartbeatPayload() {
+    private byte[] buildHeartbeatPayload(ServerType serverType) {
+        long now = System.currentTimeMillis();
+        if (serverType == ServerType.SCENE_SERVER) {
+            return GSToSS.AskPing.newBuilder()
+                .setMgsid(GSToSS.MsgID.eMsgToSSFromGS_AskPing)
+                .setTime(now)
+                .build()
+                .toByteArray();
+        }
         return GSToCS.Asking.newBuilder()
             .setMgsid(GSToCS.MsgID.eMsgToCSFromGS_AskPing)
-            .setTime(System.currentTimeMillis())
+            .setTime(now)
             .build()
             .toByteArray();
     }
@@ -648,12 +673,20 @@ public class ServerConnectionManager {
     
     private void handleHeartbeatResponse(ServerType serverType, byte[] data) {
         try {
-            CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(data);
+            // 24577 同时是 CSToGS.AskPing(CS->GS) 与 SSToGS.AskPingRet(SS->GS)，按来源选类型解析
+            long remoteTime;
+            if (serverType == ServerType.SCENE_SERVER) {
+                SSToGS.AskPingRet pong = SSToGS.AskPingRet.parseFrom(data);
+                remoteTime = pong.hasTime() ? pong.getTime() : -1L;
+            } else {
+                CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(data);
+                remoteTime = pong.hasTime() ? pong.getTime() : -1L;
+            }
             AtomicBoolean status = connectionStatus.get(serverType);
             if (status != null) {
                 status.set(true);
             }
-            log.debug("Received heartbeat pong from {} server (time={})", serverType.getName(), pong.hasTime() ? pong.getTime() : -1);
+            log.debug("Received heartbeat pong from {} server (time={})", serverType.getName(), remoteTime);
         } catch (InvalidProtocolBufferException e) {
             log.error("Failed to parse heartbeat response from {} server", serverType.getName(), e);
         }
