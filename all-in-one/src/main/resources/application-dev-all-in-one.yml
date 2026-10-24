@@ -108,8 +108,8 @@ central:
     host: 0.0.0.0
   match:
     # 联调用：缩短 AI 补位等待，便于单人快速开测（正式默认 10 / 30）
-    ai-fill-wait-seconds-min: 2
-    ai-fill-wait-seconds-max: 4
+    ai-fill-wait-seconds-min: 1
+    ai-fill-wait-seconds-max: 1
 balance:
   server:
     host: 0.0.0.0
