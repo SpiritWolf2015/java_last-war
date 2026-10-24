@@ -7,6 +7,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -85,18 +86,30 @@ public class ServerSession {
      * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 的回调直接调用
      * processMessage(...)，那里使用 SERVER 命名空间。
      */
-    private static final Map<VirtualThreadServerFramework.ServerType, MessageHandler.MessagePeer>
-            INBOUND_PEER = Map.of(
-            VirtualThreadServerFramework.ServerType.GATE_SERVER, MessageHandler.MessagePeer.GC,
-            VirtualThreadServerFramework.ServerType.LOGIN_SERVER, MessageHandler.MessagePeer.GC,
-            VirtualThreadServerFramework.ServerType.BALANCE_SERVER, MessageHandler.MessagePeer.GC,
-            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, MessageHandler.MessagePeer.GC,
-            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, MessageHandler.MessagePeer.GS,
-            VirtualThreadServerFramework.ServerType.SCENE_SERVER, MessageHandler.MessagePeer.GS
+    private static final Map<VirtualThreadServerFramework.ServerType, List<MessageHandler.MessagePeer>>
+            INBOUND_PEER_CANDIDATES = Map.of(
+            VirtualThreadServerFramework.ServerType.GATE_SERVER, List.of(MessageHandler.MessagePeer.GC),
+            VirtualThreadServerFramework.ServerType.LOGIN_SERVER, List.of(MessageHandler.MessagePeer.GC),
+            VirtualThreadServerFramework.ServerType.BALANCE_SERVER, List.of(MessageHandler.MessagePeer.GC),
+            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, List.of(MessageHandler.MessagePeer.GC),
+            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER,
+                    List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS),
+            VirtualThreadServerFramework.ServerType.SCENE_SERVER,
+                    List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.CS)
     );
 
+    /**
+     * 入站连接的发送方候选（有序，首选在前）。
+     *
+     * 首选值与历史行为一致，仅在首选未注册任何 handler 时才回退到后续候选——
+     * 例如 SceneServer 的 CSToSS.CreateBattle(16500) 只存在于 CS 命名空间。
+     */
+    private List<MessageHandler.MessagePeer> inboundPeerCandidates() {
+        return INBOUND_PEER_CANDIDATES.getOrDefault(serverType, List.of(MessageHandler.MessagePeer.GS));
+    }
+
     private MessageHandler.MessagePeer inboundPeer() {
-        return INBOUND_PEER.getOrDefault(serverType, MessageHandler.MessagePeer.GS);
+        return inboundPeerCandidates().get(0);
     }
 
     public ServerSession(long sessionId, ChannelHandlerContext ctx, 
@@ -158,8 +171,8 @@ public class ServerSession {
             return false;
         }
         
-        // 查找消息处理器（按本服务器入站连接的默认发送方）
-        SimpleMessageHandler handler = handlerManager.getHandler(messageId, inboundPeer());
+        // 查找消息处理器（按本服务器入站连接的发送方候选顺序）
+        SimpleMessageHandler handler = handlerManager.findHandler(messageId, inboundPeerCandidates());
         if (handler == null) {
             String messageName = handlerManager.getMessageName(messageId, inboundPeer());
             logger.error("submitMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
@@ -238,8 +251,8 @@ public class ServerSession {
         byte[] messageBytes = messageContext.getMessageBytes();
         
         try {
-            // 查找消息处理器（按本服务器入站连接的默认发送方）
-            SimpleMessageHandler messageHandler = handlerManager.getHandler(messageId, inboundPeer());
+            // 查找消息处理器（按本服务器入站连接的发送方候选顺序）
+            SimpleMessageHandler messageHandler = handlerManager.findHandler(messageId, inboundPeerCandidates());
             if (messageHandler == null) {
                 String messageName = handlerManager.getMessageName(messageId, inboundPeer());
                 logger.error("processMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",

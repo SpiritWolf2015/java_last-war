@@ -146,6 +146,31 @@ public class MessageHandlerManager {
     }
 
     /**
+     * 按候选发送方顺序查找首个命中的 handler。
+     *
+     * 入站 TCP 连接不带对端类型标记，某些服务器的监听端口会同时承载多个发送方语义
+     * （SceneServer 既接 GateServer 的 GSToSS，也接 CentralServer 的 CSToSS，
+     * all-in-one 下二者甚至复用同一条连接）。此时只能按候选列表顺序查找：
+     * 首选命中即返回，不回退，避免同值不同义的消息被误投。
+     *
+     * @param messageId  消息ID
+     * @param candidates 有序的发送方候选（首选在前）
+     * @return 首个命中的 handler；全部未命中返回 null
+     */
+    public SimpleMessageHandler findHandler(int messageId, List<MessageHandler.MessagePeer> candidates) {
+        if (candidates == null) {
+            return null;
+        }
+        for (MessageHandler.MessagePeer peer : candidates) {
+            SimpleMessageHandler handler = getHandler(messageId, peer);
+            if (handler != null) {
+                return handler;
+            }
+        }
+        return null;
+    }
+
+    /**
      * 获取消息名称（SERVER 命名空间，兼容旧调用）
      * @param messageId 消息ID
      * @return 消息名称，如果没有找到则返回"Unknown"

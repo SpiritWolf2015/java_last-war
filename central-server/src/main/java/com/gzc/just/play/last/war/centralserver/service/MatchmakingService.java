@@ -520,11 +520,9 @@ public class MatchmakingService implements BattleMatchedHandler {
     }
 
     private boolean createBattle(List<PlayerQueueInfo> players, int mapId, Map<Integer, Integer> aiRobots) {
-        if (players.size() < 2) {
-            logger.warn("创建战斗时玩家数量不足: {}", players.size());
-            return false;
-        }
-
+        // 移植说明：C++ CCSBattleMgr::OnBattleMached（CSBattleMgr_AskHandler.cpp:30-48）只判断
+        // SceneServer 是否可用，没有「真人数量」门槛——AI 补位（aiRobots）同样是参战单位。
+        // 这里曾以 players.size() < 2 拦下建战，导致单人 + AI 的场景永远进不了战斗。
         var cm = centralServerConnector.getConnectionManager();
         if (!cm.hasServerConfig(com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER)) {
             long now = System.currentTimeMillis();
