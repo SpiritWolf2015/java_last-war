@@ -1,12 +1,12 @@
 ## 1. CS 侧配置加载器（移植 CCSCfgMgr）
 
-- [ ] 1.1 把 conf/CSBattleMgr 下需要下发的 XML 复制为 central-server 资源（NPCCfg、HeroCfg、ShopCfg、ItemCfg、CombineCfg、NewSkill/*.xml、RobotAICfg、RobotPath）
-- [ ] 1.2 实现配置加载器：DOM 解析 + 逐字段填 POJO（范式同 MapLogicCfgManager），启动失败即抛异常
-- [ ] 1.3 加载 HeroCfg（22 条，eOT 10001–10019/10021/10022/19999）与 NPCCfg、GoodsCfg、ShopCfg 四张主表
-- [ ] 1.4 加载 NewSkill/SkillCfg_* 共 14 个技能模型表、SkillCfg_passitive 与三种被动效果
-- [ ] 1.5 加载 RobotAICfg / RobotPath
-- [ ] 1.6 加载 CSUserCfgMgr 的 HeroBuyCfg（IAPShop）与 HeroChooseCfg（仅 CS 本地）
-- [ ] 1.7 每张表补单测：条目数 + 关键字段断言
+- [x] 1.1 把 conf/CSBattleMgr 下需要下发的 XML 复制为 central-server 资源（NPCCfg、HeroCfg、ShopCfg、ItemCfg、CombineCfg、NewSkill/*.xml、RobotAICfg、RobotPath）
+- [x] 1.2 实现配置加载器：DOM 解析 + 逐字段填 POJO（范式同 MapLogicCfgManager），启动失败即抛异常
+- [x] 1.3 加载 HeroCfg（22 条，eOT 10001–10019/10021/10022/19999）与 NPCCfg、GoodsCfg、ShopCfg 四张主表
+- [x] 1.4 加载 NewSkill/SkillCfg_* 共 14 个技能模型表、SkillCfg_passitive 与三种被动效果
+- [x] 1.5 加载 RobotAICfg / RobotPath
+- [x] 1.6 加载 CSUserCfgMgr 的 HeroBuyCfg（IAPShop）与 HeroChooseCfg（仅 CS 本地）
+- [x] 1.7 每张表补单测：条目数 + 关键字段断言
 
 ## 2. 握手与扇出
 
