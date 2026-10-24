@@ -73,6 +73,31 @@ public class UnitConfigManager {
         public int[] heroSkillList;
         public int[] buyItemList;
 
+        // 3.3: SHeroCfg / SNPCCfg full fields
+        public int magicCate;
+        public int attackWay;
+        public int baseExp;
+        public int expGrowth;
+        public int[] baseFp = new int[20];
+        public int[] growthFp = new int[20];
+        public int cpRecover;
+        public int[] heroPassiveSkillList;
+        public int race;
+        public int aiCate;
+        public int aiTarId;
+        public int pursueDist;
+        public int guardDist;
+        public int attMode;
+        public int gotExp;
+        public int killGotCp;
+        public boolean canControl;
+        public int campId;
+        public int shopId;
+        public int wmGroupCate;
+        public boolean locked;
+        public int[] npcSkillList;
+        public int[] npcPassiveSkillIds;
+
         public UnitConfig() {
         }
 
@@ -497,6 +522,20 @@ public class UnitConfigManager {
 
         UnitConfig cfg = new UnitConfig();
         cfg.collisionRadius = radius;
+        if (raw.size() >= HERO_CFG_SIZE) {
+            cfg.magicCate = parseIntLE(raw, 16);
+            cfg.attackWay = parseIntLE(raw, 20);
+            cfg.baseExp = parseIntLE(raw, 24);
+            cfg.expGrowth = parseIntLE(raw, 28);
+            readFightProperty(raw, 32, cfg.baseFp);
+            readFightProperty(raw, 112, cfg.growthFp);
+            cfg.cpRecover = parseIntLE(raw, 192);
+            int[] passives = new int[3];
+            for (int i = 0; i < passives.length; i++) {
+                passives[i] = parseIntLE(raw, 228 + i * 4);
+            }
+            cfg.heroPassiveSkillList = passives;
+        }
         // 对齐 C++：英雄默认 GROUP + HERO 组
         cfg.impactType = GameUnit.ImpactType.GROUP;
         cfg.impactGroup = GameUnit.ImpactGroup.HERO;
@@ -658,6 +697,35 @@ public class UnitConfigManager {
         cfg.collisionRadius = toWorldRadius(collideRadiusRaw);
         cfg.npcCate = npcCate;
         cfg.npcCateChild = npcCateChild;
+        if (raw.size() >= NPC_CFG_SIZE) {
+            cfg.race = parseIntLE(raw, 4);
+            cfg.magicCate = parseIntLE(raw, 12);
+            cfg.aiCate = parseIntLE(raw, 28);
+            cfg.aiTarId = parseIntLE(raw, 32);
+            cfg.pursueDist = parseIntLE(raw, 36);
+            cfg.guardDist = parseIntLE(raw, 40);
+            cfg.attMode = parseIntLE(raw, 44);
+            cfg.attackWay = parseIntLE(raw, 48);
+            readFightProperty(raw, 52, cfg.baseFp);
+            cfg.gotExp = parseIntLE(raw, 132);
+            cfg.killGotCp = parseIntLE(raw, 136);
+            cfg.canControl = parseIntLE(raw, 144) != 0;
+            int[] npcSkills = new int[5];
+            for (int i = 0; i < npcSkills.length; i++) {
+                npcSkills[i] = parseIntLE(raw, 152 + i * 4);
+            }
+            cfg.npcSkillList = npcSkills;
+            int[] npcPassives = new int[16];
+            for (int i = 0; i < npcPassives.length; i++) {
+                npcPassives[i] = parseIntLE(raw, 172 + i * 4);
+            }
+            cfg.npcPassiveSkillIds = npcPassives;
+            cfg.campId = parseIntLE(raw, 236);
+            cfg.shopId = parseIntLE(raw, 240);
+            cfg.wmGroupCate = parseIntLE(raw, 244);
+            cfg.locked = parseIntLE(raw, 460) != 0;
+        }
+
         cfg.absorbConsumeCp = absorbConsumeCp;
         cfg.absorbSkillId = absorbSkillId;
 
@@ -839,6 +907,16 @@ public class UnitConfigManager {
     private static float parseFloatLE(ByteString raw, int offset) {
         ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
         return buf.getFloat(offset);
+    }
+
+    private static final int HERO_CFG_SIZE = 392;
+    private static final int NPC_CFG_SIZE = 464;
+    private static final int FIGHT_PROPERTY_FIELD_COUNT = 20;
+
+    private static void readFightProperty(ByteString raw, int offset, int[] target) {
+        for (int i = 0; i < FIGHT_PROPERTY_FIELD_COUNT && i < target.length; i++) {
+            target[i] = parseIntLE(raw, offset + i * 4);
+        }
     }
 
     private static int parseIntLE(ByteString raw, int offset) {

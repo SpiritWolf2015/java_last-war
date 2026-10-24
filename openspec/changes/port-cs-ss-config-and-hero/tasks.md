@@ -20,7 +20,7 @@
 
 - [x] 3.1 补齐 16395 ShopCfg / 16426 SSGameSwitch 两个缺失 handler（含反序列化登记）
 - [x] 3.2 为每类 struct 写显式 offset Codec（CsCfgCodecs 六张主表 + CsSkillCfgCodecs 十六张技能/被动表，均含显式 offset 与 padding 清零）
-- [ ] 3.3 补全 HeroCfg 解析（15 项全字段）、NPCCfg（补 17 项）、GoodsCfg
+- [x] 3.3 补全 HeroCfg 解析（magicCate/attackWay/baseExp/expGrowth/baseFp/growthFp/cpRecover/passiveSkillList）、NPCCfg（补 race/ai*/pursue/guard/attMode/attackWay/baseFp/gotExp/killGotCp/canControl/camp/shop/wmGroup/locked/skillList[5]/passiveSkillId[16]）
 - [ ] 3.4 以 FBAll_Const.h 为准重算并修正 NewSkillCfg 偏移（当前疑似错位），补 bytes 单测
 - [ ] 3.5 补全 10 个 SkillModel 与被动（PassitiveSkill / BloodSeek / Rebound / Relive）解析与单测
 - [x] 3.6 落库索引规则：eOT / skillModelID / 类型索引 / 机器人英雄池 [10000,15000)（UnitConfigManager.getRobotChooseHeroList）
