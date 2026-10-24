@@ -120,12 +120,21 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     
     @Override
     public T deserialize(byte[] bytes) {
-        if (bytes == null || bytes.length == 0) {
-            logger.warn("Cannot deserialize null or empty bytes for {}", messageClass.getSimpleName());
+        if (bytes == null) {
+            logger.warn("Cannot deserialize null bytes for {}", messageClass.getSimpleName());
             return null;
         }
         
         try {
+            // 0 字节是合法的 protobuf 编码（所有字段取默认值）。客户端对「只有 optional 字段且未赋值」的
+            // 消息（如 GCToCS.AskStartMatch 仅一个 optional msgnum）序列化后就是空 body，必须解析成默认
+            // 实例；若按失败返回 null，ServerSession 会丢弃整条消息（表现为点击开始匹配后服务端无响应）。
+            if (bytes.length == 0) {
+                logger.debug("Empty payload for {} (id={}), parse as default instance",
+                        messageClass.getSimpleName(), messageId);
+                return parseProtobuf(bytes);
+            }
+
             byte[] processedBytes = bytes;
             
             // Step 1: 解密（如果启用）

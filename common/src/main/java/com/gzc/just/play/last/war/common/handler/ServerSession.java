@@ -172,7 +172,7 @@ public class ServerSession {
         messageQueue.offer(messageContext);
         
         logger.debug("Submitted message {} (ID: {}) to session {} for server: {} queue size: {}", 
-                    handlerManager.getMessageName(messageId), messageId, sessionId, 
+                    handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, 
                     serverType.getName(), messageQueue.size());
         
         return true;
@@ -254,7 +254,7 @@ public class ServerSession {
             if (deserializer == null) {
                 logger.error("[MISSING_DESERIALIZER] No deserializer registered for message ID: {} (Name: {}). " +
                            "Message will be DISCARDED! Please ensure @MessageDeserializer is configured in the corresponding DeserializerConfig class.", 
-                           messageId, handlerManager.getMessageName(messageId));
+                           messageId, handlerManager.getMessageName(messageId, inboundPeer()));
                 return;
             }
             
@@ -263,7 +263,7 @@ public class ServerSession {
             Object message = deserializer.deserialize(messageBytes);
             if (message == null) {
                 logger.error("Failed to deserialize message: {} (ID: {}) in session: {} for server: {}", 
-                           handlerManager.getMessageName(messageId), messageId, sessionId, serverType.getName());
+                           handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, serverType.getName());
                 return;
             }
             
@@ -275,7 +275,7 @@ public class ServerSession {
             
         } catch (Exception e) {
             logger.error("Error processing message {} (ID: {}) in session: {} for server: {}", 
-                        handlerManager.getMessageName(messageId), messageId, sessionId, serverType.getName(), e);
+                        handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, serverType.getName(), e);
         }
     }
     

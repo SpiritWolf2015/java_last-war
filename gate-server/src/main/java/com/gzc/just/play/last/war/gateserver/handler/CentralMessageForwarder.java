@@ -31,7 +31,8 @@ import org.springframework.stereotype.Component;
         8282,  // eMsgToGSToCSFromGC_AskRemoveMatchTeam
         8283,  // eMsgToGSToCSFromGC_AskInviteJoinMatchTeam
         8284,  // eMsgToGSToCSFromGC_AskStartMatch
-        8285   // eMsgToGSToCSFromGC_AskStopMatch
+        8285,  // eMsgToGSToCSFromGC_AskStopMatch
+        8287   // eMsgToGSToCSFromGC_RequestMatchTeamList
 })
 public class CentralMessageForwarder implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(CentralMessageForwarder.class);

@@ -23,6 +23,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_CREATE_MATCH_TEAM = 8280;
     private static final int MSG_ID_START_MATCH = 8284;
     private static final int MSG_ID_STOP_MATCH = 8285;
+    private static final int MSG_ID_REQUEST_MATCH_TEAM_LIST = 8287;
 
     @Autowired
     private UserStatusService userStatusService;
@@ -63,6 +64,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 break;
             case MSG_ID_STOP_MATCH:
                 handleStopMatch(nsid, otherMsg, ctx);
+                break;
+            case MSG_ID_REQUEST_MATCH_TEAM_LIST:
+                handleRequestMatchTeamList(nsid, otherMsg, ctx);
                 break;
             default:
                 logger.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
@@ -112,6 +116,15 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             matchmakingService.handleStopMatch(nsid, stopMatch, ctx);
         } catch (Exception e) {
             logger.error("Failed to parse AskStopMatch message", e);
+        }
+    }
+
+    private void handleRequestMatchTeamList(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.RequestMatchTeamList request = GCToCS.RequestMatchTeamList.parseFrom(otherMsg);
+            matchmakingService.handleRequestMatchTeamList(nsid, request, ctx);
+        } catch (Exception e) {
+            logger.error("Failed to parse RequestMatchTeamList message", e);
         }
     }
 

@@ -219,6 +219,33 @@ public class MatchmakingService implements BattleMatchedHandler {
         // 与 C++ 一致：成功路径不下发 AskRet
     }
 
+    /**
+     * 处理请求匹配队伍列表（移植 C++ CCSBattleMgr::OnMsgFromGC_QuestMatchTeamList）。
+     *
+     * C++ 语义是把玩家推入在线匹配池（PushDataOnlinePlayer），失败回 AskRet；成功路径不下发 AskRet，
+     * 队伍信息由 222/223（NotifyMatchTeamBaseInfo / NotifyMatchTeamPlayerInfo）下发。
+     */
+    public void handleRequestMatchTeamList(int nsid, GCToCS.RequestMatchTeamList msg, ChannelHandlerContext gateCtx) {
+        CsMatchPlayer player = matchPlayers.get(nsid);
+        if (player == null || player.getMatchTeamId() == 0) {
+            logger.warn("Player nsid {} not in match team, reject request match team list", nsid);
+            sendAskRet(gateCtx, nsid, 8287, 1);
+            return;
+        }
+        if (matchMgr == null) {
+            logger.error("MatchMgr unavailable, cannot push online player for nsid {}", nsid);
+            sendAskRet(gateCtx, nsid, 8287, 3);
+            return;
+        }
+        if (!matchMgr.pushDataOnlinePlayer(player)) {
+            logger.warn("nsid {} pushDataOnlinePlayer failed", nsid);
+            sendAskRet(gateCtx, nsid, 8287, 2);
+            return;
+        }
+        nsidToGateCtx.put(nsid, gateCtx);
+        logger.info("Player nsid {} pushed to online match list", nsid);
+    }
+
     /** 取（或按需创建）匹配玩家；重连时仅更新下发通道，保留 teamId 等匹配态 */
     private CsMatchPlayer getOrCreateMatchPlayer(int nsid, Long userId, User user, ChannelHandlerContext gateCtx) {
         int level = Math.max(1, user.getLevel() != null ? user.getLevel() : 1);

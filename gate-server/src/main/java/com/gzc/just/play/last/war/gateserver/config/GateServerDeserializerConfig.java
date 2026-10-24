@@ -18,6 +18,13 @@ import org.springframework.stereotype.Component;
     name = "GateLoginDeserializer"
 )
 @MessageDeserializer(
+    //完善用户信息（GC->CS，注意：与 GSToCS.ReportGCMsg 同为 8195，但本侧按 GC 语义解析）
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskComleteUserInfo_VALUE,
+    messageType = GCToCS.CompleteInfo.class,
+    module = "gate-server",
+    name = "CompleteInfoDeserializer"
+)
+@MessageDeserializer(
     //CS->GS->client
     messageId = CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE,
     messageType = CSToGS.OrderPostToGC.class,
@@ -67,6 +74,13 @@ import org.springframework.stereotype.Component;
     messageType = GCToCS.AskStopMatch.class,
     module = "gate-server",
     name = "AskStopMatchDeserializer"
+)
+@MessageDeserializer(
+    // 请求匹配队伍列表/上线推送（C++ CCSBattleMgr::OnMsgFromGC_QuestMatchTeamList）
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_RequestMatchTeamList_VALUE,
+    messageType = GCToCS.RequestMatchTeamList.class,
+    module = "gate-server",
+    name = "RequestMatchTeamListDeserializer"
 )
 //-------------注册匹配相关消息：创建/加入/移除/开始/停止匹配队伍（MsgID 8280/8281/8282/8284/8285）end-------------------
 // SceneServer 直连消息（GC->SS）
