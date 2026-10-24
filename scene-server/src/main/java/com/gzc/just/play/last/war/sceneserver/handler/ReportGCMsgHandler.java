@@ -728,14 +728,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
-    private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, int state) {
-        GSToGC.BattleStateChange stateChange = GSToGC.BattleStateChange.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(state)
-            .build();
-        sendBattleStateChange(ctx, nsid, stateChange);
-    }
-
     private void sendBattleStateChange(ChannelHandlerContext ctx, int nsid, GSToGC.BattleStateChange stateChange) {
         if (stateChange == null) {
             return;

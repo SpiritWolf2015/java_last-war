@@ -311,7 +311,7 @@ public class BattleService {
             battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
             battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
-            broadcastBattleStateChange(battle, 4, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         } else {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
             if (log.isDebugEnabled()) {
@@ -423,7 +423,7 @@ public class BattleService {
             battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + LOADING_DURATION_MS);
-            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.LOADING, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
 
         return true;
@@ -438,7 +438,7 @@ public class BattleService {
             battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
             battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
-            broadcastBattleStateChange(battle, 4, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         }
     }
 
@@ -456,7 +456,7 @@ public class BattleService {
             battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + LOADING_DURATION_MS);
-            broadcastBattleStateChange(battle, 3, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.LOADING, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
     }
 
@@ -552,8 +552,8 @@ public class BattleService {
         long battleId = battle.getBattleId();
 
         try {
-            // 1) 广播结束状态（客户端使用 7 表示结束）
-            broadcastBattleStateChange(battle, 7, 0);
+            // 1) 广播结束状态（协议值 finish=4，与客户端 eBS_Finished 一致）
+            broadcastBattleStateChange(battle, BattleState.FINISHED, 0);
 
             // 2) 广播 BattleFinish 给所有战斗参与者
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish finish =
@@ -727,7 +727,7 @@ public class BattleService {
 
         battle.setStatus(BattleState.IN_PROGRESS);
         battle.setStartTime(now);
-        broadcastBattleStateChange(battle, 5, 0);
+        broadcastBattleStateChange(battle, BattleState.IN_PROGRESS, 0);
 
         bootstrapBattleWorldIfNeeded(battle, reason);
 
@@ -963,13 +963,21 @@ public class BattleService {
 
     }
 
-    private void broadcastBattleStateChange(BattleInfo battle, int state, int timeLeftSec) {
-        log.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state, timeLeftSec);
+    /**
+     * 广播战斗阶段变更。
+     *
+     * state SHALL 是 {@link BattleState} 而不是字面量：协议值取 {@link BattleState#getCode()}
+     * （selecthero=0 / selectrune=1 / loading=2 / playing=3 / finish=4），与客户端
+     * e_BattleState、C++ eSSBS_* 三方一致。历史上这里写死过 4/3/5/7，客户端 switch 无 case
+     * 命中，表现为加载进度条走完后停在加载界面、不进战斗场景。
+     */
+    private void broadcastBattleStateChange(BattleInfo battle, BattleState state, int timeLeftSec) {
+        log.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
 
-        if (battle == null) return;
+        if (battle == null || state == null) return;
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
                 .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-                .setState(state)
+                .setState(state.getCode())
                 .setStatetimeleft(Math.max(0, timeLeftSec))
                 .build();
 

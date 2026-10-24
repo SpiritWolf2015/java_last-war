@@ -91,17 +91,14 @@ public class BattleReconnectAssembler {
         return builder.build();
     }
 
+    /**
+     * BattleState -> 协议值。
+     *
+     * 收敛为 {@link BattleState#getCode()} 的唯一委托：仓库里曾同时存在两份映射（这里是 0..4，
+     * BattleService 那边写死 4/3/5/7），其中一份是错的，客户端因此收不到可识别的阶段值。
+     */
     public int mapBattleState(BattleState status) {
-        if (status == null) {
-            return 0;
-        }
-        return switch (status) {
-            case SELECTING_HERO -> 0;
-            case SELECTING_RUNE -> 1;
-            case LOADING -> 2;
-            case IN_PROGRESS -> 3;
-            case FINISHED -> 4;
-        };
+        return status != null ? status.getCode() : BattleState.SELECTING_HERO.getCode();
     }
 
     public int estimateStateTimeLeft(BattleInfo battle) {
