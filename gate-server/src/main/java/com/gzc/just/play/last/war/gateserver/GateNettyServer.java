@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.gateserver;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
+import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
@@ -142,31 +143,29 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         if (serverConnectionManager != null) {
             logger.info("Setting up server message handling for Gate Server");
             
-            serverConnectionManager.setServerMessageHandler((sourceType, messageId, messageData, ctx) -> {
-                logger.debug("Handling server message {} from {} server", messageId, sourceType.getName());
-                boolean handled = false;
-                if (messageId == CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE
-                    || messageId == SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE) {
-                    handled = true;
+            // 以本地身份 GATE_SERVER 注册：归属由 GateServer 自己的 (发送方 namespace, msgId)
+            // 注册表判定，不依赖注册顺序，也不写死 msgId 白名单。
+            ServerConnectionManager.ServerMessageHandler gateHandler =
+                    new ServerConnectionManager.ServerMessageHandler() {
+                @Override
+                public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+                    MessageHandlerManager manager = framework != null ? framework.getHandlerManager() : null;
+                    return manager != null && manager.getHandler(messageId, toPeer(sourceType)) != null;
+                }
+
+                @Override
+                public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
+                                   byte[] messageData, ChannelHandlerContext ctx) {
+                    logger.debug("Handling server message {} from {} server", messageId, sourceType.getName());
                     if (framework != null && framework.getHandlerManager() != null) {
                         framework.getHandlerManager().processMessage(messageId, messageData, null, toPeer(sourceType));
                     } else {
                         logger.error("Framework or HandlerManager is null, cannot process message");
                     }
                 }
-
-                // 8300 是 SS->CS 的 CreateBattleResponse，不应该到达 Gate。
-                // 为了避免 all-in-one 启动期间误投递导致刷 ERROR，这里做兼容：收到就降级成 warn 并忽略。
-                if (!handled && messageId == com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE) {
-                    handled = true;
-                    logger.warn("Ignored SS->CS message in Gate: msgId={} (source: {})", messageId, sourceType.getName());
-                }
-
-                if (!handled) {
-                    logger.error("Unknown server msg to gate,msgId={} (source: {})", messageId, sourceType.getName());
-                }
-
-            });
+            };
+            serverConnectionManager.registerServerMessageHandler(
+                    ServerConnectionManager.ServerType.GATE_SERVER, gateHandler);
         } else {
             logger.error("ServerConnectionManager is null, cannot set up server message handling");
         }

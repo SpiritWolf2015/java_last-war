@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.*;
@@ -40,11 +42,33 @@ public class ServerConnectionManager {
      * Message handler interface for server-to-server messages
      */
     public interface ServerMessageHandler {
-        void handleMessage(ServerType sourceType, int messageId, byte[] messageData, ChannelHandlerContext ctx);
+        /**
+         * 本服务器是否拥有这条消息——即本服务器的 {@link com.gzc.just.play.last.war.common.handler.MessageHandlerManager} 中
+         * 存在 (发送方 namespace, msgId) 对应的 handler。
+         *
+         * 判定必须查注册表，SHALL NOT 依赖注册顺序或 msgId 硬编码白名单：
+         * 不同 proto 命名空间的 msgId 数值段重叠，只有 (namespace, msgId) 二元组才是唯一键。
+         */
+        boolean owns(ServerType sourceType, int messageId);
+
+        /**
+         * 处理一条已确认归属本服务器的服务器间消息。
+         */
+        void handle(ServerType sourceType, int messageId, byte[] messageData, ChannelHandlerContext ctx);
     }
-    
-    // Server message handler
-    private ServerMessageHandler serverMessageHandler;
+
+    /**
+     * 服务器间消息处理器表：本地服务器身份 -> 处理器。
+     *
+     * all-in-one 下所有服务器共用一个 Spring 上下文，因而共用一个 ServerConnectionManager，
+     * 到 CentralServer 的物理连接也只有一条：GateServer 的 CSToGS 登录/配置回包与
+     * SceneServer 的 CSToSS 配置下发会走同一条连接抵达，入站时无法按 channel 区分归属。
+     *
+     * 因此路由方式与客户端消息分发保持一致：以 (发送方 namespace, msgId) 为键，
+     * 询问每个已注册的本地服务器“你有没有这个 handler”，唯一归属者消费；
+     * 0 个归属 -> ERROR 丢弃；多个归属 -> ERROR 拒绝投递（不静默挑一个，避免误投）。
+     */
+    private final Map<ServerType, ServerMessageHandler> serverMessageHandlers = new ConcurrentHashMap<>();
     
     private static final Logger log = LoggerFactory.getLogger(ServerConnectionManager.class);
     private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
@@ -618,11 +642,7 @@ public class ServerConnectionManager {
             // 对于非心跳消息，记录并传递给消息处理器
             log.info("Received server message {} from {} server", messageId, serverType.getName());
             
-            if (serverMessageHandler != null) {
-                serverMessageHandler.handleMessage(serverType, messageId, serverMessage.getData(), ctx);
-            } else {
-                log.debug("No server message handler configured, ignoring message {}", messageId);
-            }
+            routeServerMessage(serverType, messageId, serverMessage.getData(), ctx);
         }
     }
     
@@ -702,11 +722,64 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Set server message handler
+     * 以本地服务器身份注册服务器间消息处理器。
+     *
+     * @param self   本服务器的身份（GATE_SERVER / SCENE_SERVER ...）。同一身份重复注册视为幂等替换，
+     *               避免 all-in-one 下同一服务器被多次初始化时产生伪“多归属”冲突。
+     * @param handler 该服务器的处理器
      */
-    public void setServerMessageHandler(ServerMessageHandler handler) {
-        this.serverMessageHandler = handler;
-        log.info("Server message handler set: {}", handler != null ? handler.getClass().getSimpleName() : "null");
+    public void registerServerMessageHandler(ServerType self, ServerMessageHandler handler) {
+        if (self == null || handler == null) {
+            log.warn("Ignored invalid server message handler registration (self={}, handler={})", self, handler);
+            return;
+        }
+        serverMessageHandlers.put(self, handler);
+        log.info("Server message handler registered for local server: {} -> {} (total={})",
+                self.getName(), handler.getClass().getName(), serverMessageHandlers.size());
+    }
+
+    /**
+     * 已注册的服务器间消息处理器数量（测试/自检用）
+     */
+    public int getServerMessageHandlerCount() {
+        return serverMessageHandlers.size();
+    }
+
+    /**
+     * 按 (发送方 namespace, msgId) 归属路由一条服务器间消息。
+     *
+     * 与客户端消息分发同一思路：归属由各服务器自己的 {@link com.gzc.just.play.last.war.common.handler.MessageHandlerManager} 注册表判定，
+     * 而不是按注册顺序猜。唯一归属者消费；无归属或多归属均记 ERROR 且不投递——
+     * 宁可显式报错，也不静默投给“看起来像”的那一个。
+     */
+    void routeServerMessage(ServerType sourceType, int messageId, byte[] messageData,
+                            ChannelHandlerContext ctx) {
+        if (serverMessageHandlers.isEmpty()) {
+            log.debug("No server message handler configured, ignoring message {}", messageId);
+            return;
+        }
+
+        List<ServerType> owners = new ArrayList<>();
+        serverMessageHandlers.forEach((self, handler) -> {
+            if (handler.owns(sourceType, messageId)) {
+                owners.add(self);
+            }
+        });
+
+        if (owners.isEmpty()) {
+            log.error("No server owns message {} (source: {}), dropped. Registered servers: {}",
+                    messageId, sourceType.getName(), serverMessageHandlers.keySet());
+            return;
+        }
+        if (owners.size() > 1) {
+            log.error("Message {} (source: {}) is owned by multiple servers {}, dropped to avoid misrouting",
+                    messageId, sourceType.getName(), owners);
+            return;
+        }
+
+        ServerType owner = owners.get(0);
+        log.debug("Routing server message {} (source: {}) to {} server", messageId, sourceType.getName(), owner.getName());
+        serverMessageHandlers.get(owner).handle(sourceType, messageId, messageData, ctx);
     }
     
     /**

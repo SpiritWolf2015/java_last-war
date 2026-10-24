@@ -66,9 +66,24 @@ public class SceneCfgSyncService {
         this.userpwd = userpwd;
     }
 
-    @PostConstruct
-    public void init() {
-        connectionManager.setServerMessageHandler(this::onServerMessage);
+      @PostConstruct
+      public void init() {
+          // all-in-one 下 ServerConnectionManager 是进程级单例，必须以本地身份注册，
+          // 否则会顶掉 GateServer 的注册（登录回包 24581 被丢弃）。
+          connectionManager.registerServerMessageHandler(
+                  ServerConnectionManager.ServerType.SCENE_SERVER,
+                  new ServerConnectionManager.ServerMessageHandler() {
+                      @Override
+                      public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+                          return SceneCfgSyncService.this.owns(sourceType, messageId);
+                      }
+
+                      @Override
+                      public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
+                                         byte[] messageData, ChannelHandlerContext ctx) {
+                          SceneCfgSyncService.this.onServerMessage(sourceType, messageId, messageData, ctx);
+                      }
+                  });
         scheduler.scheduleAtFixedRate(this::tryRegister, 0, 3, TimeUnit.SECONDS);
         logger.info("[SceneCfgSync] started, ssid={}, host={}, port={}", ssid, host, port);
     }
@@ -102,24 +117,40 @@ public class SceneCfgSyncService {
         }
     }
 
-    /** CS 侧通过本连接下发消息的入口 */
-    void onServerMessage(ServerConnectionManager.ServerType sourceType, int messageId,
-                         byte[] messageData, ChannelHandlerContext ctx) {
-        if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER
-                && messageId == MSG_ASK_REGISTE_RET) {
-            registered.set(true);
-            logger.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
-            requestAllCfgOnce();
-            return;
-        }
-        MessageHandlerManager handlerManager = sceneNettyServer.getHandlerManager();
-        if (handlerManager == null) {
-            logger.warn("[SceneCfgSync] handler manager unavailable, drop msgId={} from {}",
-                    messageId, sourceType);
-            return;
-        }
-        handlerManager.processMessage(messageId, messageData, ctx, toPeer(sourceType));
-    }
+      /**
+       * 本服务器是否拥有这条服务器间消息。
+       *
+       * 判定与客户端消息分发一致：以 (发送方 namespace, msgId) 为键查 SceneServer 的 handler 注册表，
+       * 而不是按注册顺序抢。AskRegisteRet 属于握手消息，由本服务直接承接。
+       */
+      boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+          if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER
+                  && messageId == MSG_ASK_REGISTE_RET) {
+              return true;
+          }
+          MessageHandlerManager handlerManager = sceneNettyServer.getHandlerManager();
+          return handlerManager != null
+                  && handlerManager.getHandler(messageId, toPeer(sourceType)) != null;
+      }
+
+      /** CS 侧通过本连接下发消息的入口（仅在 owns() 判定归属 SceneServer 后被调用） */
+      void onServerMessage(ServerConnectionManager.ServerType sourceType, int messageId,
+                           byte[] messageData, ChannelHandlerContext ctx) {
+          if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER
+                  && messageId == MSG_ASK_REGISTE_RET) {
+              registered.set(true);
+              logger.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
+              requestAllCfgOnce();
+              return;
+          }
+          MessageHandlerManager handlerManager = sceneNettyServer.getHandlerManager();
+          if (handlerManager == null) {
+              logger.warn("[SceneCfgSync] handler manager unavailable, drop msgId={} from {}",
+                      messageId, sourceType);
+              return;
+          }
+          handlerManager.processMessage(messageId, messageData, ctx, toPeer(sourceType));
+      }
 
     /** IfInitAll 语义：只在首次建立后请求一次全量配置 */
     private void requestAllCfgOnce() {
