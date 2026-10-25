@@ -1,73 +1,101 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import java.lang.reflect.Field;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
- * 验证战斗状态持续时间与 C++ 对齐。
- * 对齐 C++ CSSBattle 中的状态持续时间定义。
+ * 战前阶段（选英雄 / 选符文 / 加载）时长：默认值与 C++ `CSSBattle` 对齐，且可由配置覆盖。
+ *
+ * C++ 原件：`SceneServer/SSBattleMgr/SSBattle.h:145-147`
+ * （c_tSelectHeroTime=60000 / c_tSelectRuneTime=10000 / c_tLoadTime=10000）。
  */
-public class BattleStateDurationTest {
+@DisplayName("战前阶段时长：默认对齐 C++、可由配置覆盖")
+class BattleStateDurationTest {
 
-    /**
-     * 验证英雄选择阶段持续时间与 C++ 对齐。
-     * C++ 中对应 eSSBS_SelectHero 阶段的持续时间。
-     */
-    @Test
-    void testSelectHeroDurationAlignedWithCpp() {
-        // C++ 中英雄选择阶段通常为 60 秒
-        long expectedDuration = 60_000L; // 60 seconds in milliseconds
-        assertEquals(expectedDuration, BattleService.SELECT_HERO_DURATION_MS,
-            "SELECT_HERO duration should be 60 seconds (aligned with C++)");
+    private static void setField(Object target, String fieldName, Object value) {
+        try {
+            Field f = target.getClass().getDeclaredField(fieldName);
+            f.setAccessible(true);
+            f.set(target, value);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to set field: " + fieldName, e);
+        }
     }
 
-    /**
-     * 验证符文选择阶段持续时间与 C++ 对齐。
-     * C++ 中对应 eSSBS_SelectRune 阶段的持续时间。
-     */
     @Test
-    void testSelectRuneDurationAlignedWithCpp() {
-        // C++ 中符文选择阶段通常为 10 秒
-        long expectedDuration = 10_000L; // 10 seconds in milliseconds
-        assertEquals(expectedDuration, BattleService.SELECT_RUNE_DURATION_MS,
-            "SELECT_RUNE duration should be 10 seconds (aligned with C++)");
+    @DisplayName("默认三档对齐 C++：60 / 10 / 10 秒")
+    void defaultDurationsAlignedWithCpp() {
+        BattlePhaseDurationConfig cfg = new BattlePhaseDurationConfig();
+        assertEquals(60_000L, cfg.getSelectHeroMillis(), "SELECT_HERO should be 60s (C++ c_tSelectHeroTime)");
+        assertEquals(10_000L, cfg.getSelectRuneMillis(), "SELECT_RUNE should be 10s (C++ c_tSelectRuneTime)");
+        assertEquals(10_000L, cfg.getLoadingMillis(), "LOADING should be 10s (C++ c_tLoadTime)");
     }
 
-    /**
-     * 验证加载阶段持续时间与 C++ 对齐。
-     * C++ 中对应 eSSBS_Loading 阶段的持续时间。
-     */
     @Test
-    void testLoadingDurationAlignedWithCpp() {
-        // C++ 中加载阶段通常为 15 秒
-        long expectedDuration = 15_000L; // 15 seconds in milliseconds
-        assertEquals(expectedDuration, BattleService.LOADING_DURATION_MS,
-            "LOADING duration should be 15 seconds (aligned with C++)");
+    @DisplayName("默认总战前时长为 80 秒")
+    void totalPreparationDuration() {
+        BattlePhaseDurationConfig cfg = new BattlePhaseDurationConfig();
+        long total = cfg.getSelectHeroMillis() + cfg.getSelectRuneMillis() + cfg.getLoadingMillis();
+        assertEquals(80_000L, total, "60 + 10 + 10 = 80 秒");
     }
 
-    /**
-     * 验证所有状态持续时间之和合理。
-     * 英雄选择 + 符文选择 + 加载 = 85 秒（不包括战斗进行中）。
-     */
     @Test
-    void testTotalPreparationDurationReasonable() {
-        long totalPreparationDuration = BattleService.SELECT_HERO_DURATION_MS
-            + BattleService.SELECT_RUNE_DURATION_MS
-            + BattleService.LOADING_DURATION_MS;
-        
-        // 总准备时间应该在 60-120 秒之间（合理范围）
-        assertTrue(totalPreparationDuration >= 60_000L && totalPreparationDuration <= 120_000L,
-            "Total preparation duration should be between 60-120 seconds");
+    @DisplayName("所有阶段时长必须为正数")
+    void allDurationsArePositive() {
+        BattlePhaseDurationConfig cfg = new BattlePhaseDurationConfig(1, 1, 1);
+        assertTrue(cfg.getSelectHeroMillis() > 0);
+        assertTrue(cfg.getSelectRuneMillis() > 0);
+        assertTrue(cfg.getLoadingMillis() > 0);
     }
 
-    /**
-     * 验证状态持续时间为正数。
-     * 所有状态持续时间必须大于 0。
-     */
     @Test
-    void testAllDurationsArePositive() {
-        assertTrue(BattleService.SELECT_HERO_DURATION_MS > 0, "SELECT_HERO duration must be positive");
-        assertTrue(BattleService.SELECT_RUNE_DURATION_MS > 0, "SELECT_RUNE duration must be positive");
-        assertTrue(BattleService.LOADING_DURATION_MS > 0, "LOADING duration must be positive");
+    @DisplayName("注入配置后阶段推进按配置值计算 deadline（加载 3 秒）")
+    void battleServiceUsesConfiguredDurations() {
+        BattleService svc = new BattleService();
+
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+        setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "gateServerManager", gateServerManager);
+        setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(1, 2, 3));
+
+        BattleInfo battle = new BattleInfo();
+        battle.setBattleId(123L);
+        battle.setStatus(BattleState.SELECTING_RUNE);
+        battle.setSelectRuneDeadline(System.currentTimeMillis() + 60_000L);
+
+        long u1 = 101L;
+        long u2 = 202L;
+        for (long uid : new long[] {u1, u2}) {
+            BattleUserInfo bu = new BattleUserInfo();
+            bu.setBattleId(123L);
+            bu.setUserId(uid);
+            bu.setIsObserver(false);
+            battle.getBattleUsers().put(uid, bu);
+            when(mgr.getUserBattleInfo(uid)).thenReturn(battle);
+            when(mgr.getUserNetInfo(uid)).thenReturn(null);
+        }
+
+        long before = System.currentTimeMillis();
+        svc.selectRunePage(u1, 1);
+        svc.selectRunePage(u2, 2);
+
+        assertEquals(BattleState.LOADING, battle.getStatus(), "全员选择后应推进到 LOADING");
+        long loadingDuration = battle.getLoadingDeadline() - before;
+        assertTrue(loadingDuration >= 3_000L && loadingDuration < 4_000L,
+                "加载 deadline 应按配置的 3 秒计算，实际=" + loadingDuration);
     }
 }

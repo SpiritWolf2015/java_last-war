@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,9 @@ public class BattleEntryAppService {
 
     @Autowired
     private BattleService battleService;
+
+    @Autowired
+    private BattlePhaseDurationConfig battlePhaseDurations;
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -136,7 +140,7 @@ public class BattleEntryAppService {
         long now = System.currentTimeMillis();
         battle.setStatus(BattleState.SELECTING_HERO);
         battle.setStateStartTime(now);
-        battle.setSelectHeroDeadline(now + BattleService.SELECT_HERO_DURATION_MS);
+        battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
         battle.setSelectRuneDeadline(0L);
         log.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());
     }

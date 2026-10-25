@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -30,6 +31,9 @@ public class BattleMessageService {
 
     @Autowired
     private GateServerManager gateServerManager;
+
+    @Autowired
+    private BattlePhaseDurationConfig battlePhaseDurations;
 
     @Autowired
     @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME)
@@ -59,8 +63,10 @@ public class BattleMessageService {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleState.SELECTING_HERO);
             battle.setStateStartTime(now);
-            battle.setSelectHeroDeadline(now + com.gzc.just.play.last.war.sceneserver.battle.service.BattleService.SELECT_HERO_DURATION_MS);
-            battle.setSelectRuneDeadline(now + com.gzc.just.play.last.war.sceneserver.battle.service.BattleService.SELECT_HERO_DURATION_MS + com.gzc.just.play.last.war.sceneserver.battle.service.BattleService.SELECT_RUNE_DURATION_MS);
+            long selectHeroMillis = battlePhaseDurations.getSelectHeroMillis();
+            battle.setSelectHeroDeadline(now + selectHeroMillis);
+            // 符文 deadline 是「选英雄 + 选符文」的叠加，两档时长都来自同一份配置
+            battle.setSelectRuneDeadline(now + selectHeroMillis + battlePhaseDurations.getSelectRuneMillis());
             battle.setLoadingDeadline(null);
             battle.setStartTime(now);
 

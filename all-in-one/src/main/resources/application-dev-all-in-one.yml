@@ -103,6 +103,15 @@ gate:
 scene:
   server:
     host: 0.0.0.0
+
+# 战前阶段时长（秒）：联调用全部压到 1 秒，便于快速进 SceneServer 战斗场景
+# （默认对齐 C++ SSBattle.h:145-147：选英雄 60 / 选符文 10 / 加载 10）
+lastwar:
+  battle:
+    phase:
+      select-hero-seconds: 1
+      select-rune-seconds: 1
+      loading-seconds: 1
 central:
   server:
     host: 0.0.0.0

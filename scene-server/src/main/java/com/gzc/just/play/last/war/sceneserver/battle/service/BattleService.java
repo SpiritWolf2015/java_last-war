@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import jakarta.annotation.PostConstruct;
@@ -25,9 +26,13 @@ import org.springframework.stereotype.Service;
 public class BattleService {
     private static final Logger log = LoggerFactory.getLogger(BattleService.class);
 
-    public static final long SELECT_HERO_DURATION_MS = 60_000L;
-    public static final long SELECT_RUNE_DURATION_MS = 10_000L;
-    public static final long LOADING_DURATION_MS = 15_000L;
+    /**
+     * 战前阶段（选英雄 / 选符文 / 加载）时长，默认值与 C++ 一致（60 / 10 / 10 秒）。
+     *
+     * 未装配配置时（单测直接 new 本类）使用默认实例，避免注入缺失导致 NPE。
+     */
+    @Autowired(required = false)
+    private BattlePhaseDurationConfig battlePhaseDurations = new BattlePhaseDurationConfig();
 
     /**
      * 阶段D（最小闭环）：IN_PROGRESS 自动结算时间。
@@ -146,7 +151,7 @@ public class BattleService {
         long now = System.currentTimeMillis();
         battle.setStatus(BattleState.SELECTING_HERO);
         battle.setStateStartTime(now);
-        battle.setSelectHeroDeadline(now + SELECT_HERO_DURATION_MS);
+        battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
         // SelectRune 阶段尚未开始，deadline 先置 0；进入 SELECTING_RUNE 时再写入。
         battle.setSelectRuneDeadline(0L);
         battle.setLoadingDeadline(null);
@@ -311,7 +316,7 @@ public class BattleService {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
-            battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
+            battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         } else {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
@@ -423,7 +428,7 @@ public class BattleService {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
-            battle.setLoadingDeadline(now + LOADING_DURATION_MS);
+            battle.setLoadingDeadline(now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
 
@@ -438,7 +443,7 @@ public class BattleService {
             // 进入选符文阶段（对齐 C++）
             battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
-            battle.setSelectRuneDeadline(now + SELECT_RUNE_DURATION_MS);
+            battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         }
     }
@@ -456,7 +461,7 @@ public class BattleService {
             // 进入加载阶段
             battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
-            battle.setLoadingDeadline(now + LOADING_DURATION_MS);
+            battle.setLoadingDeadline(now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
     }
