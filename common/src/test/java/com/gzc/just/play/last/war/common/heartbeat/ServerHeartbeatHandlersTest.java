@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.common.heartbeat;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
@@ -84,10 +85,10 @@ class ServerHeartbeatHandlersTest {
     }
 
     @Test
-    @DisplayName("心跳发送 SHALL 只对 central(8193) 与 scene(16385) 生效，login / balance 不发")
+    @DisplayName("Gate 角色心跳 SHALL 只对 central(8193) 与 scene(16385) 生效，login / balance 不发")
     @SuppressWarnings("unchecked")
-    void heartbeatTargetsMatchCpp() throws Exception {
-        Field field = ServerConnectionManager.class.getDeclaredField("HEARTBEAT_REQUEST_MSG_IDS");
+    void gateHeartbeatTargetsMatchCpp() throws Exception {
+        Field field = ServerConnectionManager.class.getDeclaredField("GATE_HEARTBEAT_REQUEST_MSG_IDS");
         field.setAccessible(true);
         Map<ServerConnectionManager.ServerType, Integer> ids =
                 (Map<ServerConnectionManager.ServerType, Integer>) field.get(null);
@@ -99,6 +100,62 @@ class ServerHeartbeatHandlersTest {
         assertFalse(ids.containsKey(ServerConnectionManager.ServerType.LOGIN_SERVER), "login 不发心跳");
         assertFalse(ids.containsKey(ServerConnectionManager.ServerType.BALANCE_SERVER), "balance 不发心跳");
         assertNull(ids.get(ServerConnectionManager.ServerType.LOGIN_SERVER));
+    }
+
+    @Test
+    @DisplayName("Scene 角色心跳 SHALL 只发往 central：SSToCS.AskPing(8193)，回包 CSToSS.PingRet(16385)")
+    @SuppressWarnings("unchecked")
+    void sceneHeartbeatTargetsMatchCpp() throws Exception {
+        Field field = ServerConnectionManager.class.getDeclaredField("SCENE_HEARTBEAT_REQUEST_MSG_IDS");
+        field.setAccessible(true);
+        Map<ServerConnectionManager.ServerType, Integer> ids =
+                (Map<ServerConnectionManager.ServerType, Integer>) field.get(null);
+
+        assertEquals(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE,
+                ids.get(ServerConnectionManager.ServerType.CENTRAL_SERVER));
+        assertEquals(1, ids.size(), "scene 只 ping central");
+        assertFalse(ids.containsKey(ServerConnectionManager.ServerType.SCENE_SERVER), "scene 不 ping 自己这类对端");
+    }
+
+    @Test
+    @DisplayName("回包 msgId SHALL 按角色区分：scene←central 是 16385，其余是 24577")
+    void heartbeatResponseIdByRole() throws Exception {
+        ServerConnectionManager scene = new ServerConnectionManager("scene", null);
+        ServerConnectionManager gate = new ServerConnectionManager("gate", null);
+        ServerConnectionManager central = new ServerConnectionManager("central", null);
+        try {
+            java.lang.reflect.Method m = ServerConnectionManager.class
+                    .getDeclaredMethod("heartbeatResponseMsgId", ServerConnectionManager.ServerType.class);
+            m.setAccessible(true);
+            assertEquals(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE,
+                    m.invoke(scene, ServerConnectionManager.ServerType.CENTRAL_SERVER), "scene←central = PingRet 16385");
+            assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE,
+                    m.invoke(gate, ServerConnectionManager.ServerType.CENTRAL_SERVER), "gate←central = 24577");
+            assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE,
+                    m.invoke(gate, ServerConnectionManager.ServerType.SCENE_SERVER), "gate←scene = 24577");
+        } finally {
+            scene.shutdown();
+            gate.shutdown();
+            central.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("角色心跳表 SHALL 按 roleName 选取：central 角色不主动发心跳")
+    void heartbeatTableByRole() throws Exception {
+        ServerConnectionManager scene = new ServerConnectionManager("scene", null);
+        ServerConnectionManager central = new ServerConnectionManager("central", null);
+        try {
+            java.lang.reflect.Method m = ServerConnectionManager.class.getDeclaredMethod("heartbeatRequestMsgIds");
+            m.setAccessible(true);
+            Map<?, ?> sceneTable = (Map<?, ?>) m.invoke(scene);
+            Map<?, ?> centralTable = (Map<?, ?>) m.invoke(central);
+            assertTrue(sceneTable.containsKey(ServerConnectionManager.ServerType.CENTRAL_SERVER));
+            assertTrue(centralTable.isEmpty(), "C++ 中 CentralServer 不主动发起心跳");
+        } finally {
+            scene.shutdown();
+            central.shutdown();
+        }
     }
 
     @Test

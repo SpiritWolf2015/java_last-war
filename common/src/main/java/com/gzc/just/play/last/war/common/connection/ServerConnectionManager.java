@@ -5,6 +5,8 @@ import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.*;
@@ -51,6 +53,11 @@ import java.util.function.Consumer;
  * 拿不到共享组时才自建，且自建固定 1 个线程。共享组不由本实例关闭。
  */
 public class ServerConnectionManager {
+
+    /** 角色名取值（与构造入参 roleName 对应） */
+    private static final String ROLE_SCENE = "scene";
+    private static final String ROLE_CENTRAL = "central";
+
     
     /**
      * Message handler interface for server-to-server messages
@@ -86,15 +93,50 @@ public class ServerConnectionManager {
     
     private static final Logger log = LoggerFactory.getLogger(ServerConnectionManager.class);
     /**
-     * 服务器间心跳请求：对齐 C++，本进程（GateServer 角色）只主动 ping 两个对端——
+     * GateServer 角色的心跳请求表：对齐 C++ 的 CheckCSConnect / CheckSSConnect——
      * CENTRAL_SERVER 发 {@code GSToCS.Asking}(8193)、SCENE_SERVER 发 {@code GSToSS.AskPing}(16385)。
      * LoginServer / BalanceServer 不在表内，即不发心跳（C++ 中二者既没有 CheckCSConnect
      * 也没有 CheckSSConnect，Gate 到 Balance 只有 GSToBS::ReportAllClientInf 负载上报）。
      */
-    private static final Map<ServerType, Integer> HEARTBEAT_REQUEST_MSG_IDS = Map.of(
+    private static final Map<ServerType, Integer> GATE_HEARTBEAT_REQUEST_MSG_IDS = Map.of(
             ServerType.CENTRAL_SERVER, GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE,   // 8193
             ServerType.SCENE_SERVER, GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE      // 16385
     );
+
+    /**
+     * SceneServer 角色的心跳请求表：对齐 C++ `SSWorkThreadMgr::CheckCSConnect()`（SSWorkThreadMgr.cpp:249-253），
+     * 只向 CentralServer 发 {@code SSToCS.AskPing}(8193)，回包是 {@code CSToSS.PingRet}(16385)。
+     */
+    private static final Map<ServerType, Integer> SCENE_HEARTBEAT_REQUEST_MSG_IDS = Map.of(
+            ServerType.CENTRAL_SERVER, SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE    // 8193
+    );
+
+    /**
+     * 心跳请求表按本实例的角色选取：scene 走 SS→CS，其余（gate）走 GS→CS / GS→SS。
+     *
+     * CentralServer 在 C++ 中不主动发起心跳（只有 GS / SS 会 ping 它），因此 central 角色返回空表。
+     */
+    private Map<ServerType, Integer> heartbeatRequestMsgIds() {
+        if (ROLE_SCENE.equals(roleName)) {
+            return SCENE_HEARTBEAT_REQUEST_MSG_IDS;
+        }
+        if (ROLE_CENTRAL.equals(roleName)) {
+            return Map.of();
+        }
+        return GATE_HEARTBEAT_REQUEST_MSG_IDS;
+    }
+
+    /**
+     * 心跳回包 msgId 按“本角色 + 对端”选取：
+     * scene←central 是 {@code CSToSS.PingRet}(16385)，其余都是 24577
+     * （{@code CSToGS.AskPing} 或 {@code SSToGS.AskPingRet}）。
+     */
+    private int heartbeatResponseMsgId(ServerType serverType) {
+        if (ROLE_SCENE.equals(roleName) && serverType == ServerType.CENTRAL_SERVER) {
+            return CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE;   // 16385
+        }
+        return HEARTBEAT_RESPONSE_MSG_ID;                          // 24577
+    }
     private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
     private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
 
@@ -667,7 +709,7 @@ public class ServerConnectionManager {
      * @param serverType Server type
      */
     private void sendHeartbeat(ServerType serverType) {
-        Integer requestMsgId = HEARTBEAT_REQUEST_MSG_IDS.get(serverType);
+        Integer requestMsgId = heartbeatRequestMsgIds().get(serverType);
         if (requestMsgId == null) {
             // login / balance 不参与服务器间心跳：发了也没有 handler，只会每 30s 刷一条 ERROR
             return;
@@ -686,6 +728,14 @@ public class ServerConnectionManager {
 
     private byte[] buildHeartbeatPayload(ServerType serverType) {
         long now = System.currentTimeMillis();
+        if (ROLE_SCENE.equals(roleName) && serverType == ServerType.CENTRAL_SERVER) {
+            // C++ SSWorkThreadMgr::CheckCSConnect：SSToCS::AskPing
+            return SSToCS.AskPing.newBuilder()
+                .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AskPing)
+                .setTime(now)
+                .build()
+                .toByteArray();
+        }
         if (serverType == ServerType.SCENE_SERVER) {
             return GSToSS.AskPing.newBuilder()
                 .setMgsid(GSToSS.MsgID.eMsgToSSFromGS_AskPing)
@@ -703,7 +753,7 @@ public class ServerConnectionManager {
     
     private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType, ServerToServerMessageDecoder.ServerMessage serverMessage) {
         int messageId = serverMessage.getMessageId();
-        if (messageId == HEARTBEAT_RESPONSE_MSG_ID) {
+        if (messageId == heartbeatResponseMsgId(serverType)) {
             handleHeartbeatResponse(serverType, serverMessage.getData());
         } else if (messageId == HEARTBEAT_REQUEST_MSG_ID) {
             handleHeartbeatRequest(ctx, serverMessage.getData());
@@ -719,7 +769,11 @@ public class ServerConnectionManager {
         try {
             // 24577 同时是 CSToGS.AskPing(CS->GS) 与 SSToGS.AskPingRet(SS->GS)，按来源选类型解析
             long remoteTime;
-            if (serverType == ServerType.SCENE_SERVER) {
+            if (ROLE_SCENE.equals(roleName) && serverType == ServerType.CENTRAL_SERVER) {
+                // C++ SceneServer 侧只记录往返耗时（BattleLogicThreadActor.cpp:39-43）
+                CSToSS.PingRet pong = CSToSS.PingRet.parseFrom(data);
+                remoteTime = pong.hasTime() ? pong.getTime() : -1L;
+            } else if (serverType == ServerType.SCENE_SERVER) {
                 SSToGS.AskPingRet pong = SSToGS.AskPingRet.parseFrom(data);
                 remoteTime = pong.hasTime() ? pong.getTime() : -1L;
             } else {

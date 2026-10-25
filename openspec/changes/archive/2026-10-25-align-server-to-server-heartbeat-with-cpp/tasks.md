@@ -23,13 +23,13 @@
 
 ## 4. 补齐 SS→CS 链路（C++ 第 3 条）
 
-- [ ] 4.1 `scene-server` 周期发 `SSToCS::AskPing`(8193) 到 CentralServer
-      （对齐 `SSWorkThreadMgr.cpp:249-253 CheckCSConnect`）
-      —— 前置已具备：CentralServer 已按 C++ 开 SSPort / GSPort 双端口并固定入站 peer
-      （见已归档 `2026-10-25-type-inbound-connection-by-registe`），8193 不再误投，可随时实施
-- [ ] 4.2 `scene-server` 登记 `CSToSS::PingRet`(16385) 回包处理，只记录往返耗时
-      （对齐 `BattleLogicThreadActor.cpp:39-43`）
-- [ ] 4.3 单测：Scene 收到 `CSToSS.PingRet` 不抛异常、不影响战斗主循环
+- [x] 4.1 `ServerConnectionManager` 心跳按本实例角色分流：scene 角色向 CentralServer 周期发
+      `SSToCS::AskPing`(8193)（对齐 `SSWorkThreadMgr.cpp:249-253 CheckCSConnect`）；
+      central 角色不再主动发心跳（C++ 中 CentralServer 不 ping 任何对端）
+- [x] 4.2 scene 角色收到 `CSToSS::PingRet`(16385) 按 `heartbeatResponseMsgId` 判定为心跳回包，
+      只记录往返耗时（对齐 `BattleLogicThreadActor.cpp:39-43`）
+- [x] 4.3 单测 `ServerHeartbeatHandlersTest` 扩至 9 例：scene 心跳表只含 central、
+      回包 msgId 按角色区分（scene←central=16385 / 其余 24577）、central 角色心跳表为空
 
 ## 5. 回归
 
@@ -41,3 +41,9 @@
 - [x] 5.5 `Received heartbeat pong from central server` 与 `from scene server` 均正常出现
 - [x] 5.6 Unity 客户端全流程验证（用户确认）：登录 → 快速加 AI 玩家匹配完毕 → 选英雄 → 选符文 →
       加载进度条完毕 → 正常跳转进入战斗游戏场景
+- [x] 5.7 SS→CS 链路联调（第 4 节）：
+      `vt-scheduler-gate-server-conn-scheduler` 发 central 8193 / scene 16385，
+      `vt-scheduler-scene-server-conn-scheduler` 发 central 8193；
+      central 侧 `SsToCsHeartbeatHandler` 收到 SS 心跳、`GsToCsHeartbeatHandler` 收到 GS 心跳，
+      scene 侧 `GsToSsHeartbeatHandler` 收到 GS 心跳 —— 三条链路各自命中，8193 不再误投；
+      `No handler found` 0、`CONFIG ERROR` 0
