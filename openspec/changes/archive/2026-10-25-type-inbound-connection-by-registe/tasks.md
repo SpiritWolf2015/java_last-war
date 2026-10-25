@@ -33,4 +33,5 @@
       心跳照常，`No handler found` 0、`CONFIG ERROR` 0
 - [x] 5.4 端到端探针：BS 取 token → GS 登录，回包 msgId [2, 7, 221]，
       说明 gate→central 的 ReportGCMsg 走 GS 端口正常
-- [ ] 5.5 Unity 客户端全流程复测（登录 → 匹配 → 选英雄 → 加载 → 进战斗）
+- [x] 5.5 Unity 客户端全流程复测（用户确认）：登录 → 快速加 AI 玩家匹配完毕 → 选英雄 → 选符文 →
+      加载进度条完毕 → 正常跳转进入战斗游戏场景
