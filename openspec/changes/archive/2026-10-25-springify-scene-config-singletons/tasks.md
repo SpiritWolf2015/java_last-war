@@ -48,5 +48,5 @@
 - [x] 6.2 全仓库 grep 确认 11 个类的 getInstance() 与 static final X INSTANCE 均已消失
 - [x] 6.3 全量 mvn test BUILD SUCCESS（common 60 / scene-server 943 / central 109 等全绿）
 - [x] 6.4 mvn clean install -DskipTests BUILD SUCCESS
-- [ ] 6.5 重启 all-in-one：加载日志集中在容器启动阶段；Unity 客户端进战斗后
-      英雄仍出现在泉水起始点，野怪刷新与技能正常
+- [x] 6.5 重启 all-in-one：加载日志集中在容器启动阶段；Unity 客户端进战斗后
+      英雄出现在泉水起始点、摇杆移动正常、野怪刷新与技能正常（2026-10-25 复测通过）
