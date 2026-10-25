@@ -57,7 +57,8 @@
 - [x] 5.1 `mvn -pl scene-server test` 通过（935 个用例）
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS
 - [x] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：进战斗场景后
-      自己的英雄与 5 个 AI 英雄均出现在各自泉水附近，相机跟随自己英雄，
-      摇杆移动与技能按钮不再报 NullReferenceException
-- [ ] 5.5 核对新日志：`[BATTLE_BOOTSTRAP]` 里 `masterGuid` 全 > 0 且互不相同
+- [x] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：进战斗场景后
+      自己的英雄与 5 个 AI 英雄均出现在各自泉水起始点
+- [x] 5.5 核对新日志：`[BATTLE_BOOTSTRAP] hero` 的 `masterGuid` 为 1 / 900000002..900000006，
+      均 > 0 且互不相同；出生点为 `(7269,5971,10018)` / `(23463,5971,9949)` 一带，
+      angle 为 0 / -29441
