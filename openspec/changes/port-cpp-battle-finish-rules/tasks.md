@@ -51,3 +51,21 @@
 - [ ] 5.2 全量 `mvn test` BUILD SUCCESS
 - [ ] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
 - [ ] 5.4 Unity 客户端实测：开局后不再 30 秒自动结束；GM 结束能正常收场并弹出结算
+
+## 6. Spec 文档校验修正（`/openspec:validate`）
+
+> 现状：`openspec validate --changes` 报本 change 失败 ——
+> `battle-finish-rules/spec.md` 有两个 ADDED requirement "must contain SHALL or MUST"。
+> 原因是校验器检查的是 **requirement 正文首行**（不是标题）：这两条的标题里有 SHALL，
+> 但正文第一行是背景描述、没有 normative 动词。修正方式是把首行重排成含 SHALL 的断言句，
+> 语义不增不减。与实现解耦，可单独做。
+
+- [ ] 6.1 `### Requirement: 基地被摧毁 SHALL 结束战斗，胜者为摧毁者所在阵营`：
+      正文首行由"当死亡对象是建筑、NPC 子类型为基地（C++ `eNPCChild_BUILD_Base`），"
+      重排为"当死亡对象是建筑且 NPC 子类型为基地（C++ `eNPCChild_BUILD_Base`）时，SHALL 结束战斗，
+      胜者为摧毁者所在阵营；"原首行内容顺延到下一行，SHALL NOT 丢弃任何判据描述
+- [ ] 6.2 `### Requirement: 全员离线 SHALL 先经过保护时间再结束，且无胜者`：
+      正文首行由"对齐 `SSBattle.cpp:465-487`：全员离线时记录 `protectDeadline = now + finishProtectMs`；"
+      重排为"全员离线时 SHALL 先经过保护时间再结束战斗，且无胜者；
+      对齐 `SSBattle.cpp:465-487`：全员离线时记录 `protectDeadline = now + finishProtectMs`；"
+- [ ] 6.3 跑 `openspec validate --changes`，本 change SHALL 为 `✓`

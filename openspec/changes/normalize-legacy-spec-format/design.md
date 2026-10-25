@@ -85,3 +85,7 @@ A/B 类只做三件事：加 `# <capability> Specification`、补 `## Purpose`�
 
 - C 类 `send-msg-to-all-watcher` 原表格里的"兜底全战斗广播"行为是否仍与当前代码一致？
   转写时按表格原样保留，若后续发现与代码不符，另开 change 修正语义（不在本次范围内）。
+- 活跃 change `port-cpp-battle-finish-rules` 的 `battle-finish-rules/spec.md` 有两个 ADDED requirement
+  也同样被判 must contain SHALL or MUST（正文首行缺 normative 动词）。它属于那个 change 自己的产物，
+  SHALL NOT 在本次 change 里顺带改写；已登记到
+  `openspec/changes/port-cpp-battle-finish-rules/tasks.md` 第 6 组，待实施该 change 时处理。
