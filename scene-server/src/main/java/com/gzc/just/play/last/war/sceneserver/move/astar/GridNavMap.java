@@ -79,17 +79,31 @@ public final class GridNavMap {
     }
 
     /**
-     * 创建一个默认的 battle 网格：范围 [-2000, 2000)（对齐当前 Java 的基础边界常量），cellSize=1。
+     * 兜底网格的格子边长：对齐 C++ {@code c_n32CellSize = 100}（FBAll_Const.h:92）。
+     */
+    public static final double FALLBACK_CELL_SIZE = 100.0;
+
+    /**
+     * 兜底网格的格数：对齐 C++ {@code CSBattleMgr/Map/1001.map} 的 300 x 200 格，
+     * 即世界范围 {@code [0, 30000) x [0, 20000)}。
+     */
+    public static final int FALLBACK_CELL_NUM_X = 300;
+    public static final int FALLBACK_CELL_NUM_Z = 200;
+
+    /**
+     * 创建一个兜底的 battle 网格：原点 {@code (0,0)}、cellSize=100、300x200 格，
+     * 世界范围 {@code [0, 30000) x [0, 20000)}。
      * <p>
-     * 注意：该默认网格不包含任何静态阻挡，后续需要由地图加载阶段注入。
+     * 尺寸必须与 C++ 地图同规模：英雄出生点来自 {@code SS_HeroBirthConfig.xml}
+     * （mapId 1001 的泉水点是 {@code 7069,5971,10018} / {@code 23263,5971,9949}），
+     * 早先的 {@code [-2000,2000)} 兜底会把这些真实坐标全部判成越界，
+     * 进而让 {@code GameUnit} 的起步预检一律失败、英雄原地踏步。
+     * <p>
+     * 该兜底网格不包含任何静态阻挡（{@code staticBlocked = null}）——没有地图数据时按“不阻挡”处理，
+     * 但越界坐标仍按 C++ 语义视为阻挡。
      */
     public static GridNavMap createDefaultBattleMap() {
-        double min = -2000.0;
-        double max = 2000.0;
-        double cell = 1.0;
-        int w = (int) Math.ceil((max - min) / cell);
-        int h = (int) Math.ceil((max - min) / cell);
-        return new GridNavMap(min, min, cell, w, h, null, null);
+        return new GridNavMap(0.0, 0.0, FALLBACK_CELL_SIZE, FALLBACK_CELL_NUM_X, FALLBACK_CELL_NUM_Z, null, null);
     }
 
     public double getOriginX() {

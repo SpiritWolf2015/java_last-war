@@ -168,6 +168,11 @@ public final class MapFileNavMapLoader {
         // 运行时相对路径兜底（从 java_last-war 或 scene-server 启动时通常可命中）。
         candidates.add(Paths.get("../Bin/x64/Release/CSBattleMgr/Map"));
         candidates.add(Paths.get("../../Bin/x64/Release/CSBattleMgr/Map"));
+        // C++ 源码工程里的地图副本：cpp_lastwar 与 java_last-war 同级，
+        // 当前工作区 .map 只在这里（Bin 目录已不存在），缺了它就只能落到兜底地图。
+        candidates.add(Paths.get("../cpp_lastwar/conf/CSBattleMgr/Map"));
+        candidates.add(Paths.get("../../cpp_lastwar/conf/CSBattleMgr/Map"));
+        candidates.add(Paths.get("../cpp_lastwar/Bin/x64/Release/CSBattleMgr/Map"));
 
         String fileName = mapId + ".map";
         for (Path base : candidates) {

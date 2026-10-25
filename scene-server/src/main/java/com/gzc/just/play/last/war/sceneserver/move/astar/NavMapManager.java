@@ -38,7 +38,8 @@ public class NavMapManager {
 
         if (missingLogged.add(mapId)) {
             log.warn("Nav map file not found or failed to load for mapId={}, fallback to default empty map. " +
-                    "You can set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to point to C++ Map directory.", mapId);
+                    "静态阻挡信息缺失，移动不会被地图阻挡；" +
+                    "如需要真实地形请设 -Dlastwar.map.dir 或 env LASTWAR_MAP_DIR 指向 C++ Map 目录。", mapId);
         }
         return GridNavMap.createDefaultBattleMap();
     }
