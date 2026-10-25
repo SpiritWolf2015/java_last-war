@@ -157,6 +157,7 @@ central:
   server:
     host: 127.0.0.1
     port: 6001
+    gs-port: 6002
     boss-threads: 1
     worker-threads: 4
     idle-time: 300

@@ -52,16 +52,34 @@ public class VirtualThreadServerFramework {
     
     // 服务器类型
     private final ServerType serverType;
+
+    /** 该监听端口固定的入站发送方（对齐 C++ 的 SSPort / GSPort），null 表示不固定 */
+    private final com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer;
     
     /**
      * 构造函数
      * @param serverType 服务器类型
      */
     public VirtualThreadServerFramework(ServerType serverType) {
+        this(serverType, null);
+    }
+
+    /**
+     * @param fixedInboundPeer 监听端口固定的入站发送方；null 表示不固定，
+     *        仍按“连接登记 > 候选列表”判定
+     */
+    public VirtualThreadServerFramework(ServerType serverType,
+                                        com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer) {
         this.serverType = serverType;
+        this.fixedInboundPeer = fixedInboundPeer;
         this.handlerManager = new MessageHandlerManager(serverType);
         
-        logger.info("Initialized VirtualThreadServerFramework for {}", serverType.getName());
+        logger.info("Initialized VirtualThreadServerFramework for {} (fixedInboundPeer={})",
+                serverType.getName(), fixedInboundPeer);
+    }
+
+    public com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
+        return fixedInboundPeer;
     }
     
     /**
@@ -121,7 +139,7 @@ public class VirtualThreadServerFramework {
         stopSession(sessionId);
         
         // 创建并启动新的会话
-        ServerSession session = new ServerSession(sessionId, ctx, serverType, handlerManager);
+        ServerSession session = new ServerSession(sessionId, ctx, serverType, handlerManager, fixedInboundPeer);
         session.start();
         
         serverSessions.put(sessionId, session);

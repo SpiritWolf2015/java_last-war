@@ -45,6 +45,15 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
         return VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
     }
 
+    /**
+     * 本端口对齐 C++ 的 SSPort：只承载 SceneServer 的会话（ICSSSInfo），入站发送方固定为 SS。
+     * GateServer 走 {@link CentralGsNettyServer}（GSPort，固定 GS）。
+     */
+    @Override
+    protected com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
+        return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.SS;
+    }
+
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);

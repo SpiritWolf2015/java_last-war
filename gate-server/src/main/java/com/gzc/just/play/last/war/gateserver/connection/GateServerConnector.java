@@ -50,7 +50,8 @@ public class GateServerConnector extends NacosAwareConnector {
     protected Map<String, ServerConnectionManager.ServerType> getDependencies() {
         Map<String, ServerConnectionManager.ServerType> dependencies = new HashMap<>();
         // Nacos服务名与ServerType的映射
-        dependencies.put("central-server", ServerConnectionManager.ServerType.CENTRAL_SERVER);
+        // CentralServer 为 GS 单独开了一个端口（C++ GSPort），服务名 central-server-gs
+        dependencies.put("central-server-gs", ServerConnectionManager.ServerType.CENTRAL_SERVER);
         dependencies.put("scene-server", ServerConnectionManager.ServerType.SCENE_SERVER);
         dependencies.put("login-server", ServerConnectionManager.ServerType.LOGIN_SERVER);
         return dependencies;

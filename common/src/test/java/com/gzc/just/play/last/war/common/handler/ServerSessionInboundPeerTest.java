@@ -9,11 +9,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 入站发送方判定：登记优先、候选兜底。
+ * 入站发送方判定：端口固定 > 连接登记 > 候选列表。
  *
- * 8193 同时是 GSToCS.AskPing(GS→CS) 与 SSToCS.AskPing(SS→CS)，仅靠候选列表
- * （CentralServer → [GS, SS]）会永远命中排在前面的 GS，SS→CS 的心跳会被误投。
- * 登记（AskRegiste）后 ServerSession 直接用登记的 peer。
+ * 8193 同时是 GSToCS.AskPing(GS→CS) 与 SSToCS.AskPing(SS→CS)，8194 的 GS/SS 两个
+ * AskRegiste 字段布局也完全相同；单端口上无法区分，因此对齐 C++ 的 SSPort / GSPort，
+ * 由监听端口固定发送方。
  */
 @DisplayName("ServerSession：入站发送方判定")
 class ServerSessionInboundPeerTest {
@@ -22,29 +22,33 @@ class ServerSessionInboundPeerTest {
             VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
 
     @Test
-    @DisplayName("登记为 GS 后 SHALL 只用 GS，不回退到候选")
-    void registeredGsWins() {
+    @DisplayName("端口固定 SHALL 优先级最高，盖过登记值与候选")
+    void fixedByPortWins() {
         assertEquals(List.of(MessageHandler.MessagePeer.GS),
-                ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.GS));
-    }
-
-    @Test
-    @DisplayName("登记为 SS 后 SHALL 只用 SS，不回退到候选（8193 不再误投给 GS）")
-    void registeredSsWins() {
+                ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS));
         assertEquals(List.of(MessageHandler.MessagePeer.SS),
-                ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.SS));
+                ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.SS, MessageHandler.MessagePeer.GS));
     }
 
     @Test
-    @DisplayName("未登记 SHALL 回退到候选列表，取值不变")
+    @DisplayName("未固定端口时，登记为 GS / SS SHALL 各用各的，不回退到候选")
+    void registeredWinsWhenNotFixed() {
+        assertEquals(List.of(MessageHandler.MessagePeer.GS),
+                ServerSession.resolveInboundPeers(CENTRAL, null, MessageHandler.MessagePeer.GS));
+        assertEquals(List.of(MessageHandler.MessagePeer.SS),
+                ServerSession.resolveInboundPeers(CENTRAL, null, MessageHandler.MessagePeer.SS));
+    }
+
+    @Test
+    @DisplayName("未固定也未登记 SHALL 回退到候选列表，取值不变")
     void fallsBackToCandidates() {
         assertEquals(List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS),
-                ServerSession.resolveInboundPeers(CENTRAL, null), "CentralServer 候选 = [GS, SS]");
+                ServerSession.resolveInboundPeers(CENTRAL, null, null), "CentralServer 候选 = [GS, SS]");
         assertEquals(List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.CS),
-                ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.SCENE_SERVER, null),
+                ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.SCENE_SERVER, null, null),
                 "SceneServer 候选 = [GS, CS]");
         assertEquals(List.of(MessageHandler.MessagePeer.GC),
-                ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.GATE_SERVER, null),
+                ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.GATE_SERVER, null, null),
                 "GateServer 候选 = [GC]");
     }
 }

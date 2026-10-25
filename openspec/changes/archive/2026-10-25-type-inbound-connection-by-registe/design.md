@@ -74,6 +74,24 @@ Java 现状：CentralServer 只有一个监听端口（30003），Gate 与 Scene
   起两个实例（不同端口 + 不同固定 peer）。
   **缓解**：这是本 change 的主要实施点，需先确认该类的构造与注册路径支持多实例。
 
+## 实施落点（对应上面四个决策）
+
+1. **服务名可覆盖**：`VirtualThreadNettyServer` 新增 `protected String getServiceName()`，
+   默认仍是 `serverType.name().toLowerCase().replace("_", "-")`；`registerToNacos()` 改用它。
+   同一 serverType 起两个端口时子类必须重写，否则两个实例会注册到同一服务名下。
+2. **端口固定 peer**：`VirtualThreadNettyServer` 新增 `protected MessagePeer getFixedInboundPeer()`
+   （默认 null），构造 `VirtualThreadServerFramework(serverType, fixedInboundPeer)`；
+   framework 在 `startSession()` 里把它传给 `ServerSession`。
+3. **判定优先级**：`ServerSession.resolveInboundPeers(serverType, fixedByPort, registered)` ——
+   端口固定 > 连接登记 > 候选列表。
+4. **CentralServer 双端口**：
+   - `CentralNettyServer`（6001 / all-in-one 6001）= C++ **SSPort**，`getFixedInboundPeer() = SS`，
+     服务名沿用 `central-server`（SceneServer 连）
+   - 新增 `CentralGsNettyServer`（`central.server.gs-port`，默认 60002 / all-in-one 6002）= C++ **GSPort**，
+     `getFixedInboundPeer() = GS`，服务名 `central-server-gs`
+   - `GateServerConnector.getDependencies()` 中 central 依赖的服务名改为 `central-server-gs`
+     （ServerType 仍为 CENTRAL_SERVER，连接池键不变）
+
 ## Migration / Rollback
 
 无数据迁移。回滚即恢复单端口（会回到"靠候选猜"的状态，SS→CS 心跳仍不可做）。

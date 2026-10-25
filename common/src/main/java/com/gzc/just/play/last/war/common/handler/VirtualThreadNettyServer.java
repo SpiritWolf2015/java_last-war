@@ -118,6 +118,26 @@ public abstract class VirtualThreadNettyServer {
         return serverHost;
     }
 
+    /**
+     * 注册到 Nacos 的服务名。默认由 serverType 推导（如 `central-server`）。
+     *
+     * 同一 serverType 起多个监听端口时（对齐 C++ 的 SSPort / GSPort），子类必须重写，
+     * 否则两个实例会注册到同一个服务名下，连接方无法按角色区分该连哪个端口。
+     */
+    protected String getServiceName() {
+        return getServerType().name().toLowerCase().replace("_", "-");
+    }
+
+    /**
+     * 该监听端口固定的入站发送方；返回 null 表示不固定。
+     *
+     * 对齐 C++：CentralServer 的 SSPort 只承载 ICSSSInfo 会话、GSPort 只承载 ICSGSInfo 会话。
+     * 固定后同值不同义的消息（8193 / 8194）按端口天然区分，不再靠候选列表去猜。
+     */
+    protected com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
+        return null;
+    }
+
     // 让每个 Netty 服务器在真正建链前显式调用 AutoMessageDeserializerFactory.registerScanner(...) ，即使 Spring 的组件扫描顺序不同也能保证扫描结果被注册
     private void ensureMessageDeserializersRegistered() {
         if (messageDeserializerScanner != null) {
@@ -229,7 +249,7 @@ public abstract class VirtualThreadNettyServer {
 
             // 创建虚拟线程处理框架
             logger.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
-            framework = new VirtualThreadServerFramework(getServerType());
+            framework = new VirtualThreadServerFramework(getServerType(), getFixedInboundPeer());
             
             // 初始化消息处理器
             logger.debug("Initializing handlers for {}", getServerType().getName());
@@ -303,7 +323,7 @@ public abstract class VirtualThreadNettyServer {
         try {
             // 使用配置的IP地址进行服务注册，默认为127.0.0.1
             String hostAddress = nacosRegisterIp;
-            String serviceName = getServerType().name().toLowerCase().replace("_", "-");
+            String serviceName = getServiceName();
             String instanceId = serviceName + "-" + hostAddress + "-" + port;
 
             serviceInstance = new ServiceInstance();

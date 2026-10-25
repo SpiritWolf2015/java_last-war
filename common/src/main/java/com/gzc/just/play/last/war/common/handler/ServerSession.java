@@ -43,6 +43,9 @@ public class ServerSession {
     private final ChannelHandlerContext ctx;
     private final VirtualThreadServerFramework.ServerType serverType;
     private final MessageHandlerManager handlerManager;
+
+    /** 所在监听端口固定的入站发送方（C++ SSPort / GSPort 语义）；null 表示不固定 */
+    private final MessageHandler.MessagePeer fixedInboundPeer;
     private final Thread processingThread;
     private final AtomicBoolean running;
     private final String moduleName;
@@ -123,7 +126,7 @@ public class ServerSession {
      * 未登记的连接才回退到 {@link #INBOUND_PEER_CANDIDATES}（按本服务器类型的候选）。
      */
     private List<MessageHandler.MessagePeer> inboundPeerCandidates() {
-        return resolveInboundPeers(serverType, registeredPeer());
+        return resolveInboundPeers(serverType, fixedInboundPeer, registeredPeer());
     }
 
     /** 本连接登记到的发送方；未登记返回 null */
@@ -135,7 +138,12 @@ public class ServerSession {
      * 入站发送方判定（抽成纯函数便于单测）：已登记 → 只用登记的；未登记 → 用候选列表。
      */
     static List<MessageHandler.MessagePeer> resolveInboundPeers(
-            VirtualThreadServerFramework.ServerType serverType, MessageHandler.MessagePeer registered) {
+            VirtualThreadServerFramework.ServerType serverType,
+            MessageHandler.MessagePeer fixedByPort,
+            MessageHandler.MessagePeer registered) {
+        if (fixedByPort != null) {
+            return List.of(fixedByPort);
+        }
         if (registered != null) {
             return List.of(registered);
         }
@@ -149,10 +157,22 @@ public class ServerSession {
     public ServerSession(long sessionId, ChannelHandlerContext ctx, 
                       VirtualThreadServerFramework.ServerType serverType,
                       MessageHandlerManager handlerManager) {
+        this(sessionId, ctx, serverType, handlerManager, null);
+    }
+
+    /**
+     * @param fixedInboundPeer 所在监听端口固定的入站发送方（C++ SSPort / GSPort 语义）；
+     *        非空时该连接的所有入站消息都按它判定，不再使用候选列表
+     */
+    public ServerSession(long sessionId, ChannelHandlerContext ctx, 
+                      VirtualThreadServerFramework.ServerType serverType,
+                      MessageHandlerManager handlerManager,
+                      MessageHandler.MessagePeer fixedInboundPeer) {
         this.sessionId = sessionId;
         this.ctx = ctx;
         this.serverType = serverType;
         this.handlerManager = handlerManager;
+        this.fixedInboundPeer = fixedInboundPeer;
         this.running = new AtomicBoolean(false);
         this.moduleName = SERVER_MODULE_MAP.get(serverType);
         

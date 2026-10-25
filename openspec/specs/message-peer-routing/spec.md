@@ -41,29 +41,27 @@ TBD - created by archiving change split-server-vs-client-msg-routing. Update Pur
 - **THEN** SHALL 以 peer=SS 查表并路由到 `OrderPostToGCFromSSHandler`
 
 ### Requirement: 入站连接 SHALL 按服务器类型的发送方候选列表查找
-ServerSession 处理的入站连接 SHALL 按本服务器类型取得有序的发送方候选列表，并按顺序查找首个命中的
-handler：Gate / Login / Balance / RobotClient -> GC；CentralServer -> GS 然后 SS；
-SceneServer -> GS 然后 CS。首选发送方未命中时 SHALL 继续按后续候选查找，SHALL NOT 直接判定为无 handler。
+ServerSession 处理的入站连接 SHALL 优先使用监听端口固定的 `MessagePeer`；其次使用连接在
+`AskRegiste` 阶段登记到的 `MessagePeer`；两者都没有时 SHALL 按本服务器类型取得有序的发送方
+候选列表，并按顺序查找首个命中的 handler：Gate / Login / Balance / RobotClient → GC；
+CentralServer → GS 然后 SS；SceneServer → GS 然后 CS。首选发送方未命中时 SHALL 继续按后续
+候选查找，SHALL NOT 直接判定为无 handler。
 
-（修订原因：SceneServer 的监听端口同时接 GateServer（GSToSS，GS 语义）与 CentralServer
-（CSToSS，CS 语义），all-in-one 下二者甚至复用同一条 TCP 连接；单一静态映射使 peer=CS 的
-handler 全部不可达，CSToSS.CreateBattle(16500) 到达即被丢弃。）
+#### Scenario: 端口已固定时不再查候选
+- **WHEN** 连接落在固定了发送方的监听端口上（如 CentralServer 的 GSPort 固定 GS）
+- **THEN** SHALL 直接按固定值查表，SHALL NOT 再遍历候选列表
 
-#### Scenario: GateServer 入站按 GC 分发
-- **WHEN** 客户端连入 GateServer 并发送 GCToCS.AskLogin(8193)
-- **THEN** SHALL 以 peer=GC 查表并路由到 SimpleLoginHandler
+#### Scenario: 端口未固定且连接已登记
+- **WHEN** 连接所在端口没有固定发送方，但该连接在 `AskRegiste` 阶段登记了 `MessagePeer`
+- **THEN** SHALL 按登记值查表，SHALL NOT 回退候选
 
-#### Scenario: SceneServer 入站 GS 消息按 GS 分发
-- **WHEN** GateServer 连入 SceneServer 并发送 GSToSS.AskRegiste(16386)
-- **THEN** SHALL 以 peer=GS 查表并路由到 GateServerHandler
+#### Scenario: 端口未固定且连接未登记
+- **WHEN** 连接所在端口没有固定发送方且未登记
+- **THEN** SHALL 按候选列表查找，行为与分端口改造前一致
 
-#### Scenario: SceneServer 入站 CS 消息回退到 CS 分发
-- **WHEN** CentralServer 向 SceneServer 发送 CSToSS.CreateBattle(16500)
-- **THEN** SHALL 在 GS 表未命中后回退到 peer=CS 查表，并路由到 CreateBattleHandler
-
-#### Scenario: 首选命中时不回退
-- **WHEN** 某 msgId 在首选 peer 与其它候选 peer 下都存在 handler
-- **THEN** SHALL 使用首选 peer 的 handler，SHALL NOT 使用回退候选中的同名 handler
+（修订原因：候选列表只能表达"这个端口可能来哪些发送方"，无法表达"这条连接的对端是谁"；8194 在
+GS→CS 与 SS→CS 两个方向字段布局完全相同，单端口上不可区分——实测补一个 peer=GS 的 8194 handler
+会抢走 SceneServer 的登记请求。对齐 C++ 的 SSPort / GSPort 双端口。）
 
 ### Requirement: 已知数值重叠 SHALL 被显式登记并测试
 项目 SHALL 维护并测试已知跨发送方的数值重叠清单，至少包含：
