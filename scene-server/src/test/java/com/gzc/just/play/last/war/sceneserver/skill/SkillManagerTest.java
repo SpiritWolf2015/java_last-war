@@ -731,15 +731,21 @@ class SkillManagerTest {
     @Test
     @DisplayName("特殊技能分支：怒气槽位技能在非 fury state 下应拒绝起手")
     void testGasSkillRejectsWhenHeroNotInFuryRunState() {
+        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        UnitConfigManager unitCfg = new UnitConfigManager();
+        session.setUnitConfig(unitCfg);
+
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
-        UnitConfigManager.getInstance().registerHeroConfig(9301, heroCfg);
+        unitCfg.registerHeroConfig(9301, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
+        when(heroCaster.getObjectId()).thenReturn(93011L);
         when(heroCaster.getHeroTypeId()).thenReturn(9301);
         when(heroCaster.isFuryRunState()).thenReturn(false);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
+        session.registerUnit(heroCaster);
 
         SkillConfig cfg = new SkillConfig(216, "怒气技能1");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -760,15 +766,21 @@ class SkillManagerTest {
     @Test
     @DisplayName("特殊技能分支：怒气槽位技能在 fury state 下允许起手")
     void testGasSkillAllowsWhenHeroInFuryRunState() {
+        BattleSession session = new BattleSession(98202L, "gas-skill-in-fury");
+        UnitConfigManager unitCfg = new UnitConfigManager();
+        session.setUnitConfig(unitCfg);
+
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
-        UnitConfigManager.getInstance().registerHeroConfig(9302, heroCfg);
+        unitCfg.registerHeroConfig(9302, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
+        when(heroCaster.getObjectId()).thenReturn(93021L);
         when(heroCaster.getHeroTypeId()).thenReturn(9302);
         when(heroCaster.isFuryRunState()).thenReturn(true);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
+        session.registerUnit(heroCaster);
 
         SkillConfig cfg = new SkillConfig(217, "怒气技能2");
         cfg.setSkillType(SkillType.SINGLE_TARGET);

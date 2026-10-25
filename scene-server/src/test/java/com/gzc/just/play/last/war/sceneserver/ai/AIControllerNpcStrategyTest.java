@@ -51,7 +51,7 @@ class AIControllerNpcStrategyTest {
     @DisplayName("registerUnit 应按 NPCCfg 与 belongAltar 自动分配 Soldier/Wild/Building 策略")
     void shouldResolveNpcStrategyFromConfigAndBelongAltar() {
         BattleSession session = new BattleSession(21001L, "npc-strategy");
-        UnitConfigManager configManager = UnitConfigManager.getInstance();
+        UnitConfigManager configManager = session.getUnitConfig();
 
         UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
         soldierCfg.npcCate = 2;

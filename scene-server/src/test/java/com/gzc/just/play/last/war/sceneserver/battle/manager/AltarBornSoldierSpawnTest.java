@@ -30,22 +30,26 @@ class AltarBornSoldierSpawnTest {
 
     private static final int ALTAR_SOLDIER_TYPE = 22001;
 
+    /** 进程级单例在测试中显式 new 一份，并挂到 BattleSession 上供规则查询。 */
+    private static final UnitConfigManager NPC_CFG = new UnitConfigManager();
+
     @BeforeEach
     void setUp() {
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
-        UnitConfigManager.getInstance().registerNpcConfig(ALTAR_NPC_TYPE, altarCfg);
+        NPC_CFG.registerNpcConfig(ALTAR_NPC_TYPE, altarCfg);
 
         UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
         soldierCfg.npcCate = 2;
-        UnitConfigManager.getInstance().registerNpcConfig(ALTAR_SOLDIER_TYPE, soldierCfg);
+        NPC_CFG.registerNpcConfig(ALTAR_SOLDIER_TYPE, soldierCfg);
     }
 
     @Test
     @DisplayName("16397 上报后应消费英雄吸附槽、登记祭坛运行态并广播 icon")
     void reportShouldConsumeAbsorbAndRegisterAltarState() {
         BattleSession session = new BattleSession(7801L, "altar-report");
+        session.setUnitConfig(NPC_CFG);
         session.setMapId(1000);
 
         List<GSToGC.NotifyAltarBSIco> altarIcons = new ArrayList<>();
@@ -97,6 +101,7 @@ class AltarBornSoldierSpawnTest {
     @DisplayName("祭坛到时应正式出兵、广播 BornSoler，并在死亡时回写存活数")
     void processShouldSpawnBornSolerAndDecreaseAliveCountOnDeath() {
         BattleSession session = new BattleSession(7802L, "altar-born");
+        session.setUnitConfig(NPC_CFG);
         session.setMapId(1000);
 
         List<GSToGC.BornSoler> bornMsgs = new ArrayList<>();

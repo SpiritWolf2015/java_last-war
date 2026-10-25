@@ -148,7 +148,7 @@ class BattleUnitTickSystemTickTest {
 
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{93001, 93002, 93011, 93012, 93003, 0, 0};
-        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+        session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
         registerSkillConfig(session, 93001, 5000);
         registerSkillConfig(session, 93002, 5000);
         registerSkillConfig(session, 93011, 5000);

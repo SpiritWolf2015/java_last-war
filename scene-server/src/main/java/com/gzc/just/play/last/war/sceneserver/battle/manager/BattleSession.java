@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
@@ -179,6 +180,9 @@ public class BattleSession {
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
+
+    /** 进程级单例：单位/英雄配置（UnitConfigManager）。声明在 passiveSkillManager 之前。 */
+    private UnitConfigManager unitConfig = new UnitConfigManager();
 
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 passiveSkillManager 之前。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
@@ -395,6 +399,16 @@ public class BattleSession {
     public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
         if (guideHurtBuildConfig != null) {
             this.guideHurtBuildConfig = guideHurtBuildConfig;
+        }
+    }
+
+    public UnitConfigManager getUnitConfig() {
+        return unitConfig;
+    }
+
+    public void setUnitConfig(UnitConfigManager unitConfig) {
+        if (unitConfig != null) {
+            this.unitConfig = unitConfig;
         }
     }
 

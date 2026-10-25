@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -150,12 +151,27 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         };
     }
 
+    /**
+     * 取 NPC 类型配置。unitConfig 是进程级单例（Spring bean），经 BattleSession 持有；
+     * 未挂载 session 时返回 null，调用方按“无配置”处理。
+     */
+    private static UnitConfigManager.UnitConfig npcTypeConfigOf(NPC npc) {
+        if (npc == null) {
+            return null;
+        }
+        BattleSession session = BattleSession.getSessionByUnitId(npc.getObjectId());
+        if (session == null || session.getUnitConfig() == null) {
+            return null;
+        }
+        return session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
+    }
+
     private static boolean matchesObjType(NPC beHurtNpc, int objType) {
         if (objType <= 0) {
             return true;
         }
 
-        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(beHurtNpc.getNpcTypeId());
+        UnitConfigManager.UnitConfig cfg = npcTypeConfigOf(beHurtNpc);
         if (cfg == null) {
             return true;
         }

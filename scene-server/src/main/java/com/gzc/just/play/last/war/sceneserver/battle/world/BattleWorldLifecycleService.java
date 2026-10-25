@@ -63,7 +63,7 @@ public class BattleWorldLifecycleService {
             return;
         }
 
-        UnitConfigManager.getInstance().applyTo(unit);
+        session.getUnitConfig().applyTo(unit);
 
         boolean isSummon = isSummonUnit(unit);
         Set<Long> visibleSeedSnapshot = isSummon ? unitRegistry.snapshotUnitIds() : null;

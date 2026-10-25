@@ -345,7 +345,11 @@ public class Skill {
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
-        int[] heroSkills = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
+        BattleSession session = BattleSession.getSessionByUnitId(hero.getObjectId());
+        if (session == null) {
+            return false;
+        }
+        int[] heroSkills = session.getUnitConfig().getHeroSkillList(hero.getHeroTypeId());
         if (heroSkills == null || heroSkills.length <= 3) {
             return false;
         }

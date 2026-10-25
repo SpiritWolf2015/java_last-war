@@ -156,7 +156,7 @@ public class BattleMapNpcManager {
      *
      * <p>Java 实现：
      * <ol>
-     *   <li>通过 `MapObjConfigManager.getInstance().getConfigs(mapId)` 读取静态 NPC 配置</li>
+     *   <li>通过 `MapObjConfigManager#getConfigs(mapId)` 读取静态 NPC 配置</li>
      *   <li>为每个配置创建 NPC 实例，设置位置和方向</li>
      *   <li>通过 `session.registerUnit(npc)` 注册到战斗世界</li>
      * </ol>

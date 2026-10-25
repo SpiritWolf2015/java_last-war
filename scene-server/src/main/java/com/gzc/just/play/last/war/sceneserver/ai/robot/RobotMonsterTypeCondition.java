@@ -53,7 +53,7 @@ public class RobotMonsterTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfigManager.UnitConfig cfg = RobotBtUtil.unitConfigOf(unit).getNpcConfigByTypeId(npc.getNpcTypeId());
         if (cfg == null) {
             return Result.FAILURE;
         }

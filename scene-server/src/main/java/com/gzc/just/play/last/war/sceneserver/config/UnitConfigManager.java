@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.stereotype.Component;
 import java.util.concurrent.ConcurrentHashMap;
 
 
@@ -29,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
+@Component
 public class UnitConfigManager {
 
     /**
@@ -176,11 +178,6 @@ public class UnitConfigManager {
 
 
 
-    private static final UnitConfigManager INSTANCE = new UnitConfigManager();
-
-    public static UnitConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     private final Map<Integer, UnitConfig> heroCfgByTypeId = new ConcurrentHashMap<>();
     private final Map<Integer, UnitConfig> npcCfgByTypeId = new ConcurrentHashMap<>();
@@ -188,7 +185,7 @@ public class UnitConfigManager {
     private final Map<GameObjectType, UnitConfig> defaultCfgByObjType = new ConcurrentHashMap<>();
 
 
-    private UnitConfigManager() {
+    public UnitConfigManager() {
     }
 
     public void registerHeroConfig(int heroTypeId, UnitConfig cfg) {

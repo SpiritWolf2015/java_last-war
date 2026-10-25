@@ -24,7 +24,7 @@ public class BattleGoodsRuleService {
             return GoodsMutationResult.noop();
         }
 
-        UnitConfigManager cfgMgr = UnitConfigManager.getInstance();
+        UnitConfigManager cfgMgr = session.getUnitConfig();
         UnitConfigManager.GoodsBuyPlan buyPlan = cfgMgr.buildGoodsBuyPlan(hero, itemTypeId);
         if (buyPlan == null || buyPlan.originalGoods == null || buyPlan.finalGoods == null) {
             return GoodsMutationResult.noop();
@@ -82,7 +82,7 @@ public class BattleGoodsRuleService {
             return GoodsMutationResult.noop();
         }
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(goodsTypeId);
+        UnitConfigManager.GoodsBuyConfig goodsCfg = session.getUnitConfig().getGoodsBuyConfig(goodsTypeId);
         if (goodsCfg == null) {
             return GoodsMutationResult.noop();
         }
@@ -224,7 +224,7 @@ public class BattleGoodsRuleService {
                 continue;
             }
 
-            UnitConfigManager.GoodsBuyConfig ownedCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(projectedTypeId);
+            UnitConfigManager.GoodsBuyConfig ownedCfg = session.getUnitConfig().getGoodsBuyConfig(projectedTypeId);
             if (ownedCfg != null && ownedCfg.uniqueTypeId == finalGoods.uniqueTypeId) {
                 return true;
             }
@@ -382,7 +382,7 @@ public class BattleGoodsRuleService {
             if (!hero.hasGoodsAt(i)) {
                 continue;
             }
-            UnitConfigManager.GoodsBuyConfig slotCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
+            UnitConfigManager.GoodsBuyConfig slotCfg = session.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
             if (slotCfg != null && slotCfg.passiveSkillIds != null && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
                 return true;
             }
@@ -455,7 +455,7 @@ public class BattleGoodsRuleService {
         int currentTypeId = hero.getGoodsTypeIdAt(slot);
         int currentSkillId = hero.getGoodsSkillIdAt(slot);
         int specialFlag = hero.getGoodsSpecialFlagAt(slot);
-        UnitConfigManager.GoodsBuyConfig goodsCfg = UnitConfigManager.getInstance().getGoodsBuyConfig(currentTypeId);
+        UnitConfigManager.GoodsBuyConfig goodsCfg = session.getUnitConfig().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {

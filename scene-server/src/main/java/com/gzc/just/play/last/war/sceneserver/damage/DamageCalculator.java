@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
@@ -25,16 +25,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class DamageCalculator {
     
     private static final Logger log = LoggerFactory.getLogger(DamageCalculator.class);
-    private final Random random = new Random();
-    
-    // 单例模式
-    private static final DamageCalculator INSTANCE = new DamageCalculator();
-    
-    public static DamageCalculator getInstance() {
-        return INSTANCE;
+
+    /** 静态工具类：不持有实例状态，禁止实例化。 */
+    private DamageCalculator() {
     }
-    
-    private DamageCalculator() {}
     
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private static final AtomicBoolean LEGACY_DAMAGE_API_WARNED = new AtomicBoolean(false);
@@ -161,7 +155,7 @@ public class DamageCalculator {
      */
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
         // 兼容入口：统一收敛到 calculateEffectDamage（对齐 C++ ApplyHurt/暴击基准 2.0 倍等口径）。
-        DamageCalculator instance = getInstance();
+        
 
         if (attacker == null || defender == null) {
             long attackerId = attacker != null ? attacker.getObjectId() : 0;
@@ -176,7 +170,7 @@ public class DamageCalculator {
         }
 
         BattleSession session = BattleSession.getSessionByUnitId(attacker.getObjectId());
-        java.util.Random rng = (session != null) ? session.getRandom() : instance.random;
+        java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
         int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + rng.nextFloat() * 0.4f));
@@ -270,9 +264,9 @@ public class DamageCalculator {
                     System.currentTimeMillis(), "无效目标");
         }
 
-        DamageCalculator instance = getInstance();
+        
 
-        java.util.Random rng = (session != null) ? session.getRandom() : instance.random;
+        java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
 
         // 2) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
 

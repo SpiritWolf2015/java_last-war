@@ -61,6 +61,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置。 */
+    private final UnitConfigManager unitCfg = new UnitConfigManager();
+
     @BeforeEach
     void setUp() {
         handler = new VirtualThreadBattleMessageHandler();
@@ -83,6 +86,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
         lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
+        lenient().when(battleSession.getUnitConfig()).thenReturn(unitCfg);
 
 
         battleSession.getPassiveSkillConfig().clearAll();
@@ -108,7 +112,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         goodsCfg.skillId = 9566;
         goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 2;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(5566, goodsCfg);
+        unitCfg.registerGoodsBuyConfig(5566, goodsCfg);
 
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -164,7 +168,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         hpEffect.value = 120;
         goodsCfg.effects.add(hpEffect);
         goodsCfg.passiveSkillIds.add(passiveSkillId);
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(5588, goodsCfg);
+        unitCfg.registerGoodsBuyConfig(5588, goodsCfg);
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
@@ -213,7 +217,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         critEffect.value = 120;
         critEffect.percent = 80;
         goodsCfg.effects.add(critEffect);
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(5590, goodsCfg);
+        unitCfg.registerGoodsBuyConfig(5590, goodsCfg);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -254,14 +258,14 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         firstGoodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         firstGoodsCfg.cpCost = 1;
         firstGoodsCfg.passiveSkillIds.add(passiveSkillId);
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(88211, firstGoodsCfg);
+        unitCfg.registerGoodsBuyConfig(88211, firstGoodsCfg);
 
         UnitConfigManager.GoodsBuyConfig secondGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
         secondGoodsCfg.skillId = 98212;
         secondGoodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         secondGoodsCfg.cpCost = 1;
         secondGoodsCfg.passiveSkillIds.add(passiveSkillId);
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(88212, secondGoodsCfg);
+        unitCfg.registerGoodsBuyConfig(88212, secondGoodsCfg);
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
@@ -305,13 +309,13 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         childCfg.skillId = 95101;
         childCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         childCfg.cpCost = 1;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(5101, childCfg);
+        unitCfg.registerGoodsBuyConfig(5101, childCfg);
 
         UnitConfigManager.GoodsBuyConfig brotherCfg = new UnitConfigManager.GoodsBuyConfig();
         brotherCfg.skillId = 95102;
         brotherCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         brotherCfg.cpCost = 1;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(5102, brotherCfg);
+        unitCfg.registerGoodsBuyConfig(5102, brotherCfg);
 
 
         UnitConfigManager.GoodsBuyConfig originCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -324,14 +328,14 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         upCfg.parentTypeId = 7101;
         upCfg.brotherTypeId = 5102;
         originCfg.upComposeList.add(upCfg);
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(6101, originCfg);
+        unitCfg.registerGoodsBuyConfig(6101, originCfg);
 
         UnitConfigManager.GoodsBuyConfig parentCfg = new UnitConfigManager.GoodsBuyConfig();
         parentCfg.skillId = 97101;
         parentCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         parentCfg.cpCost = 5;
         parentCfg.combineCpCost = 0;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(7101, parentCfg);
+        unitCfg.registerGoodsBuyConfig(7101, parentCfg);
 
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -371,14 +375,14 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ownedCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         ownedCfg.cpCost = 1;
         ownedCfg.uniqueTypeId = 9;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(8201, ownedCfg);
+        unitCfg.registerGoodsBuyConfig(8201, ownedCfg);
 
         UnitConfigManager.GoodsBuyConfig buyCfg = new UnitConfigManager.GoodsBuyConfig();
         buyCfg.skillId = 98202;
         buyCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         buyCfg.cpCost = 2;
         buyCfg.uniqueTypeId = 9;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(8202, buyCfg);
+        unitCfg.registerGoodsBuyConfig(8202, buyCfg);
 
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -511,7 +515,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         goodsCfg.skillId = 9301;
         goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 5;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(9931, goodsCfg);
+        unitCfg.registerGoodsBuyConfig(9931, goodsCfg);
 
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -592,7 +596,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         UnitConfigManager.UnitConfig npcCfg = new UnitConfigManager.UnitConfig();
         npcCfg.absorbConsumeCp = 3;
         npcCfg.absorbSkillId = 93001;
-        UnitConfigManager.getInstance().registerNpcConfig(33001, npcCfg);
+        unitCfg.registerNpcConfig(33001, npcCfg);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);

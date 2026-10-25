@@ -85,7 +85,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
         if (npc == null) {
             return false;
         }
-        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfigManager.UnitConfig cfg = RobotBtUtil.unitConfigOf(npc).getNpcConfigByTypeId(npc.getNpcTypeId());
         return cfg != null && cfg.npcCate == 3 && cfg.npcCateChild == 10;
     }
 }

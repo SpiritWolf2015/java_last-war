@@ -27,7 +27,7 @@ class UnitCollisionConfigFromCsCfgTest {
     @DisplayName("NotifyHeroCfgList/NotifyNPCCfgList/NotifyGoodsCfgList -> UnitConfigManager 生效")
     void shouldApplyCollisionParamsFromNotifyCfgLists() {
 
-        UnitConfigManager mgr = UnitConfigManager.getInstance();
+        UnitConfigManager mgr = new UnitConfigManager();
 
         // ---- hero cfg ----
         int heroTypeId = 10001;

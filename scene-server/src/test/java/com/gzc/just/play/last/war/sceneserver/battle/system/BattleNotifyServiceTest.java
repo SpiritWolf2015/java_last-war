@@ -173,7 +173,7 @@ class BattleNotifyServiceTest {
 
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{92001, 92002, 92011, 92012, 92003, 0, 0};
-        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+        session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
         registerSkillConfig(session, 92001, 5000);
         registerSkillConfig(session, 92002, 5000);
         registerSkillConfig(session, 92011, 5000);
@@ -338,7 +338,7 @@ class BattleNotifyServiceTest {
 
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{91001, 91002, 91011, 91012, 91003, 0, 0};
-        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+        session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
         registerSkillConfig(session, 91001, 5000);
         registerSkillConfig(session, 91002, 5000);
         registerSkillConfig(session, 91011, 5000);
@@ -424,12 +424,13 @@ class BattleNotifyServiceTest {
 
 
 
+        BattleSession session = new BattleSession(21L, "notify-altar-icon");
+
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
-        UnitConfigManager.getInstance().registerNpcConfig(21023, altarCfg);
+        session.getUnitConfig().registerNpcConfig(21023, altarCfg);
 
-        BattleSession session = new BattleSession(21L, "notify-altar-icon");
 
         long playerGuid = 401L;
         long heroGuid = 6001L;

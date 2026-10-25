@@ -28,16 +28,25 @@ class GuideBattleEventRuleTest {
     private static final int TEST_ARROW_BUILDING_TYPE = 921019;
     private static final int TEST_SOLDIER_TYPE = 922001;
 
+    /** 进程级单例在测试中显式 new 一份，并挂到 BattleSession 上供规则查询。 */
+    private static final UnitConfigManager NPC_CFG = new UnitConfigManager();
+
     @BeforeEach
     void setUpNpcConfigs() {
         UnitConfigManager.UnitConfig arrowCfg = new UnitConfigManager.UnitConfig();
         arrowCfg.npcCate = 3;
         arrowCfg.npcCateChild = 13;
-        UnitConfigManager.getInstance().registerNpcConfig(TEST_ARROW_BUILDING_TYPE, arrowCfg);
+        NPC_CFG.registerNpcConfig(TEST_ARROW_BUILDING_TYPE, arrowCfg);
 
         UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
         soldierCfg.npcCate = 2;
-        UnitConfigManager.getInstance().registerNpcConfig(TEST_SOLDIER_TYPE, soldierCfg);
+        NPC_CFG.registerNpcConfig(TEST_SOLDIER_TYPE, soldierCfg);
+    }
+
+    private static BattleSession newConfiguredSession(long battleId, String name) {
+        BattleSession session = new BattleSession(battleId, name);
+        session.setUnitConfig(NPC_CFG);
+        return session;
     }
 
     private static EffectConfig directDamage(int effectId, float baseDamage) {
@@ -80,9 +89,11 @@ class GuideBattleEventRuleTest {
     @Test
     @DisplayName("建筑类型开关：按 npcTypeId 放开后允许受击")
     void buildingTypeSwitchShouldWork() {
+        BattleSession session = newConfiguredSession(43L, "guide-rule-type-switch");
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
+        session.registerUnit(building);
 
         building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
 
@@ -102,13 +113,16 @@ class GuideBattleEventRuleTest {
     @Test
     @DisplayName("建筑受击约束：atkType=用户时仅英雄可打")
     void buildingAtkTypeUserShouldOnlyAllowHero() {
+        BattleSession session = newConfiguredSession(44L, "guide-rule-atk-user");
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
+        session.registerUnit(building);
 
         building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
+        session.registerUnit(soldier);
 
         soldier.setImpactGroupId(GameUnit.ImpactGroup.SOLDIER);
 

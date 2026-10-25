@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -176,13 +177,26 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
+     * 取本 NPC 类型配置。
+     * unitConfig 是进程级单例（Spring bean），经由 BattleSession 持有；
+     * 未挂载到 session 时（单测/离线构造）返回 null，调用方按“无配置”处理。
+     */
+    private UnitConfigManager.UnitConfig resolveNpcTypeConfig() {
+        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        if (session == null || session.getUnitConfig() == null) {
+            return null;
+        }
+        return session.getUnitConfig().getNpcConfigByTypeId(npcTypeId);
+    }
+
+    /**
      * 对齐 C++ `CheckGUnitNPCICO`：仅祭坛建筑才允许补发头顶 icon。
      */
     public boolean isAltarBuildingForIcon() {
         if (getObjectType() != GameObjectType.BUILDING) {
             return false;
         }
-        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npcTypeId);
+        UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
         return cfg != null && cfg.npcCate == 3 && cfg.npcCateChild == 10;
     }
 
@@ -437,7 +451,7 @@ public abstract class NPC extends GameUnit {
             return NpcAiKind.WILD;
         }
 
-        UnitConfigManager.UnitConfig cfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npcTypeId);
+        UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
         if (cfg != null) {
             if (cfg.npcCate == 3) {
                 return NpcAiKind.BUILDING;

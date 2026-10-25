@@ -24,7 +24,7 @@ class NpcBelongAltarImpactGroupOverrideTest {
     @Test
     @DisplayName("Wild NPC 若 belongAltar>0，则碰撞组按 SOLDIER 处理（对齐 C++ GetBelongAltar 特判）")
     void wildNpcBelongAltar_shouldOverrideImpactGroupToSoldier() {
-        UnitConfigManager mgr = UnitConfigManager.getInstance();
+        UnitConfigManager mgr = new UnitConfigManager();
 
         int npcTypeId = 30001;
         byte[] npcBytes = new byte[180];

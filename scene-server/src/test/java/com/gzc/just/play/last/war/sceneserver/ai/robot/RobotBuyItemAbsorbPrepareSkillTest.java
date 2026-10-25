@@ -99,7 +99,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 1;
         int itemId1 = 555;
 
-        UnitConfigManager.getInstance().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{itemId1, 0}));
+        UnitConfigManager unitCfg = new UnitConfigManager();
+        unitCfg.loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{itemId1, 0}));
 
         // 2) 配置树：Root(Selector)->BuyItem(Sequence: HasItemToBuy -> BuyItem) + Idle
         //    对齐新的 C++ 组合节点语义：避免在同一 selector 下直接并排多个 action。
@@ -112,7 +113,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .build();
         aiCfg.loadRobotAICfgList(cfg);
 
-        RecordingSession session = new RecordingSession(20001L, "buy-item"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20001L, "buy-item");
+        session.setRobotAiConfig(aiCfg);
+        session.setUnitConfig(unitCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -187,12 +190,17 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("HasItemToBuy(80003)：应跟随 nextBuyItemIndex 判断购买序列是否还有物品")
     void hasItemToBuyShouldFollowNextBuyItemIndex() {
         int heroTypeId = 9103;
-        UnitConfigManager.getInstance().loadHeroCfgList(
+        UnitConfigManager unitCfg = new UnitConfigManager();
+        unitCfg.loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0})
         );
 
+        RecordingSession session = new RecordingSession(20003L, "has-item-to-buy");
+        session.setUnitConfig(unitCfg);
+
         long heroGuid = 91031L;
         Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        session.registerUnit(hero);
         RobotSkillMemory.clear(heroGuid);
 
         RobotHasItemToBuyCondition cond = new RobotHasItemToBuyCondition("HasItemToBuy");
@@ -207,6 +215,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 0), "推进到 0 终止位后应判定无物品可买");
 
         RobotSkillMemory.clear(heroGuid);
+        session.unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -365,7 +374,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int heroTypeId = 1;
         // slots: [0]=skillA, [2]=skillB
-        UnitConfigManager.getInstance().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
+        session.getUnitConfig().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
 
         long playerGuid = 301L;
         long heroGuid = 3101L;
@@ -414,7 +423,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(mockPrepareSkillConfig(absorbSkillId, "吸附技能"));
 
         int heroTypeId = 9341;
-        UnitConfigManager.getInstance().loadHeroCfgList(
+        session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0})
         );
 
@@ -476,7 +485,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .orElseThrow();
 
         int heroTypeId = 9303;
-        UnitConfigManager.getInstance().loadHeroCfgList(
+        session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0})
         );
 
@@ -532,7 +541,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(affordableSkill);
 
         int heroTypeId = 9316;
-        UnitConfigManager.getInstance().loadHeroCfgList(
+        session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0})
         );
 
@@ -587,7 +596,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(healthCostSkill);
 
         int heroTypeId = 9317;
-        UnitConfigManager.getInstance().loadHeroCfgList(
+        session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0})
         );
 

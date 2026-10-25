@@ -23,6 +23,9 @@ public class NotifyGoodsCfgListHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyGoodsCfgListHandler.class);
 
     @Autowired
+    private UnitConfigManager unitConfigManager;
+
+    @Autowired
     private SkillConfigManager skillConfigManager;
 
     @Override
@@ -37,7 +40,7 @@ public class NotifyGoodsCfgListHandler implements SimpleMessageHandler {
             return;
         }
 
-        UnitConfigManager.getInstance().loadGoodsCfgList(msg);
+        unitConfigManager.loadGoodsCfgList(msg);
         log.info("Load GoodsCfg: total={}", msg.getCfgCount());
     }
 

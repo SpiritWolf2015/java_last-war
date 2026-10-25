@@ -48,7 +48,7 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int needCp = UnitConfigManager.getInstance().getNpcAbsorbCost(npc);
+        int needCp = RobotBtUtil.unitConfigOf(unit).getNpcAbsorbCost(npc);
         if (needCp < 0) {
             return Result.FAILURE;
         }

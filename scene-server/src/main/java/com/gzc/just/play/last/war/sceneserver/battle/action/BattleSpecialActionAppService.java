@@ -46,12 +46,12 @@ public class BattleSpecialActionAppService {
                 return;
             }
 
-            int absorbSkillId = UnitConfigManager.getInstance().getNpcAbsorbSkillId(npc.getNpcTypeId());
+            int absorbSkillId = session.getUnitConfig().getNpcAbsorbSkillId(npc.getNpcTypeId());
             if (absorbSkillId <= 0) {
                 return;
             }
 
-            int absorbCost = UnitConfigManager.getInstance().getNpcAbsorbCost(npc);
+            int absorbCost = session.getUnitConfig().getNpcAbsorbCost(npc);
             if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
                 return;
             }
@@ -62,14 +62,14 @@ public class BattleSpecialActionAppService {
             // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
             int oldMonsterTypeId = hero.getAbsorbMonsterTypeId(slot);
             if (oldMonsterTypeId > 0) {
-                UnitConfigManager.UnitConfig oldNpcCfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(oldMonsterTypeId);
+                UnitConfigManager.UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
                 applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
             }
 
             hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
 
             // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
-            UnitConfigManager.UnitConfig npcCfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(npc.getNpcTypeId());
+            UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
             applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
 
             session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");

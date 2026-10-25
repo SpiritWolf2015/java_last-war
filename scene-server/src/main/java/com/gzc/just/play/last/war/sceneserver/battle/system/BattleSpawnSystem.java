@@ -415,7 +415,7 @@ public class BattleSpawnSystem {
         for (int slot = 0; slot < 2; slot++) {
             if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
-                UnitConfigManager.UnitConfig npcCfg = UnitConfigManager.getInstance().getNpcConfigByTypeId(monsterTypeId);
+                UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
                 BattleSpecialActionAppService.applyAbsorbFpChanges(hero,
                         npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 hero.setAbsorbSlot(slot, 0, 0);

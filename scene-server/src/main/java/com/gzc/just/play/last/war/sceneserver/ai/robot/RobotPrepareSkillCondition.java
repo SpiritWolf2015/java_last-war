@@ -101,7 +101,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             }
 
             // 2) 鑻遍泟鎶€鑳斤細鎸?HeroCfg 鐨?skillList 妲戒綅閫夊彇锛堝榻?C++ fury 妲戒綅杩囨护锛?
-            int[] heroSkills = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
+            int[] heroSkills = RobotBtUtil.unitConfigOf(unit).getHeroSkillList(hero.getHeroTypeId());
             boolean fury = hero.isFuryRunState();
             if (heroSkills != null && heroSkills.length > 0) {
                 for (int i = 0; i < heroSkills.length && i <= 3; i++) {

@@ -22,7 +22,7 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int[] buyList = UnitConfigManager.getInstance().getHeroBuyItemList(hero.getHeroTypeId());
+        int[] buyList = RobotBtUtil.unitConfigOf(unit).getHeroBuyItemList(hero.getHeroTypeId());
         if (buyList == null || buyList.length == 0) {
             return Result.FAILURE;
         }
@@ -42,7 +42,7 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int needCp = UnitConfigManager.getInstance().getGoodsBuyCost(hero, itemId);
+        int needCp = RobotBtUtil.unitConfigOf(unit).getGoodsBuyCost(hero, itemId);
         if (needCp < 0) {
             return Result.FAILURE;
         }

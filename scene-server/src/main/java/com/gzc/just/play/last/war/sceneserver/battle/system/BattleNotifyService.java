@@ -953,7 +953,7 @@ public class BattleNotifyService {
     }
 
     private List<GSToGC.NotifySkillInfo> buildSkillInfoMessages(Hero hero) {
-        int[] heroSkillList = UnitConfigManager.getInstance().getHeroSkillList(hero.getHeroTypeId());
+        int[] heroSkillList = session.getUnitConfig().getHeroSkillList(hero.getHeroTypeId());
         if (heroSkillList == null || heroSkillList.length == 0) {
             return Collections.emptyList();
         }

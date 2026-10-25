@@ -23,6 +23,9 @@ public class NotifyNPCCfgListHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyNPCCfgListHandler.class);
 
     @Autowired
+    private UnitConfigManager unitConfigManager;
+
+    @Autowired
     private SkillConfigManager skillConfigManager;
 
     @Override
@@ -37,7 +40,7 @@ public class NotifyNPCCfgListHandler implements SimpleMessageHandler {
             return;
         }
 
-        UnitConfigManager.getInstance().loadNpcCfgList(msg);
+        unitConfigManager.loadNpcCfgList(msg);
         log.info("Load NPCCfg: total={}", msg.getCfgCount());
     }
 

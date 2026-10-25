@@ -21,7 +21,7 @@ public class RobotHasItemToBuyCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int[] buyList = UnitConfigManager.getInstance().getHeroBuyItemList(hero.getHeroTypeId());
+        int[] buyList = RobotBtUtil.unitConfigOf(unit).getHeroBuyItemList(hero.getHeroTypeId());
         if (buyList == null || buyList.length == 0) {
             return Result.FAILURE;
         }

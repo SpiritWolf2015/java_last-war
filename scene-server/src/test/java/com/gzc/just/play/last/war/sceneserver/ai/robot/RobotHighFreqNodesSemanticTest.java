@@ -457,7 +457,7 @@ class RobotHighFreqNodesSemanticTest {
 
         UnitConfigManager.UnitConfig monsterCfg = new UnitConfigManager.UnitConfig();
         monsterCfg.absorbConsumeCp = 2;
-        UnitConfigManager.getInstance().registerNpcConfig(30002, monsterCfg);
+        session.getUnitConfig().registerNpcConfig(30002, monsterCfg);
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
@@ -509,7 +509,7 @@ class RobotHighFreqNodesSemanticTest {
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
-        UnitConfigManager.getInstance().registerNpcConfig(altarNpcTypeId, altarCfg);
+        session.getUnitConfig().registerNpcConfig(altarNpcTypeId, altarCfg);
 
         NPC enemyAltar = new NPC(enemyAltarGuid, altarNpcTypeId, "EnemyAltar", GameObjectCamp.CAMP_2, 1000, 0, 0, 0, 0) {
             // 匿名内部类
@@ -743,13 +743,13 @@ class RobotHighFreqNodesSemanticTest {
         UnitConfigManager.UnitConfig smallCfg = new UnitConfigManager.UnitConfig();
         smallCfg.npcCate = 1;
         smallCfg.npcCateChild = 3;
-        UnitConfigManager.getInstance().registerNpcConfig(smallNpcTypeId, smallCfg);
+        session.getUnitConfig().registerNpcConfig(smallNpcTypeId, smallCfg);
 
         int bigNpcTypeId = 39003;
         UnitConfigManager.UnitConfig bigCfg = new UnitConfigManager.UnitConfig();
         bigCfg.npcCate = 1;
         bigCfg.npcCateChild = 4;
-        UnitConfigManager.getInstance().registerNpcConfig(bigNpcTypeId, bigCfg);
+        session.getUnitConfig().registerNpcConfig(bigNpcTypeId, bigCfg);
 
         NPC small = new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
             // 匿名内部类
@@ -892,25 +892,28 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("HasCpToBuyItem(80004)：应按补差价后的真实购买成本判定个人CP")
     void hasCpToBuyItemShouldCheckRealGoodsCost() {
+        TestSession session = new TestSession(20023L, "robot-has-cp-to-buy-item");
+
         int heroTypeId = 91001;
         int goodsTypeId = 60001;
         int childGoodsTypeId = 60002;
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.buyItemList = new int[]{goodsTypeId, 0};
-        UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
+        session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 4;
         goodsCfg.downChild1Type = childGoodsTypeId;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
+        session.getUnitConfig().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
 
         UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
         childCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         childCfg.cpCost = 1;
-        UnitConfigManager.getInstance().registerGoodsBuyConfig(childGoodsTypeId, childCfg);
+        session.getUnitConfig().registerGoodsBuyConfig(childGoodsTypeId, childCfg);
 
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
+        session.registerUnit(hero);
         hero.setGoodsSlot(0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
@@ -919,6 +922,8 @@ class RobotHighFreqNodesSemanticTest {
 
         hero.setPersonalCp(3);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "已有子件时，应按补差价后的真实成本成功");
+
+        session.unregisterUnit(1921L, "end");
     }
 
 

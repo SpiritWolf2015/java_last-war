@@ -33,15 +33,20 @@
 
 ## 5. 第四批：调用点 68~70
 
-- [ ] 5.1 UnitConfigManager(68)：类改造 + 调用点改造
-- [ ] 5.2 SkillConfigManager(70)：类改造 + 调用点改造
-- [ ] 5.3 跑 mvn -pl scene-server test
+- [x] 5.1 UnitConfigManager(68)：类改 @Component / public 构造 / 删 INSTANCE / 删 getInstance()；
+      调用点改造：BattleSession 持有 unitConfig 字段 + BattleSessionRuntimeFactory 注入；
+      robot 节点经 RobotBtUtil.unitConfigOf(unit)；NPC.isAltarBuildingForIcon/resolveAiKind 与
+      GuideBattleEventRule.matchesObjType 经 session 反查；Skill.isHeroGasSkill 空安全；
+      NotifyGoodsCfgList / NotifyHeroCfgList / NotifyNPCCfgList 三个 handler 注入
+- [x] 5.2 SkillConfigManager(70)：类改造 + 调用点改造（SkillManager/Skill 持有，经 UnitRegistry 传入）
+- [x] 5.3 跑 mvn -pl scene-server test（943 通过）
 
 ## 6. 收尾
 
-- [ ] 6.1 DamageCalculator(0)：类改造（@Component / public 构造 / 删 INSTANCE / 删 getInstance()）
-- [ ] 6.2 全仓库 grep 确认 11 个类的 getInstance() 与 static final X INSTANCE 均已消失
-- [ ] 6.3 全量 mvn test BUILD SUCCESS
-- [ ] 6.4 mvn clean install -DskipTests BUILD SUCCESS
+- [x] 6.1 DamageCalculator(0)：无调用点；实为纯静态工具类（全部方法 static、无实例状态），
+      按规则例外删除 INSTANCE / getInstance() / Random 字段，随机兜底改 ThreadLocalRandom.current()
+- [x] 6.2 全仓库 grep 确认 11 个类的 getInstance() 与 static final X INSTANCE 均已消失
+- [x] 6.3 全量 mvn test BUILD SUCCESS（common 60 / scene-server 943 / central 109 等全绿）
+- [x] 6.4 mvn clean install -DskipTests BUILD SUCCESS
 - [ ] 6.5 重启 all-in-one：加载日志集中在容器启动阶段；Unity 客户端进战斗后
       英雄仍出现在泉水起始点，野怪刷新与技能正常

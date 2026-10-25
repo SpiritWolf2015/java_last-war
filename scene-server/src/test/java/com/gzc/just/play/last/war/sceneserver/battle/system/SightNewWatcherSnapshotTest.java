@@ -344,7 +344,7 @@ class SightNewWatcherSnapshotTest {
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
-        UnitConfigManager.getInstance().registerNpcConfig(21023, altarCfg);
+        session.getUnitConfig().registerNpcConfig(21023, altarCfg);
 
 
         long p1 = 401L;

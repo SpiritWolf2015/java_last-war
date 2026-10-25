@@ -23,6 +23,9 @@ public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(NotifyHeroCfgListHandler.class);
 
     @Autowired
+    private UnitConfigManager unitConfigManager;
+
+    @Autowired
     private SkillConfigManager skillConfigManager;
 
     @Override
@@ -37,7 +40,7 @@ public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
             return;
         }
 
-        UnitConfigManager.getInstance().loadHeroCfgList(msg);
+        unitConfigManager.loadHeroCfgList(msg);
         log.info("Load HeroCfg: total={}", msg.getCfgCount());
     }
 
