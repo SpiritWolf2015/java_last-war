@@ -90,6 +90,12 @@ public final class GridNavMap {
     public static final int FALLBACK_CELL_NUM_X = 300;
     public static final int FALLBACK_CELL_NUM_Z = 200;
 
+    /** 兜底网格的原点与世界范围（{@code origin + cellNum * cellSize}）。 */
+    public static final double FALLBACK_ORIGIN_X = 0.0;
+    public static final double FALLBACK_ORIGIN_Z = 0.0;
+    public static final double FALLBACK_WORLD_MAX_X = FALLBACK_ORIGIN_X + FALLBACK_CELL_NUM_X * FALLBACK_CELL_SIZE;
+    public static final double FALLBACK_WORLD_MAX_Z = FALLBACK_ORIGIN_Z + FALLBACK_CELL_NUM_Z * FALLBACK_CELL_SIZE;
+
     /**
      * 创建一个兜底的 battle 网格：原点 {@code (0,0)}、cellSize=100、300x200 格，
      * 世界范围 {@code [0, 30000) x [0, 20000)}。
@@ -112,6 +118,15 @@ public final class GridNavMap {
 
     public double getOriginZ() {
         return originZ;
+    }
+
+    /** 世界坐标上界（不含）：移动边界 SHALL 取自地图本身，而不是写死的常量。 */
+    public double getMaxWorldX() {
+        return originX + width * cellSize;
+    }
+
+    public double getMaxWorldZ() {
+        return originZ + height * cellSize;
     }
 
     public double getCellSize() {

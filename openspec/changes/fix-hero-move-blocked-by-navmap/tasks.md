@@ -29,9 +29,19 @@
 - [x] 4.5 真实 `1001.map` 断言：本次运行成功定位到 `../cpp_lastwar/conf/CSBattleMgr/Map/1001.map`，
       加载出 300x200 且出生点可走（定位不到时 `assumeTrue` 跳过）
 
-## 5. 回归
+## 5. 移动边界改为由地图决定（复测后追加）
 
-- [x] 5.1 `mvn -pl scene-server test` 通过（939 个用例；依赖"越界即阻挡"的既有测试未受影响）
+- [x] 5.0a `GridNavMap` 新增 `getMaxWorldX()/getMaxWorldZ()` 与兜底范围常量
+      `FALLBACK_ORIGIN_X/Z`、`FALLBACK_WORLD_MAX_X/Z`（30000 / 20000）
+- [x] 5.0b `GameUnit` 删除写死的 `MAP_MIN_X/MAX_X/MIN_Z/MAX_Z`，改为 `mapMinX()/mapMaxX()/mapMinZ()/mapMaxZ()`：
+      有 `navMap` 用地图范围，没有则用 `GridNavMap` 兜底范围
+- [x] 5.0c `MoveManager` 的 `[0,2000]` 常量同步改为 `GridNavMap` 兜底范围
+- [x] 5.0d 新增 `GameUnitMoveBoundaryTest`：泉水点起步 SHALL 正常推进（位移是 speed*dt 量级、
+      不被 clamp 回边界、不被停住）；camp2 同款；地图世界范围 30000x20000
+
+## 6. 回归
+
+- [x] 5.1 `mvn -pl scene-server test` 通过（942 个用例；依赖"越界即阻挡"的既有测试未受影响）
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS
 - [x] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
 - [ ] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：摇杆移动英雄持续位移，

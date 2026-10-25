@@ -56,6 +56,28 @@ Java 侧已经把这套格式移植好了（`MapFileNavMapLoader` 的 header 解
 并在成功加载时保留现有的 `Loaded nav map: mapId=..., size=...x...`——下次联调可直接从日志确认
 走的是哪条分支。
 
+## 4.5 决策 5：移动边界由地图决定（复测后追加）
+
+第一次修复（加载地图 + 兜底尺寸）之后复测，英雄能移动了，但一移动就"跳到地图外"再卡死。
+新增根因：`GameUnit` 里还有一组与地图无关的写死边界 `MAP_MIN_X/MAX_X/MIN_Z/MAX_Z = ∓2000`
+（`GameUnit.java:106-109`），移动 tick 里用它 clamp（原 `:2472-2473`）；`MoveManager` 还有一份 `[0,2000]`。
+
+泉水出生点 `7269 / 10018` 在界外 → 首个 `updateMove` 把英雄从泉水 clamp 回 2000
+（一次上千单位的瞬移 = 客户端看到的"跳出地图"）→ 立刻 `stopMove()` → 之后在边界处
+`predictStepBlocked` 仍判阻挡 → 永久卡住。这与"地图是否加载"无关，是独立的一组常量。
+
+C++ 没有这种常量：越界等价于"区域不存在"（`GetRegionByDir` 返回 NULL）即阻挡，边界天然由地图格数决定。
+
+选择：
+- `GridNavMap` 新增 `getMaxWorldX()/getMaxWorldZ()`（`origin + cellNum * cellSize`）与兜底范围常量
+  `FALLBACK_ORIGIN_X/Z`、`FALLBACK_WORLD_MAX_X/Z`
+- `GameUnit` 删掉四个常量，改为 `mapMinX()/mapMaxX()/mapMinZ()/mapMaxZ()`：
+  有 `navMap` 时用它，没有时用 `GridNavMap` 的兜底范围
+- `MoveManager` 目前没有被战斗主路径使用，但常量同源错误，一并改为兜底范围，避免以后踩同样的坑
+
+不选择的方案：继续把边界写成更大的常量（比如 30000）——那只是把同一个错误再犯一次，
+换地图（1002/1000 的格数可能不同）时仍会错位。
+
 ## 5. 影响面
 
 `createDefaultBattleMap()` 还有两处消费点：

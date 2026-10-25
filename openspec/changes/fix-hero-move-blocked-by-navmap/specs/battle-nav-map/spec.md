@@ -39,6 +39,29 @@ C++ `1001.map` 为 300x200 格、`c_n32CellSize=100` → 世界范围 `[0, 30000
 - **WHEN** 查询 `x < 0`、`x >= 30000` 或 `z >= 20000` 的坐标
 - **THEN** `isStaticBlockedAt` SHALL 返回 true（越界即阻挡，与 C++ 语义一致）
 
+### Requirement: 移动边界 SHALL 由导航地图决定，SHALL NOT 使用写死的坐标常量
+
+`GameUnit` 的移动 clamp 边界 SHALL 取自当前 `GridNavMap` 的世界范围
+（`originX .. originX + width * cellSize`、`originZ .. originZ + height * cellSize`）；
+没有导航地图时 SHALL 退回落 `GridNavMap` 的兜底范围（`[0, 30000) x [0, 20000)`）。
+代码中 SHALL NOT 保留 `∓2000` 或 `[0, 2000]` 这类与地图无关的写死边界常量。
+
+对应 C++：越界等价于"区域不存在"（`GetRegionByDir` 返回 NULL）即阻挡，边界天然由地图格数决定。
+
+#### Scenario: 泉水出生点起步不被边界截断
+- **WHEN** 英雄位于 `(7269, 10018)` 且导航地图可走，收到一个方向的 MoveDir
+- **THEN** 单次 `updateMove` 的位移 SHALL 是 `speed * deltaTime / 1000` 量级（约 0.3）
+- **AND** SHALL NOT 出现上千单位的位移（被 clamp 回旧边界）
+- **AND** SHALL 保持 `isMoving() == true`
+
+#### Scenario: camp2 泉水出生点同理
+- **WHEN** 英雄位于 `(23463, 9949)` 并朝 -x 方向起步
+- **THEN** SHALL 朝该方向小幅推进，SHALL NOT 被 clamp、SHALL NOT 停止
+
+#### Scenario: 地图世界范围取自 GridNavMap
+- **WHEN** 使用 `createDefaultBattleMap()`
+- **THEN** `getMaxWorldX()` SHALL 为 30000、`getMaxWorldZ()` SHALL 为 20000
+
 ### Requirement: 英雄起步预检 SHALL 只在真的被阻挡时停止移动
 
 `GameUnit.startMove` / `startMoveToTarget` 的 now+100ms 起步预检

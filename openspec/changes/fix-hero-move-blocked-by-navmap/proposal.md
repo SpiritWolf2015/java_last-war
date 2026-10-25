@@ -42,8 +42,27 @@ AI 走 TARGET 路径，两者都是同一个结果：本次运行共 175 次 `�
 顺带确认了修复的可行性：直接解析 `1001.map` 得到 `mapId=1001, 300x200`，阻挡率约 13.5%，
 6 个英雄出生点所在格子 `(72,100) (234,99) (69,101) (231,101) (69,98) (231,97)` 全部是 `0`（可走）。
 
+### 追加根因（第一次修复后复测暴露）：写死的地图边界
+
+按上面的方案修完后复测，英雄**能移动了**，但一移动就"跳到地图之外"，之后又卡死原地旋转。
+原因是还有一组与地图无关的写死边界：
+
+- `GameUnit.MAP_MIN_X/MAX_X/MIN_Z/MAX_Z = ∓2000`（`GameUnit.java:106-109`），
+  移动 tick 里 `newX = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, rawX))`（原 `:2472-2473`）
+- `MoveManager` 里还有一份 `[0, 2000]`（`MoveManager.java:32-35`）
+
+泉水出生点 `7269 / 10018` 在这个边界之外 → 第一次 `updateMove` 就把英雄 clamp 回 2000
+（一次上千单位的瞬移，客户端看到"跳到地图外"）→ 立刻 `stopMove()` → 之后 `predictStepBlocked`
+在边界处仍判阻挡 → 永久卡住。修复后地图加载日志已是
+`Loaded nav map: mapId=1001, size=300x200, cellSize=100.0`，所以这次与"地图没加载"无关。
+
+C++ 里没有这种常量：越界等价于"区域不存在"（`GetRegionByDir` 返回 NULL）即阻挡，
+边界本来就由地图格数决定。所以 Java 的边界也应当取自 `GridNavMap`。
+
 ## What Changes
 
+- 移动边界改为由导航地图决定：`GridNavMap` 新增 `getMaxWorldX()/getMaxWorldZ()` 与兜底范围常量，
+  `GameUnit` 用 `navMap` 的范围做 clamp（无地图时退回兜底范围），`MoveManager` 的常量同步为兜底范围
 - `MapFileNavMapLoader.resolveMapFile`：候选目录补上真实存放 `.map` 的 C++ 工程路径
   （`../cpp_lastwar/conf/CSBattleMgr/Map` 及两级相对兜底），保留既有的
   `-Dlastwar.map.dir` / `LASTWAR_MAP_DIR` 覆盖能力，加载成功时打印 mapId 与格数
@@ -51,7 +70,8 @@ AI 走 TARGET 路径，两者都是同一个结果：本次运行共 175 次 `�
   （原点 `(0,0)`、cell=100、300x200 格 → `[0,30000] x [0,20000]`，无阻挡数据），
   使 fallback 不再把真实坐标判成越界；越界仍按 C++ 语义视为阻挡
 - `NavMapManager` 的 warn 日志补一句"静态阻挡信息缺失，移动不会被地图阻挡"，避免再被当成无害提示
-- 新增定向单测：default 地图覆盖真实出生点、`.map` 解析、越界仍阻挡
+- 新增定向单测：default 地图覆盖真实出生点、`.map` 解析、越界仍阻挡、移动边界取自地图
+  （`NavMapFallbackCoverageTest` + `GameUnitMoveBoundaryTest`）
 
 ## Capabilities
 

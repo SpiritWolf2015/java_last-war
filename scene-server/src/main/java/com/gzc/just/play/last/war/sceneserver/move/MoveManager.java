@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.move;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
@@ -28,11 +29,12 @@ public class MoveManager {
     
     private static final Logger log = LoggerFactory.getLogger(MoveManager.class);
     
-    // 地图边界
-    private static final float MAP_MIN_X = 0.0f;
-    private static final float MAP_MAX_X = 2000.0f;
-    private static final float MAP_MIN_Z = 0.0f;
-    private static final float MAP_MAX_Z = 2000.0f;
+    // 地图边界：与导航地图兜底范围保持一致（C++ 地图是 cell=100、300x200 格）。
+    // 早先写死成 [0,2000] 会把 SS_HeroBirthConfig 的泉水出生点判成界外并 clamp 回边界。
+    private static final float MAP_MIN_X = (float) GridNavMap.FALLBACK_ORIGIN_X;
+    private static final float MAP_MAX_X = (float) GridNavMap.FALLBACK_WORLD_MAX_X;
+    private static final float MAP_MIN_Z = (float) GridNavMap.FALLBACK_ORIGIN_Z;
+    private static final float MAP_MAX_Z = (float) GridNavMap.FALLBACK_WORLD_MAX_Z;
     
     private final GameUnit owner;
     private Vector3 moveDirection = Vector3.ZERO;

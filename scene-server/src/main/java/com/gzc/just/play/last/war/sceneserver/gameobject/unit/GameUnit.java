@@ -103,10 +103,26 @@ public abstract class GameUnit extends GameObject {
     private static final long PATHFIND_FAIL_THROTTLE_MS = 150;
     private volatile long lastPathFailStartTimeMillis = 0;
 
-    private static final double MAP_MIN_X = -2000.0;
-    private static final double MAP_MAX_X = 2000.0;
-    private static final double MAP_MIN_Z = -2000.0;
-    private static final double MAP_MAX_Z = 2000.0;
+    /**
+     * 移动边界 SHALL 由导航地图决定（C++ 里越界等价于“区域不存在”= 阻挡），
+     * 不能再写死成小的常量：英雄出生点来自 {@code SS_HeroBirthConfig.xml}（如 7269 / 10018），
+     * 早先写死的 ±2000 会把它们判成界外并 clamp 回边界，表现为“一移动就跳到地图外然后卡死”。
+     */
+    private double mapMinX() {
+        return navMap != null ? navMap.getOriginX() : GridNavMap.FALLBACK_ORIGIN_X;
+    }
+
+    private double mapMaxX() {
+        return navMap != null ? navMap.getMaxWorldX() : GridNavMap.FALLBACK_WORLD_MAX_X;
+    }
+
+    private double mapMinZ() {
+        return navMap != null ? navMap.getOriginZ() : GridNavMap.FALLBACK_ORIGIN_Z;
+    }
+
+    private double mapMaxZ() {
+        return navMap != null ? navMap.getMaxWorldZ() : GridNavMap.FALLBACK_WORLD_MAX_Z;
+    }
 
     private enum MoveMode {
         NONE,
@@ -2469,8 +2485,8 @@ public abstract class GameUnit extends GameObject {
         double rawY = startY + movement.getY();
         double rawZ = startZ + movement.getZ();
 
-        double newX = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, rawX));
-        double newZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, rawZ));
+        double newX = Math.max(mapMinX(), Math.min(mapMaxX(), rawX));
+        double newZ = Math.max(mapMinZ(), Math.min(mapMaxZ(), rawZ));
 
         // 如果被边界截断，直接停下（基础阻挡）
         if (Math.abs(newX - rawX) > 1e-6 || Math.abs(newZ - rawZ) > 1e-6) {

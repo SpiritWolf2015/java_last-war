@@ -1,0 +1,87 @@
+package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Method;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 移动边界回归：地图边界 SHALL 来自导航地图，而不是写死的常量。
+ *
+ * 背景：{@code GameUnit} 曾有 {@code MAP_MIN_X/MAX_X = ∓2000} 的写死边界，而英雄出生点来自
+ * {@code SS_HeroBirthConfig.xml}（mapId 1001 的泉水点是 {@code 7069,5971,10018} /
+ * {@code 23263,5971,9949}）。起步后 {@code newX = clamp(rawX)} 会把英雄从泉水位置直接拉回 2000，
+ * 客户端看到的就是"一移动就跳出地图，之后再也动不了"。
+ */
+@DisplayName("GameUnit：移动边界取自导航地图")
+class GameUnitMoveBoundaryTest {
+
+    private static Hero newHero() {
+        return new Hero(8243732942015168513L, 1L, 10001, "Hero_10001", "Player_1",
+                GameObjectCamp.CAMP_1, 1000, 100);
+    }
+
+    private static void invokeUpdateMove(GameUnit unit, long now, long deltaMs) {
+        try {
+            Method m = GameUnit.class.getDeclaredMethod("updateMove", long.class, long.class);
+            m.setAccessible(true);
+            m.invoke(unit, now, deltaMs);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to invoke GameUnit.updateMove", e);
+        }
+    }
+
+    @Test
+    @DisplayName("泉水出生点起步 SHALL 正常推进，不被边界 clamp 回去")
+    void heroShouldAdvanceNormallyFromSpawnPoint() {
+        Hero hero = newHero();
+        hero.setNavMap(GridNavMap.createDefaultBattleMap());
+        hero.setPosX(7269);
+        hero.setPosZ(10018);
+
+        hero.startMove(new Vector3(1.0f, 0f, 0f), 6.0);
+        invokeUpdateMove(hero, System.currentTimeMillis(), 50);
+
+        assertTrue(hero.isMoving(), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
+
+        double movedX = hero.getPosX() - 7269;
+        assertTrue(movedX > 0, "SHALL 朝摇杆方向推进");
+        assertTrue(movedX < 1.0,
+                "单 tick 位移 SHALL 是 speed*dt 量级（约 0.3），实际=" + movedX + "，被 clamp 会是上千");
+    }
+
+    @Test
+    @DisplayName("camp2 泉水出生点起步同样 SHALL 不被 clamp")
+    void camp2SpawnPointShouldNotBeClamped() {
+        Hero hero = newHero();
+        hero.setNavMap(GridNavMap.createDefaultBattleMap());
+        hero.setPosX(23463);
+        hero.setPosZ(9949);
+
+        hero.startMove(new Vector3(-1.0f, 0f, 0f), 6.0);
+        invokeUpdateMove(hero, System.currentTimeMillis(), 50);
+
+        assertTrue(hero.isMoving(), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
+        assertTrue(hero.getPosX() < 23463, "SHALL 朝 -x 方向推进");
+        assertTrue(Math.abs(hero.getPosX() - 23463) < 1.0, "位移 SHALL 是 speed*dt 量级");
+    }
+
+    @Test
+    @DisplayName("地图世界范围 SHALL 由 GridNavMap 决定（cell=100、300x200 -> 30000x20000）")
+    void mapWorldRangeShouldComeFromNavMap() {
+        GridNavMap map = GridNavMap.createDefaultBattleMap();
+
+        assertEquals(0.0, map.getOriginX(), 0.001);
+        assertEquals(0.0, map.getOriginZ(), 0.001);
+        assertEquals(30000.0, map.getMaxWorldX(), 0.001);
+        assertEquals(20000.0, map.getMaxWorldZ(), 0.001);
+
+        assertEquals(GridNavMap.FALLBACK_WORLD_MAX_X, map.getMaxWorldX(), 0.001);
+        assertEquals(GridNavMap.FALLBACK_WORLD_MAX_Z, map.getMaxWorldZ(), 0.001);
+    }
+}
