@@ -39,7 +39,16 @@
 - [x] 5.0d 新增 `GameUnitMoveBoundaryTest`：泉水点起步 SHALL 正常推进（位移是 speed*dt 量级、
       不被 clamp 回边界、不被停住）；camp2 同款；地图世界范围 30000x20000
 
-## 6. 回归
+## 6. 移动速度对齐 C++ HeroCfg（第二次复测后追加）
+
+- [x] 6.1 `VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED` 6.0 → 720.0，注释写明
+      对齐 C++ `HeroCfg.xml` 的 `n32BaseMoveSpeed=720`（世界单位/秒，客户端 /100 后约 7.2 m/s）
+- [x] 6.2 `BattleService` 英雄速度兜底 100 → `DEFAULT_HERO_MOVE_SPEED`(720)（两处：
+      `u.setSpeed` 与 `heroUnit.setSpeed`）
+- [x] 6.3 `Hero` 构造的占位 `speed=5` → 720（否则 `min(speed, this.speed)` 会把速度卡在 5）
+- [x] 6.4 `GameUnitMoveBoundaryTest` 新增：1 秒（20 tick x 50ms）SHALL 推进约 720 世界单位
+
+## 7. 回归
 
 - [x] 5.1 `mvn -pl scene-server test` 通过（942 个用例；依赖"越界即阻挡"的既有测试未受影响）
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS

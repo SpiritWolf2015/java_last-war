@@ -39,6 +39,21 @@ C++ `1001.map` 为 300x200 格、`c_n32CellSize=100` → 世界范围 `[0, 30000
 - **WHEN** 查询 `x < 0`、`x >= 30000` 或 `z >= 20000` 的坐标
 - **THEN** `isStaticBlockedAt` SHALL 返回 true（越界即阻挡，与 C++ 语义一致）
 
+### Requirement: 英雄移动速度 SHALL 对齐 C++ HeroCfg 的 n32BaseMoveSpeed（720 世界单位/秒）
+
+英雄移动速度 SHALL 为 720 世界单位/秒（客户端 `ConvertPosToVector3` 是 `pos / 100`，
+即约 7.2 m/s），对应 C++ `HeroCfg.xml` 的 `n32BaseMoveSpeed = 720` 与
+`SSGameUnit::GetNowMoveSped`（`SSGameUnit.h:182`、`SSMoveObject.h:138`）。
+
+位移公式 `moveDistance = speed * deltaTime / 1000.0` 与 C++ 的
+`dir * (GetNowMoveSped() / 1000) * timeDiffMs` 等价，因此**只有速度取值需要对齐**；
+`min(speed, unit.speed)` 中的 `unit.speed` SHALL NOT 停留在 5 / 100 这类占位值上。
+
+#### Scenario: 一秒推进约 720 世界单位
+- **WHEN** 英雄在可走位置朝一个方向持续移动 1 秒（20 tick x 50ms）
+- **THEN** 位移 SHALL 约为 720 世界单位（允许 10% 误差）
+- **AND** 客户端表现为每秒约 7.2 米的正常位移，而不是"原地旋转不动"
+
 ### Requirement: 移动边界 SHALL 由导航地图决定，SHALL NOT 使用写死的坐标常量
 
 `GameUnit` 的移动 clamp 边界 SHALL 取自当前 `GridNavMap` 的世界范围

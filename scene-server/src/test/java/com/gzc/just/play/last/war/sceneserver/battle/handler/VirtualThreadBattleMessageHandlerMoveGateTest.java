@@ -254,7 +254,8 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         handler.handleMoveToPosition(1L, 11.0, 21.0);
 
         verify(unit, never()).stopMove(false);
-        verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);
+        verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0,
+                VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
     }
 
 

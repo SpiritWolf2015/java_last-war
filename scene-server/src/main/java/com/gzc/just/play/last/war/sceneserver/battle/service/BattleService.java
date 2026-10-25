@@ -886,7 +886,8 @@ public class BattleService {
                     u.setDefense(20);
                 }
                 if (u.getSpeed() == null) {
-                    u.setSpeed(100);
+                    // 对齐 C++ HeroCfg.xml 的 n32BaseMoveSpeed=720（世界单位/秒）
+                    u.setSpeed(DEFAULT_HERO_MOVE_SPEED);
                 }
 
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
@@ -922,7 +923,7 @@ public class BattleService {
                     heroUnit.setPosZ(z);
                     heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
-                    heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : 100);
+                    heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
                     heroUnit.resetFuryOnEnterBattle();
 
                     session.registerUnit(heroUnit);
@@ -954,6 +955,12 @@ public class BattleService {
 
     /** 英雄绕泉水点散开的半径，对齐 C++ {@code bornMoveVec * 200}（SSBattle.cpp:358）。 */
     private static final double HERO_BORN_SCATTER_RADIUS = 200.0;
+
+    /**
+     * 英雄移动速度兜底：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}（世界单位/秒）。
+     * 与 {@code VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED} 同源。
+     */
+    private static final int DEFAULT_HERO_MOVE_SPEED = 720;
 
     private long calcHeroObjGuid(long battleId, int idx) {
         // 使用 battleId 作为高位前缀，确保跨 battle 不冲突。

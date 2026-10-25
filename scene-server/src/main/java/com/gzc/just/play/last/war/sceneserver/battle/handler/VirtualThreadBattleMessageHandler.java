@@ -46,7 +46,19 @@ public class VirtualThreadBattleMessageHandler {
     private static final int ERR_INVALID_DIR = 5;
 
     private static final double EPS = 1e-6;
-    private static final double DEFAULT_MOVE_SPEED = 6.0; // m/s，粗略值
+    /**
+     * 英雄移动速度：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}。
+     * <p>
+     * 单位是“世界单位 / 秒”，与 {@code GameUnit#updateMove} 的
+     * {@code moveDistance = speed * deltaTime / 1000.0} 以及 C++
+     * {@code SSMoveObject::CalculateStepMoveTarget} 的
+     * {@code dir * (GetNowMoveSped()/1000) * timeDiffMs} 完全一致。
+     * 客户端 {@code ConvertPosToVector3} 是 {@code pos / 100}，所以 720 约等于 7.2 m/s。
+     * <p>
+     * 早先写成 6.0（注释“m/s 粗略值”）实际是 6 世界单位/秒 = 0.06 m/s，
+     * 英雄看上去就是“原地旋转不动”。
+     */
+    public static final double DEFAULT_MOVE_SPEED = 720.0;
 
     @Autowired
     private BattleService battleService;

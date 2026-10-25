@@ -59,8 +59,26 @@ AI 走 TARGET 路径，两者都是同一个结果：本次运行共 175 次 `�
 C++ 里没有这种常量：越界等价于"区域不存在"（`GetRegionByDir` 返回 NULL）即阻挡，
 边界本来就由地图格数决定。所以 Java 的边界也应当取自 `GridNavMap`。
 
+### 追加根因 2（第二次复测暴露）：移动速度量纲差 120 倍
+
+边界修好后英雄不再跳，但仍"原地旋转不动"。第三处根因是速度：
+
+- `VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED = 6.0`（注释写着"m/s，粗略值"）
+- 位移公式 `moveDistance = spd * deltaTime / 1000.0`（`GameUnit.java` 移动 tick），
+  与 C++ `SSMoveObject::CalculateStepMoveTarget` 的
+  `moveVec = dir * (GetNowMoveSped() / 1000.0f) * timeDiffMs` **公式一致**
+  （`SSGameUnit.h:182`、`SSMoveObject.h:138`）
+- 但 C++ 的 `GetNowMoveSped()` 来自 `HeroCfg.xml` 的 `n32BaseMoveSpeed = 720`（世界单位/秒），
+  换算到客户端（`pos / 100`）约 7.2 m/s；Java 用的是 6 → **6 世界单位/秒 = 0.06 m/s**，
+  慢了 120 倍，肉眼完全看不出位移
+- 另外 `Hero` 构造的 speed 是占位值 `5`，而 `startMove` 里 `moveSpeed = min(speed, this.speed)`，
+  即使把 6 改成更大的值也会被 `5` 卡住
+
 ## What Changes
 
+- 移动速度对齐 C++ `HeroCfg.xml` 的 `n32BaseMoveSpeed = 720`：
+  `VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED` 6.0 → 720.0（改为 public 便于测试引用）、
+  `BattleService` 的英雄速度兜底 100 → 720、`Hero` 构造的占位 speed 5 → 720
 - 移动边界改为由导航地图决定：`GridNavMap` 新增 `getMaxWorldX()/getMaxWorldZ()` 与兜底范围常量，
   `GameUnit` 用 `navMap` 的范围做 clamp（无地图时退回兜底范围），`MoveManager` 的常量同步为兜底范围
 - `MapFileNavMapLoader.resolveMapFile`：候选目录补上真实存放 `.map` 的 C++ 工程路径

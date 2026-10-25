@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -69,6 +70,26 @@ class GameUnitMoveBoundaryTest {
         assertTrue(hero.isMoving(), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
         assertTrue(hero.getPosX() < 23463, "SHALL 朝 -x 方向推进");
         assertTrue(Math.abs(hero.getPosX() - 23463) < 1.0, "位移 SHALL 是 speed*dt 量级");
+    }
+
+    @Test
+    @DisplayName("英雄 1 秒 SHALL 推进约 720 世界单位（对齐 C++ HeroCfg n32BaseMoveSpeed=720）")
+    void heroShouldMoveAbout720UnitsPerSecond() {
+        Hero hero = newHero();
+        hero.setNavMap(GridNavMap.createDefaultBattleMap());
+        hero.setPosX(7269);
+        hero.setPosZ(10018);
+
+        double startX = hero.getPosX();
+        hero.startMove(new Vector3(1.0f, 0f, 0f), VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
+        // 20 tick x 50ms = 1 秒
+        for (int i = 0; i < 20; i++) {
+            invokeUpdateMove(hero, System.currentTimeMillis(), 50);
+        }
+
+        double moved = hero.getPosX() - startX;
+        assertEquals(720.0, moved, 72.0,
+                "1 秒 SHALL 推进约 720 世界单位（客户端 /100 后约 7.2 米），实际=" + moved);
     }
 
     @Test
