@@ -53,7 +53,7 @@
 - [x] 5.1 `mvn -pl scene-server test` 通过（942 个用例；依赖"越界即阻挡"的既有测试未受影响）
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS
 - [x] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：摇杆移动英雄持续位移，
+- [x] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：摇杆移动英雄持续位移，
       AI 朝目标走位；日志里不再出现"开始移动后 1ms 就 停止移动(prevMode=DIR, finished=true)"
-- [ ] 5.5 核对日志：出现 `Loaded nav map: mapId=1001, size=300x200, cellSize=100`，且不再出现
+- [x] 5.5 核对日志：出现 `Loaded nav map: mapId=1001, size=300x200, cellSize=100`，且不再出现
       `Nav map file not found ... fallback to default empty map`
