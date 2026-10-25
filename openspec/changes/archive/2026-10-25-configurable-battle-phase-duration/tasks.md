@@ -34,5 +34,5 @@
 - [x] 5.1 `mvn -pl scene-server test` 通过
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS
 - [x] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：建队 → 匹配 → 选英雄 → 选符文 →
+- [x] 5.4 重启 all-in-one（dev-all-in-one）+ Unity 客户端实测：建队 → 匹配 → 选英雄 → 选符文 →
       加载 → 进 SceneServer 战斗场景，战前等待应在数秒内结束
