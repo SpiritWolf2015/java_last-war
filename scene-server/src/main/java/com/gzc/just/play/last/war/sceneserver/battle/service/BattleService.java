@@ -7,7 +7,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
+import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import jakarta.annotation.PostConstruct;
@@ -15,6 +17,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 
 /**
@@ -33,6 +39,14 @@ public class BattleService {
      */
     @Autowired(required = false)
     private BattlePhaseDurationConfig battlePhaseDurations = new BattlePhaseDurationConfig();
+
+    /**
+     * 英雄出生点配置（对齐 C++ {@code CSSCfgMgr::getHeroBornCfg}）。
+     *
+     * 未装配时（单测直接 new 本类）使用静态单例，避免注入缺失导致 NPE。
+     */
+    @Autowired(required = false)
+    private HeroBirthConfigManager heroBirthConfig = HeroBirthConfigManager.getInstance();
 
     /**
      * 阶段D（最小闭环）：IN_PROGRESS 自动结算时间。
@@ -783,14 +797,18 @@ public class BattleService {
 
             java.util.List<com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHeroInfo> heroInfos = new java.util.ArrayList<>();
 
-            int idx = 0;
-            for (BattleUserInfo u : battle.getBattleUsers().values()) {
-                if (u == null) {
-                    continue;
-                }
+            int mapId = battle.getMapId();
+            // 对齐 C++：m_asBattleUserInfo 是数组，下标 i 即座位顺序；Java 侧是 HashMap，
+            // 迭代顺序不确定会让「第 i 个英雄落在哪个方位」每次都不一样，这里按座位号固定下来。
+            List<BattleUserInfo> sortedUsers = new ArrayList<>(battle.getBattleUsers().values());
+            sortedUsers.removeIf(java.util.Objects::isNull);
+            sortedUsers.sort(Comparator.comparingInt(BattleUserInfo::getPosition));
 
+            int idx = 0;
+            for (BattleUserInfo u : sortedUsers) {
+                int heroIndex = idx++;
                 long playerGuid = u.getUserId();
-                long objGuid = calcHeroObjGuid(battleId, idx++);
+                long objGuid = calcHeroObjGuid(battleId, heroIndex);
 
                 // 对齐 C++：OB/旁观者可以进入 battle，但不一定拥有“可控英雄”。
                 // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
@@ -806,11 +824,13 @@ public class BattleService {
                 int camp = teamId; // 先用 teamId 作为 camp（后续可对齐 C++ camp 规则）
 
                 int heroTypeId = (u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) ? u.getCharacterTypeId() : 10001;
-                int slot = u.getPosition();
 
-                int x = calcSpawnX(teamId, slot);
-                int z = calcSpawnZ(teamId, slot);
-                int angle = calcSpawnAngle(teamId);
+                // 对齐 C++ CSSBattle.cpp:356-360：泉水点 + 半径 200 的环形偏移，方位由下标决定
+                int[] spawn = calcHeroSpawn(mapId, camp, heroIndex);
+                int x = spawn[0];
+                int y = spawn[1];
+                int z = spawn[2];
+                int angle = spawn[3];
 
                 int maxHp = (u.getMaxHealth() > 0) ? u.getMaxHealth() : 1000;
                 int curHp = (u.getCurrentHealth() > 0) ? u.getCurrentHealth() : maxHp;
@@ -819,6 +839,10 @@ public class BattleService {
 
                 appearBuilder.addInfo(
                         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.AppearInfo.newBuilder()
+                                // 对齐 C++ SSBattle.cpp:375/380：masterguid 是英雄所属玩家的 userGuid，
+                                // 客户端用它做 PlayerManager.AccountDic 的 key 并判定 LocalPlayer；
+                                // 缺省 0 会让所有英雄归并到同一个账号且永远建不出 LocalPlayer。
+                                .setMasterguid(playerGuid)
                                 .setObjguid(objGuid)
                                 .setCamp(camp)
                                 .setPos(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
@@ -890,8 +914,11 @@ public class BattleService {
                                     maxHp,
                                     maxMp
                             );
+                    // 对齐 C++ CSSHero 构造参数 sMasterGUID（SSGameObject.cpp:24 唯一赋值点）：
+                    // 英雄的 masterGuid 就是所属玩家 userGuid，SightNotifyService 的 GOAppear 直接用它
+                    heroUnit.setMasterGuid(playerGuid);
                     heroUnit.setPosX(x);
-                    heroUnit.setPosY(0);
+                    heroUnit.setPosY(y);
                     heroUnit.setPosZ(z);
                     heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
@@ -899,6 +926,9 @@ public class BattleService {
                     heroUnit.resetFuryOnEnterBattle();
 
                     session.registerUnit(heroUnit);
+                    // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
+                    log.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, pos=({},{},{}), angle={}",
+                            battleId, playerGuid, objGuid, camp, x, y, z, angle);
                 }
             }
 
@@ -922,23 +952,36 @@ public class BattleService {
         }
     }
 
+    /** 英雄绕泉水点散开的半径，对齐 C++ {@code bornMoveVec * 200}（SSBattle.cpp:358）。 */
+    private static final double HERO_BORN_SCATTER_RADIUS = 200.0;
+
     private long calcHeroObjGuid(long battleId, int idx) {
         // 使用 battleId 作为高位前缀，确保跨 battle 不冲突。
         return (battleId << 32) | ((idx + 1) & 0xffffffffL);
     }
 
-    private int calcSpawnX(int teamId, int slot) {
-        // 先用接近原点的一组出生点，便于 robot-client 的 MoveTar(-5..5) 在可见范围内验证同步。
-        int s = Math.max(0, slot);
-        return (teamId == 2) ? (20 - s * 2) : (-20 + s * 2);
-    }
-
-    private int calcSpawnZ(int teamId, int slot) {
-        return 0;
-    }
-
-    private int calcSpawnAngle(int teamId) {
-        return (teamId == 2) ? 180 : 0;
+    /**
+     * 计算第 index 个英雄的出生点与朝向，返回 {x, y, z, angle}。
+     *
+     * 对齐 C++ {@code CSSBattle::CheckLoadingTimeOut} 的英雄入场（{@code SSBattle.cpp:340-375}）：
+     * 出生点 = 泉水点 + {@code (cos(bornAngle), 0, sin(bornAngle)) * 200}，
+     * 其中 {@code bornAngle = ((i / 2) % 3) * (2π / 3)}；朝向取配置的 {@code Orientation}，
+     * 经 {@code CSSBattle::SetDir} 换算成 {@code atan2(z, x) * 10000}。
+     *
+     * 坐标量纲：客户端 {@code ConvertPosToVector3} 是 {@code pos / 100}，与 C++ 的地图坐标一致。
+     */
+    private int[] calcHeroSpawn(int mapId, int camp, int index) {
+        HeroBirthConfigManager.HeroBornPos born = heroBirthConfig.getHeroBornPos(mapId, camp);
+        double bornAngle = ((index / 2) % 3) * (Math.PI * 2.0 / 3.0);
+        double x = born.pos().x + Math.cos(bornAngle) * HERO_BORN_SCATTER_RADIUS;
+        double z = born.pos().z + Math.sin(bornAngle) * HERO_BORN_SCATTER_RADIUS;
+        int angle = BattleMath.calcAngleRadTimes10000(born.dir());
+        return new int[]{
+                (int) Math.round(x),
+                (int) Math.round(born.pos().y),
+                (int) Math.round(z),
+                angle
+        };
     }
 
     /**
