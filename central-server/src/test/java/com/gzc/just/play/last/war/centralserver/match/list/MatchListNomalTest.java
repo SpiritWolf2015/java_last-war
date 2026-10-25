@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
@@ -169,6 +170,7 @@ class MatchListNomalTest {
         private final String nickname;
         private int teamId;
         private boolean master;
+        private final UserBattleInfo battleInfo = new UserBattleInfo();
         final List<Integer> msgIds = new ArrayList<>();
 
         FakePlayer(long userId, String nickname) {
@@ -184,6 +186,7 @@ class MatchListNomalTest {
         @Override public void setMatchTeamId(int teamId) { this.teamId = teamId; }
         @Override public boolean isMaster() { return master; }
         @Override public void setMaster(boolean master) { this.master = master; }
+        @Override public UserBattleInfo getBattleInfo() { return battleInfo; }
 
         @Override
         public void postMsgToGc(int msgId, byte[] payload) {

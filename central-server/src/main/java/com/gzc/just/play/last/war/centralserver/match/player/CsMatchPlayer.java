@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.match.player;
 
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import io.netty.channel.ChannelHandlerContext;
@@ -27,16 +29,21 @@ public class CsMatchPlayer implements MatchPlayer {
     /** 非 final：重连时更新，避免重建实例导致 teamId 等匹配态丢失 */
     private ChannelHandlerContext gateCtx;
 
+    /** 对应 C++ `IMatchPlayer::m_pUser`：战斗状态（`GetUserBattleInfoEx()`）由它取得 */
+    private final User user;
+
     private int teamId;
     private boolean master;
 
-    public CsMatchPlayer(long userId, String nickname, int headId, int level, int nsid, ChannelHandlerContext gateCtx) {
+    public CsMatchPlayer(long userId, String nickname, int headId, int level, int nsid,
+                         ChannelHandlerContext gateCtx, User user) {
         this.userId = userId;
         this.nickname = nickname == null ? "" : nickname;
         this.headId = headId;
         this.level = level;
         this.nsid = nsid;
         this.gateCtx = gateCtx;
+        this.user = user;
     }
 
     public int getNsid() {
@@ -80,6 +87,12 @@ public class CsMatchPlayer implements MatchPlayer {
     @Override
     public void setMatchTeamId(int teamId) {
         this.teamId = teamId;
+    }
+
+    /** 对应 C++ `pPlayer->m_pUser->GetUserBattleInfoEx()` */
+    @Override
+    public UserBattleInfo getBattleInfo() {
+        return user.getBattleInfo();
     }
 
     @Override

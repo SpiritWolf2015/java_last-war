@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.centralserver.match.player.CsMatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
@@ -155,8 +156,10 @@ public class MatchmakingService implements BattleMatchedHandler {
             return;
         }
         CsMatchPlayer player = getOrCreateMatchPlayer(nsid, userId, user, gateCtx);
-        if (player.getMatchTeamId() != 0) {
-            logger.warn("nsid {} already in team {}, reject create match team", nsid, player.getMatchTeamId());
+        // C++ OnMsgFromGC_AskCreateMatchTeam：GetBattleType() != eBattleType_Free 则拒绝
+        BattleType battleType = player.getBattleInfo().getBattleType();
+        if (battleType != BattleType.Free) {
+            logger.warn("nsid {} battleType={} not Free, reject create match team", nsid, battleType);
             sendAskRet(gateCtx, nsid, 8280, 7);
             return;
         }
@@ -253,7 +256,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         String name = resolvePlayerDisplayName(user, nsid);
         CsMatchPlayer player = matchPlayers.get(nsid);
         if (player == null) {
-            player = new CsMatchPlayer(userId, name, headId, level, nsid, gateCtx);
+            player = new CsMatchPlayer(userId, name, headId, level, nsid, gateCtx, user);
             matchPlayers.put(nsid, player);
         } else {
             player.updateGateCtx(gateCtx);

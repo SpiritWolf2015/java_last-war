@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.match.team;
 
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
+
 /**
  * 匹配系统中的玩家视图。
  *
@@ -24,6 +26,13 @@ public interface MatchPlayer {
     int getMatchTeamId();
 
     void setMatchTeamId(int teamId);
+
+    /**
+     * 对应 C++ `pPlayer->m_pUser->GetUserBattleInfoEx()`：该玩家绑定的战斗状态。
+     *
+     * 匹配链路（建队 / 入队 / 退出 / 匹配列表准入）以此为判据。
+     */
+    UserBattleInfo getBattleInfo();
 
     /** 对应 C++ `bIfMaster` */
     boolean isMaster();

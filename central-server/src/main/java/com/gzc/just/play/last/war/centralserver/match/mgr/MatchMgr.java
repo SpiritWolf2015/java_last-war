@@ -10,6 +10,9 @@ import com.gzc.just.play.last.war.centralserver.match.list.MatchListVsAI;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.BattleState;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,9 +29,9 @@ import java.util.Map;
  * 持有 `mAllMatchList[eMatchType][mapId]`（每种匹配类型每个地图一份 `ICSMatchList`）与
  * `mAllTeamMap`（teamId → 队伍）。
  *
- * 与原件的一处差异：C++ 用 `GetUserBattleInfoEx().GetBattleType() / GetBattleState()`
- * 判断玩家是否处于「已组队待匹配」，Java 侧暂无等价的战斗状态模型，这里用
- * `player.getMatchTeamId()` 与 `team.isInMatch()` 表达同一语义（见 `userRemoveTeam`）。
+ * 与 C++ 一致：建队 / 入队 / 退出的准入判据读玩家战斗状态
+ * `UserBattleInfo`（`GetBattleType() / GetBattleState()`），见 `userCreateTeam` /
+ * `userAddTeam` / `userRemoveTeam`。
  */
 @Component("matchMgr")
 public class MatchMgr {
@@ -88,6 +91,12 @@ public class MatchMgr {
      * @return 新建的队伍；加入失败返回 null（C++ 中此处为 Assert）
      */
     public MatchTeam userCreateTeam(MatchPlayer player, EBattleMatchType matchType, int mapId) {
+        // C++ CMatchMgr.cpp:28 UserCreateTeam：Assert(GetBattleType()==eBattleType_Free)
+        if (player.getBattleInfo().getBattleType() != BattleType.Free) {
+            logger.warn("[MatchMgr] userId={} battleType={} not Free, reject create team",
+                    player.getUserId(), player.getBattleInfo().getBattleType());
+            return null;
+        }
         SMapLogicCfg cfg = cfgManager.getMapLogicCfg(mapId);
         if (cfg == null) {
             logger.warn("[MatchMgr] cannot create team: no MapLogicCfg for mapId={}", mapId);
@@ -107,6 +116,12 @@ public class MatchMgr {
 
     /** 加入他人的队伍（移植 `UserAddTeam`） */
     public boolean userAddTeam(MatchPlayer player, MatchPlayer leader) {
+        // C++ CMatchMgr.cpp:38 UserAddTeam：Assert(GetBattleType()==eBattleType_Free)
+        if (player.getBattleInfo().getBattleType() != BattleType.Free) {
+            logger.warn("[MatchMgr] userId={} battleType={} not Free, reject add team",
+                    player.getUserId(), player.getBattleInfo().getBattleType());
+            return false;
+        }
         MatchTeam team = allTeamMap.get(leader.getMatchTeamId());
         if (team == null) {
             return false;
@@ -129,19 +144,26 @@ public class MatchMgr {
     /**
      * 退出/解散队伍（移植 `UserRemoveTeam`）：队长解散，非队长退出。
      *
-     * C++ 用 `BattleType==Match && BattleState==Wait` 校验，此处等价为「有队伍且未处于匹配中」。
+     * C++ 校验 `BattleType==Match && BattleState==Wait`（`CMatchMgr.cpp:57-58`），
+     * 二者不满足即拒绝。
      */
     public boolean userRemoveTeam(MatchPlayer player) {
+        UserBattleInfo battleInfo = player.getBattleInfo();
+        if (battleInfo.getBattleType() != BattleType.Match || battleInfo.getBattleState() != BattleState.Wait) {
+            logger.warn("[MatchMgr] userId={} battleType={} battleState={}, reject remove team",
+                    player.getUserId(), battleInfo.getBattleType(), battleInfo.getBattleState());
+            return false;
+        }
         MatchTeam team = allTeamMap.get(player.getMatchTeamId());
         if (team == null) {
             return false;
         }
-        if (team.isInMatch()) {
-            return false;
-        }
+        // C++ 不在 UserRemoveTeam 里判断 mInMatch：Dissolve / RemoveOneUser 自行拒绝
         if (player.isMaster()) {
             if (team.dissolve(player)) {
                 allTeamMap.remove(team.getTeamId());
+                // C++ 在 Dissolve 后 delete 队伍，析构函数对每位队员 Clear(33)
+                team.clearPlayersOnDestroy();
                 logger.info("[MatchMgr] teamId={} dissolved by master userId={}", team.getTeamId(), player.getUserId());
                 return true;
             }

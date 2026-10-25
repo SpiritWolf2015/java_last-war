@@ -39,7 +39,11 @@ SHALL 抛 `IllegalStateException`（对应 C++ `Assert(type != eBattleType_Free)
 匹配链路的入口校验 SHALL 读取 `UserBattleInfo`，SHALL NOT 使用 `getMatchTeamId()` /
 `isInMatch()` 之类的近似表达：
 建队 / 入队 SHALL 要求 `BattleType == Free`；退出队伍 SHALL 要求
-`BattleType == Match && BattleState == Wait`；匹配列表准入 SHALL 要求 `BattleState == Free`。
+`BattleType == Match && BattleState == Wait`。
+
+匹配列表准入（邀请补位 `AddInvitePlayer`）SHALL 要求 `BattleState == Free`；
+本 change 不实现该条——C++ 中邀请推送(230)分支被 `if (false && ...)` 屏蔽，Java 无 8288 入口，
+该路径两端均不可达（见 design 决策 6），待邀请补位链整体移植时接入。
 
 #### Scenario: 非 Free 玩家建队被拒绝
 - **WHEN** 玩家的 `BattleType != Free` 时请求创建匹配队伍
@@ -49,6 +53,6 @@ SHALL 抛 `IllegalStateException`（对应 C++ `Assert(type != eBattleType_Free)
 - **WHEN** 玩家的 `BattleType != Match` 或 `BattleState != Wait` 时请求退出队伍
 - **THEN** SHALL 拒绝
 
-#### Scenario: 非空闲玩家不进入匹配列表
-- **WHEN** 玩家的 `BattleState != Free`
+#### Scenario: 非空闲玩家不进入匹配列表（待邀请补位链移植后生效）
+- **WHEN** 玩家的 `BattleState != Free` 且邀请补位链已移植
 - **THEN** SHALL NOT 被加入匹配列表

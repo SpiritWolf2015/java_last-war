@@ -1,8 +1,12 @@
 package com.gzc.just.play.last.war.centralserver.user.model;
 
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -142,6 +146,16 @@ public class User {
     
     @Transient
     private Long serverId;  // 所在服务器ID（非持久化字段）
+
+    /**
+     * 战斗状态（移植 C++ `CCSUser::m_sUserBattleInfoEx`）。
+     *
+     * 运行时状态，不持久化：重连 / 重启后本应回到 Free，落库反而会留下脏状态。
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private UserBattleInfo battleInfo = new UserBattleInfo();
 
     
     /**

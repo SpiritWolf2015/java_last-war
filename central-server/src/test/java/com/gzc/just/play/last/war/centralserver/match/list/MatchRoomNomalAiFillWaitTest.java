@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -84,6 +85,7 @@ class MatchRoomNomalAiFillWaitTest {
         private final String nickname;
         private int teamId;
         private boolean master;
+        private final UserBattleInfo battleInfo = new UserBattleInfo();
 
         TestPlayer(long userId, String nickname) {
             this.userId = userId;
@@ -128,6 +130,11 @@ class MatchRoomNomalAiFillWaitTest {
         @Override
         public void setMaster(boolean master) {
             this.master = master;
+        }
+
+        @Override
+        public UserBattleInfo getBattleInfo() {
+            return battleInfo;
         }
 
         @Override

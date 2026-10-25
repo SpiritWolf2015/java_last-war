@@ -76,11 +76,13 @@ SceneServer 有自己独立的 `SSBattle` 状态机；放进 common 会让两套
 应当在测试与联调期立即暴露而不是静默。原因码（11/22/33…）是 C++ 排障的关键线索，
 `Clear` 的日志里必须原样带出（理由见 design「Clear 原因码表」）。
 
-**决策 3：`UserBattleInfo` 通过 `UserStatusService.getUserInfoObject(userId)` 取到的 `User` 挂载，`CsMatchPlayer` 补一个按 userId 取 `UserBattleInfo` 的入口。**
+**决策 3（修订）：以 C++ 为准——`CsMatchPlayer` 持有 `User`（对应 `IMatchPlayer::m_pUser`），
+`MatchPlayer.getBattleInfo()` 即 `m_pUser->GetUserBattleInfoEx()`；`MatchMgr` 不注入 `UserStatusService`。**
 
-理由：C++ 是 `IMatchPlayer::m_pUser->GetUserBattleInfoEx()`。Java 的 `CsMatchPlayer` 只有 userId，
-最小改动是让它持有 `UserStatusService`（或由 `MatchMgr` 传入），按 userId 取 `User` → `UserBattleInfo`。
-`User` 是进程内对象（`UserStatusService.getUserInfoObject`），不落库，`UserBattleInfo` 随 `User` 生命周期。
+理由：C++ 的读法就是 `pPlayer->m_pUser->GetUserBattleInfoEx()`（`CMatchMgr.cpp:28/38/57-58`、
+`CMatchTeam.cpp:80/105/127`），状态经过 player → user 取得，不存在「按 userId 现查」的动作。
+`MatchMgr` 注入 `UserStatusService` 会带来循环依赖风险，且 `StatusCache` 走 Redis 时 `User` 会被重建，
+现取现用会丢状态；持有 `User` 引用则与 C++ 的 `m_pUser` 语义一致。
 
 **决策 4：`User` 上新增 `UserBattleInfo` 字段（默认 Free/Free），不做持久化。**
 
@@ -89,6 +91,16 @@ SceneServer 有自己独立的 `SSBattle` 状态机；放进 common 会让两套
 **决策 5：`Clear` 的原因码沿用 C++ 取值（11 队员退出 / 22 队长解散 / 33 队伍作废），并预留 1/2/3/5/6 给后续战斗生命周期。**
 
 理由：原因码在日志里是定位依据，自造一套会让后续对照 C++ 排障时无法对齐。
+
+**决策 6：不移植「匹配列表准入」判据（`CCSMatchList_Nomal::AddInvitePlayer` 首行
+`GetBattleState() != Free → return false`）。**
+
+理由：该判据所在的 `AddInvitePlayer` 由邀请补位链驱动，而 C++ 里推送 `NotifyOneMatchNeedOne`(230) 的分支被
+`if (false && ...)` 屏蔽（`CMatchList_Nomal.cpp:175`），`mInvitePlayer` 永不被赋值，
+`AddInvitePlayer` 首行即 return false；Java 侧也没有 `NotifyOneMatchNeedOneRet`(8288) 入口。
+照抄等于新增两端都不可达的死代码，与「禁止照抄 C++ 无调用点的死代码」冲突。
+待邀请补位链（8288 handler + `TeamAddInvitePlayer` + 房间侧 `mInvitePlayer` / `mIgorePlayerMap`）
+整体移植时再接入该判据。
 
 ## Risks / Trade-offs
 

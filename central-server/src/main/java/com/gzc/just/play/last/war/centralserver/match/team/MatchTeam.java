@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.match.team;
 
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.user.BattleState;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -144,6 +146,8 @@ public class MatchTeam {
         if (players.size() == 1) {
             player.setMaster(true);
         }
+        // C++ CMatchTeam.cpp:80 AddOneUser 末尾
+        player.getBattleInfo().changeTypeWithState(BattleType.Match, BattleState.Wait);
         return true;
     }
 
@@ -175,6 +179,8 @@ public class MatchTeam {
                     remain.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE,
                             removedInfo.toByteArray());
                 }
+                // C++ CMatchTeam.cpp:105 RemoveOneUser：队员退出
+                player.getBattleInfo().clear(11);
                 stoppedPlayers.remove(player.getUserId());
                 return true;
             }
@@ -198,9 +204,24 @@ public class MatchTeam {
             player.setMatchTeamId(0);
             player.setMaster(false);
             player.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE, cleared.toByteArray());
+            // C++ CMatchTeam.cpp:127 Dissolve：队长解散
+            player.getBattleInfo().clear(22);
             stoppedPlayers.remove(player.getUserId());
         }
         return true;
+    }
+
+    /**
+     * 队伍作废时清理队员战斗状态。
+     *
+     * 移植 C++ `CCSMatchTeam::~CCSMatchTeam`（`CMatchTeam.cpp:28-42`）：析构函数对
+     * `mVPlayer` 中的每位队员 `Clear(33)`。Java 没有析构，由 `MatchMgr` 在把队伍移出
+     * `mAllTeamMap` 后显式调用。
+     */
+    public void clearPlayersOnDestroy() {
+        for (MatchPlayer player : players) {
+            player.getBattleInfo().clear(33);
+        }
     }
 
     /**
