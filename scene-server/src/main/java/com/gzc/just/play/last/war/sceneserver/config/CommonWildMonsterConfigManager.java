@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -24,14 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * - 刷新点配置：`map/SS_CreepsConfig.xml`
  * - 等级延迟配置：`map/SS_DelayConfig.xml`（eDelay_PrimaryMonster / eDelay_HightMonster）
  */
+@Component
 public class CommonWildMonsterConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
-    private static final CommonWildMonsterConfigManager INSTANCE = new CommonWildMonsterConfigManager();
-
-    public static CommonWildMonsterConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     public record CommonWildMonsterSpawnCfg(
             int pointId,
@@ -54,7 +51,7 @@ public class CommonWildMonsterConfigManager {
     private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new ConcurrentHashMap<>();
     private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
 
-    private CommonWildMonsterConfigManager() {
+    public CommonWildMonsterConfigManager() {
         loadDefaults();
     }
 

@@ -24,8 +24,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
@@ -303,6 +307,18 @@ public class BattleSession {
      */
     private GuideHurtBuildConfigManager guideHurtBuildConfig = new GuideHurtBuildConfigManager();
 
+    /** 进程级单例：地图静态 NPC 配置（MapObjCfg）。 */
+    private MapObjConfigManager mapObjConfig = new MapObjConfigManager();
+
+    /** 进程级单例：祭坛出兵配置。 */
+    private AltarBornNpcConfigManager altarBornNpcConfig = new AltarBornNpcConfigManager();
+
+    /** 进程级单例：通用野怪配置。 */
+    private CommonWildMonsterConfigManager commonWildMonsterConfig = new CommonWildMonsterConfigManager();
+
+    /** 进程级单例：Guide 出兵配置。 */
+    private GuideBornNpcConfigManager guideBornNpcConfig = new GuideBornNpcConfigManager();
+
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
     private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
 
@@ -364,6 +380,46 @@ public class BattleSession {
     public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
         if (guideHurtBuildConfig != null) {
             this.guideHurtBuildConfig = guideHurtBuildConfig;
+        }
+    }
+
+    public MapObjConfigManager getMapObjConfig() {
+        return mapObjConfig;
+    }
+
+    public void setMapObjConfig(MapObjConfigManager mapObjConfig) {
+        if (mapObjConfig != null) {
+            this.mapObjConfig = mapObjConfig;
+        }
+    }
+
+    public AltarBornNpcConfigManager getAltarBornNpcConfig() {
+        return altarBornNpcConfig;
+    }
+
+    public void setAltarBornNpcConfig(AltarBornNpcConfigManager altarBornNpcConfig) {
+        if (altarBornNpcConfig != null) {
+            this.altarBornNpcConfig = altarBornNpcConfig;
+        }
+    }
+
+    public CommonWildMonsterConfigManager getCommonWildMonsterConfig() {
+        return commonWildMonsterConfig;
+    }
+
+    public void setCommonWildMonsterConfig(CommonWildMonsterConfigManager commonWildMonsterConfig) {
+        if (commonWildMonsterConfig != null) {
+            this.commonWildMonsterConfig = commonWildMonsterConfig;
+        }
+    }
+
+    public GuideBornNpcConfigManager getGuideBornNpcConfig() {
+        return guideBornNpcConfig;
+    }
+
+    public void setGuideBornNpcConfig(GuideBornNpcConfigManager guideBornNpcConfig) {
+        if (guideBornNpcConfig != null) {
+            this.guideBornNpcConfig = guideBornNpcConfig;
         }
     }
 

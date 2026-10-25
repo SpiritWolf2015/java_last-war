@@ -18,6 +18,23 @@
 
 因此：删除全部 `getInstance()`，调用点全量改注入。
 
+## 2.5 决策 1.5：只有进程级单例改 bean，运行时对象保持 new（重要边界）
+
+**不是**所有持有这些 manager 引用的类都要改成 Spring bean：
+
+- `BattleSession` 是**每战斗一个实例**，不是进程级单例
+- `BattleSession` 里 `new` 出来的 service（`BattleSpawnSystem`、`BattleGuideEventService`、
+  `BattleMapNpcManager` 等）、`NPC` / `Skill` / `SkillManager`、Robot 行为树节点同理
+- 这些类**保持现状**——不改成 bean，也不注入 Spring 上下文
+
+它们只是"用到"进程级单例。改造后获取方式变为：
+
+- 所在类本身是 Spring bean → `@Autowired` 注入
+- 所在类是运行时对象 → 由创建它的上层传入（构造参数或 setter），
+  依赖链：容器 → `BattleSessionRuntimeFactory`（bean）→ `BattleSession` → 其 service
+
+判断标准只有一条：**这个类进程内是不是只需要一份**。是 → Spring bean；不是 → 保持 new。
+
 ## 3. 决策 2：注入方式用字段注入 + 缺省 new
 
 这些单例的使用方很多本身也是 Spring bean，但**单测里有大量 `new 被测类()` + 反射注入 mock**

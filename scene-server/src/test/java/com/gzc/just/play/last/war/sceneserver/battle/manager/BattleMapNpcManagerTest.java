@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -41,6 +43,10 @@ class BattleMapNpcManagerTest {
         mockNotifyService = mock(BattleNotifyService.class);
         when(mockSession.getNotifyService()).thenReturn(mockNotifyService);
         when(mockSession.getMapId()).thenReturn(null);  // 默认无 mapId
+        // 进程级单例在容器里由 factory 注入；mock session 场景显式给真实配置
+        lenient().when(mockSession.getMapObjConfig()).thenReturn(new MapObjConfigManager());
+        lenient().when(mockSession.getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
+        lenient().when(mockSession.getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
         manager = new BattleMapNpcManager(mockSession, mockWorldLifecycleService, mockSpawnSystem);
     }
 
@@ -115,7 +121,8 @@ class BattleMapNpcManagerTest {
     @DisplayName("loadMapConfigNpc: 注册静态 NPC 配置后应能创建 NPC")
     void loadMapConfigNpc_withRegisteredConfig_createsNpc() {
         // 使用独立的 mapId=9999 避免与空配置测试（mapId=1000）冲突
-        MapObjConfigManager mgr = MapObjConfigManager.getInstance();
+        // 配置来源就是 session 持有的那一份（容器场景由 factory 注入）
+        MapObjConfigManager mgr = mockSession.getMapObjConfig();
         mgr.register(9999, new MapObjConfigManager.MapStaticNpcCfg(
                 9999,      // mapId
                 20101,     // objTypeId（对齐 C++ eObjTypeID）

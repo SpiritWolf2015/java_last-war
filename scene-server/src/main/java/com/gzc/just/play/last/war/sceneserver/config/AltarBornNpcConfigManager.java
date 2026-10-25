@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -24,14 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * - 士兵路径点：`map/SS_SoldierWaypoints.xml`
  * - 首次出兵延迟：`map/SS_DelayConfig.xml`
  */
+@Component
 public class AltarBornNpcConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
-    private static final AltarBornNpcConfigManager INSTANCE = new AltarBornNpcConfigManager();
-
-    public static AltarBornNpcConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     public record AltarBornNpcCfg(
             int altarId,
@@ -52,7 +49,7 @@ public class AltarBornNpcConfigManager {
     private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay = new ConcurrentHashMap<>();
     private final Map<Integer, AltarDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
 
-    private AltarBornNpcConfigManager() {
+    public AltarBornNpcConfigManager() {
         loadDefaults();
     }
 

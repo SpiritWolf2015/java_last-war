@@ -174,7 +174,7 @@ public class BattleMapNpcManager {
         }
 
         // 3.2 读取地图对象配置（对齐 C++ `SMapObjCfg`）
-        MapObjConfigManager mgr = MapObjConfigManager.getInstance();
+        MapObjConfigManager mgr = session.getMapObjConfig();
         List<MapObjConfigManager.MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
         if (cfgs.isEmpty()) {
             logger.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)", effectiveMapId);
@@ -288,7 +288,7 @@ public class BattleMapNpcManager {
             // 4.4 获取该祭坛对应的路径ID和祭坛索引
             // 对齐 C++: `CSSCfgMgr::GetInstance().GetSSAltarBelongPathCfg(m_un32MapID, pNPC->GetObjGUID(), tAltarIdx)`
             int effectiveMapId = getEffectiveMapId();
-            AltarBornNpcConfigManager altarMgr = AltarBornNpcConfigManager.getInstance();
+            AltarBornNpcConfigManager altarMgr = session.getAltarBornNpcConfig();
             AltarBornNpcConfigManager.AltarBornNpcCfg altarCfg = altarMgr.getConfig(effectiveMapId, altarId);
             
             if (altarCfg != null && altarCfg.pathId() > 0) {
@@ -416,7 +416,7 @@ public class BattleMapNpcManager {
 
         // 6.2 初始化战斗参数配置（野怪刷新延迟、出兵间隔等）
         // 委托给 CommonWildMonsterConfigManager
-        CommonWildMonsterConfigManager.getInstance().applyToSession(mapId, session);
+        session.getCommonWildMonsterConfig().applyToSession(mapId, session);
 
         logger.info("initBattleParamCfg success: mapId={}", mapId);
     }

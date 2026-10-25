@@ -5,8 +5,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import org.springframework.stereotype.Component;
 
@@ -18,11 +21,23 @@ public class BattleSessionRuntimeFactory {
 
     private final NavMapManager navMapManager;
     private final GuideHurtBuildConfigManager guideHurtBuildConfig;
+    private final MapObjConfigManager mapObjConfig;
+    private final AltarBornNpcConfigManager altarBornNpcConfig;
+    private final CommonWildMonsterConfigManager commonWildMonsterConfig;
+    private final GuideBornNpcConfigManager guideBornNpcConfig;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
-                                       GuideHurtBuildConfigManager guideHurtBuildConfig) {
+                                       GuideHurtBuildConfigManager guideHurtBuildConfig,
+                                       MapObjConfigManager mapObjConfig,
+                                       AltarBornNpcConfigManager altarBornNpcConfig,
+                                       CommonWildMonsterConfigManager commonWildMonsterConfig,
+                                       GuideBornNpcConfigManager guideBornNpcConfig) {
         this.navMapManager = navMapManager;
         this.guideHurtBuildConfig = guideHurtBuildConfig;
+        this.mapObjConfig = mapObjConfig;
+        this.altarBornNpcConfig = altarBornNpcConfig;
+        this.commonWildMonsterConfig = commonWildMonsterConfig;
+        this.guideBornNpcConfig = guideBornNpcConfig;
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -36,8 +51,13 @@ public class BattleSessionRuntimeFactory {
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = createBattleSession(battleId, battleName, battleType);
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
-        // 进程级单例由容器注入（非 Spring 管理的 BattleSession 不自己 new 出第二份）
+        // 进程级单例由容器注入（BattleSession 是每战斗一份的运行时对象，不走容器，
+        // 因此由 factory 把容器里的单例传进去，不自己 new 出第二份）
         battleSession.setGuideHurtBuildConfig(guideHurtBuildConfig);
+        battleSession.setMapObjConfig(mapObjConfig);
+        battleSession.setAltarBornNpcConfig(altarBornNpcConfig);
+        battleSession.setCommonWildMonsterConfig(commonWildMonsterConfig);
+        battleSession.setGuideBornNpcConfig(guideBornNpcConfig);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
@@ -124,7 +144,7 @@ public class BattleSessionRuntimeFactory {
             if (mapNpcMgr != null) {
                 mapNpcMgr.ensureNavMapLoaded(effectiveMapId, battleSession.getNavMap());
             }
-            CommonWildMonsterConfigManager.getInstance().applyToSession(effectiveMapId, battleSession);
+            commonWildMonsterConfig.applyToSession(effectiveMapId, battleSession);
         }
 
         if (battleMessageProcessor != null) {

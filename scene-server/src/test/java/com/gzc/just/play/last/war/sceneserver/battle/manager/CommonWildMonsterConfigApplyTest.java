@@ -17,7 +17,7 @@ class CommonWildMonsterConfigApplyTest {
         BattleSession session = new BattleSession(7801L, "common-wild-config-apply");
         session.setMapId(1001);
 
-        CommonWildMonsterConfigManager.getInstance().applyToSession(1001, session);
+        new CommonWildMonsterConfigManager().applyToSession(1001, session);
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processCommonWildMonsterBorn", t0);

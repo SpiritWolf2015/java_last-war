@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -35,14 +36,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Java 对应记录 {@link MapStaticNpcCfg}，从 {@code map/SS_MapObjConfig.xml} 加载。
  */
+@Component
 public class MapObjConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(MapObjConfigManager.class);
-    private static final MapObjConfigManager INSTANCE = new MapObjConfigManager();
-
-    public static MapObjConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     /**
      * 静态 NPC 配置记录（对齐 C++ {@code SMapObjCfg}）。
@@ -62,7 +59,7 @@ public class MapObjConfigManager {
     /** 按 mapId 索引的静态 NPC 配置列表。 */
     private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap = new ConcurrentHashMap<>();
 
-    private MapObjConfigManager() {
+    public MapObjConfigManager() {
         loadDefaults();
     }
 

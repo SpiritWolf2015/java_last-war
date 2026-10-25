@@ -150,7 +150,7 @@ public class BattleSpawnSystem {
         if (battleMapId == null || battleMapId <= 0) {
             return false;
         }
-        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = AltarBornNpcConfigManager.getInstance().getConfig(battleMapId, altarId);
+        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = session.getAltarBornNpcConfig().getConfig(battleMapId, altarId);
         if (cfg == null) {
             return false;
         }
@@ -160,7 +160,7 @@ public class BattleSpawnSystem {
         }
 
         long nowMillis = System.currentTimeMillis();
-        long firstBornTime = nowMillis + Math.max(0L, AltarBornNpcConfigManager.getInstance().getFirstBornDelayMillis(battleMapId));
+        long firstBornTime = nowMillis + Math.max(0L, session.getAltarBornNpcConfig().getFirstBornDelayMillis(battleMapId));
         altarBornSoldierStates.compute(altarId, (id, old) -> {
             if (old == null || old.cfg == null) {
                 return new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime);
@@ -210,7 +210,7 @@ public class BattleSpawnSystem {
     }
 
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = GuideBornNpcConfigManager.getInstance().getConfig(mapId, stepId);
+        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = session.getGuideBornNpcConfig().getConfig(mapId, stepId);
         if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }

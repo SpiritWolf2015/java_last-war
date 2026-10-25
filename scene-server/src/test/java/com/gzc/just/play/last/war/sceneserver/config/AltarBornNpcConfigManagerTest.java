@@ -13,7 +13,7 @@ class AltarBornNpcConfigManagerTest {
     @Test
     @DisplayName("应能从 XML 读取祭坛出生点与路径配置")
     void shouldLoadAltarBornConfigFromXml() {
-        AltarBornNpcConfigManager mgr = AltarBornNpcConfigManager.getInstance();
+        AltarBornNpcConfigManager mgr = new AltarBornNpcConfigManager();
         AltarBornNpcConfigManager.AltarBornNpcCfg cfg = mgr.getConfig(1000, 102);
         assertNotNull(cfg);
         assertEquals(102, cfg.altarId());
@@ -28,7 +28,7 @@ class AltarBornNpcConfigManagerTest {
     @Test
     @DisplayName("应能从 SS_DelayConfig.xml 读取祭坛首延迟")
     void shouldLoadAltarDelayConfigFromXml() {
-        AltarBornNpcConfigManager mgr = AltarBornNpcConfigManager.getInstance();
+        AltarBornNpcConfigManager mgr = new AltarBornNpcConfigManager();
         AltarBornNpcConfigManager.AltarDelayCfg cfg = mgr.getDelayConfig(1000);
         assertNotNull(cfg);
         assertEquals(3000, cfg.firstBornDelayMillis());

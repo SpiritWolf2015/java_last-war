@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -21,14 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * 结构：mapId -> stepId -> cfg。
  */
+@Component
 public class GuideBornNpcConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
-    private static final GuideBornNpcConfigManager INSTANCE = new GuideBornNpcConfigManager();
-
-    public static GuideBornNpcConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     public record GuideBornNpcCfg(
             Position bornPos,
@@ -45,7 +42,7 @@ public class GuideBornNpcConfigManager {
 
     private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new ConcurrentHashMap<>();
 
-    private GuideBornNpcConfigManager() {
+    public GuideBornNpcConfigManager() {
         loadDefaults();
     }
 

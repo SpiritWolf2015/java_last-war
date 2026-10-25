@@ -13,7 +13,7 @@ class CommonWildMonsterConfigManagerTest {
     @Test
     @DisplayName("应能从 SS_CreepsConfig.xml 读取刷新点配置")
     void shouldLoadSpawnConfigFromXml() {
-        CommonWildMonsterConfigManager mgr = CommonWildMonsterConfigManager.getInstance();
+        CommonWildMonsterConfigManager mgr = new CommonWildMonsterConfigManager();
         var list = mgr.getSpawnConfigs(1000);
         assertFalse(list.isEmpty());
 
@@ -28,7 +28,7 @@ class CommonWildMonsterConfigManagerTest {
     @Test
     @DisplayName("应能从 SS_DelayConfig.xml 读取野怪等级延迟")
     void shouldLoadDelayConfigFromXml() {
-        CommonWildMonsterConfigManager mgr = CommonWildMonsterConfigManager.getInstance();
+        CommonWildMonsterConfigManager mgr = new CommonWildMonsterConfigManager();
 
         CommonWildMonsterConfigManager.WildMonsterDelayCfg map1000 = mgr.getDelayConfig(1000);
         assertNotNull(map1000);

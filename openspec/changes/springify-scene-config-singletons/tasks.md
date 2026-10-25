@@ -8,27 +8,29 @@
 
 - [x] 2.1 GuideHurtBuildConfigManager(1)：类改 @Component / public 构造 / 删 INSTANCE / 删 getInstance()；
       调用点 BattleGuideEventService 改为经 BattleSession 取，由 BattleSessionRuntimeFactory 注入
-- [ ] 2.2 GuideBornNpcConfigManager(2)：同上，并把调用点改为注入
-- [x] 2.3 HeroBirthConfigManager(4)：同上（BattleService、HeroBirthConfigManagerTest）
+- [x] 2.2 GuideBornNpcConfigManager(2)：调用点 BattleSpawnSystem 改为经 BattleSession 取
+- [x] 2.3 HeroBirthConfigManager(4)：BattleService 字段注入、测试改 new
 - [x] 2.4 跑 mvn -pl scene-server test（943 通过）
 
 ## 3. 第二批：调用点 5~14
 
-- [ ] 3.1 AltarBornNpcConfigManager(5)：类改造 + 调用点注入
-- [ ] 3.2 CommonWildMonsterConfigManager(5)：类改造 + 调用点注入
-- [ ] 3.3 MapObjConfigManager(14)：类改造 + 调用点注入
-- [ ] 3.4 跑 mvn -pl scene-server test
+- [x] 3.1 AltarBornNpcConfigManager(5)：类改造；调用点 BattleMapNpcManager / BattleSpawnSystem
+      改为经 BattleSession 取
+- [x] 3.2 CommonWildMonsterConfigManager(5)：类改造；调用点 BattleMapNpcManager /
+      BattleSessionRuntimeFactory（后者是 Spring bean，直接注入）
+- [x] 3.3 MapObjConfigManager(14)：类改造；调用点 BattleMapNpcManager 改为经 BattleSession 取
+- [x] 3.4 跑 mvn -pl scene-server test（943 通过）
 
 ## 4. 第三批：调用点 19~34
 
-- [ ] 4.1 RobotAiConfigManager(19)：类改造 + 调用点注入
-- [ ] 4.2 PassiveSkillConfigManager(34)：类改造 + 调用点注入
+- [ ] 4.1 RobotAiConfigManager(19)：类改造 + 调用点改造
+- [ ] 4.2 PassiveSkillConfigManager(34)：类改造 + 调用点改造
 - [ ] 4.3 跑 mvn -pl scene-server test
 
 ## 5. 第四批：调用点 68~70
 
-- [ ] 5.1 UnitConfigManager(68)：类改造 + 调用点注入（static 上下文逐处确认）
-- [ ] 5.2 SkillConfigManager(70)：类改造 + 调用点注入（static 上下文逐处确认）
+- [ ] 5.1 UnitConfigManager(68)：类改造 + 调用点改造
+- [ ] 5.2 SkillConfigManager(70)：类改造 + 调用点改造
 - [ ] 5.3 跑 mvn -pl scene-server test
 
 ## 6. 收尾
