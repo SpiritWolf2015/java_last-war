@@ -28,7 +28,7 @@ GuideHurtBuildConfigManager、DamageCalculator。
 
 ### Requirement: 调用点 SHALL 通过注入获取，SHALL NOT 保留 getInstance()
 
-这 11 个类 SHALL NOT 提供 public static getInstance()。
+这 10 个类与 DamageCalculator SHALL NOT 提供 public static getInstance()。
 使用方 SHALL 通过注入获取实例；static 上下文里的调用 SHALL 改为实例方法或由调用方传参，
 SHALL NOT 在 static 上下文里反向取容器 bean，也 SHALL NOT 用 getInstance() 做过渡桥接。
 
