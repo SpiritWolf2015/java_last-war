@@ -46,7 +46,7 @@ public class RobotSkillInDistCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
         double d2 = hasValidTarget ? RobotBtUtil.dist2(unit, target) : 0.0;
 
         ArrayList<Integer> ok = new ArrayList<>();

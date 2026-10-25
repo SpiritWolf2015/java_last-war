@@ -65,6 +65,6 @@ class SkillConfigManagerBuffCfgParseTest {
     private static EffectConfig invokeParseSkillModelBufCfg(ByteString raw) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod("parseSkillModelBufCfg", ByteString.class);
         method.setAccessible(true);
-        return (EffectConfig) method.invoke(SkillConfigManager.getInstance(), raw);
+        return (EffectConfig) method.invoke(new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager(), raw);
     }
 }

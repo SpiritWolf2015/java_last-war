@@ -258,7 +258,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.setLockedTarget(playerGuid, enemyGuid);
 
         // 选一个“可对自己释放/或不需要目标”的技能ID（UseSkill(parameters[0]=1) 需要该前置）
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        var cfgMgr = session.getSkillConfig();
         int skillId = cfgMgr.getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)
@@ -306,7 +306,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.registerUnit(enemy);
         session.setLockedTarget(playerGuid, enemyGuid);
 
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        var cfgMgr = session.getSkillConfig();
         int goodsSkillId = cfgMgr.getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)
@@ -340,7 +340,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：按 Fury 槽位过滤英雄技能")
     void prepareSkillShouldRespectFurySlotsFromHeroCfg() {
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        RecordingSession session = new RecordingSession(20003L, "prepare-skill"); session.setRobotAiConfig(aiCfg);
+        var cfgMgr = session.getSkillConfig();
 
 
         int skillA = cfgMgr.getAllSkillConfigs().values().stream()
@@ -365,8 +366,6 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 1;
         // slots: [0]=skillA, [2]=skillB
         UnitConfigManager.getInstance().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
-
-        RecordingSession session = new RecordingSession(20003L, "prepare-skill"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 301L;
         long heroGuid = 3101L;
@@ -400,7 +399,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：SkillManager 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
     void prepareSkillShouldMergeRuntimeHeroGoodsAndAbsorbCandidates() {
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged"); session.setRobotAiConfig(aiCfg);
+        var cfgMgr = session.getSkillConfig();
 
         int runtimeSkillId = 934101;
         int heroCfgSkillId = 934102;
@@ -418,7 +418,6 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -453,8 +452,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：脚本化回城技能(100001)不应进入通用候选")
     void prepareSkillShouldExcludeTransHomeScriptSkill() {
-
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome"); session.setRobotAiConfig(aiCfg);
+        var cfgMgr = session.getSkillConfig();
 
         int transHomeSkillId = 100001;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig transHomeCfg =
@@ -481,7 +480,6 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 401L;
         long heroGuid = 4101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -506,7 +504,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("SkillNotCD(80015)+SkillHasCost(80016)：应先按冷却过滤，再按消耗过滤")
     void skillHasCostShouldFilterCandidatesAfterCooldownCheck() {
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        RecordingSession session = new RecordingSession(20006L, "skill-has-cost"); session.setRobotAiConfig(aiCfg);
+        var cfgMgr = session.getSkillConfig();
 
         int expensiveSkillId = 931601;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig expensiveSkill =
@@ -537,7 +536,6 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20006L, "skill-has-cost"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 601L;
         long heroGuid = 6101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -573,7 +571,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("SkillHasCost(80016)：currentHealth 等于 healthCost 时仍应保留技能候选")
     void skillHasCostShouldAllowHealthCostEqualCurrentHealth() {
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal"); session.setRobotAiConfig(aiCfg);
+        var cfgMgr = session.getSkillConfig();
 
         int healthCostSkillId = 931603;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig healthCostSkill =
@@ -592,7 +591,6 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -638,7 +636,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
 
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        var cfgMgr = session.getSkillConfig();
         int skillId = cfgMgr.getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)

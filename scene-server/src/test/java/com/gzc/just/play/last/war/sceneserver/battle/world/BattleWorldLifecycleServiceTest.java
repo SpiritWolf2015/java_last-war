@@ -116,7 +116,7 @@ class BattleWorldLifecycleServiceTest {
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);
-        SkillConfigManager.getInstance().registerEffectConfig(cfg);
+        session.getSkillConfig().registerEffectConfig(cfg);
 
         ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
         ConcurrentHashMap<Long, List<GSToGC.DisappearInfo>> disappears = new ConcurrentHashMap<>();

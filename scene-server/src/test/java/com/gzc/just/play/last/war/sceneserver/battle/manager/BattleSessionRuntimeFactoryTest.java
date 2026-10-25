@@ -31,7 +31,8 @@ class BattleSessionRuntimeFactoryTest {
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager());
+                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager());
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
                 9401L,
@@ -63,7 +64,8 @@ class BattleSessionRuntimeFactoryTest {
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager());
+                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager());
 
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9402L);
@@ -94,7 +96,8 @@ class BattleSessionRuntimeFactoryTest {
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager());
+                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager());
 
         for (BattleInfo.BattleType type : new BattleInfo.BattleType[]{
                 BattleInfo.BattleType.FREE,
@@ -131,7 +134,8 @@ class BattleSessionRuntimeFactoryTest {
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager());
+                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager());
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
                 9511L,
@@ -163,7 +167,8 @@ class BattleSessionRuntimeFactoryTest {
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager());
+                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager());
         BattleSession normal = new BattleSession(9521L, "normal");
         GuideBattleSession guide = new GuideBattleSession(9522L, "guide");
 

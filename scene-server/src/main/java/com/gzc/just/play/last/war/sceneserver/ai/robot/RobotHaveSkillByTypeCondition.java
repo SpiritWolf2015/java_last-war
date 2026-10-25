@@ -44,7 +44,7 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
         ArrayList<Integer> ok = new ArrayList<>();
         for (Integer idObj : candidates) {
             int skillId = idObj != null ? idObj : 0;

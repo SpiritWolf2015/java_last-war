@@ -43,7 +43,7 @@ public class RobotInAttackRangeCondition extends ConditionNode {
         }
 
         double range = FALLBACK_ATTACK_RANGE;
-        SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
         if (cfg != null && cfg.getCastRange() > 0f) {
             range = cfg.getCastRange();
         }

@@ -64,7 +64,7 @@ class SkillMasterRemapTest {
 
         int passiveEffectId = 98111;
         EffectConfig passiveEffectCfg = healEffect(passiveEffectId, "use-skill-passive-heal");
-        SkillConfigManager.getInstance().registerEffectConfig(passiveEffectCfg);
+        session.getSkillConfig().registerEffectConfig(passiveEffectCfg);
 
         int passiveSkillId = 98121;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();

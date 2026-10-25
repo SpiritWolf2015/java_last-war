@@ -45,7 +45,8 @@ class RobotSelfNoTargetSkillChainTest {
     @Test
     @DisplayName("无锁定目标时：PrepareSkill+SkillInDist+UseSkill(参数4) 可释放 no-target 物品技能")
     void shouldUseNoTargetGoodsSkillWithoutLockedTarget() throws Exception {
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        RecordingSession session = new RecordingSession(21001L, "self-no-target");
+        var cfgMgr = session.getSkillConfig();
 
         int noTargetSkillId = 932401;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig noTargetSkill =
@@ -58,9 +59,6 @@ class RobotSelfNoTargetSkillChainTest {
         noTargetSkill.setRequiresTarget(false);
         noTargetSkill.setCanTargetEnemy(true);
         cfgMgr.addSkillConfig(noTargetSkill);
-
-
-        RecordingSession session = new RecordingSession(21001L, "self-no-target");
 
         long playerGuid = 901L;
         long heroGuid = 9101L;

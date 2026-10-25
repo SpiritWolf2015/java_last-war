@@ -78,7 +78,7 @@ class BattleCombatAppServiceTargetingTest {
         session.registerUnit(enemy);
 
         int skillId = 963101;
-        registerSkill(skillId, cfg -> {
+        registerSkill(session, skillId, cfg -> {
             cfg.setSkillType(SkillType.SINGLE_TARGET);
             cfg.setCastRange(20f);
 
@@ -113,7 +113,7 @@ class BattleCombatAppServiceTargetingTest {
         session.registerUnit(hero);
 
         int skillId = 963102;
-        registerSkill(skillId, cfg -> {
+        registerSkill(session, skillId, cfg -> {
             cfg.setSkillType(SkillType.BUFF);
             cfg.setCastRange(0f);
             cfg.setCooldownTime(0);
@@ -151,7 +151,7 @@ class BattleCombatAppServiceTargetingTest {
         session.setLockedTarget(playerGuid, allyGuid);
 
         int skillId = 963103;
-        registerSkill(skillId, cfg -> {
+        registerSkill(session, skillId, cfg -> {
             cfg.setSkillType(SkillType.HEAL);
             cfg.setCastRange(120f);
             cfg.setCooldownTime(0);
@@ -184,7 +184,7 @@ class BattleCombatAppServiceTargetingTest {
         session.registerUnit(hero);
 
         int transHomeSkillId = 100001;
-        registerSkill(transHomeSkillId, cfg -> {
+        registerSkill(session, transHomeSkillId, cfg -> {
             cfg.setSkillType(SkillType.BUFF);
             cfg.setCastRange(0f);
             cfg.setCooldownTime(0);
@@ -282,12 +282,12 @@ class BattleCombatAppServiceTargetingTest {
         return hero;
     }
 
-    private void registerSkill(int skillId, java.util.function.Consumer<SkillConfig> configurer) {
+    private void registerSkill(BattleSession session, int skillId, java.util.function.Consumer<SkillConfig> configurer) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
         if (configurer != null) {
             configurer.accept(cfg);
         }
-        SkillConfigManager.getInstance().addSkillConfig(cfg);
+        session.getSkillConfig().addSkillConfig(cfg);
     }
 
     private Skill mustGetSkill(BattleSession session, long heroGuid, int skillId) {

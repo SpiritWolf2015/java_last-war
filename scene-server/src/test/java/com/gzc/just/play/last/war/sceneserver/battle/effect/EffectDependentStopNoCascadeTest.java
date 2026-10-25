@@ -43,7 +43,7 @@ class EffectDependentStopNoCascadeTest {
 
         session.registerUnit(caster);
 
-        SkillConfigManager mgr = SkillConfigManager.getInstance();
+        SkillConfigManager mgr = session.getSkillConfig();
 
         // A(SWITCH) 结束强停 B
         EffectConfig a = new EffectConfig();

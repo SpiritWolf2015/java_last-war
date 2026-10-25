@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -24,12 +25,10 @@ import java.util.ArrayList;
  * @version 1.0.0
  * @since 2025-01-07
  */
+@Component
 public class SkillConfigManager {
     
     private static final Logger log = LoggerFactory.getLogger(SkillConfigManager.class);
-    
-    // 单例实例
-    private static volatile SkillConfigManager instance;
     
     // 技能配置缓存
     private final Map<Integer, SkillConfig> skillConfigs = new ConcurrentHashMap<>();
@@ -42,22 +41,8 @@ public class SkillConfigManager {
     // 按类型分组的技能配置
     private final Map<SkillType, List<SkillConfig>> skillsByType = new ConcurrentHashMap<>();
     
-    private SkillConfigManager() {
+    public SkillConfigManager() {
         initializeDefaultConfigs();
-    }
-    
-    /**
-     * 获取单例实例
-     */
-    public static SkillConfigManager getInstance() {
-        if (instance == null) {
-            synchronized (SkillConfigManager.class) {
-                if (instance == null) {
-                    instance = new SkillConfigManager();
-                }
-            }
-        }
-        return instance;
     }
     
     /**

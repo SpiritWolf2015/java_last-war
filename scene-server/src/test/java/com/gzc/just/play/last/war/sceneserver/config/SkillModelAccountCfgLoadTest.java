@@ -63,7 +63,7 @@ class SkillModelAccountCfgLoadTest {
                 .addCfgBytes(ByteString.copyFrom(bytes))
                 .build();
 
-        SkillConfigManager mgr = SkillConfigManager.getInstance();
+        SkillConfigManager mgr = new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager();
         mgr.loadSkillModelAccountCfgList(msg);
 
         EffectConfig ec = mgr.getEffectConfig(effectId);

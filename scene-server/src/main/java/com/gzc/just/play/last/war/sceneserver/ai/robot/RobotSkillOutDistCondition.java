@@ -52,7 +52,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
 
         // 普攻距离外
         if (mode == 1) {
-            double range = RobotInAttackRangeConditionFallbackRange.getNormalAttackRangeOrFallback();
+            double range = RobotInAttackRangeConditionFallbackRange.getNormalAttackRangeOrFallback(unit);
             return d2 > range * range ? Result.SUCCESS : Result.FAILURE;
         }
 
@@ -70,7 +70,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
             }
 
             java.util.ArrayList<Integer> outOfRange = new java.util.ArrayList<>();
-            SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+            SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
             for (Integer idObj : candidates) {
                 int id = idObj != null ? idObj : 0;
                 if (id <= 0) {
@@ -98,12 +98,12 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         // Java fallback 树仍保留 mode!=1/2 的 selectedSkill 判距兜底，避免一次性改坏现有分支。
         int skillId = mem.getSelectedSkillId();
         if (skillId <= 0) {
-            SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
             float r = (cfg != null && cfg.getCastRange() > 0f) ? cfg.getCastRange() : 4.5f;
             return d2 > (double) r * (double) r ? Result.SUCCESS : Result.FAILURE;
         }
 
-        SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(skillId);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(skillId);
         if (cfg == null) {
             return Result.FAILURE;
         }
@@ -122,8 +122,8 @@ public class RobotSkillOutDistCondition extends ConditionNode {
      * 涓轰簡澶嶇敤鏅敾璺濈鍙ｅ緞锛屼絾閬垮厤鐩存帴渚濊禆 condition 鐨勫唴閮ㄥ疄鐜帮紝鍋氫竴涓皬宸ュ叿銆?
      */
     private static final class RobotInAttackRangeConditionFallbackRange {
-        private static double getNormalAttackRangeOrFallback() {
-            SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+        private static double getNormalAttackRangeOrFallback(GameUnit unit) {
+            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
             if (cfg != null && cfg.getCastRange() > 0f) {
                 return cfg.getCastRange();
             }

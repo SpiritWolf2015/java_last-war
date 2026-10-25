@@ -65,7 +65,7 @@ class BattleEffectChainServiceTest {
         cfg.setEffectName("effect-chain-heal");
         cfg.setTriggerChance(1.0f);
         cfg.setBaseValue(1);
-        SkillConfigManager.getInstance().registerEffectConfig(cfg);
+        session.getSkillConfig().registerEffectConfig(cfg);
 
         Position chainPos = new Position(11, 0, 22);
         Vector3 chainDir = new Vector3(3, 0, 4);
@@ -116,7 +116,7 @@ class BattleEffectChainServiceTest {
         ownerCfg.setEffectName("next-owner");
         ownerCfg.setTriggerChance(1.0f);
         ownerCfg.setBaseValue(1);
-        SkillConfigManager.getInstance().registerEffectConfig(ownerCfg);
+        session.getSkillConfig().registerEffectConfig(ownerCfg);
 
         EffectConfig dependentCfg = new EffectConfig();
         dependentCfg.setEffectId(98042);
@@ -124,7 +124,7 @@ class BattleEffectChainServiceTest {
         dependentCfg.setEffectName("next-dependent");
         dependentCfg.setTriggerChance(1.0f);
         dependentCfg.setBaseValue(1);
-        SkillConfigManager.getInstance().registerEffectConfig(dependentCfg);
+        session.getSkillConfig().registerEffectConfig(dependentCfg);
 
         List<EffectConfig.NextEffectCfg> nextCfgs = List.of(
                 new EffectConfig.NextEffectCfg(98041, 120, List.of(98042)),

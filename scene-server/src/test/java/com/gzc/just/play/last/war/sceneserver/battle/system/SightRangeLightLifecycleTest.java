@@ -125,8 +125,8 @@ class SightRangeLightLifecycleTest {
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);
-        SkillConfigManager.getInstance().registerEffectConfig(cfg);
-        EffectConfig loaded = SkillConfigManager.getInstance().getEffectConfig(effectId);
+        session.getSkillConfig().registerEffectConfig(cfg);
+        EffectConfig loaded = session.getSkillConfig().getEffectConfig(effectId);
         assertNotNull(loaded, "测试前置：effectId 必须能从 SkillConfigManager 查到");
         assertTrue(loaded.getRangePar1() > 0f || loaded.getRange() > 0f, "测试前置：range 半径必须>0");
 
@@ -235,7 +235,7 @@ class SightRangeLightLifecycleTest {
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);
-        SkillConfigManager.getInstance().registerEffectConfig(cfg);
+        session.getSkillConfig().registerEffectConfig(cfg);
 
         long pRed = 201L;
         long hRed = 12001L;

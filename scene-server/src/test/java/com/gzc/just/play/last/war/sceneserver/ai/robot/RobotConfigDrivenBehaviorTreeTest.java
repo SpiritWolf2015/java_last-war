@@ -86,7 +86,7 @@ class RobotConfigDrivenBehaviorTreeTest {
 
 
         // 注入一个可对敌释放且距离足够的技能（复用已有测试筛选逻辑）
-        var cfgMgr = com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        var cfgMgr = session.getSkillConfig();
         int injectedSkillId = cfgMgr.getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)

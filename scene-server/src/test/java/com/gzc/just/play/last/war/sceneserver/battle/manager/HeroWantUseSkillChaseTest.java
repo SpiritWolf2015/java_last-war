@@ -33,7 +33,7 @@ class HeroWantUseSkillChaseTest {
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p1", GameObjectCamp.CAMP_1, 1000, 1000);
         Hero enemy = new Hero(enemyGuid, enemyPlayerGuid, 2, "E", "p2", GameObjectCamp.CAMP_2, 1000, 1000);
 
-        SkillConfig cfg = SkillConfigManager.getInstance().getAllSkillConfigs().values().stream()
+        SkillConfig cfg = session.getSkillConfig().getAllSkillConfigs().values().stream()
                 .filter(c -> c != null)
                 .filter(c -> c.getSkillId() > 0)
                 .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)

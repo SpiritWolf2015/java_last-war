@@ -20,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("SkillConfigManager 复杂效果配置解析测试")
 class SkillConfigManagerComplexEffectCfgParseTest {
 
+    /** 该用例只验证解析方法本身，进程级单例在容器场景由 Spring 注入；这里显式 new 一份专供本用例。 */
+    private static final SkillConfigManager mgr = new SkillConfigManager();
+
     @Test
     @DisplayName("parseSkillModelEmitCfg：应解析 AUTO_FIND 与投射物关键字段")
     void parseSkillModelEmitCfgShouldMapAutoFindFields() throws Exception {
@@ -259,7 +262,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         effect.setEffectId(99031);
         effect.setEffectName("root-effect");
         effect.setEffectType(EffectConfig.EffectType.BUFF);
-        SkillConfigManager.getInstance().registerEffectConfig(effect);
+        mgr.registerEffectConfig(effect);
         invokeHydrate(cfg);
         assertEquals(1, cfg.getEffects().size());
         assertEquals(99031, cfg.getEffects().get(0).getEffectId());
@@ -275,19 +278,19 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     private static EffectConfig invokeParse(String methodName, ByteString raw) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod(methodName, ByteString.class);
         method.setAccessible(true);
-        return (EffectConfig) method.invoke(SkillConfigManager.getInstance(), raw);
+        return (EffectConfig) method.invoke(mgr, raw);
     }
 
     private static SkillConfig invokeSkillParse(String methodName, ByteString raw) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod(methodName, ByteString.class);
         method.setAccessible(true);
-        return (SkillConfig) method.invoke(SkillConfigManager.getInstance(), raw);
+        return (SkillConfig) method.invoke(mgr, raw);
     }
 
     private static void invokeHydrate(SkillConfig cfg) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod("hydrateSkillConfigEffects", SkillConfig.class);
         method.setAccessible(true);
-        method.invoke(SkillConfigManager.getInstance(), cfg);
+        method.invoke(mgr, cfg);
     }
 }
 

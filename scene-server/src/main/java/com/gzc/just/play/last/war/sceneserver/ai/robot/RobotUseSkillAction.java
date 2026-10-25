@@ -61,7 +61,7 @@ public class RobotUseSkillAction extends ActionNode {
         Long oldLocked = session.getLockedTarget(playerGuid);
 
 
-        SkillConfig cfg = SkillConfigManager.getInstance().getSkillConfig(skillId);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(skillId);
         if (cfg == null) {
             return Result.FAILURE;
         }

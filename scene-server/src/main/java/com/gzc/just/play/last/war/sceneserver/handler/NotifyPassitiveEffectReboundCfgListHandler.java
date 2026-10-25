@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +22,9 @@ import org.springframework.stereotype.Component;
 public class NotifyPassitiveEffectReboundCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyPassitiveEffectReboundCfgListHandler.class);
+
+    @Autowired
+    private SkillConfigManager skillConfigManager;
 
     @Autowired
     private PassiveSkillConfigManager passiveSkillConfigManager;

@@ -149,11 +149,11 @@ class BattleUnitTickSystemTickTest {
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{93001, 93002, 93011, 93012, 93003, 0, 0};
         UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
-        registerSkillConfig(93001, 5000);
-        registerSkillConfig(93002, 5000);
-        registerSkillConfig(93011, 5000);
-        registerSkillConfig(93012, 5000);
-        registerSkillConfig(93003, 5000);
+        registerSkillConfig(session, 93001, 5000);
+        registerSkillConfig(session, 93002, 5000);
+        registerSkillConfig(session, 93011, 5000);
+        registerSkillConfig(session, 93012, 5000);
+        registerSkillConfig(session, 93003, 5000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroTimeout", "P3", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
@@ -278,7 +278,7 @@ class BattleUnitTickSystemTickTest {
         long heroGuid = 992L;
         long enemyGuid = 993L;
         session.addPlayer(playerGuid, "P991");
-        registerNormalAttackConfig(120f, 1000);
+        registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
@@ -319,7 +319,7 @@ class BattleUnitTickSystemTickTest {
         long enemyGuid = 997L;
         session.addPlayer(playerGuid, "P995");
         session.setPlayerIsAi(playerGuid, true);
-        registerNormalAttackConfig(120f, 1000);
+        registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
@@ -357,7 +357,7 @@ class BattleUnitTickSystemTickTest {
         long playerGuid = 999L;
         long heroGuid = 1000L;
         session.addPlayer(playerGuid, "P999");
-        registerNormalAttackConfig(120f, 1000);
+        registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.CAMP_1, 1000, 200);
         hero.initialize();
@@ -445,17 +445,17 @@ class BattleUnitTickSystemTickTest {
                 movementSyncSystem);
     }
 
-    private static void registerSkillConfig(int skillId, int cooldownMs) {
+    private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
         SkillConfig cfg = new SkillConfig();
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
         cfg.setCooldownTime(cooldownMs);
         cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
         cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
-        SkillConfigManager.getInstance().addSkillConfig(cfg);
+        session.getSkillConfig().addSkillConfig(cfg);
     }
 
-    private static void registerNormalAttackConfig(float castRange, int cooldownMs) {
+    private static void registerNormalAttackConfig(BattleSession session, float castRange, int cooldownMs) {
         SkillConfig cfg = new SkillConfig();
         cfg.setSkillId(1001);
         cfg.setSkillName("test-normal-attack");
@@ -470,7 +470,7 @@ class BattleUnitTickSystemTickTest {
         cfg.setRequiresTarget(true);
         cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
         cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
-        SkillConfigManager.getInstance().addSkillConfig(cfg);
+        session.getSkillConfig().addSkillConfig(cfg);
     }
 
 

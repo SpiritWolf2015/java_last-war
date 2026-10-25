@@ -84,7 +84,8 @@ public class UnitRegistry {
         units.put(objGuid, unit);
         UNIT_TO_SESSION.put(objGuid, session);
 
-        unitSkillManagers.computeIfAbsent(objGuid, k -> new SkillManager(unit, this::getAllUnits));
+        unitSkillManagers.computeIfAbsent(objGuid,
+                k -> new SkillManager(unit, this::getAllUnits, session.getSkillConfig()));
         unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
 
         if (listener != null) {

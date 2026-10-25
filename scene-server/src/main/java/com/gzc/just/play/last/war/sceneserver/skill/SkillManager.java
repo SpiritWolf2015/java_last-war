@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -35,6 +36,13 @@ public class SkillManager {
     private static final Logger log = LoggerFactory.getLogger(SkillManager.class);
     
     private final GameUnit owner;
+
+    /**
+     * 进程级单例：技能配置。SkillManager 是每单位一份（不是进程级单例），由构造时传入；
+     * 无容器场景（例如单测直接 new）显式 new 一份。
+     */
+    private final SkillConfigManager skillConfig;
+
     private final Map<Integer, Skill> skills = new HashMap<>(); // skillId -> Skill
     private final List<SkillListener> listeners = new CopyOnWriteArrayList<>();
 
@@ -48,7 +56,12 @@ public class SkillManager {
     private long lastSkillCastTime = 0;
 
     public SkillManager(GameUnit owner) {
-        this(owner, null);
+        this(owner, null, null);
+    }
+
+    /** 由 UnitRegistry 创建：直接传入 session 持有的进程级单例。 */
+    public SkillManager(GameUnit owner, SkillConfigManager skillConfig) {
+        this(owner, null, skillConfig);
     }
 
     /**
@@ -57,9 +70,12 @@ public class SkillManager {
      * @param owner 技能所有者
      * @param worldUnitsSupplier 提供 battle 内单位集合（可为 null）
      */
-    public SkillManager(GameUnit owner, java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier) {
+    public SkillManager(GameUnit owner,
+                        java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
+                        SkillConfigManager skillConfig) {
         this.owner = owner;
         this.worldUnitsSupplier = worldUnitsSupplier;
+        this.skillConfig = skillConfig != null ? skillConfig : new SkillConfigManager();
     }
     
     /**
@@ -307,8 +323,7 @@ public class SkillManager {
             return existed;
         }
 
-        com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg =
-                com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance().getSkillConfig(skillId);
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg = skillConfig.getSkillConfig(skillId);
         if (cfg == null) {
             return null;
         }

@@ -132,12 +132,12 @@ class RobotHighFreqNodesSemanticTest {
         int firstSkillId = 73001;
         SkillConfig first = new SkillConfig(firstSkillId, "first");
         first.setSkillType(SkillType.SINGLE_TARGET);
-        SkillConfigManager.getInstance().addSkillConfig(first);
+        session.getSkillConfig().addSkillConfig(first);
 
         int secondSkillId = 73002;
         SkillConfig second = new SkillConfig(secondSkillId, "second");
         second.setSkillType(SkillType.HEAL);
-        SkillConfigManager.getInstance().addSkillConfig(second);
+        session.getSkillConfig().addSkillConfig(second);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -631,16 +631,19 @@ class RobotHighFreqNodesSemanticTest {
     void skillTypeCheckShouldFilterPreparedCandidatesByType() {
         long heroGuid = 1912L;
         Hero hero = new Hero(heroGuid, 911L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
+        TestSession session = new TestSession(20012L, "robot-skill-type-check");
+        session.bindPlayerHeroObjGuid(911L, heroGuid);
+        session.registerUnit(hero);
 
         int singleTargetSkillId = 71001;
         SkillConfig singleTarget = new SkillConfig(singleTargetSkillId, "single");
         singleTarget.setSkillType(SkillType.SINGLE_TARGET);
-        SkillConfigManager.getInstance().addSkillConfig(singleTarget);
+        session.getSkillConfig().addSkillConfig(singleTarget);
 
         int healSkillId = 71002;
         SkillConfig heal = new SkillConfig(healSkillId, "heal");
         heal.setSkillType(SkillType.HEAL);
-        SkillConfigManager.getInstance().addSkillConfig(heal);
+        session.getSkillConfig().addSkillConfig(heal);
 
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
         mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
@@ -860,16 +863,19 @@ class RobotHighFreqNodesSemanticTest {
     void haveSkillByTypeShouldFilterCandidatesByTargetCate() {
         long heroGuid = 1920L;
         Hero hero = new Hero(heroGuid, 919L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
+        TestSession session = new TestSession(20022L, "robot-have-skill-by-type");
+        session.bindPlayerHeroObjGuid(919L, heroGuid);
+        session.registerUnit(hero);
 
         int enemySkillId = 72001;
         SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy");
         enemySkill.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
-        SkillConfigManager.getInstance().addSkillConfig(enemySkill);
+        session.getSkillConfig().addSkillConfig(enemySkill);
 
         int teamSkillId = 72002;
         SkillConfig teamSkill = new SkillConfig(teamSkillId, "team");
         teamSkill.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
-        SkillConfigManager.getInstance().addSkillConfig(teamSkill);
+        session.getSkillConfig().addSkillConfig(teamSkill);
 
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
         mem.setCandidates(java.util.List.of(enemySkillId, teamSkillId), System.currentTimeMillis());
@@ -1088,7 +1094,7 @@ class RobotHighFreqNodesSemanticTest {
         int skillId = 74001;
         SkillConfig cfg = new SkillConfig(skillId, "range-check");
         cfg.setCastRange(15f);
-        SkillConfigManager.getInstance().addSkillConfig(cfg);
+        session.getSkillConfig().addSkillConfig(cfg);
 
         RobotSkillMemory.clear(heroGuid);
         RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);

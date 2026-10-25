@@ -47,7 +47,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         SkillManager sm = session.getSkillManager(unit.getObjectId());
 
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
         LinkedHashMap<Integer, SkillConfig> candidateBySkillId = new LinkedHashMap<>();
 
         // ===== self/no-target 琛ラ綈锛氭斁寮€鍊欓€夐泦鐨勭洰鏍囩被鍨嬭繃婊?=====

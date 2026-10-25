@@ -174,11 +174,11 @@ class BattleNotifyServiceTest {
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{92001, 92002, 92011, 92012, 92003, 0, 0};
         UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
-        registerSkillConfig(92001, 5000);
-        registerSkillConfig(92002, 5000);
-        registerSkillConfig(92011, 5000);
-        registerSkillConfig(92012, 5000);
-        registerSkillConfig(92003, 5000);
+        registerSkillConfig(session, 92001, 5000);
+        registerSkillConfig(session, 92002, 5000);
+        registerSkillConfig(session, 92011, 5000);
+        registerSkillConfig(session, 92012, 5000);
+        registerSkillConfig(session, 92003, 5000);
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000, 100);
         hero.initialize();
@@ -339,13 +339,13 @@ class BattleNotifyServiceTest {
         UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
         heroCfg.heroSkillList = new int[]{91001, 91002, 91011, 91012, 91003, 0, 0};
         UnitConfigManager.getInstance().registerHeroConfig(heroTypeId, heroCfg);
-        registerSkillConfig(91001, 5000);
-        registerSkillConfig(91002, 5000);
-        registerSkillConfig(91011, 5000);
-        registerSkillConfig(91012, 5000);
-        registerSkillConfig(91003, 5000);
-        registerSkillConfig(93101, 3000);
-        registerSkillConfig(93102, 3000);
+        registerSkillConfig(session, 91001, 5000);
+        registerSkillConfig(session, 91002, 5000);
+        registerSkillConfig(session, 91011, 5000);
+        registerSkillConfig(session, 91012, 5000);
+        registerSkillConfig(session, 91003, 5000);
+        registerSkillConfig(session, 93101, 3000);
+        registerSkillConfig(session, 93102, 3000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setGoodsSlot(0, 93001, 93101, 2, true);
@@ -675,7 +675,7 @@ class BattleNotifyServiceTest {
         assertEquals(ownerHeroGuid, observerMsgs.get(observerMsgs.size() - 1).getGuid());
     }
 
-    private static void registerSkillConfig(int skillId, int cooldownMs) {
+    private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
         SkillConfig cfg = new SkillConfig();
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
@@ -683,7 +683,7 @@ class BattleNotifyServiceTest {
         cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
         cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
 
-        SkillConfigManager.getInstance().addSkillConfig(cfg);
+        session.getSkillConfig().addSkillConfig(cfg);
     }
 }
 

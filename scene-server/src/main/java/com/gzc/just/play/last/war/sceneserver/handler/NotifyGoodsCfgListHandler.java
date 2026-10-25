@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,6 +21,9 @@ import org.springframework.stereotype.Component;
 public class NotifyGoodsCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyGoodsCfgListHandler.class);
+
+    @Autowired
+    private SkillConfigManager skillConfigManager;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

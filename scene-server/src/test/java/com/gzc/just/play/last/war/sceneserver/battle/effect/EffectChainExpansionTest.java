@@ -36,7 +36,7 @@ class EffectChainExpansionTest {
         session.registerUnit(caster);
 
         // 注册两段效果配置：90001(begin -> 90002)
-        SkillConfigManager mgr = SkillConfigManager.getInstance();
+        SkillConfigManager mgr = session.getSkillConfig();
 
         EffectConfig e1 = new EffectConfig();
         e1.setEffectId(90001);

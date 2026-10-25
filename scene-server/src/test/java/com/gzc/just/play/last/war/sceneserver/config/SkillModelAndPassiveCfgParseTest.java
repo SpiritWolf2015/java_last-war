@@ -52,7 +52,7 @@ class SkillModelAndPassiveCfgParseTest {
     @Test
     @DisplayName("10 个 SkillModel 表 SHALL 都能解析并注册")
     void loadsAllSkillModelTables() {
-        SkillConfigManager manager = SkillConfigManager.getInstance();
+        SkillConfigManager manager = new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager();
 
         manager.loadSkillModelAccountCfgList(accountMsg(61001));
         manager.loadSkillModelEmitCfgList(msg(CSToSS.NotifySkillModelEmitCfgList.newBuilder()

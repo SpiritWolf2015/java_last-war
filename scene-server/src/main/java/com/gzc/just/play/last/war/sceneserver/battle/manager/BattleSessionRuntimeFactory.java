@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigMana
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,7 @@ public class BattleSessionRuntimeFactory {
     private final GuideBornNpcConfigManager guideBornNpcConfig;
     private final RobotAiConfigManager robotAiConfig;
     private final PassiveSkillConfigManager passiveSkillConfig;
+    private final SkillConfigManager skillConfig;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
                                        GuideHurtBuildConfigManager guideHurtBuildConfig,
@@ -37,7 +39,8 @@ public class BattleSessionRuntimeFactory {
                                        CommonWildMonsterConfigManager commonWildMonsterConfig,
                                        GuideBornNpcConfigManager guideBornNpcConfig,
                                        RobotAiConfigManager robotAiConfig,
-                                       PassiveSkillConfigManager passiveSkillConfig) {
+                                       PassiveSkillConfigManager passiveSkillConfig,
+                                       SkillConfigManager skillConfig) {
         this.navMapManager = navMapManager;
         this.guideHurtBuildConfig = guideHurtBuildConfig;
         this.mapObjConfig = mapObjConfig;
@@ -46,6 +49,7 @@ public class BattleSessionRuntimeFactory {
         this.guideBornNpcConfig = guideBornNpcConfig;
         this.robotAiConfig = robotAiConfig;
         this.passiveSkillConfig = passiveSkillConfig;
+        this.skillConfig = skillConfig;
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -68,6 +72,7 @@ public class BattleSessionRuntimeFactory {
         battleSession.setGuideBornNpcConfig(guideBornNpcConfig);
         battleSession.setRobotAiConfig(robotAiConfig);
         battleSession.setPassiveSkillConfig(passiveSkillConfig);
+        battleSession.setSkillConfig(skillConfig);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);

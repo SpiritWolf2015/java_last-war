@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -153,7 +154,11 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
 
     @Override
     public double getLightDistance(SightContext ctx) {
-        EffectConfig cfg = SkillConfigManager.getInstance().getEffectConfig(effectId);
+        BattleSession session = ctx.getSession();
+        if (session == null) {
+            return 0.0;
+        }
+        EffectConfig cfg = session.getSkillConfig().getEffectConfig(effectId);
         if (cfg == null) {
             return 0.0;
         }

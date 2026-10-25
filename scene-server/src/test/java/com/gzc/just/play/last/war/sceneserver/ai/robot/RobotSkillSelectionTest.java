@@ -77,7 +77,7 @@ class RobotSkillSelectionTest {
         session.registerUnit(enemy);
 
         // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 SkillManager（对齐 C++）。
-        var cfgMgr = SkillConfigManager.getInstance();
+        var cfgMgr = session.getSkillConfig();
         var all = cfgMgr.getAllSkillConfigs();
         assertTrue(all != null && !all.isEmpty(), "测试前置：SkillConfigManager 应已加载技能配置");
 
@@ -251,7 +251,7 @@ class RobotSkillSelectionTest {
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
-        SkillConfigManager.getInstance().addSkillConfig(cfg);
+        session.getSkillConfig().addSkillConfig(cfg);
 
         var sm = session.getSkillManager(heroGuid);
         assertNotNull(sm, "SkillManager 应存在");

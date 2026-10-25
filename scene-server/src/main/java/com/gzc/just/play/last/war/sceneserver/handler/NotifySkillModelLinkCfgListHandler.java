@@ -3,10 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.handler;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,6 +21,9 @@ public class NotifySkillModelLinkCfgListHandler implements SimpleMessageHandler 
 
     private static final Logger log = LoggerFactory.getLogger(NotifySkillModelLinkCfgListHandler.class);
 
+    @Autowired
+    private SkillConfigManager skillConfigManager;
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         CSToSS.NotifySkillModelLinkCfgList msg;
@@ -32,7 +36,7 @@ public class NotifySkillModelLinkCfgListHandler implements SimpleMessageHandler 
             return;
         }
 
-        SkillConfigManager.getInstance().loadSkillModelLinkCfgList(msg);
+        skillConfigManager.loadSkillModelLinkCfgList(msg);
     }
 
     @Override

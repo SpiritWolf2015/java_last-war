@@ -292,8 +292,8 @@ public class CxxDamageConsistencyTest {
         // 对齐 C++ AddEffectsFromCfg：依赖关系只按“最近一个被依赖者”生效。
         // cfg: A(depends X), B(depends X), X
         // => X 只应挂到 B 上。
-        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr =
-                com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        BattleSession session = new BattleSession(9996L, "test-depend-order");
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getSkillConfig();
 
         EffectConfig a = new EffectConfig();
         a.setEffectId(71001);
@@ -320,7 +320,6 @@ public class CxxDamageConsistencyTest {
         cfgMgr.registerEffectConfig(b);
         cfgMgr.registerEffectConfig(x);
 
-        BattleSession session = new BattleSession(9996L, "test-depend-order");
         TestUnit caster = new TestUnit(930001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         TestUnit target = new TestUnit(930002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
         session.registerUnit(caster);
@@ -381,8 +380,8 @@ public class CxxDamageConsistencyTest {
     @Test
     void effectMgr_dependentEffects_orderMatters_dependentBeforeOwnerNotLinked() throws Exception {
         // 对齐 C++：依赖关系只会挂接“出现在被依赖者之后”的效果。
-        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr =
-                com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager.getInstance();
+        BattleSession session = new BattleSession(9995L, "test-depend-order2");
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getSkillConfig();
 
         EffectConfig owner = new EffectConfig();
         owner.setEffectId(71011);
@@ -401,7 +400,6 @@ public class CxxDamageConsistencyTest {
         cfgMgr.registerEffectConfig(owner);
         cfgMgr.registerEffectConfig(dep);
 
-        BattleSession session = new BattleSession(9995L, "test-depend-order2");
         TestUnit caster = new TestUnit(940001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         TestUnit target = new TestUnit(940002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
         session.registerUnit(caster);

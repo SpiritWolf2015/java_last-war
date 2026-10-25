@@ -42,7 +42,7 @@ public class BattleEffectChainService {
             return;
         }
 
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        SkillConfigManager cfgMgr = session.getSkillConfig();
         GameUnit master = resolveMasterAsHero(caster);
         if (master == null) {
             master = caster;
@@ -97,7 +97,7 @@ public class BattleEffectChainService {
             return;
         }
 
-        SkillConfigManager cfgMgr = SkillConfigManager.getInstance();
+        SkillConfigManager cfgMgr = session.getSkillConfig();
         GameUnit master = resolveMasterAsHero(caster);
         if (master == null) {
             master = caster;
