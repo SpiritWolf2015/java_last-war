@@ -27,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("RobotAi：技能决策链最小闭环")
 class RobotSkillSelectionTest {
 
+    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
         private final List<Integer> useSkillIds = new ArrayList<>();
@@ -57,8 +59,8 @@ class RobotSkillSelectionTest {
     @Test
     @DisplayName("PrepareSkill->NotCD->InDist->UseSkill：满足条件时会发 AskUseSkill")
     void shouldSendAskUseSkillWhenHasEnemyAndSkillAvailable() {
-        RobotAiConfigManager.getInstance().clear();
-        RecordingSession session = new RecordingSession(991L, "robot-skill");
+        aiCfg.clear();
+        RecordingSession session = new RecordingSession(991L, "robot-skill"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -110,8 +112,8 @@ class RobotSkillSelectionTest {
     @Test
     @DisplayName("fallback 树：低血且无敌时应优先走 TransHome")
     void fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy() throws Exception {
-        RobotAiConfigManager.getInstance().clear();
-        RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home");
+        aiCfg.clear();
+        RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
@@ -138,7 +140,7 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：低血但周围有敌时应优先走 MoveByPath 撤退而不是继续放技能")
     void fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby() throws Exception {
         loadRetreatPathCfg();
-        RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path");
+        RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path"); session.setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 202L;
@@ -174,8 +176,8 @@ class RobotSkillSelectionTest {
     @Test
     @DisplayName("fallback 树：技能已准备但超距时应先追击锁定目标")
     void fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange() throws Exception {
-        RobotAiConfigManager.getInstance().clear();
-        RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase");
+        aiCfg.clear();
+        RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 203L;
         long heroGuid = 2103L;
@@ -211,8 +213,8 @@ class RobotSkillSelectionTest {
     @Test
     @DisplayName("fallback 树：处于自动普攻运行态时应优先续打而不是转入追击移动")
     void fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget() {
-        RobotAiConfigManager.getInstance().clear();
-        RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack");
+        aiCfg.clear();
+        RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 204L;
         long heroGuid = 2104L;
@@ -256,9 +258,9 @@ class RobotSkillSelectionTest {
         sm.ensureSkill(skillId);
     }
 
-    private static void loadRetreatPathCfg() {
-        RobotAiConfigManager.getInstance().clear();
-        RobotAiConfigManager.getInstance().loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
+    private void loadRetreatPathCfg() {
+        aiCfg.clear();
+        aiCfg.loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
                 .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
                 .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
                 .build());

@@ -30,10 +30,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("RangeEffect最小闭环测试")
 class RangeEffectTest {
 
-    @AfterEach
-    void cleanupPassiveCfg() {
-        PassiveSkillConfigManager.getInstance().clearAll();
-    }
+    // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
     private static final class RecordingSession extends BattleSession {
 
@@ -396,7 +393,7 @@ class RangeEffectTest {
         passive.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
         passive.setTriggerNextEffectIds(List.of(99001));
 
-        PassiveSkillConfigManager.getInstance().register(passive);
+        session.getPassiveSkillConfig().register(passive);
         session.getPassiveSkillManager().addPassiveSkill(caster, 97001, 1000);
 
         EffectConfig cfg = new EffectConfig();

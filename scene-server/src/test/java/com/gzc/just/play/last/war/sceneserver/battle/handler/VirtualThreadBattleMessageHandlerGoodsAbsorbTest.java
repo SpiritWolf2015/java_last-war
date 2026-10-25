@@ -81,8 +81,11 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         ReflectionTestUtils.setField(handler, "battleCombatAppService", org.mockito.Mockito.mock(BattleCombatAppService.class));
 
+        // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
+        lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
 
-        PassiveSkillConfigManager.getInstance().clearAll();
+
+        battleSession.getPassiveSkillConfig().clearAll();
 
 
 
@@ -138,11 +141,15 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
 
+        // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
+        BattleSession realSession = new BattleSession(5001L, "goods-passive");
+        lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(realSession.getPassiveSkillConfig());
+
         int passiveSkillId = 98501;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
         passiveCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
-        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+        battleSession.getPassiveSkillConfig().register(passiveCfg);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.skillId = 9588;
@@ -159,7 +166,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         goodsCfg.passiveSkillIds.add(passiveSkillId);
         UnitConfigManager.getInstance().registerGoodsBuyConfig(5588, goodsCfg);
 
-        PassiveSkillManager realPassiveManager = new BattleSession(5001L, "goods-passive").getPassiveSkillManager();
+        PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -232,11 +239,15 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(10);
 
+        // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
+        BattleSession realSession = new BattleSession(5002L, "goods-passive-dedupe");
+        lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(realSession.getPassiveSkillConfig());
+
         int passiveSkillId = 98502;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
         passiveCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
-        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+        battleSession.getPassiveSkillConfig().register(passiveCfg);
 
         UnitConfigManager.GoodsBuyConfig firstGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
         firstGoodsCfg.skillId = 98211;
@@ -252,7 +263,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         secondGoodsCfg.passiveSkillIds.add(passiveSkillId);
         UnitConfigManager.getInstance().registerGoodsBuyConfig(88212, secondGoodsCfg);
 
-        PassiveSkillManager realPassiveManager = new BattleSession(5002L, "goods-passive-dedupe").getPassiveSkillManager();
+        PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);

@@ -87,7 +87,7 @@ class PassiveSkillSystemTest {
     void setUp() {
         session = new RecordingSession(1L, "test");
         pm = session.getPassiveSkillManager();
-        cfgMgr = PassiveSkillConfigManager.getInstance();
+        cfgMgr = session.getPassiveSkillConfig();
         cfgMgr.clearAll();
 
         owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100);

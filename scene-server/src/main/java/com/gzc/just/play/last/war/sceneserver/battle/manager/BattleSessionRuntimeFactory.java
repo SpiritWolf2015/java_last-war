@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -11,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,19 +27,25 @@ public class BattleSessionRuntimeFactory {
     private final AltarBornNpcConfigManager altarBornNpcConfig;
     private final CommonWildMonsterConfigManager commonWildMonsterConfig;
     private final GuideBornNpcConfigManager guideBornNpcConfig;
+    private final RobotAiConfigManager robotAiConfig;
+    private final PassiveSkillConfigManager passiveSkillConfig;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
                                        GuideHurtBuildConfigManager guideHurtBuildConfig,
                                        MapObjConfigManager mapObjConfig,
                                        AltarBornNpcConfigManager altarBornNpcConfig,
                                        CommonWildMonsterConfigManager commonWildMonsterConfig,
-                                       GuideBornNpcConfigManager guideBornNpcConfig) {
+                                       GuideBornNpcConfigManager guideBornNpcConfig,
+                                       RobotAiConfigManager robotAiConfig,
+                                       PassiveSkillConfigManager passiveSkillConfig) {
         this.navMapManager = navMapManager;
         this.guideHurtBuildConfig = guideHurtBuildConfig;
         this.mapObjConfig = mapObjConfig;
         this.altarBornNpcConfig = altarBornNpcConfig;
         this.commonWildMonsterConfig = commonWildMonsterConfig;
         this.guideBornNpcConfig = guideBornNpcConfig;
+        this.robotAiConfig = robotAiConfig;
+        this.passiveSkillConfig = passiveSkillConfig;
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -58,6 +66,8 @@ public class BattleSessionRuntimeFactory {
         battleSession.setAltarBornNpcConfig(altarBornNpcConfig);
         battleSession.setCommonWildMonsterConfig(commonWildMonsterConfig);
         battleSession.setGuideBornNpcConfig(guideBornNpcConfig);
+        battleSession.setRobotAiConfig(robotAiConfig);
+        battleSession.setPassiveSkillConfig(passiveSkillConfig);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);

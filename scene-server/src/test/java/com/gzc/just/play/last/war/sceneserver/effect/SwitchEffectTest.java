@@ -47,10 +47,7 @@ class SwitchEffectTest {
         }
     }
 
-    @AfterEach
-    void cleanup() {
-        PassiveSkillConfigManager.getInstance().clearAll();
-    }
+    // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
     private static GameUnit mockUnit(long id) {
         GameUnit u = mock(GameUnit.class);
@@ -74,9 +71,9 @@ class SwitchEffectTest {
         ps.addTriggerType(PassiveSkillTriggerType.USE_SKILL);
         ps.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
         ps.setTriggerNextEffectIds(List.of(90001));
-        PassiveSkillConfigManager.getInstance().register(ps);
-
         RecordingSession session = new RecordingSession(11L, "switch-test");
+        session.getPassiveSkillConfig().register(ps);
+
         GameUnit caster = mockUnit(110001L);
         session.registerUnit(caster);
 

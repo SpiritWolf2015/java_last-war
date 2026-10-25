@@ -6,7 +6,9 @@ import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +30,8 @@ class BattleSessionRuntimeFactoryTest {
         NavMapManager navMapManager = mock(NavMapManager.class);
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager());
+                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
+                new RobotAiConfigManager(), new PassiveSkillConfigManager());
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
                 9401L,
@@ -59,7 +62,8 @@ class BattleSessionRuntimeFactoryTest {
         NavMapManager navMapManager = mock(NavMapManager.class);
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager());
+                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
+                new RobotAiConfigManager(), new PassiveSkillConfigManager());
 
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9402L);
@@ -89,7 +93,8 @@ class BattleSessionRuntimeFactoryTest {
         NavMapManager navMapManager = mock(NavMapManager.class);
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager());
+                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
+                new RobotAiConfigManager(), new PassiveSkillConfigManager());
 
         for (BattleInfo.BattleType type : new BattleInfo.BattleType[]{
                 BattleInfo.BattleType.FREE,
@@ -125,7 +130,8 @@ class BattleSessionRuntimeFactoryTest {
         NavMapManager navMapManager = mock(NavMapManager.class);
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager());
+                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
+                new RobotAiConfigManager(), new PassiveSkillConfigManager());
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
                 9511L,
@@ -156,7 +162,8 @@ class BattleSessionRuntimeFactoryTest {
         NavMapManager navMapManager = mock(NavMapManager.class);
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager());
+                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
+                new RobotAiConfigManager(), new PassiveSkillConfigManager());
         BattleSession normal = new BattleSession(9521L, "normal");
         GuideBattleSession guide = new GuideBattleSession(9522L, "guide");
 

@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,6 +21,9 @@ public class NotifyRobotAICfgListHandler implements SimpleMessageHandler {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyRobotAICfgListHandler.class);
 
+    @Autowired
+    private RobotAiConfigManager robotAiConfigManager;
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         CSToSS.NotifyRobotAICfgList msg;
@@ -32,7 +36,7 @@ public class NotifyRobotAICfgListHandler implements SimpleMessageHandler {
             return;
         }
 
-        RobotAiConfigManager.getInstance().loadRobotAICfgList(msg);
+        robotAiConfigManager.loadRobotAICfgList(msg);
     }
 
     @Override

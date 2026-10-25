@@ -45,7 +45,7 @@ class DamageEffectPassiveTriggerTest {
 
     @AfterEach
     void cleanup() {
-        PassiveSkillConfigManager.getInstance().clearAll();
+        // 被动配置随 session 生命周期（进程级单例由容器注入），测试间无需清理全局实例
     }
 
     private static PassiveSkillConfig passive(int id, PassiveSkillTriggerType trigger, int effectId) {
@@ -75,14 +75,14 @@ class DamageEffectPassiveTriggerTest {
     @DisplayName("护盾全吸收：触发普攻结算前/后与Attacked，但不触发Hurted；未吸收时Hurted触发")
     void shieldAbsorbShouldNotTriggerHurtedButOtherTriggersShouldWork() {
         // attacker: normal attack calculate before/after
-        PassiveSkillConfigManager.getInstance().register(passive(3001, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, 91001));
-        PassiveSkillConfigManager.getInstance().register(passive(3002, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, 91002));
+        RecordingSession session = new RecordingSession(21L, "damage-passive-test");
+        PassiveSkillConfigManager cfgMgr = session.getPassiveSkillConfig();
+        cfgMgr.register(passive(3001, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, 91001));
+        cfgMgr.register(passive(3002, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, 91002));
 
         // defender: attacked + hurted
-        PassiveSkillConfigManager.getInstance().register(passive(3003, PassiveSkillTriggerType.ATTACKED, 91003));
-        PassiveSkillConfigManager.getInstance().register(passive(3004, PassiveSkillTriggerType.HURTED, 91004));
-
-        RecordingSession session = new RecordingSession(21L, "damage-passive-test");
+        cfgMgr.register(passive(3003, PassiveSkillTriggerType.ATTACKED, 91003));
+        cfgMgr.register(passive(3004, PassiveSkillTriggerType.HURTED, 91004));
 
         Hero attacker = new Hero(210001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(210002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
@@ -132,9 +132,9 @@ class DamageEffectPassiveTriggerTest {
     @Test
     @DisplayName("普通伤害链路：ATTACKED 仅触发一次（去重）")
     void normalAttackDamagedShouldTriggerAttackedOnlyOnce() {
-        PassiveSkillConfigManager.getInstance().register(passive(3101, PassiveSkillTriggerType.ATTACKED, 91101));
-
         RecordingSession session = new RecordingSession(22L, "normal-attacked-once");
+        session.getPassiveSkillConfig().register(passive(3101, PassiveSkillTriggerType.ATTACKED, 91101));
+
         Hero attacker = new Hero(220001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(220002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
         session.registerUnit(attacker);
@@ -161,9 +161,9 @@ class DamageEffectPassiveTriggerTest {
     @Test
     @DisplayName("技能伤害链路：SKILL_ATTACK 仅触发一次（去重）")
     void skillDamageShouldTriggerSkillAttackOnlyOnce() {
-        PassiveSkillConfigManager.getInstance().register(passive(3201, PassiveSkillTriggerType.SKILL_ATTACK, 91201));
-
         RecordingSession session = new RecordingSession(23L, "skill-attack-once");
+        session.getPassiveSkillConfig().register(passive(3201, PassiveSkillTriggerType.SKILL_ATTACK, 91201));
+
         Hero attacker = new Hero(230001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(230002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
         session.registerUnit(attacker);

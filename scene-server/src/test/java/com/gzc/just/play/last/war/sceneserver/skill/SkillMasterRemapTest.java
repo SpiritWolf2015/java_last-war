@@ -44,10 +44,7 @@ class SkillMasterRemapTest {
         }
     }
 
-    @AfterEach
-    void cleanupPassiveConfigs() {
-        PassiveSkillConfigManager.getInstance().clearAll();
-    }
+    // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
     @Test
     @DisplayName("startCast：召唤物释放技能时，主效果与 USE_SKILL 被动都应重映射到父英雄")
@@ -76,7 +73,7 @@ class SkillMasterRemapTest {
         passiveCfg.setTriggerRatePermille(1000);
         passiveCfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
         passiveCfg.setTriggerNextEffectIds(List.of(passiveEffectId));
-        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+        session.getPassiveSkillConfig().register(passiveCfg);
         session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, 900L);
 
         int mainEffectId = 98112;

@@ -123,7 +123,7 @@ public final class RobotPathRuntimeSupport {
         int mapId = mapIdObj != null ? mapIdObj : 0;
         GameObjectCamp camp = unit.getCamp();
         int campId = camp != null ? camp.getCode() : 0;
-        return RobotAiConfigManager.getInstance().getPathVec(mapId, campId);
+        return session.getRobotAiConfig().getPathVec(mapId, campId);
     }
 
     private static List<Position> resolvePath(BattleSession session, GameUnit unit, int pathIndex) {

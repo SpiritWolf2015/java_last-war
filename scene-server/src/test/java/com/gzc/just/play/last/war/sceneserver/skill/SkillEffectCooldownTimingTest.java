@@ -33,10 +33,7 @@ class SkillEffectCooldownTimingTest {
         }
     }
 
-    @AfterEach
-    void cleanup() {
-        PassiveSkillConfigManager.getInstance().clearAll();
-    }
+    // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
     @Test
     @DisplayName("delay effect：应在effect begin时才进入冷却并触发NotifySkillInfo")
@@ -73,7 +70,7 @@ class SkillEffectCooldownTimingTest {
 
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(97231);
-        PassiveSkillConfigManager.getInstance().register(passiveCfg);
+        session.getPassiveSkillConfig().register(passiveCfg);
 
         EffectConfig switchEffect = new EffectConfig();
         switchEffect.setEffectId(97221);

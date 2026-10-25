@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -28,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Java 渚т紭鍏堢敤璇ラ厤缃瀯寤?Hero 鏈哄櫒浜鸿涓烘爲锛涜嫢閰嶇疆涓嶅畬鏁?鍖呭惈鏈敮鎸佽妭鐐癸紝鍒欏洖閫€鍒扮‖缂栫爜琛屼负鏍戙€?
  */
+@Component
 public final class RobotAiConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(RobotAiConfigManager.class);
@@ -35,20 +37,7 @@ public final class RobotAiConfigManager {
     /** 瀵归綈 C++ `ERobotAIType::eRobotAIType_Match`銆?*/
     public static final int AI_TYPE_MATCH = 2;
 
-    private static volatile RobotAiConfigManager instance;
-
-    public static RobotAiConfigManager getInstance() {
-        if (instance == null) {
-            synchronized (RobotAiConfigManager.class) {
-                if (instance == null) {
-                    instance = new RobotAiConfigManager();
-                }
-            }
-        }
-        return instance;
-    }
-
-    private RobotAiConfigManager() {
+    public RobotAiConfigManager() {
     }
 
     private final Map<Integer, List<RobotAICfg>> cfgByAiType = new ConcurrentHashMap<>();

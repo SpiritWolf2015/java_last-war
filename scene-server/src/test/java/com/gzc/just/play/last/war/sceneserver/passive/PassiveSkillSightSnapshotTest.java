@@ -66,19 +66,15 @@ class PassiveSkillSightSnapshotTest {
         }
     }
 
-    @AfterEach
-    void cleanup() {
-        PassiveSkillConfigManager.getInstance().unregister(PASSIVE_ID_WITH_START_EFFECT);
-        PassiveSkillConfigManager.getInstance().unregister(PASSIVE_ID_WITHOUT_START_EFFECT);
-        PassiveSkillConfigManager.getInstance().unregister(PASSIVE_ID_WITH_START_EFFECT_2);
-    }
+    // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
-    private void registerPassiveConfig(int passiveSkillId, boolean hasStartEffect) {
+    /** 注册到指定 session 持有的被动配置（容器场景由 BattleSessionRuntimeFactory 注入）。 */
+    private void registerPassiveConfig(BattleSession session, int passiveSkillId, boolean hasStartEffect) {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveSkillId);
         cfg.setHasStartEffect(hasStartEffect);
         cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
-        PassiveSkillConfigManager.getInstance().register(cfg);
+        session.getPassiveSkillConfig().register(cfg);
     }
 
     private List<PassiveSightObject> snapshotPassiveSightObjects(BattleSession session, long ownerGuid) {
@@ -110,9 +106,11 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("新 watcher 进入视野时，应收到 unit 身上已有 hasStartEffect=true 被动的 Load 补发")
     void newWatcherShouldReceivePassiveSkillLoadSnapshot() throws Exception {
-        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
-
         BattleSession session = new BattleSession(10L, "passive-snapshot-appear");
+
+        registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
+
+
 
         long watcherPlayerGuid = 301L;
         long watcherHeroGuid = 3001L;
@@ -193,9 +191,11 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("unit 离开 watcher 视野时，应收到被动技能 UnLoad 补发")
     void unitLeavingSightShouldSendPassiveSkillUnloadToWatcher() throws Exception {
-        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
-
         BattleSession session = new BattleSession(11L, "passive-snapshot-disappear");
+
+        registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
+
+
 
         long watcherPlayerGuid = 401L;
         long watcherHeroGuid = 4001L;
@@ -281,9 +281,11 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("hasStartEffect=false 的被动技能不参与视野快照补发")
     void noStartEffectPassiveShouldNotBeSentInSnapshot() throws Exception {
-        registerPassiveConfig(PASSIVE_ID_WITHOUT_START_EFFECT, false);
-
         BattleSession session = new BattleSession(12L, "passive-snapshot-noeffect");
+
+        registerPassiveConfig(session, PASSIVE_ID_WITHOUT_START_EFFECT, false);
+
+
 
         long watcherPlayerGuid = 501L;
         long watcherHeroGuid = 5001L;
@@ -349,10 +351,12 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("同一 unit 身上多个 hasStartEffect=true 被动，新 watcher 应全部收到 Load 补发")
     void multiplePassivesShouldAllBeSentInSnapshot() throws Exception {
-        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
-        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT_2, true);
-
         BattleSession session = new BattleSession(13L, "passive-snapshot-multi");
+        registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
+
+        registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT_2, true);
+
+
 
         long watcherPlayerGuid = 601L;
         long watcherHeroGuid = 6001L;
@@ -431,10 +435,12 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("snapshotPassiveSightObjects：只返回 owner 身上 hasStartEffect=true 的 PassiveSightObject")
     void snapshotPassiveSightObjectsShouldFilterByOwnerAndStartEffect() {
-        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
-        registerPassiveConfig(PASSIVE_ID_WITHOUT_START_EFFECT, false);
-
         BattleSession session = new BattleSession(14L, "passive-query-test");
+        registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
+
+        registerPassiveConfig(session, PASSIVE_ID_WITHOUT_START_EFFECT, false);
+
+
 
         long ownerGuid = 7001L;
 
@@ -473,9 +479,11 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("snapshotPassiveSightObjects：被动被删除后不再返回对应 PassiveSightObject")
     void removedPassiveShouldNotAppearInRegistrySnapshot() {
-        registerPassiveConfig(PASSIVE_ID_WITH_START_EFFECT, true);
-
         BattleSession session = new BattleSession(15L, "passive-remove-query");
+
+        registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
+
+
 
         long ownerGuid = 8001L;
 

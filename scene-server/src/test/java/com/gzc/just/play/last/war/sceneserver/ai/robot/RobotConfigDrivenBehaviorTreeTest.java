@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("RobotAi：配置驱动行为树")
 class RobotConfigDrivenBehaviorTreeTest {
 
+    private final RobotAiConfigManager robotAiCfg = new RobotAiConfigManager();
+
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
 
@@ -63,9 +65,9 @@ class RobotConfigDrivenBehaviorTreeTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 90001, 3, 1))
                 .build();
 
-        RobotAiConfigManager.getInstance().loadRobotAICfgList(msg);
+        robotAiCfg.loadRobotAICfgList(msg);
 
-        RecordingSession session = new RecordingSession(992L, "robot-cfg");
+        RecordingSession session = new RecordingSession(992L, "robot-cfg"); session.setRobotAiConfig(robotAiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -122,16 +124,16 @@ class RobotConfigDrivenBehaviorTreeTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90005, 3, 1, 1))
                 .build();
-        RobotAiConfigManager.getInstance().loadRobotAICfgList(aiCfg);
+        robotAiCfg.loadRobotAICfgList(aiCfg);
 
         // 2) 路径点：mapId=1, camp=RED(1), pathId=1, 两个节点 (10,0,0) -> (20,0,0)
         CSToSS.NotifyRobotAIPathCfgList pathCfg = CSToSS.NotifyRobotAIPathCfgList.newBuilder()
                 .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
                 .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
                 .build();
-        RobotAiConfigManager.getInstance().loadRobotAIPathCfgList(pathCfg);
+        robotAiCfg.loadRobotAIPathCfgList(pathCfg);
 
-        RecordingSession session = new RecordingSession(993L, "robot-path");
+        RecordingSession session = new RecordingSession(993L, "robot-path"); session.setRobotAiConfig(robotAiCfg);
         session.setMapId(1);
 
         long playerGuid = 111L;

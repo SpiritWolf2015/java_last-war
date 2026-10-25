@@ -26,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("RobotAi：BuyItem/Absorb/PrepareSkill 语义对齐")
 class RobotBuyItemAbsorbPrepareSkillTest {
 
+    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
 
@@ -108,9 +110,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 90002, 3, 2))
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 90001, 3, 1))
                 .build();
-        RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);
+        aiCfg.loadRobotAICfgList(cfg);
 
-        RecordingSession session = new RecordingSession(20001L, "buy-item");
+        RecordingSession session = new RecordingSession(20001L, "buy-item"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -143,9 +145,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90009, 3, 1))
                 .build();
-        RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);
+        aiCfg.loadRobotAICfgList(cfg);
 
-        RecordingSession session = new RecordingSession(20002L, "absorb");
+        RecordingSession session = new RecordingSession(20002L, "absorb"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
@@ -236,7 +238,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：parameters[0]=1 时临时锁定自己，释放后恢复旧锁定目标")
     void useSkillShouldTemporarilyLockSelfWhenParam0Is1() throws Exception {
 
-        RecordingSession session = new RecordingSession(20004L, "use-skill-self");
+        RecordingSession session = new RecordingSession(20004L, "use-skill-self"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 401L;
         long heroGuid = 4101L;
@@ -286,7 +288,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("UseSkill(90003)：物品技能应走 AskUseGoods(16390)")
     void useSkillShouldSendAskUseGoodsWhenSkillIsFromGoodsSlot() throws Exception {
-        RecordingSession session = new RecordingSession(20005L, "use-goods");
+        RecordingSession session = new RecordingSession(20005L, "use-goods"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 501L;
         long heroGuid = 5101L;
@@ -364,7 +366,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         // slots: [0]=skillA, [2]=skillB
         UnitConfigManager.getInstance().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
 
-        RecordingSession session = new RecordingSession(20003L, "prepare-skill");
+        RecordingSession session = new RecordingSession(20003L, "prepare-skill"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 301L;
         long heroGuid = 3101L;
@@ -416,7 +418,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged");
+        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -479,7 +481,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome");
+        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 401L;
         long heroGuid = 4101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -535,7 +537,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20006L, "skill-has-cost");
+        RecordingSession session = new RecordingSession(20006L, "skill-has-cost"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 601L;
         long heroGuid = 6101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -590,7 +592,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0})
         );
 
-        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal");
+        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal"); session.setRobotAiConfig(aiCfg);
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
@@ -624,7 +626,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：parameters[0]=1 且无旧锁定时，释放后不应残留 self-lock")
 
     void useSkillShouldClearTemporarySelfLockWhenNoPreviousTarget() {
-        RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock");
+        RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 801L;
         long heroGuid = 8101L;

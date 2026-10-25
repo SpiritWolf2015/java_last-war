@@ -25,12 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("BattlePassiveTickSystem tick 编排拆分回归")
 class BattlePassiveTickSystemTickTest {
 
-    private final PassiveSkillConfigManager cfgMgr = PassiveSkillConfigManager.getInstance();
-
-    @AfterEach
-    void tearDown() {
-        cfgMgr.clearAll();
-    }
+    // 注：被动配置现在是进程级单例（Spring bean），单测里随 session 走；不再有全局静态实例可 clearAll
 
     @Test
     @DisplayName("tick 应按被动心跳再动作态补同步的顺序执行")
@@ -54,8 +49,6 @@ class BattlePassiveTickSystemTickTest {
     @Test
     @DisplayName("被动回生结束后应当帧补发 FreeState")
     void tickShouldSyncFreeStateImmediatelyAfterReliveEnds() {
-        cfgMgr.clearAll();
-
         BattleSession session = new BattleSession(9901L, "passive-phase-test");
         List<GSToGC.FreeState> freeStates = new ArrayList<>();
         session.setBattleOutbound((battleId, msg, otherMsgId) -> {
@@ -83,7 +76,7 @@ class BattlePassiveTickSystemTickTest {
         attacker.initialize();
 
         int passiveId = 9003;
-        registerRelivePassive(passiveId);
+        registerRelivePassive(session, passiveId);
 
         long nowMillis = 1000L;
         session.getPassiveSkillManager().addPassiveSkill(owner, passiveId, nowMillis);
@@ -104,7 +97,7 @@ class BattlePassiveTickSystemTickTest {
                 "Expect FreeState synced in the same passive tick when relive ends");
     }
 
-    private void registerRelivePassive(int passiveId) {
+    private void registerRelivePassive(BattleSession session, int passiveId) {
         PassiveEffectConfig effect = new PassiveEffectConfig();
         effect.setEffectId(1);
         effect.setType(PassiveEffectType.RELIVE);
@@ -120,7 +113,7 @@ class BattlePassiveTickSystemTickTest {
         cfg.setTriggerRatePermille(1000);
         cfg.setEffectWhenDead(true);
         cfg.addPassiveEffect(effect);
-        cfgMgr.register(cfg);
+        session.getPassiveSkillConfig().register(cfg);
     }
 
     private static final class RecordingBattlePassiveTickSystem extends BattlePassiveTickSystem {

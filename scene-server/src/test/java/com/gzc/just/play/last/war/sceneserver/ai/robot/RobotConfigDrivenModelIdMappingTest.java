@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class RobotConfigDrivenModelIdMappingTest {
 
+    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+
     @Test
     @DisplayName("RobotAICfg 常见 modelId 映射：配置树可构建")
     void configDrivenTreeShouldBuildWithExtendedModelIds() {
@@ -77,13 +79,13 @@ public class RobotConfigDrivenModelIdMappingTest {
                 .build();
 
 
-        RobotAiConfigManager.getInstance().loadRobotAICfgList(cfg);
+        aiCfg.loadRobotAICfgList(cfg);
 
         long playerGuid = 201L;
         long heroGuid = 2001L;
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
 
-        BehaviorTree tree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(hero);
+        BehaviorTree tree = aiCfg.tryBuildBehaviorTreeForHero(hero);
         assertNotNull(tree, "包含常见 modelId 的配置树应可构建（不应回退为 null）");
     }
 

@@ -82,7 +82,7 @@ class SkillModelAndPassiveCfgParseTest {
     @Test
     @DisplayName("被动技能与三种被动效果 SHALL 都能解析")
     void loadsPassiveTables() {
-        PassiveSkillConfigManager passive = PassiveSkillConfigManager.getInstance();
+        PassiveSkillConfigManager passive = new PassiveSkillConfigManager();
 
         ByteBuffer skill = ByteBuffer.allocate(3832).order(ByteOrder.LITTLE_ENDIAN);
         skill.putInt(0, 81001);

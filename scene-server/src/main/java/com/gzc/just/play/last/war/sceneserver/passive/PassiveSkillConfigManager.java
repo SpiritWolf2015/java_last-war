@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -19,15 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * 对齐 C++：支持 CS 下发 `NotifyPassitiveSkillCfgList` 以及三类 `SSPassiveEffectCfg_*`。
  */
+@Component
 public class PassiveSkillConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
-
-    private static final PassiveSkillConfigManager INSTANCE = new PassiveSkillConfigManager();
-
-    public static PassiveSkillConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     private final Map<Integer, PassiveSkillConfig> configs = new ConcurrentHashMap<>();
 

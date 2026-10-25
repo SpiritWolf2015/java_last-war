@@ -26,7 +26,7 @@ public class PassiveSkillManager {
     private static final Logger log = LoggerFactory.getLogger(PassiveSkillManager.class);
 
     private final BattleSession session;
-    private final PassiveSkillConfigManager cfgMgr = PassiveSkillConfigManager.getInstance();
+    private final PassiveSkillConfigManager cfgMgr;
 
     /** uniqueId -> instance */
     private final Map<Long, PassiveSkillInstance> instances = new HashMap<>();
@@ -47,6 +47,10 @@ public class PassiveSkillManager {
 
     public PassiveSkillManager(BattleSession session) {
         this.session = session;
+        // 进程级单例由 BattleSessionRuntimeFactory 注入到 session（PassiveSkillManager 是每战斗一份，
+        // 不是进程级单例，靠 session 传入）；无容器场景（例如单测 mock session）显式 new 一份。
+        PassiveSkillConfigManager injected = session != null ? session.getPassiveSkillConfig() : null;
+        this.cfgMgr = injected != null ? injected : new PassiveSkillConfigManager();
     }
 
     public static final class SwitchRuntime {

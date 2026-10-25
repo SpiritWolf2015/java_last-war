@@ -31,7 +31,7 @@ public final class RobotHeroBehaviorTreeFactory {
             if (playerGuid != null && playerGuid > 0 && session.isPlayerAi(playerGuid)) {
                 // 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
                 int aiType = resolveAiTypeFromBattle(session);
-                BehaviorTree cfgTree = RobotAiConfigManager.getInstance().tryBuildBehaviorTreeForHero(heroUnit, aiType);
+                BehaviorTree cfgTree = session.getRobotAiConfig().tryBuildBehaviorTreeForHero(heroUnit, aiType);
                 if (cfgTree != null) {
                     return cfgTree;
                 }

@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,6 +21,9 @@ public class NotifyPassitiveSkillCfgListHandler implements SimpleMessageHandler 
 
     private static final Logger log = LoggerFactory.getLogger(NotifyPassitiveSkillCfgListHandler.class);
 
+    @Autowired
+    private PassiveSkillConfigManager passiveSkillConfigManager;
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         CSToSS.NotifyPassitiveSkillCfgList msg;
@@ -32,7 +36,7 @@ public class NotifyPassitiveSkillCfgListHandler implements SimpleMessageHandler 
             return;
         }
 
-        PassiveSkillConfigManager.getInstance().loadPassitiveSkillCfgList(msg);
+        passiveSkillConfigManager.loadPassitiveSkillCfgList(msg);
     }
 
     @Override

@@ -2,7 +2,8 @@
 
 - [x] 1.1 新增 .codebuddy/rules/禁止手写进程级单例.md：进程级单例一律 Spring bean，
       禁止 INSTANCE / getInstance()，禁止 getInstance() 过渡桥接，static 上下文改用实例方法或传参，
-      无状态工具类例外
+      无状态工具类例外。边界：BattleSession 及其 new 出来的 service、NPC/Skill/SkillManager
+      是每战斗/每单位一份，不是进程级单例，保持 new 不动
 
 ## 2. 第一批：调用点 1~4
 
@@ -23,9 +24,12 @@
 
 ## 4. 第三批：调用点 19~34
 
-- [ ] 4.1 RobotAiConfigManager(19)：类改造 + 调用点改造
-- [ ] 4.2 PassiveSkillConfigManager(34)：类改造 + 调用点改造
-- [ ] 4.3 跑 mvn -pl scene-server test
+- [x] 4.1 RobotAiConfigManager(19)：类改 @Component / public 构造 / 删 双重检查锁 instance /
+      删 getInstance()；两个 @Component handler 注入；RobotHeroBehaviorTreeFactory /
+      RobotPathRuntimeSupport 是静态工具类，改为经传入的 BattleSession 取
+- [x] 4.2 PassiveSkillConfigManager(34)：类改造；4 个 @Component handler 注入；
+      PassiveSkillManager（每战斗一份）构造时从 session 取，无容器场景显式 new
+- [x] 4.3 跑 mvn -pl scene-server test（943 通过）
 
 ## 5. 第四批：调用点 68~70
 

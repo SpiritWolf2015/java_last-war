@@ -29,7 +29,9 @@ import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigMana
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
@@ -176,6 +178,15 @@ public class BattleSession {
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
+
+    /**
+     * 进程级单例：Robot AI 配置。声明在 passiveSkillManager 之前，
+     * 保证 PassiveSkillManager 构造时就能拿到（字段按声明顺序初始化）。
+     */
+    private RobotAiConfigManager robotAiConfig = new RobotAiConfigManager();
+
+    /** 进程级单例：被动技能配置。 */
+    private PassiveSkillConfigManager passiveSkillConfig = new PassiveSkillConfigManager();
 
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
     private final PassiveSkillManager passiveSkillManager = new PassiveSkillManager(this);
@@ -380,6 +391,26 @@ public class BattleSession {
     public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
         if (guideHurtBuildConfig != null) {
             this.guideHurtBuildConfig = guideHurtBuildConfig;
+        }
+    }
+
+    public RobotAiConfigManager getRobotAiConfig() {
+        return robotAiConfig;
+    }
+
+    public void setRobotAiConfig(RobotAiConfigManager robotAiConfig) {
+        if (robotAiConfig != null) {
+            this.robotAiConfig = robotAiConfig;
+        }
+    }
+
+    public PassiveSkillConfigManager getPassiveSkillConfig() {
+        return passiveSkillConfig;
+    }
+
+    public void setPassiveSkillConfig(PassiveSkillConfigManager passiveSkillConfig) {
+        if (passiveSkillConfig != null) {
+            this.passiveSkillConfig = passiveSkillConfig;
         }
     }
 

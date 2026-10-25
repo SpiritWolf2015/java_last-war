@@ -36,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("RobotAi：高频节点语义对齐")
 class RobotHighFreqNodesSemanticTest {
 
+    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+
     private static class TestSession extends BattleSession {
         private TestSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -159,7 +161,7 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("AutoAttack：不应额外叠加 850ms 节点节流，且应建立自动普攻运行态")
     void autoAttackShouldNotAddNodeCooldown() {
-        RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown");
+        RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 931L;
         long heroGuid = 1931L;
@@ -336,7 +338,7 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("AcquireTarget：应复用共享 TargetSelectionService 按仇恨规则锁定目标")
     void acquireTargetShouldUseSharedTargetSelectionService() throws Exception {
-        RecordingSession session = new RecordingSession(20004L, "robot-acquire-target");
+        RecordingSession session = new RecordingSession(20004L, "robot-acquire-target"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 902L;
         long heroGuid = 1902L;
@@ -1104,7 +1106,7 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("MoveToTarget：应向 LockedTarget 当前位置发送 AskMovePos")
     void moveToLockedTargetShouldSendAskMovePosToLockedTargetPosition() throws Exception {
-        RecordingSession session = new RecordingSession(20020L, "robot-move-to-target");
+        RecordingSession session = new RecordingSession(20020L, "robot-move-to-target"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 934L;
         long heroGuid = 1934L;
@@ -1135,7 +1137,7 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("TransHome(80010/90004)：应固定使用脚本常量技能")
     void transHomeNodesShouldUseFixedScriptSkillId() throws Exception {
-        RecordingSession session = new RecordingSession(20021L, "robot-trans-home");
+        RecordingSession session = new RecordingSession(20021L, "robot-trans-home"); session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 935L;
         long heroGuid = 1935L;
@@ -1165,13 +1167,13 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("MoveByPath(90005)：到达当前路点后应在 heartbeat 中推进到下一个路点")
     void moveByPathShouldAdvanceToNextNodeDuringHeartbeat() throws Exception {
-        RobotAiConfigManager.getInstance().clear();
-        RobotAiConfigManager.getInstance().loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
+        aiCfg.clear();
+        aiCfg.loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
                 .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
                 .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
                 .build());
 
-        RecordingSession session = new RecordingSession(20023L, "robot-move-by-path-heartbeat");
+        RecordingSession session = new RecordingSession(20023L, "robot-move-by-path-heartbeat"); session.setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 937L;

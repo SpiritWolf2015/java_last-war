@@ -57,12 +57,7 @@ class PassiveSkillChildSightTest {
         }
     }
 
-    @AfterEach
-    void cleanup() {
-        // 清理测试注册的被动配置，避免跨测试污染
-        PassiveSkillConfigManager.getInstance().unregister(5001);
-        PassiveSkillConfigManager.getInstance().unregister(5002);
-    }
+    // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
     @Test
     @DisplayName("hasStartEffect=true：挂载时应发 NotifyPassitiveSkillLoad，卸载时应发 NotifyPassitiveSkillUnLoad")
@@ -109,7 +104,7 @@ class PassiveSkillChildSightTest {
         cfg.setPassiveSkillId(5001);
         cfg.setHasStartEffect(true);
         cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
-        PassiveSkillConfigManager.getInstance().register(cfg);
+        session.getPassiveSkillConfig().register(cfg);
 
         // 挂载被动
         PassiveSkillManager pm = session.getPassiveSkillManager();
@@ -201,7 +196,7 @@ class PassiveSkillChildSightTest {
         cfg.setPassiveSkillId(5002);
         cfg.setHasStartEffect(false);
         cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
-        PassiveSkillConfigManager.getInstance().register(cfg);
+        session.getPassiveSkillConfig().register(cfg);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();
         long uid = pm.addPassiveSkill(owner, 5002);
