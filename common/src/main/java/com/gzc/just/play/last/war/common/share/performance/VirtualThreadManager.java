@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.common.share.performance;
 
+import jakarta.annotation.PreDestroy;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -20,7 +22,7 @@ public class VirtualThreadManager {
     private final PerformanceMonitor performanceMonitor;
     
     // Virtual thread executor
-    private final ExecutorService virtualThreadExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService virtualThreadExecutor = VirtualExecutors.newVirtualPerTaskExecutor("virtual-thread-manager");
     
     // Statistics
     private final AtomicLong createdThreads = new AtomicLong(0);
@@ -151,6 +153,7 @@ public class VirtualThreadManager {
     /**
      * Shutdown
      */
+    @PreDestroy
     public void shutdown() {
         virtualThreadExecutor.shutdown();
         try {

@@ -5,10 +5,12 @@ import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
 import io.netty.channel.ChannelHandlerContext;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
 
 /**
  * 登录消息处理器
@@ -45,6 +48,12 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
     @Autowired
     private ServiceDiscovery serviceDiscovery;
+
+    /**
+     * 下发 BS 地址列表专用 executor：线程名为 vt-login-bsaddr-N，可在线程 dump 中归因。
+     * 包内可见仅供单测断言关闭语义。
+     */
+    final ExecutorService bsAddrExecutor = VirtualExecutors.newVirtualPerTaskExecutor("login-bsaddr");
 
     /**
      * 等待依赖服务在 Nacos 中出现 tcpReady=true 实例的超时时间（毫秒）
@@ -100,7 +109,22 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         logger.info("User {} (ID: {}) logged in successfully", username, userId);
 
         // 通过 Nacos 获取/等待 tcpReady 的 balance-server 实例，再下发 BS 地址
-        Thread.startVirtualThread(() -> sendServerBSAddr(ctx));
+        bsAddrExecutor.submit(() -> {
+            try {
+                sendServerBSAddr(ctx);
+            } catch (Throwable t) {
+                // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
+                logger.error("Unexpected error while sending BS address list, uin={}", username, t);
+            }
+        });
+    }
+
+    /**
+     * 容器销毁时关闭 executor，避免登录回包线程滞留。
+     */
+    @PreDestroy
+    public void shutdownBsAddrExecutor() {
+        bsAddrExecutor.shutdownNow();
     }
 
     /**

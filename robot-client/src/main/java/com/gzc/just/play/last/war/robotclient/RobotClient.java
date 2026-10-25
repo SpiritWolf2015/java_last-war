@@ -94,7 +94,8 @@ public class RobotClient {
             connected.set(false);
             
             if (nettyClient != null) {
-                nettyClient.disconnect();
+                // shutdown 会连带关闭该机器人的命名 executor 与 workerGroup（重连时 connect 会重建）
+                nettyClient.shutdown();
                 nettyClient = null;
             }
             

@@ -17,7 +17,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -36,7 +36,7 @@ public class MessageBus {
     private final ObjectMapper objectMapper;
     
     // 线程池
-    private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("message-bus");
 
     @Autowired(required = false)
     public MessageBus(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {

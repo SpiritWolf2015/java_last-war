@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.robotclient;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -26,6 +27,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -104,10 +106,14 @@ public class NettyRobotClient {
 
     private final MessageHandlerScanner messageHandlerScanner;
 
+    /** 本机器人专用异步 executor：线程名为 vt-robot-<robotId>-N，可在线程 dump 中归因。 */
+    private final ExecutorService asyncExecutor;
+
     public NettyRobotClient(RobotClientConfig config, MessageHandlerScanner messageHandlerScanner) {
         this.config = config;
         this.robotId = config.getRobotId();
         this.messageHandlerScanner = messageHandlerScanner;
+        this.asyncExecutor = VirtualExecutors.newVirtualPerTaskExecutor("robot-" + robotId);
         this.workerGroup = new NioEventLoopGroup(1);
         this.bootstrap = new Bootstrap();
 
@@ -349,6 +355,7 @@ public class NettyRobotClient {
 
     public void shutdown() {
         disconnect();
+        asyncExecutor.shutdownNow();
         workerGroup.shutdownGracefully();
     }
 
@@ -375,18 +382,21 @@ public class NettyRobotClient {
         running = true;
         lastHeartbeatSentTime = 0;
         log.info("Robot {} heartbeat loop started", robotId);
-        Thread.startVirtualThread(() -> {
-            Thread.currentThread().setName("Robot-" + robotId + "-Heartbeat");
-            while (running && connected.get()) {
-                try {
-                    Thread.sleep(5000);
-                    sendHeartbeat();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                } catch (Exception e) {
-                    log.error("Robot {} heartbeat error", robotId, e);
+        asyncExecutor.submit(() -> {
+            try {
+                while (running && connected.get()) {
+                    try {
+                        Thread.sleep(5000);
+                        sendHeartbeat();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    } catch (Exception e) {
+                        log.error("Robot {} heartbeat error", robotId, e);
+                    }
                 }
+            } catch (Throwable t) {
+                log.error("Robot {} heartbeat loop stopped unexpectedly", robotId, t);
             }
         });
     }
@@ -845,12 +855,11 @@ public class NettyRobotClient {
     }
 
     private void runAsync(String taskName, Runnable task) {
-        Thread.startVirtualThread(() -> {
-            Thread.currentThread().setName("Robot-" + robotId + "-" + taskName);
+        asyncExecutor.submit(() -> {
             try {
                 task.run();
-            } catch (Exception e) {
-                log.error("Robot {} async task {} failed", robotId, taskName, e);
+            } catch (Throwable t) {
+                log.error("Robot {} async task {} failed", robotId, taskName, t);
             }
         });
     }

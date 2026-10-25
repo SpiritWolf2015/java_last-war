@@ -1,13 +1,17 @@
 package com.gzc.just.play.last.war.allinone.robot;
 
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.concurrent.ExecutorService;
 
 /**
  * All-in-One模式机器人客户端配置和集成
@@ -23,6 +27,9 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
     @Autowired(required = false)
     private RobotClientProperties robotClientProperties;
 
+    /** 机器人装配专用 executor：线程名为 vt-allinone-robot-N，可在线程 dump 中归因。 */
+    private final ExecutorService robotInitExecutor = VirtualExecutors.newVirtualPerTaskExecutor("allinone-robot");
+
     @Override
     public void onApplicationEvent(ApplicationReadyEvent event) {
         if (robotClientProperties == null || !robotClientProperties.isEnabled()) {
@@ -36,7 +43,7 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
         }
 
         // 通过 Nacos 的 tcpReady 机制等待依赖服务就绪（替代配置 sleep）
-        Thread.startVirtualThread(() -> {
+        robotInitExecutor.submit(() -> {
             try {
                 log.info("Robot client is enabled, waiting for required services via Nacos...");
 
@@ -52,10 +59,18 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
                 }
 
                 log.info("Robot client integration completed successfully");
-            } catch (Exception e) {
-                log.error("Failed to initialize robot client", e);
+            } catch (Throwable t) {
+                log.error("Failed to initialize robot client", t);
             }
         });
+    }
+
+    /**
+     * 容器销毁时关闭 executor。
+     */
+    @PreDestroy
+    public void shutdownRobotInitExecutor() {
+        robotInitExecutor.shutdownNow();
     }
 
     private void createInitialRobots() {

@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.common.share.performance;
 
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
@@ -23,8 +24,8 @@ public class AsyncTaskExecutor {
     private final VirtualThreadManager virtualThreadManager;
     
     // Dedicated executors
-    private final ExecutorService ioExecutor = Executors.newVirtualThreadPerTaskExecutor();
-    private final ExecutorService cpuExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService ioExecutor = VirtualExecutors.newVirtualPerTaskExecutor("async-io");
+    private final ExecutorService cpuExecutor = VirtualExecutors.newVirtualPerTaskExecutor("async-cpu");
     
     public AsyncTaskExecutor(PerformanceMonitor performanceMonitor, VirtualThreadManager virtualThreadManager) {
         this.performanceMonitor = performanceMonitor;
@@ -244,6 +245,7 @@ public class AsyncTaskExecutor {
     /**
      * Close executor
      */
+    @PreDestroy
     public void shutdown() {
         ioExecutor.shutdown();
         cpuExecutor.shutdown();

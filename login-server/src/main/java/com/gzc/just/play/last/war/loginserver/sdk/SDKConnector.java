@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -48,7 +48,7 @@ public class SDKConnector {
         logger.info("Initializing SDKConnector");
         
         // 初始化虚拟线程执行器
-        virtualThreadExecutor = Executors.newVirtualThreadPerTaskExecutor();
+        virtualThreadExecutor = VirtualExecutors.newVirtualPerTaskExecutor("login-sdk");
         
         // 初始化各平台连接器
         initPlatformConnectors();

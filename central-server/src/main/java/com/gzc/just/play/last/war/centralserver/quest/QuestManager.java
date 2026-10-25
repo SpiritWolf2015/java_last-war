@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.quest;
 
+import jakarta.annotation.PreDestroy;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
 import com.gzc.just.play.last.war.centralserver.quest.model.QuestProgress;
@@ -21,7 +22,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 @Slf4j
 @Service("central-questManager")
@@ -35,7 +36,7 @@ public class QuestManager {
 
     private final Map<Long, Quest> questCache = new ConcurrentHashMap<>();
     private final Map<Long, List<QuestProgress>> playerQuestCache = new ConcurrentHashMap<>();
-    private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-quest");
 
     @Transactional
     public void initializePlayerQuests(Long playerId) {
@@ -413,5 +414,13 @@ public class QuestManager {
 
     private int safeInt(Integer value) {
         return value != null ? value : 0;
+    }
+
+    /**
+     * 容器销毁时关闭 executor（central-quest）。
+     */
+    @PreDestroy
+    public void shutdownExecutor() {
+        executorService.shutdownNow();
     }
 }

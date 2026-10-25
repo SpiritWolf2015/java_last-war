@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -25,7 +25,7 @@ public class AsyncPersistenceManager {
 
     private final StatusRepository statusRepository;
     private final BlockingQueue<User> userUpdateQueue = new LinkedBlockingQueue<>(10000);
-    private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
     private volatile boolean running = true;
 
     public AsyncPersistenceManager(StatusRepository statusRepository) {

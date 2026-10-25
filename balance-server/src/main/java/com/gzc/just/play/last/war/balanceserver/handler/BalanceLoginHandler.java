@@ -6,9 +6,11 @@ import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 import io.netty.channel.ChannelHandlerContext;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 
 /**
  * Balance Server Login Handler
@@ -39,6 +42,12 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
     @Autowired
     private ServiceDiscovery serviceDiscovery;
+
+    /**
+     * 下发 Gate 地址专用 executor：线程名为 vt-balance-gateaddr-N，可在线程 dump 中归因。
+     * 包内可见仅供单测断言关闭语义。
+     */
+    final ExecutorService gateAddrExecutor = VirtualExecutors.newVirtualPerTaskExecutor("balance-gateaddr");
 
     /**
      * 等待依赖服务在 Nacos 中出现 tcpReady=true 实例的超时时间（毫秒）
@@ -78,7 +87,22 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
         gateTokenService.storeToken(loginMsg.getUin(), generatedToken, tokenTtl);
 
         // 3) Resolve Gate address via Nacos(tcpReady) and send AskGateAddressRet (203)
-        Thread.startVirtualThread(() -> sendGateAddress(ctx, loginMsg, generatedToken));
+        gateAddrExecutor.submit(() -> {
+            try {
+                sendGateAddress(ctx, loginMsg, generatedToken);
+            } catch (Throwable t) {
+                // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
+                logger.error("Unexpected error while sending Gate address, uin={}", loginMsg.getUin(), t);
+            }
+        });
+    }
+
+    /**
+     * 容器销毁时关闭 executor，避免回包线程滞留。
+     */
+    @PreDestroy
+    public void shutdownGateAddrExecutor() {
+        gateAddrExecutor.shutdownNow();
     }
 
     private void sendGateAddress(ChannelHandlerContext ctx, GCToBS.OneClinetLogin loginMsg, String generatedToken) {

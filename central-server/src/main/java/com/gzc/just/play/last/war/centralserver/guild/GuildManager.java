@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.centralserver.guild;
 
 
 
+import jakarta.annotation.PreDestroy;
 import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
 
 import com.gzc.just.play.last.war.centralserver.guild.model.GuildMember;
@@ -32,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.concurrent.ExecutorService;
 
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 
 
@@ -57,7 +58,7 @@ public class GuildManager {
 
     
 
-    private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-guild");
 
     
 
@@ -819,5 +820,12 @@ public class GuildManager {
 
     }
 
+    /**
+     * 容器销毁时关闭 executor（central-guild）。
+     */
+    @PreDestroy
+    public void shutdownExecutor() {
+        executorService.shutdownNow();
+    }
 }
 

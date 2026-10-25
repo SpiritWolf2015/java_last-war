@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.centralserver.inventory;
 
 
 
+import jakarta.annotation.PreDestroy;
 import com.gzc.just.play.last.war.centralserver.inventory.model.Inventory;
 
 import com.gzc.just.play.last.war.centralserver.inventory.model.Item;
@@ -32,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.concurrent.ExecutorService;
 
-import java.util.concurrent.Executors;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 
 
@@ -61,7 +62,7 @@ public class InventoryManager {
 
     
 
-    private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-inventory");
 
     
 
@@ -643,5 +644,12 @@ public class InventoryManager {
 
     }
 
+    /**
+     * 容器销毁时关闭 executor（central-inventory）。
+     */
+    @PreDestroy
+    public void shutdownExecutor() {
+        executorService.shutdownNow();
+    }
 }
 
