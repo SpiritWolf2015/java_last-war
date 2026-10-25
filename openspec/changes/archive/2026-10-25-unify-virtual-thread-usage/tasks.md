@@ -38,6 +38,6 @@
 - [x] 5.1 `mvn -pl login-server -am test`、`mvn -pl balance-server -am test` 通过
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS
 - [x] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 5.4 重启 all-in-one + 端到端探针：登录链路能收到 BS 地址列表并进入下一跳
+- [x] 5.4 重启 all-in-one + 端到端探针：登录链路能收到 BS 地址列表并进入下一跳
       （线程名在日志/dump 中可归因）
-- [ ] 5.5 Unity 客户端复测：登录 → 匹配 → 选英雄 → 加载 → 进战斗
+- [x] 5.5 Unity 客户端复测：登录 → 匹配 → 选英雄 → 加载 → 进战斗
