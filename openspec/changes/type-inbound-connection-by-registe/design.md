@@ -1,76 +1,79 @@
 ## Context
 
-`ServerSession.inboundPeerCandidates()`（:108）按**本服务器类型**返回候选，
-`findHandler(messageId, candidates)` 取首个命中且不回退。这套机制解决的是"端口上会来多种发送方"，
-但解决不了"同一条连接上来了两种同值消息该怎么分"——它压根不知道对端是谁。
+C++ CentralServer 的端口配置（`cpp_lastwar/conf/CSConfig/CSKernelCfg.xml`）：
 
-C++ 的对应机制是会话类型：
+```xml
+<SSPort>10001</SSPort>
+<GSPort>10002</GSPort>
+```
 
-- `CSKernel.cpp:164` `GSToCS::eMsgToCSFromGS_AskRegiste` → `OnMsgFromGS_AskRegiste`
-  （`CSKernel_MainThread.cpp:128`）→ 后续该会话上的消息走 `m_GSMsgHandlerMap`
-- `CSKernel.cpp:168` `SSToCS::eMsgToCSFromSS_AskPing` → `OnMsgFromSS_AskPing`（:115）
-  → 走 `m_SSMsgHandlerMap`
+两个端口对应两套会话类型：`ICSSSInfo` / `ICSGSInfo`，两套 handler 表
+（`m_SSMsgHandlerMap` / `m_GSMsgHandlerMap`）。`CSKernel.cpp:164/165/168` 三行就是证据：
+`eMsgToCSFromGS_AskRegiste`、`eMsgToCSFromGS_AskPing`、`eMsgToCSFromSS_AskPing`
+分别挂在不同的表上。所以 8193 / 8194 在 C++ 里不需要"猜"，端口已经决定了语义。
 
-即：**先登记、后分派**，两张 handler 表按会话类型分开，不需要候选猜测。
+Java 现状：CentralServer 只有一个监听端口（30003），Gate 与 Scene 都连它，
+`ServerSession` 只能用 `INBOUND_PEER_CANDIDATES = [GS, SS]` 依次试，首个命中即返回。
 
-Java 现在的登记覆盖：
+### 已失败的方案（保留作为决策依据）
 
-| 方向 | 登记消息 | Java 状态 |
-|---|---|---|
-| GS → SS | `GSToSS.AskRegiste` | ✅ `GateServerConnector.java:59-72` |
-| SS → CS | `SSToCS.AskRegiste` | ✅ `SsAskRegisteHandler.java` |
-| GS → CS | `GSToCS.AskRegiste`(8194) | ❌ gate 未发、central 无 handler |
+本 change 第一版尝试"单端口 + 补一个 GS 登记 handler"：新增 `GsAskRegisteHandler`
+(CENTRAL / peer=GS / 8194) 并在 gate 连上 central 后发 `GSToCS.AskRegiste`。
+结果 candidate 顺序让 GS 表先命中，SceneServer 的 `SSToCS.AskRegiste` 被
+`GsAskRegisteHandler` 处理并回 `CSToGS.AskRegisteRet`，scene 侧永远等不到
+`CSToSS.AskRegisteRet`——启动后 scene 注册一直失败（回归证据：11:01 那次启动无
+`AskRegisteRet received`，10:43 那次有）。已回滚，仅保留 `ServerSession` 的
+登记位与判定函数（当前无写入，行为与改动前一致）。
 
 ## Goals / Non-Goals
 
 **Goals：**
 
-- 补齐 GS→CS 登记，让 CentralServer 能区分 GS 会话与 SS 会话。
-- `ServerSession` 入站路由优先使用登记到的 peer，未登记时回退候选列表。
-- 让同值不同义的 8193（GS→CS / SS→CS）在同一台 CentralServer 上不再误投。
+- CentralServer 对 SceneServer 与 GateServer 各开一个监听端口（对齐 C++ SSPort / GSPort）。
+- 端口固定的发送方优先于登记值与候选列表。
+- 使 8193 / 8194 在 CentralServer 上按端口天然区分，从而解锁 SS→CS 心跳。
 
 **Non-Goals：**
 
-- 不改心跳协议与消息内容（8193/16385/24577 保持 C++ 取值）。
-- 不改 `INBOUND_PEER_CANDIDATES` 的取值（只把它降级为兜底）。
-- 不实现 C++ 的 `AskRegisteRet` 里 `ssinfo` 那套 SS 列表下发（当前没有对应消费方）。
-- 不改客户端（GC）链路的判定。
+- 不改心跳协议、不改 `AskRegiste` 消息内容。
+- 不删 `INBOUND_PEER_CANDIDATES`（降级为兜底）。
+- 不在单端口上做"按内容猜身份"（已证明不可行）。
+- 本 change 不实现 SS→CS 心跳本身（那是 `align-server-to-server-heartbeat-with-cpp` 第 4 节）。
 
 ## Decisions
 
-**决策 1：登记结果记在 channel 属性上，路由时优先取。**
+**决策 1：按 C++ 的做法分端口，而不是在单端口上区分。**
 
-理由：`ServerSession` 已经用 `ServerAttributes.SESSION_ID` 之类的 channel 属性做过同样的事
-（`SimpleLoginHandler` 里 `ctx.channel().attr(...SESSION_ID).get()`），沿用同一机制成本最低，
-且天然按连接隔离——配合 `isolate-server-connection-manager-per-server` 后每条连接一个身份，正好。
+理由：`GSToCS.AskRegiste` 与 `SSToCS.AskRegiste` 字段布局完全相同（gsid / ssid 同为 field 2），
+8193 在 GS/SS 两个方向也一样；单端口上没有任何判别依据，只能靠候选顺序——而顺序必然偏向一方，
+实测已造成 scene 注册失败。C++ 用两个端口从根上避免了这个问题。
 
-**决策 2：候选列表保留为兜底，不删除。**
+**决策 2：端口固定的 peer 优先级最高（> 连接登记 > 候选列表）。**
 
-理由：登记发生在连接建立后的一个 RTT 内，这期间可能有消息到达（例如 gate 建连后立刻发 ReportGCMsg）；
-另外部分对端（如尚未改造的链路）可能永不登记。直接删掉候选列表会让这些消息全部变成
-`No handler found`。取值保持不变，只在有登记时让登记优先。
+理由：端口是静态、可靠、无需握手即可知的；登记需要一次 RTT 且依赖对端配合；
+候选列表只能猜。优先级顺序按可靠性排列。
 
-**决策 3：GS→CS 登记沿用 C++ 的 `GSToCS::AskRegiste`(8194)，不新造消息。**
+**决策 3：保留 `REGISTERED_PEER` 登记位与 `resolveInboundPeers` 判定函数。**
 
-理由：proto 里已经存在（`GSToCS.proto:12`），字段与 `GSToSS.AskRegiste` 同构；
-C++ 的 `OnMsgFromGS_AskRegiste` 就是用它。自造消息会与 C++ 协议分叉。
+理由：分端口后，同一端口上仍可能存在多种发送方（例如将来 scene 端口也接 CS 下发），
+登记位作为第二级判定仍有价值；且它已经落地并有单测，删掉是浪费。
 
-**决策 4：`AskRegisteRet` 只回最小字段（registe / curtime），不下发 ssinfo。**
+**决策 4：两个端口都要能被对端发现（服务名或端口元数据）。**
 
-理由：C++ 在 `CSToGS::AskRegisteRet` 里带 `ssinfo`（`CSKernel_MainThread.cpp:175-189`），
-Java 侧目前没有消费方；先给最小可用回包，将来需要再补，避免引入无用的数据结构。
+理由：现在 Nacos 上一个服务只有一个 TCP 端口；gate 与 scene 需要各自找到自己该连的端口，
+否则分端口无从落地。最小做法是新增一个服务名（如 `central-server-gs`），或在同一服务上
+带端口元数据由连接方按角色选取。
 
 ## Risks / Trade-offs
 
-- **风险**：登记前到达的消息仍走候选，可能与登记后的判定不一致。
-  **缓解**：登记在建连回调里立即发送（与现有 `GSToSS.AskRegiste` 同一时机）；
-  且这些消息多为 `ReportGCMsg` 等 GC 语义消息，走 GC 候选本就是对的。
-- **风险**：`ServerSession` 多了"先查登记"的分支，若登记到错误的 peer 会系统性误投。
-  **缓解**：登记只在收到合法 `AskRegiste` 时写入，并加单测锁定"登记 GS 后 8193 走 GS 表、
-  登记 SS 后 8193 走 SS 表"。
-- **风险**：`message-peer-routing` 已写入主 spec 的候选取值需要同步改为"兜底"表述。
-  **缓解**：本 change 带该 capability 的 MODIFIED delta，归档时由 CLI 合入。
+- **风险**：多一个监听端口，部署与 Nacos 配置复杂度上升。
+  **缓解**：对齐 C++ 的既有拓扑，独立部署本来就该如此；all-in-one 下两个端口都在同一进程内起。
+- **风险**：现有对端（gate / scene）仍连旧端口，迁移期可能混连。
+  **缓解**：旧端口作为 SSPort 继续服务 scene；只有 gate 需要切到新的 GSPort，改动面可控。
+- **风险**：`VirtualThreadNettyServer` 目前按 serverType 起一个实例，需要支持同 serverType
+  起两个实例（不同端口 + 不同固定 peer）。
+  **缓解**：这是本 change 的主要实施点，需先确认该类的构造与注册路径支持多实例。
 
 ## Migration / Rollback
 
-无数据迁移。回滚即去掉登记写入，路由自动回退到候选列表（行为回到改动前）。
+无数据迁移。回滚即恢复单端口（会回到"靠候选猜"的状态，SS→CS 心跳仍不可做）。

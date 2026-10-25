@@ -18,6 +18,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 每个会话对应一个虚拟线程，可用于各种服务器
  */
 public class ServerSession {
+
+    /**
+     * 连接在 {@code AskRegiste} 阶段登记到的发送方。
+     *
+     * 同值不同义的消息无法靠 msgId 区分（8193 同时是 GSToCS.AskPing 与 SSToCS.AskPing），
+     * 只能靠对端在连接上登记的身份（对齐 C++ 的 ICSGSInfo / ICSSSInfo 两种会话）。
+     * 由各 {@code AskRegiste} handler 写入，{@code ServerSession} 入站路由优先取它。
+     */
+    public static final io.netty.util.AttributeKey<MessageHandler.MessagePeer> REGISTERED_PEER =
+            io.netty.util.AttributeKey.valueOf("serverSession.registeredPeer");
+
     private static final Logger logger = LoggerFactory.getLogger(ServerSession.class);
     private static final Map<VirtualThreadServerFramework.ServerType, String> SERVER_MODULE_MAP = Map.of(
         VirtualThreadServerFramework.ServerType.GATE_SERVER, "gate-server",
@@ -104,7 +115,30 @@ public class ServerSession {
      * 首选值与历史行为一致，仅在首选未注册任何 handler 时才回退到后续候选——
      * 例如 SceneServer 的 CSToSS.CreateBattle(16500) 只存在于 CS 命名空间。
      */
+    /**
+     * 入站路由使用的发送方列表。
+     *
+     * 优先取连接在 {@code AskRegiste} 阶段登记到的发送方（{@link #REGISTERED_PEER}）——
+     * 同值不同义的消息（8193 同时是 GSToCS.AskPing 与 SSToCS.AskPing）只有靠登记才能区分；
+     * 未登记的连接才回退到 {@link #INBOUND_PEER_CANDIDATES}（按本服务器类型的候选）。
+     */
     private List<MessageHandler.MessagePeer> inboundPeerCandidates() {
+        return resolveInboundPeers(serverType, registeredPeer());
+    }
+
+    /** 本连接登记到的发送方；未登记返回 null */
+    private MessageHandler.MessagePeer registeredPeer() {
+        return ctx != null ? ctx.channel().attr(REGISTERED_PEER).get() : null;
+    }
+
+    /**
+     * 入站发送方判定（抽成纯函数便于单测）：已登记 → 只用登记的；未登记 → 用候选列表。
+     */
+    static List<MessageHandler.MessagePeer> resolveInboundPeers(
+            VirtualThreadServerFramework.ServerType serverType, MessageHandler.MessagePeer registered) {
+        if (registered != null) {
+            return List.of(registered);
+        }
         return INBOUND_PEER_CANDIDATES.getOrDefault(serverType, List.of(MessageHandler.MessagePeer.GS));
     }
 
