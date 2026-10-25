@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import org.springframework.stereotype.Component;
 
@@ -16,9 +17,12 @@ import org.springframework.stereotype.Component;
 public class BattleSessionRuntimeFactory {
 
     private final NavMapManager navMapManager;
+    private final GuideHurtBuildConfigManager guideHurtBuildConfig;
 
-    public BattleSessionRuntimeFactory(NavMapManager navMapManager) {
+    public BattleSessionRuntimeFactory(NavMapManager navMapManager,
+                                       GuideHurtBuildConfigManager guideHurtBuildConfig) {
         this.navMapManager = navMapManager;
+        this.guideHurtBuildConfig = guideHurtBuildConfig;
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -32,6 +36,8 @@ public class BattleSessionRuntimeFactory {
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = createBattleSession(battleId, battleName, battleType);
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
+        // 进程级单例由容器注入（非 Spring 管理的 BattleSession 不自己 new 出第二份）
+        battleSession.setGuideHurtBuildConfig(guideHurtBuildConfig);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);

@@ -1,40 +1,41 @@
-## 1. config 包（8 个）
+## 1. 团队规则落地
 
-- [ ] 1.1 `HeroBirthConfigManager`：加 `@Component`、构造改 public、删 `INSTANCE`、
-      `getInstance()` 改为 ApplicationContextProvider 桥接
-- [ ] 1.2 `UnitConfigManager`：同上
-- [ ] 1.3 `SkillConfigManager`：同上
-- [ ] 1.4 `MapObjConfigManager`：同上
-- [ ] 1.5 `CommonWildMonsterConfigManager`：同上
-- [ ] 1.6 `AltarBornNpcConfigManager`：同上
-- [ ] 1.7 `GuideBornNpcConfigManager`：同上
-- [ ] 1.8 `GuideHurtBuildConfigManager`：同上
+- [x] 1.1 新增 .codebuddy/rules/禁止手写进程级单例.md：进程级单例一律 Spring bean，
+      禁止 INSTANCE / getInstance()，禁止 getInstance() 过渡桥接，static 上下文改用实例方法或传参，
+      无状态工具类例外
 
-## 2. 其它包（3 个）
+## 2. 第一批：调用点 1~4
 
-- [ ] 2.1 `passive/PassiveSkillConfigManager`：加 `@Component`、构造改 public、删 `INSTANCE`、
-      `getInstance()` 改桥接
-- [ ] 2.2 `ai/robot/RobotAiConfigManager`：同上
-- [ ] 2.3 `damage/DamageCalculator`：同上（无外部调用点，改完确认仍无状态）
+- [x] 2.1 GuideHurtBuildConfigManager(1)：类改 @Component / public 构造 / 删 INSTANCE / 删 getInstance()；
+      调用点 BattleGuideEventService 改为经 BattleSession 取，由 BattleSessionRuntimeFactory 注入
+- [ ] 2.2 GuideBornNpcConfigManager(2)：同上，并把调用点改为注入
+- [x] 2.3 HeroBirthConfigManager(4)：同上（BattleService、HeroBirthConfigManagerTest）
+- [x] 2.4 跑 mvn -pl scene-server test（943 通过）
 
-## 3. 桥接实现统一
+## 3. 第二批：调用点 5~14
 
-- [ ] 3.1 `getInstance()` 统一为：`ApplicationContextProvider.getBean(Xxx.class)`，
-      为 null 时回退 `new Xxx()`
-- [ ] 3.2 每个保留的 `getInstance()` 上写 `TODO(springify-scene-config-singletons 二期)`
-      注释，说明"调用点改注入后删除"
-- [ ] 3.3 确认删除了全部 `private static final X INSTANCE` 字段
+- [ ] 3.1 AltarBornNpcConfigManager(5)：类改造 + 调用点注入
+- [ ] 3.2 CommonWildMonsterConfigManager(5)：类改造 + 调用点注入
+- [ ] 3.3 MapObjConfigManager(14)：类改造 + 调用点注入
+- [ ] 3.4 跑 mvn -pl scene-server test
 
-## 4. 调用点（一期不动，仅登记）
+## 4. 第三批：调用点 19~34
 
-- [ ] 4.1 `BattleService.java:48-49` 的缺省值 `HeroBirthConfigManager.getInstance()`
-      → `new HeroBirthConfigManager()`（对齐同类 `BattlePhaseDurationConfig` 写法）
-- [ ] 4.2 其余约 222 处 `Xxx.getInstance()` 调用点一期保持不变（二期分批改注入）
+- [ ] 4.1 RobotAiConfigManager(19)：类改造 + 调用点注入
+- [ ] 4.2 PassiveSkillConfigManager(34)：类改造 + 调用点注入
+- [ ] 4.3 跑 mvn -pl scene-server test
 
-## 5. 回归
+## 5. 第四批：调用点 68~70
 
-- [ ] 5.1 `mvn -pl scene-server test` 通过
-- [ ] 5.2 全量 `mvn test` BUILD SUCCESS
-- [ ] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 5.4 重启 all-in-one：11 个类的加载日志集中在容器启动阶段；
-      Unity 客户端进战斗后英雄仍出现在泉水起始点，野怪刷新与技能正常
+- [ ] 5.1 UnitConfigManager(68)：类改造 + 调用点注入（static 上下文逐处确认）
+- [ ] 5.2 SkillConfigManager(70)：类改造 + 调用点注入（static 上下文逐处确认）
+- [ ] 5.3 跑 mvn -pl scene-server test
+
+## 6. 收尾
+
+- [ ] 6.1 DamageCalculator(0)：类改造（@Component / public 构造 / 删 INSTANCE / 删 getInstance()）
+- [ ] 6.2 全仓库 grep 确认 11 个类的 getInstance() 与 static final X INSTANCE 均已消失
+- [ ] 6.3 全量 mvn test BUILD SUCCESS
+- [ ] 6.4 mvn clean install -DskipTests BUILD SUCCESS
+- [ ] 6.5 重启 all-in-one：加载日志集中在容器启动阶段；Unity 客户端进战斗后
+      英雄仍出现在泉水起始点，野怪刷新与技能正常

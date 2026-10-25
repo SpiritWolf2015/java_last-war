@@ -1,86 +1,80 @@
-# 手写静态单例 → Spring 进程单例
+# 手写静态单例 → Spring 进程单例（调用点全量注入）
 
 ## 1. Context
 
-11 个类（清单见 proposal.md）用 `private static final X INSTANCE = new X();` 保证进程内一份。
-工程里已有两套进程级配置的写法：
+11 个类（清单见 proposal.md）用 `private static final X INSTANCE = new X();` 保证进程内一份，
+222 处调用点通过 `Xxx.getInstance()` 取用。
 
-- Spring：`SsLocalCfgManager`（`@Component` + `@PostConstruct init`）、`BattlePhaseDurationConfig`
-- 手写单例：上表 11 个
+工程里已有两套进程级配置的写法：Spring（`SsLocalCfgManager`、`BattlePhaseDurationConfig`）
+与手写单例（这 11 个）。两套并存让"配置什么时候加载、加载失败会怎样"变得不可观测。
 
-两套并存本身不是 bug，但它让"配置什么时候加载、加载失败会怎样"变得不可观测。
-上一轮排查"英雄走不动"时，`NavMapManager` 的 fallback warn 与 `HeroBirthCfg` 的加载日志
-散落在不确定的首次调用点里，定位成本明显偏高——这是本次改造的直接动因。
+## 2. 决策 1：不留 getInstance() 过渡桥接
 
-## 2. 决策 1：保留 getInstance() 作为过渡桥接，而不是一次删干净
+曾经考虑过"类加 @Component，getInstance() 内部改为从容器取 bean"的过渡方案，
+好处是 222 处调用点一行不用动。
 
-`getInstance()` 的调用点有 222 处，且其中一部分在 `static` 上下文里（工具类 / 静态方法），
-无法直接改注入。一次删干净意味着这 222 处要么全改成注入，要么先把 static 调用链改造一遍——
-无法分批验证。
+否决理由：桥接会让"两套入口"长期存在——`getInstance()` 依然是最省事的写法，
+新代码会继续用它，等于改造只做了一半。按 Spring 最佳实践，进程级单例就应该只有注入一条路。
 
-选择：
+因此：删除全部 `getInstance()`，调用点全量改注入。
+
+## 3. 决策 2：注入方式用字段注入 + 缺省 new
+
+这些单例的使用方很多本身也是 Spring bean，但**单测里有大量 `new 被测类()` + 反射注入 mock**
+的写法（如 `BattleServiceHeroAppearNotifyTest`）。若用构造器注入，所有单测都要改构造签名。
+
+沿用工程既有风格（`BattleService` 的 `BattlePhaseDurationConfig` 字段）：
 
 ```java
-@Component
-public class XxxManager {
-    public XxxManager() { load(); }
-
-    // TODO(springify-scene-config-singletons 二期)：调用点改为注入后删除本方法
-    public static XxxManager getInstance() {
-        XxxManager bean = ApplicationContextProvider.getBean(XxxManager.class);
-        return bean != null ? bean : new XxxManager();
-    }
-}
+@Autowired(required = false)
+private XxxManager xxxManager = new XxxManager();
 ```
 
-- 生产环境：容器启动时创建 bean，`getInstance()` 返回的就是它 —— **进程内确实只有 Spring 那一份**
-- 无上下文场景（单测）：回退 `new`，每个测试用例拿到独立实例，反而更适合隔离
+- 容器场景：注入的是容器里那一份，进程内单例成立
+- 单测 `new` 场景：拿到新建实例，测试之间不再共享静态状态（比原来更好）
 
-代价是 `getInstance()` 还在，但它不再是"静态单例的入口"，只是"拿 Spring bean 的快捷方式"。
+`required = false` 是为了兼容那些不在容器里的使用方（如部分测试夹具）。
 
-## 3. 决策 2：加载放构造里，不引入 @PostConstruct
+## 4. 决策 3：static 上下文调用点如何处理
 
-`SsLocalCfgManager` 用的是 `@PostConstruct init()`。但这些类没有"依赖注入后再加载"的需求，
-构造里一次性加载最简单，也避免多一个生命周期方法。
+三类处理办法，按优先级：
 
-例外：如果某个类的加载依赖另一个 bean（目前没有），再改成 `@PostConstruct`。
+1. **改成实例方法**：该 `static` 方法所在类本身是 Spring bean 或可注入，直接去掉 `static`
+2. **由调用方传参**：方法签名加一个 manager 参数，由上层实例方法传入
+3. **真的无法注入**：在代码里写明原因并登记后续任务，SHALL NOT 用 `getInstance()` 绕过
 
-## 4. 决策 3：构造改 public 而不是保留 private
+具体哪些调用点落在 static 上下文，改造时逐个确认（tasks 里按类登记）。
 
-Spring 用 public 构造实例化（反射也能用 private，但 public 更直白），
-且 `getInstance()` 的回退分支与单测都要 `new`。
+## 5. 决策 4：加载放构造里，不引入 @PostConstruct
 
-## 5. 决策 4：DamageCalculator 一并纳入
+这些类没有"依赖注入后再加载"的需求，构造里一次性加载最简单。
+（若某个类将来需要依赖别的 bean，再改成 `@PostConstruct`。）
+
+## 6. 决策 5：DamageCalculator 一并纳入
 
 它目前 0 处外部调用，改成 bean 的收益最小，但留着它就是"下次又要单独改一个"。
 一并纳入，成本一行 `@Component`。
 
-## 6. 决策 5：BattleService 的缺省值不再走 getInstance()
+## 7. 推进顺序（按调用点从少到多，便于分批验证）
 
-`BattleService.java:48-49` 现在是：
+1. `GuideHurtBuildConfigManager`(1) → `GuideBornNpcConfigManager`(2) → `HeroBirthConfigManager`(4)
+2. `AltarBornNpcConfigManager`(5) → `CommonWildMonsterConfigManager`(5) → `MapObjConfigManager`(14)
+3. `RobotAiConfigManager`(19) → `PassiveSkillConfigManager`(34)
+4. `UnitConfigManager`(68) → `SkillConfigManager`(70)
+5. `DamageCalculator`(0)
 
-```java
-@Autowired(required = false)
-private HeroBirthConfigManager heroBirthConfig = HeroBirthConfigManager.getInstance();
-```
+每批跑一次 `mvn -pl scene-server test`。
 
-改成 `= new HeroBirthConfigManager()`：容器里装配的是 bean，单测 `new BattleService()` 时用新建实例
-（不再共享静态状态）。这与同类 `BattlePhaseDurationConfig` 字段的写法一致。
+## 8. 团队规则同步
 
-## 7. 二期分批计划（不在本 change 实施）
+本次同步新增 `.codebuddy/rules/禁止手写进程级单例.md`，把上面的决策固化成团队约束：
+进程级单例一律 Spring bean；禁止 INSTANCE / getInstance()；禁止 getInstance() 过渡桥接；
+static 上下文要用的话改成实例方法或传参；无状态工具类例外。
 
-按调用点数量从少到多分批，每批独立跑回归：
+## 9. 验证
 
-1. `GuideHurtBuildConfigManager`(1)、`GuideBornNpcConfigManager`(2)、`HeroBirthConfigManager`(4)
-2. `AltarBornNpcConfigManager`(5)、`CommonWildMonsterConfigManager`(5)、`MapObjConfigManager`(14)
-3. `RobotAiConfigManager`(19)、`PassiveSkillConfigManager`(34)
-4. `UnitConfigManager`(68)、`SkillConfigManager`(70) —— 这两处调用点最多，
-   需要先确认 `static` 上下文里的调用如何改造
-5. 全部改完后删除所有 `getInstance()` 桥接
-
-## 8. 验证
-
-- 单测：11 个类 bean 化后，`HeroBirthConfigManagerTest` / `BattleServiceHeroAppearNotifyTest` 等仍全绿
-- 全量 `mvn test`
-- 启动日志里能看到这 11 个类的加载日志集中在容器启动阶段（而不是散落在首次调用时）
-- Unity 客户端进战斗：英雄出现在泉水起始点、野怪刷新、技能可用
+- 每批 `mvn -pl scene-server test` 全绿
+- 全量 `mvn test` / `mvn clean install -DskipTests`
+- 全仓库 grep 确认不再有这 11 个类的 `getInstance()` 调用
+- 启动日志里 11 个类的加载日志集中在容器启动阶段
+- Unity 客户端进战斗：英雄出现在泉水起始点，野怪刷新与技能正常

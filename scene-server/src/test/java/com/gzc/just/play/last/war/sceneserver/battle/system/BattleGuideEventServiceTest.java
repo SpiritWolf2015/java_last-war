@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,9 @@ class BattleGuideEventServiceTest {
     @Test
     @DisplayName("nextstep/ecomptask 应关闭玩家英雄无敌、停止出兵并放开建筑受击")
     void nextStepAndCompTaskShouldApplyGuideRules() {
+        // 进程级单例由容器注入；mock 场景显式给一份真实配置
+        when(session.getGuideHurtBuildConfig()).thenReturn(new GuideHurtBuildConfigManager());
+
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
                 .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
                         .setDtype(GCToSS.AskSSGuideStepComp.edotype.nextstep)

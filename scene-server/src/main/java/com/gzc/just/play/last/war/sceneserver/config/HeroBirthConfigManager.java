@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
@@ -22,10 +23,10 @@ import java.util.Map;
  *
  * 消费点：{@code BattleService#bootstrapBattleWorldIfNeeded} 用它给每个英雄算出生点与朝向。
  */
+@Component
 public class HeroBirthConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(HeroBirthConfigManager.class);
-    private static final HeroBirthConfigManager INSTANCE = new HeroBirthConfigManager();
 
     private static final String RESOURCE = "CSBattleMgr/MapConfig/SS_HeroBirthConfig.xml";
 
@@ -37,9 +38,6 @@ public class HeroBirthConfigManager {
     private static final HeroBornPos BUILTIN_FALLBACK =
             new HeroBornPos(DEFAULT_MAP_ID, DEFAULT_CAMP, new Vector3(7069, 5971, 10018), new Vector3(1, 0, 0));
 
-    public static HeroBirthConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     /**
      * 英雄出生点：{@code bPos} 为泉水坐标，{@code bPosDir} 为初始朝向。
@@ -49,7 +47,7 @@ public class HeroBirthConfigManager {
 
     private final Map<Integer, Map<Integer, HeroBornPos>> byMapAndCamp = new LinkedHashMap<>();
 
-    private HeroBirthConfigManager() {
+    public HeroBirthConfigManager() {
         load();
     }
 

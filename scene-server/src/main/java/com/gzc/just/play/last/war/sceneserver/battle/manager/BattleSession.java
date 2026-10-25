@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 
@@ -294,6 +295,14 @@ public class BattleSession {
     /** 单位事件桥：承接 unit listener 与死亡回写。 */
     private final BattleUnitEventBridgeService unitEventBridgeService = new BattleUnitEventBridgeService(this, notifyService, spawnSystem);
 
+    /**
+     * 进程级单例（Guide 建筑可受击配置）：由 BattleSessionRuntimeFactory 注入容器里的 bean。
+     *
+     * 缺省值是 new，只用于无 Spring 上下文的场景（单测直接 new BattleSession）；
+     * 容器场景一定是 factory 通过 setGuideHurtBuildConfig 覆盖进来的那一份。
+     */
+    private GuideHurtBuildConfigManager guideHurtBuildConfig = new GuideHurtBuildConfigManager();
+
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
     private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
 
@@ -343,6 +352,19 @@ public class BattleSession {
         this.lifecycleCoordinator = new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
         this.runtimeContext = new BattleRuntimeContext(battleId);
         this.mapNpcManager = new BattleMapNpcManager(this, worldLifecycleService, spawnSystem);
+    }
+
+    public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
+        return guideHurtBuildConfig;
+    }
+
+    /**
+     * 注入容器里的进程级单例（由 BattleSessionRuntimeFactory 调用）。
+     */
+    public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
+        if (guideHurtBuildConfig != null) {
+            this.guideHurtBuildConfig = guideHurtBuildConfig;
+        }
     }
 
 

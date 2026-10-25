@@ -66,7 +66,7 @@ public class BattleGuideEventService {
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
-        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : GuideHurtBuildConfigManager.getInstance().getConfigs(mapId, stepId)) {
+        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : session.getGuideHurtBuildConfig().getConfigs(mapId, stepId)) {
             session.allowGuideBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
         }
     }

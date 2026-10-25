@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -19,21 +20,17 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * 结构：mapId -> stepId -> cfgList。
  */
+@Component
 public class GuideHurtBuildConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
-    private static final GuideHurtBuildConfigManager INSTANCE = new GuideHurtBuildConfigManager();
-
-    public static GuideHurtBuildConfigManager getInstance() {
-        return INSTANCE;
-    }
 
     public record GuideHurtBuildCfg(int objType, int objNpcTypeId, int atkType) {
     }
 
     private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep = new ConcurrentHashMap<>();
 
-    private GuideHurtBuildConfigManager() {
+    public GuideHurtBuildConfigManager() {
         loadDefaults();
     }
 

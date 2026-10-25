@@ -16,7 +16,7 @@ class HeroBirthConfigManagerTest {
     @Test
     @DisplayName("mapId 1001 / camp 1：泉水点 7069,5971,10018，朝向 1,0,0")
     void shouldLoadCamp1BornPos() {
-        HeroBirthConfigManager.HeroBornPos pos = HeroBirthConfigManager.getInstance().getHeroBornPos(1001, 1);
+        HeroBirthConfigManager.HeroBornPos pos = new HeroBirthConfigManager().getHeroBornPos(1001, 1);
 
         assertEquals(1001, pos.mapId());
         assertEquals(1, pos.camp());
@@ -31,7 +31,7 @@ class HeroBirthConfigManagerTest {
     @Test
     @DisplayName("mapId 1001 / camp 2：泉水点 23263,5971,9949，朝向 -1,0,-0.2")
     void shouldLoadCamp2BornPos() {
-        HeroBirthConfigManager.HeroBornPos pos = HeroBirthConfigManager.getInstance().getHeroBornPos(1001, 2);
+        HeroBirthConfigManager.HeroBornPos pos = new HeroBirthConfigManager().getHeroBornPos(1001, 2);
 
         assertEquals(1001, pos.mapId());
         assertEquals(2, pos.camp());
@@ -45,7 +45,7 @@ class HeroBirthConfigManagerTest {
     @Test
     @DisplayName("未知 mapId / camp：回退到可用配置，SHALL NOT 返回零坐标")
     void unknownMapOrCampShouldFallbackToUsablePos() {
-        HeroBirthConfigManager manager = HeroBirthConfigManager.getInstance();
+        HeroBirthConfigManager manager = new HeroBirthConfigManager();
 
         HeroBirthConfigManager.HeroBornPos unknownMap = manager.getHeroBornPos(9999, 1);
         assertNotNull(unknownMap);

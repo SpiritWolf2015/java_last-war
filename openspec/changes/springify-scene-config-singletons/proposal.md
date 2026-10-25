@@ -33,31 +33,30 @@ scene-server 里有一批"进程级配置 / 管理器"是**手写静态单例**�
   `@Autowired(required = false) ... = HeroBirthConfigManager.getInstance()`（`BattleService.java:48-49`），
   容器里那份 bean 实际是摆设
 
+按 Spring 最佳编程实践：进程级单例就应该由容器管理，调用点一律注入。
+**不留 `getInstance()` 过渡桥接**——桥接会让"两套入口"长期存在，等于没改。
+
 ## What Changes
 
-**一期（本 change 落地）**：11 个类全部改成 Spring 管理的进程单例
-
-- 类上加 `@Component`；构造函数由 `private` 改 `public`（构造里完成加载，
-  与 `SsLocalCfgManager` 同款）
-- 删除 `private static final X INSTANCE` 字段
-- `getInstance()` 保留为**过渡桥接**：优先从 Spring 容器取
-  （`ApplicationContextProvider.getBean`），容器不可用时（单测等无上下文场景）回退 `new`，
-  并标注 `TODO` 指向二期
-- **调用点一个都不改**：222 处 `Xxx.getInstance()` 保持不变，行为等价
-- `BattleService.java:48-49` 的缺省值从 `getInstance()` 改为 `new HeroBirthConfigManager()`
-
-**二期（后续 change，本 change 只做计划与分批清单）**：按调用点分批改 `@Autowired` 注入，
-分批跑回归，最后删除全部 `getInstance()` 桥接。
-
-为什么要分期：222 处调用点里有一部分位于 `static` 上下文（工具类 / 静态方法），
-无法直接注入，需要先改造调用链；一次性全改无法分批验证风险。
+- 11 个类：加 `@Component`；构造函数由 `private` 改 `public`（构造里完成加载，
+  与 `SsLocalCfgManager` 同款）；删除 `private static final X INSTANCE` 字段；
+  **删除 `getInstance()`**
+- 约 222 处调用点：改为注入（`Xxx.getInstance()` → 注入字段）
+  - 实例上下文：使用类加 `@Autowired(required = false)` 字段（缺省 `new Xxx()`，
+    保证单测 `new` 被测类时不 NPE）
+  - `static` 上下文里的调用：把该方法改成实例方法后注入，或由调用方传参；
+    SHALL NOT 在 static 上下文里反向取容器 bean
+- `BattleService.java:48-49`：字段缺省值改为 `new HeroBirthConfigManager()`
+- 同步落地团队规则：新增 `.codebuddy/rules/禁止手写进程级单例.md`，
+  明确"进程级单例一律用 Spring bean，禁止手写 INSTANCE/getInstance()，
+  禁止用 getInstance() 做过渡桥接"
 
 ## Capabilities
 
 ### New Capabilities
 
 - `scene-config-spring-beans`：scene-server 进程级配置 / 管理器的生命周期归属——
-  由 Spring 容器管理进程内单例，`getInstance()` 只是过渡桥接
+  由 Spring 容器管理进程内单例，调用点一律注入
 
 ### Modified Capabilities
 
@@ -65,12 +64,15 @@ scene-server 里有一批"进程级配置 / 管理器"是**手写静态单例**�
 
 ## Impact
 
-- 改上表 11 个类 + `BattleService.java:48-49`
-- 一期**不改任何调用点**，无 proto / 无客户端 / 无协议变更；配置解析行为完全不变
-- 依赖：`ApplicationContextProvider`（已存在，`config/ApplicationContextProvider.java`）
+- 改上表 11 个类 + 约 222 处调用点所在的文件 + `BattleService.java:48-49`
+- 新增 `.codebuddy/rules/禁止手写进程级单例.md`
+- 无 proto / 无客户端 / 无协议变更；配置解析行为完全不变
 - 风险：
-  - 这些类中有若干在构造里读 classpath 资源，改为 Spring bean 后加载发生在容器启动时，
-    资源缺失会在启动日志里集中暴露（比类初始化时机更可观测，符合预期）
+  - 调用点分散，改造量大；按调用点从少到多的顺序分批推进，每批跑一次
+    `mvn -pl scene-server test`
+  - 部分调用点在 `static` 上下文，需先把方法改成实例方法（会牵动调用链），
+    这类改动单独登记
   - `DamageCalculator` 目前无外部调用点，改完后若将来被注入使用需确认它无状态
-- 回归：`mvn -pl scene-server test`、全量 `mvn test`、`mvn clean install -DskipTests`，
-  再重启 all-in-one 用 Unity 客户端确认英雄仍出现在泉水起始点、野怪与技能配置正常
+- 回归：每批 `mvn -pl scene-server test`；最后全量 `mvn test`、
+  `mvn clean install -DskipTests`；再重启 all-in-one 用 Unity 客户端确认
+  英雄仍出现在泉水起始点、野怪刷新与技能正常

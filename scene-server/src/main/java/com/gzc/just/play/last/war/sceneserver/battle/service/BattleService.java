@@ -46,7 +46,7 @@ public class BattleService {
      * 未装配时（单测直接 new 本类）使用静态单例，避免注入缺失导致 NPE。
      */
     @Autowired(required = false)
-    private HeroBirthConfigManager heroBirthConfig = HeroBirthConfigManager.getInstance();
+    private HeroBirthConfigManager heroBirthConfig = new HeroBirthConfigManager();
 
     /**
      * 阶段D（最小闭环）：IN_PROGRESS 自动结算时间。
