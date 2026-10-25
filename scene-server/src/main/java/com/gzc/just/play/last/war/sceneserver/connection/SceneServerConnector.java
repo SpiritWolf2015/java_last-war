@@ -22,6 +22,11 @@ import java.util.Map;
 @Component
 public class SceneServerConnector extends NacosAwareConnector {
 
+    public SceneServerConnector(@org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME)
+                     com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+        super(connectionManager);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(SceneServerConnector.class);
 
     @PostConstruct

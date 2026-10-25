@@ -52,7 +52,9 @@ public class SceneCfgSyncService {
     private final ScheduledExecutorService scheduler =
             VirtualExecutors.newVirtualScheduledExecutor("scene-cfg-sync");
 
-    public SceneCfgSyncService(ServerConnectionManager connectionManager,
+    public SceneCfgSyncService(@org.springframework.beans.factory.annotation.Qualifier(
+            com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME)
+            ServerConnectionManager connectionManager,
                                SceneNettyServer sceneNettyServer,
                                @Value("${scene.server.id:1}") int ssid,
                                @Value("${scene.server.host:127.0.0.1}") String host,

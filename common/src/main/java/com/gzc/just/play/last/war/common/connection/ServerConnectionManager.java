@@ -37,7 +37,19 @@ import java.util.function.Consumer;
  * Server connection manager
  * Manages TCP connections between servers, providing connection pools, heartbeat detection and reconnection functionality
  */
-@Component
+/**
+ * 服务器间连接管理器。
+ *
+ * 不再声明为 {@code @Component} 单例：一个实例只服务**一个本地服务器角色**。
+ * all-in-one 下多个角色共用同一个 Spring 上下文，若共用同一份实例，
+ * 连接池（按远端 ServerType 聚合）会让 gate 与 scene 复用同一条到 central 的连接，
+ * 于是"这条连接属于谁"无从表达（连带导致心跳目标、消息处理器归属都要打补丁）。
+ * 现在由各服务器模块用 {@code @Bean} 产出带名字的实例，按角色注入。
+ *
+ * 资源约束：{@code NioEventLoopGroup} 默认是 {@code 2 × CPU} 线程，多实例会成倍膨胀；
+ * 因此构造时优先复用进程级共享组 {@link SharedServerConnectionEventLoopGroup}，
+ * 拿不到共享组时才自建，且自建固定 1 个线程。共享组不由本实例关闭。
+ */
 public class ServerConnectionManager {
     
     /**
@@ -114,7 +126,13 @@ public class ServerConnectionManager {
 
     
     // Heartbeat/backoff scheduling (virtual-thread scheduler; no dedicated platform threads)
-    private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-conn-scheduler");
+    /** 本实例归属的服务器角色（gate / scene / central），用于日志与线程命名 */
+    private final String roleName;
+
+    /** 自建的才关闭；复用共享组时不关 */
+    private final boolean ownsWorkerGroup;
+
+    private final ScheduledExecutorService scheduler;
 
 
 
@@ -134,8 +152,34 @@ public class ServerConnectionManager {
     // Per-server onConnected callbacks (e.g. Gate->Scene AskRegiste)
     private final ConcurrentHashMap<ServerType, CopyOnWriteArrayList<Consumer<Channel>>> onConnectedCallbacks = new ConcurrentHashMap<>();
     
-    // Netty event loop group
-    private final EventLoopGroup workerGroup = new NioEventLoopGroup();
+    // Netty event loop group（共享组，或自建的单线程组）
+    private final EventLoopGroup workerGroup;
+
+    public ServerConnectionManager() {
+        this("default", null);
+    }
+
+    /**
+     * @param roleName          服务器角色名（gate / scene / central）
+     * @param sharedWorkerGroup 进程级共享事件循环组；为 null 时自建单线程组
+     */
+    public ServerConnectionManager(String roleName, EventLoopGroup sharedWorkerGroup) {
+        this.roleName = (roleName == null || roleName.isBlank()) ? "default" : roleName;
+        this.ownsWorkerGroup = sharedWorkerGroup == null;
+        // 自建时固定 1 线程：连接上只有 30s 一次心跳 + 少量业务包，默认 2×CPU 太浪费
+        this.workerGroup = ownsWorkerGroup ? new NioEventLoopGroup(1) : sharedWorkerGroup;
+        this.scheduler = VirtualExecutors.newVirtualScheduledExecutor(this.roleName + "-server-conn-scheduler");
+    }
+
+    public String getRoleName() {
+        return roleName;
+    }
+
+    /** 容器关闭时释放自己的连接与调度器（共享 EventLoopGroup 由持有它的 bean 关闭） */
+    @jakarta.annotation.PreDestroy
+    public void destroy() {
+        shutdown();
+    }
     
     /**
      * Server type enumeration
@@ -830,7 +874,7 @@ public class ServerConnectionManager {
      * Close all connections
      */
     public void shutdown() {
-        log.info("Shutting down server connection manager...");
+        log.info("Shutting down server connection manager (role={})...", roleName);
 
         // Stop scheduled tasks
         stopHeartbeat();
@@ -845,9 +889,11 @@ public class ServerConnectionManager {
         connectionPools.values().forEach(ConnectionPool::closeAll);
 
         // Close Netty event loop group
-        workerGroup.shutdownGracefully();
-
-        log.info("Server connection manager shutdown completed");
+        // 共享组不归本实例关（由 SharedServerConnectionEventLoopGroup 自己关）
+        if (ownsWorkerGroup) {
+            workerGroup.shutdownGracefully();
+        }
+        log.info("Server connection manager shutdown completed (role={})", roleName);
     }
     
 

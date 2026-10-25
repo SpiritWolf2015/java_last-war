@@ -24,6 +24,11 @@ import java.util.Map;
 @Component
 public class GateServerConnector extends NacosAwareConnector {
 
+    public GateServerConnector(@org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME)
+                     com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+        super(connectionManager);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(GateServerConnector.class);
 
     /** GateServerId（gsid），用于向 Scene 注册并支持 Scene 按GS定向回推 */

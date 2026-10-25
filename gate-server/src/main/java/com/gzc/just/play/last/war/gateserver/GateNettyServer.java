@@ -46,6 +46,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     private GateTokenService gateTokenService;
     
     @Autowired
+    @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
     
     public GateNettyServer() {

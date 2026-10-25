@@ -26,8 +26,17 @@ public abstract class NacosAwareConnector {
     @Autowired
     protected ServiceDiscovery serviceDiscovery;
     
-    @Autowired
-    protected ServerConnectionManager connectionManager;
+    /**
+     * 本角色专属的连接管理器。
+     *
+     * 由子类通过构造器传入（各模块 {@code @Bean} + {@code @Qualifier}）：基类在 common 里，
+     * 无法写死某个 qualifier；且 all-in-one 下每个角色必须拿自己的那一份。
+     */
+    protected final ServerConnectionManager connectionManager;
+
+    protected NacosAwareConnector(ServerConnectionManager connectionManager) {
+        this.connectionManager = connectionManager;
+    }
     
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;

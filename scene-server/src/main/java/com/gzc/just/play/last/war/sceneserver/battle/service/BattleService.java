@@ -50,6 +50,7 @@ public class BattleService {
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
     @PostConstruct

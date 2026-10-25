@@ -20,6 +20,11 @@ import java.util.Map;
 @Component("central-centralServerConnector")
 public class CentralServerConnector extends NacosAwareConnector {
 
+    public CentralServerConnector(@org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig.BEAN_NAME)
+                     com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+        super(connectionManager);
+    }
+
     @PostConstruct
     public void init() {
         log.info("Initializing CentralServer connections...");
