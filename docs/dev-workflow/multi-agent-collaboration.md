@@ -29,11 +29,13 @@
 
 | ID | 名称 | 输入 | 并行形状 | 写权限 | 状态 |
 |---|---|---|---|---|---|
-| WF-1 | `porting-survey` | 一批 C++ 模块/主题 | 每模块一条 pipeline：检索 → 成文 → 对抗验证 → 修正 | 只写 `docs/.../details/` | 已落地 |
-| WF-2 | `porting-implement` | 一个 openspec change | gap 分析（串行）→ 按所有权分组并行实现 → 测试回填 → 合并后全量回归 | 写 Java + 测试 | 待试点评估 |
-| WF-3 | `change-review` | 一个 change 或 diff | 多维并行评审 → 每个 finding 对抗验证 → 汇总 | 只读 | 待试点评估 |
+| WF-1 | `porting-survey` | 一批 C++ 模块/主题（可指定 server） | 每模块一条 pipeline：检索 → 对抗验证 → 回写 | 只写 `docs/.../details/` | **已落地**（试点通过） |
+| WF-2 | `porting-implement` | 一个 openspec change | 按所有权分组并行实施 → 合并后定向验证 | 写 Java + 测试 | **已落地**（试点通过：battle-hero-variety） |
+| WF-3 | `change-review` | 一个 change 或 diff | 多维并行评审 → 每个 finding 对抗验证 → 汇总 | 只读 | **未落地**（仅本表设计，无 workflow 文件） |
 
-调用方式：`Workflow({ name: "porting-survey", args: "..." })`。
+调用方式：**新建或改过的 workflow 必须用 `scriptPath`**——registry 不会即时收录新文件，
+用 `name` 会报 `not found in registry`：
+`Workflow({ scriptPath: ".../.codebuddy/workflows/porting-survey.js", args: "..." })`。
 只有用户明确要求多 agent 编排时才调用；日常任务用单个 `Agent`。
 
 ---
@@ -46,10 +48,10 @@
 
 | 角色 | 定义文件 | 工具 | 职责 | 状态 |
 |---|---|---|---|---|
-| `cpp-archaeologist` | `agents/cpp-archaeologist.md` | Read/Grep/Glob/Bash/Write/Edit | **全部 C++ 服务器**考古（按 server token 切换：ss/cs/gs/ls/bs/lg/robot/share/ucore/proto/all）+ 回写 docs | **已验证**（试点，ss） |
+| `cpp-archaeologist` | `agents/cpp-archaeologist.md` | Read/Grep/Glob/Bash（**只读**，禁写入工具） | **全部 C++ 服务器**考古（按 server token 切换：ss/cs/gs/ls/bs/lg/robot/share/ucore/proto/all）；不回写文档，交 doc-syncer | **已验证**（试点，ss） |
 | `gap-analyst` | `agents/gap-analyst.md` | 只读 | 七维差异清单，P0/P1/P2 分级 | 未验证 |
-| `java-implementer` | `agents/java-implementer.md` | 全工具 | 按差异清单改 Java，严守文件所有权 | 未验证 |
-| `test-backfiller` | `agents/test-backfiller.md` | Read/Grep/Glob/Bash/Write/Edit | 补定向测试，只跑 `-Dtest=` | 未验证 |
+| `java-implementer` | `agents/java-implementer.md` | 全工具 | 按差异清单改 Java，严守文件所有权 | **已验证**（WF-2 试点） |
+| `test-backfiller` | `agents/test-backfiller.md` | Read/Grep/Glob/Bash/Write/Edit | 补定向测试，只跑 `-Dtest=` | **已验证**（WF-2 verify） |
 | `rule-compliance-reviewer` | `agents/rule-compliance-reviewer.md` | 只读 | 专查 `.codebuddy/rules/` 五条红线与已知陷阱 | 未验证 |
 | `doc-syncer` | `agents/doc-syncer.md` | Read/Grep/Glob/Bash/Write/Edit | 回写 details/`00`/`06`/`08` + openspec delta spec | **已验证**（试点 write 阶段） |
 
