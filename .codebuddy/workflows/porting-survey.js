@@ -1,7 +1,7 @@
 export const meta = {
   name: 'porting-survey',
   description: '并行考古多个 C++ SceneServer 模块，产出 details 文档并通过对抗验证',
-  whenToUse: '移植前需一次性摸清多个 C++ 模块语义时。args 传逗号/分号分隔的模块或关键字列表。',
+  whenToUse: '移植前需一次性摸清多个 C++ 模块语义时。args 格式 "[server:]主题1,主题2"，server 为 ss/cs/gs/ls/bs/lg/robot/share/ucore/proto/all，省略则默认 ss。',
   phases: [
     { title: 'Survey', detail: '每模块深挖源码语义' },
     { title: 'Verify', detail: '对抗验证考古结论' },
@@ -59,10 +59,12 @@ const BRIEF = `【项目约束 · 违反即为缺陷】
    引用 C++ 一律用绝对路径。C++ 文件是 GBK+CRLF，Read 能正确解码。
 2. 所有产出只落在 java_last-war 内。
 3. 检索 C++ 优先用（注意目录名是 cpp_lastwar，不是 cpp_last-war）：
-   python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs
-   该脚本定位不到 C++ 根会直接报错退出。SCANNED FILES 为 0 时必须停下来排查，
+   通用（跨服务器）：python .codebuddy/scripts/search_cpp_server.py <关键字> --server <token>
+   SceneServer 战斗深挖：python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs
+   两个脚本定位不到 C++ 根都会直接报错退出。SCANNED FILES 为 0 时必须停下来排查，
    不得基于空检索结果下任何结论。
 4. 检索范围排除 CommonCPlus/ 与 ThirdFunc/（第三方库，噪声极大，不是移植对象）。
+   例外：协议契约在 ThirdFunc/ProtoFile，查协议用 --server proto。
 5. 禁止照抄 C++ 死代码：判定某段逻辑值得移植前，先确认它在 C++ 侧确有调用点。
 6. 跑 mvn 必须前置 export JAVA_HOME=/d/soft/green/jdk/konaJdk/21（默认是 JDK11，不切必挂）。
 7. 禁止 git push 及任何把改动发到远端的动作；也不要 git commit。
@@ -72,14 +74,25 @@ const BRIEF = `【项目约束 · 违反即为缺陷】
    SimpleMessageHandler / SerializerFactory 各有 2~3 份。
 10. 你只需完成自己那份工作。发现别的模块有问题 -> 写进 out_of_scope_findings，不要自己动手改。`
 
+const SERVERS = ['ss', 'cs', 'gs', 'ls', 'bs', 'lg', 'robot', 'share', 'ucore', 'proto', 'all']
 const raw = typeof args === 'string' ? args : String(args ?? '')
-const modules = raw.split(/[,，;；\n]/).map(s => s.trim()).filter(Boolean)
+
+// args 支持 "<server>:主题1,主题2" 前缀指定服务器；不指定默认 ss
+let server = 'ss'
+let body = raw
+const pm = raw.match(/^\s*([A-Za-z]+)\s*[:：]/)
+if (pm && SERVERS.indexOf(pm[1].toLowerCase()) >= 0) {
+  server = pm[1].toLowerCase()
+  body = raw.slice(pm[0].length)
+}
+
+const modules = body.split(/[,，;；\n]/).map(s => s.trim()).filter(Boolean)
 
 if (!modules.length) {
-  log('args 为空：请传逗号/分号分隔的模块或关键字列表，例如 "CSSightMgr, 野怪刷新, 祭坛刷兵"')
+  log('args 为空：请传 "[server:]主题1,主题2"，例如 "cs:匹配超时,战报" 或 "CSSightMgr,野怪刷新"')
   return { error: 'empty-args' }
 }
-log('考古目标 ' + modules.length + ' 个：' + modules.join(' / '))
+log('考古服务器 server=' + server + ' | 目标 ' + modules.length + ' 个：' + modules.join(' / '))
 
 const results = await pipeline(
   modules,
@@ -88,7 +101,9 @@ const results = await pipeline(
       BRIEF + '\n\n' + NO_TOOL_NOTE + '\n\n' +
       '【你的任务：C++ 模块考古】\n' +
       '主题：' + m + '\n' +
-      '深挖 C:/lastWar/Server_2015021/cpp_lastwar/SceneServer 下与该主题相关的实现，回答：\n' +
+      '目标服务器 server=' + server + '（映射见你的角色定义；协议用 proto）。\n' +
+      '检索请用：python .codebuddy/scripts/search_cpp_server.py <关键字> --server ' + server + '\n' +
+      '深挖 C:/lastWar/Server_2015021/cpp_lastwar 下该服务器与该主题相关的实现，回答：\n' +
       '1) 入口类与关键函数（精确到 文件:行号）\n' +
       '2) 主调用链，每一步谁调谁\n' +
       '3) 算法语义（数据结构、遍历方式、边界条件、常量含义），不要只罗列函数名\n' +

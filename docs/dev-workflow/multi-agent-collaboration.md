@@ -46,15 +46,48 @@
 
 | 角色 | 定义文件 | 工具 | 职责 | 状态 |
 |---|---|---|---|---|
-| `cpp-archaeologist` | `agents/cpp-archaeologist.md` | Read/Grep/Glob/Bash/Write/Edit | 单模块考古（入口/主链/算法语义/设计原因/死代码）+ 回写 details | **已验证**（试点） |
+| `cpp-archaeologist` | `agents/cpp-archaeologist.md` | Read/Grep/Glob/Bash/Write/Edit | **全部 C++ 服务器**考古（按 server token 切换：ss/cs/gs/ls/bs/lg/robot/share/ucore/proto/all）+ 回写 docs | **已验证**（试点，ss） |
 | `gap-analyst` | `agents/gap-analyst.md` | 只读 | 七维差异清单，P0/P1/P2 分级 | 未验证 |
 | `java-implementer` | `agents/java-implementer.md` | 全工具 | 按差异清单改 Java，严守文件所有权 | 未验证 |
 | `test-backfiller` | `agents/test-backfiller.md` | Read/Grep/Glob/Bash/Write/Edit | 补定向测试，只跑 `-Dtest=` | 未验证 |
 | `rule-compliance-reviewer` | `agents/rule-compliance-reviewer.md` | 只读 | 专查 `.codebuddy/rules/` 五条红线与已知陷阱 | 未验证 |
 | `doc-syncer` | `agents/doc-syncer.md` | Read/Grep/Glob/Bash/Write/Edit | 回写 details/`00`/`06`/`08` + openspec delta spec | **已验证**（试点 write 阶段） |
 
+| `unity-client-archaeologist` | `agents/unity-client-archaeologist.md` | 只读 | Unity 客户端考古：客户端如何解析/表现服务端消息，用于**交叉验证**服务端语义 | 未验证 |
+
 **维护提醒**：约束是**内联复制**的（agent 之间没有共享机制）。修改 §4 任何一条，
-必须同步修改全部 6 个定义文件，否则不同角色会拿到不同版本的规则。
+必须同步修改全部 **7** 个定义文件，否则不同角色会拿到不同版本的规则。
+
+### C++ 考古的 server token（考古范围不只 SceneServer）
+
+移植主线虽然是 SceneServer 战斗逻辑，但联调会暴露其它服务器仍是最小闭环
+（例如 `port-cpp-battle-finish-rules` 就牵涉 CS 侧）。因此考古必须能按服务器切换：
+
+| token | 搜索根 | 典型主题 |
+|---|---|---|
+| `ss`（默认） | `SceneServer` | 战斗核心、出兵、视野、AI |
+| `cs` | `CentralServer` | 匹配、战报、持久化、排行榜 |
+| `gs` | `GateServer` | 转发与会话 |
+| `ls` | `LoginServer` | 登录与令牌 |
+| `bs` | `BalanceServer` | 服务器列表下发 |
+| `robot` / `share` / `ucore` / `lg` | 对应目录 | 机器人、共享库、基础库、日志 |
+| `proto` | `ThirdFunc/ProtoFile` | **协议契约（唯一真相）** |
+| `all` | 全部第一方 | 跨服务器扫 |
+
+检索：`python .codebuddy/scripts/search_cpp_server.py <关键字> --server cs`（`--list-servers` 看全部）。
+⚠ 常规检索排除 `ThirdFunc/`，但**协议就在 ThirdFunc/ProtoFile 下**——查协议必须用 `--server proto`，
+否则会 0 命中。脚本遇到 0 命中会直接报 `[FATAL]`，不要当成"没有这段代码"。
+
+### 双源交叉验证（C++ 服务端 + Unity 客户端）
+
+只挖 C++ 不够：客户端怎么解析、怎么表现，是判断"服务端发得对不对"的另一半证据。
+联调发现前后端行为不一致时，用 `unity-client-archaeologist` 从客户端反推：
+
+1. 从 proto 定消息（`--server proto`）——**协议真相在服务端 proto，不在 C# 生成类**
+2. 在 `unity_lastwar/Assets/Scripts` 找该消息的处理位置（战斗逻辑在 `GameCtrl/GamePlay/`）
+3. 对比三层：**客户端期望** / **服务端现状** / **差异与影响**
+
+注意：Unity 客户端与 C++ 工程**都是只读**，产出只落在 `java_last-war`。
 
 验证方式：`Agent({ prompt: "只回答你的角色名与 C++ 目录真名", subagent_type: "cpp-archaeologist" })`
 ——若答得出 `cpp_lastwar`（无连字符）说明定义已正确加载。
