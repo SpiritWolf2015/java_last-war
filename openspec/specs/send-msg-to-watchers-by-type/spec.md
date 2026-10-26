@@ -1,4 +1,11 @@
-## ADDED Requirements
+# send-msg-to-watchers-by-type Specification
+
+## Purpose
+
+约定按视野类型（`SightType`）发送消息的规则：ALL / SELF_AND_OB 调用 `sendMsgToWatchers` 发送，OB_ONLY 不发送（与 C++ 行为一致），并约束 `SightType` 枚举的取值。
+
+## Requirements
+
 
 ### Requirement: 按视野类型发送消息
 系统 SHALL 支持按视野类型（`SightType`）发送消息：当类型为 `ALL` 或 `SELF_AND_OB` 时，调用 `sendMsgToWatchers` 发送消息；当类型为 `OB_ONLY` 时，不发送消息（与 C++ 行为一致）。

@@ -1,4 +1,11 @@
-## ADDED Requirements
+# get-sight-by-camp-method Specification
+
+## Purpose
+
+在 `SightSystem` 提供 `getSightByCamp(GameObjectCamp camp, boolean ifAutoBuild, boolean ifOBSight)`，严格对齐 C++ `CSSBattle::GetSightByCamp` 的方法签名与功能：按阵营获取已有 `CssSight`，或在 `ifAutoBuild` 为真时自动创建。
+
+## Requirements
+
 
 ### Requirement: 根据阵营获取或创建 CssSight
 

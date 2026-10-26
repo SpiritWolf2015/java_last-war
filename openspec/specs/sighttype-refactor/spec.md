@@ -1,4 +1,11 @@
-## ADDED Requirements
+# sighttype-refactor Specification
+
+## Purpose
+
+把 Java `SightType` 枚举收敛为与 C++ `ESightType` 对齐的 2 个值（DEFAULT / OB，表示视野机制），并把视野分组概念拆到新增的 `SightGroup` 枚举（DEFAULT / CAMP / SPECIAL），对齐 C++ 用多个 `CSSight` 实例表达分组的设计。
+
+## Requirements
+
 
 ### Requirement: SightType 枚举与 C++ ESightType 对齐
 

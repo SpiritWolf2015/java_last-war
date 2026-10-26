@@ -1,4 +1,8 @@
-## Sight Module Cleanup Specification
+# sight-module-cleanup Specification
+
+## Purpose
+
+约定视野模块接口化重构收口后的稳定行为契约：用独立的视野对象类（`RangeSightObject`、`LinkSightObject`、`VirtualSightObject`、`BuffSightObject`、`PassiveSightObject`、`GameUnitSightAdapter`）彻底替代 `SightSystem` 内部的旧数据容器（`RangeSightModel` / `LinkSightModel` / `VirtualSightModel`），不保留新旧两套数据模型并存。
 
 > 本规范定义了视野模块接口化重构完成后的稳定行为契约。
 > 来源：openspec/changes/finish-sight-refactor/specs/sight-module-cleanup/spec.md（delta spec 同步）

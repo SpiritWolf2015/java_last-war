@@ -1,4 +1,11 @@
-## ADDED Requirements
+# add-user-to-sight-call Specification
+
+## Purpose
+
+约定 Java 侧调用 `addUserToSight` 的时机，对齐 C++ `CSSBattle::AddISSUserToSight` 的调用点：玩家进入战场、玩家断线重连、OB 观众加入战场。
+
+## Requirements
+
 
 ### Requirement: Call addUserToSight when player enters battle
 系统SHALL在玩家进入战场时调用 `addUserToSight(playerGuid, camp, false)`，将对齐 C++ `CSSBattle::AddISSUserToSight` 调用点 1（SSBattle.cpp:433）。当玩家成功加入战场后，系统SHALL立即调用 `addUserToSight` 将玩家添加到对应阵营的视野中。

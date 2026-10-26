@@ -1,4 +1,11 @@
-## ADDED Requirements
+# battle-state-management Specification
+
+## Purpose
+
+约定战斗状态枚举 `BattleState` 的命名与取值 SHALL 与 C++ `ESSBattleState` 完全一致，并约束状态转换逻辑与全代码库的使用一致性。
+
+## Requirements
+
 
 ### Requirement: BattleState 枚举定义
 

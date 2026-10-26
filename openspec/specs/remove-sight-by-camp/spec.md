@@ -1,4 +1,8 @@
-# Remove Sight By Camp
+# remove-sight-by-camp Specification
+
+## Purpose
+
+约定 `removeSightByCamp(GameObjectCamp camp)` 的行为：移除指定阵营的视野（从 `CssSightMgr` 删除视野对象并清掉 `campToSight` 中的引用），对齐 C++ `CSSBattle::RemoveSightByCamp(EGameObjectCamp eCamp)`，用于玩家离开战场或战斗结束时释放资源。
 
 ## Requirements
 

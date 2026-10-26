@@ -1,4 +1,11 @@
-## ADDED Requirements
+# virtual-thread-usage Specification
+
+## Purpose
+
+统一业务代码的虚拟线程创建入口：SHALL 通过 `VirtualExecutors` 创建并带业务语义名称（线程名以 `vt-<业务名>-` 为前缀），任务体 SHALL 做异常兜底、持有方 SHALL 提供关闭路径；框架自身的线程模型为已知例外。
+
+## Requirements
+
 
 ### Requirement: 业务代码使用虚拟线程 SHALL 通过 VirtualExecutors 创建并带业务语义名称
 

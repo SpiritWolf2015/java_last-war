@@ -1,4 +1,11 @@
-## ADDED Requirements
+# battle-nav-map Specification
+
+## Purpose
+
+约定 SceneServer 静态阻挡导航地图（C++ `CSBattleMgr/Map/<mapId>.map`）的加载来源、文件格式与 fallback 语义，以及地图范围对移动边界、英雄起步预检和移动速度量纲的影响，确保地图缺失或坐标越界时英雄仍能正常移动。
+
+## Requirements
+
 
 ### Requirement: Scene SHALL 能加载 C++ 的静态阻挡地图（CSBattleMgr/Map/<mapId>.map）
 
@@ -79,9 +86,8 @@ C++ `1001.map` 为 300x200 格、`c_n32CellSize=100` → 世界范围 `[0, 30000
 
 ### Requirement: 英雄起步预检 SHALL 只在真的被阻挡时停止移动
 
-`GameUnit.startMove` / `startMoveToTarget` 的 now+100ms 起步预检
-（`GameUnit.java:1748-1759` / `:1804-1817`）SHALL 只在目标位置确实被静态/动态阻挡时
-才调用 `stopMove()`。
+`GameUnit.startMove` / `startMoveToTarget` 的 now+100ms 起步预检 SHALL 只在目标位置确实被静态/动态阻挡时才调用 `stopMove()`
+（`GameUnit.java:1748-1759` / `:1804-1817`）。
 
 #### Scenario: 泉水点朝任意方向起步
 - **WHEN** 英雄位于泉水出生点且导航地图可走，收到任一方向的 MoveDir

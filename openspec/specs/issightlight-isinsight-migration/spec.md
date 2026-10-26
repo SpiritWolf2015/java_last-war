@@ -1,4 +1,11 @@
-## ADDED Requirements
+# issightlight-isinsight-migration Specification
+
+## Purpose
+
+约定 `ISSightLight.isInSight(x, y, ctx)` 默认方法与 Java 侧 `Sight.isInSight()` 的圆形判定实现，对齐 C++ `ISSightLight::IsInSight` / `CSSight::IsInSight` 的坐标语义（Java 用 Z 对应 C++ 的 Y）。
+
+## Requirements
+
 
 ### Requirement: ISSightLight.isInSight 默认方法
 

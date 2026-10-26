@@ -1,4 +1,11 @@
-## ADDED Requirements
+# cssight-isinsight-integration Specification
+
+## Purpose
+
+把 `ISSightLight.isInSight()` 接入 `CssSightMgr.doSightDiff()` 主链：通过 `SightContext` 传参、用 `Sight.isInSight()` 判定可见性，对齐 C++ `CSSight::IsInSight()` 遍历光源判定的行为。
+
+## Requirements
+
 
 ### Requirement: CssSightMgr 支持 SightContext 参数传递
 

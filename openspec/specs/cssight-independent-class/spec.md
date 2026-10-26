@@ -1,4 +1,11 @@
-## ADDED Requirements
+# cssight-independent-class Specification
+
+## Purpose
+
+把 `CssSightMgr.Sight` 内部类提取为独立类 `CssSight`，对齐 C++ `CSSight` 独立类的设计，提升可测试性与代码组织；同时约束其公开 API、`isInSight()` 行为与原内部类的移除。
+
+## Requirements
+
 
 ### Requirement: CssSight 作为独立类存在
 

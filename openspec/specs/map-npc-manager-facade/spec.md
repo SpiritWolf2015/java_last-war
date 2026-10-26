@@ -1,4 +1,11 @@
-## ADDED Requirements
+# map-npc-manager-facade Specification
+
+## Purpose
+
+在 `BattleMapNpcManager` 上提供 6 个对齐 C++ `CSSBattle` 5.9 节函数命名的门面方法（出兵、野怪刷新、野怪死亡等），内部委托给 `BattleSpawnSystem`，使调用方能按 C++ 函数名直接定位 Java 实现。
+
+## Requirements
+
 
 ### Requirement: BattleMapNpcManager SHALL 提供对齐 C++ 命名的门面方法
 

@@ -1,4 +1,11 @@
-## ADDED Requirements
+# heartbeat-architecture-alignment Specification
+
+## Purpose
+
+对齐 C++ `CSSGameUnit::OnHeartBeat()` 的心跳架构：统一 `GameUnit` / `NPC` / `Hero` 的心跳方法命名与职责，删除冗余的 `NPC.processAI()` 抽象方法，把 AI 心跳收敛到 `NPC.onHeartBeat() → AIController.heartBeat()` 调用链。
+
+## Requirements
+
 
 ### Requirement: GameUnit.processHeartbeat SHALL be renamed to onHeartBeat
 

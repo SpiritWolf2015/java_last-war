@@ -1,4 +1,11 @@
-## ADDED Requirements
+# send-msg-to-watchers-delay Specification
+
+## Purpose
+
+约定 `sendMsgToWatchers` 的延迟发送能力：`delayTime > 0` 时封装为延迟消息入队、由心跳统一发送到期消息，`delayTime <= 0` 时立即发送；同时约定延迟消息的数据结构与队列管理。
+
+## Requirements
+
 
 ### Requirement: 延迟发送消息
 系统 SHALL 支持延迟发送消息：当 `delayTime > 0` 时，消息应延迟指定时间后再发送；当 `delayTime <= 0` 时，消息应立即发送。

@@ -1,4 +1,11 @@
-## ADDED Requirements
+# game-object-appear Specification
+
+## Purpose
+
+约定 `GSToGC.GOAppear`（MsgId 12）中 `masterguid` 的取值（英雄所属**玩家**的 userGuid，对齐 C++ `CSSGameObject::m_sMasterGUID`）与英雄出生点 / 朝向的取值（取自 `SS_HeroBirthConfig.xml`），这是客户端建立 `PlayerManager.LocalPlayer` 并正确摆放英雄实体的前提。
+
+## Requirements
+
 
 ### Requirement: GOAppear.masterguid SHALL 是英雄所属玩家的 userGuid
 

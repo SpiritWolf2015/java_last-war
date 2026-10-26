@@ -1,4 +1,8 @@
-# Docs Filename Convention
+# docs-filename-convention Specification
+
+## Purpose
+
+约定同一业务模块下文档的层级命名规范：用 `XX.Y.Z-模块名-文档名.md` 的层级编号表达模块-子模块-子子模块关系，避免同模块文档被编号成互不相关的平级模块。
 
 ## Requirements
 

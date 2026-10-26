@@ -1,4 +1,11 @@
-## ADDED Requirements
+# login-result-protocol Specification
+
+## Purpose
+
+约定 LoginServer → 客户端的登录结果（512 `LoginResult`）与 BS 地址列表（513 `ServerBSAddr`）的下发时机、字段语义与错误码：512 是登录失败专用消息，认证成功只下发 513；`ServerInfo.ServerState` 按客户端枚举填 `0`（Fluent）。
+
+## Requirements
+
 
 ### Requirement: 登录成功只下发 BS 地址列表
 当客户端登录认证通过时，LoginServer SHALL 只向该客户端下发 `eMsgToGCFromLS_NotifyServerBSAddr`(513)，并且 MUST NOT 下发 `eMsgToGCFromLS_NotifyLoginResult`(512)。513 中的服务器实例 SHALL 取自 Nacos 中 `tcpReady=true` 的 balance-server 实例。

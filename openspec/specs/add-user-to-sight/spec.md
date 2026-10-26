@@ -1,4 +1,11 @@
-## MODIFIED Requirements
+# add-user-to-sight Specification
+
+## Purpose
+
+定义 `addUserToSight(long playerGuid, GameObjectCamp camp, boolean ifOBSight)` 的行为契约：把玩家作为观察者加入指定阵营视野，并**立即**检查所有视野对象、对可见对象发送 Appear 消息（对齐 C++ `CSSightMgr::AddWatcherAndCheck()`）；同时约定阵营视野不存在时自动创建，以及 `camp` 为 null / `playerGuid <= 0` 时的无操作语义。
+
+## Requirements
+
 
 ### Requirement: Add user to camp sight
 系统SHALL提供 `addUserToSight(long playerGuid, GameObjectCamp camp, boolean ifOBSight)` 方法，用于将玩家添加到指定阵营的视野中。当阵营视野存在时，系统SHALL将玩家添加为该视野的观察者，并**立即**检查所有视野对象，对在新观察者视野中的对象发送 Appear 消息（对齐 C++ `CSSightMgr::AddWatcherAndCheck` 的立即检查逻辑）。当阵营视野不存在时，系统SHALL自动创建阵营视野并将玩家添加为观察者（对齐C++ `bIfAutoBuild=TRUE`）。当 `camp` 为 `null` 时，系统SHALL什么都不做（无操作）。当 `playerGuid <= 0` 时，系统SHALL什么都不做（无操作）。
