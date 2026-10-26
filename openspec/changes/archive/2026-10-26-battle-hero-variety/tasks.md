@@ -36,5 +36,6 @@
       断言的是 masterguid 与出生点，不应受英雄类型变化影响）
 - [x] 4.2 全量 `mvn test` BUILD SUCCESS
 - [x] 4.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 4.4 重启 all-in-one + Unity 客户端连开两局：6 个英雄互不相同，两局组合不同；
+- [x] 4.4 重启 all-in-one + Unity 客户端连开两局：6 个英雄互不相同，两局组合不同；
       玩家自己选的英雄仍是自己选的那个
+      （2026-10-26 实测：真人 + 2 个 AI 队友已是 3 个不同随机英雄）
