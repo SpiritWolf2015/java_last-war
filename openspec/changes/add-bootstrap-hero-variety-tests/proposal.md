@@ -42,5 +42,8 @@ OB 位下标错位），测试不会红。
   提升为构造器参数或用 Spring 测试上下文，需在实施阶段评估
 - 收益：把本次改动真正对外的行为锁进回归，避免"单测全绿但功能没生效"
 
-> **状态：仅登记，未实施。** 本 change 由 `change-review`（WF-3）评审发现，
-> 目前只写 proposal 记录问题与方向；实施前需补 `design.md` / `tasks.md` / `specs/`。
+> **状态：已实施（2026-10-26）。** 本 change 由 `change-review`（WF-3）评审发现并登记；
+> 现已补齐 `design.md` / `specs/` / `tasks.md`，新增
+> `BattleServiceHeroVarietyBootstrapTest`（4 个用例），`mvn test` 全量 BUILD SUCCESS。
+> 变异验证：把 assigner 注入去掉后 `bootstrap_withAssigner_goAppearObjTypeIdsAreDistinct` 立刻变红，
+> 证明该用例不是空断言。
