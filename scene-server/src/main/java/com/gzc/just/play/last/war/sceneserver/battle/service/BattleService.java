@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.service;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -47,6 +48,14 @@ public class BattleService {
      */
     @Autowired(required = false)
     private HeroBirthConfigManager heroBirthConfig = new HeroBirthConfigManager();
+
+    /**
+     * 战斗内英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取，保证 6 个英雄互不相同。
+     *
+     * 未装配时（单测直接 new 本类）保持原有「未指定则 10001」的兜底语义。
+     */
+    @Autowired(required = false)
+    private BattleHeroTypeAssigner heroTypeAssigner;
 
     /**
      * 阶段D（最小闭环）：IN_PROGRESS 自动结算时间。
@@ -804,6 +813,11 @@ public class BattleService {
             sortedUsers.removeIf(java.util.Objects::isNull);
             sortedUsers.sort(Comparator.comparingInt(BattleUserInfo::getPosition));
 
+            // 英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取（同一 seed 结果可复现）
+            int[] assignedHeroTypeIds = heroTypeAssigner != null
+                    ? heroTypeAssigner.assign(session != null ? session.getRandomSeed() : battleId, sortedUsers)
+                    : null;
+
             int idx = 0;
             for (BattleUserInfo u : sortedUsers) {
                 int heroIndex = idx++;
@@ -823,7 +837,7 @@ public class BattleService {
                 int teamId = u.getTeamId() != null ? u.getTeamId() : 1;
                 int camp = teamId; // 先用 teamId 作为 camp（后续可对齐 C++ camp 规则）
 
-                int heroTypeId = (u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) ? u.getCharacterTypeId() : 10001;
+                int heroTypeId = resolveAssignedHeroTypeId(u, assignedHeroTypeIds, heroIndex);
 
                 // 对齐 C++ CSSBattle.cpp:356-360：泉水点 + 半径 200 的环形偏移，方位由下标决定
                 int[] spawn = calcHeroSpawn(mapId, camp, heroIndex);
@@ -928,8 +942,8 @@ public class BattleService {
 
                     session.registerUnit(heroUnit);
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
-                    log.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, pos=({},{},{}), angle={}",
-                            battleId, playerGuid, objGuid, camp, x, y, z, angle);
+                    log.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
+                            battleId, playerGuid, objGuid, camp, heroTypeId, x, y, z, angle);
                 }
             }
 
@@ -965,6 +979,19 @@ public class BattleService {
     private long calcHeroObjGuid(long battleId, int idx) {
         // 使用 battleId 作为高位前缀，确保跨 battle 不冲突。
         return (battleId << 32) | ((idx + 1) & 0xffffffffL);
+    }
+
+    /**
+     * 取当前座位的 heroTypeId：优先用分配器结果，分配器未装配/未覆盖时回退原有语义。
+     *
+     * @param assignedHeroTypeIds {@link BattleHeroTypeAssigner#assign} 的返回数组，与 sortedUsers 下标一一对应
+     * @param heroIndex           当前座位在 sortedUsers 中的下标
+     */
+    private int resolveAssignedHeroTypeId(BattleUserInfo u, int[] assignedHeroTypeIds, int heroIndex) {
+        if (assignedHeroTypeIds != null && heroIndex < assignedHeroTypeIds.length && assignedHeroTypeIds[heroIndex] > 0) {
+            return assignedHeroTypeIds[heroIndex];
+        }
+        return (u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) ? u.getCharacterTypeId() : 10001;
     }
 
     /**

@@ -3,7 +3,7 @@
 联调时进战斗场景后，我操作的英雄和 2 个 AI 队友的英雄**长得完全一样**，不方便验收不同英雄的表现。
 
 现在 6 个英雄都是 `heroId=10001`：`BattleService` 在 bootstrap 里取
-`u.getCharacterTypeId()`，为空就兜底成 `10001`（`BattleService.java:808`）。
+`u.getCharacterTypeId()`，为空就兜底成 `10001`（`BattleService.java:826`；注意 661 行是结算报文的 `setHeroid`，另一条语义，本次不动）。
 匹配阶段下发的 `BattleUserInfo` 只有真人带 `characterTypeId`，5 个 AI 都没有，
 于是 6 个英雄全部落到同一个兜底值。服务端日志可直接佐证：
 
@@ -25,7 +25,7 @@ if (heroTypeId < 1) heroTypeId = CSSCfgMgr::GetSSCfgInstance().GetUserHeroIdByMa
 **玩家自己选的英雄必须被尊重**，只有"未选"才参与随机。
 
 可用的英雄池已经存在：`UnitConfigManager.getRobotChooseHeroList()`
-（`UnitConfigManager.java:413-416`，移植自 C++ `AddHeroCfg` 的 eOT 区间 10000~15000，
+（`UnitConfigManager.java:411`，该类已是 `@Component` 需注入而非 `getInstance()`；移植自 C++ `AddHeroCfg` 的 eOT 区间 10000~15000，
 本次运行 `Load HeroCfg: total=22`）。
 
 ## What Changes
@@ -34,8 +34,8 @@ if (heroTypeId < 1) heroTypeId = CSSCfgMgr::GetSSCfgInstance().GetUserHeroIdByMa
   为一场战斗的 6 个座位分配互不相同的 heroTypeId
   - 真人：`u.getCharacterTypeId()` 有效则沿用；无效则从池中随机取一个未占用的
   - AI：从池中随机取未占用的；池不够 6 个时允许重复并 warn
-- 随机源用战斗自身的种子（`BattleInfo.getSeed()` / battleId 派生），
-  同一场战斗结果稳定、不同战斗尽量不同，便于复现问题
+- 随机源用战斗自身的种子（`BattleSession.getRandomSeed()`，源自 `BattleRuntimeContext.randomSeed`；
+  `BattleInfo` 无 seed 字段），同一场战斗结果稳定、不同战斗尽量不同，便于复现问题
 - `BattleService.bootstrapBattleWorldIfNeeded` 的 `heroTypeId` 计算改为调用该服务
 - 英雄名（`"Hero_" + heroTypeId`）随 heroTypeId 变化，日志里一眼能看出差异
 

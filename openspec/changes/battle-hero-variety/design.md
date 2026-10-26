@@ -30,14 +30,17 @@ C++ 原件（`SSBattle.cpp:335-342`）也是"未指定就回退地图默认英�
 `UnitConfigManager.getRobotChooseHeroList()` 已经从 CS 下发的 `NotifyHeroCfgList`
 建好了机器人可选池（eOT 10000~15000，本次运行 22 个），与 C++ `GetRobotUseHeroVec` 对齐。
 
-虽然 `UnitConfigManager` 目前也是手写静态单例（下一个 change 会处理），
-但复用它比再读一份 XML 更正确——池的口径必须和机器人 AI 用的一致。
+`UnitConfigManager` 已经是 Spring `@Component`（`UnitConfigManager.java:33`），直接注入即可，
+不存在"手写静态单例"问题（本 design 早期版本此处记录有误，已更正）。
+复用它比再读一份 XML 更正确——池的口径必须和机器人 AI 用的一致。
 
 ## 4. 决策 3：随机源用战斗种子，保证可复现
 
 联调时"每次都不一样"既是需求也是麻烦（问题难复现）。折中：
 
-- 用 `BattleInfo.getSeed()`（场次创建时生成，日志里已有 `seed=...`）派生 `Random`
+- 用 `BattleSession.getRandomSeed()`（源自 `BattleRuntimeContext.randomSeed`，
+  场次创建时按 `System.currentTimeMillis()/1000` 生成）派生 `Random`
+- ⚠ `BattleInfo` **没有** `getSeed()`，seed 不在 `BattleInfo` 上，不要按旧稿去找
 - 同一场战斗内多次调用结果一致；不同战斗组合不同
 - 单测可以固定 seed 断言
 
@@ -64,3 +67,29 @@ C++ 原件（`SSBattle.cpp:335-342`）也是"未指定就回退地图默认英�
 
 - 单测：固定 seed 下 6 个英雄互不相同；真人自选被保留；池不足时降级不抛异常
 - 联调：连续开两局，6 个英雄互不相同且两局组合不同；客户端能看到 6 个不同模型
+
+## 8. 接口契约（并行实施前锁定，两组都不得擅自改动）
+
+本次实施拆成两组并行，双方必须先按此契约编码：
+
+```java
+package com.gzc.just.play.last.war.sceneserver.battle.entry;
+
+@Component
+public class BattleHeroTypeAssigner {
+    public BattleHeroTypeAssigner(UnitConfigManager unitConfigManager);  // 注入，不静态调用
+
+    /**
+     * 为一场战斗的所有座位分配 heroTypeId。
+     * @param seed  随机源，调用方传 BattleSession.getRandomSeed()；<=0 时内部回退 battleId
+     * @param users 座位列表，调用方按 bootstrap 的 sortedUsers 顺序传入
+     * @return 与 users 下标一一对应的数组；OB 位（isObserver=true）填 0，调用方按原逻辑 continue 跳过
+     */
+    public int[] assign(long seed, List<BattleUserInfo> users);
+}
+```
+
+- **group-A** 只实现该契约（`assign` 内部逻辑 + 单测），不碰 `BattleService`。
+- **group-B** 只做接入：注入 `BattleHeroTypeAssigner`，把 826 行的 `? : 10001` 换成 `assign(...)` 的结果；
+  seed 取 `session != null ? session.getRandomSeed() : battle.getBattleId()`。
+- 任一方发现契约需要改 -> **停下来报告**，由主 agent 重新锁定后再继续。
