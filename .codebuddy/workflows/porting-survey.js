@@ -99,11 +99,11 @@ const results = await pipeline(
       '不要写文件，只返回结论。\n\n' +
       'JSON 模板（字段名一字不改）：\n' + SURVEY_TEMPLATE
 
-    let out = parseJSON(await agent(task, { label: 'survey:' + m, phase: 'Survey' }))
+    let out = parseJSON(await agent(task, { label: 'survey:' + m, phase: 'Survey', agentType: 'cpp-archaeologist' }))
     if (out) return out
     log('survey:' + m + ' 输出不是合法 JSON，重试一次')
     out = parseJSON(
-      await agent(task + '\n\n上次输出不是合法 JSON。这次只输出 JSON 本身，不要任何解释、不要开场白、不要结尾说明。', { label: 'survey-retry:' + m, phase: 'Survey' })
+      await agent(task + '\n\n上次输出不是合法 JSON。这次只输出 JSON 本身，不要任何解释、不要开场白、不要结尾说明。', { label: 'survey-retry:' + m, phase: 'Survey', agentType: 'cpp-archaeologist' })
     )
     if (!out) log('survey:' + m + ' 重试后仍无法解析，丢弃')
     return out
@@ -125,7 +125,7 @@ const results = await pipeline(
       '结论原文：\n' + JSON.stringify(survey, null, 2) + '\n\n' +
       'JSON 模板（字段名一字不改）：\n' + VERDICT_TEMPLATE
 
-    const v = parseJSON(await agent(task, { label: 'verify:' + m, phase: 'Verify' }))
+    const v = parseJSON(await agent(task, { label: 'verify:' + m, phase: 'Verify', agentType: 'cpp-archaeologist' }))
     // 解析失败按最保守处理：判为不成立，绝不静默当成"验证通过"
     return { ...survey, verdict: v || { refuted: true, reason: '验证 agent 输出无法解析，按不成立处理' } }
   },
@@ -148,7 +148,7 @@ const results = await pipeline(
       '\n考古结论：\n' + JSON.stringify(survey, null, 2) + '\n\n' +
       '最后一行只写文档的相对路径，例如：docs/cppToJava/battle/SceneServerAnalysis/details/07-小兵刷新-XXX.md'
 
-    const reply = await agent(task, { label: 'write:' + m, phase: 'Write' })
+    const reply = await agent(task, { label: 'write:' + m, phase: 'Write', agentType: 'doc-syncer' })
     const lines = String(reply || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
     const path = lines.reverse().find(s => s.includes('details/') && s.endsWith('.md')) || ''
     return { ...survey, doc_path: path }

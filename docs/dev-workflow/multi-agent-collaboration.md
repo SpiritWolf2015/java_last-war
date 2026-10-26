@@ -38,25 +38,38 @@
 
 ---
 
-## 3. 角色
+## 3. 角色（已固化到 `.codebuddy/agents/`）
 
-角色目前是 **prompt 模板**（写在本文件 §4/§7），试点验证有效后再固化成 `.codebuddy/agents/*.md`。
+角色已固化成**项目级自定义 subagent 类型**（Markdown + YAML frontmatter，优先级高于用户级）。
+每个定义文件**内嵌了 §4 的约束块**，所以通过 `agentType`（workflow）或 `subagent_type`（Agent 工具）
+调用时自动携带项目约束，不必再手工拼 BRIEF。
 
-| 角色 | 权限 | 职责 | 产出 |
-|---|---|---|---|
-| `cpp-archaeologist` | 只读（C++ 只读 + 写 docs） | 单模块深挖：源码定位 / 主链 / 算法语义 / 设计原因 | `details/XX-模块-主题.md` |
-| `gap-analyst` | 只读 | 七维差异清单（入口/状态/时序/边界/配置/下行/异常），P0/P1/P2 分级 | 结构化差异表 |
-| `java-implementer` | 写（绑定文件集） | 按差异清单改 Java，只碰自己的文件集 | 代码改动 + 变更说明 |
-| `test-backfiller` | 写测试 | 补定向测试 + 跑指定 `-Dtest=` | 测试类 + 执行结果 |
-| `rule-compliance-reviewer` | 只读 | 专查 `.codebuddy/rules/` 五条红线 | 违规清单 |
-| `doc-syncer` | 写 docs | 回写 `00`/`06`/`08` + openspec delta spec | 文档改动 |
+| 角色 | 定义文件 | 工具 | 职责 | 状态 |
+|---|---|---|---|---|
+| `cpp-archaeologist` | `agents/cpp-archaeologist.md` | Read/Grep/Glob/Bash/Write/Edit | 单模块考古（入口/主链/算法语义/设计原因/死代码）+ 回写 details | **已验证**（试点） |
+| `gap-analyst` | `agents/gap-analyst.md` | 只读 | 七维差异清单，P0/P1/P2 分级 | 未验证 |
+| `java-implementer` | `agents/java-implementer.md` | 全工具 | 按差异清单改 Java，严守文件所有权 | 未验证 |
+| `test-backfiller` | `agents/test-backfiller.md` | Read/Grep/Glob/Bash/Write/Edit | 补定向测试，只跑 `-Dtest=` | 未验证 |
+| `rule-compliance-reviewer` | `agents/rule-compliance-reviewer.md` | 只读 | 专查 `.codebuddy/rules/` 五条红线与已知陷阱 | 未验证 |
+| `doc-syncer` | `agents/doc-syncer.md` | Read/Grep/Glob/Bash/Write/Edit | 回写 details/`00`/`06`/`08` + openspec delta spec | **已验证**（试点 write 阶段） |
+
+**维护提醒**：约束是**内联复制**的（agent 之间没有共享机制）。修改 §4 任何一条，
+必须同步修改全部 6 个定义文件，否则不同角色会拿到不同版本的规则。
+
+验证方式：`Agent({ prompt: "只回答你的角色名与 C++ 目录真名", subagent_type: "cpp-archaeologist" })`
+——若答得出 `cpp_lastwar`（无连字符）说明定义已正确加载。
 
 ---
 
-## 4. 共享 brief（强制注入每个 subagent prompt）
+## 4. 共享 brief
 
-子 agent 看不到主对话上下文。以下块**必须原样拼在每个 `agent()` prompt 的开头**，
-由 workflow 脚本用常量 `BRIEF` 拼接，不允许各 agent 自行省略。
+子 agent 看不到主对话上下文，约束必须显式给到。
+
+**首选**：用 §3 的固化角色（约束已内嵌），不必手工注入。
+
+**兜底**：若某个 agent 不方便用固化角色（例如临时起一个通用 agent），以下块
+**必须原样拼在 prompt 开头**，由 workflow 脚本用常量 `BRIEF` 拼接，不允许省略。
+（`porting-survey.js` 目前是双保险：既指定 `agentType` 也拼了 BRIEF。）
 
 ```text
 【项目约束 · 违反即为缺陷】
