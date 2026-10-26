@@ -31,7 +31,21 @@
 |---|---|---|---|---|---|
 | WF-1 | `porting-survey` | 一批 C++ 模块/主题（可指定 server） | 每模块一条 pipeline：检索 → 对抗验证 → 回写 | 只写 `docs/.../details/` | **已落地**（试点通过） |
 | WF-2 | `porting-implement` | 一个 openspec change | 按所有权分组并行实施 → 合并后定向验证 | 写 Java + 测试 | **已落地**（试点通过：battle-hero-variety） |
-| WF-3 | `change-review` | 一个 change 或 diff | 多维并行评审 → 每个 finding 对抗验证 → 汇总 | 只读 | **未落地**（仅本表设计，无 workflow 文件） |
+| WF-3 | `change-review` | 一个 change 或 diff（留空则评工作区改动） | scout 锁定范围 → 四维度并行评审 → 每 finding 对抗验证 | 只读 | **已落地**（待试点） |
+
+### WF-3 的四个评审维度
+
+| 维度 | 角色 | 评什么 |
+|---|---|---|
+| `rule-compliance` | `rule-compliance-reviewer` | 五条长期规则 + 已知陷阱 |
+| `cpp-fidelity` | `cpp-archaeologist` | 与 C++ 原件是否一致、有没有照抄死代码 |
+| `client-consistency` | `unity-client-archaeologist` | 协议下发与客户端解析是否对得上 |
+| `test-coverage` | `test-backfiller` | 改动语义有没有定向测试覆盖 |
+
+先由 `gap-analyst` 做 scout 锁定本次评审的文件清单，保证四个维度评的是同一批改动；
+每个 finding 再过一轮 `rule-compliance-reviewer` 的对抗验证（默认判为不成立）。
+**验证输出无法解析时一律按不成立处理**，绝不静默当成确认；
+scout 拿不到文件清单则直接中止，不基于空范围假装评审过。
 
 调用方式：**新建或改过的 workflow 必须用 `scriptPath`**——registry 不会即时收录新文件，
 用 `name` 会报 `not found in registry`：
