@@ -39,7 +39,7 @@
       并把 delta spec 同步为 `openspec/specs/openspec-spec-document-format/spec.md`
       （SHALL 按新规范转换：加 H1、补 Purpose、delta 头改 `## Requirements`）
 - [x] 4.3 归档后再跑一次 `openspec validate --specs`，SHALL 为 44 passed / 0 failed
-- [ ] 4.4 本地 git commit（不 push）
+- [x] 4.4 本地 git commit（不 push）
 - [x] 4.5 交叉核对：`openspec validate --changes` 里 `port-cpp-battle-finish-rules` 的同类报错
       SHALL NOT 在本次 change 修改（属于该 change 自己的产物），仅在
       `port-cpp-battle-finish-rules/tasks.md` 第 6 组登记改法
