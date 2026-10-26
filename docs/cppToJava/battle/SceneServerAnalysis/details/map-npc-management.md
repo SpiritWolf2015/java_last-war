@@ -224,3 +224,4 @@ EnhancedBattleSessionManager.createBattleWithId()
 2. `loadMapConfigNpc()`：创建 `MapObjConfigManager` 读取 `SS_MapObjConfig.xml`（暂无此 XML）
 3. `broadcastGameTips()`：编译 `GSToGC.GameTips` protobuf 消息
 4. 补充 `doNpcBuildDead()` 中超级兵出兵逻辑的完整 tick 实现（`processSuperSolderBorn`）
+5. 常规小兵波次（`processSoldierWave`）尚未实现；C++ 考古结论见 `09-出兵系统-小兵刷新触发与出生点.md`（`SSSolderSev` + `CSSBattle::OnBornNPCFunc` 的波次语义、全局单 CD 被逐 path 覆盖的 bug-兼容行为、死代码清单）
