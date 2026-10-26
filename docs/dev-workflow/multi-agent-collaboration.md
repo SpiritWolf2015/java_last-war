@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|
 | WF-1 | `porting-survey` | 一批 C++ 模块/主题（可指定 server） | 每模块一条 pipeline：检索 → 对抗验证 → 回写 | 只写 `docs/.../details/` | **已落地**（试点通过） |
 | WF-2 | `porting-implement` | 一个 openspec change | 按所有权分组并行实施 → 合并后定向验证 | 写 Java + 测试 | **已落地**（试点通过：battle-hero-variety） |
-| WF-3 | `change-review` | 一个 change 或 diff（留空则评工作区改动） | scout 锁定范围 → 四维度并行评审 → 每 finding 对抗验证 | 只读 | **已落地**（待试点） |
+| WF-3 | `change-review` | 一个 change 或 diff（留空则评工作区改动） | scout 锁定范围 → 四维度并行评审 → 每 finding 对抗验证 | 只读 | **已落地**（试点通过：确认 10 / 推翻 7 / 四维度全覆盖） |
 
 ### WF-3 的四个评审维度
 
@@ -63,13 +63,13 @@ scout 拿不到文件清单则直接中止，不基于空范围假装评审过�
 | 角色 | 定义文件 | 工具 | 职责 | 状态 |
 |---|---|---|---|---|
 | `cpp-archaeologist` | `agents/cpp-archaeologist.md` | Read/Grep/Glob/Bash（**只读**，禁写入工具） | **全部 C++ 服务器**考古（按 server token 切换：ss/cs/gs/ls/bs/lg/robot/share/ucore/proto/all）；不回写文档，交 doc-syncer | **已验证**（试点，ss） |
-| `gap-analyst` | `agents/gap-analyst.md` | 只读 | 七维差异清单，P0/P1/P2 分级 | 未验证 |
+| `gap-analyst` | `agents/gap-analyst.md` | 只读 | 七维差异清单，P0/P1/P2 分级；WF-3 中兼做 scout 锁定评审范围 | **已验证**（WF-3 scout） |
 | `java-implementer` | `agents/java-implementer.md` | 全工具 | 按差异清单改 Java，严守文件所有权 | **已验证**（WF-2 试点） |
 | `test-backfiller` | `agents/test-backfiller.md` | Read/Grep/Glob/Bash/Write/Edit | 补定向测试，只跑 `-Dtest=` | **已验证**（WF-2 verify） |
-| `rule-compliance-reviewer` | `agents/rule-compliance-reviewer.md` | 只读 | 专查 `.codebuddy/rules/` 五条红线与已知陷阱 | 未验证 |
+| `rule-compliance-reviewer` | `agents/rule-compliance-reviewer.md` | 只读 | 专查 `.codebuddy/rules/` 五条红线与已知陷阱 | **已验证**（WF-3 rule-compliance 维度） |
 | `doc-syncer` | `agents/doc-syncer.md` | Read/Grep/Glob/Bash/Write/Edit | 回写 details/`00`/`06`/`08` + openspec delta spec | **已验证**（试点 write 阶段） |
 
-| `unity-client-archaeologist` | `agents/unity-client-archaeologist.md` | 只读 | Unity 客户端考古：客户端如何解析/表现服务端消息，用于**交叉验证**服务端语义 | 未验证 |
+| `unity-client-archaeologist` | `agents/unity-client-archaeologist.md` | 只读 | Unity 客户端考古：客户端如何解析/表现服务端消息，用于**交叉验证**服务端语义 | **已验证**（WF-3 client-consistency 维度） |
 
 **维护提醒**：约束是**内联复制**的（agent 之间没有共享机制）。修改 §4 任何一条，
 必须同步修改全部 **7** 个定义文件，否则不同角色会拿到不同版本的规则。
