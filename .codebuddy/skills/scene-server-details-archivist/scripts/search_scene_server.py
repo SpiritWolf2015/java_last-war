@@ -16,10 +16,13 @@ def _resolve_roots() -> tuple[Path, Path]:
     """返回 (CPP_ROOT, JAVA_ROOT)。
 
     支持两种布局：
-    - 同级（当前）：<parent>/cpp_last-war + <parent>/java_last-war
+    - 同级（当前）：<parent>/cpp_lastwar（或 cpp_last-war） + <parent>/java_last-war
     - 旧嵌套：C++ 直接位于 <parent>，java_last-war 是其子目录
 
     不依赖 parents[N] 的固定层级。可用 LASTWAR_CPP_ROOT / LASTWAR_JAVA_ROOT 显式覆盖。
+
+    定位失败时直接终止，**不回退到 parent**。历史教训：回退会让扫描命中数为 0 却
+    静默返回成功，调用方（尤其是 subagent）会拿着空结果产出看似合理的错误结论。
     """
     here = Path(__file__).resolve()
 
@@ -42,8 +45,18 @@ def _resolve_roots() -> tuple[Path, Path]:
     if os.environ.get("LASTWAR_CPP_ROOT"):
         cpp_root = Path(os.environ["LASTWAR_CPP_ROOT"]).resolve()
     else:
-        sibling = parent / "cpp_last-war"
-        cpp_root = sibling if (sibling / "SceneServer" / "SSBattleMgr").is_dir() else parent
+        cpp_root = None
+        for name in ("cpp_last-war", "cpp_lastwar"):
+            candidate = parent / name
+            if (candidate / "SceneServer" / "SSBattleMgr").is_dir():
+                cpp_root = candidate
+                break
+        if cpp_root is None:
+            raise SystemExit(
+                f"[FATAL] 未定位到 C++ 源码根：{parent} 下不存在含 SceneServer/SSBattleMgr 的 "
+                f"cpp_last-war / cpp_lastwar。请用环境变量显式指定，例如 "
+                f"LASTWAR_CPP_ROOT=C:/lastWar/Server_2015021/cpp_lastwar"
+            )
 
     return cpp_root, java_root
 

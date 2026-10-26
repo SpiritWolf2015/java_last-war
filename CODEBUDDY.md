@@ -22,14 +22,14 @@ C++ 与 Java 是**同级目录**，共同父目录为 `C:\lastWar\Server_2015021
 
 ```
 C:\lastWar\Server_2015021\
-├── cpp_last-war\     ← C++ 源码（只读参考，无 Git）
+├── cpp_lastwar\     ← C++ 源码（只读参考，无 Git）
 └── java_last-war\    ← Java 工程（唯一 Git 仓库）
 ```
 
-- **只读**：对 `cpp_last-war` 只允许 Read / Grep / Glob。**禁止** Write / Edit / 批量替换 / 格式化。
+- **只读**：对 `cpp_lastwar` 只允许 Read / Grep / Glob。**禁止** Write / Edit / 批量替换 / 格式化。
   C++ 侧没有 Git 兜底，误写无法回滚，而它是唯一的原件。
 - **只写 Java**：所有产出落在 `java_last-war` 内，C++ 仅作语义参考。
-- 引用 C++ 代码一律用绝对路径（`C:/lastWar/Server_2015021/cpp_last-war/...`）。
+- 引用 C++ 代码一律用绝对路径（`C:/lastWar/Server_2015021/cpp_lastwar/...`）。
 - C++ 源文件是 GBK + CRLF；Read 工具能正确解码中文注释，无需手动转码。
 - 确需修改 C++（例如补注释）必须先向用户确认。
 - 移植范围：第一方代码约 560 个文件（`SceneServer` 260、`CentralServer` 116、`LoginServer` 37、
@@ -45,7 +45,7 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py --list-modules
 ```
 
-脚本自动探测同级的 `cpp_last-war` 与 `java_last-war`；也可用环境变量显式指定：
+脚本自动探测同级的 `cpp_lastwar` 与 `java_last-war`；也可用环境变量显式指定：
 `LASTWAR_CPP_ROOT` / `LASTWAR_JAVA_ROOT`。
 
 ## 常用命令
