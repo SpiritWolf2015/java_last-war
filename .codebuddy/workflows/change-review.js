@@ -10,19 +10,35 @@ export const meta = {
 }
 
 // 本会话 workflow 不提供 StructuredOutput，agent() 的 schema 选项不可用，一律文本返回 + 解析。
-function parseJSON(text) {
+// 鲁棒解析：agent 常输出「说明文字 + 代码块 JSON + 补充文字」，简单地取首个 { 到末个 } 会
+// 把说明文字包进去导致 JSON.parse 失败。改为扫描所有 (起始{, 结束}) 组合收集候选，
+// 再按 wantKey 精准挑选（verify 要 refuted、review 要 findings），最后退回字段最多的候选。
+function parseJSON(text, wantKey) {
   if (!text) return null
-  let s = String(text).trim()
-  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/)
-  if (fence) s = fence[1].trim()
-  const a = s.indexOf('{')
-  const b = s.lastIndexOf('}')
-  if (a < 0 || b <= a) return null
-  try {
-    return JSON.parse(s.slice(a, b + 1))
-  } catch (e) {
-    return null
+  const s = String(text).trim()
+  const cands = []
+  try { cands.push(JSON.parse(s)) } catch (e) {}
+  const blocks = s.match(/```(?:json)?[\s\S]*?```/g)
+  if (blocks) {
+    for (const blk of blocks) {
+      const inner = blk.replace(/^```(?:json)?/, '').replace(/```$/, '').trim()
+      try { cands.push(JSON.parse(inner)) } catch (e) {}
+    }
   }
+  for (let a = 0; a < s.length; a++) {
+    if (s[a] !== '{') continue
+    for (let b = s.length - 1; b > a + 1; b--) {
+      if (s[b] !== '}') continue
+      try { cands.push(JSON.parse(s.slice(a, b + 1))) } catch (e) {}
+    }
+  }
+  const objs = cands.filter(o => o && typeof o === 'object')
+  if (!objs.length) return null
+  if (wantKey) {
+    const hit = objs.find(o => o[wantKey] !== undefined)
+    if (hit) return hit
+  }
+  return objs.sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0]
 }
 
 const NO_TOOL_NOTE = `【输出方式 · 必读】
@@ -69,7 +85,8 @@ const scope = await agent(
     : '未指定 change，请评审工作区未提交的改动。\n') +
   '只执行只读命令（不要改动任何东西）：\n' +
   '- 若指定了 change：读它的 proposal.md / design.md / tasks.md；\n' +
-  '  并用 git log --oneline -10 与 git show --stat HEAD 找出该 change 对应的已提交改动\n' +
+  '  并用 git log --oneline -20 找出该 change 对应的提交（不要只看 HEAD，HEAD 可能是别的改动），\n' +
+  '  再用 git show --stat <该提交> 列出改动文件\n' +
   '- 若未指定：用 git status --porcelain 与 git diff --stat 看工作区改动\n\n' +
   '输出 JSON（字段名一字不改）：\n' +
   '{\n' +
@@ -81,7 +98,7 @@ const scope = await agent(
   { label: 'scout', phase: 'Scout', agentType: 'gap-analyst' }
 )
 
-const scopeObj = parseJSON(scope)
+const scopeObj = parseJSON(scope, 'files')
 if (!scopeObj || !Array.isArray(scopeObj.files) || scopeObj.files.length === 0) {
   log('Scout 未锁定到任何文件，评审中止（不要基于空范围假装评审过）')
   return { error: 'empty-scope', change: change, scout_raw: String(scope || '').slice(0, 800) }
@@ -142,7 +159,7 @@ const results = await pipeline(
       '你要做的：\n' + d.task + '\n\n' +
       '输出 JSON（字段名一字不改）：\n' + FINDINGS_TEMPLATE
     return agent(prompt, { label: 'review:' + d.key, phase: 'Review', agentType: d.agentType })
-      .then(t => parseJSON(t))
+      .then(t => parseJSON(t, 'findings'))
   },
   (parsed, d) => {
     if (!parsed) {
@@ -162,9 +179,10 @@ const results = await pipeline(
         '默认立场是 refuted=true（不成立），除非你打开文件亲自确认后能找到确凿证据支持它。\n' +
         '重点核查：文件与行号是否真实存在、证据是否真的支撑结论、是否把风格偏好当成缺陷、\n' +
         '是否是本维度之外的问题（越界）。\n\n' +
-        '输出 JSON：\n' + VERDICT_TEMPLATE,
-        { label: 'verify:' + d.key, phase: 'Verify', agentType: 'rule-compliance-reviewer' }
-      ).then(v => ({ ...f, dimension: d.key, verdict: v }))
+        '只输出下面的 VERDICT JSON，不要输出任何其它结构化报告\n' +
+        '（尤其不要输出 violations / checked_and_clean 之类的字段，那些会被判为格式不符）。\n\n' + VERDICT_TEMPLATE,
+        { label: 'verify:' + d.key, phase: 'Verify' }
+      ).then(v => ({ ...f, dimension: d.key, verdict: parseJSON(v, 'refuted') }))
     )).then(items => ({ dimension: d.key, items: items.filter(Boolean), clean: parsed.checked_and_clean || [], uncertain: parsed.uncertain || [] }))
   }
 )
@@ -172,11 +190,14 @@ const results = await pipeline(
 const flats = results.filter(Boolean)
 const parseFailed = flats.filter(r => r.parseFailed).map(r => r.dimension)
 const allItems = flats.flatMap(r => (r.items || []).map(i => ({ ...i, dimension: i.dimension || r.dimension })))
-// 解析失败一律按"不成立"处理，绝不静默当成确认
+// 注意：verify 故意不指定 agentType。rule-compliance-reviewer 的系统提示写死了自己的输出格式
+// （violations/checked_and_clean/uncertain），会覆盖任务要求的 VERDICT 字段，导致 19 条 finding
+// 全部字段不匹配而被判为不成立（2026-10-26 首次试点实测）。对抗验证者用默认 agent 即可。
 const confirmed = allItems.filter(i => i.verdict && i.verdict.refuted === false)
 const rejected = allItems.filter(i => !i.verdict || i.verdict.refuted !== false)
-const cleanNotes = flats.flatMap(r => (r.clean || []).map(c => r.dimension + ': ' + c))
-const uncertain = flats.flatMap(r => (r.uncertain || []).map(c => r.dimension + ': ' + c))
+const dimOf = (r) => r.dimension || 'unknown'
+const cleanNotes = flats.flatMap(r => (r.clean || []).map(c => dimOf(r) + ': ' + c))
+const uncertain = flats.flatMap(r => (r.uncertain || []).map(c => dimOf(r) + ': ' + c))
 
 const rank = { high: 0, medium: 1, low: 2 }
 confirmed.sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3))
