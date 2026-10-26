@@ -54,9 +54,10 @@ const VERDICT_TEMPLATE = `{
 }`
 
 const BRIEF = `【项目约束 · 违反即为缺陷】
-1. C++ 源码目录 C:/lastWar/Server_2015021/cpp_lastwar 只读：只允许 Read/Grep/Glob，
-   禁止 Write/Edit/格式化/批量替换。它没有 Git 兜底，误写无法回滚，是唯一原件。
-   引用 C++ 一律用绝对路径。C++ 文件是 GBK+CRLF，Read 能正确解码。
+1. 外部源码一律只读（C:/lastWar/Server_2015021/cpp_lastwar 与 .../unity_lastwar）：只允许 Read/Grep/Glob，
+   禁止 Write/Edit/MultiEdit/格式化/批量替换，也不得用 Bash 或任何其它间接方式写入。
+   两者均不受本 Java 项目的 Git 管理，误写无法回滚，是唯一原件。引用一律用绝对路径。
+   C++ 文件是 GBK+CRLF，Read 能正确解码。
 2. 所有产出只落在 java_last-war 内。
 3. 检索 C++ 优先用（注意目录名是 cpp_lastwar，不是 cpp_last-war）：
    通用（跨服务器）：python .codebuddy/scripts/search_cpp_server.py <关键字> --server <token>

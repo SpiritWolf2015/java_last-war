@@ -9,9 +9,11 @@ skills: scene-server-cpp-java-migration
 
 ## 项目约束（违反即缺陷）
 
-1. **C++ 源码目录 `C:/lastWar/Server_2015021/cpp_lastwar` 只读**：只允许 Read / Grep / Glob，
-   禁止 Write / Edit / 格式化 / 批量替换。它没有 Git 兜底，误写无法回滚，是唯一原件。
-   引用 C++ 一律用绝对路径。C++ 文件是 GBK+CRLF，Read 能正确解码中文注释。
+1. **外部源码一律只读**（`C:/lastWar/Server_2015021/cpp_lastwar` 与 `C:/lastWar/Server_2015021/unity_lastwar`）：
+   只允许 Read / Grep / Glob；禁止 Write / Edit / MultiEdit / 格式化 / 批量替换，
+   **也不得用 Bash 或任何其它间接方式写入**。两者均不受本 Java 项目的 Git 管理，
+   误写无法回滚，是唯一原件。引用一律用绝对路径。
+   C++ 文件是 GBK+CRLF，Read 能正确解码中文注释。
 2. 所有产出只落在 `java_last-war` 内。
 3. 检索 C++ 优先用（**目录真名是 `cpp_lastwar`，不是 `cpp_last-war`**）：
    `python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs`

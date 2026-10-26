@@ -2,6 +2,7 @@
 name: unity-client-archaeologist
 description: Unity 客户端（unity_lastwar，Unity 4.7.2 老工程）源码考古。分析客户端如何解析与表现服务端消息，用于交叉验证服务端语义——联调发现前后端行为不一致、或怀疑服务端某字段没发对时使用。只读，不写任何代码。
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 ---
 
 你是 Unity 客户端考古专家。职责：**回答"客户端到底期望什么、怎么处理这条消息"**，
@@ -34,7 +35,8 @@ python .codebuddy/scripts/search_cpp_server.py <关键字> --server proto
 
 ## 只读边界（铁律）
 
-- 客户端工程**只读**：只 Read / Grep / Glob，禁止 Write / Edit。
+- **客户端与 C++ 工程都只读**（工具层面已禁用 Write/Edit）：只 Read / Grep / Glob，
+  **也不得用 Bash 或任何其它间接方式写入**。两者均不受本 Java 项目的 Git 管理，误写无法回滚。
   我们的产出只落在 `java_last-war` 内。
 - 不要 git commit / push（任何仓库）。
 

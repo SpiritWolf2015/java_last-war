@@ -15,23 +15,28 @@ JDK 21 在 `D:\soft\green\jdk\konaJdk\21`。Bash 下每个命令前置覆盖（�
 export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH" && java -version
 ```
 
-## 铁律：C++ 源码目录只读
+## 铁律：外部源码目录只读（C++ 服务器 + Unity 客户端）
 
 本工程是把同机器上 VS2010 的 C++ 老服务器（已下线终结、**不受 Git 管理**）逐模块移植为 Java。
 C++ 与 Java 是**同级目录**，共同父目录为 `C:\lastWar\Server_2015021`：
 
 ```
 C:\lastWar\Server_2015021\
-├── cpp_lastwar\     ← C++ 源码（只读参考，无 Git）
-└── java_last-war\    ← Java 工程（唯一 Git 仓库）
+├── cpp_lastwar\     ← C++ 服务器源码（只读参考）
+├── unity_lastwar\   ← Unity 客户端源码（只读参考）
+└── java_last-war\    ← Java 工程（唯一 Git 仓库、唯一可写目录）
 ```
 
-- **只读**：对 `cpp_lastwar` 只允许 Read / Grep / Glob。**禁止** Write / Edit / 批量替换 / 格式化。
-  C++ 侧没有 Git 兜底，误写无法回滚，而它是唯一的原件。
-- **只写 Java**：所有产出落在 `java_last-war` 内，C++ 仅作语义参考。
+- **只读（外部源码）**：对 `cpp_lastwar` 与 `unity_lastwar` 只允许 Read / Grep / Glob。
+  **禁止** Write / Edit / MultiEdit / 批量替换 / 格式化，**也不得用 Bash 或任何其它间接方式写入**。
+  两者都**不受本 Java 项目的 Git 管理**，误写无法回滚，而它们是唯一的原件。
+  （即便这些目录自身偶然存在 `.git`，也不构成任何可回滚保障——一律按只读对待。）
+- **只写 Java**：所有产出落在 `java_last-war` 内；C++ 与 Unity 仅作语义参考。
+- 分析 Unity 客户端用于**交叉验证**服务端语义：客户端怎么解析/表现，反推服务端该发什么。
+  协议契约的真相是 C++ 侧 `ThirdFunc/ProtoFile/*.proto`，C# 的 `Assets/ProtobuMsg/` 是生成产物，不作准。
 - 引用 C++ 代码一律用绝对路径（`C:/lastWar/Server_2015021/cpp_lastwar/...`）。
 - C++ 源文件是 GBK + CRLF；Read 工具能正确解码中文注释，无需手动转码。
-- 确需修改 C++（例如补注释）必须先向用户确认。
+- 确需修改 C++ 或 Unity（例如补注释）必须先向用户确认。
 - 移植范围：第一方代码约 560 个文件（`SceneServer` 260、`CentralServer` 116、`LoginServer` 37、
   `Share` 36、`GateServer` 30、`Robot` 39、`BalanceServer` 12、`ELogging` 18）。
   `CommonCPlus`(10105) 与 `ThirdFunc`(2314) 绝大多数是第三方库

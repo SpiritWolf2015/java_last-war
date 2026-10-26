@@ -11,6 +11,7 @@ export const meta = {
 // 本会话 workflow 不提供 StructuredOutput，agent() 的 schema 选项不可用，一律用文本返回。
 // 角色约束已固化在 .codebuddy/agents/*.md，通过 agentType 自动携带，这里只补充协作边界。
 const COLLAB = `【协作边界 · 铁律】
+0. **外部源码只读**：cpp_lastwar 与 unity_lastwar 只允许 Read/Grep/Glob，禁止 Write/Edit/MultiEdit，也不得用 Bash 或任何其它间接方式写入。
 1. **文件所有权**：你只被分配了一组文件。只碰这组文件，越界文件一律不动。
    需要改别人的文件 -> 停下来报告，不要自己动手。
 2. **接口契约**：契约已锁在 design.md §8，双方都不得擅自改动。
