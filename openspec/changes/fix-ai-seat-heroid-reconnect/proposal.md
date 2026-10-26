@@ -49,6 +49,8 @@ proto 契约（`common/src/main/proto/GSToGC.proto:1676-1688`）：
 - 改 `scene-server/.../battle/service/BattleService.java`（bootstrap 内回写）
 - 新增/改 `scene-server/src/test/.../battle/entry/BattleHeroTypeAssignerTest.java`
   与重连相关测试（若已存在 `BattleReconnectAssembler` 相关测试则在其上补）
+- 附带影响：`BattleService.java:670-671` 结算路径在 `characterTypeId <= 0` 时退化成 `characterId`，
+  回写后该路径会拿到真实 heroTypeId（属本修复的连带修正，需确认符合预期）
 - 行为影响：AI 座位重连消息的 `heroid` 由 0 变为真实 heroTypeId，`ifselected` 由 false 变 true
 - 风险：AI 不走客户端选人流程，因此 `ifselected=true` 不会导致客户端跳过选人；
   但若将来 AI 也开放客户端选人，需要重新评估该字段语义（本次在 design 里记录）

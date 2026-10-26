@@ -22,7 +22,7 @@
 它读 `characterTypeId` 是正确的（与 C++ 读 `un32HeroTypeID` 同源同理）。
 问题在数据没写回，改数据侧而不是改读取侧，避免两处语义分叉。
 
-## 5. 决策 4：ifselected 随 characterTypeId 自然变化
+## 5. 决策 4：ifselected 随 characterTypeId 自然变化（不动 setHeroChoosed，除非检索到直接读它的链路）
 
 `BattleReconnectAssembler.java:77-80` 的 `heroSelected` 判定依赖 `characterTypeId > 0`，
 回写后 AI 座位的 `ifselected` 会变成 true。这与 C++ 语义一致——AI 入场即已确定英雄，
