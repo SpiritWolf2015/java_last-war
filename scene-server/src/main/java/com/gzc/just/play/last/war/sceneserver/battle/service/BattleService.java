@@ -36,18 +36,20 @@ public class BattleService {
     /**
      * 战前阶段（选英雄 / 选符文 / 加载）时长，默认值与 C++ 一致（60 / 10 / 10 秒）。
      *
-     * 未装配配置时（单测直接 new 本类）使用默认实例，避免注入缺失导致 NPE。
+     * 由 Spring 容器注入（`BattlePhaseDurationConfig` 是 `@Component`）；无容器场景（单测）
+     * SHALL 由调用方显式构造后注入，SHALL NOT 依赖字段初始化兜底。
      */
-    @Autowired(required = false)
-    private BattlePhaseDurationConfig battlePhaseDurations = new BattlePhaseDurationConfig();
+    @Autowired
+    private BattlePhaseDurationConfig battlePhaseDurations;
 
     /**
      * 英雄出生点配置（对齐 C++ {@code CSSCfgMgr::getHeroBornCfg}）。
      *
-     * 未装配时（单测直接 new 本类）使用静态单例，避免注入缺失导致 NPE。
+     * 由 Spring 容器注入（`HeroBirthConfigManager` 是 `@Component`，构造阶段完成 load()）；
+     * 无容器场景（单测）SHALL 由调用方显式构造后注入。
      */
-    @Autowired(required = false)
-    private HeroBirthConfigManager heroBirthConfig = new HeroBirthConfigManager();
+    @Autowired
+    private HeroBirthConfigManager heroBirthConfig;
 
     /**
      * 战斗内英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取，保证 6 个英雄互不相同。

@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +46,8 @@ class BattleServiceSelectRunePhaseTest {
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
+        // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
+        setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig());
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(123L);
@@ -92,6 +95,8 @@ class BattleServiceSelectRunePhaseTest {
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
+        // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
+        setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig());
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(456L);

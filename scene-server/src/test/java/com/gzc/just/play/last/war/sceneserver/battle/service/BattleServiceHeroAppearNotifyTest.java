@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -104,6 +105,8 @@ class BattleServiceHeroAppearNotifyTest {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
+        // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
+        setField(svc, "heroBirthConfig", new HeroBirthConfigManager());
 
         BattleSession session = mock(BattleSession.class);
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);

@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | 1 | `add-bootstrap-hero-variety-tests` | high | proposal | 待实施 |
 | 2 | `fix-ai-seat-heroid-reconnect` | medium | proposal / design / tasks / specs | 待实施（已过 `openspec validate`） |
-| 3 | `springify-hero-birth-config-manager` | low | proposal | 待实施 |
+| 3 | `springify-hero-birth-config-manager` | low | proposal / design / tasks / specs | 已实施并归档（2026-10-26） |
 | 4 | `align-default-hero-id-with-cpp` | medium | proposal | 待实施 |
 
 ## 排序理由
