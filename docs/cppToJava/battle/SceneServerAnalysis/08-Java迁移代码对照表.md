@@ -135,6 +135,36 @@
       与外门 `m_bIsCanRushNpc` 未落地；② C++ `AddNPC` 末尾 `LoadPassitiveSkill()` 未见 Java 对应；
       ③ 建筑落点未复刻 C++「建筑直接用配置点、不找空位」分支。
     - 细节沉淀见 `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md`。
+  - **已补齐（2026-10-27，兵线小兵出兵 `OnBornNPCFunc` + `SSSolderSev`）**：
+    - **C++ 来源**：`CSSBattle::OnAllNPCFunc`（`SSBattle.cpp:571-585`）三路中的
+      `solderSwitch → OnBornNPCFunc`（`SSBattle_Func.cpp:77-172`）；闸门
+      `SSSolderSev::CheckBornSolder`（`SSSolderSev.cpp:12-19`）与 `SetNPCNextBornCDMisec`（`:21-24`）；
+      CD 初值 `InitBattleParamCfg`（`SSBattle_Func.cpp:229-231`，即
+      `GetSSMapFuncDelayTimeCfg(eDelay_Solder, mapId)` = `SS_DelayConfig.xml` 的 `BatmanDelay`，map1001=15000ms）；
+      外门 `m_bIsCanRushNpc`（`SSBattle.cpp:536-551`）；配置 `SMapSolderInfoCfg`
+      （`FBAll_Const.h:3270-3305`，解析 `SSCfgMgrExt.cpp:203-270`）；guide 覆盖
+      `CSSGuideBattle::OnBornNPCFunc`（`SSGuideBattle.cpp:364`）。
+    - **Java 落点**：`MapBaseConfigManager.SolderBornCfg`（13 字段 record）+ 三个查询入口
+      （`getSolderBornCfg` / `listSolderBornCfg` / `registerSolderBornCfg`）；
+      `AltarBornNpcConfigManager#getFirstSolderBornDelayMillis|getPathPoints|getPathCamp`（`:88/:94/:107`）；
+      `BattleSpawnSystem#initSolderBorn`（`:245`）/ `#processSolderBorn`（`:275`）/
+      `#spawnSolderNpc`（`:388`）/ `#isSuperSolderUnlocked` + `#compTwoVectors`（`:431/:447`），
+      tick 新增 `SOLDIER_BORN` 段；`BattleSession#initSolderBorn`（`:2082`，纯 facade）与
+      `BattleSessionRuntimeFactory:196` 注入 `MapBaseConfigManager` 并调用。
+    - **对齐程度**：兵线小兵出兵主链**已对齐**（含「`AddNPC` 失败不推进波次、不回写 CD」）；
+      battle 级单 CD 被逐 path 覆盖的行为**1:1 复刻**（不是修复）。
+    - **本轮四个实现决策**：① 不广播 `BornSoler`（C++ 只由 `DoAltarBornMonster`
+      `SSBattle_Scene.cpp:388` 与 guide `SSGuideBattle.cpp:466` 发送，Unity
+      `CGLCtrl_GameLogic_MsgHandler.cs:4110-4132` 会播祭坛特效，兵线每秒广播会刷屏）；
+      ② 保留 `m_bIsCanRushNpc` 等价闸门（首兵 = 进入 Playing + `eDelay_Solder`，不是建战时刻）；
+      ③ guide 用 `supportsGuideBattleSpecialization()` 短路；④ 配置扩在既有 `MapBaseConfigManager`
+      （未新建 Manager）。
+    - **遗留 / 已知偏差（登记，不在本轮修）**：① 既有 `setAltarBrokenAboutSuperSolder`
+      一次性塞入整条 `altarIdx`，多祭坛兵线打爆一个就解锁超级兵（C++ 要全爆；map1001 每条线只配 1 个祭坛，不受影响）；
+      ② CD 回写用 tick 传入的 `nowMillis` 而非自取系统时间（有意的工程化差异）；
+      ③ `solderSwitch/altarSwitch/monsterSwitch` 仍无消费方；④ `eTips_NPCBorn` 首兵提示未移植；
+      ⑤ `superSolderPathId` 有字段无消费方；⑥ change 的 4.3 Unity 联调未完成（change 未归档）。
+    - 细节沉淀见 `details/02-Battle主循环-兵线小兵出兵与SSSolderSev.md`。
 
 
 

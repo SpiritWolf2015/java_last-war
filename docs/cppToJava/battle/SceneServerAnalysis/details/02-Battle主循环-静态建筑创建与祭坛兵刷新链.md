@@ -458,3 +458,61 @@ if (eNormal == m_pAttackSkill->IfSkillUsable()) {
 | `scene-server/src/main/java/.../battle/service/BattleService.java` | `:929` / `:1089` | 英雄 GUID：主路径 `session.nextSummonObjGuid()`；兜底 `calcHeroObjGuid` 加 `0x80000000` |
 | `scene-server/src/main/java/.../battle/manager/BattleRuntimeContext.java` | `:55-59` | `nextSummonObjGuid()`：`(battleId<<32) \| (0x80000000 \| seq)` |
 | `scene-server/src/test/java/.../battle/service/BattleServiceFinishRulesTest.java` | 本轮新增用例 | bootstrap 会触发 `loadMapConfigNpc` |
+
+---
+
+## 11. 2026-10-27 补充澄清：祭坛兵必须玩家上报，「没有小兵」缺的是兵线小兵
+
+> 本节为**追加**，不改动前文任何结论。同日另一个 change `port-ss-solder-wave`
+> （commit b733c847）补齐了第三条驱动，细节见
+> `details/02-Battle主循环-兵线小兵出兵与SSSolderSev.md`。
+
+### 11.1 澄清的由来
+
+本文第 1 节把「地图上没有小兵」作为一个整体现象来排查，先后修好了静态建筑与祭坛兵两条链。
+但修复之后地图上仍然没有小兵 —— 原因是**「小兵」这个词在游戏里至少对应三条互相独立的驱动**，
+本文只覆盖了其中两条：
+
+| 驱动 | C++ 入口 | 数据源 | 是否需要玩家输入 |
+| --- | --- | --- | --- |
+| 静态建筑（基地 / 塔 / 祭坛 / 商店） | `CheckLoadingTimeOut → LoadMapConfigNpc`（`SSBattle.cpp:324`） | `SS_MapObjConfig.xml` | 不需要 |
+| **兵线小兵（solder）** | `OnAllNPCFunc → OnBornNPCFunc`（`SSBattle_Func.cpp:77`） | `SS_MapBaseConfig.xml` + `SS_DelayConfig.xml` | **不需要**（纯配置 + 时间驱动） |
+| 祭坛兵 | `OnAllNPCFunc → DoAltarBornMonster`（`SSBattle_Scene.cpp:363+`） | `m_AltarBornSolder`（运行时 map） | **需要玩家上报 16397** |
+
+### 11.2 反直觉结论：「没上报就没有祭坛兵」是正确行为
+
+`DoAltarBornMonster` 遍历的是 `m_cpAltarSev->GetCurtAltarInfo()`，也就是
+`SSAltarSev.h:26` 的 `std::map<INT32/*altar id*/, CurtAltarBornSolder> m_AltarBornSolder`。
+该 map 的**唯一写入点**是 `CSSAltarSev::AddAltarSolderIdx`（`SSAltarSev.cpp:190-213`），
+而它的**唯一调用点**是 `SSBattle_AskHandler.cpp:234`，位于 `StrawSolder` 内
+（入口 `ReportStrawSolder`，`SSBattle_AskHandler.cpp:194/207`，对应客户端协议 16397）。
+
+因此：
+
+- 玩家（或机器人 `Robot/RobotConsole/Player.cpp:377`、AI 行为树 `SSBTreeAct_PutAltarMonster.cpp:21`）
+  **不投放**，`m_AltarBornSolder` 就是空的，`DoAltarBornMonster` 的 `for` 循环一次都不进 ——
+  不会刷出任何祭坛兵。
+- 这是**设计如此**，不是缺失、不是配置没加载、不是广播没发。排查时不要把它当成缺陷去"修"。
+
+### 11.3 那用户看到的「没有小兵」缺的是什么
+
+缺的是**兵线小兵**这一支（第二条驱动）。它不需要任何玩家输入，只要
+`solderSwitch` 开着、`m_bIsCanRushNpc` 置位、CD 到期就会每秒沿四条兵线出兵；
+但 Java 侧在 commit b733c847 之前**完全没有** `OnBornNPCFunc` 的对应实现 ——
+`BattleSpawnSystem` 只有祭坛兵、野怪、guide 三路，兵线这一路是空的。
+
+排查口径建议（下次遇到「没有小兵」先分清楚是哪一支）：
+
+1. 看日志有没有 `static-npc` / `[BASE] registered` → 判**静态建筑**；
+2. 看日志有没有 `born-solder: ... pathId=...` → 判**兵线小兵**（本轮新增的日志）；
+3. 看有没有收到 16397 上报 → 判**祭坛兵**（没收到就该没有）。
+
+### 11.4 与本文结论的关系
+
+- 本文第 2 节结论 5/6（祭坛配置查询用裸 objIdx、只有单位表 key 带 battleId 高位）**继续有效**，
+  本轮未改动；
+- 本轮新增的兵线小兵**不复用**祭坛的 `AltarBornNpcConfigManager.getConfig`，只复用
+  `getPathPoints / getPathCamp / getFirstSolderBornDelayMillis`（路径点与延迟属于同一张
+  `SS_SoldierWaypoints.xml` / `SS_DelayConfig.xml`，不是祭坛专属）；
+- 兵种与波次配置走 `MapBaseConfigManager.SolderBornCfg`，键是 `pathId`
+  （`SS_MapBaseConfig.xml` 的 `WayID`），**不是 altarId**，不要与祭坛口径混淆。
