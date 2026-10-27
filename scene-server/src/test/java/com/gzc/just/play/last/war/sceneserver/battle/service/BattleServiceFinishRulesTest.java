@@ -89,6 +89,21 @@ class BattleServiceFinishRulesTest {
     }
 
     @Test
+    @DisplayName("bootstrap：应按 MapObjCfg 创建静态建筑（对齐 C++ LoadMapConfigNpc）")
+    void bootstrap_shouldCreateStaticBuildings() throws Exception {
+        BattleInfo battle = battleInProgress(1_000L, false);
+        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
+        when(session.getMapNpcManager()).thenReturn(mapNpcManager);
+
+        java.lang.reflect.Method bootstrap = BattleService.class.getDeclaredMethod(
+                "bootstrapBattleWorldIfNeeded", BattleInfo.class, String.class);
+        bootstrap.setAccessible(true);
+        bootstrap.invoke(svc, battle, "unitTest");
+
+        verify(mapNpcManager).loadMapConfigNpc();
+    }
+
+    @Test
     @DisplayName("BattleService 不应再残留 30 秒超时常量与全灭判定")
     void legacyFinishRules_shouldBeRemoved() {
         assertThrows(NoSuchFieldException.class,

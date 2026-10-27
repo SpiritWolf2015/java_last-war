@@ -67,7 +67,9 @@ class AltarBornSoldierSpawnTest {
         hero.setPosZ(0);
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
 
-        NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
+        // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
+        NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
+                GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             // 匿名内部类
         };
         altar.setPosX(10);
@@ -116,7 +118,9 @@ class AltarBornSoldierSpawnTest {
         hero.setPosZ(0);
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
 
-        NPC altar = new NPC(ALTAR_GUID, ALTAR_NPC_TYPE, "altar", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
+        // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
+        NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
+                GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             // 匿名内部类
         };
         altar.setPosX(10);

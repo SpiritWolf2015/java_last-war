@@ -1,0 +1,90 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+
+/**
+ * 静态建筑创建（对齐 C++ LoadMapConfigNpc）与基地集合登记（C++ m_BuildingBaseSet）。
+ */
+@ExtendWith(MockitoExtension.class)
+class StaticBuildingSpawnTest {
+
+    private static final long BATTLE_ID = 9101L;
+    private static final int MAP_ID = 1001;
+    /** C++ NPCCfg.xml：21006/21007 = Base_A/Base_B（child=11）；21008/21009 = 祭坛（child=10） */
+    private static final int BASE_NPC_TYPE = 21006;
+    private static final int ALTAR_NPC_TYPE = 21008;
+
+    @Test
+    @DisplayName("loadMapConfigNpc：应创建静态建筑，且只有基地被登记进基地集合")
+    void loadMapConfigNpc_shouldCreateBuildingsAndRegisterBasesOnly() {
+        BattleSession session = new BattleSession(BATTLE_ID, "static-building");
+        session.setMapId(MAP_ID);
+        session.setUnitConfig(npcConfigWithBuildingCates());
+        session.setMapObjConfig(new MapObjConfigManager());
+
+        BattleMapNpcManager manager = new BattleMapNpcManager(session,
+                mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
+
+        int created = manager.loadMapConfigNpc();
+
+        // map1001 的 SS_MapObjConfig.xml 共 14 条静态物件
+        assertEquals(14, created);
+        // 基地为 objIdx 1（21006）与 objIdx 6（21007），阵营 1 / 2
+        assertEquals(2, manager.getBaseBuildings().size());
+        long baseGuid1 = session.nextStaticNpcObjGuid(1);
+        long baseGuid6 = session.nextStaticNpcObjGuid(6);
+        assertTrue(manager.getBaseBuildings().containsKey(baseGuid1));
+        assertTrue(manager.getBaseBuildings().containsKey(baseGuid6));
+        // 祭坛（objIdx 2/3，child=10）不应被登记为基地
+        assertFalse(manager.getBaseBuildings().containsKey(session.nextStaticNpcObjGuid(2)));
+        assertFalse(manager.getBaseBuildings().containsKey(session.nextStaticNpcObjGuid(3)));
+    }
+
+    @Test
+    @DisplayName("findLoserBaseObjGuid：按阵营奇偶取败方基地（对齐 C++ PostMsgToGC_BattleResult）")
+    void findLoserBaseObjGuid_shouldPickOppositeCampBase() {
+        BattleSession session = new BattleSession(BATTLE_ID, "static-building-loser");
+        session.setMapId(MAP_ID);
+        session.setUnitConfig(npcConfigWithBuildingCates());
+        session.setMapObjConfig(new MapObjConfigManager());
+
+        BattleMapNpcManager manager = new BattleMapNpcManager(session,
+                mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
+        manager.loadMapConfigNpc();
+
+        // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）
+        assertEquals(session.nextStaticNpcObjGuid(1), manager.findLoserBaseObjGuid(2));
+        // 阵营 1 获胜时，败方基地是阵营 2 的基地（objIdx 6）
+        assertEquals(session.nextStaticNpcObjGuid(6), manager.findLoserBaseObjGuid(1));
+        // 无胜者（全员离线结束）没有败方基地
+        assertEquals(0L, manager.findLoserBaseObjGuid(0));
+    }
+
+    private static UnitConfigManager npcConfigWithBuildingCates() {
+        UnitConfigManager cfg = new UnitConfigManager();
+        UnitConfigManager.UnitConfig base = new UnitConfigManager.UnitConfig();
+        base.npcCate = UnitConfigManager.NPC_CATE_BUILDING;
+        base.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_BASE;
+        cfg.registerNpcConfig(BASE_NPC_TYPE, base);
+        cfg.registerNpcConfig(21007, base);
+
+        UnitConfigManager.UnitConfig altar = new UnitConfigManager.UnitConfig();
+        altar.npcCate = UnitConfigManager.NPC_CATE_BUILDING;
+        altar.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_ALTAR;
+        cfg.registerNpcConfig(ALTAR_NPC_TYPE, altar);
+        cfg.registerNpcConfig(21009, altar);
+        return cfg;
+    }
+}

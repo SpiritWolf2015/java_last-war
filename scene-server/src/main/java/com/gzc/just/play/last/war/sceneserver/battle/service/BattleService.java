@@ -888,6 +888,13 @@ public class BattleService {
                         finishBattleById(finishedBattleId, winnerCamp, finishReason));
             }
 
+            // 对齐 C++ LoadMapConfigNpc（SSBattle.cpp:324 / SSBattle_Scene.cpp:21-33）：
+            // 全员 loadComplete 后按 MapObjCfg 创建静态建筑（基地 / 箭塔 / 祭坛 / 商店），
+            // 先于英雄入场。registerUnit 内部有 battle 线程门禁，这里无需额外 submitCommand。
+            if (session != null && session.getMapNpcManager() != null) {
+                session.getMapNpcManager().loadMapConfigNpc();
+            }
+
             // 1) GOAppear（对象出现）
             var appearBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.newBuilder()
                     .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
