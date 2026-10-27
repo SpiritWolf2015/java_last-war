@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -64,9 +65,20 @@ public class BattleSessionRuntimeFactory {
         this.unitConfig = unitConfig;
     }
 
+    /**
+     * 兵线/基地配置（进程级单例）。同样走 setter 注入而非构造器：构造器参数已被多处测试直接调用，
+     * 加参数会让它们全部跟着改；未注入时 BattleSession 侧用自己的实例兜底。
+     */
+    private MapBaseConfigManager mapBaseConfig;
+
     @Autowired
     public void setFinishRules(BattleFinishRulesService finishRules) {
         this.finishRules = finishRules;
+    }
+
+    @Autowired
+    public void setMapBaseConfig(MapBaseConfigManager mapBaseConfig) {
+        this.mapBaseConfig = mapBaseConfig;
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -91,6 +103,7 @@ public class BattleSessionRuntimeFactory {
         battleSession.setPassiveSkillConfig(passiveSkillConfig);
         battleSession.setSkillConfig(skillConfig);
         battleSession.setUnitConfig(unitConfig);
+        battleSession.setMapBaseConfig(mapBaseConfig);
         battleSession.setFinishRules(finishRules);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
@@ -179,6 +192,8 @@ public class BattleSessionRuntimeFactory {
                 mapNpcMgr.ensureNavMapLoaded(effectiveMapId, battleSession.getNavMap());
             }
             commonWildMonsterConfig.applyToSession(effectiveMapId, battleSession);
+            // 对齐 C++ InitBattleParamCfg()：设置兵线小兵首次出兵 CD（BatmanDelay）
+            battleSession.initSolderBorn(effectiveMapId);
         }
 
         if (battleMessageProcessor != null) {

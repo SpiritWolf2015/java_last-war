@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -19,8 +20,10 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -54,6 +57,23 @@ public class BattleSpawnSystem {
     /** 超级兵出兵状态（对齐 C++ `SSSolderSev::SetAltarBrokenAboutSuperSolder`）。key=pathId。 */
     private final ConcurrentHashMap<Integer, SuperSolderState> superSolderStates = new ConcurrentHashMap<>();
 
+    /**
+     * 兵线小兵下一次出生的绝对时间戳（对齐 C++ `SSSolderSev::m_tNPCNextBornCDMilsec`）。
+     *
+     * <p>C++ `CheckBornSolder` 的闸门是 `m_tNPCNextBornCDMilsec == 0 || curttime < m_tNPCNextBornCDMilsec`
+     * → 即 0 表示“未初始化（尚未到出兵时间）”，恒不出兵。
+     */
+    private long solderNextBornCdMillis = 0L;
+
+    /** 兵线首兵延迟（C++ `eDelay_Solder` / `BatmanDelay`），由 `initSolderBorn` 写入。 */
+    private long solderFirstBornDelayMillis = 0L;
+
+    /** 对齐 C++ `CSSBattle::m_bIsCanRushNpc`：Playing 开始后是否已完成一次首兵延迟起算。 */
+    private boolean solderRushNpcArmed = false;
+
+    /** 每条兵线的出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。key=pathId。 */
+    private final ConcurrentHashMap<Integer, SolderBornState> solderBornStates = new ConcurrentHashMap<>();
+
     public BattleSpawnSystem(BattleSession session) {
         this.session = session;
         this.unitRegistry = session.getUnitRegistry();
@@ -65,6 +85,7 @@ public class BattleSpawnSystem {
         runTickStage("WILD_BORN", nowMillis, () -> processCommonWildMonsterBorn(nowMillis));
         runTickStage("GUIDE_BORN", nowMillis, () -> processGuideBornSoldier(nowMillis));
         runTickStage("ALTAR_BORN", nowMillis, () -> processAltarBornSoldier(nowMillis));
+        runTickStage("SOLDIER_BORN", nowMillis, () -> processSolderBorn(nowMillis));
     }
 
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
@@ -208,6 +229,249 @@ public class BattleSpawnSystem {
                 state.nextBornTimeMillis = nowMillis + Math.max(0L, state.cfg.bornSpaceTimeMillis());
                 state.aliveBornNum += 1;
             }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 兵线小兵出兵（对齐 C++ `CSSBattle::OnBornNPCFunc` / `SSSolderSev`）
+    // ------------------------------------------------------------------------
+
+    /**
+     * 初始化兵线出兵 CD（对齐 C++ `CSSBattle::InitBattleParamCfg()` 里的
+     * `m_SolderSev->SetNPCNextBornCDMisec(GetSSMapFuncDelayTimeCfg(eDelay_Solder, mapId))`）。
+     *
+     * @param mapId 战斗地图 ID；CD = 当前时间 + 该地图的 `BatmanDelay`（map1001 = 15000ms）
+     */
+    public void initSolderBorn(int mapId) {
+        if (mapId <= 0) {
+            return;
+        }
+        AltarBornNpcConfigManager altarCfgMgr = session.getAltarBornNpcConfig();
+        long delayMillis = altarCfgMgr == null ? 0L : altarCfgMgr.getFirstSolderBornDelayMillis(mapId);
+        solderFirstBornDelayMillis = Math.max(0L, delayMillis);
+        solderRushNpcArmed = false;
+        solderNextBornCdMillis = System.currentTimeMillis() + solderFirstBornDelayMillis;
+        logger.info("initSolderBorn: battleId={} mapId={} firstDelayMillis={} nextBornAt={}",
+                session.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
+    }
+
+    /**
+     * 兵线小兵出兵（对齐 C++ `CSSBattle::OnBornNPCFunc()`，`SSBattle_Func.cpp:74-173`）。
+     *
+     * <p>C++ 步骤：
+     * <ol>
+     *   <li>闸门 `CheckBornSolder(t)`：`m_tNPCNextBornCDMilsec == 0 || t < CD` 直接返回</li>
+     *   <li>取 `GetSSSolderSearPathPointCfg`（路径点 + 阵营）与 `GetSSSolderBornInfoCfg`（出生配置）</li>
+     *   <li>按 pathId 升序遍历每条兵线，各出一只</li>
+     *   <li>兵种：`times > 0 && times % SiegeVehicles == 0` → 工程车；超级兵状态 → SuperBatmanID[pos]；否则 BatmanID[pos]</li>
+     *   <li>`AddNPC` + `SetOccupyPath(path.vecPoint)`</li>
+     *   <li>推进：工程车分支 `times = 0` + CD = 单只间隔；否则 `pos++`，
+     *       `pos >= BatmanTotal` → CD = 轮间隔 + `pos = 0` + `times++`，否则 CD = 单只间隔</li>
+     * </ol>
+     *
+     * <p>注意 C++ 的 CD 是**全局一份**（`m_tNPCNextBornCDMilsec`），每条兵线都会覆写它，
+     * 因此四条兵线是同步推进的；这里保持同样的写法。
+     */
+    public void processSolderBorn(long nowMillis) {
+        if (solderNextBornCdMillis > 0 && !solderRushNpcArmed) {
+            // 对齐 C++ CSSBattle::m_bIsCanRushNpc（SSBattle.cpp:537-541）：进入 eSSBS_Playing 之后还要
+            // 再等一个 eDelay_Solder 才允许出兵。Java 的 spawn tick 只在 IN_PROGRESS 跑，所以首次 tick
+            // 就是“进入 Playing”的时刻；若建战阶段（选人/加载）已把首兵 CD 耗尽，这里重新起算，
+            // 否则会被视为“开局立刻就有小兵”。
+            solderRushNpcArmed = true;
+            if (nowMillis >= solderNextBornCdMillis) {
+                solderNextBornCdMillis = nowMillis + solderFirstBornDelayMillis;
+            }
+        }
+        if (solderNextBornCdMillis <= 0 || nowMillis < solderNextBornCdMillis) {
+            return;
+        }
+        // 对齐 C++ CSSGuideBattle::OnBornNPCFunc（SSGuideBattle.cpp:364）覆盖基类版本：
+        // 引导战斗走 m_CurtBornSolder（guide step 出兵），不自动出兵线小兵。
+        if (session.supportsGuideBattleSpecialization()) {
+            return;
+        }
+        Integer mapIdObj = session.getMapId();
+        if (mapIdObj == null || mapIdObj <= 0) {
+            return;
+        }
+        int mapId = mapIdObj;
+        MapBaseConfigManager mapBaseCfg = session.getMapBaseConfig();
+        AltarBornNpcConfigManager altarCfgMgr = session.getAltarBornNpcConfig();
+        if (mapBaseCfg == null || altarCfgMgr == null) {
+            return;
+        }
+        List<MapBaseConfigManager.SolderBornCfg> cfgs = mapBaseCfg.listSolderBornCfg(mapId);
+        if (cfgs.isEmpty()) {
+            return;
+        }
+
+        for (MapBaseConfigManager.SolderBornCfg cfg : cfgs) {
+            int pathId = cfg.pathId();
+            List<Position> pathPoints = altarCfgMgr.getPathPoints(mapId, pathId);
+            if (pathPoints.isEmpty()) {
+                logger.warn("born-solder skipped: no path points, battleId={} mapId={} pathId={}",
+                        session.getBattleId(), mapId, pathId);
+                continue;
+            }
+            SolderBornState state = solderBornStates.computeIfAbsent(pathId, k -> new SolderBornState(pathId));
+
+            boolean chariot = state.curtBornSolderTimes > 0
+                    && cfg.chariotSolderBornTimes() > 0
+                    && state.curtBornSolderTimes % cfg.chariotSolderBornTimes() == 0;
+            int npcTypeId;
+            if (chariot) {
+                npcTypeId = cfg.chariotSolderIdx();
+            } else if (isSuperSolderUnlocked(pathId, cfg.superAltarIdx())) {
+                npcTypeId = cfg.superSolderIdxAt(state.curtBornSolderPos);
+            } else {
+                npcTypeId = cfg.solderIdxAt(state.curtBornSolderPos);
+            }
+            if (npcTypeId <= 0) {
+                logger.warn("born-solder skipped: invalid npcTypeId, battleId={} mapId={} pathId={} pos={}",
+                        session.getBattleId(), mapId, pathId, state.curtBornSolderPos);
+                continue;
+            }
+
+            NPC npc = spawnSolderNpc(mapId, pathId, npcTypeId, cfg, pathPoints);
+            if (npc == null) {
+                logger.error("born-solder failed: battleId={} mapId={} pathId={} npcTypeId={}",
+                        session.getBattleId(), mapId, pathId, npcTypeId);
+                continue;
+            }
+            logger.info("born-solder: battleId={} mapId={} pathId={} npcTypeId={} camp={} guid={} pos={} times={}",
+                    session.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
+                    npc.getObjectId(), state.curtBornSolderPos, state.curtBornSolderTimes);
+
+            if (chariot) {
+                // C++ 工程车分支：轮次归零、游标不动、CD 走单只间隔（SSBattle_Func.cpp:139-145）
+                state.curtBornSolderTimes = 0;
+                setSolderNextBornCdMillis(nowMillis, cfg.everyTimeSpaceMillis());
+                continue;
+            }
+            state.curtBornSolderPos += 1;
+            if (state.curtBornSolderPos >= cfg.totalSolder()) {
+                setSolderNextBornCdMillis(nowMillis, cfg.solderTimeSpaceMillis());
+                state.curtBornSolderPos = 0;
+                state.curtBornSolderTimes += 1;
+            } else {
+                setSolderNextBornCdMillis(nowMillis, cfg.everyTimeSpaceMillis());
+            }
+        }
+    }
+
+    /** 兵线小兵下一次出生的绝对时间戳；0 表示未初始化（不出兵）。 */
+    public long getSolderNextBornCdMillis() {
+        return solderNextBornCdMillis;
+    }
+
+    /** 指定兵线当前出到第几只（对齐 C++ `curtBornSolderPos`）。 */
+    public int getSolderBornPos(int pathId) {
+        SolderBornState state = solderBornStates.get(pathId);
+        return state == null ? 0 : state.curtBornSolderPos;
+    }
+
+    /** 指定兵线当前轮次（对齐 C++ `curtBornSolderTimes`）。 */
+    public int getSolderBornTimes(int pathId) {
+        SolderBornState state = solderBornStates.get(pathId);
+        return state == null ? 0 : state.curtBornSolderTimes;
+    }
+
+    private void setSolderNextBornCdMillis(long nowMillis, long intervalMillis) {
+        solderNextBornCdMillis = nowMillis + Math.max(0L, intervalMillis);
+    }
+
+    /**
+     * 兵线小兵落盘：复用 `spawnAltarBornNpc` 的骨架
+     * （nextSummonObjGuid → new NPC(阵营取兵线 Camp) → setOccupyPath → resetPos → registerUnit → 巡线）。
+     */
+    private NPC spawnSolderNpc(int mapId, int pathId, int npcTypeId,
+                               MapBaseConfigManager.SolderBornCfg cfg, List<Position> pathPoints) {
+        long objGuid = session.nextSummonObjGuid();
+        if (objGuid <= 0 || npcTypeId <= 0) {
+            return null;
+        }
+        int campCode = session.getAltarBornNpcConfig().getPathCamp(mapId, pathId);
+        Position bornPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
+        Vector3 bornDir = cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, -0.1);
+
+        NPC npc = new NPC(
+                objGuid,
+                npcTypeId,
+                "solder-born-" + npcTypeId,
+                GameObjectCamp.fromCode(campCode),
+                1000,
+                0,
+                30,
+                10,
+                4
+        ) {
+        };
+        npc.setOccupyPath(pathPoints);
+
+        Position fixed = session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+        Position spawnPos = fixed != null ? fixed : bornPos;
+        npc.setPosition(spawnPos);
+        npc.setDirection(bornDir);
+
+        session.registerUnit(npc);
+        npc.applyOccupyPathMoveIfNeeded();
+        return npc;
+    }
+
+    /**
+     * 该兵线是否已解锁超级兵（对齐 C++ `SSSolderSev::SetAltarBrokenAboutSuperSolder` + `Comp2Vector`）。
+     *
+     * <p>C++ 只在“已打爆的祭坛集合 == 该兵线配置的 SuperBatmanAltar 集合”时把 `bSuperState` 置位，
+     * 未打爆全部祭坛前不出超级兵。
+     *
+     * @param pathId   兵线 ID
+     * @param altarCfg 该兵线要求的祭坛列表（C++ `SMapSolderInfoCfg::mSuperSolderCfg::altarIdx`）
+     */
+    private boolean isSuperSolderUnlocked(int pathId, List<Integer> altarCfg) {
+        SuperSolderState state = superSolderStates.get(pathId);
+        if (state == null) {
+            return false;
+        }
+        if (state.superUnlocked) {
+            return true;
+        }
+        if (!compTwoVectors(state.brokenAltarIdx, altarCfg)) {
+            return false;
+        }
+        state.superUnlocked = true;
+        return true;
+    }
+
+    /** 对齐 C++ `SSSolderSev::Comp2Vector()`：两个集合排序后逐元素相等才算命中。 */
+    private static boolean compTwoVectors(Set<Integer> vs, List<Integer> vd) {
+        List<Integer> left = new ArrayList<>(vs);
+        List<Integer> right = new ArrayList<>(vd == null ? List.<Integer>of() : vd);
+        if (left.isEmpty() || right.isEmpty() || left.size() != right.size()) {
+            return false;
+        }
+        Collections.sort(left);
+        Collections.sort(right);
+        for (int i = 0; i < left.size(); i++) {
+            if (!Objects.equals(left.get(i), right.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 兵线出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。 */
+    private static final class SolderBornState {
+        final int pathId;
+        /** 本轮已出第几只（对齐 C++ `curtBornSolderPos`）。 */
+        int curtBornSolderPos;
+        /** 已出满几轮（对齐 C++ `curtBornSolderTimes`）。 */
+        int curtBornSolderTimes;
+
+        private SolderBornState(int pathId) {
+            this.pathId = pathId;
+            this.curtBornSolderPos = 0;
+            this.curtBornSolderTimes = 0;
         }
     }
 
@@ -653,6 +917,8 @@ public class BattleSpawnSystem {
         final Set<Integer> brokenAltarIdx = new HashSet<>();
         /** 标记时间。 */
         final long markTimeMillis;
+        /** 是否已解锁超级兵（对齐 C++ `SMapCurtBornSolderInfo::bSuperState`）。 */
+        boolean superUnlocked;
 
         SuperSolderState(int pathId, int firstAltarObjGuid, List<Integer> firstAltarIdx, long markTimeMillis) {
             this.pathId = pathId;

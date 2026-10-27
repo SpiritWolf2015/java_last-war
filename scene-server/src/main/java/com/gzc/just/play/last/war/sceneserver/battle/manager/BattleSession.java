@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -346,6 +347,9 @@ public class BattleSession {
     /** 进程级单例：Guide 出兵配置。 */
     private GuideBornNpcConfigManager guideBornNpcConfig = new GuideBornNpcConfigManager();
 
+    /** 进程级单例：基地/兵线出兵配置（MapBaseConfig）。 */
+    private MapBaseConfigManager mapBaseConfig = new MapBaseConfigManager();
+
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
     private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
 
@@ -522,6 +526,16 @@ public class BattleSession {
     public void setGuideBornNpcConfig(GuideBornNpcConfigManager guideBornNpcConfig) {
         if (guideBornNpcConfig != null) {
             this.guideBornNpcConfig = guideBornNpcConfig;
+        }
+    }
+
+    public MapBaseConfigManager getMapBaseConfig() {
+        return mapBaseConfig;
+    }
+
+    public void setMapBaseConfig(MapBaseConfigManager mapBaseConfig) {
+        if (mapBaseConfig != null) {
+            this.mapBaseConfig = mapBaseConfig;
         }
     }
 
@@ -2060,6 +2074,14 @@ public class BattleSession {
         return spawnSystem.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId);
     }
 
+
+    /**
+     * 兵线小兵出兵初始化：薄转发到 BattleSpawnSystem（对齐 C++ `InitBattleParamCfg()` 里
+     * `m_SolderSev->SetNPCNextBornCDMisec(eDelay_Solder)` 那一段）。
+     */
+    public void initSolderBorn(int mapId) {
+        spawnSystem.initSolderBorn(mapId);
+    }
 
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
 

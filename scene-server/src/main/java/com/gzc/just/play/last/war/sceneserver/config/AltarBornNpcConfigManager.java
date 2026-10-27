@@ -47,7 +47,11 @@ public class AltarBornNpcConfigManager {
 
     private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar = new ConcurrentHashMap<>();
     private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay = new ConcurrentHashMap<>();
+    /** (mapId, wayId) -> 兵线阵营（对齐 C++ SSolderGoWayPointCfg::camp，源 SS_SoldierWaypoints.xml 的 Camp）。 */
+    private final Map<Integer, Map<Integer, Integer>> campByMapAndWay = new ConcurrentHashMap<>();
     private final Map<Integer, AltarDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
+    /** mapId -> 兵线首兵延迟（对齐 C++ eDelay_Solder，源 SS_DelayConfig.xml 的 BatmanDelay）。 */
+    private final Map<Integer, Long> solderDelayByMap = new ConcurrentHashMap<>();
 
     public AltarBornNpcConfigManager() {
         loadDefaults();
@@ -78,6 +82,53 @@ public class AltarBornNpcConfigManager {
     public long getFirstBornDelayMillis(int mapId) {
         AltarDelayCfg cfg = delayCfgByMap.get(mapId);
         return cfg != null ? Math.max(0L, cfg.firstBornDelayMillis()) : 0L;
+    }
+
+    /** 兵线首兵延迟（对齐 C++ {@code GetSSMapFuncDelayTimeCfg(eDelay_Solder, mapId)}，源 {@code BatmanDelay}）。 */
+    public long getFirstSolderBornDelayMillis(int mapId) {
+        Long delay = solderDelayByMap.get(mapId);
+        return delay != null ? Math.max(0L, delay) : 0L;
+    }
+
+    /** 兵线路径点（对齐 C++ {@code SSolderGoWayPointCfg::vecPoint}）。 */
+    public List<Position> getPathPoints(int mapId, int wayId) {
+        if (mapId <= 0 || wayId <= 0) {
+            return List.of();
+        }
+        Map<Integer, List<Position>> byWay = pathByMapAndWay.get(mapId);
+        if (byWay == null) {
+            return List.of();
+        }
+        List<Position> points = byWay.get(wayId);
+        return points == null ? List.of() : points;
+    }
+
+    /** 兵线阵营（对齐 C++ {@code SSolderGoWayPointCfg::camp}）；未配置返回 0（C++ {@code eGOCamp_AllPeace}）。 */
+    public int getPathCamp(int mapId, int wayId) {
+        if (mapId <= 0 || wayId <= 0) {
+            return 0;
+        }
+        Map<Integer, Integer> byWay = campByMapAndWay.get(mapId);
+        if (byWay == null) {
+            return 0;
+        }
+        return byWay.getOrDefault(wayId, 0);
+    }
+
+    /** 运行时注册兵线阵营（供测试或动态加载使用）。 */
+    public void registerPathCamp(int mapId, int wayId, int camp) {
+        if (mapId <= 0 || wayId <= 0) {
+            return;
+        }
+        campByMapAndWay.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>()).put(wayId, camp);
+    }
+
+    /** 运行时注册兵线首兵延迟（供测试或动态加载使用）。 */
+    public void registerSolderDelay(int mapId, long firstSolderBornDelayMillis) {
+        if (mapId <= 0) {
+            return;
+        }
+        solderDelayByMap.put(mapId, Math.max(0L, firstSolderBornDelayMillis));
     }
 
     public void registerPath(int mapId, int wayId, List<Position> pathPoints) {
@@ -153,6 +204,8 @@ public class AltarBornNpcConfigManager {
                 int wayId = parseInt(text(info, "WayID"));
                 List<Position> points = parsePositions(text(info, "Coordinate"), ";");
                 registerPath(mapId, wayId, points);
+                // 兵线阵营（C++ LoadSSMapPathPointCfg 里与 Coordinate 同级解析，SSCfgMgrExt.cpp:132-134）
+                registerPathCamp(mapId, wayId, parseInt(text(info, "Camp")));
             }
             log.info("Loaded altar path config: mapCount={}", pathByMapAndWay.size());
             return true;
@@ -206,8 +259,11 @@ public class AltarBornNpcConfigManager {
                 Element info = (Element) infoList.item(i);
                 int mapId = parseInt(info.getAttribute("MapID"));
                 registerDelay(mapId, parseLong(text(info, "AltarDelay")));
+                // 兵线首兵延迟（C++ eDelay_Solder，SSBattle_Func.cpp:229-231）
+                registerSolderDelay(mapId, parseLong(text(info, "BatmanDelay")));
             }
-            log.info("Loaded altar delay config: mapCount={}", delayCfgByMap.size());
+            log.info("Loaded altar delay config: mapCount={}, solderDelayMapCount={}",
+                    delayCfgByMap.size(), solderDelayByMap.size());
             return true;
         } catch (Exception e) {
             log.error("Failed to load altar delay config from {}", path, e);
@@ -331,7 +387,10 @@ public class AltarBornNpcConfigManager {
                 new Position(21549, 6006, 11000), new Vector3(-1, 0, -0.1));
         registerConfig(1000, 108, 2, 30000, 1, -1,
                 new Position(21519, 6006, 9147), new Vector3(-1, 0, -0.1));
+        registerPathCamp(1000, 1, 1);
+        registerPathCamp(1000, 2, 2);
         registerDelay(1000, 3000);
+        registerSolderDelay(1000, 0L);
         log.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfgByMapAndAltar.size(), delayCfgByMap.size());
     }
 }
