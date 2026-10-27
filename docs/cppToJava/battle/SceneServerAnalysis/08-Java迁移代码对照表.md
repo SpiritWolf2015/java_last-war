@@ -105,12 +105,36 @@
       `BattleService.finishBattle` 的 `bulidguid` 由原先填 `battleId` 改为败方基地的**对外 objGUID**
       （客户端按它查实体播基地爆炸，`PlayState.cs:203-227`）；新增 `broadcastBattleResult` 复刻两段式 resinfo/ifwin。
     - **对齐程度**：已对齐。
-    - **遗留项（未覆盖，需单开 change）**：① `NPC#isAltarBuildingForIcon()` 仍按 `objectType == BUILDING` 判定，
-      静态建筑 NPC 的 objectType 是 `NPC` → 恒 false，祭坛链仍未生效；② `GSToGC.BroadcastBuildingDestory` 只有 proto
+    - **遗留项（未覆盖，需单开 change）**：① ~~`isAltarBuildingForIcon()` 恒 false~~ —— 2026-10-27 复核不成立
+      （`applyTo` 会按 npcCate 把 objectType 置为 BUILDING，判定有效），剩余偏差只是比 C++ 多一层 objectType 防御；② `GSToGC.BroadcastBuildingDestory` 只有 proto
       与生成代码，无任何 Java 生产调用方（新增时 `buildingguid` 走 `clientVisibleObjGuid`，`killer_guid` 不转）；
       ③ CS/SS 各有一份 struct 偏移表（`CsCfgCodecs` ↔ `UnitConfigManager.parseHeroCfg/parseNpcCfg`），无编译期或测试约束；
       ④ `allowGuideBuildingBeHurt(long)` 整条链零生产调用方（C++ 无对应原件）。
     - 细节沉淀见 `details/02-Battle主循环-战斗结束规则与Finish结算链.md`。
+  - **已补齐（2026-10-27，静态建筑创建 / 祭坛兵上报链 / 野怪刷新驱动）**：
+    - **C++ 来源**：`CSSBattle::CheckLoadingTimeOut -> LoadMapConfigNpc()`（`SSBattle.cpp:324`，
+      实现 `SSBattle_Scene.cpp:21-33`：遍历 `GetMapObjCfg()` 按 `un32MapID` 过滤后
+      `AddNPC(eObjTypeID, un32ObjIdx, cBornPos, cBorDir, n32CampID, 0)`）；
+      祭坛兵 `ReportStrawSolder/StrawSolder`（`SSBattle_AskHandler.cpp:194/207`）内
+      `GetGameObjectByGUIDIdx(crsAltarIdex)`；
+      野怪 `CheckWildMonsterBorn/DoWildMonsterBorn`（`SSBattle_Scene.cpp:245+`）。
+    - **Java 落点**：`BattleService#bootstrapBattleWorldIfNeeded`（`:895`，在 `BattleFinishSink` 注册之后、
+      英雄创建循环之前）调用 `session.getMapNpcManager().loadMapConfigNpc()`；
+      `BattleMapNpcManager#loadMapConfigNpc`（`:183-237`）按
+      `session.nextStaticNpcObjGuid(cfg.objIdx())` 建 NPC、`resetPos`、`registerUnit`、基地进
+      `baseBuildingCampByGuid`；`BattleSpawnSystem#reportAltarStrawSolder`（`:143`）改按
+      `unitRegistry.getUnit(session.nextStaticNpcObjGuid(altarId))` 查祭坛；
+      野怪仍走 `BattleSpawnSystem#processCommonWildMonsterBorn`（本轮未改动）。
+    - **对齐程度**：静态建筑创建 → **已对齐**（顺序：建筑先于英雄入场；幂等靠 `isInProgressInitialized`）；
+      祭坛兵上报链 → **已对齐**（仅「查单位表」一步跨到带 battleId 高位域，其余 71 处 `altarId` 用法保持裸 objIdx 不动）；
+      野怪刷新 → **已对齐**（2026-10-27 日志实证：battleId=1793074690286/mapId=1001 刷出 10 只，units 6→16）。
+    - **修复前实证**：`Loaded MapObjConfig: 38 configs`、`Load NPCCfg: total=52`（配置齐），
+      但 `loadMapConfigNpc` / `[BASE] registered` / `static-npc` 全为 0（驱动缺）。
+    - **遗留 / 越界发现（不在本轮范围）**：① `SSGameFuncSwitch(16426)` 的
+      `solderSwitch/monsterSwitch/altarSolderSwitch` 只存字段、无消费方，C++ `OnAllNPCFunc` 三路门控
+      与外门 `m_bIsCanRushNpc` 未落地；② C++ `AddNPC` 末尾 `LoadPassitiveSkill()` 未见 Java 对应；
+      ③ 建筑落点未复刻 C++「建筑直接用配置点、不找空位」分支。
+    - 细节沉淀见 `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md`。
 
 
 

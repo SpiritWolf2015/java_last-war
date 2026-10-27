@@ -225,6 +225,51 @@
 C++ `EBattleEndType`（`eBattleEnd_Normal/Guide/Guide_AskGoHall`）在 Java 侧尚无对应枚举，
 只用字符串 reason 区分。详见 details 文档第 8.2 / 8.3 节。
 
+## 10. 补充（2026-10-27）：`LoadMapConfigNpc` 与静态世界内容初始化
+
+> 本轮之前，第 5.2 节只讲了「`CheckLoadingTimeOut` 之后战斗进入 Playing」，
+> **没有覆盖「世界内容（静态建筑）何时被填充」**。这一节补齐该层，细节见
+> `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md`。
+
+### 10.1 C++：静态建筑是 Loading 收敛的最后一件事
+
+`CSSBattle::CheckLoadingTimeOut` 的尾部（`SSBattle.cpp:305-330`）是固定三段：
+
+1. 在 `c_tLoadTime` 窗口内遍历 `m_asBattleUserInfo[]`，任一已入场玩家 `!bIfLoadComplete` 则不推进；
+2. `LoadMapConfigNpc();`（`SSBattle.cpp:324`）——**静态建筑在这里建**；
+3. 紧接着的 `for i in 0..c_un32MaxUserInBattle` ——**英雄创建与入场**。
+
+含义：**世界内容就位早于任何英雄入场**。Java 侧对应的是
+`BattleService:1135-1138`（全员 `getLoadComplete()`）→ `enterInProgress:829` →
+`bootstrapBattleWorldIfNeeded:862`，其中 `:895` 调 `loadMapConfigNpc()`，位置同样在英雄循环之前。
+
+### 10.2 `AddNPC` 的 objGUID 规则（与第 9.3 节双轨 GUID 同源）
+
+`AddNPC`（`SSBattle.cpp:1418-1468`）：`un64ObjIdx >= 1` 时 `sObjGUID = un64ObjIdx`（`:1428-1432`），
+只有 `< 1` 才 `GenerateObjGUID()`；`EnterBattle` 成功后按 `eNPCChild_BUILD_Base` 进 `m_BuildingBaseSet`
+（`:1460-1463`），末尾 `LoadPassitiveSkill()`。
+
+**推论**：C++ 里「配置里的 objIdx」「单位表 key」「对外下发的 objGUID」是同一个值，
+因此祭坛兵上报（`ReportStrawSolder -> GetGameObjectByGUIDIdx(crsAltarIdex)`）不需要任何转换；
+Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨（内部 `(battleId<<32)|objIdx`、
+对外 `clientVisibleObjGuid` 还原），**跨域转换的责任就落到了每一处查表代码上**——
+`BattleSpawnSystem#reportAltarStrawSolder`（`:143`）就是本轮修掉的那一处。
+
+### 10.3 Java 侧的三条口径（新增代码时先判断自己在哪个域）
+
+| 域 | 取值 | 典型用途 |
+| --- | --- | --- |
+| 单位表域 | `(battleId << 32) \| objIdx`（`BattleRuntimeContext#nextStaticNpcObjGuid`） | `unitRegistry.getUnit(...)` |
+| 配置域 | 裸 objIdx（`staticObjIdxOf`） | `AltarBornNpcConfigManager#getConfig`、`altarBornSoldierStates` 键、`MapBaseConfig` 的 `<BaseID>` |
+| 对外域 | 裸 objIdx（`clientVisibleObjGuid`） | GOAppear / HPMP / 结算 `bulidguid` |
+
+### 10.4 遗留 / 待确认
+
+- `SSGameFuncSwitch(16426)` 的 `solderSwitch/monsterSwitch/altarSolderSwitch` 在 Java 侧只存字段、无消费方，
+  C++ `OnAllNPCFunc`（`SSBattle.cpp:571-585`）三路门控与外门 `m_bIsCanRushNpc`（`:547-551`）未落地。
+- C++ `AddNPC` 末尾的 `LoadPassitiveSkill()` 在 Java `BattleWorldLifecycleService#registerUnit` 中没有对应步骤。
+- 建筑落点：C++ 对「建筑且非柱子」直接用配置点（`SSBattle_Scene.cpp:41-50`），Java 统一走 `resetPos(..., 8)`。
+
 
 
 

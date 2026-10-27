@@ -332,10 +332,12 @@ Java 若照搬裸 objIdx 会撞 `UnitRegistry.UNIT_TO_SESSION`——它是进程
 
 ### 8.2 遗留项（本次未做，需单开 change）
 
-1. **`NPC#isAltarBuildingForIcon()` 判据仍不一致**（`NPC.java:195`）：
-   仍按 `getObjectType() != GameObjectType.BUILDING` 提前 return，而静态建筑 NPC 的 objectType 是 `NPC`，
-   因此**恒为 false**，祭坛死亡→超级兵这条链仍未生效。应改为与 `isBaseBuilding()` 同构
-   （只看 `npcCate` / `npcCateChild`）。
+1. ~~**`NPC#isAltarBuildingForIcon()` 判据仍不一致**~~ —— **2026-10-27 复核：该条目不成立，已作废。**
+   静态建筑注册时 `UnitConfigManager#applyTo`（:393-395）会经 `resolveNpcObjectType` 在 `npcCate == 3` 时
+   把 objectType 置为 `BUILDING`，因此 `isAltarBuildingForIcon()` 在真实链路上有效
+   （`AltarBornSoldierSpawnTest` 全程依赖它并通过）。此前「恒 false」的判断来自「建筑根本没被创建」这一现象，
+   不是判定本身的问题。仍保留的偏差：它比 C++ `IfNPC_Building()` 多了一层 objectType 判定，
+   在 `applyTo` 未执行（配置缺失）时会静默 false —— 属可接受的防御，不单开 change。
 2. **`GSToGC.BroadcastBuildingDestory` 尚未实现**：全仓只有 `common/src/main/proto/GSToGC.proto` 与
    生成代码，无 Java 生产调用方。新增时 `buildingguid` 走 `clientVisibleObjGuid`，`killer_guid` 不转（英雄）。
 3. **CS / SS 各有一份完整 struct 偏移表**（`CsCfgCodecs` ↔ `UnitConfigManager.parseHeroCfg/parseNpcCfg`，

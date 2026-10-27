@@ -213,8 +213,10 @@ public abstract class NPC extends GameUnit {
      *   <li>子类型这一层不能省：商店（21002，child=12）的 npcCate 也是 3。</li>
      * </ul>
      *
-     * <p>注：既有 {@link #isAltarBuildingForIcon()} 仍按 `objectType == BUILDING` 判定，
-     * 与 C++ 原件不一致（祭坛链另有 objIdx 类问题），本次不动它，另行修。
+     * <p>注：{@link #isAltarBuildingForIcon()} 额外判了 `objectType == BUILDING`。静态建筑注册时
+     * `UnitConfigManager#applyTo`（:393-395）会按 npcCate 把 objectType 置为 BUILDING，因此它在
+     * 真实链路上是有效的（`AltarBornSoldierSpawnTest` 即为证）；这里不重复该层判定，只为与
+     * C++ `IfNPC_Building()`（只看 npcCate）保持一致。
      */
     public boolean isBaseBuilding() {
         UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
