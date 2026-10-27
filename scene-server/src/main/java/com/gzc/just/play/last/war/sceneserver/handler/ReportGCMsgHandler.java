@@ -39,6 +39,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final int MSG_ID_ASK_LOCK_TARGET = 16396;
     private static final int MSG_ID_ASK_USE_SKILL = 16395;
     private static final int MSG_ID_ASK_ATTACK = 16394;
+    private static final int MSG_ID_ASK_AUTO_ATTACK = 16406;
     private static final int MSG_ID_ASK_STOP_MOVE = 16388;
     private static final int MSG_ID_ASK_BUY_GOODS = 16389;
     private static final int MSG_ID_ASK_USE_GOODS = 16390;
@@ -120,6 +121,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 break;
             case MSG_ID_ASK_ATTACK:
                 handleAttack(nsid, otherMsgBytes, ctx);
+                break;
+            case MSG_ID_ASK_AUTO_ATTACK:
+                handleAutoAttack(nsid, otherMsgBytes, ctx);
                 break;
             case MSG_ID_ASK_STOP_MOVE:
                 handleStopMove(nsid, otherMsgBytes, ctx);
@@ -434,6 +438,34 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
         } catch (Exception e) {
             logger.error("Failed to handle Attack", e);
+        }
+    }
+
+
+    /**
+     * eMsgToGSToSSFromGC_AskAutoAttack(16406)：对齐 C++ AskStartAutoAttack，客户端点击/持续普攻的入口。
+     * GCToSS.AutoAtk 无业务字段（只有 msgnum），无需解析消息体。
+     */
+    private void handleAutoAttack(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                logger.warn("AutoAttack ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
+                msgBytes,
+                ctx
+            );
+            if (!accepted) {
+                logger.warn("AutoAttack submit failed for guid={} (nsid={})", guid, nsid);
+            }
+
+        } catch (Exception e) {
+            logger.error("Failed to handle AutoAttack", e);
         }
     }
 

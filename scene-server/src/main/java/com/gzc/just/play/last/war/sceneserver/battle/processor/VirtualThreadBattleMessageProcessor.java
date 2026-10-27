@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -70,6 +71,11 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
             // 对齐 C++ AskAttack：走“普攻技能”入口（避免绕过冷却/状态/沉默/缴械校验）。
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
+
+            // 对齐 C++ AskStartAutoAttack（SSBattleMgr_GCMsg.cpp:266-269 -> SSAI_Hero.cpp:135-166）：
+            // 与 AskAttack 同样落到 HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID(1001)。
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE ->
+                    virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID);
 
 
 

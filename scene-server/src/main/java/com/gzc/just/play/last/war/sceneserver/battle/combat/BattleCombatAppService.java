@@ -115,6 +115,18 @@ public class BattleCombatAppService {
             return;
         }
         if (!HeroSkillChaseSupport.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
+            if (log.isDebugEnabled()) {
+                log.debug("[BATTLE_SKILL] request not allowed: battleId={} userId={} skillId={} remainCdMs={} mp={} needMp={} "
+                                + "lockedTarget={} silenced={} blinded={} disarmed={} stunned={} controlled={} otherRunning={}",
+                        session.getBattleId(), userId, skillId,
+                        skill != null ? skill.getRemainingCooldown(nowMillis) : -1L,
+                        attacker.getCurrentMana(),
+                        (skill != null && skill.getConfig() != null) ? skill.getConfig().getManaCost() : -1,
+                        session.getLockedTarget(userId),
+                        attacker.isSilenced(), attacker.isBlinded(), attacker.isDisarmed(),
+                        attacker.isStunned(), attacker.isUnderControl(),
+                        skillManager.hasOtherRunningSkill(skillId));
+            }
             session.clearWantUseSkill(userId);
             return;
         }
@@ -168,6 +180,10 @@ public class BattleCombatAppService {
                                             Skill normalAttackSkill) {
         long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, userId);
         if (targetObjGuid <= 0) {
+            if (log.isDebugEnabled()) {
+                log.debug("[BATTLE_NORMAL_ATK] no attack target: battleId={} userId={} attacker={} lockedTarget={}",
+                        session.getBattleId(), userId, attacker.getObjectId(), session.getLockedTarget(userId));
+            }
             session.clearWantUseSkill(userId);
             session.clearAutoAttack(userId);
             return;
@@ -175,11 +191,23 @@ public class BattleCombatAppService {
 
         GameUnit target = session.getUnit(targetObjGuid);
         if (target == null || target.isDead() || target.isReliving()) {
+            if (log.isDebugEnabled()) {
+                log.debug("[BATTLE_NORMAL_ATK] target not attackable: battleId={} userId={} attacker={} target={} "
+                                + "targetMissing={} targetDead={} targetReliving={}",
+                        session.getBattleId(), userId, attacker.getObjectId(), targetObjGuid,
+                        target == null, target != null && target.isDead(), target != null && target.isReliving());
+            }
             session.clearWantUseSkill(userId);
             session.clearAutoAttack(userId);
             return;
         }
         if (!GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
+            if (log.isDebugEnabled()) {
+                log.debug("[BATTLE_NORMAL_ATK] target is not enemy: battleId={} userId={} attacker={} target={} "
+                                + "attackerCamp={} targetCamp={}",
+                        session.getBattleId(), userId, attacker.getObjectId(), targetObjGuid,
+                        attacker.getCamp(), target.getCamp());
+            }
             session.clearWantUseSkill(userId);
             session.clearAutoAttack(userId);
             return;

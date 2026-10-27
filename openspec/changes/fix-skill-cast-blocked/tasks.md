@@ -12,6 +12,15 @@
 - [ ] 2.2 `BattleCombatAppService` 四处失败分支（:113 普攻分流 / :117 notAllowed / :123 invalid / :141 追击）补日志
 - [ ] 2.3 `Skill#canCast` 失败（CD / MP / CP / 控制）补日志
 
+## 4. 联调缺陷修复（玩家可感知：普攻无效 / 回城瞬发 / CD 到期不同步）
+
+- [x] 4.1 【P0-1】普攻断链：`ReportGCMsgHandler` 新增 `MSG_ID_ASK_AUTO_ATTACK = 16406` 与 `handleAutoAttack`（`GCToSS.AutoAtk` 无业务字段，不解析消息体），switch 落点接入
+- [x] 4.2 【P0-1】`VirtualThreadBattleMessageProcessor` 新增 `eMsgToGSToSSFromGC_AskAutoAttack_VALUE` 分支，落到 `handlePlayerAttack(playerId, 0L, HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID)`（1001），对齐 C++ `AskStartAutoAttack`
+- [x] 4.3 【P0-2】`Skill#startCast` 起始状态判据改为对齐 C++ `SSSkill.h:86-87 IfHasPreTime()`：`hasPreTime = prepare > 0 || release > 0`，仅 `!hasPreTime && isInstant()` 才直接 `enterReleasing`；`advanceImmediateStateTransitions` 的两条 0ms 短路保持不变
+- [x] 4.4 【P1-3】`BattleCombatAppService` 技能请求被拒分支补 debug：skillId / 剩余 CD / 当前 MP / 需求 MP / 锁定目标 / 控制状态 / 是否有其它技能在跑
+- [x] 4.5 【P1-3】`BattleCombatAppService#handleNormalAttackInBattle` 三个失败分支（无目标 / 目标不可攻击 / 目标非敌方）各补一条 debug
+- [x] 4.6 【P1-4】`BattleUnitTickSystem#processUnitSkill` 增加英雄技能「剩余 CD 由 >0 变为 0」边沿检测，命中补发 `session.notifySkillInfoChanged`；单位移除时清理跟踪态
+
 ## 3. 测试与回归
 
 - [x] 3.1 `SkillConfigManagerComplexEffectCfgParseTest` 按 C++ 布局构造字节并补 releaseWay 断言

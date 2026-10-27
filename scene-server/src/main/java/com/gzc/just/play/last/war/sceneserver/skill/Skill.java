@@ -303,8 +303,12 @@ public class Skill {
         this.currentCastBeginTimeMillis = currentTime;
         this.cooldownAllowed = true;
 
-        // 瞬发技能直接进入释放阶段
-        if (config.isInstant() || config.getPrepareDuration() <= 0) {
+        // 对齐 C++ SSSkill.h:86-87 IfHasPreTime()：只要存在前摇或释放时长就先进入 PREPARING（读条），
+        // 否则（既无前摇也无释放时长且配置标记瞬发）才直接进入 RELEASING。
+        // 注意：不能用 isInstant() 直接跳过前摇——回城(1100001) 的 instant=1 但 prepare=5000ms，
+        // 必须走读条流程，否则表现为“瞬间回城”。
+        boolean hasPreTime = config.getPrepareDuration() > 0 || config.getReleaseDuration() > 0;
+        if (!hasPreTime && config.isInstant()) {
             enterReleasing(currentTime);
         } else {
             enterPreparing(currentTime);
