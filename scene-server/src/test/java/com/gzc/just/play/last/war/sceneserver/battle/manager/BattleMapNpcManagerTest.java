@@ -42,6 +42,9 @@ class BattleMapNpcManagerTest {
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);
         when(mockSession.getNotifyService()).thenReturn(mockNotifyService);
+        // 静态 NPC 的 objguid 由 session 按 objIdx 生成（对齐 C++ AddNPC）；mock 场景显式给出同样规则
+        lenient().when(mockSession.nextStaticNpcObjGuid(anyInt()))
+                .thenAnswer(inv -> 0x00000001_00000000L | (Integer) inv.getArgument(0));
         when(mockSession.getMapId()).thenReturn(null);  // 默认无 mapId
         // 进程级单例在容器里由 factory 注入；mock session 场景显式给真实配置
         lenient().when(mockSession.getMapObjConfig()).thenReturn(new MapObjConfigManager());
@@ -112,8 +115,8 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("loadMapConfigNpc: mapId 有效但无配置数据时应返回 0")
     void loadMapConfigNpc_noConfigData_returnsZero() {
-        manager.ensureNavMapLoaded(1000, GridNavMap.createDefaultBattleMap());
-        // SS_MapObjConfig.xml 为空占位 → 0 个 NPC
+        // SS_MapObjConfig.xml 已有真实数据（map 1000/1001/1002），取一个没有配置的 mapId
+        manager.ensureNavMapLoaded(8888, GridNavMap.createDefaultBattleMap());
         assertEquals(0, manager.loadMapConfigNpc());
     }
 

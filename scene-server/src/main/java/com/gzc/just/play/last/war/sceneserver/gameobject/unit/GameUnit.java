@@ -1024,7 +1024,7 @@ public abstract class GameUnit extends GameObject {
 
         boolean died = false;
         if (currentHealth <= 0) {
-            die();
+            die(attacker);
             died = true;
             if (attacker != null) {
                 log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
@@ -1094,7 +1094,7 @@ public abstract class GameUnit extends GameObject {
 
         boolean died = false;
         if (currentHealth <= 0) {
-            die();
+            die(attacker);
             died = true;
             if (attacker != null) {
                 log.info("单位 {} 被 {} 击杀", getObjectId(), attacker.getObjectId());
@@ -1536,6 +1536,15 @@ public abstract class GameUnit extends GameObject {
      * 死亡
      */
     public void die() {
+        die(null);
+    }
+
+    /**
+     * 死亡（对齐 C++ {@code CSSNPC::BeginAction_Dead(bool, CSSGameUnit* pcReasonGO)}）。
+     *
+     * @param killer 击杀者（C++ {@code pcReasonGO}），自耗/到期死亡传 null
+     */
+    public void die(GameUnit killer) {
         if (dead) {
             return;
         }
@@ -1577,7 +1586,7 @@ public abstract class GameUnit extends GameObject {
 
         lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
 
-        notifyDead();
+        notifyDead(killer);
     }
 
     /**
@@ -2899,8 +2908,8 @@ public abstract class GameUnit extends GameObject {
         listeners.forEach(listener -> listener.onManaRestored(this, amount));
     }
 
-    private void notifyDead() {
-        listeners.forEach(listener -> listener.onDead(this));
+    private void notifyDead(GameUnit killer) {
+        listeners.forEach(listener -> listener.onDead(this, killer));
     }
 
     private void notifyRevived() {

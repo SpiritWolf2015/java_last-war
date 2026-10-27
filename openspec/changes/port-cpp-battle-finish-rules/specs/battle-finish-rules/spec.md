@@ -5,7 +5,10 @@
 战斗进入 `IN_PROGRESS` 后，SHALL NOT 因为"打满某个固定时长"而自动结束。
 结束 SHALL 只由以下事件触发（对齐 `SceneServer/SSBattleMgr/`）：
 
-1. 基地建筑被摧毁（`SSBattle_Func.cpp:313-329`）
+1. 基地建筑被摧毁（`SSBattle_Func.cpp:313-329`）：判据为「是建筑 && NPC 子类型 = 11
+   （`eNPCChild_BUILD_Base`）&& objGUID 在 `SS_MapBaseConfig.xml` 的 `<BaseID>` 中命中且 pathId>0」
+   （`CheckObjIdIsBaseBuild`，`SSCfgMgrExt.cpp:633-652`）。静态 NPC 的 objGUID SHALL 等于配置的 objIdx
+   （对齐 C++ `AddNPC`，`SSBattle.cpp:1428-1432`），否则该判定永远不命中
 2. 全员离线且超过保护时间（`SSBattle.cpp:465-487`）
 3. GM / 引导的显式结束（`SSBattleMgr_GCMsg.cpp:285-295` 等）
 
@@ -16,9 +19,13 @@
 
 ### Requirement: 基地被摧毁 SHALL 结束战斗，胜者为摧毁者所在阵营
 
-当死亡对象是建筑、NPC 子类型为基地（C++ `eNPCChild_BUILD_Base`），
+SHALL 在死亡对象的 NPC 子类型为基地（C++ `eNPCChild_BUILD_Base`，
+即 `npcCate == 3 && npcCateChild == 11`）时结束战斗，胜者 SHALL 为摧毁者所在阵营；
 且能在地图的基地索引里反查到 pathId（C++ `CheckObjIdIsBaseBuild`，`SSCfgMgrExt.cpp:633-652`）
-且 `pathId > 0` 时，战斗 SHALL 结束，胜者 SHALL 为摧毁者所在阵营。
+且 `pathId > 0` 时才触发。
+
+子类型判据 SHALL 取自 NPC 配置（`npcCate` / `npcCateChild`），SHALL NOT 硬编码 objTypeId：
+21002 的 `npcCate` 同为 3 但子类型是 12（商店），只判 `npcCate == 3` 会误判。
 
 #### Scenario: 基地被推掉
 - **WHEN** 阵营 2 的单位摧毁了阵营 1 的基地建筑
@@ -31,11 +38,16 @@
 
 ### Requirement: 全员离线 SHALL 先经过保护时间再结束，且无胜者
 
+全员离线时 SHALL 先经过保护时间再结束战斗，且无胜者；
 对齐 `SSBattle.cpp:465-487`：全员离线时记录 `protectDeadline = now + finishProtectMs`；
 期间有人回来则清零；超过 deadline 才结束，胜者为 0。
 
-保护时长 SHALL 可配置（`lastwar.battle.finish-protect-ms`），默认 60000
-（C++ `SSWorkThreadMgr.cpp:24` 的默认值），非法值回退默认并 warn。
+保护时长 SHALL 可配置（`lastwar.battle.finish-protect-ms`），默认 6000
+（C++ `conf/SSKernel/SSKernelCfg.xml:17` 的线上生效值；`SSWorkThreadMgr.cpp:24` 的 60000
+只是该配置文件加载失败时的兜底），非法值回退默认并 warn。
+
+离线检查 SHALL 带 10s 节流（对齐 C++ `CheckPlayTimeout` 的 `MaxBattleTimeout=10_000`，
+`SSBattle.cpp:442`）：心跳每 1s 一次，但全员离线判定每 10s 才做一次。
 
 #### Scenario: 保护期内不结束
 - **WHEN** 全员离线且尚未超过保护时长
@@ -44,6 +56,15 @@
 #### Scenario: 超过保护时长结束
 - **WHEN** 全员离线且已超过保护时长
 - **THEN** SHALL 结束，胜者 SHALL 为 0
+
+### Requirement: 一方全部英雄死亡 SHALL NOT 结束战斗
+
+C++ 没有"全灭即结束"（英雄死亡后走复活链路）。战斗 SHALL NOT 因为某一方英雄全部死亡而结束，
+`BattleService` 中 SHALL NOT 存在 `determineWinnerTeamIfAny` 这类全灭判定。
+
+#### Scenario: 一方全灭
+- **WHEN** 阵营 1 的英雄全部 HP<=0，且没有基地被摧毁、无人离线超保护窗
+- **THEN** SHALL NOT 触发战斗结束
 
 ### Requirement: 结算报文 SHALL 对齐 C++ 的 Finish 广播
 

@@ -197,7 +197,30 @@ public abstract class NPC extends GameUnit {
             return false;
         }
         UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
-        return cfg != null && cfg.npcCate == 3 && cfg.npcCateChild == 10;
+        return cfg != null
+                && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
+                && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
+    }
+
+    /**
+     * 对齐 C++ `IfNPC_Building() && eNPCCateChild == eNPCChild_BUILD_Base`：本 NPC 是不是基地建筑。
+     *
+     * <p>推基地结束战斗的判定链第一环（`SSBattle_Func.cpp:316`）。两点与 Java 现状的差异：
+     * <ul>
+     *   <li>C++ `IfNPC_Building()` 判的是配置里的 `eNPCCate == eNPCCate_Building(3)`，
+     *       不是 Java 的 `GameObjectType`；Java 的静态建筑 NPC 构造时 objectType 是 NPC，
+     *       按 objectType 判会恒为 false，所以这里只看 npcCate。</li>
+     *   <li>子类型这一层不能省：商店（21002，child=12）的 npcCate 也是 3。</li>
+     * </ul>
+     *
+     * <p>注：既有 {@link #isAltarBuildingForIcon()} 仍按 `objectType == BUILDING` 判定，
+     * 与 C++ 原件不一致（祭坛链另有 objIdx 类问题），本次不动它，另行修。
+     */
+    public boolean isBaseBuilding() {
+        UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
+        return cfg != null
+                && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
+                && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
@@ -15,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,6 +35,12 @@ public class BattleSessionRuntimeFactory {
     private final PassiveSkillConfigManager passiveSkillConfig;
     private final SkillConfigManager skillConfig;
     private final UnitConfigManager unitConfig;
+
+    /**
+     * 战斗结束规则判定（进程级单例）。走 setter 注入而非构造器：构造器参数已被多处测试直接调用，
+     * 加参数会让它们全部跟着改；未注入时 BattleSession 侧为 null，按“不做结束判定”处理。
+     */
+    private BattleFinishRulesService finishRules;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
                                        GuideHurtBuildConfigManager guideHurtBuildConfig,
@@ -54,6 +62,11 @@ public class BattleSessionRuntimeFactory {
         this.passiveSkillConfig = passiveSkillConfig;
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
+    }
+
+    @Autowired
+    public void setFinishRules(BattleFinishRulesService finishRules) {
+        this.finishRules = finishRules;
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -78,6 +91,7 @@ public class BattleSessionRuntimeFactory {
         battleSession.setPassiveSkillConfig(passiveSkillConfig);
         battleSession.setSkillConfig(skillConfig);
         battleSession.setUnitConfig(unitConfig);
+        battleSession.setFinishRules(finishRules);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);

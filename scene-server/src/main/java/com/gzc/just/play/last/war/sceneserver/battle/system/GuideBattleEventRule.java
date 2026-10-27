@@ -36,9 +36,6 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
     private static final int GUIDE_ATK_TYPE_USER = 2;
     private static final int GUIDE_ATK_TYPE_ALL = 3;
 
-    /** C++ ENPCCateChild。 */
-    private static final int NPC_CHILD_BUILD_ALTAR = 10;
-    private static final int NPC_CHILD_BUILD_BASE = 11;
 
     /** 当前允许受击的建筑类型约束（npcTypeId + objType + atkType）。 */
     private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = ConcurrentHashMap.newKeySet();
@@ -177,9 +174,10 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         }
 
         return switch (objType) {
-            case GUIDE_HURT_OBJ_ALTAR -> cfg.npcCateChild == NPC_CHILD_BUILD_ALTAR;
-            case GUIDE_HURT_OBJ_BASE -> cfg.npcCateChild == NPC_CHILD_BUILD_BASE;
-            case GUIDE_HURT_OBJ_ARROW -> cfg.npcCateChild != NPC_CHILD_BUILD_ALTAR && cfg.npcCateChild != NPC_CHILD_BUILD_BASE;
+            case GUIDE_HURT_OBJ_ALTAR -> cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
+            case GUIDE_HURT_OBJ_BASE -> cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
+            case GUIDE_HURT_OBJ_ARROW -> cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_ALTAR
+                    && cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_BASE;
             default -> true;
         };
     }

@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.sight.notify;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
@@ -177,7 +178,7 @@ public final class SightNotifyService {
                 continue;
             }
             validUnits.add(unit);
-            objGuids.add(unit.getObjectId());
+            objGuids.add(BattleRuntimeContext.clientVisibleObjGuid(unit));
         }
         if (objGuids.isEmpty()) {
             return;
@@ -211,7 +212,7 @@ public final class SightNotifyService {
                 continue;
             }
             validUnits.add(unit);
-            objGuids.add(unit.getObjectId());
+            objGuids.add(BattleRuntimeContext.clientVisibleObjGuid(unit));
         }
         if (objGuids.isEmpty()) {
             return;
@@ -535,7 +536,7 @@ public final class SightNotifyService {
 
         return GSToGC.GOAppear.AppearInfo.newBuilder()
                 .setMasterguid(unit.getMasterGuid())
-                .setObjguid(unit.getObjectId())
+                .setObjguid(BattleRuntimeContext.clientVisibleObjGuid(unit))
                 .setCamp(unit.getCamp() != null ? unit.getCamp().getCode() : 0)
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())

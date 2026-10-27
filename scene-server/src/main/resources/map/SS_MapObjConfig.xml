@@ -13,14 +13,15 @@
     Visibility       - 可见范围（0 表示使用默认值）
     AttackMode       - 攻击模式（0=被动, 1=主动）
 
-  数据类型 ID 说明：
-    21002 - 基地 (BUILD_Base)
-    21004 - 箭塔 (BUILD_Tower)
-    21005 - 箭塔变种
-    21006 - 祭坛 (BUILD_Altar)
-    21007 - 祭坛变种
-    21008 - 炮塔 (BUILD_Turret)
-    21009 - 炮塔变种
+  数据类型 ID 说明（以 C++ conf/CSBattleMgr/NPCCfg.xml 的 szNOStr / eNpcType / eNpcChildType 为准，
+  早期版本把 21002 误标为基地、21006/21007 误标为祭坛，与本文件数据矛盾，已修正）：
+    21002 - 商店 (shop_2, child=12)
+    21004 - 箭塔 (Jianta_A, child=13)
+    21005 - 箭塔变种 (Jianta_B, child=13)
+    21006 - 基地 (Base_A, child=11)
+    21007 - 基地 (Base_B, child=11)
+    21008 - 祭坛 (Altar_A, child=10)
+    21009 - 祭坛 (Altar_B, child=10)
     21014 - 特殊建筑
     21015 - 特殊建筑
     21019 - 特殊建筑

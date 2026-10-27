@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionA
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -504,11 +505,45 @@ public class VirtualThreadBattleMessageHandler {
     }
 
 
+    /**
+     * GM / 客户端快速结束（对齐 C++ OnMsgFromGC_AskQuickBattleEnd，SSBattleMgr_GCMsg.cpp:285-295）。
+     *
+     * <p>C++ 语义：胜方 = 发起者英雄所在阵营，结束类型 eBattleEnd_Guide_AskGoHall。
+     */
     public void handleQuickBattleEnd(Long userId) {
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle != null) {
-            log.info("玩家请求快速结束战斗: userId={}, battleId={}", userId, battle.getBattleId());
+        if (userId == null || userId <= 0) {
+            return;
         }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            log.warn("[QUICK_END] battle not found: userId={}", userId);
+            return;
+        }
+
+        int winnerCamp = resolveHeroCamp(battle.getBattleId(), userId);
+        if (winnerCamp <= 0) {
+            log.warn("[QUICK_END] hero camp unresolved: userId={}, battleId={}", userId, battle.getBattleId());
+            return;
+        }
+
+        log.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(), winnerCamp);
+        battleService.finishBattleById(battle.getBattleId(), winnerCamp, "quickBattleEnd:userId=" + userId);
+    }
+
+    private int resolveHeroCamp(long battleId, long userId) {
+        var session = enhancedBattleSessionManager.getBattleSession(battleId);
+        if (session == null) {
+            return 0;
+        }
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return 0;
+        }
+        GameUnit unit = session.getUnit(heroObjGuid);
+        if (unit == null || unit.getCamp() == null) {
+            return 0;
+        }
+        return unit.getCamp().getCode();
     }
 
     // ===== 结果封装 =====

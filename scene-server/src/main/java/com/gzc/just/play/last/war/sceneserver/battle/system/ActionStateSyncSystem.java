@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -91,6 +92,8 @@ public class ActionStateSyncSystem {
         if (objGuid <= 0) {
             return;
         }
+        // 对外下发用 objIdx（客户端建筑实体以 objIdx 为键）；objGuid 保留内部值用于路由
+        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
 
         // 构造通用 pos/dir
         int x = (int) Math.round(unit.getPosX());
@@ -101,7 +104,7 @@ public class ActionStateSyncSystem {
         if (unit.isReliving()) {
             GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
-                    .setGuid(objGuid)
+                    .setGuid(clientGuid)
                     .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .build();
@@ -113,7 +116,7 @@ public class ActionStateSyncSystem {
         if (unit.isDead()) {
             GSToGC.DeadState msg = GSToGC.DeadState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
-                    .setObjguid(objGuid)
+                    .setObjguid(clientGuid)
                     .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .setSpot(false)
@@ -127,7 +130,7 @@ public class ActionStateSyncSystem {
             int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
             GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
-                    .setObjguid(objGuid)
+                    .setObjguid(clientGuid)
                     .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .setMovespeed(moveSpeed)
@@ -139,7 +142,7 @@ public class ActionStateSyncSystem {
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                .setObjguid(objGuid)
+                .setObjguid(clientGuid)
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();
@@ -160,13 +163,14 @@ public class ActionStateSyncSystem {
 
     private void sendDeadStateToVisibleWatchers(GameUnit unit) {
         long objGuid = unit.getObjectId();
+        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.DeadState msg = GSToGC.DeadState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
-                .setObjguid(objGuid)
+                .setObjguid(clientGuid)
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .setSpot(false)
@@ -178,13 +182,14 @@ public class ActionStateSyncSystem {
 
     private void sendReliveStateToVisibleWatchers(GameUnit unit) {
         long objGuid = unit.getObjectId();
+        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
-                .setGuid(objGuid)
+                .setGuid(clientGuid)
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();
@@ -195,13 +200,14 @@ public class ActionStateSyncSystem {
 
     private void sendFreeStateToVisibleWatchers(GameUnit unit) {
         long objGuid = unit.getObjectId();
+        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                .setObjguid(objGuid)
+                .setObjguid(clientGuid)
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .build();

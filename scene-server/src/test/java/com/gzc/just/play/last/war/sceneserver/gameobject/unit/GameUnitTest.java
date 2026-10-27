@@ -356,7 +356,7 @@ class GameUnitTest {
             }
 
             @Override
-            public void onDead(GameUnit unit) {
+            public void onDead(GameUnit unit, GameUnit killer) {
             }
 
             @Override

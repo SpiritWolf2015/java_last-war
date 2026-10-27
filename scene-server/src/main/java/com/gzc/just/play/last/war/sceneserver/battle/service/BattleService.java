@@ -3,6 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.service;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -60,11 +63,13 @@ public class BattleService {
     private BattleHeroTypeAssigner heroTypeAssigner;
 
     /**
-     * 阶段D（最小闭环）：IN_PROGRESS 自动结算时间。
+     * 战斗结束规则判定（对齐 C++ CSSBattle::CheckBattleFinish / CheckPlayTimeout）。
      *
-     * 说明：后续会替换为真正的胜负判定/投降/全灭规则。
+     * C++ 普通战场的结束条件只有三类：推掉基地 / 全员离线超保护窗 / GM·客户端主动结束，
+     * 既没有全灭即结束，也没有打满固定时长结束。
      */
-    public static final long IN_PROGRESS_AUTO_FINISH_MS = 30_000L;
+    @Autowired
+    private BattleFinishRulesService finishRules;
 
     
     @Autowired
@@ -516,61 +521,34 @@ public class BattleService {
             return;
         }
 
-        // 正式开打后：胜负判定（最小版本：某一方全部英雄 HP<=0 则另一方胜）
-        Integer winnerTeamId = determineWinnerTeamIfAny(battle);
-        if (winnerTeamId != null) {
-            battle.setWinnerTeamId(winnerTeamId);
-            finishBattle(battle, now, "teamEliminated:winner=" + winnerTeamId);
+        // 对齐 C++ CSSBattle::CheckPlayTimeout（SSBattle.cpp:442-491）：全员离线超过保护窗则结束，
+        // 胜者固定为 0。C++ 没有“全灭即结束”，也没有任何固定时长超时，因此这里不做其它判定。
+        if (finishRules == null) {
             return;
         }
-
-        // 阶段D最小闭环：超时自动结算
-        if ((now - startTime) >= IN_PROGRESS_AUTO_FINISH_MS) {
-            finishBattle(battle, now, "autoTimeout");
+        if (finishRules.checkAllOfflineTimeout(battle.getBattleId(), battle, now)) {
+            finishBattle(battle, now, 0, "allOffline");
         }
     }
 
-    private Integer determineWinnerTeamIfAny(BattleInfo battle) {
-        if (battle == null || battle.getBattleUsers() == null || battle.getBattleUsers().isEmpty()) {
-            return null;
+    /**
+     * battle 线程内 / GM 入口请求结束战斗的统一出口。
+     *
+     * @param winnerCamp 胜方阵营（0 表示无胜者，对齐 C++ 全员离线结束传 0）
+     */
+    public void finishBattleById(long battleId, int winnerCamp, String reason) {
+        if (battleId <= 0) {
+            return;
         }
-
-        int aliveTeam1 = 0;
-        int aliveTeam2 = 0;
-
-        for (BattleUserInfo u : battle.getBattleUsers().values()) {
-            if (u == null) {
-                continue;
-            }
-            if (Boolean.TRUE.equals(u.getIsObserver())) {
-                continue;
-            }
-
-            int teamId = (u.getTeamId() != null) ? u.getTeamId() : 1;
-            int hp = u.getCurrentHealth();
-            boolean alive = hp > 0;
-
-            if (!alive) {
-                continue;
-            }
-
-            if (teamId == 2) {
-                aliveTeam2++;
-            } else {
-                aliveTeam1++;
-            }
+        BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
+        if (battle == null) {
+            log.warn("[BATTLE_FINISH] battle not found: battleId={}, reason={}", battleId, reason);
+            return;
         }
-
-        if (aliveTeam1 > 0 && aliveTeam2 == 0) {
-            return 1;
-        }
-        if (aliveTeam2 > 0 && aliveTeam1 == 0) {
-            return 2;
-        }
-        return null;
+        finishBattle(battle, System.currentTimeMillis(), winnerCamp, reason);
     }
 
-    private void finishBattle(BattleInfo battle, long now, String reason) {
+    private void finishBattle(BattleInfo battle, long now, int winnerCamp, String reason) {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -581,28 +559,38 @@ public class BattleService {
         }
 
         long battleId = battle.getBattleId();
+        battle.setWinnerTeamId(winnerCamp);
 
         try {
             // 1) 广播结束状态（协议值 finish=4，与客户端 eBS_Finished 一致）
             broadcastBattleStateChange(battle, BattleState.FINISHED, 0);
 
-            // 2) 广播 BattleFinish 给所有战斗参与者
+            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
+
+            // 2) 广播 BattleFinish：bulidguid 对齐 C++ PostMsgToGC_BattleResult（SSBattle_MsgPoster.cpp:81-95）
+            //    ——填败方基地的 objGUID，不是 battleId。客户端按该 GUID 查实体播基地爆炸表现
+            //    （PlayState.cs:203-227），且客户端建筑实体的 GUID 恒等于配置 objIdx，
+            //    因此这里要剥掉内部 GUID 的 battleId 高位。
+            long loserBaseObjGuid = resolveLoserBaseObjGuid(session, winnerCamp);
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish finish =
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish.newBuilder()
                             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                            .setBulidguid(battleId)
+                            .setBulidguid(loserBaseObjGuid)
                             .build();
             broadcastToBattle(battle, finish,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
-            // 3) 单独通知 OB 观众（对齐 C++ PostMsgToGC_BattleResult -> SendMsgToOB）
-            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
+            // 3) 广播战绩 BroadcastBatteleRes（MsgId 57，对齐 C++ PostMsgToGC_BattleResultHeroInfo）
+            broadcastBattleResult(battle, winnerCamp);
+
+            // 4) 单独通知 OB 观众（对齐 C++ PostMsgToGC_BattleResult -> SendMsgToOB）
             if (session != null) {
                 session.sendMsgToOB(finish,
                         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
             }
 
-            log.info("[BATTLE_FINISH] broadcasted: battleId={}, reason={}", battleId, reason);
+            log.info("[BATTLE_FINISH] broadcasted: battleId={}, winnerCamp={}, bulidguid={}, reason={}",
+                    battleId, winnerCamp, loserBaseObjGuid, reason);
 
         } catch (Exception e) {
             log.error("[BATTLE_FINISH] broadcast failed: battleId={} reason={}", battleId, reason, e);
@@ -610,11 +598,109 @@ public class BattleService {
 
         reportFinishBattleToCentral(battle, now, reason);
 
-        // 3) 清理 battle session/映射
+        if (finishRules != null) {
+            finishRules.clear(battleId);
+        }
+
+        // 5) 清理 battle session/映射
         enhancedBattleSessionManager.endBattle(battleId);
 
-        // 4) battle 对象会在 manager 内被移除；此处仅记日志
-        log.info("[BATTLE_FINISH] ended: battleId={}, reason={}, now={}", battleId, reason, now);
+        // 6) battle 对象会在 manager 内被移除；此处仅记日志
+        log.info("[BATTLE_FINISH] ended: battleId={}, winnerCamp={}, reason={}, now={}",
+                battleId, winnerCamp, reason, now);
+    }
+
+    /**
+     * 找败方基地的 objGUID（对齐 C++ m_BuildingBaseSet 遍历，SSBattle_MsgPoster.cpp:81-95）。
+     *
+     * <p>返回对外 GUID（裸 objIdx）：客户端建筑实体以 objIdx 为键（JxBlGame.cs:286-289）。
+     */
+    private long resolveLoserBaseObjGuid(BattleSession session, int winnerCamp) {
+        if (session == null || winnerCamp <= 0) {
+            return 0L;
+        }
+        BattleMapNpcManager mapNpcManager = session.getMapNpcManager();
+        if (mapNpcManager == null) {
+            return 0L;
+        }
+        long objGuid = mapNpcManager.findLoserBaseObjGuid(winnerCamp);
+        return objGuid > 0 ? BattleRuntimeContext.staticObjIdxOf(objGuid) : 0L;
+    }
+
+    /**
+     * 广播战绩（对齐 C++ PostMsgToGC_BattleResultHeroInfo，SSBattle_MsgPoster.cpp:283-312）。
+     *
+     * <p>C++ 是在同一条消息上循环覆盖 ifwin 后逐人发送：resinfo 全员相同，ifwin 按各自阵营。
+     * 这里同样逐人构造，保证每个人收到的 ifwin 是自己的。
+     */
+    private void broadcastBattleResult(BattleInfo battle, int winnerCamp) {
+        var builder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BroadcastBatteleRes.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult);
+
+        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
+            if (userInfo == null || Boolean.TRUE.equals(userInfo.getIsObserver())) {
+                continue;
+            }
+            var resInfo = builder.addResinfoBuilder()
+                    .setNickname(userInfo.getNickname() != null ? userInfo.getNickname() : "");
+            int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
+            resInfo.setCamgpid(campId);
+
+            GameUnit unit = session != null ? session.getUnit(resolveHeroObjGuid(session, userInfo)) : null;
+            if (unit instanceof Hero hero) {
+                resInfo.setObjguid(hero.getObjectId())
+                        .setHeroid(hero.getHeroTypeId())
+                        .setCurlevel(Math.max(1, hero.getLevel()))
+                        .setKilltimes(Math.max(0, userInfo.getKills()))
+                        .setDeadtimes(Math.max(0, userInfo.getDeaths()))
+                        .setAsstimes(Math.max(0, userInfo.getAssists()))
+                        .setTotalcp(Math.max(0, hero.getPersonalCp()))
+                        .setLasthit(Math.max(0, userInfo.getLastHitCount()));
+            }
+        }
+
+        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
+            if (userInfo == null || userInfo.getUserId() <= 0) {
+                continue;
+            }
+            int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
+            builder.setIfwin(winnerCamp > 0 && campId == winnerCamp);
+            sendToSingleUser(battle, userInfo.getUserId(), builder.build(),
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult_VALUE);
+        }
+
+        log.info("[BATTLE_FINISH] battle result broadcasted: battleId={}, winnerCamp={}, resinfo={}",
+                battle.getBattleId(), winnerCamp, builder.getResinfoCount());
+    }
+
+    /** 按单个用户回推消息（战绩的 ifwin 因人而异，不能走批量同一条消息）。 */
+    private void sendToSingleUser(BattleInfo battle, long userId, com.google.protobuf.Message msg, int otherMsgId) {
+        if (battle == null || userId <= 0) {
+            return;
+        }
+        var netInfo = enhancedBattleSessionManager.getUserNetInfo(userId);
+        if (netInfo == null || !netInfo.isValid()) {
+            return;
+        }
+        int gateServerId = netInfo.getGateServerId();
+        var gsInfo = gateServerManager.getGateServer(gateServerId);
+        if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
+            return;
+        }
+        String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        var order = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addUsernetinfo(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                        .setGsid(gateServerId)
+                        .setGcnid(netInfo.getGameClientNetId())
+                        .build())
+                .setOthermsgid(otherMsgId)
+                .setOthermsg(msgStr)
+                .build();
+        gateServerManager.sendToGateServer(gsInfo.getChannel(),
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+                order.toByteArray());
     }
 
     private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason) {
@@ -795,6 +881,12 @@ public class BattleService {
             }
 
             var session = enhancedBattleSessionManager.getBattleSession(battleId);
+
+            // 注册结束出口：battle 线程内判定出结束条件（如基地被摧毁）后回调本服务执行结束
+            if (session != null) {
+                session.setBattleFinishSink((finishedBattleId, winnerCamp, finishReason) ->
+                        finishBattleById(finishedBattleId, winnerCamp, finishReason));
+            }
 
             // 1) GOAppear（对象出现）
             var appearBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.newBuilder()

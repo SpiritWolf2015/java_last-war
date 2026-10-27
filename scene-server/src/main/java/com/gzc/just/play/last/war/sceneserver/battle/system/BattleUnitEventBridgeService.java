@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -72,7 +74,7 @@ public class BattleUnitEventBridgeService {
             }
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             syncPlayerHealth(unit, currentHealth);
-            sendHpChangeViaAllWatcher(currentHealth, unit.getLastHpChangeReason());
+            sendHpChangeViaAllWatcher(unit, currentHealth, unit.getLastHpChangeReason());
         }
 
         @Override
@@ -82,7 +84,7 @@ public class BattleUnitEventBridgeService {
             }
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             syncPlayerHealth(unit, currentHealth);
-            sendHpChangeViaAllWatcher(currentHealth, unit.getLastHpChangeReason());
+            sendHpChangeViaAllWatcher(unit, currentHealth, unit.getLastHpChangeReason());
         }
 
         @Override
@@ -90,11 +92,11 @@ public class BattleUnitEventBridgeService {
             if (unit == null || session == null) {
                 return;
             }
-            sendMpChangeViaAllWatcher(unit.getCurrentMana(), unit.getLastMpChangeReason());
+            sendMpChangeViaAllWatcher(unit, unit.getCurrentMana(), unit.getLastMpChangeReason());
         }
 
         @Override
-        public void onDead(GameUnit unit) {
+        public void onDead(GameUnit unit, GameUnit killer) {
             if (unit == null) {
                 return;
             }
@@ -105,7 +107,7 @@ public class BattleUnitEventBridgeService {
                 notifyService.notifyHeroRebornTimes(hero.getUserId(), hero, 0, true);
             } else if (unit instanceof NPC npc) {
 
-                handleNpcDead(npc);
+                handleNpcDead(npc, killer);
             }
 
             notifyService.broadcastHpChange(objGuid, 0, unit.getLastHpChangeReason());
@@ -140,29 +142,40 @@ public class BattleUnitEventBridgeService {
 
 
 
-        private void sendHpChangeViaAllWatcher(int hp, GSToGC.HPMPChangeReason reason) {
+        private void sendHpChangeViaAllWatcher(GameUnit unit, int hp, GSToGC.HPMPChangeReason reason) {
             // 对齐 C++ SSGUParameterMgr::SynHP：构建 HPChange 后调用 SendMsgToAllWatcher
             GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
-                    .setGuid(objGuid)
+                    .setGuid(BattleRuntimeContext.clientVisibleObjGuid(unit))
                     .setHp(hp)
                     .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
                     .build();
             session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
         }
 
-        private void sendMpChangeViaAllWatcher(int mp, GSToGC.HPMPChangeReason reason) {
+        private void sendMpChangeViaAllWatcher(GameUnit unit, int mp, GSToGC.HPMPChangeReason reason) {
             // 对齐 C++ SSGUParameterMgr::SynMP：构建 MpChange 后调用 SendMsgToAllWatcher
             GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
-                    .setGuid(objGuid)
+                    .setGuid(BattleRuntimeContext.clientVisibleObjGuid(unit))
                     .setMp(mp)
                     .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
                     .build();
             session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
         }
 
-        private void handleNpcDead(NPC npc) {
+        private void handleNpcDead(NPC npc, GameUnit killer) {
+            // 基地被摧毁：对齐 C++ SSNPC::BeginAction_Dead -> CSSBattle::CheckBattleFinish
+            // （SSNPC.cpp:391 / SSBattle_Func.cpp:314-330）。命中则以摧毁者阵营结束战斗。
+            BattleFinishRulesService finishRules = session.getFinishRules();
+            if (finishRules != null && npc.isBaseBuilding()) {
+                int winnerCamp = finishRules.checkBaseDestroyed(session, npc, killer);
+                mapNpcManager.doNpcBuildDead(npc, killer);
+                if (winnerCamp > 0) {
+                    session.requestBattleFinish(winnerCamp, "baseDestroyed:camp=" + winnerCamp);
+                }
+                return;
+            }
             if (npc.getBelongAltar() > 0) {
                 spawnSystem.onAltarBornSoldierDead(npc);
                 // 对齐 C++ `DoNPCBuildDead()`：祭坛兵死亡，更新祭坛出兵数量

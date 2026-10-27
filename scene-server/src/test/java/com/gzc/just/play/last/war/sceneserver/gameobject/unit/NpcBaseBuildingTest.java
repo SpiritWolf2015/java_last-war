@@ -1,0 +1,83 @@
+package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 基地判定（对齐 C++ {@code IfNPC_Building() && eNPCCateChild == eNPCChild_BUILD_Base(11)}）。
+ *
+ * <p>重点防的是误判：21002 商店的 npcCate 也是 3（child=12），只判 npcCate 会把商店当成基地。
+ */
+class NpcBaseBuildingTest {
+
+    private static final long BATTLE_ID = 3311L;
+
+    @Test
+    @DisplayName("child=11（eNPCChild_BUILD_Base）的建筑应为基地")
+    void baseChild_shouldBeBaseBuilding() {
+        NPC base = registerNpc(21006, 3, UnitConfigManager.NPC_CATE_CHILD_BASE);
+        assertTrue(base.isBaseBuilding());
+        assertFalse(base.isAltarBuildingForIcon());
+    }
+
+    @Test
+    @DisplayName("child=10（祭坛）不应判成基地")
+    void altarChild_shouldNotBeBaseBuilding() {
+        NPC altar = registerNpc(21008, 3, UnitConfigManager.NPC_CATE_CHILD_ALTAR);
+        assertFalse(altar.isBaseBuilding());
+        assertTrue(altar.isAltarBuildingForIcon());
+    }
+
+    @Test
+    @DisplayName("child=12（21002 商店）不应判成基地：只判 npcCate==3 会误伤")
+    void shopChild_shouldNotBeBaseBuilding() {
+        NPC shop = registerNpc(21002, 3, 12);
+        assertFalse(shop.isBaseBuilding());
+    }
+
+    @Test
+    @DisplayName("非建筑（野怪）即使 child=11 也不是基地")
+    void nonBuilding_shouldNotBeBaseBuilding() {
+        BattleSession session = new BattleSession(BATTLE_ID, "npc-base-test");
+        UnitConfigManager cfgMgr = new UnitConfigManager();
+        NPC monster = newNpc(20001, GameObjectCamp.CAMP_3);
+        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        // npcCate=1（C++ eNPCCate_WideAnimal）：即使子类型写成 11 也不是建筑
+        cfg.npcCate = 1;
+        cfg.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_BASE;
+        cfgMgr.registerNpcConfig(20001, cfg);
+        session.setUnitConfig(cfgMgr);
+
+        // 野怪的 objectType 不是 BUILDING，注册与否都不应被判成基地
+
+        assertFalse(monster.isBaseBuilding());
+    }
+
+    /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */
+    private static NPC newNpc(int npcTypeId, GameObjectCamp camp) {
+        return new NPC(npcTypeId, npcTypeId, "npc-" + npcTypeId, camp, 100, 0, 30, 10, 4) {
+        };
+    }
+
+    private static NPC registerNpc(int npcTypeId, int npcCate, int npcCateChild) {
+        BattleSession session = new BattleSession(BATTLE_ID, "npc-base-test");
+        UnitConfigManager cfgMgr = new UnitConfigManager();
+        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        cfg.npcCate = npcCate;
+        cfg.npcCateChild = npcCateChild;
+        cfgMgr.registerNpcConfig(npcTypeId, cfg);
+        session.setUnitConfig(cfgMgr);
+
+        NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1);
+        // 注册后 NPC 才能经 UNIT_TO_SESSION 反查到 session（isBaseBuilding 依赖它取配置）
+
+        session.registerUnit(npc);
+        return npc;
+    }
+}

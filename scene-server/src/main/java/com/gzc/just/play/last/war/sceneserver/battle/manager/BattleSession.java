@@ -64,6 +64,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
@@ -183,6 +185,12 @@ public class BattleSession {
 
     /** 进程级单例：单位/英雄配置（UnitConfigManager）。声明在 passiveSkillManager 之前。 */
     private UnitConfigManager unitConfig = new UnitConfigManager();
+
+    /** 战斗结束规则判定（进程级单例，由 factory 注入）。 */
+    private BattleFinishRulesService finishRules;
+
+    /** 战斗结束出口（由 BattleService 注册）。 */
+    private volatile BattleFinishSink battleFinishSink;
 
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 passiveSkillManager 之前。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
@@ -399,6 +407,41 @@ public class BattleSession {
     public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
         if (guideHurtBuildConfig != null) {
             this.guideHurtBuildConfig = guideHurtBuildConfig;
+        }
+    }
+
+    /**
+     * 战斗结束规则判定（对齐 C++ CSSBattle::CheckBattleFinish / CheckPlayTimeout）。
+     *
+     * 由 BattleSessionRuntimeFactory 注入容器里的单例；未装配时（单测直接 new BattleSession）返回 null，
+     * 调用方按不做结束判定处理。
+     */
+    public BattleFinishRulesService getFinishRules() {
+        return finishRules;
+    }
+
+    public void setFinishRules(BattleFinishRulesService finishRules) {
+        if (finishRules != null) {
+            this.finishRules = finishRules;
+        }
+    }
+
+    /**
+     * 注册战斗结束出口（由 BattleService 注册）：battle 线程内判定出结束条件后经此回调执行结束。
+     */
+    public void setBattleFinishSink(BattleFinishSink battleFinishSink) {
+        this.battleFinishSink = battleFinishSink;
+    }
+
+    /**
+     * battle 线程内请求结束战斗（facade：单行委托给已注册的出口）。
+     */
+    public void requestBattleFinish(int winnerCamp, String reason) {
+        if (battleFinishSink != null) {
+            battleFinishSink.requestFinish(battleId, winnerCamp, reason);
+        } else {
+            logger.warn("[BATTLE_FINISH] finish sink not registered: battleId={}, winnerCamp={}, reason={}",
+                    battleId, winnerCamp, reason);
         }
     }
 
@@ -2104,6 +2147,15 @@ public class BattleSession {
      */
     public long nextSummonObjGuid() {
         return runtimeContext.nextSummonObjGuid();
+    }
+
+    /**
+     * 静态建筑 NPC 的 objguid：高位 battleId + 低位配置 objIdx（对齐 C++ `AddNPC` 用 objIdx 作 objGUID）。
+     *
+     * @see BattleRuntimeContext#nextStaticNpcObjGuid(int)
+     */
+    public long nextStaticNpcObjGuid(int objIdx) {
+        return runtimeContext.nextStaticNpcObjGuid(objIdx);
     }
 
 

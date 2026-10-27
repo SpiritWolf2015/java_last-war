@@ -57,7 +57,7 @@ Java 侧 `finishBattle` 的**收尾**其实已比较完整（广播 BattleFinish
   - 新增 `BattleFinishRulesService`：移植 `CheckBattleFinish`（基地被摧毁 → 胜者 = 摧毁者阵营）
   - 新增全员离线保护（可配 `lastwar.battle.finish-protect-ms`，默认 60000，
     与 `BattlePhaseDurationConfig` 同款配置风格）
-  - `determineWinnerTeamIfAny` 的"全灭"判定：C++ 没有这条，本 change 将其移除或降级为纯兜底
+  - `determineWinnerTeamIfAny` 的"全灭"判定：C++ 没有这条，本 change 直接移除（不保留兜底）
 - **阶段三（结算报文对齐）**：
   - `BattleFinish.bulidguid` 改为败方基地 objGUID
   - 补 `BroadcastBatteleRes`（MsgId 57）战绩广播

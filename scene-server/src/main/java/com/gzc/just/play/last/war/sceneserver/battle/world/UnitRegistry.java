@@ -81,7 +81,14 @@ public class UnitRegistry {
             return;
         }
 
-        units.put(objGuid, unit);
+        // 对齐 C++ AddNPC/EnterBattle 的查重（eEC_GameObjectAlreadyExist）：
+        // 静态建筑的 objguid 由配置的 objIdx 决定，重复 objIdx 会让后注册的静默顶掉前一个，
+        // 这里至少把覆盖暴露出来（C++ 是直接失败，Java 侧暂保持覆盖语义只加日志）。
+        GameUnit previous = units.put(objGuid, unit);
+        if (previous != null && previous != unit) {
+            logger.error("[UNIT_REGISTRY] duplicate objGuid={} registered, previous unit replaced "
+                    + "(check MapObjCfg objIdx uniqueness or guid generator)", objGuid);
+        }
         UNIT_TO_SESSION.put(objGuid, session);
 
         unitSkillManagers.computeIfAbsent(objGuid,

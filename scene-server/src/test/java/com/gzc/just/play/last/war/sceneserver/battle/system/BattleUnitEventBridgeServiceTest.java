@@ -69,7 +69,7 @@ class BattleUnitEventBridgeServiceTest {
         when(hero.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
 
         GameUnitListener listener = service.createListener(42001L);
-        listener.onDead(hero);
+        listener.onDead(hero, null);
 
         verify(session).onGuideHeroDead(42001L);
         verify(notifyService).notifyHeroRebornTimes(1L, hero, 0, true);
@@ -90,7 +90,7 @@ class BattleUnitEventBridgeServiceTest {
         when(altarSoldier.getBelongAltar()).thenReturn(99);
 
         when(altarSoldier.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
-        listener.onDead(altarSoldier);
+        listener.onDead(altarSoldier, null);
         verify(spawnSystem).onAltarBornSoldierDead(altarSoldier);
 
         NPC altarBuilding = mock(NPC.class);
@@ -98,7 +98,7 @@ class BattleUnitEventBridgeServiceTest {
 
         when(altarBuilding.getObjectId()).thenReturn(21019L);
         when(altarBuilding.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
-        listener.onDead(altarBuilding);
+        listener.onDead(altarBuilding, null);
         verify(spawnSystem).removeAltarBornSoldierState(21019);
 
         NPC wildMonster = mock(NPC.class);
@@ -107,7 +107,7 @@ class BattleUnitEventBridgeServiceTest {
         when(wildMonster.isAltarBuildingForIcon()).thenReturn(false);
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
         when(wildMonster.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
-        listener.onDead(wildMonster);
+        listener.onDead(wildMonster, null);
         verify(spawnSystem).onWildMonsterDead(wildMonster);
 
         verify(notifyService, times(3)).broadcastHpChange(43001L, 0, GSToGC.HPMPChangeReason.NormalHurt);

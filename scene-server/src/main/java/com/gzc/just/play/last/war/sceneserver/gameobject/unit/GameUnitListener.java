@@ -29,7 +29,7 @@ public interface GameUnitListener {
     /**
      * 当单位死亡时
      */
-    void onDead(GameUnit unit);
+    void onDead(GameUnit unit, GameUnit killer);
     
     /**
      * 当单位复活时

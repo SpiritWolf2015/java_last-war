@@ -105,7 +105,8 @@ class BattleServiceFinishBattleReportTest {
                 payloadCaptor.capture()
         )).thenReturn(true);
 
-        invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, String.class}, battle, now, "unitTest");
+        invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, int.class, String.class},
+                battle, now, 2, "unitTest");
 
         verify(mgr).endBattle(battleId);
         Object payload = payloadCaptor.getValue();

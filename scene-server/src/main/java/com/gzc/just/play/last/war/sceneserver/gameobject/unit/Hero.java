@@ -810,8 +810,8 @@ public class Hero extends GameUnit {
      * 覆盖父类的die方法，添加英雄特定逻辑
      */
     @Override
-    public void die() {
-        super.die();
+    public void die(GameUnit killer) {
+        super.die(killer);
         resetKillStreak();
     }
 

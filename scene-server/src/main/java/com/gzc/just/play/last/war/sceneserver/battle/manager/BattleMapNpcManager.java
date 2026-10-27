@@ -62,6 +62,15 @@ public class BattleMapNpcManager {
     /** 静态 NPC 配置（对齐 C++ `SMapObjCfg`） */
     private final Map<Integer, StaticNpcCfg> staticNpcCfgMap = new ConcurrentHashMap<>();
 
+    /**
+     * 基地建筑集合（对齐 C++ `m_BuildingBaseSet`，`SSBattle.h:237`）：objguid -> 阵营 code。
+     *
+     * <p>C++ 在 `AddNPC` 时按 `eNPCChild_BUILD_Base` 登记（`SSBattle.cpp:1460-1463`），
+     * 只在 `PostMsgToGC_BattleResult` 里遍历找败方基地 objGUID（`SSBattle_MsgPoster.cpp:81-95`），
+     * 全程没有 erase——基地被打掉后指针仍留在集合里。Java 同样只登记不移除。
+     */
+    private final Map<Long, Integer> baseBuildingCampByGuid = new ConcurrentHashMap<>();
+
     public BattleMapNpcManager(BattleSession session,
                                BattleWorldLifecycleService worldLifecycleService,
                                BattleSpawnSystem spawnSystem) {
@@ -161,8 +170,13 @@ public class BattleMapNpcManager {
      *   <li>通过 `session.registerUnit(npc)` 注册到战斗世界</li>
      * </ol>
      *
-     * <p>注意：当前 `SS_MapObjConfig.xml` 为空占位（无真实数据），因此本方法返回 0 个 NPC。
-     * 实际数据需要从 C++ 侧地图数据迁移。
+     * <p>注意：静态 NPC 的 objguid 取配置的 `objIdx`（对齐 C++ `AddNPC`：`un32ObjIdx >= 1` 时
+     * 直接把 objIdx 当 objGUID，`SSBattle.cpp:1428-1432`），并额外带上 battleId 高位
+     * （见 {@link BattleRuntimeContext#nextStaticNpcObjGuid(int)}）。
+     * 因此 objguid 才能命中 `SS_MapBaseConfig.xml` 的 `<BaseID>`。
+     *
+     * <p>注：`SS_MapObjConfig.xml` 已有真实数据（379 行），基地为 objTypeId 21006 / 21007
+     * （C++ `NPCCfg.xml`：Base_A / Base_B，子类型 11）。
      *
      * @return 创建的 NPC 数量
      */
@@ -184,7 +198,8 @@ public class BattleMapNpcManager {
         // 3.3 遍历静态 NPC 并创建（对齐 C++ `AddNPC()`）
         int created = 0;
         for (MapObjConfigManager.MapStaticNpcCfg cfg : cfgs) {
-            long objGuid = session.nextSummonObjGuid();
+            // 对齐 C++ AddNPC：静态建筑的 objGUID 就是配置的 un32ObjIdx
+            long objGuid = session.nextStaticNpcObjGuid(cfg.objIdx());
             if (objGuid <= 0) {
                 logger.warn("loadMapConfigNpc: failed to generate objGuid for static NPC, objIdx={}", cfg.objIdx());
                 continue;
@@ -203,11 +218,52 @@ public class BattleMapNpcManager {
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             session.registerUnit(npc);
+
+            // 对齐 C++ AddNPC 末尾：基地进 m_BuildingBaseSet（依赖 npcCateChild，须在注册后判定）
+            staticNpcCfgMap.put(cfg.objIdx(), new StaticNpcCfg(cfg.objTypeId(), cfg.objIdx(),
+                    cfg.bornPos(), cfg.bornDir(), cfg.campId()));
+            if (npc.isBaseBuilding()) {
+                int campCode = npc.getCamp() != null ? npc.getCamp().getCode() : 0;
+                baseBuildingCampByGuid.put(objGuid, campCode);
+                logger.info("[BASE] registered base building: mapId={}, objIdx={}, objGuid={}, camp={}",
+                        effectiveMapId, cfg.objIdx(), objGuid, campCode);
+            }
             created++;
         }
 
-        logger.info("loadMapConfigNpc success: mapId={} created={} static NPCs", effectiveMapId, created);
+        logger.info("loadMapConfigNpc success: mapId={} created={} static NPCs, baseBuildings={}",
+                effectiveMapId, created, baseBuildingCampByGuid.size());
         return created;
+    }
+
+    /**
+     * 基地建筑集合（对齐 C++ `m_BuildingBaseSet`）：objguid -> 阵营 code。
+     */
+    public Map<Long, Integer> getBaseBuildings() {
+        return baseBuildingCampByGuid;
+    }
+
+    /**
+     * 找败方基地的 objGUID（对齐 C++ `PostMsgToGC_BattleResult`，`SSBattle_MsgPoster.cpp:81-95`）。
+     *
+     * <p>C++ 的判据是 `camp % 2 != winCamp % 2`（阵营奇偶），不是直接相等比较。
+     * 找不到（例如该地图没有基地配置）返回 0，调用方按 0 处理。
+     *
+     * @param winnerCamp 胜方阵营；0 表示无胜者（全员离线结束），此时没有"败方基地"，返回 0
+     * @return 败方基地 objGUID，0 表示无
+     */
+    public long findLoserBaseObjGuid(int winnerCamp) {
+        if (winnerCamp <= 0 || baseBuildingCampByGuid.isEmpty()) {
+            return 0L;
+        }
+        int winParity = winnerCamp % 2;
+        for (Map.Entry<Long, Integer> entry : baseBuildingCampByGuid.entrySet()) {
+            Integer camp = entry.getValue();
+            if (camp != null && camp % 2 != winParity) {
+                return entry.getKey();
+            }
+        }
+        return 0L;
     }
 
     /**

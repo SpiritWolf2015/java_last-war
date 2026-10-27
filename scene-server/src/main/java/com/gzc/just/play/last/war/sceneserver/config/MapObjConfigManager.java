@@ -14,7 +14,10 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -129,10 +132,19 @@ public class MapObjConfigManager {
             doc.getDocumentElement().normalize();
             NodeList nodeList = doc.getElementsByTagName("info");
 
+            // 静态 NPC 的 objGUID 直接取自 objIdx（对齐 C++ AddNPC），同一地图内 objIdx 必须唯一，
+            // 否则后创建的会顶掉先创建的（C++ 对应行为是 AddNPC 查重失败）。
+            Map<Integer, Set<Integer>> seenObjIdxByMap = new HashMap<>();
+
             for (int i = 0; i < nodeList.getLength(); i++) {
                 Element elem = (Element) nodeList.item(i);
                 MapStaticNpcCfg cfg = parseInfoElement(elem);
                 if (cfg != null && cfg.mapId() > 0) {
+                    if (!seenObjIdxByMap.computeIfAbsent(cfg.mapId(), k -> new HashSet<>()).add(cfg.objIdx())) {
+                        log.error("Duplicate static NPC objIdx={} in mapId={} ({}), "
+                                + "later one would overwrite the earlier unit", cfg.objIdx(), cfg.mapId(), path);
+                        continue;
+                    }
                     cfgByMap.computeIfAbsent(cfg.mapId(), k -> new ArrayList<>()).add(cfg);
                 }
             }

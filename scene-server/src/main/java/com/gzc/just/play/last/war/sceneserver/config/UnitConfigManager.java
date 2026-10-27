@@ -34,6 +34,26 @@ import java.util.concurrent.ConcurrentHashMap;
 public class UnitConfigManager {
 
     /**
+     * 对齐 C++ `ENPCCate`：`eNPCCate_Building = 3`（`FBAll_Const.h:1128-1132`）。
+     *
+     * 建筑判定不能只看这一层：商店（21002）的 npcCate 也是 3，必须再判 npcCateChild。
+     */
+    public static final int NPC_CATE_BUILDING = 3;
+
+    /**
+     * 对齐 C++ `ENPCCateChild`：`eNPCChild_BUILD_Altar = 10`（`FBAll_Const.h:1101-1113`）。
+     */
+    public static final int NPC_CATE_CHILD_ALTAR = 10;
+
+    /**
+     * 对齐 C++ `ENPCCateChild`：`eNPCChild_BUILD_Base = 11`（`FBAll_Const.h:1101-1113`）。
+     *
+     * C++ 的基地判定只看子类型（`SSBattle_Func.cpp:316`），从不硬编码 npcTypeId——
+     * 硬编码会漏掉另一批地图的基地（如 21020/21021）。
+     */
+    public static final int NPC_CATE_CHILD_BASE = 11;
+
+    /**
      * 对齐 C++ `ChangeFPInAbsorb`：吸附时的属性加成条目。
      * <p>
      * 每条对应 C++ `SNPCCfg.n32AbsorbAttriChange[i]`（固定值）+ `n32ConsumePer[i]`（百分比千分比）。
