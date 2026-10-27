@@ -13,8 +13,15 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  */
 public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
-    private static final double DEFAULT_SIGHT_RANGE = 35.0;
-    private static final double MAX_SIGHT_RANGE = 200.0;
+    /**
+     * 对齐 C++ `CSSGameUnit::GetLightDistance()`（`SceneServer/SSBattleMgr/SSGameUnit.h:154`）：
+     * 所有单位（英雄 / 士兵 / 建筑 / 野怪）共用 3000 世界单位，硬编码、无配置来源。
+     *
+     * 注：早期这里是 35 / 200，其中 200 疑似误读了 `SSightTool.h:20` 的 `c_SightCellSize`（已废弃的
+     * 格子化视野，全库无调用点）。map1001 的世界尺寸是 30000 x 20000，200 连一个建筑都罩不住。
+     */
+    private static final double DEFAULT_SIGHT_RANGE = 3000.0;
+    private static final double MAX_SIGHT_RANGE = 3000.0;
 
     private final long objGuid;
 
@@ -78,13 +85,22 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         return !observer.canRevealInvisibleForSight();
     }
 
+    /**
+     * 对齐 C++ 的 owner 旁路：`SSBattle_Scene.cpp:66-68` 在 `EnterBattle` 里
+     * `AddSightLight(pcGO, pcGO, campId)` → `SSight.cpp:42-46` 把单位的 owner 设成**本阵营那个 CSSight**；
+     * `SSightMgr.cpp:79-81`（入场即发 Appear）与 `:238-241`（不做移除）因此对该阵营所有 watcher
+     * **永久可见、跳过距离判定**。敌方才走 3000 距离圆。
+     */
     @Override
     public boolean isInSightContainer(CssSight sight, SightContext ctx) {
         if (sight == null || !sight.isCampSight()) {
             return false;
         }
-        // TODO: 判断阵营是否匹配
-        return false; // 暂时返回 false，后续再实现
+        GameUnit unit = resolveUnit(ctx);
+        if (unit == null || unit.getCamp() == null) {
+            return false;
+        }
+        return unit.getCamp() == sight.getCamp();
     }
 
     @Override
@@ -134,7 +150,7 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         if (range <= 0) {
             return DEFAULT_SIGHT_RANGE;
         }
-        return Math.min((double) range, MAX_SIGHT_RANGE);
+        return Math.min((double) range, MAX_SIGHT_RANGE);   // C++ 恒 3000，配置为空时亦为 3000
     }
 
     @Override

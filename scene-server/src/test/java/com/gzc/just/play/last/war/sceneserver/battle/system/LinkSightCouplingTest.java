@@ -71,7 +71,7 @@ class LinkSightCouplingTest {
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
-        hero2.setPosX(500);
+        hero2.setPosX(5000);
         hero2.setPosZ(0);
 
         session.registerUnit(hero1);
@@ -106,7 +106,7 @@ class LinkSightCouplingTest {
         assertTrue(startReceivers.contains(p1), "目标进入视野后应给 watcher 下发 StartLink");
 
         // 再离开可见范围：应收到 StopLink（对齐 C++ Link.OnDisappearInSight）。
-        hero2.setPosX(500);
+        hero2.setPosX(5000);
         hero2.setPosZ(0);
         session.getSightSystem().tick(2200,
                 session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),

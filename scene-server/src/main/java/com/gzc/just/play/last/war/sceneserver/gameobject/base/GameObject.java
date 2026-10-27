@@ -56,7 +56,8 @@ public abstract class GameObject implements Serializable {
         this.createTime = System.currentTimeMillis();
         this.lastUpdateTime = this.createTime;
         this.masterGuid = 0;
-        this.visibilityRange = 1000;
+        // 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）
+        this.visibilityRange = 3000;
     }
 
     // Getter和Setter方法

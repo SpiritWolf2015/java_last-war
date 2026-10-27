@@ -59,7 +59,9 @@ public class SightSystem {
 
     /** 对齐 C++：500ms 一次全量更新；非全量 tick 仅更新敏感对象（降低 O(players*units) 的压力）。 */
     private static final long SIGHT_FULL_UPDATE_INTERVAL_MS = 500;
-    private static final double DEFAULT_SIGHT_RANGE = 35.0;
+    /** 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）。 */
+    private static final double DEFAULT_SIGHT_RANGE = 3000.0;
+    private static final double MAX_SIGHT_RANGE = 3000.0;
 
     private final BattleSession session;
 
@@ -1788,8 +1790,8 @@ public class SightSystem {
         if (r <= 0) {
             return DEFAULT_SIGHT_RANGE;
         }
-        // 对齐当前测试地图尺度：默认把超大 range 收敛到一个可验证的范围
-        return Math.min((double) r, 200.0);
+        // 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）：不再收敛到 200
+        return Math.min((double) r, MAX_SIGHT_RANGE);
     }
 
     /**

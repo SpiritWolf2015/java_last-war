@@ -40,7 +40,7 @@ class GameObjectTest {
         assertFalse(gameObject.isDestroyed());
         assertTrue(gameObject.isVisible());
         assertEquals(0L, gameObject.getMasterGuid());
-        assertEquals(1000L, gameObject.getVisibilityRange());
+        assertEquals(3000L, gameObject.getVisibilityRange());
         
         // 验证初始位置
         assertEquals(0.0, gameObject.getPosX(), 0.001);
@@ -143,7 +143,7 @@ class GameObjectTest {
         assertTrue(gameObject.isVisible());
         
         // 测试可见范围
-        assertEquals(1000L, gameObject.getVisibilityRange());
+        assertEquals(3000L, gameObject.getVisibilityRange());
         gameObject.setVisibilityRange(500L);
         assertEquals(500L, gameObject.getVisibilityRange());
     }

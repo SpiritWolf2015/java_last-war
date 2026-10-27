@@ -112,7 +112,8 @@ class SightRangeEffectVisibilityTest {
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
-        watcherHero.setPosX(1000);
+        // 视野半径 3000（对齐 C++ GetLightDistance），初始位置取 5000 确保在视野外
+        watcherHero.setPosX(5000);
         watcherHero.setPosZ(0);
 
         TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -184,7 +185,8 @@ class SightRangeEffectVisibilityTest {
         farHero.initialize();
         farHero.setVisible(true);
         farHero.setActive(true);
-        farHero.setPosX(1000);
+        // 视野半径 3000：far 需放到 3000 之外才是真的「远」
+        farHero.setPosX(5000);
         farHero.setPosZ(0);
 
         // caster 放远一点，不影响 range 的可见性（range 以位置判定）
