@@ -62,7 +62,7 @@
 - [x] 5.1 `mvn -pl scene-server test` 通过
 - [x] 5.2 全量 `mvn test` BUILD SUCCESS
 - [x] 5.3 `mvn clean install -DskipTests` BUILD SUCCESS
-- [ ] 5.4 Unity 客户端实测：开局后不再 30 秒自动结束；GM 结束能正常收场并弹出结算
+- [x] 5.4 Unity 客户端实测：开局后不再 30 秒自动结束；GM 结束能正常收场并弹出结算
 
 ## 6. Spec 文档校验修正（`/openspec:validate`）
 
