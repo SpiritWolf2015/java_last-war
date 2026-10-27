@@ -213,6 +213,21 @@
 - **对齐程度**：部分对齐
   - Java 拥有"对象 + 单位"的分层，但 FP/EffectCate 的枚举维度与数值算法体系更简化。
 
+- **✅ 2026-10-27 新增：objGuid 三域口径与英雄段冲突修复**（change `port-ss-static-building-spawn` 任务 1.5，commit `bbb4cc3e`）
+  - C++ 侧只有两个取值来源：静态 NPC 的 `objGUID == objIdx`（`SSBattle.cpp:1428-1432`），动态单位/英雄走 `GenerateObjGUID() = ++m_n64ObjectID`（`SSBattle.h:455`），其初值来自 `MiniBattleObjNum=60`（`SSBattle.cpp:45` / `SSWorkThreadMgr.cpp:77` / `SSKernelCfg.xml:16`）——**C++ 靠起始偏移 60 避开 objIdx 小整数段**。
+  - Java 侧因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局反查表，必须带 `battleId` 高位，三域口径定稿为：
+
+  | 域 | 取值 | 承载点 |
+  | --- | --- | --- |
+  | 静态建筑 | `(battleId << 32) \| objIdx`，低 32 位恒 < 2^31 | `BattleRuntimeContext#nextStaticNpcObjGuid` |
+  | 英雄 / 动态单位 / 召唤物 | `(battleId << 32) \| (0x80000000 \| seq)`，**必须带 0x80000000** | `BattleRuntimeContext#nextSummonObjGuid` |
+  | 对外下发 | 建筑还原裸 objIdx，其余原样 | `BattleRuntimeContext#clientVisibleObjGuid` |
+
+  - **回归现象**：静态建筑改段后英雄仍用 `(battleId<<32)|(idx+1)`，低 32 位 1..6 与建筑 objIdx 重叠 → 日志实证 6 条 `duplicate objGuid ... previous unit replaced`，两个基地被英雄顶掉，`units=14`（预期 20）。
+  - **修复落点**：`BattleService.java:929` 主路径改 `session.nextSummonObjGuid()`；`BattleService.java:1089` 兜底 `calcHeroObjGuid` 同样加 `0x80000000`。修复后 `units=20`、无 duplicate。
+  - **为何不照抄 C++ 的起始偏移 60**：一旦某张图 objIdx 超过 60，C++ 原方案自身就会撞；高位标记不依赖该假设。
+  - 细节沉淀：`details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md` 第 5.1 / 5.1.1 节。
+
 ---
 
 ## 4. 移动与寻路
@@ -585,6 +600,18 @@
 
   - **❌ 不移植（2026-05-09 核实为死代码）**：C++ `CSSightTool`（`GetSightCellValue`/`GetSightPos` 无任何调用点）和 `CSSightLight`（从未被实例化）均为死代码，Java 侧不移植。对应 Java 文件已删除。`ISSightLight` 接口本身活跃使用（被 `CSSGameUnit`、`CSSSkillEffect_Range` 实现），Java 侧 `ISSightLight` 接口已对齐。
 
+- **✅ 2026-10-27 新增：光源半径对齐 3000 + 同阵营 owner 旁路**（change `fix-sight-range-align-cpp`，commit `180ff752`）
+
+  | 项 | C++ 事实 | 修复前 Java | 修复后 Java 落点 |
+  | --- | --- | --- | --- |
+  | 单位光源半径 | `CSSGameUnit::GetLightDistance()` 恒返回硬编码 **3000**（`SSGameUnit.h:154`，virtual 但全库无 override） | `DEFAULT_SIGHT_RANGE=35`、`MAX=200` 钳制 | `GameUnitSightAdapter:23-24` 与 `SightSystem:63-64` 均改为 3000；`GameObject:60` 默认值 1000 改为 3000 |
+  | 同阵营可见性 | `EnterBattle` 的 `AddSightLight(pcGO, pcGO, campID)`（`SSBattle_Scene.cpp:66-68`）→ `CSSight::AddSightLight` 的 `SetOwner(this)`（`SSight.cpp:42-46`）→ `AddSightObject`（`SSightMgr.cpp:79-81`）与 `CheckObjectInSight`（`:236-241`）对 `owner==sight` **直接判可见 / 直接 return，跳过距离圆** | `GameUnitSightAdapter#isInSightContainer` 是返回 false 的 TODO stub | `GameUnitSightAdapter:95-104` 实现为「阵营 sight 且 `unit.getCamp()==sight.getCamp()` 则 true」 |
+  | 误读常量澄清 | `c_SightCellSize=200`（`SSightTool.h:20`）是已废弃的格子化视野、**无调用点**；`n32Visibility` 是死字段（`SSCfgMgr.cpp:891` 解析后无人读） | 200 曾被当成视野上限 | 文档化为死代码，禁止照抄 |
+
+  - **验证基线**：3000 以内敌方可见；3000 以外敌方不可见（4694 处的野怪看不见是**正确行为**）；同阵营建筑/单位不受距离限制。
+  - C++ 侧 3000 的量级校验：地图 `1001.map` 文件头 = 1001 / 300 / 200，配 `c_n32CellSize=100`（`FBAll_Const.h:92`）→ 世界约 30000×20000，3000 约等于 30 格。
+  - 细节沉淀与【待确认】：`details/07.1.4-视野系统-光源半径与同阵营owner旁路.md`（含 `visibilityRange` 配置覆盖分支属自造语义、Java 用阵营相等模拟 owner 指针、边界值严格小于、OB 旁路未验证）。
+
 ---
 
 ## 10. 吸附属性加成（ChangeFPInAbsorb）
@@ -675,3 +702,21 @@
 | LEADING isUsingSkill 生命周期 | `LeadingEffect.isUsingSkillEffect` | 对齐 C++ `m_isUsingSkill`：构造 TRUE → Begin TRUE → End FALSE（动态状态量，不再硬编码 `return true`） | `LeadingEffectTest.isUsingSkillEffectLifecycle`、`LeadingEffectTest.isUsingSkillEffectFalseAfterInterrupt` |
 | **P0 LEADING 中断路径 stopDependentEffects 修复** | `LeadingEffect.onUpdate` + `LeadingEffect.onEnd` | **修复前**：中断条件调 `forceStop()` → `end()` 跳过 `stopDependentEffects()` → 依赖效果泄漏。**修复后**：中断条件直接 `return true`（走正常 `end()` 路径），`end()` 无条件执行 `stopDependentEffects()`；失败时 `onEnd()` 设 `suppressEndNextEffects=true` 对齐 C++ 仅 `eLeading_Success` 时 `AddEffectsFromCfg` | `LeadingEffectTest.interruptShouldStopDependentEffects` |
 | **P1 LEADING 目标惰性重选删除** | `LeadingEffect.onUpdate` | 删除 `checkTargetState` 块内 `leadingTarget==null` 时的 `selectTarget()` 重选逻辑，对齐 C++ `target==NULL` 直接 `return eEC_EffectEnd` | `LeadingEffectTest.nullTargetShouldInterruptDirectly_noReselection` |
+
+## 12. 配置二进制布局（CS → SS 结构体内联下发）
+
+> 2026-10-27 新增。C++ 的配置下发不是 protobuf 字段序列化，而是**结构体裸内存 memcpy**；
+> Java 侧必须手写偏移，没有任何编译期校验。本节登记已核实过的结构体与落点。
+
+### 12.1 `SSNewSkillCfg`（技能主配置）—— sizeof = 1224
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 线上格式 | CS `FillStrOfCfg`：`resize(sizeof(cfg))` + `memcpy`（`CSBattleMgr.cpp:87-91`）；SS `OnMsgFromCS_NotifyNewSkillCfgList`：`memcpy` 回读（`SSCfgMgr.cpp:1116`） | `CsSkillCfgCodecs#encodeNewSkill/decodeNewSkill`（central-server） + `SkillConfigManager#parseNewSkillCfg`（scene-server） | ✅ 已对齐 |
+| sizeof | **1224** = 固定头 72 + `asSkillModelList[16]` × 72（`FBAll_Const.h:2392-2416` / `:2273-2280` / `:127-128`） | `NEW_SKILL_CFG_SIZE=1224`（原为 **1240**，已修正）；`C_NEW_SKILL_CFG_BYTES=1224` | ✅ 已修正 |
+| 关键偏移 | `bIsConsumeSkill`=9、`eReleaseWay`=12、`n32UpgradeLevel`=16、`n32UseMP`=20、`n32CoolDown`=36、`n32ReleaseMilsec`=40、`n32SkillLastTime`=44、`fReleaseDist`=48、`eUseWay`=52、`n32TriggerRate`=56、四个 BOOLEAN=60..63、`bIfImpact`=64、`eSkillTargetCate`=68、`asSkillModelList`=72 | 同上三处同步修正（`SkillConfigManager:377-399` 八处偏移） | ✅ 已修正 |
+| 对齐规则 | `BOOLEAN` 为 1 字节、4 字节对齐（Win32 `unsigned char`）；enum 底层 `int` 4 字节；10-11 与 65-67 为 padding | 编码侧不写 padding，`ByteBuffer` 初值 0 | ✅ 已对齐 |
+
+- **故障现象（修复前）**：所有技能（含回城 `1100001`）点不动且服务端零日志；`fReleaseDist` 读错位得到 `1.07e-42` 量级 → `castRange` 校验永远超距；回城 `eSkillTargetCate` 读成 `eSTC_None`。
+- **【待确认】**：① C++ 结构体无 `bIsInstant`，Java 瞬发判据暂借 `bIfImpact`(64)，未验证 C++ 施法主链是否真按它走瞬发；② `bIsConsumeSkill`(9) / `eUseWay`(52) / `n32TriggerRate`(56) / `bIfCheckTarState`(63) SS 侧仅读不存；③ 未做端到端字节比对（建议补 fixture 测试）；④ `CsSkillCfgCodecs` 里另外 11 个 `*_CFG_SIZE` 常量（`ACCOUNT_CFG_SIZE` … `PASSIVE_SKILL_CFG_SIZE`）**均未逐结构体复算**，存在同类偏移错误风险。
+- 细节沉淀：`details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`（含完整偏移表）。

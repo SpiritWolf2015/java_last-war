@@ -242,15 +242,48 @@ BattleSpawnSystem#tick(nowMillis)
 
 | 域 | C++ | Java | 取值 |
 | --- | --- | --- | --- |
-| 单位表 key | objGUID | `unitRegistry` 的 key | `(battleId << 32) \| objIdx` |
+| 单位表 key（静态建筑） | objGUID == objIdx | `unitRegistry` 的 key | `(battleId << 32) \| objIdx`，低 32 位恒 < 2^31 |
+| 单位表 key（英雄 / 动态单位 / 召唤物） | `GenerateObjGUID()` = `++m_n64ObjectID`（起始 `MiniBattleObjNum=60`） | 同 | `(battleId << 32) \| (0x80000000 \| seq)`，**必须带 0x80000000** |
 | 配置口径（`AltarBornNpcCfg` / `MapBaseConfig` 的 `BaseID`） | objIdx | 同 | 裸 objIdx |
-| 对外下发（GOAppear / HPMP / 结算 `bulidguid`） | objIdx | `clientVisibleObjGuid(unit)` | 裸 objIdx |
+| 对外下发（GOAppear / HPMP / 结算 `bulidguid`） | objIdx | `clientVisibleObjGuid(unit)` | 裸 objIdx（仅 BUILDING 还原，其余原样） |
 
 - **不能用裸 objIdx 当单位表 key**：`UnitRegistry.UNIT_TO_SESSION` 是**进程级全局** `objguid → session` 反查表
   （约 45 处调用：伤害 / AI 选敌 / buff / 技能结算都走它）。多场同图战斗同时进行时，两场战斗的
   「objIdx=1 的基地」会互相覆盖，导致跨战斗串台。
 - **低 32 位恒 < 2^31**，与动态单位的 `0x80000000 \| seq` 天然分离，不会撞号。
 - 取 objIdx 一律走 `BattleRuntimeContext#staticObjIdxOf(long)`，不要用 `getObjectId()` 直接算。
+
+### 5.1.1 补充（2026-10-27）：英雄 objGuid 段冲突与三域口径修订
+
+> 对应 commit `bbb4cc3e`，属 change `port-ss-static-building-spawn` 的任务 1.5。
+
+**背景**：静态建筑改用 `(battleId << 32) | objIdx` 之后，英雄仍然走
+`calcHeroObjGuid(battleId, idx) = (battleId << 32) | (idx + 1)`，**低 32 位落在 1..6**，
+与静态建筑的 objIdx 段（map1001 是 1..111）直接重叠。
+
+**现象（日志实证）**：联调日志出现 **6 条** `duplicate objGuid ... previous unit replaced`，
+两个基地被英雄顶掉，`units=14` 而不是预期的 20。
+
+**修复**：
+
+- 英雄主路径改走 `session.nextSummonObjGuid()`（`BattleService.java:929`），
+  即 `(battleId << 32) | (0x80000000 | seq)`（`BattleRuntimeContext.java:55-59`）；
+- 兜底分支 `calcHeroObjGuid` 同样加上 `0x80000000` 标记（`BattleService.java:1089`），
+  保证"没有 session（单测 / 退化路径）"时也不会占用小整数段。
+
+**C++ 侧为什么不会撞**（重要，解释差异来源）：C++ 的动态 GUID 是
+`virtual UINT64 GenerateObjGUID() { return ++m_n64ObjectID; }`（`SSBattle.h:455`），
+而 `m_n64ObjectID` 的初值是 `CSSWorkThreadMgr::GetMiniBattleObjNum()`
+（`SSBattle.cpp:45`），取自 `SSKernelCfg.xml` 的 `<MiniBattleObjNum>60</MiniBattleObjNum>`
+（`SSWorkThreadMgr.cpp:77`）。也就是说 **C++ 靠"起始偏移 60"让动态 GUID 从 61 开始**，
+从而避开 objIdx 的小整数段；`SSGuideBattle.h:79` 还 override 成 `m_ObjIdx += 2`（步进 2）。
+
+Java 侧没有等价的"起始偏移"配置，改用**高位标记 `0x80000000`** 划分段：
+静态建筑低 32 位 < 2^31，动态单位低 32 位 >= 2^31，两者天然不重叠，
+且不依赖任何"objIdx 上限"的假设（比照抄 `MiniBattleObjNum=60` 更稳——
+一旦某张图 objIdx 超过 60，C++ 的原方案本身就会撞）。
+
+**实测校验**：修复后 `units=20`（6 英雄 + 14 静态物件），无 `duplicate objGuid`。
 
 ### 5.2 落点修正：C++ 与 Java 的差异（需实测复核）
 
@@ -402,6 +435,11 @@ if (eNormal == m_pAttackSkill->IfSkillUsable()) {
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSNPC.cpp` | `:113-131` / `:222-243` | AI 分型装配 / 选敌特判（AtkBuilding / Bomb） |
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle_AskHandler.cpp` | `:194` / `:207` | `ReportStrawSolder` / `StrawSolder` → `GetGameObjectByGUIDIdx` |
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBTreeAct_PutAltarMonster.cpp` | `:21` | 机器人投放祭坛兵（同样传 objIdx） |
+| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.h` | `:455` | `GenerateObjGUID()` = `++m_n64ObjectID`（英雄/动态单位走这里，见 5.1.1） |
+| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp` | `:45` / `:1482` | `m_n64ObjectID` 初值 = `GetMiniBattleObjNum()` / 英雄创建取 GUID |
+| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSWorkThreadMgr.cpp` | `:32` / `:77` | `m_MiniBattleObjNum` 初值 0 / 读 `SSKernelCfg.xml` 的 `MiniBattleObjNum=60` |
+| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGuideBattle.h` | `:79` | Guide 战 override：`GenerateObjGUID(){ m_ObjIdx += 2; return m_ObjIdx; }` |
+| `C:/lastWar/Server_2015021/cpp_lastwar/conf/SSKernel/SSKernelCfg.xml` | `:16` | `<MiniBattleObjNum>60</MiniBattleObjNum>`——C++ 避撞靠的是这个起始偏移 |
 
 **Java（`java_last-war`，相对路径）**
 
@@ -417,4 +455,6 @@ if (eNormal == m_pAttackSkill->IfSkillUsable()) {
 | `scene-server/src/main/java/.../handler/NotifySSGameSwitchHandler.java` | `:25-49` | `SSGameFuncSwitch`：字段有、消费无 |
 | `scene-server/src/test/java/.../battle/manager/StaticBuildingSpawnTest.java` | 全文 | 本轮新增：14 个静态物件 / 2 个基地 / 败方基地 |
 | `scene-server/src/test/java/.../battle/manager/AltarBornSoldierSpawnTest.java` | `:71` / `:122` | 祭坛按 `nextStaticNpcObjGuid` 注册 |
+| `scene-server/src/main/java/.../battle/service/BattleService.java` | `:929` / `:1089` | 英雄 GUID：主路径 `session.nextSummonObjGuid()`；兜底 `calcHeroObjGuid` 加 `0x80000000` |
+| `scene-server/src/main/java/.../battle/manager/BattleRuntimeContext.java` | `:55-59` | `nextSummonObjGuid()`：`(battleId<<32) \| (0x80000000 \| seq)` |
 | `scene-server/src/test/java/.../battle/service/BattleServiceFinishRulesTest.java` | 本轮新增用例 | bootstrap 会触发 `loadMapConfigNpc` |
