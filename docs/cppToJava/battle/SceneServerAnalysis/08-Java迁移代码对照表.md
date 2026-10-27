@@ -53,6 +53,65 @@
   - **已补齐（2026-04-09，scene 玩家 JPA 遗留层正式退出）**：在 `FinishBattle -> CentralServer` 结果主链已稳定承接的前提下，`scene-server` 已删除 `Player / PlayerAttribute` 及其 `PlayerService / PlayerAttributeService / PlayerRepository / PlayerAttributeRepository`，`SceneServerApplication` 不再声明 `@EntityScan`，`PerformanceConfig` 去掉了 `@EnableJpaRepositories / @EnableJpaAuditing`，`DatabaseConfig` 不再创建本地 JPA `EntityManager`，`SQLiteDataSourceConfig` 也移除了对 `sceneserver.entity` 的扫描；同时 `RedisConfig` 与旧 `CacheService` 中面向 `players / player-attributes / lastwar:player*` 的本地缓存残留、以及 `PlayerServiceIntegrationTest / PlayerRepositoryIntegrationTest` 两组集成测试已下线。定向回归 `BattleServiceFinishBattleReportTest`、`BattleUnitEventBridgeServiceTest`、`BattlePlayerMembershipServiceTest`、`BattlePlayerRuntimeServiceTest`、`BattleSessionRuntimeFactoryTest` 已通过，说明 scene battle 主链已不再依赖本地玩家 JPA 层；`central-server` 侧 `JdbcStatusRepository` 的 `total_*` SQLite 落盘基线继续保留。
   - **已补齐（2026-04-09，scene 本地 DB/缓存依赖与配置壳层继续退出）**：本轮进一步把 `scene-server/pom.xml` 中对 `MySQL / JPA / Redis / Hikari / H2 / commons-pool2 / Jedis` 的显式依赖删除，并在 `common` 依赖上新增 `spring-boot-starter-data-jpa / jakarta.persistence-api / spring-boot-starter-data-redis / sqlite-jdbc / hibernate-community-dialects / caffeine` 的排除，避免这些 DB/缓存能力继续通过传递依赖进入场景服；同时 `application.yml` 与 `application-dev-all-in-one.yml` 已去掉本地 `datasource/jpa/redis/cache` 段，`DatabaseConfig / DatabasePoolConfig / RedisConfig / BaseRepository / BattleRepository` 五个只剩持久化含义的壳文件也已删除，`SceneServerApplication` 额外排除了 `RedisGateTokenService` 扫描，确保 scene 进程启动边界不再默认吸纳 Redis Bean。此后 Java `scene-server` 的工程基线已进一步收口为"只承载 battle runtime 与 `Scene <-> Central` 协议，不再自带本地 DB/缓存装配"。
 
+  - **已补齐（2026-10-27，战斗结束规则 / `Finish` 结算链对齐 C++）**：
+    - **C++ 来源**：`CSSBattle::CheckBattleFinish`（`SSBattle_Func.cpp:314-330`，唯一调用点 `SSNPC.cpp:391`）、
+      `CSSBattle::CheckPlayTimeout`（`SSBattle.cpp:442-491`）、`CSSBattle::Finish`（`SSBattle.cpp:635-646`）、
+      `PostMsgToGC_BattleResult`（`SSBattle_MsgPoster.cpp:81-95`）、
+      `PostMsgToGC_BattleResultHeroInfo`（`SSBattle_MsgPoster.cpp:283-312`）、
+      `OnMsgFromGC_AskQuickBattleEnd`（`SSBattleMgr_GCMsg.cpp:285-295`）。
+      **全库 `Finish(...)` 仅 7 个调用点**（`SSBattle.cpp:485`、`SSBattle_Func.cpp:327`、
+      `SSBattleMgr_GCMsg.cpp:295`、`SSBattleMgr_CSGMMsg.cpp:108/114`、`SSGuideBattle.cpp:424/504`），
+      归并为推基地 / 全员离线 / GM·客户端三类；**C++ 既无"全灭即结束"也无任何固定时长超时**。
+    - **Java 落点**：新增 `battle/finish/BattleFinishRulesService`（只判定：`checkBaseDestroyed` /
+      `isAllUsersOffline` / `checkAllOfflineTimeout` / `clear`）与出口接口 `battle/finish/BattleFinishSink`；
+      `BattleSession` 只保留 `setBattleFinishSink/requestBattleFinish` 单行 facade；执行仍在 `BattleService`
+      （`handleInProgressPhase` / `finishBattleById` / `finishBattle`）。
+      `BattleService` 中已**删除** `IN_PROGRESS_AUTO_FINISH_MS`（30s 超时结算）与 `determineWinnerTeamIfAny`（全灭），
+      并按移植原则不再保留任何兜底。
+    - **对齐程度**：已对齐（推基地胜者 = 摧毁者阵营；全员离线胜者 = 0；保护窗 + 10s 节流 + "首次心跳不判定"三个边界均已复刻）。
+    - **注意（对齐状态之外的坑）**：`VirtualThreadBattleMessageHandler.handleQuickBattleEnd` 已实现，但
+      `scene-server/src` 内没有 `AskQuickBattleEnd(16412)` 的任何路由分支（processor / Gate 都没有），
+      **该 GM 入口当前不可达**，需确认是漏挂还是另开 change。详见下文"遗留项"。
+  - **已补齐（2026-10-27，基地与 pathId 映射 / `SS_MapBaseConfig`）**：
+    - **C++ 来源**：`CSSCfgMgr::CheckObjIdIsBaseBuild`（`SSCfgMgrExt.cpp:633-652`），在
+      `m_MapSolderBaseInfoCfg[mapId]` 里按 `baseBuildIdxCfg == objGUID` 线性反查 `pathId`（来自 `<WayID>`）；
+      配置 `conf/CSBattleMgr/MapConfig/SS_MapBaseConfig.xml`。
+    - **Java 落点**：新增 `config/MapBaseConfigManager#findBasePathId(mapId, objIdx)`（`mapId -> TreeMap<pathId, baseId>`，
+      按 pathId 升序取首个命中，与 C++ `std::map` 有序语义一致）；基地判据新增 `NPC#isBaseBuilding()`
+      （`npcCate == 3 && npcCateChild == 11`，对齐 `IfNPC_Building() && eNPCChild_BUILD_Base`）。
+      子类型判据取自 `conf/CSBattleMgr/NPCCfg.xml` 原件（21006/21007 = `Base_A/Base_B` child=11；
+      21002 = `shop_2` child=12；21008 = `Altar_A` child=10），**不以 `map/SS_MapObjConfig.xml` 文件头注释为准**
+      （该注释早期把 21002 误标为基地，已修正）。
+    - **对齐程度**：已对齐（含 `pathId > 0` 这一层；pathId 为 0 表示该基地未挂在任何兵线上，不触发结束）。
+  - **已补齐（2026-10-27，静态建筑 objGUID / 双轨 GUID）**：
+    - **C++ 来源**：`CSSBattle::AddNPC`（`SSBattle.cpp:1428-1432`）——`un32ObjIdx >= 1` 时**直接把 objIdx 当 objGUID**，
+      只有 `< 1` 才 `GenerateObjGUID()`；基地在 `AddNPC` 末尾进 `m_BuildingBaseSet`（`SSBattle.cpp:1460-1463`）。
+    - **Java 落点**：`BattleRuntimeContext#nextStaticNpcObjGuid(objIdx)` 生成内部 GUID `(battleId << 32) | objIdx`，
+      `#staticObjIdxOf(guid)` 还原 objIdx，`#clientVisibleObjGuid(unit)` 在对外下发时把建筑剥回裸 objIdx。
+      **不能照搬裸 objIdx**：`UnitRegistry.UNIT_TO_SESSION` 是进程级全局反查表（约 45 处调用），
+      多场同图战斗的基地 objIdx 相同会互相覆盖。
+      已覆盖出口：`SightNotifyService`（GOAppear / 消失）、`ActionStateSyncSystem`、`BattleUnitEventBridgeService`
+      （HP/MP Change）、`BattleService.resolveLoserBaseObjGuid`；内部路由参数（如
+      `sendMsgToAllWatcher(objGuid, ...)` 第一个参数）仍用内部 GUID。
+    - **对齐程度**：已对齐（语义双轨，工程化差异已知且有意为之）。
+    - **副作用（顺带修好）**：`doNpcBuildDead()` 原本拿自增 GUID 当 altarId 查 `AltarBornNpcCfg`（键是配置 AltarID），
+      永远查不中；改回 objIdx 后推祭坛→超级兵链条恢复（与 C++ `SSBattle_Func.cpp:60-61` 的 UINT64→INT32 截断同构）。
+  - **已补齐（2026-10-27，结算报文：`BattleFinish.bulidguid` 与 `BroadcastBatteleRes`）**：
+    - **C++ 来源**：`PostMsgToGC_BattleResult`（`SSBattle_MsgPoster.cpp:81-95`）遍历 `m_BuildingBaseSet`，
+      按 **`camp % 2 != winCamp % 2`（阵营奇偶）** 取败方基地 objGUID 填 `bulidguid`；
+      `PostMsgToGC_BattleResultHeroInfo`（`:283-312`）逐人下发 `BroadcastBatteleRes`（MsgId 57 `BroadCurBattleResult`），
+      resinfo 全员相同、`ifwin` 按各人阵营循环覆盖后单播。
+    - **Java 落点**：`BattleMapNpcManager#findLoserBaseObjGuid(winnerCamp)`（对齐 `m_BuildingBaseSet`，基地创建时登记）；
+      `BattleService.finishBattle` 的 `bulidguid` 由原先填 `battleId` 改为败方基地的**对外 objGUID**
+      （客户端按它查实体播基地爆炸，`PlayState.cs:203-227`）；新增 `broadcastBattleResult` 复刻两段式 resinfo/ifwin。
+    - **对齐程度**：已对齐。
+    - **遗留项（未覆盖，需单开 change）**：① `NPC#isAltarBuildingForIcon()` 仍按 `objectType == BUILDING` 判定，
+      静态建筑 NPC 的 objectType 是 `NPC` → 恒 false，祭坛链仍未生效；② `GSToGC.BroadcastBuildingDestory` 只有 proto
+      与生成代码，无任何 Java 生产调用方（新增时 `buildingguid` 走 `clientVisibleObjGuid`，`killer_guid` 不转）；
+      ③ CS/SS 各有一份 struct 偏移表（`CsCfgCodecs` ↔ `UnitConfigManager.parseHeroCfg/parseNpcCfg`），无编译期或测试约束；
+      ④ `allowGuideBuildingBeHurt(long)` 整条链零生产调用方（C++ 无对应原件）。
+    - 细节沉淀见 `details/02-Battle主循环-战斗结束规则与Finish结算链.md`。
+
 
 
 

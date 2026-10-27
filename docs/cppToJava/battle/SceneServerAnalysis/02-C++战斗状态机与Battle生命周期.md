@@ -173,6 +173,59 @@
   - handler 已在 battle command 内补齐 C++ 主流程：死亡校验、`GetBuyRebornCost` 阶梯成本、复活次数与可用钻石校验、成功后 `diamondUsed`/复活次数扣减，再执行“回出生点 -> `revive(100)` -> `NotifyHeroReborn/RebornSuccess` -> `FreeState/HeroInfo` 同步”。
   - `BattleUnitEventBridgeService.onDead(...)` 已补齐死亡即时 `NotifyHeroRebornTimes(53)`，并在购买成功后再次同步 `RebornTimes(53)`，保证客户端实时拿到当前购买价与剩余次数。
 
+---
+## 9. 补充（2026-10-27）：战斗结束条件与 `Finish` 结算链
+
+> 本节是后续补充，不改动上面 1~8 节的原有内容。完整考古见
+> `details/02-Battle主循环-战斗结束规则与Finish结算链.md`。
+
+### 9.1 结束条件全集（关键结论：C++ 没有"全灭"也没有"打满 X 秒"）
+
+`Finish(...)` 在 `SSBattleMgr` 全库只有 **7 个调用点**，按入口归并即三类：
+
+| 类别 | C++ 位置 | 胜者 |
+| --- | --- | --- |
+| 基地被摧毁 | `SSBattle_Func.cpp:327`（`CheckBattleFinish`，唯一调用点 `SSNPC.cpp:391`） | 摧毁者阵营 `pcReasonGO->GetCampID()` |
+| 全员离线超保护窗 | `SSBattle.cpp:485`（`CheckPlayTimeout`） | 固定 `0`（无胜者） |
+| GM / 客户端 / 引导 | `SSBattleMgr_GCMsg.cpp:295`、`SSBattleMgr_CSGMMsg.cpp:108/114`、`SSGuideBattle.cpp:424/504` | 视入口 |
+
+因此第 3 节心跳里的 `CheckPlayTimeout` 不是"战斗总时长超时"，而是**全员离线的保护判定**——
+它只做两件事：10s 节流（`MaxBattleTimeout = 10 * 1000`）后判一次全员离线，超过保护窗才 `Finish(0)`。
+保护时长 `m_BattleFinshProtectTimeSpan` 代码默认 60000（`SSWorkThreadMgr.cpp:24`），
+但 `conf/SSKernel/SSKernelCfg.xml` 配 **6000**，线上生效值是 6000。
+
+### 9.2 `Finish` 的四步与幂等门禁
+
+`CSSBattle::Finish(ebe, n32WinCampID)`（`SSBattle.cpp:635-646`）：
+
+1. `if (m_eBattleState == eSSBS_Finished) return eNormal;` —— 重复触发安全
+2. `FinishCallScript()`
+3. `PostMsgToCS_BattleEnd(win)` —— 先落 CS，再通知客户端
+4. `m_tBattlePlayTime = GetUTCMiliSecond() - m_tBattleStateTime` → `SetBattleState(eSSBS_Finished)`
+   → `PostMsgToGC_BattleResult(win)`
+
+注意与第 7 节 MsgPoster 的衔接：`PostMsgToGC_BattleResult`（`SSBattle_MsgPoster.cpp:81-95`）
+先遍历 `m_BuildingBaseSet` 按 **阵营奇偶**（`camp % 2 != winCamp % 2`）取败方基地 objGUID 填
+`BattleFinish.bulidguid`，再 `BroadMsgToGC`，最后 `PostMsgToGC_BattleResultHeroInfo`
+（`:283-312`）逐人下发 `BroadcastBatteleRes`（MsgId 57）。
+
+### 9.3 Java 对齐补充（2026-10-27）
+
+- 新增 `battle/finish/BattleFinishRulesService`（判定）+ `BattleFinishSink`（出口），
+  `BattleSession` 只保留 `setBattleFinishSink/requestBattleFinish` facade，执行仍在 `BattleService`。
+- `BattleService` 已删除 `IN_PROGRESS_AUTO_FINISH_MS`（30s 超时）与 `determineWinnerTeamIfAny`（全灭），
+  这两条都是 Java 占位实现，C++ 无对应规则；按完整移植原则不保留兜底。
+- 基地判据三段：`NPC#isBaseBuilding()`（`npcCate==3 && npcCateChild==11`）→
+  `MapBaseConfigManager#findBasePathId`（对齐 `CheckObjIdIsBaseBuild`）→ `pathId > 0`。
+- 静态建筑 GUID：C++ 是 `objGUID == objIdx`（`SSBattle.cpp:1428-1432`）；Java 因进程级全局反查表
+  `UNIT_TO_SESSION` 改为双轨——内部 `(battleId << 32) | objIdx`，对外走 `clientVisibleObjGuid` 还原。
+- `BattleFinish.bulidguid` 由原先填 `battleId` 改为**败方基地的对外 objGUID**，并补齐 `BroadcastBatteleRes`。
+
+**遗留 / 待确认**：`AskQuickBattleEnd(16412)` 的 handler 已实现但**没有挂在消息路由上**（当前不可达）；
+C++ `EBattleEndType`（`eBattleEnd_Normal/Guide/Guide_AskGoHall`）在 Java 侧尚无对应枚举，
+只用字符串 reason 区分。详见 details 文档第 8.2 / 8.3 节。
+
+
 
 
 
