@@ -16,7 +16,7 @@ import java.nio.ByteOrder;
 public final class CsSkillCfgCodecs {
 
     /** C++ sizeof(SSNewSkillCfg) */
-    public static final int NEW_SKILL_CFG_SIZE = 1240;
+    public static final int NEW_SKILL_CFG_SIZE = 1224;
     /** C++ SSkillEffectlBaseCfg 前缀长度 */
     public static final int SKILL_MODEL_BASE_SIZE = 1188;
     public static final int ACCOUNT_CFG_SIZE = 1472;
@@ -159,27 +159,32 @@ public final class CsSkillCfgCodecs {
         ByteBuffer buf = buffer(NEW_SKILL_CFG_SIZE);
         buf.putInt(0, c.skillID);
         buf.putInt(4, c.skillType);
+        // 偏移对齐 C++ SSNewSkillCfg（FBAll_Const.h:2392-2416，sizeof=1224）：
+        // 0 skillID / 4 skillType / 8 bIfNomalAttack(1B) / 9 bIsConsumeSkill(1B) / 10 pad(2)
+        // 12 eReleaseWay / 16 n32UpgradeLevel / 20..44 各 INT32 / 48 fReleaseDist / 52 eUseWay
+        // 56 n32TriggerRate / 60..63 四个 BOOLEAN / 64 bIfImpact / 65 pad(3) / 68 eSkillTargetCate
+        // 72 asSkillModelList[16]（1152）
         buf.put(8, (byte) (c.ifNomalAttack ? 1 : 0));
-        buf.put(12, (byte) (c.isConsumeSkill ? 1 : 0));
-        buf.putInt(16, c.releaseWay);
-        buf.putInt(20, c.upgradeLevel);
-        buf.putInt(24, c.useMP);
-        buf.putInt(28, c.useHP);
-        buf.putInt(32, c.useCP);
-        buf.putInt(36, c.prepareMilsec);
-        buf.putInt(40, c.coolDown);
-        buf.putInt(44, c.releaseMilsec);
-        buf.putInt(48, c.skillLastTime);
-        buf.putFloat(52, c.releaseDist);
-        buf.putInt(56, c.useWay);
-        buf.putInt(60, c.triggerRate);
-        buf.put(64, (byte) (c.ifAffectBuilding ? 1 : 0));
-        buf.put(68, (byte) (c.ifAffectHero ? 1 : 0));
-        buf.put(72, (byte) (c.ifAffectMonster ? 1 : 0));
-        buf.put(76, (byte) (c.ifCheckTarState ? 1 : 0));
-        buf.putInt(80, c.skillTargetCate);
-        buf.put(84, (byte) (c.ifImpact ? 1 : 0));
-        putNextSkillEffectList(buf, 88, c.skillModelList);
+        buf.put(9, (byte) (c.isConsumeSkill ? 1 : 0));
+        buf.putInt(12, c.releaseWay);
+        buf.putInt(16, c.upgradeLevel);
+        buf.putInt(20, c.useMP);
+        buf.putInt(24, c.useHP);
+        buf.putInt(28, c.useCP);
+        buf.putInt(32, c.prepareMilsec);
+        buf.putInt(36, c.coolDown);
+        buf.putInt(40, c.releaseMilsec);
+        buf.putInt(44, c.skillLastTime);
+        buf.putFloat(48, c.releaseDist);
+        buf.putInt(52, c.useWay);
+        buf.putInt(56, c.triggerRate);
+        buf.put(60, (byte) (c.ifAffectBuilding ? 1 : 0));
+        buf.put(61, (byte) (c.ifAffectHero ? 1 : 0));
+        buf.put(62, (byte) (c.ifAffectMonster ? 1 : 0));
+        buf.put(63, (byte) (c.ifCheckTarState ? 1 : 0));
+        buf.put(64, (byte) (c.ifImpact ? 1 : 0));
+        buf.putInt(68, c.skillTargetCate);
+        putNextSkillEffectList(buf, 72, c.skillModelList);
         return buf.array();
     }
 
@@ -192,26 +197,26 @@ public final class CsSkillCfgCodecs {
         c.skillID = buf.getInt(0);
         c.skillType = buf.getInt(4);
         c.ifNomalAttack = buf.get(8) != 0;
-        c.isConsumeSkill = buf.get(12) != 0;
-        c.releaseWay = buf.getInt(16);
-        c.upgradeLevel = buf.getInt(20);
-        c.useMP = buf.getInt(24);
-        c.useHP = buf.getInt(28);
-        c.useCP = buf.getInt(32);
-        c.prepareMilsec = buf.getInt(36);
-        c.coolDown = buf.getInt(40);
-        c.releaseMilsec = buf.getInt(44);
-        c.skillLastTime = buf.getInt(48);
-        c.releaseDist = buf.getFloat(52);
-        c.useWay = buf.getInt(56);
-        c.triggerRate = buf.getInt(60);
-        c.ifAffectBuilding = buf.get(64) != 0;
-        c.ifAffectHero = buf.get(68) != 0;
-        c.ifAffectMonster = buf.get(72) != 0;
-        c.ifCheckTarState = buf.get(76) != 0;
-        c.skillTargetCate = buf.getInt(80);
-        c.ifImpact = buf.get(84) != 0;
-        readNextSkillEffectList(buf, 88, c.skillModelList);
+        c.isConsumeSkill = buf.get(9) != 0;
+        c.releaseWay = buf.getInt(12);
+        c.upgradeLevel = buf.getInt(16);
+        c.useMP = buf.getInt(20);
+        c.useHP = buf.getInt(24);
+        c.useCP = buf.getInt(28);
+        c.prepareMilsec = buf.getInt(32);
+        c.coolDown = buf.getInt(36);
+        c.releaseMilsec = buf.getInt(40);
+        c.skillLastTime = buf.getInt(44);
+        c.releaseDist = buf.getFloat(48);
+        c.useWay = buf.getInt(52);
+        c.triggerRate = buf.getInt(56);
+        c.ifAffectBuilding = buf.get(60) != 0;
+        c.ifAffectHero = buf.get(61) != 0;
+        c.ifAffectMonster = buf.get(62) != 0;
+        c.ifCheckTarState = buf.get(63) != 0;
+        c.ifImpact = buf.get(64) != 0;
+        c.skillTargetCate = buf.getInt(68);
+        readNextSkillEffectList(buf, 72, c.skillModelList);
         return c;
     }
 

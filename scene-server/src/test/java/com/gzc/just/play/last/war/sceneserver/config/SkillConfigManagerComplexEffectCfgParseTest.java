@@ -213,24 +213,26 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         int newSkillFixedBytes = getIntConstant("C_NEW_SKILL_FIXED_BYTES");
 
         ByteBuffer buf = ByteBuffer.allocate(newSkillCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
+        // 偏移对齐 C++ SSNewSkillCfg（FBAll_Const.h:2392-2416）
         buf.putInt(0, 92005);
         buf.putInt(4, SkillType.BUFF.getCode());
-        buf.putInt(8, 3);
-        buf.put(12, (byte) 0);
-        buf.putInt(16, SkillConfig.ReleaseWay.NEED_TARGET.getCode());
-        buf.putInt(20, 12);
-        buf.putInt(24, 34);
-        buf.putInt(28, 56);
-        buf.putInt(32, 120);
-        buf.putInt(36, 230);
-        buf.putInt(40, 340);
-        buf.putInt(44, 450);
-        buf.putFloat(48, 678.0f);
+        buf.put(8, (byte) 0);                       // bIfNomalAttack = false
+        buf.put(9, (byte) 1);                       // bIsConsumeSkill
+        buf.putInt(12, SkillConfig.ReleaseWay.NEED_TARGET.getCode());
+        buf.putInt(16, 3);                          // n32UpgradeLevel
+        buf.putInt(20, 12);                         // n32UseMP
+        buf.putInt(24, 34);                         // n32UseHP
+        buf.putInt(28, 56);                         // n32UseCP
+        buf.putInt(32, 120);                        // n32PrepareMilsec
+        buf.putInt(36, 450);                        // n32CoolDown
+        buf.putInt(40, 230);                        // n32ReleaseMilsec
+        buf.putInt(44, 340);                        // n32SkillLastTime
+        buf.putFloat(48, 678.0f);                   // fReleaseDist
         buf.put(60, (byte) 0);
         buf.put(61, (byte) 1);
         buf.put(62, (byte) 1);
-        buf.putInt(64, SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT.getCode());
-        buf.put(69, (byte) 1);
+        buf.put(64, (byte) 1);                      // bIfImpact（瞬发判据）
+        buf.putInt(68, SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT.getCode());
 
         buf.putInt(newSkillFixedBytes, 99031);
         buf.putInt(newSkillFixedBytes + 4, 200);
@@ -248,6 +250,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         assertEquals(230, cfg.getReleaseDuration());
         assertEquals(340, cfg.getLastingDuration());
         assertEquals(450, cfg.getCooldownTime());
+        assertEquals(SkillConfig.ReleaseWay.NEED_TARGET, cfg.getReleaseWay());
         assertEquals(678.0f, cfg.getCastRange());
         assertFalse(cfg.isAffectBuilding());
         assertTrue(cfg.isAffectHero());
