@@ -923,7 +923,10 @@ public class BattleService {
             for (BattleUserInfo u : sortedUsers) {
                 int heroIndex = idx++;
                 long playerGuid = u.getUserId();
-                long objGuid = calcHeroObjGuid(battleId, heroIndex);
+                // 英雄走召唤物序列（低 32 位带 0x80000000 标记）：静态建筑的低 32 位就是配置 objIdx，
+                // 用低位小整数会给两者造出相同的 objGuid（实测基地被英雄顶掉）。
+                // 与 C++ 英雄/NPC 共用 GenerateObjGUID 计数器的语义一致。
+                long objGuid = session != null ? session.nextSummonObjGuid() : calcHeroObjGuid(battleId, heroIndex);
 
                 // 对齐 C++：OB/旁观者可以进入 battle，但不一定拥有“可控英雄”。
                 // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
@@ -1077,9 +1080,14 @@ public class BattleService {
      */
     private static final int DEFAULT_HERO_MOVE_SPEED = 720;
 
+    /**
+     * 英雄 objguid 的兜底形态：仅在没有 session（单测/退化路径）时使用。
+     *
+     * <p>正常路径走 {@code session.nextSummonObjGuid()}。这里同样不能占用低 32 位小整数段
+     * （那是静态建筑的 objIdx 段），否则基地会被英雄覆盖。
+     */
     private long calcHeroObjGuid(long battleId, int idx) {
-        // 使用 battleId 作为高位前缀，确保跨 battle 不冲突。
-        return (battleId << 32) | ((idx + 1) & 0xffffffffL);
+        return (battleId << 32) | (0x80000000L | ((idx + 1) & 0x7fffffffL));
     }
 
     /**
