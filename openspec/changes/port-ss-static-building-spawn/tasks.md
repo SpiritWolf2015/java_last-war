@@ -5,6 +5,9 @@
       `SSBattle_Scene.cpp:21-33` 的 `AddNPC` 遍历）
 - [x] 1.2 保持 C++ 顺序：静态建筑先于英雄入场；`isInProgressInitialized` 一次性保护不得被绕过
 - [x] 1.3 不新增线程门禁：`BattleSession#registerUnit`（:1806-1815）内部已走 `gateHelper.guardVoid`
+- [x] 1.5 修复 objGuid 段冲突（联调 19:02 暴露的回归）：英雄走 `session.nextSummonObjGuid()`
+      （低 32 位带 0x80000000 标记），不再用 `(battleId<<32)|(idx+1)`；否则与静态建筑的
+      `(battleId<<32)|objIdx` 撞号，实测 6 个建筑（含 2 个基地）被英雄覆盖、`units=14` 而非 20
 - [x] 1.4 启动日志可见：`loadMapConfigNpc success: ... created=N static NPCs, baseBuildings=2` 与
       `[BASE] registered base building`
 
