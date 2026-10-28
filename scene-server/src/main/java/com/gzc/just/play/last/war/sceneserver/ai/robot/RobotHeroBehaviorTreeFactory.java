@@ -12,7 +12,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public final class RobotHeroBehaviorTreeFactory {
 
-    private static final int DEFAULT_SCAN_RADIUS_FACTOR = 1;
+    /**
+     * 索敌半径系数，单位是【米】；使用方按 C++ 语义换算成世界单位：radius = factor * 100。
+     * 真值来自 C++ conf/CSBattleMgr/RobotAICfg.xml 中 n32FunctionID=80025（CSSBTreeCon_HasTarget）
+     * 的 8 处 n32Value，全部为 20,<类型>（即 20 米 = 2000 世界单位），无一处为 1。
+     */
+    private static final int DEFAULT_SCAN_RADIUS_FACTOR = 20;
     private static final int ENEMY_HERO_TARGET_TYPE = 2;
     private static final int RETREAT_HP_THRESHOLD = 30;
 
