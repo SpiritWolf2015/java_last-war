@@ -259,6 +259,75 @@ class BattleCombatAppServiceTargetingTest {
         assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState(), "重绑后应回到追击态重新评估距离");
     }
 
+    @Test
+    @DisplayName("AUTO 技能无锁定目标时：应按朝向空放，而不是判失败（对齐 C++ SSSkill.cpp:80-84）")
+    void autoSkillShouldStartWithoutLockedTarget() {
+        long playerGuid = 761L;
+        long heroGuid = 1761L;
+
+        ImmediateBattleSession session = prepareSession(40007L, "auto-skill-no-target", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 12, GameObjectCamp.CAMP_1, 0, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        int skillId = 963104;
+        registerSkill(session, skillId, cfg -> {
+            cfg.setSkillType(SkillType.SINGLE_TARGET);
+            cfg.setCastRange(20f);
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(true);
+            cfg.setCanTargetAlly(false);
+            cfg.setCanTargetSelf(false);
+            cfg.setRequiresTarget(true);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.AUTO);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        });
+
+        battleCombatAppService.attack(playerGuid, skillId);
+
+        Skill skill = mustGetSkill(session, heroGuid, skillId);
+        assertTrue(skill.getLastCastTime() > 0L, "AUTO 技能无锁定目标时应按朝向空放");
+        assertNull(skill.getTarget(), "AUTO 无目标释放时不应被塞入目标");
+        assertNull(session.getWantUseSkill(playerGuid), "按朝向空放不应残留追击施法运行态");
+    }
+
+    @Test
+    @DisplayName("AUTO 技能有锁定敌人时：仍应优先用锁定敌人而不是空放")
+    void autoSkillShouldPreferLockedEnemyTarget() {
+        long playerGuid = 771L;
+        long heroGuid = 1771L;
+        long enemyGuid = 2771L;
+
+        ImmediateBattleSession session = prepareSession(40008L, "auto-skill-locked-enemy", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 13, GameObjectCamp.CAMP_1, 0, 0);
+        Hero enemy = createHero(enemyGuid, 772L, 14, GameObjectCamp.CAMP_2, 30, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+        session.setLockedTarget(playerGuid, enemyGuid);
+
+        int skillId = 963105;
+        registerSkill(session, skillId, cfg -> {
+            cfg.setSkillType(SkillType.SINGLE_TARGET);
+            cfg.setCastRange(60f);
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(true);
+            cfg.setCanTargetAlly(false);
+            cfg.setCanTargetSelf(false);
+            cfg.setRequiresTarget(true);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.AUTO);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        });
+
+        battleCombatAppService.attack(playerGuid, skillId);
+
+        Skill skill = mustGetSkill(session, heroGuid, skillId);
+        assertTrue(skill.getLastCastTime() > 0L, "AUTO 技能有锁定敌人时应直接起手");
+        assertSame(enemy, skill.getTarget(), "AUTO 技能应优先使用锁定敌人");
+    }
+
     private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {
         ImmediateBattleSession session = new ImmediateBattleSession(battleId, battleName);
         session.addPlayer(playerGuid, "P" + playerGuid);

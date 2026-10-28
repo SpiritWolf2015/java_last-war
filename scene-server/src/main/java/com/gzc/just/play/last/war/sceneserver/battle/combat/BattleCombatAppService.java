@@ -314,7 +314,9 @@ public class BattleCombatAppService {
         if (releaseWay == SkillConfig.ReleaseWay.LEGACY) {
             return !cfg.isRequiresTarget();
         }
-        return releaseWay == SkillConfig.ReleaseWay.AUTO && !cfg.isCanTargetEnemy();
+        // 对齐 C++ SSSkill.cpp:80-84：AUTO 档即使没有锁定目标也不判失败，
+        // 带 NULL 目标继续释放（SetSkillDir:178-193 会退回施法者当前朝向）。
+        return releaseWay == SkillConfig.ReleaseWay.AUTO;
     }
 
     private void rememberWantUseSkill(BattleSession session,
