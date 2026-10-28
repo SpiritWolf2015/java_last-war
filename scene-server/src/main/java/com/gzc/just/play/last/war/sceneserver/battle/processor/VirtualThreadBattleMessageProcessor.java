@@ -5,7 +5,6 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -69,13 +68,16 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE -> handleGasExplosion(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE -> handleReportAltarStrawSolder(playerId, messageBytes);
 
-            // 对齐 C++ AskAttack：走“普攻技能”入口（避免绕过冷却/状态/沉默/缴械校验）。
-            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 1001);
+            // 对齐 C++ AskAttack（SSBattle_AskHandler.cpp:119）：skillId=0 表示“普攻”，
+            // 由 handleNormalAttackInBattle 承接（不走固定技能 ID，普攻技能按单位配置表解析）。
+            case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE -> virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 0);
 
             // 对齐 C++ AskStartAutoAttack（SSBattleMgr_GCMsg.cpp:266-269 -> SSAI_Hero.cpp:135-166）：
-            // 与 AskAttack 同样落到 HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID(1001)。
+            // skillId=0 表示“普攻”，由 handleNormalAttackInBattle 承接
+            // （锁定目标 -> 自动索敌 -> 置 m_ifAutoAttack -> 立即 AttackHeartBeat）。
+            // 普攻技能 ID 不是全局常量 1001（配置表里不存在该技能），而是按单位配置表解析。
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE ->
-                    virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID);
+                    virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, 0);
 
 
 

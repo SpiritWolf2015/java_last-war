@@ -9,7 +9,7 @@ import java.nio.ByteOrder;
  * 布局依据 FBAll_Const.h：
  * - SSkillEffectlBaseCfg 公共前缀 1188 字节（skillModelList[16] × 72 字节收尾）
  * - 派生结构在 1188 之后追加各自字段
- * - SEffectInfo 284 字节；SSNextSkillEffectCfg 72 字节
+ * - SEffectInfo 280 字节；SSNextSkillEffectCfg 72 字节
  *
  * padding 一律显式写 0，解析时显式跳过，不依赖其取值。
  */
@@ -19,11 +19,11 @@ public final class CsSkillCfgCodecs {
     public static final int NEW_SKILL_CFG_SIZE = 1224;
     /** C++ SSkillEffectlBaseCfg 前缀长度 */
     public static final int SKILL_MODEL_BASE_SIZE = 1188;
-    public static final int ACCOUNT_CFG_SIZE = 1472;
+    public static final int ACCOUNT_CFG_SIZE = 1468;
     public static final int EMIT_CFG_SIZE = 1240;
     public static final int RANGE_CFG_SIZE = 1272;
     public static final int LEADING_CFG_SIZE = 1196;
-    public static final int BUF_CFG_SIZE = 4976;
+    public static final int BUF_CFG_SIZE = 4968;
     public static final int SUMMON_CFG_SIZE = 1256;
     public static final int MOVE_CFG_SIZE = 1224;
     public static final int SWITCH_CFG_SIZE = 1264;
@@ -100,7 +100,7 @@ public final class CsSkillCfgCodecs {
         }
     }
 
-    /** SEffectInfo 284 字节 */
+    /** SEffectInfo 280 字节（C++ sizeof：12 + 16*4*4 + 1(+pad) + 4 + 4，尾部按 4 字节对齐） */
     private static void putEffectInfo(ByteBuffer buf, int offset, SEffectInfo e) {
         buf.putInt(offset, e.effectCate);
         buf.putInt(offset + 4, e.effectBaseValue);
@@ -359,12 +359,18 @@ public final class CsSkillCfgCodecs {
         buf.putInt(1216, c.replaceTimes);
         buf.putInt(1220, c.rejectId);
         buf.putInt(1224, c.replaceId);
+        // 对齐 C++ SSkillModelBufCfg（FBAll_Const.h:2428，sizeof=4968）：
+        // 1188 useMp / 1192 useHp / 1196 useCP / 1200 eBuffType / 1204 lastTick / 1208 interval
+        // 1212 eReplaceType / 1216 replaceTimes / 1220 rejectId / 1224 replaceId
+        // 1228 bIfClearAtDie(1B) / 1229 n32FlyEffectID(BOOLEAN，C++ 声明为 BOOLEAN 不是 INT32)
+        // 1232 asSkillStartModelList[16] / 2384 asSkillIntervalModelList[16]
+        // 3536 asSkillEndModelList[16] / 4688 sEffectInfo(280)
         buf.put(1228, (byte) (c.ifClearAtDie ? 1 : 0));
-        buf.putInt(1232, c.flyEffectID);
-        putEffectInfo(buf, 1236, c.effectInfo);
-        putNextSkillEffectList(buf, 1520, c.startModelList);
-        putNextSkillEffectList(buf, 2672, c.intervalModelList);
-        putNextSkillEffectList(buf, 3824, c.endModelList);
+        buf.put(1229, (byte) (c.flyEffectID != 0 ? 1 : 0));
+        putNextSkillEffectList(buf, 1232, c.startModelList);
+        putNextSkillEffectList(buf, 2384, c.intervalModelList);
+        putNextSkillEffectList(buf, 3536, c.endModelList);
+        putEffectInfo(buf, 4688, c.effectInfo);
         return buf.array();
     }
 
@@ -386,11 +392,11 @@ public final class CsSkillCfgCodecs {
         c.rejectId = buf.getInt(1220);
         c.replaceId = buf.getInt(1224);
         c.ifClearAtDie = buf.get(1228) != 0;
-        c.flyEffectID = buf.getInt(1232);
-        readEffectInfo(buf, 1236, c.effectInfo);
-        readNextSkillEffectList(buf, 1520, c.startModelList);
-        readNextSkillEffectList(buf, 2672, c.intervalModelList);
-        readNextSkillEffectList(buf, 3824, c.endModelList);
+        c.flyEffectID = buf.get(1229) != 0 ? 1 : 0;
+        readNextSkillEffectList(buf, 1232, c.startModelList);
+        readNextSkillEffectList(buf, 2384, c.intervalModelList);
+        readNextSkillEffectList(buf, 3536, c.endModelList);
+        readEffectInfo(buf, 4688, c.effectInfo);
         return c;
     }
 

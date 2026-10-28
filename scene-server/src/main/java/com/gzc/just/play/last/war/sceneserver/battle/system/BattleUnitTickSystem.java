@@ -232,8 +232,9 @@ public class BattleUnitTickSystem {
         }
 
         SkillManager skillManager = session.getSkillManager(hero.getObjectId());
-        Skill normalAttackSkill = skillManager != null
-                ? skillManager.ensureSkill(HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID)
+        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(session, hero);
+        Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
+                ? skillManager.ensureSkill(normalAttackSkillId)
                 : null;
         if (skillManager == null || normalAttackSkill == null) {
             session.clearStandAttack(playerGuid);
@@ -245,7 +246,7 @@ public class BattleUnitTickSystem {
             }
             return;
         }
-        if (skillManager.hasOtherRunningSkill(HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID)) {
+        if (skillManager.hasOtherRunningSkill(normalAttackSkill.getSkillId())) {
             return;
         }
 
@@ -268,7 +269,7 @@ public class BattleUnitTickSystem {
         }
 
         boolean started = skillManager.startCastSkill(
-                HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID,
+                normalAttackSkill.getSkillId(),
                 target,
                 (float) target.getPosX(),
                 (float) target.getPosY(),

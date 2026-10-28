@@ -107,7 +107,7 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     }
 
     @Test
-    @DisplayName("AskAttack 应路由到普攻技能 1001")
+    @DisplayName("AskAttack 应以 skillId=0 走普攻入口（普攻技能按单位配置表解析，不是固定 1001）")
     void shouldRouteAskAttackToNormalAttackSkill() throws Exception {
         newProcessor().process(
                 1005L,
@@ -116,7 +116,20 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
                 null
         );
 
-        verify(battleMessageHandler).handlePlayerAttack(1005L, 0L, 1001);
+        verify(battleMessageHandler).handlePlayerAttack(1005L, 0L, 0);
+    }
+
+    @Test
+    @DisplayName("AskAutoAttack(16406) 应以 skillId=0 走普攻入口，对齐 C++ AskStartAutoAttack")
+    void shouldRouteAskAutoAttackToNormalAttackEntry() throws Exception {
+        newProcessor().process(
+                1009L,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
+                new byte[0],
+                null
+        );
+
+        verify(battleMessageHandler).handlePlayerAttack(1009L, 0L, 0);
     }
 
     @Test

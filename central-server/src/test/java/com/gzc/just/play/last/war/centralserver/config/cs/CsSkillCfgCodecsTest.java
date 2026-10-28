@@ -133,6 +133,46 @@ class CsSkillCfgCodecsTest {
         assertEquals(555, linkBack.finishModelList[0].skillEffectID);
     }
 
+
+    @Test
+    @DisplayName("Buf 字节布局对齐 C++ SSkillModelBufCfg（sizeof=4968，四段效果链偏移）")
+    void bufLayoutMatchesCppStruct() {
+        SSkillModelBufCfg buf = new SSkillModelBufCfg();
+        copyBase(newBase(70003, CsSkillCfgManager.TYPE_BUF), buf);
+        buf.buffType = 2;
+        buf.effectLastTick = 3000;
+        buf.ifClearAtDie = true;
+        buf.flyEffectID = 1;
+        buf.startModelList[0].skillEffectID = 111;
+        buf.intervalModelList[0].skillEffectID = 222;
+        buf.endModelList[0].skillEffectID = 333;
+        buf.effectInfo.effectCate = 2;
+
+        byte[] data = CsSkillCfgCodecs.encodeBuf(buf);
+
+        // C++ SSkillModelBufCfg（FBAll_Const.h:2428）：
+        // 1188 useMp / 1192 useHp / 1196 useCP / 1200 eBuffType / 1204 lastTick / 1208 interval
+        // 1212 eReplaceType / 1216 replaceTimes / 1220 rejectId / 1224 replaceId
+        // 1228 bIfClearAtDie(1B) / 1229 n32FlyEffectID(BOOLEAN，不是 INT32)
+        // 1232 asSkillStartModelList[16] / 2384 asSkillIntervalModelList[16]
+        // 3536 asSkillEndModelList[16] / 4688 sEffectInfo(280) -> sizeof = 4968
+        assertEquals(4968, data.length);
+        assertEquals(2, readIntLE(data, 1200));
+        assertEquals(3000, readIntLE(data, 1204));
+        assertEquals(1, data[1228]);
+        assertEquals(1, data[1229]);
+        assertEquals(111, readIntLE(data, 1232));
+        assertEquals(222, readIntLE(data, 2384));
+        assertEquals(333, readIntLE(data, 3536));
+        assertEquals(2, readIntLE(data, 4688));
+    }
+
+    private static int readIntLE(byte[] data, int offset) {
+        return java.nio.ByteBuffer.wrap(data)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .getInt(offset);
+    }
+
     @Test
     @DisplayName("被动技能与三种效果编解码往返一致")
     void passiveRoundTrip() {

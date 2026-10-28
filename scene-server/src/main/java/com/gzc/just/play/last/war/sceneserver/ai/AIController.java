@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -1015,7 +1016,6 @@ public class AIController {
     /**
      * 攻击目标
      */
-    private static final int NORMAL_ATTACK_SKILL_ID = 1001;
 
     private void attack(GameUnit target, long currentTime) {
         if (owner == null || owner.isDead() || target == null || target.isDead()) {
@@ -1038,11 +1038,17 @@ public class AIController {
         }
 
         // 对齐 AskAttack：走“普攻技能”入口，避免旁路写伤害。
-        sm.ensureSkill(NORMAL_ATTACK_SKILL_ID);
+        // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
+        // 不是全局常量 1001。
+        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(session, owner);
+        if (normalAttackSkillId <= 0) {
+            return;
+        }
+        sm.ensureSkill(normalAttackSkillId);
         boolean ok;
         try {
             ok = sm.startCastSkill(
-                    NORMAL_ATTACK_SKILL_ID,
+                    normalAttackSkillId,
                     target,
                     target.getX(),
                     target.getY(),
@@ -1058,7 +1064,7 @@ public class AIController {
         }
 
         if (log.isDebugEnabled()) {
-            log.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), NORMAL_ATTACK_SKILL_ID, target.getObjectId());
+            log.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), normalAttackSkillId, target.getObjectId());
         }
 
         // 增加威胁值（被攻击的目标威胁值增加）

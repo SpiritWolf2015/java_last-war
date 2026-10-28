@@ -128,6 +128,8 @@ public class SkillConfig {
     private boolean interruptible;          // 是否可被中断
     private boolean channeling;             // 是否为引导技能
     private boolean instant;                // 是否为瞬发技能
+    /** 是否普通攻击（对齐 C++ SSNewSkillCfg::bIfNomalAttack，FBAll_Const.h:2395） */
+    private boolean normalAttack;
     private boolean passive;                // 是否为被动技能
     
     // 效果配置
@@ -168,6 +170,7 @@ public class SkillConfig {
 
         this.channeling = false;
         this.instant = false;
+        this.normalAttack = false;
         this.passive = false;
         this.intervalTime = 0;
         this.damageGrowth = 1.0f;
@@ -650,6 +653,14 @@ public class SkillConfig {
     
     public void setInstant(boolean instant) {
         this.instant = instant;
+    }
+
+    public boolean isNormalAttack() {
+        return normalAttack;
+    }
+
+    public void setNormalAttack(boolean normalAttack) {
+        this.normalAttack = normalAttack;
     }
     
     public boolean isPassive() {

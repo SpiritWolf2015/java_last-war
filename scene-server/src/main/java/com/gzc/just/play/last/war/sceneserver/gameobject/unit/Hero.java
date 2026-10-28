@@ -168,6 +168,11 @@ public class Hero extends GameUnit {
     }
 
     /**
+     * 英雄类型 ID（对齐 C++ SHeroCfg::eOT / XML 的 szNOStr，形如 10021）。
+     */
+    public int getHeroTypeId() {
+        return heroTypeId;
+    }    /**
      * 销毁英雄
      */
     @Override

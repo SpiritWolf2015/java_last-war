@@ -399,6 +399,9 @@ public class SkillConfigManager {
 
         SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId);
         cfg.setSkillType(normalAttack ? SkillType.NORMAL_ATTACK.getCode() : skillTypeCode);
+        // 对齐 C++ SSNewSkillCfg::bIfNomalAttack：单位普攻技能靠这个标志位识别，
+        // 不能只看 skillType（C++ ESkillType 的 1 是 ESkillType_Plus，会和普攻撞车）。
+        cfg.setNormalAttack(normalAttack);
 
         cfg.setSkillLevel(Math.max(0, upgradeLevel));
         cfg.setManaCost(Math.max(0, useMp));
