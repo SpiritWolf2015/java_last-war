@@ -76,6 +76,8 @@ class BattleCombatAppServiceTargetingTest {
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.registerUnit(enemy);
+        // 对齐 C++ CheckAttackTarget：技能/普攻目标解析只认锁定目标，不再做半径内自动索敌
+        session.setLockedTarget(playerGuid, enemyGuid);
 
         int skillId = 963101;
         registerSkill(session, skillId, cfg -> {

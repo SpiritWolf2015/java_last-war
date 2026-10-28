@@ -15,6 +15,12 @@ import java.util.Objects;
  */
 public class RobotAcquireTargetAction extends ActionNode {
 
+    /**
+     * 机器人索敌扫描半径：沿用原 TargetSelectionService 的 DEFAULT_MAX_ACQUIRE_RANGE。
+     * 对齐 C++ `SSBTreeCon_HasTarget` 时该半径应由行为树 parameters[0]*100 给出，这里保持既有值以免改动机器人行为。
+     */
+    private static final double ACQUIRE_SCAN_RANGE = 60.0;
+
     private final TargetSelectionService targetSelectionService;
 
 
@@ -45,7 +51,7 @@ public class RobotAcquireTargetAction extends ActionNode {
             return Result.SUCCESS;
         }
 
-        long bestTargetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, unit, playerGuid);
+        long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(session, unit, ACQUIRE_SCAN_RANGE);
         GameUnit best = bestTargetObjGuid > 0 ? session.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
             if (locked != null && locked > 0) {

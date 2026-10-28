@@ -3,17 +3,26 @@ package com.gzc.just.play.last.war.sceneserver.battle.target;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
 /**
- * battle 目标选择服务：统一承接“锁定目标优先；否则按仇恨优先级 + 距离”选敌语义。
+ * battle 目标选择服务。
+ *
+ * <p>普攻/技能目标解析严格对齐 C++ {@code CSSAI_Hero::CheckAttackTarget()}（SSAI_Hero.cpp:487-491）：
+ * 只认锁定目标（{@code GetLockedTargetGUID() >= 1} 且目标存在），没有锁定目标或锁定目标失效就直接不打，
+ * <b>不做半径内自动索敌</b>——C++ 没有这条兜底。
+ *
+ * <p>机器人 AI 的索敌（对齐 C++ {@code SSBTreeCon_HasTarget}）走 {@link #findNearestEnemyByHate}，
+ * 与普攻解析分离，避免把 AI 索敌语义混进普攻链路。
  */
 @Service
 public class TargetSelectionService {
 
-    private static final double DEFAULT_MAX_ACQUIRE_RANGE = 60.0;
+    private static final Logger log = LoggerFactory.getLogger(TargetSelectionService.class);
 
     private final HatePolicy hatePolicy;
 
@@ -21,24 +30,55 @@ public class TargetSelectionService {
         this.hatePolicy = Objects.requireNonNull(hatePolicy, "hatePolicy");
     }
 
+    /**
+     * 解析普攻/技能目标：只返回当前玩家的有效锁定目标，其余一律返回 0。
+     *
+     * @return 锁定目标的 objGuid；无锁定目标或锁定目标失效（不存在/已死亡/非敌方）时返回 0
+     */
     public long resolveAttackTargetObjGuid(BattleSession session, GameUnit attacker, long playerGuid) {
         if (session == null || attacker == null || attacker.isDead() || playerGuid <= 0) {
             return 0L;
         }
 
         Long locked = session.getLockedTarget(playerGuid);
-        if (locked != null && locked > 0) {
-            GameUnit lockedTarget = session.getUnit(locked);
-            if (lockedTarget != null
-                    && !lockedTarget.isDead()
-                    && GameObjectCamp.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
-                return locked;
-            }
+        if (locked == null || locked <= 0) {
+            logNoAttackTarget(session, attacker, playerGuid, "no-locked-target", 0L);
+            return 0L;
+        }
+
+        GameUnit lockedTarget = session.getUnit(locked);
+        if (lockedTarget == null) {
+            logNoAttackTarget(session, attacker, playerGuid, "locked-target-missing", locked);
+            return 0L;
+        }
+        if (lockedTarget.isDead()) {
+            logNoAttackTarget(session, attacker, playerGuid, "locked-target-dead", locked);
+            return 0L;
+        }
+        if (!GameObjectCamp.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
+            logNoAttackTarget(session, attacker, playerGuid, "locked-target-not-enemy", locked);
+            return 0L;
+        }
+
+        return locked;
+    }
+
+    /**
+     * 机器人 AI 索敌：在指定半径内按“仇恨优先级升序、同仇恨按距离升序”挑一个敌方单位。
+     *
+     * <p>仅供机器人行为树的索敌分支使用（对齐 C++ {@code SSBTreeCon_HasTarget} 的“扫描并回写锁定目标”语义），
+     * 普攻链路不经过这里。
+     *
+     * @return 选中的敌方 objGuid；无候选时返回 0
+     */
+    public long findNearestEnemyByHate(BattleSession session, GameUnit attacker, double maxRange) {
+        if (session == null || attacker == null || attacker.isDead() || maxRange <= 0) {
+            return 0L;
         }
 
         double ax = attacker.getPosX();
         double az = attacker.getPosZ();
-        double maxR2 = DEFAULT_MAX_ACQUIRE_RANGE * DEFAULT_MAX_ACQUIRE_RANGE;
+        double maxR2 = maxRange * maxRange;
 
         long bestObjGuid = 0L;
         int bestHate = Integer.MAX_VALUE;
@@ -68,5 +108,17 @@ public class TargetSelectionService {
         }
 
         return bestObjGuid;
+    }
+
+    private void logNoAttackTarget(BattleSession session,
+                                   GameUnit attacker,
+                                   long playerGuid,
+                                   String reason,
+                                   long lockedTarget) {
+        if (!log.isDebugEnabled()) {
+            return;
+        }
+        log.debug("[BATTLE_TARGET] no attack target: battleId={} userId={} attacker={} reason={} lockedTarget={}",
+                session.getBattleId(), playerGuid, attacker.getObjectId(), reason, lockedTarget);
     }
 }
