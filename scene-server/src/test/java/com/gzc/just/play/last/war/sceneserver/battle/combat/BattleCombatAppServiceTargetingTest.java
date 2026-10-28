@@ -328,6 +328,38 @@ class BattleCombatAppServiceTargetingTest {
         assertSame(enemy, skill.getTarget(), "AUTO 技能应优先使用锁定敌人");
     }
 
+    @Test
+    @DisplayName("NEED_TARGET 技能无锁定目标时：仍应判失败，不受 AUTO 空放口径影响")
+    void needTargetSkillShouldStayInvalidWithoutLockedTarget() {
+        long playerGuid = 781L;
+        long heroGuid = 1781L;
+
+        ImmediateBattleSession session = prepareSession(40009L, "need-target-no-target", playerGuid);
+        Hero hero = createHero(heroGuid, playerGuid, 15, GameObjectCamp.CAMP_1, 0, 0);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+
+        int skillId = 963106;
+        registerSkill(session, skillId, cfg -> {
+            cfg.setSkillType(SkillType.SINGLE_TARGET);
+            cfg.setCastRange(20f);
+            cfg.setCooldownTime(0);
+            cfg.setManaCost(0);
+            cfg.setCanTargetEnemy(true);
+            cfg.setCanTargetAlly(false);
+            cfg.setCanTargetSelf(false);
+            cfg.setRequiresTarget(true);
+            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        });
+
+        battleCombatAppService.attack(playerGuid, skillId);
+
+        Skill skill = mustGetSkill(session, heroGuid, skillId);
+        assertEquals(0L, skill.getLastCastTime(), "NEED_TARGET 技能无锁定目标时不应起手");
+        assertNull(session.getWantUseSkill(playerGuid), "判失败后不应残留追击施法运行态");
+    }
+
     private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {
         ImmediateBattleSession session = new ImmediateBattleSession(battleId, battleName);
         session.addPlayer(playerGuid, "P" + playerGuid);
