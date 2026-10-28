@@ -10,15 +10,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_SkillOutDist(80022)`锛氭妧鑳?鏅敾鏄惁鈥滆窛绂诲鈥濄€?
+ * 对齐 C++ `SSBTreeCon_SkillOutDist(80022)`：技能/普攻是否“距离外”。
  * <p>
- * 璇箟锛氬父鐢ㄤ簬椹卞姩鈥滆拷鍑?璧颁綅鈥濆垎鏀細褰撹窛绂诲鏃惰繑鍥?SUCCESS銆?
+ * 语义：常用于驱动“追击/走位”分支：当距离外时返回 SUCCESS。
  */
 public class RobotSkillOutDistCondition extends ConditionNode {
 
     private static final int NORMAL_ATTACK_SKILL_ID = 1001;
 
-    /** parameters[0]==1 琛ㄧず鎸夋櫘鏀昏窛绂诲垽鏂紙瀵归綈 C++ SkillInDist 鐨勭壒娈婂垎鏀級銆?*/
+    /** parameters[0]==1 表示按普攻距离判断（对齐 C++ SkillInDist 的特殊分支）。 */
     private final int mode;
 
     public RobotSkillOutDistCondition(String name, int mode) {
@@ -42,7 +42,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         GameUnit target = (locked != null && locked > 0) ? session.getUnit(locked) : null;
         boolean hasValidTarget = target != null && !target.isDead();
 
-        // self/no-target锛氭病鏈夐攣瀹氱洰鏍囨椂锛屼笉椹卞姩鈥滆拷鍑?璧颁綅鈥濄€?
+        // self/no-target：没有锁定目标时，不驱动“追击/走位”。
         if (!hasValidTarget) {
             return Result.FAILURE;
         }
@@ -119,7 +119,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
     }
 
     /**
-     * 涓轰簡澶嶇敤鏅敾璺濈鍙ｅ緞锛屼絾閬垮厤鐩存帴渚濊禆 condition 鐨勫唴閮ㄥ疄鐜帮紝鍋氫竴涓皬宸ュ叿銆?
+     * 为了复用普攻距离口径，但避免直接依赖 condition 的内部实现，做一个小工具。
      */
     private static final class RobotInAttackRangeConditionFallbackRange {
         private static double getNormalAttackRangeOrFallback(GameUnit unit) {

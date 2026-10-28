@@ -7,13 +7,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HasEnemyHero(80023)`锛氬湪涓€瀹氬崐寰勫唴瀵绘壘鏁屾柟 Hero 骞堕攣瀹氥€?
+ * 对齐 C++ `SSBTreeCon_HasEnemyHero(80023)`：在一定半径内寻找敌方 Hero 并锁定。
  * <p>
- * C++ 鍙傛暟璇箟锛歿@code parameters[0] * 100} 浣滀负鍗婂緞銆?
+ * C++ 参数语义：{@code parameters[0] * 100} 作为半径。
  */
 public class RobotHasEnemyHeroCondition extends ConditionNode {
 
-    /** 鏂囨。璇箟锛歱arameters[0] * 100銆傝嫢 <=0 鍒欏洖閫€榛樿鑼冨洿銆?*/
+    /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
     private final int radiusFactor;
 
 
@@ -34,7 +34,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 宸叉湁閿佸畾鐩爣涓旀湁鏁堬紝鍒欒涓烘弧瓒?
+        // 已有锁定目标且有效，则认为满足
         Long locked = session.getLockedTarget(playerGuid);
         GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead() && lockedUnit.isHero() && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {

@@ -24,9 +24,9 @@ import java.util.Map;
 
 /**
 
- * 鐢ㄦ埛娑堟伅澶勭悊鍣
+ * 用户消息处理器
 
- * 澶勭悊鐢ㄦ埛鐩稿叧鐨勬秷鎭锛屽傝幏鍙栫敤鎴蜂俊鎭銆佹洿鏂扮敤鎴风姸鎬佺瓑
+ * 处理用户相关的消息，如获取用户信息、更新用户状态等
 
  */
 
@@ -51,7 +51,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
 
-        // 浠庝笂涓嬫枃涓鑾峰彇鐜╁禝D
+        // 从上下文中获取玩家ID
 
         io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
 
@@ -67,7 +67,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         
 
-        // 浠庢秷鎭涓瑙ｆ瀽鎿嶄綔绫诲瀷
+        // 从消息中解析操作类型
 
         String operation = extractOperation(message);
 
@@ -107,19 +107,19 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     /**
 
-     * 澶勭悊鑾峰彇鐢ㄦ埛淇℃伅璇锋眰
+     * 处理获取用户信息请求
 
      */
 
     private void handleGetUserInfo(Long playerId, ChannelHandlerContext ctx) {
 
-        // 鑾峰彇鐢ㄦ埛淇℃伅
+        // 获取用户信息
 
         Map<String, Object> userInfo = userService.getUserInfo(playerId);
 
         
 
-        // 鍙戦佺敤鎴蜂俊鎭鍝嶅簲
+        // 发送用户信息响应
 
         if (userInfo != null) {
 
@@ -141,19 +141,19 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     /**
 
-     * 澶勭悊鏇存柊鐢ㄦ埛鐘舵佽锋眰
+     * 处理更新用户状态请求
 
      */
 
     private void handleUpdateUserStatus(Long playerId, Object message, ChannelHandlerContext ctx) {
 
-        // 浠庢秷鎭涓瑙ｆ瀽鐘舵佷俊鎭
+        // 从消息中解析状态信息
 
         Map<String, Object> statusInfo = extractStatusInfo(message);
 
         
 
-        // 鏇存柊鐢ㄦ埛鐘舵
+        // 更新用户状态
 
         if (userService.updateUserStatus(playerId, statusInfo)) {
 
@@ -175,19 +175,19 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     /**
 
-     * 澶勭悊鑾峰彇鍦ㄧ嚎濂藉弸璇锋眰
+     * 处理获取在线好友请求
 
      */
 
     private void handleGetOnlineFriends(Long playerId, ChannelHandlerContext ctx) {
 
-        // 鑾峰彇鍦ㄧ嚎濂藉弸鍒楄〃
+        // 获取在线好友列表
 
         Map<Long, Map<String, Object>> onlineFriends = userService.getOnlineFriends(playerId);
 
         
 
-        // 鍙戦佸湪绾垮ソ鍙嬪垪琛ㄥ搷搴
+        // 发送在线好友列表响应
 
         sendOnlineFriendsResponse(ctx, onlineFriends, true, "Online friends retrieved successfully");
 
@@ -199,9 +199,9 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     private String extractOperation(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鎿嶄綔绫诲瀷
+        // 实际实现中应该从消息对象中解析操作类型
 
-        // 杩欓噷杩斿洖绀轰緥鍊
+        // 这里返回示例值
 
         return "getUserInfo";
 
@@ -211,9 +211,9 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     private Map<String, Object> extractStatusInfo(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鐘舵佷俊鎭
+        // 实际实现中应该从消息对象中解析状态信息
 
-        // 杩欓噷杩斿洖绀轰緥鍊
+        // 这里返回示例值
 
         return Map.of(
 
@@ -233,13 +233,13 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
                                      boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佺敤鎴蜂俊鎭鍝嶅簲娑堟伅
+        // 实际实现中应该构造并发送用户信息响应消息
 
         logger.info("Sending user info response: success={}, message={}", success, message);
 
         
 
-        // 绀轰緥锛氭墦鍗扮敤鎴蜂俊鎭鍐呭癸紙瀹為檯瀹炵幇涓搴旇ュ皢淇℃伅搴忓垪鍖栦负鍝嶅簲娑堟伅锛
+        // 示例：打印用户信息内容（实际实现中应该将信息序列化为响应消息）
 
         if (success && userInfo != null) {
 
@@ -259,7 +259,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     private void sendUpdateStatusResponse(ChannelHandlerContext ctx, boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佹洿鏂扮姸鎬佸搷搴旀秷鎭
+        // 实际实现中应该构造并发送更新状态响应消息
 
         logger.info("Sending update status response: success={}, message={}", success, message);
 
@@ -271,7 +271,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
                                          boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佸湪绾垮ソ鍙嬪搷搴旀秷鎭
+        // 实际实现中应该构造并发送在线好友响应消息
 
         logger.info("Sending online friends response: success={}, message={}, friendCount={}", 
 
@@ -279,7 +279,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         
 
-        // 绀轰緥锛氭墦鍗板湪绾垮ソ鍙嬪唴瀹癸紙瀹為檯瀹炵幇涓搴旇ュ皢鍒楄〃搴忓垪鍖栦负鍝嶅簲娑堟伅锛
+        // 示例：打印在线好友内容（实际实现中应该将列表序列化为响应消息）
 
         if (success && !onlineFriends.isEmpty()) {
 

@@ -11,19 +11,19 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 
 /**
- * 瀵归綈 C++ `SSBTreeAct_UseSkill(90003)`锛氭牴鎹?PrepareSkill 閫夋嫨鐨勬妧鑳藉彂璧疯緭鍏?Ask銆?
+ * 对齐 C++ `SSBTreeAct_UseSkill(90003)`：根据 PrepareSkill 选择的技能发起输入 Ask。
  * <p>
- * C++ 璇箟锛?
- * - parameters[0]=1锛氫复鏃舵妸閿佸畾鐩爣鏀规垚鑷繁锛堝鑷繁鏂芥硶/鍥炲煄绛夛級
- * - parameters[0]=2锛氳姹傞攣瀹氱洰鏍囦负鏁屾柟
- * - parameters[0]=3锛氳姹傞攣瀹氱洰鏍囦负鍙嬫柟锛?闈炴晫鏂?锛?
- * - parameters[0]=4锛氫笉鏍￠獙鐩爣璇箟
+ * C++ 语义：
+ * - parameters[0]=1：临时把锁定目标改成自己（对自己施法/回城等）
+ * - parameters[0]=2：要求锁定目标为敌方
+ * - parameters[0]=3：要求锁定目标为友方（"非敌方"）
+ * - parameters[0]=4：不校验目标语义
  * <p>
- * 涓斿綋鎶€鑳芥潵鑷墿鍝佹Ы鏃讹細鏀硅蛋 `AskUseGoods(goodspos)`銆?
+ * 且当技能来自物品槽时：改走 `AskUseGoods(goodspos)`。
  */
 public class RobotUseSkillAction extends ActionNode {
 
-    /** 瀵归綈 C++ `m_parameters[0]`锛氱洰鏍囪涔夈€?*/
+    /** 对齐 C++ `m_parameters[0]`：目标语义。 */
     private final int targetMode;
 
 
@@ -69,12 +69,12 @@ public class RobotUseSkillAction extends ActionNode {
         boolean okToUse;
         switch (targetMode) {
             case 1 -> {
-                // 瀵归綈 C++锛氫复鏃舵妸閿佸畾鐩爣鏀逛负鑷繁锛岀劧鍚庡厑璁搁噴鏀俱€?
+                // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
                 session.setLockedTarget(playerGuid, unit.getObjectId());
                 okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
             }
             case 4 -> {
-                // "鏃犳潯浠?锛氫笉鍋氶樀钀ユ牎楠岋紝浣嗚嫢鎶€鑳介渶瑕佺洰鏍囷紝鑷冲皯瑕佹眰褰撳墠鏈夐攣瀹氱洰鏍囥€?
+                // "无条件"：不做阵营校验，但若技能需要目标，至少要求当前有锁定目标。
                 if (!cfg.isRequiresTarget()) {
                     okToUse = true;
                 } else {
@@ -112,7 +112,7 @@ public class RobotUseSkillAction extends ActionNode {
             session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray());
         }
 
-        // 瀵归綈 C++锛氬鏋滀复鏃舵敼杩囬攣瀹氱洰鏍囷紝閲婃斁鍚庢仮澶嶅埌鍘熺姸锛涙棤鍘熼攣瀹氭椂鍒欐竻绌恒€?
+        // 对齐 C++：如果临时改过锁定目标，释放后恢复到原状；无原锁定时则清空。
         Long curLocked = session.getLockedTarget(playerGuid);
         long oldLockedGuid = oldLocked != null ? oldLocked : 0L;
         long curLockedGuid = curLocked != null ? curLocked : 0L;
@@ -126,7 +126,7 @@ public class RobotUseSkillAction extends ActionNode {
     }
 
     /**
-     * 瀵归綈 C++ `Hero::GetGoodsSkillMap()`锛氬鏋滆 skillId 鏉ヨ嚜鐗╁搧妲斤紝鍒欒繑鍥?goodspos锛涘惁鍒欒繑鍥?-1銆?
+     * 对齐 C++ `Hero::GetGoodsSkillMap()`：如果该 skillId 来自物品槽，则返回 goodspos；否则返回 -1。
      */
     private static int resolveGoodsPosIfAny(GameUnit unit, int skillId) {
         if (!(unit instanceof Hero hero) || skillId <= 0) {

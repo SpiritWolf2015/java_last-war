@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HasAbsorbMonster(80027)`锛?
- * 鍙浠讳竴鍚搁檮妲芥湁鎬墿锛坢onsterTypeId != 0锛夊嵆杩斿洖 SUCCESS銆?
+ * 对齐 C++ `SSBTreeCon_HasAbsorbMonster(80027)`：
+ * 只要任一吸附槽有怪物（monsterTypeId != 0）即返回 SUCCESS。
  */
 public class RobotHasAbsorbMonsterCondition extends ConditionNode {
 

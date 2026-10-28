@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SkillInDist(parameters[0]==1)`锛氬垽鏂攣瀹氱洰鏍囨槸鍚﹀湪鈥滄櫘鏀昏窛绂烩€濆唴銆?
+ * 对齐 C++ `SkillInDist(parameters[0]==1)`：判断锁定目标是否在“普攻距离”内。
  */
 public class RobotInAttackRangeCondition extends ConditionNode {
 

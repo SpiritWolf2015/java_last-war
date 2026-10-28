@@ -24,9 +24,9 @@ import java.util.Map;
 
 /**
 
- * 璐熻浇鍧囪　澶勭悊鍣
+ * 负载均衡处理器
 
- * 澶勭悊璐熻浇鍧囪　鐩稿叧鐨勬秷鎭锛屽傝幏鍙栨渶灏戣礋杞界殑鏈嶅姟鍣
+ * 处理负载均衡相关的消息，如获取最少负载的服务器
 
  */
 
@@ -51,19 +51,19 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
 
-        // 浠庢秷鎭涓瑙ｆ瀽鏈嶅姟鍣ㄧ被鍨嬶紙鍙閫夛級
+        // 从消息中解析服务器类型（可选）
 
         String serverType = extractServerType(message);
 
         
 
-        // 鑾峰彇鏈灏戣礋杞界殑鏈嶅姟鍣
+        // 获取最少负载的服务器
 
         Map<String, Object> serverInfo;
 
         if (serverType != null && !serverType.trim().isEmpty()) {
 
-            // 鑾峰彇鎸囧畾绫诲瀷鐨勬渶灏戣礋杞芥湇鍔″櫒
+            // 获取指定类型的最少负载服务器
 
             serverInfo = serverManager.getLeastLoadedServerByType(serverType);
 
@@ -71,7 +71,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         } else {
 
-            // 鑾峰彇浠绘剰绫诲瀷鐨勬渶灏戣礋杞芥湇鍔″櫒
+            // 获取任意类型的最少负载服务器
 
             serverInfo = serverManager.getLeastLoadedServer();
 
@@ -81,7 +81,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         
 
-        // 鍙戦佽礋杞藉潎琛″搷搴
+        // 发送负载均衡响应
 
         if (serverInfo != null) {
 
@@ -105,11 +105,11 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     private String extractServerType(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鏈嶅姟鍣ㄧ被鍨
+        // 实际实现中应该从消息对象中解析服务器类型
 
-        // 杩欓噷杩斿洖绀轰緥鍊
+        // 这里返回示例值
 
-        return "scene"; // 绀轰緥锛氶粯璁よ繑鍥炲満鏅鏈嶅姟鍣ㄧ被鍨
+        return "scene"; // 示例，默认返回场景服务器类型
 
     }
 
@@ -119,13 +119,13 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
                                         boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佽礋杞藉潎琛″搷搴旀秷鎭
+        // 实际实现中应该构造并发送负载均衡响应消息
 
         logger.info("Sending load balance response: success={}, message={}", success, message);
 
         
 
-        // 绀轰緥锛氭墦鍗版湇鍔″櫒淇℃伅鍐呭癸紙瀹為檯瀹炵幇涓搴旇ュ皢淇℃伅搴忓垪鍖栦负鍝嶅簲娑堟伅锛
+        // 示例：打印服务器信息内容（实际实现中应该将信息序列化为响应消息）
 
         if (success && serverInfo != null) {
 

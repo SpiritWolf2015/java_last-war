@@ -5,10 +5,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_FullFury(80035)`锛?
- * 鎬掓皵鐘舵€佹湭杩愯锛屼笖鎬掓皵鍊艰揪鍒版弧鍊兼椂鎴愬姛銆?
+ * 对齐 C++ `SSBTreeCon_FullFury(80035)`：
+ * 怒气状态未运行，且怒气值达到满值时成功。
  * <p>
- * Java 涓綋鍓嶆湭鐙珛缁存姢 FuryValue锛岃縼绉讳腑闂存€佷互鈥滆摑閲忔弧鍊尖€濊繎浼?Fury 婊″€笺€?
+ * Java 中当前未独立维护 FuryValue，迁移中间态以“蓝量满值”近似 Fury 满值。
  */
 public class RobotFullFuryCondition extends ConditionNode {
 

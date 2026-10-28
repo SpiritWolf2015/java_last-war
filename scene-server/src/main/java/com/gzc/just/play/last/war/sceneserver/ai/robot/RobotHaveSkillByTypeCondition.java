@@ -9,11 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HaveSkillByType(80014)`锛?
- * 鎸夊弬鏁伴噷鐨勭被鍨嬬櫧鍚嶅崟杩囨护 PrepareSkill 鍊欓€夛紝闈炵┖鍒欐垚鍔熴€?
+ * 对齐 C++ `SSBTreeCon_HaveSkillByType(80014)`：
+ * 按参数里的类型白名单过滤 PrepareSkill 候选，非空则成功。
  * <p>
- * C++ type 璇箟锛?
- * 1 -> self/team/allObject锛? -> 浠绘剰锛? -> enemy/allObject锛? -> team/teamWithoutSelf/allObject/allFriendUnit銆?
+ * C++ type 语义：
+ * 1 -> self/team/allObject；2 -> 任意；3 -> enemy/allObject；4 -> team/teamWithoutSelf/allObject/allFriendUnit。
  */
 public class RobotHaveSkillByTypeCondition extends ConditionNode {
 

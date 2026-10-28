@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 绌洪棽琛屼负锛氬綋鍓嶉樁娈典笉鍋氫换浣曚簨銆?
+ * 空闲行为：当前阶段不做任何事。
  */
 public class RobotIdleAction extends ActionNode {
 

@@ -6,8 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HasItemToBuy(80003)`锛?
- * 妫€鏌?HeroCfg 褰撳墠璐拱搴忓垪浣嶇疆鏄惁浠嶆湁鍙拱鐗╁搧銆?
+ * 对齐 C++ `SSBTreeCon_HasItemToBuy(80003)`：
+ * 检查 HeroCfg 当前购买序列位置是否仍有可买物品。
  */
 public class RobotHasItemToBuyCondition extends ConditionNode {
 

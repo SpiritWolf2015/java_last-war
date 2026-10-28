@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 瀵归綈 C++ `SkillInDist`锛氳繃婊ゆ帀鈥滀笉鍦ㄦ柦娉曡窛绂诲唴鈥濈殑鍊欓€夋妧鑳姐€?
+ * 对齐 C++ `SkillInDist`：过滤掉“不在施法距离内”的候选技能。
  */
 public class RobotSkillInDistCondition extends ConditionNode {
 
@@ -60,11 +60,11 @@ public class RobotSkillInDistCondition extends ConditionNode {
                 continue;
             }
 
-            // ===== self/no-target 琛ラ綈 =====
-            // 褰撴病鏈夐攣瀹氱洰鏍囨椂锛?
-            // - 涓嶉渶瑕佺洰鏍囩殑鎶€鑳斤細鍙洿鎺ラ噴鏀?
-            // - 鍙鑷繁閲婃斁鐨勬妧鑳斤細浠?self 浣滀负鐩爣锛堣窛绂?0锛夐€氳繃璺濈杩囨护
-            // 鍏朵綑闇€瑕佺洰鏍囦笖涓嶈兘瀵硅嚜宸遍噴鏀剧殑鎶€鑳斤細鏈妭鐐圭洿鎺ヨ繃婊ゆ帀銆?
+            // ===== self/no-target 补齐 =====
+            // 当没有锁定目标时：
+            // - 不需要目标的技能：可直接释放
+            // - 可对自己释放的技能：以self 作为目标（距离0）通过距离过滤
+            // 其余需要目标且不能对自己释放的技能：本节点直接过滤掉。
             if (!hasValidTarget) {
                 if (!cfg.isRequiresTarget() || cfg.isCanTargetSelf()) {
                     ok.add(id);

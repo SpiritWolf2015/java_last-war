@@ -4,12 +4,12 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_NotBeHurt(80040)`锛?
+ * 对齐 C++ `SSBTreeCon_NotBeHurt(80040)`：
  * <pre>
- * parameters[0]锛氭椂闂寸獥锛堢锛?
- * parameters[1]锛氫激瀹虫潵婧愯繃婊わ細1 浠绘剰 / 2 鍏?/ 3 鑻遍泟
+ * parameters[0]：时间窗（秒）
+ * parameters[1]：伤害来源过滤：1 任意 / 2 兵 / 3 英雄
  * </pre>
- * 鏃堕棿绐楀唴绱鍙椾激 <=0 鍒欐垚鍔熴€?
+ * 时间窗内累计受伤 <=0 则成功。
  */
 public class RobotNotBeHurtCondition extends ConditionNode {
 

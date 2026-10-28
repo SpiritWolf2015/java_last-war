@@ -18,9 +18,9 @@ import com.gzc.just.play.last.war.centralserver.handler.*;
 
 /**
 
- * Central Server搴旂敤鍚鍔ㄧ被锛堥噸鏋勭増锛
+ * Central Server应用启动类（重构版）
 
- * 浣跨敤铏氭嫙绾跨▼澶勭悊妗嗘灦
+ * 使用虚拟线程处理框架
 
  */
 

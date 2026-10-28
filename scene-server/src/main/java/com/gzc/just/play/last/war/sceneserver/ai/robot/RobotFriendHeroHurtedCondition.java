@@ -8,8 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import java.util.Set;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_FriendHeroHurted(80020)`锛?
- * 鍗婂緞鍐呭瓨鍦ㄢ€滄渶杩?3 绉掕鑻遍泟浼ゅ杩団€濈殑鍙嬫柟鑻遍泟锛屽垯閿佸畾璇ユ晫鏂硅嫳闆勫苟杩斿洖鎴愬姛銆?
+ * 对齐 C++ `SSBTreeCon_FriendHeroHurted(80020)`：
+ * 半径内存在“最近 3 秒被英雄伤害过”的友方英雄，则锁定该敌方英雄并返回成功。
  */
 public class RobotFriendHeroHurtedCondition extends ConditionNode {
 

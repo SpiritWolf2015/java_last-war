@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_GameInStartTime(80001)`锛?
- * 鍦?battle 寮€濮嬪悗鐨勯殢鏈虹瓑寰呯獥鍙ｅ唴杩斿洖 SUCCESS銆?
+ * 对齐 C++ `SSBTreeCon_GameInStartTime(80001)`：
+ * 在 battle 开始后的随机等待窗口内返回 SUCCESS。
  */
 public class RobotGameInStartTimeCondition extends ConditionNode {
 

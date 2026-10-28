@@ -21,20 +21,20 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 鏈哄櫒浜?AI 閰嶇疆绠＄悊鍣ㄣ€?
+ * 机器人 AI 配置管理器。
  * <p>
- * 瀵归綈 C++锛欳S 涓嬪彂 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList`锛宑fg[i] 涓轰簩杩涘埗 struct锛?
+ * 对齐 C++：CS 下发 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList`，cfg[i] 为二进制 struct：
  * - {@code SRobotAICfg}: (aiType,id,modelId,nodeType,parentId,params[16])
  * - {@code SRobotAIPathCfg}: (id,mapId,campId,pathId,x,y,z)
  * <p>
- * Java 渚т紭鍏堢敤璇ラ厤缃瀯寤?Hero 鏈哄櫒浜鸿涓烘爲锛涜嫢閰嶇疆涓嶅畬鏁?鍖呭惈鏈敮鎸佽妭鐐癸紝鍒欏洖閫€鍒扮‖缂栫爜琛屼负鏍戙€?
+ * Java 侧优先用该配置构建 Hero 机器人行为树；若配置不完整/包含未支持节点，则回退到硬编码行为树。
  */
 @Component
 public final class RobotAiConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(RobotAiConfigManager.class);
 
-    /** 瀵归綈 C++ `ERobotAIType::eRobotAIType_Match`銆?*/
+    /** 对齐 C++ `ERobotAIType::eRobotAIType_Match`。 */
     public static final int AI_TYPE_MATCH = 2;
 
     public RobotAiConfigManager() {
@@ -45,9 +45,9 @@ public final class RobotAiConfigManager {
     private final Map<Integer, Map<Integer, List<RobotAIPathCfg>>> pathByMapIdAndCamp = new ConcurrentHashMap<>();
 
     /**
-     * 鑾峰彇鏌愬紶鍦板浘/闃佃惀鐨勮矾寰勭偣闆嗗悎锛堝榻?C++ `CSSAI_HeroRobot::m_path`锛夈€?
+     * 获取某张地图/阵营的路径点集合（对齐 C++ `CSSAI_HeroRobot::m_path`）。
      * <p>
-     * 杩斿洖锛歱aths[pathIndex][nodeIndex]銆?
+     * 返回：paths[pathIndex][nodeIndex]。
      */
     public List<List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> getPathVec(int mapId, int campId) {
         Map<Integer, List<RobotAIPathCfg>> byCamp = pathByMapIdAndCamp.get(mapId);
@@ -121,7 +121,7 @@ public final class RobotAiConfigManager {
             ok++;
         }
 
-        // 浣跨敤鏂伴厤缃浛鎹㈡棫閰嶇疆锛堥伩鍏嶉儴鍒嗚鐩栭€犳垚琛屼负鏍戞瀯寤轰笉涓€鑷达級銆?
+        // 使用新配置替换旧配置（避免部分覆盖造成行为树构建不一致）。
         cfgByAiType.clear();
         cfgByAiType.putAll(local);
 
@@ -159,14 +159,14 @@ public final class RobotAiConfigManager {
     }
 
     /**
-     * 灏濊瘯涓?Hero 鏋勫缓閰嶇疆椹卞姩琛屼负鏍戯紱鑻ラ厤缃笉鍙敤/涓嶅畬鏁磋繑鍥?null銆?
+     * 尝试为 Hero 构建配置驱动行为树；若配置不可用/不完整返回 null。
      */
     public BehaviorTree tryBuildBehaviorTreeForHero(GameUnit heroUnit) {
         return tryBuildBehaviorTreeForHero(heroUnit, AI_TYPE_MATCH);
     }
 
     /**
-     * 灏濊瘯涓?Hero 鏋勫缓閰嶇疆椹卞姩琛屼负鏍戯紱鑻ラ厤缃笉鍙敤/涓嶅畬鏁磋繑鍥?null銆?
+     * 尝试为 Hero 构建配置驱动行为树；若配置不可用/不完整返回 null。
      */
     public BehaviorTree tryBuildBehaviorTreeForHero(GameUnit heroUnit, int aiType) {
         if (heroUnit == null) {
@@ -178,7 +178,7 @@ public final class RobotAiConfigManager {
             return null;
         }
 
-        // 1) 鎵?root
+        // 1) 找 root
         RobotAICfg rootCfg = cfgs.stream()
                 .filter(c -> c != null && c.parentId == 0)
                 .min(Comparator.comparingInt(c -> c.id))
@@ -187,7 +187,7 @@ public final class RobotAiConfigManager {
             return null;
         }
 
-        // 2) 鍏堝垱寤烘墍鏈夎妭鐐癸紙瑕佹眰鍏ㄩ儴鍙垱寤猴紝鍚﹀垯鍥為€€纭紪鐮侊級
+        // 2) 先创建所有节点（要求全部可创建，否则回退硬编码）
         Map<Integer, BehaviorNode> idToNode = new HashMap<>();
         for (RobotAICfg c : cfgs) {
             if (c == null) {
@@ -207,7 +207,7 @@ public final class RobotAiConfigManager {
             return null;
         }
 
-        // 3) 寤虹珛鐖跺瓙鍏崇郴锛堟寜 id 鎺掑簭锛屼繚璇佹爲缁撴瀯绋冲畾锛?
+        // 3) 建立父子关系（按 id 排序，保证树结构稳定）
         cfgs.stream()
                 .filter(c -> c != null)
                 .sorted(Comparator.comparingInt(c -> c.id))
@@ -226,7 +226,7 @@ public final class RobotAiConfigManager {
                     } else if (parent instanceof SequenceNode s) {
                         s.addChild(child);
                     } else {
-                        // leaf 鑺傜偣涓嶅簲鏈夊瓙鑺傜偣锛屽拷鐣ャ€?
+                        // leaf 节点不应有子节点，忽略。
                     }
                 });
 
@@ -240,7 +240,7 @@ public final class RobotAiConfigManager {
             return null;
         }
         byte[] bytes = raw.toByteArray();
-        // C++ struct: 5 * int32 + 16 * int32 = 84 bytes锛堜笉鍚澶?padding锛夈€?
+        // C++ struct: 5 * int32 + 16 * int32 = 84 bytes（不含额外 padding）。
         if (bytes.length < 84) {
             return null;
         }
@@ -264,7 +264,7 @@ public final class RobotAiConfigManager {
             return null;
         }
         byte[] bytes = raw.toByteArray();
-        // C++ struct: 4 * int32 + 3 * float32 = 28 bytes銆?
+        // C++ struct: 4 * int32 + 3 * float32 = 28 bytes。
         if (bytes.length < 28) {
             return null;
         }
@@ -308,7 +308,7 @@ public final class RobotAiConfigManager {
         int p2 = (p != null && p.length > 2) ? p[2] : 0;
 
         return switch (cfg.modelId) {
-            // ===== 甯哥敤鏉′欢锛堝榻?C++ SSAI_HeroRobot::CreateCondition锛?=====
+            // ===== 常用条件（对齐 C++ SSAI_HeroRobot::CreateCondition） =====
             case 80001 -> new RobotGameInStartTimeCondition("GameInStartTime");
             case 80005 -> new RobotControlCondition("Control");
             case 80006 -> new RobotDeadCondition("Dead");
@@ -322,17 +322,17 @@ public final class RobotAiConfigManager {
             case 80017 -> new RobotNotSilenceCondition("NotSilence");
 
 
-            // 涔拌/鍚搁檮瀹堥棬鏉′欢
+            // 买装/吸附守门条件
             case 80003 -> new RobotHasItemToBuyCondition("HasItemToBuy");
             case 80004 -> new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
             case 80032 -> new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
 
 
-            // 鍙楀嚮/鏀诲嚮鐘舵€?
+            // 受击/攻击状态
             case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
             case 80009 -> new RobotAttackingCondition("Attacking");
 
-            // 鍏抽敭鎶€鑳藉喅绛栭摼锛歅repareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist
+            // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist
             case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
             case 80015 -> new RobotSkillNotCdCondition("SkillNotCD");
             case 80016 -> new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
@@ -344,7 +344,7 @@ public final class RobotAiConfigManager {
                     : new RobotSkillInDistCondition("SkillInDist");
             case 80022 -> new RobotSkillOutDistCondition("SkillOutDist", p0);
 
-            // 鐩爣鐩稿叧
+            // 目标相关
             case 80023 -> new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
             case 80025 -> new RobotHasTargetCondition("HasTarget", p0, p1);
             case 80024 -> new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", p0);
@@ -370,7 +370,7 @@ public final class RobotAiConfigManager {
 
 
 
-            // 琛屼负闃舵锛堣繎浼硷級
+            // 行为阶段（近似）
 
 
 
@@ -393,19 +393,19 @@ public final class RobotAiConfigManager {
         return switch (cfg.modelId) {
             case 90003 -> new RobotUseSkillAction("UseSkill", p0);
             case 90006 -> new RobotAutoAttackAction("NormalAttack");
-            // 瀵归綈 C++ `CSSBTreeAct_BuyItem`
+            // 对齐 C++ `CSSBTreeAct_BuyItem`
             case 90002 -> new RobotBuyItemAction("BuyItem");
-            // 瀵归綈 C++ `CSSBTreeAct_Absorb`
+            // 对齐 C++ `CSSBTreeAct_Absorb`
             case 90009 -> new RobotAbsorbAction("Absorb");
-            // 瀵归綈 C++ `CSSBTreeAct_FuryExpersion`
+            // 对齐 C++ `CSSBTreeAct_FuryExpersion`
             case 90007 -> new RobotFuryExpersionAction("FuryExpersion");
-            // 瀵归綈 C++ `CSSBTreeAct_PutAltarMonster`
+            // 对齐 C++ `CSSBTreeAct_PutAltarMonster`
             case 90008 -> new RobotPutAltarMonsterAction("PutAltarMonster");
-            // 瀵归綈 C++ `CSSBTreeAct_MoveByPath`
+            // 对齐 C++ `CSSBTreeAct_MoveByPath`
             case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
             // 对齐 C++ `CSSBTreeAct_TransHome`：固定使用脚本回城技能常量 `c_transHomeSkillID`。
             case 90004 -> new RobotTransHomeAction("TransHome");
-            // 瀵归綈 C++ `CSSBTreeAct_Wait`
+            // 对齐 C++ `CSSBTreeAct_Wait`
             case 90001 -> new RobotIdleAction("Idle");
 
             default -> null;

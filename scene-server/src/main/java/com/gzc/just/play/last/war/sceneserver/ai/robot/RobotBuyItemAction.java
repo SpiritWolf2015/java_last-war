@@ -8,12 +8,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 瀵归綈 C++ `SSBTreeAct_BuyItem(90002)`锛氭寜鑻遍泟閰嶇疆鐨勮喘涔板簭鍒楄喘涔拌澶囥€?
+ * 对齐 C++ `SSBTreeAct_BuyItem(90002)`：按英雄配置的购买序列购买装备。
  * <p>
- * C++ 閫昏緫锛?
+ * C++ 逻辑：
  * - itemId = HeroCfg.aun32BuyItemList[AI.GetNextBuyItemIndex()]
  * - Hero.AskBuyGoods(itemId)
- * - AI.OnBoughtOneItem()锛堟棤璁烘垚鍔熷け璐ラ兘鎺ㄨ繘 index锛?
+ * - AI.OnBoughtOneItem()（无论成功失败都推进 index）
  */
 public class RobotBuyItemAction extends ActionNode {
 
@@ -58,13 +58,13 @@ public class RobotBuyItemAction extends ActionNode {
         }
 
         int itemId = buyList[idx];
-        // C++ 绾﹀畾锛? 琛ㄧず鈥滆喘涔板簭鍒楃粨鏉?鏃犵墿鍝佲€?
+        // C++ 约定：0 表示“购买序列结束/无物品”
         if (itemId <= 0) {
             return Result.FAILURE;
         }
 
 
-        // 瀵归綈 C++锛氭帹杩?index 涓嶄緷璧栬喘涔版槸鍚︽垚鍔?
+        // 对齐 C++：推进 index 不依赖购买是否成功
         mem.advanceBuyItemIndex();
         mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(session, unit));
 

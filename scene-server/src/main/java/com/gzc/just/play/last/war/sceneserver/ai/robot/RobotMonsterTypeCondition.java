@@ -8,10 +8,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_MonsterType(80042)`锛?
- * 閿佸畾鐩爣蹇呴』鏄噹鎬紙闈炵キ鍧涘綊灞烇級锛屽苟鍖归厤鎬墿浣撳瀷銆?
+ * 对齐 C++ `SSBTreeCon_MonsterType(80042)`：
+ * 锁定目标必须是野怪（非祭坛归属），并匹配怪物体型。
  * <pre>
- * parameters[0]锛?=small锛?=big
+ * parameters[0]：1=small，2=big
  * </pre>
  */
 public class RobotMonsterTypeCondition extends ConditionNode {

@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_SkillTypeCheck(80041)`锛?
- * 浠呬繚鐣?PrepareSkill 鍊欓€変腑鎸囧畾绫诲瀷鐨勬妧鑳斤紝闈炵┖鍒欐垚鍔熴€?
+ * 对齐 C++ `SSBTreeCon_SkillTypeCheck(80041)`：
+ * 仅保留 PrepareSkill 候选中指定类型的技能，非空则成功。
  */
 public class RobotSkillTypeCheckCondition extends ConditionNode {
 

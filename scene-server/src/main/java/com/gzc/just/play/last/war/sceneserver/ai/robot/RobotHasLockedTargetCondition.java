@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * Java 渚х‖缂栫爜鍏滃簳鏍戣緟鍔╂潯浠讹細褰撳墠浠嶆寔鏈変竴涓湁鏁堟晫鏂归攣瀹氱洰鏍囥€?
+ * Java 侧硬编码兜底树辅助条件：当前仍持有一个有效敌方锁定目标。
  */
 final class RobotHasLockedTargetCondition extends ConditionNode {
 

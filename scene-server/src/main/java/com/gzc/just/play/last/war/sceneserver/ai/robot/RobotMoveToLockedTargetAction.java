@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 杩藉嚮閿佸畾鐩爣锛氬彂閫?MoveTar锛圓skMovePos锛夈€?
+ * 追击锁定目标：发送 MoveTar（AskMovePos）。
  */
 public class RobotMoveToLockedTargetAction extends ActionNode {
 

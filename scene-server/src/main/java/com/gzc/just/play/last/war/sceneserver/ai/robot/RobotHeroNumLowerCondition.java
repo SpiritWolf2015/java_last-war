@@ -6,12 +6,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HeroNumLower(80011)`锛?
- * 鍦ㄥ崐寰勫唴缁熻鍙屾柟鑻遍泟鏁伴噺锛宖riendHero < enemyHero 杩斿洖 SUCCESS銆?
+ * 对齐 C++ `SSBTreeCon_HeroNumLower(80011)`：
+ * 在半径内统计双方英雄数量，friendHero < enemyHero 返回 SUCCESS。
  */
 public class RobotHeroNumLowerCondition extends ConditionNode {
 
-    /** C++ 璇箟锛歱arameters[0] * 100銆?*/
+    /** C++ 语义：parameters[0] * 100。 */
     private final int radiusFactor;
 
     public RobotHeroNumLowerCondition(String name, int radiusFactor) {

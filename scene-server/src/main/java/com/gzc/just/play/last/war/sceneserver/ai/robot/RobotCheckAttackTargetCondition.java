@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_CheckAttackTarget(80043)`锛?
- * 褰撳墠鏀诲嚮鐩爣瀛樺湪锛屼笖涓?LockedTarget 涓€鑷存椂鎴愬姛銆?
+ * 对齐 C++ `SSBTreeCon_CheckAttackTarget(80043)`：
+ * 当前攻击目标存在，且与 LockedTarget 一致时成功。
  */
 public class RobotCheckAttackTargetCondition extends ConditionNode {
 

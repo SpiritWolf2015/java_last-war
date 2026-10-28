@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_Moving(80007)`锛氭槸鍚﹀浜庣Щ鍔ㄧ姸鎬併€?
+ * 对齐 C++ `SSBTreeCon_Moving(80007)`：是否处于移动状态。
  */
 public class RobotMovingCondition extends ConditionNode {
 

@@ -5,8 +5,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HasEmptyAbsorbSlot(80032)`锛?
- * 3 绾у紑鏀剧涓€鍚搁檮妲斤紝7 绾у紑鏀剧浜屽惛闄勬Ы銆?
+ * 对齐 C++ `SSBTreeCon_HasEmptyAbsorbSlot(80032)`：
+ * 3 级开放第一吸附槽，7 级开放第二吸附槽。
  */
 public class RobotHasEmptyAbsorbSlotCondition extends ConditionNode {
 

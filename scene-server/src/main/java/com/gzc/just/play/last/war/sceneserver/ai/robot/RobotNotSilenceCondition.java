@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_NotSilence(80017)`锛氭湭琚矇榛橈紙闈炴櫘鏀绘妧鑳藉彲鐢級銆?
+ * 对齐 C++ `SSBTreeCon_NotSilence(80017)`：未被沉默（非普攻技能可用）。
  */
 public class RobotNotSilenceCondition extends ConditionNode {
 

@@ -11,13 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 瀵归綈 C++ `SkillHasCost`锛氫粠鍊欓€夋妧鑳戒腑鍓旈櫎褰撳墠鏃犳硶鏀粯娑堣€楃殑鎶€鑳姐€?
+ * 对齐 C++ `SkillHasCost`：从候选技能中剔除当前无法支付消耗的技能。
  * <p>
- * 褰撳墠鏈€灏忛棴鐜鐩栵細ManaCost + HealthCost銆?
- * 璇存槑锛?
- * - 鍐峰嵈鐢卞墠缃?`SkillNotCD(80015)` 璐熻矗锛?
- * - 鐗╁搧鏁伴噺/鍚搁檮妲藉瓨鍦ㄦ€у凡鍦?`PrepareSkill(80034)` 鏀跺彛锛?
- * - 鐢熷懡娑堣€楁部鐢?`Skill.canCast` 鐨?C++ 鍙ｅ緞锛歚currentHealth > healthCost` 鎵嶅厑璁歌捣鎵嬨€?
+ * 当前最小闭环覆盖：ManaCost + HealthCost。
+ * 说明：
+ * - 冷却由前置 `SkillNotCD(80015)` 负责；
+ * - 物品数量/吸附槽存在性已在 `PrepareSkill(80034)` 收口；
+ * - 生命消耗沿用 `Skill.canCast` 的 C++ 口径：`currentHealth > healthCost` 才允许起手。
  */
 public class RobotSkillHasCostCondition extends ConditionNode {
 

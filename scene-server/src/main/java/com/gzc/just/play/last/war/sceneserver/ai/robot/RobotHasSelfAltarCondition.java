@@ -8,11 +8,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_HasSelfAltar(80028)`锛?
- * 鍦ㄤ竴瀹氬崐寰勫唴瀵绘壘宸辨柟绁潧寤虹瓚骞堕攣瀹氱洰鏍囥€?
+ * 对齐 C++ `SSBTreeCon_HasSelfAltar(80028)`：
+ * 在一定半径内寻找己方祭坛建筑并锁定目标。
  * <pre>
- * parameters[0]锛氬崐寰勭郴鏁帮紙C++ 璇箟锛?100锛?
- * parameters[1]锛氱キ鍧涚姸鎬佽繃婊わ紙1=绁潧鏃犳€紝2=绁潧鏈夋€紝鍏朵粬=涓嶈繃婊わ級
+ * parameters[0]：半径系数（C++ 语义：*100）
+ * parameters[1]：祭坛状态过滤（1=祭坛无怪，2=祭坛有怪，其他=不过滤）
  * </pre>
  */
 public class RobotHasSelfAltarCondition extends ConditionNode {

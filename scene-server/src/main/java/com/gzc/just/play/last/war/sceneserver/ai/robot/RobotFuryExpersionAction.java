@@ -6,10 +6,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeAct_FuryExpersion(90007)`锛氳姹傜垎姘斻€?
+ * 对齐 C++ `SSBTreeAct_FuryExpersion(90007)`：请求爆气。
  * <p>
- * Java 渚т繚鎸佷笌鍏朵粬鏈哄櫒浜哄姩浣滀竴鑷达細鍙戣捣 `AskGasExplosion` 杈撳叆娑堟伅锛?
- * 鐢辨垬鏂楁秷鎭鐞嗛摼缁熶竴鎵ц涓氬姟鏍￠獙涓庣姸鎬佹洿鏂般€?
+ * Java 侧保持与其他机器人动作一致：发起 `AskGasExplosion` 输入消息，
+ * 由战斗消息处理链统一执行业务校验与状态更新。
  */
 public class RobotFuryExpersionAction extends ActionNode {
 

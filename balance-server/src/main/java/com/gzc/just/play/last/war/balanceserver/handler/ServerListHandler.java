@@ -30,9 +30,9 @@ import java.util.Map;
 
 /**
 
- * 鏈嶅姟鍣ㄥ垪琛ㄥ勭悊鍣
+ * 服务器列表处理器
 
- * 澶勭悊鑾峰彇鏈嶅姟鍣ㄥ垪琛ㄧ殑娑堟伅
+ * 处理获取服务器列表的消息
 
  */
 
@@ -57,19 +57,19 @@ public class ServerListHandler implements SimpleMessageHandler {
 
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
 
-        // 浠庢秷鎭涓瑙ｆ瀽鏈嶅姟鍣ㄧ被鍨嬶紙鍙閫夛級
+        // 从消息中解析服务器类型（可选）
 
         String serverType = extractServerType(message);
 
         
 
-        // 鑾峰彇鏈嶅姟鍣ㄥ垪琛
+        // 获取服务器列表
 
         List<Map<String, Object>> serverList;
 
         if (serverType != null && !serverType.trim().isEmpty()) {
 
-            // 鑾峰彇鎸囧畾绫诲瀷鐨勬湇鍔″櫒鍒楄〃
+            // 获取指定类型的服务器列表
 
             serverList = serverManager.getServersByType(serverType);
 
@@ -77,11 +77,11 @@ public class ServerListHandler implements SimpleMessageHandler {
 
         } else {
 
-            // 鑾峰彇鎵鏈夋湇鍔″櫒鐨勫垪琛
+            // 获取所有服务器的列表
 
             List<ServerManager.ServerInfo> serverInfoList = serverManager.getAllServers();
 
-            // 杞鎹涓篗ap鍒楄〃
+            // 转换为Map列表
 
             serverList = new ArrayList<>();
 
@@ -121,7 +121,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
         
 
-        // 鍙戦佹湇鍔″櫒鍒楄〃鍝嶅簲
+        // 发送服务器列表响应
 
         sendServerListResponse(ctx, serverList, true, "Server list retrieved successfully");
 
@@ -135,9 +135,9 @@ public class ServerListHandler implements SimpleMessageHandler {
 
     private String extractServerType(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鏈嶅姟鍣ㄧ被鍨
+        // 实际实现中应该从消息对象中解析服务器类型
 
-        // 杩欓噷杩斿洖null琛ㄧず鑾峰彇鎵鏈夋湇鍔″櫒
+        // 这里返回null表示获取所有服务器
 
         return null;
 
@@ -149,7 +149,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
                                       boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佹湇鍔″櫒鍒楄〃鍝嶅簲娑堟伅
+        // 实际实现中应该构造并发送服务器列表响应消息
 
         logger.info("Sending server list response: success={}, message={}, serverCount={}", 
 
@@ -157,7 +157,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
         
 
-        // 绀轰緥锛氭墦鍗版湇鍔″櫒鍒楄〃鍐呭癸紙瀹為檯瀹炵幇涓搴旇ュ皢鍒楄〃搴忓垪鍖栦负鍝嶅簲娑堟伅锛
+        // 示例：打印服务器列表内容（实际实现中应该将列表序列化为响应消息）
 
         if (success && !serverList.isEmpty()) {
 

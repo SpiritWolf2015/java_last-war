@@ -28,9 +28,9 @@ import java.util.Map;
 
 /**
 
- * 鏈嶅姟鍣ㄧ姸鎬佸勭悊鍣
+ * 服务器状态处理器
 
- * 澶勭悊鑾峰彇鏈嶅姟鍣ㄧ姸鎬佺殑娑堟伅
+ * 处理获取服务器状态的消息
 
  */
 
@@ -55,31 +55,31 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
 
-        // 浠庢秷鎭涓瑙ｆ瀽鏈嶅姟鍣↖D锛堝傛灉鏈夛級
+        // 从消息中解析服务器ID（如果有）
 
         Long serverId = extractServerId(message);
 
         
 
-        // 鑾峰彇鏈嶅姟鍣ㄧ姸鎬
+        // 获取服务器状态
 
         Map<String, Object> serverStatus;
 
         if (serverId != null) {
 
-            // 鑾峰彇鐗瑰畾鏈嶅姟鍣ㄧ殑鐘舵
+            // 获取特定服务器的状态
 
             serverStatus = serverManager.getServerStatus(serverId);
 
         } else {
 
-            // 鑾峰彇鎵鏈夋湇鍔″櫒鐨勭姸鎬
+            // 获取所有服务器的状态
 
             List<Map<String, Object>> allServerStatus = serverManager.getAllServerStatus();
 
             
 
-            // 鍙戦佹湇鍔″櫒鐘舵佸搷搴
+            // 发送服务器状态响应
 
             sendServerStatusResponse(ctx, allServerStatus, true, "Server status retrieved successfully");
 
@@ -93,7 +93,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         
 
-            // 鍙戦佹湇鍔″櫒鐘舵佸搷搴
+            // 发送服务器状态响应
 
             if (serverStatus != null) {
 
@@ -119,9 +119,9 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     private Long extractServerId(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鏈嶅姟鍣↖D
+        // 实际实现中应该从消息对象中解析服务器ID
 
-        // 杩欓噷杩斿洖null琛ㄧず鑾峰彇鎵鏈夋湇鍔″櫒鐨勭姸鎬
+        // 这里返回null表示获取所有服务器的状态
 
         return null;
 
@@ -133,7 +133,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
                                         boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佹湇鍔″櫒鐘舵佸搷搴旀秷鎭
+        // 实际实现中应该构造并发送服务器状态响应消息
 
         logger.info("Sending server status response: success={}, message={}, serverCount={}", 
 
@@ -141,7 +141,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         
 
-        // 绀轰緥锛氭墦鍗版湇鍔″櫒鐘舵佸唴瀹癸紙瀹為檯瀹炵幇涓搴旇ュ皢鐘舵佸簭鍒楀寲涓哄搷搴旀秷鎭锛
+        // 示例：打印服务器状态内容（实际实现中应该将状态序列化为响应消息）
 
         if (success && !serverStatusList.isEmpty()) {
 

@@ -6,12 +6,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_NoEnemy(80026)`锛?
- * 鍦ㄥ崐寰勫唴涓嶅瓨鍦ㄢ€滀换鎰忔晫鏂瑰崟浣嶁€濇椂杩斿洖 SUCCESS銆?
+ * 对齐 C++ `SSBTreeCon_NoEnemy(80026)`：
+ * 在半径内不存在“任意敌方单位”时返回 SUCCESS。
  */
 public class RobotNoEnemyCondition extends ConditionNode {
 
-    /** C++ 璇箟锛歱arameters[0] * 100銆?*/
+    /** C++ 语义：parameters[0] * 100。 */
     private final int radiusFactor;
 
     public RobotNoEnemyCondition(String name, int radiusFactor) {

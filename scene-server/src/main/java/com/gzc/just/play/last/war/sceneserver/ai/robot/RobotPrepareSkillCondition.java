@@ -18,10 +18,10 @@ import java.util.LinkedHashMap;
 
 
 /**
- * 瀵归綈 C++ `PrepareSkill`锛氬噯澶囨湰甯у€欓€夋妧鑳借〃銆?
+ * 对齐 C++ `PrepareSkill`：准备本帧候选技能表。
  * <p>
- * C++ 璇箟锛氬悓甯у悎骞惰嫳闆勫綋鍓嶅彲鐢ㄧ殑澶氭潵婧愭妧鑳藉€欓€夛紙杩愯鏃舵妧鑳?/ HeroCfg / 鐗╁搧 / 鍚搁檮锛夛紝
- * 鍐嶄氦缁欏悗缁妭鐐瑰仛 CD/璺濈杩囨护銆?
+ * C++ 语义：同帧合并英雄当前可用的多来源技能候选（运行时技能 / HeroCfg / 物品 / 吸附），
+ * 再交给后续节点做 CD/距离过滤。
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
@@ -50,14 +50,14 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
         LinkedHashMap<Integer, SkillConfig> candidateBySkillId = new LinkedHashMap<>();
 
-        // ===== self/no-target 琛ラ綈锛氭斁寮€鍊欓€夐泦鐨勭洰鏍囩被鍨嬭繃婊?=====
-        // 璇存槑锛?
-        // - C++ 鐨?UseSkill(parameters[0]) 鏀寔瀵硅嚜宸?鏃犳潯浠堕噴鏀俱€?
-        // - Java 涔嬪墠涓洪伩鍏嶉摼璺笉瀹屾暣锛屽己鍒跺彧淇濈暀 canTargetEnemy銆?
-        // - 鐜板湪 SkillInDist/UseSkill 宸茶ˉ榻?self/no-target 鐨勬渶灏忛摼璺紝鍥犳杩欓噷鏀惧紑杩囨护锛氬厑璁?enemy/ally/self/no-target銆?
+        // ===== self/no-target 补齐：放开候选集的目标类型过滤 =====
+        // 说明：
+        // - C++ 的 UseSkill(parameters[0]) 支持对自己/无条件释放。
+        // - Java 之前为避免链路不完整，强制只保留 canTargetEnemy。
+        // - 现在 SkillInDist/UseSkill 已补齐 self/no-target 的最小链路，因此这里放开过滤：允许 enemy/ally/self/no-target。
 
 
-        // 閫夋嫨鍋忓ソ锛氭牴鎹綋鍓?lockedTarget 鐨勯樀钀ュ叧绯诲仛寮辨帓搴忓亸濂斤紝閬垮厤鈥滄棤鎰忎箟鍊欓€夆€濇姠鍗犱紭鍏堢骇銆?
+        // 选择偏好：根据当前 lockedTarget 的阵营关系做弱排序偏好，避免“无意义候选”抢占优先级。
         final Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
         final Long locked = (playerGuid != null && playerGuid > 0) ? session.getLockedTarget(playerGuid) : null;
         final GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
@@ -82,7 +82,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
 
 
-        // 0) 杩愯鏃舵妧鑳斤細浼樺厛绾冲叆 SkillManager 宸插姞杞芥妧鑳斤紙瀵归綈 Java battle 杩愯鎬佸彛寰勶級
+        // 0) 运行时技能：优先纳入 SkillManager 已加载技能（对齐 Java battle 运行态口径）
         if (sm != null) {
             for (Skill s : sm.getAllSkills()) {
                 addCandidate(candidateBySkillId, s != null ? s.getConfig() : null);
@@ -90,7 +90,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         }
 
         if (unit instanceof Hero hero) {
-            // 1) 鐗╁搧鎶€鑳斤細鏉ヨ嚜 Hero 杩愯鏃剁墿鍝佹牸锛坧os->skillId + count锛?
+            // 1) 物品技能：来自 Hero 运行时物品格（pos->skillId + count）
             for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
                 int sid = hero.getGoodsSkillIdAt(pos);
                 int cnt = hero.getGoodsCountAt(pos);
@@ -100,7 +100,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 addCandidate(candidateBySkillId, cfgMgr.getSkillConfig(sid));
             }
 
-            // 2) 鑻遍泟鎶€鑳斤細鎸?HeroCfg 鐨?skillList 妲戒綅閫夊彇锛堝榻?C++ fury 妲戒綅杩囨护锛?
+            // 2) 英雄技能：按 HeroCfg 的 skillList 槽位选取（对齐 C++ fury 槽位过滤）
             int[] heroSkills = RobotBtUtil.unitConfigOf(unit).getHeroSkillList(hero.getHeroTypeId());
             boolean fury = hero.isFuryRunState();
             if (heroSkills != null && heroSkills.length > 0) {
@@ -117,7 +117,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                 }
             }
 
-            // 3) 鍚搁檮鎶€鑳斤細鏉ヨ嚜 Hero 鍚搁檮妲借繍琛屾椂锛坰lot->skillId + monsterTypeId锛?
+            // 3) 吸附技能：来自 Hero 吸附槽运行时（slot->skillId + monsterTypeId）
             for (int slot = 0; slot < 2; slot++) {
                 int monsterTypeId = hero.getAbsorbMonsterTypeId(slot);
                 int sid = hero.getAbsorbSkillId(slot);
@@ -132,11 +132,11 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
 
 
-        // 鎺掑簭绛栫暐锛?
-        // 1) 浼樺厛鈥滄洿鍖归厤褰撳墠閿佸畾鐩爣璇箟鈥濈殑鎶€鑳斤紙鏁屾柟閿佸畾浼樺厛 enemy锛涙棤閿佸畾浼樺厛 no-target/self锛?
-        // 2) 鏇寸煭 CD 浼樺厛
-        // 3) 鍚?CD锛氭洿杩滄柦娉曡窛绂讳紭鍏?
-        // 4) 鏈€鍚庢寜 skillId 绋冲畾
+        // 排序策略：
+        // 1) 优先“更匹配当前锁定目标语义”的技能（敌方锁定优先 enemy；无锁定优先 no-target/self）
+        // 2) 更短 CD 优先
+        // 3) 同 CD：更远施法距离优先
+        // 4) 最后按 skillId 稳定
         tmp.sort(Comparator
                 .comparingInt((SkillConfig c) -> {
                     if (!hasTarget) {
@@ -160,7 +160,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
                         }
                         return 2;
                     }
-                    // 闈炴晫鏂癸紙鍙嬫柟/涓珛锛夛細浼樺厛 ally/self
+                    // 非敌方（友方/中立）：优先 ally/self
                     if (c.isCanTargetAlly() || c.isCanTargetSelf()) {
                         return 0;
                     }

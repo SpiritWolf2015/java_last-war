@@ -4,8 +4,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_SelfHPLower(80012)`锛?
- * 褰撳墠琛€閲忕櫨鍒嗘瘮灏忎簬闃堝€兼椂杩斿洖 SUCCESS銆?
+ * 对齐 C++ `SSBTreeCon_SelfHPLower(80012)`：
+ * 当前血量百分比小于阈值时返回 SUCCESS。
  */
 public class RobotSelfHPLowerCondition extends ConditionNode {
 

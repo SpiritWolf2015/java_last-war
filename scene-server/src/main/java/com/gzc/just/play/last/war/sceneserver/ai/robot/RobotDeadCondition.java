@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 瀵归綈 C++ `SSBTreeCon_Dead(80006)`锛氬崟浣嶆槸鍚﹀浜庢浜℃€併€?
+ * 对齐 C++ `SSBTreeCon_Dead(80006)`：单位是否处于死亡态。
  */
 public class RobotDeadCondition extends ConditionNode {
 

@@ -4,10 +4,10 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * Java 渚х‖缂栫爜鍏滃簳鏍戣緟鍔╂潯浠讹細鎭掓垚鍔熴€?
+ * Java 侧硬编码兜底树辅助条件：恒成功。
  *
- * 鐢ㄤ簬鍦ㄥ榻?C++ Sequence鈥滃繀椤诲寘鍚潪 Action 鑺傜偣鈥濈害鏉熸椂锛?
- * 缁欑函鍔ㄤ綔鍒嗘敮琛ヤ竴涓ǔ瀹?guard銆?
+ * 用于在对齐 C++ Sequence“必须包含非 Action 节点”约束时，
+ * 给纯动作分支补一个稳定 guard。
  */
 final class RobotAlwaysCondition extends ConditionNode {
 

@@ -26,9 +26,9 @@ import java.util.Map;
 
 /**
 
- * 鍋ュ悍妫鏌ュ勭悊鍣
+ * 健康检查处理器
 
- * 澶勭悊鏈嶅姟鍣ㄥ仴搴锋鏌ョ浉鍏崇殑娑堟伅
+ * 处理服务器健康检查相关的消息
 
  */
 
@@ -53,7 +53,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
 
-        // 浠庝笂涓嬫枃涓鑾峰彇鏈嶅姟鍣↖D锛堝傛灉鏄鏈嶅姟鍣ㄨ嚜韬鍙戦佺殑蹇冭烦锛
+        // 从上下文中获取服务器ID（如果是服务器自身发送的心跳）
 
         io.netty.util.AttributeKey<Long> serverIdKey = io.netty.util.AttributeKey.valueOf("serverId");
 
@@ -63,13 +63,13 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         if (serverId != null) {
 
-            // 澶勭悊鏈嶅姟鍣ㄥ彂閫佺殑蹇冭烦娑堟伅
+            // 处理服务器发送的心跳消息
 
             handleServerHeartbeat(serverId, message, ctx);
 
         } else {
 
-            // 澶勭悊瀹㈡埛绔璇锋眰鐨勫仴搴锋鏌ユ秷鎭
+            // 处理客户端请求的健康检查消息
 
             handleClientHealthCheck(message, ctx);
 
@@ -81,19 +81,19 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     /**
 
-     * 澶勭悊鏈嶅姟鍣ㄥ彂閫佺殑蹇冭烦娑堟伅
+     * 处理服务器发送的心跳消息
 
      */
 
     private void handleServerHeartbeat(Long serverId, Object message, ChannelHandlerContext ctx) {
 
-        // 浠庢秷鎭涓瑙ｆ瀽鏈嶅姟鍣ㄧ姸鎬
+        // 从消息中解析服务器状态
 
         Map<String, Object> serverStatus = extractServerStatus(message);
 
         
 
-        // 鏇存柊鏈嶅姟鍣ㄧ姸鎬
+        // 更新服务器状态
 
         if (serverManager.updateServerStatus(serverId, serverStatus)) {
 
@@ -101,7 +101,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
             
 
-            // 鍙戦佸績璺崇‘璁ゅ搷搴
+            // 发送心跳确认响应
 
             sendHeartbeatResponse(ctx, true, "Heartbeat received");
 
@@ -111,7 +111,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
             
 
-            // 鍙戦佸績璺冲け璐ュ搷搴
+            // 发送心跳失败响应
 
             sendHeartbeatResponse(ctx, false, "Failed to update server status");
 
@@ -123,13 +123,13 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     /**
 
-     * 澶勭悊瀹㈡埛绔璇锋眰鐨勫仴搴锋鏌ユ秷鎭
+     * 处理客户端请求的健康检查消息
 
      */
 
     private void handleClientHealthCheck(Object message, ChannelHandlerContext ctx) {
 
-        // 浠庢秷鎭涓瑙ｆ瀽瑕佹鏌ョ殑鏈嶅姟鍣↖D锛堝傛灉鏈夛級
+        // 从消息中解析要检查的服务器ID（如果有）
 
         Long targetServerId = extractTargetServerId(message);
 
@@ -139,13 +139,13 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         if (targetServerId != null) {
 
-            // 鑾峰彇鐗瑰畾鏈嶅姟鍣ㄧ殑鍋ュ悍鐘舵
+            // 获取特定服务器的健康状态
 
             healthStatus = serverManager.getServerHealthStatus(targetServerId);
 
             
 
-            // 鍙戦佸仴搴锋鏌ュ搷搴
+            // 发送健康检查响应
 
             if (healthStatus != null) {
 
@@ -163,11 +163,11 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         } else {
 
-            // 鑾峰彇骞宠　鏈嶅姟鍣ㄨ嚜韬鐨勫仴搴风姸鎬
+            // 获取平衡服务器自身的健康状态
 
             healthStatus = new HashMap<>();
 
-            healthStatus.put("serverId", 0); // 骞宠　鏈嶅姟鍣↖D
+            healthStatus.put("serverId", 0); // 平衡服务器ID
 
             healthStatus.put("serverType", "balance");
 
@@ -193,19 +193,19 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     private Map<String, Object> extractServerStatus(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鏈嶅姟鍣ㄧ姸鎬
+        // 实际实现中应该从消息对象中解析服务器状态
 
-        // 杩欓噷杩斿洖绀轰緥鍊
+        // 这里返回示例值
 
         return Map.of(
 
-            "load", 50, // 绀轰緥璐熻浇
+            "load", 50, // 示例负载
 
-            "status", "running", // 绀轰緥鐘舵
+            "status", "running", // 示例状态
 
-            "memory", 1024, // 绀轰緥鍐呭瓨浣跨敤(MB)
+            "memory", 1024, // 示例内存使用(MB)
 
-            "cpu", 30 // 绀轰緥CPU浣跨敤鐜(%)
+            "cpu", 30 // 示例CPU使用率(%)
 
         );
 
@@ -215,9 +215,9 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     private Long extractTargetServerId(Object message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ヤ粠娑堟伅瀵硅薄涓瑙ｆ瀽鐩鏍囨湇鍔″櫒ID
+        // 实际实现中应该从消息对象中解析目标服务器ID
 
-        // 杩欓噷杩斿洖null琛ㄧず妫鏌ュ钩琛℃湇鍔″櫒鑷韬
+        // 这里返回null表示检查平衡服务器自身
 
         return null;
 
@@ -227,7 +227,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     private void sendHeartbeatResponse(ChannelHandlerContext ctx, boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佸績璺冲搷搴旀秷鎭
+        // 实际实现中应该构造并发送心跳响应消息
 
         logger.info("Sending heartbeat response: success={}, message={}", success, message);
 
@@ -239,13 +239,13 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
                                        boolean success, String message) {
 
-        // 瀹為檯瀹炵幇涓搴旇ユ瀯閫犲苟鍙戦佸仴搴锋鏌ュ搷搴旀秷鎭
+        // 实际实现中应该构造并发送健康检查响应消息
 
         logger.info("Sending health check response: success={}, message={}", success, message);
 
         
 
-        // 绀轰緥锛氭墦鍗板仴搴风姸鎬佸唴瀹癸紙瀹為檯瀹炵幇涓搴旇ュ皢鐘舵佸簭鍒楀寲涓哄搷搴旀秷鎭锛
+        // 示例：打印健康状态内容（实际实现中应该将状态序列化为响应消息）
 
         if (success && healthStatus != null) {
 
