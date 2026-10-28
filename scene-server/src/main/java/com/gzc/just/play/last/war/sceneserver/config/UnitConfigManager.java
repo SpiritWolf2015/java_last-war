@@ -469,11 +469,6 @@ public class UnitConfigManager {
     // ==================== CS->SS 表下发：HeroCfg/NPCCfg（proto string 里装 struct bytes） ====================
 
 
-    /**
-     * 对齐 C++：CS 下发 `NotifyHeroCfgList`，cfg[i] 为二进制 struct `SHeroCfg` 的内存镜像。
-     * <p>
-     * 当前只落地“碰撞参数”：heroTypeId + collideRadius。
-     */
     /** 机器人可选英雄池的 eOT 区间（C++ AddHeroCfg：eOT >= 10000 && eOT < 15000） */
     private static final int ROBOT_HERO_EOT_MIN = 10000;
     private static final int ROBOT_HERO_EOT_MAX = 15000;
@@ -485,6 +480,11 @@ public class UnitConfigManager {
         return java.util.List.copyOf(robotChooseHeroList);
     }
 
+    /**
+     * 对齐 C++：CS 下发 `NotifyHeroCfgList`，cfg[i] 为二进制 struct `SHeroCfg` 的内存镜像。
+     * <p>
+     * 当前只落地“碰撞参数”：heroTypeId + collideRadius。
+     */
     public void loadHeroCfgList(CSToSS.NotifyHeroCfgList msg) {
         if (msg == null) {
             return;

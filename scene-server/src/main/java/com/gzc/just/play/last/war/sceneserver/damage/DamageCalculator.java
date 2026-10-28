@@ -35,17 +35,15 @@ public class DamageCalculator {
 
     
     /**
-     * 计算最终伤害
-     * 
+     * 计算最终伤害。
+     *
      * @param attacker 攻击者
      * @param defender 防守者
      * @param baseDamage 基础伤害
      * @param damageType 伤害类型
      * @return 伤害结果
-     */
-    /**
      * @deprecated 历史遗留入口：曾使用“工程化战斗公式”实现，容易与 C++ 口径分叉。
-     * 现在统一收口到 {@link #calculateEffectDamage(GameUnit, GameUnit, EffectConfig, boolean)}。
+     *             现在统一收口到 {@link #calculateEffectDamage(GameUnit, GameUnit, EffectConfig, boolean)}。
      */
     @Deprecated(forRemoval = true, since = "2026-03")
     public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender,

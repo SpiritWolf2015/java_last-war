@@ -239,17 +239,11 @@ public class MessageHandlerManager {
     }
 
     /**
-     * 审计跨命名空间的 msgId 重叠。
-     *
-     * 客户端命名空间与服务器间命名空间的数值段天然重叠（如 16387 同时是 GSToSS.ReportGCMsg 与
-     * GCToSS.AskMoveDir，8195 同时是 GSToCS.ReportGCMsg 与 GCToCS.AskComleteUserInfo）。
-     * 分表之后这类重叠不再互相覆盖，但仍需显式登记以便核对——启动时打印清单。
-     */
-    /**
      * 审计跨发送方的 msgId 重叠。
      *
      * 不同 proto 文件的 msgId 数值段天然重叠（如 16387 同时是 GSToSS.ReportGCMsg、
-     * CSToSS.NotifyUserInfo 与 GCToSS.AskMoveDir），分表之后不再互相覆盖，但仍需登记核对。
+     * CSToSS.NotifyUserInfo 与 GCToSS.AskMoveDir；8195 同时是 GSToCS.ReportGCMsg 与
+     * GCToCS.AskComleteUserInfo），分表之后不再互相覆盖，但仍需登记核对——启动时打印清单。
      */
     public void auditPeerOverlaps() {
         Map<Integer, List<String>> byMsgId = new HashMap<>();

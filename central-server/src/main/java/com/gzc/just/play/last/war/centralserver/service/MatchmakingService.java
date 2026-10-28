@@ -118,9 +118,6 @@ public class MatchmakingService implements BattleMatchedHandler {
 
 
     /**
-     * 处理创建匹配队伍请求
-     */
-    /**
      * 处理创建匹配队伍请求。
      *
      * 已改为调用移植后的 CCSMatchMgr：队伍信息与 222/223 由 MatchTeam 下发。
