@@ -74,6 +74,15 @@ public class BattleSpawnSystem {
     /** 每条兵线的出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。key=pathId。 */
     private final ConcurrentHashMap<Integer, SolderBornState> solderBornStates = new ConcurrentHashMap<>();
 
+    /**
+     * 已打印过失败日志的兵线（key=pathId）。出兵失败只打一次，之后转 debug，
+     * 避免配置问题在 20Hz 的 tick 里刷爆日志（实测 2026-10-28 刷了 9116 条）。
+     */
+    private final Set<Integer> solderBornFailureLoggedPaths = ConcurrentHashMap.newKeySet();
+
+    /** 出兵失败时的最小重试间隔：配置间隔为 0 时兜底，保证不会每 tick 重试。 */
+    private static final long SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS = 1000L;
+
     public BattleSpawnSystem(BattleSession session) {
         this.session = session;
         this.unitRegistry = session.getUnitRegistry();
@@ -310,8 +319,7 @@ public class BattleSpawnSystem {
             int pathId = cfg.pathId();
             List<Position> pathPoints = altarCfgMgr.getPathPoints(mapId, pathId);
             if (pathPoints.isEmpty()) {
-                logger.warn("born-solder skipped: no path points, battleId={} mapId={} pathId={}",
-                        session.getBattleId(), mapId, pathId);
+                skipSolderBorn(nowMillis, cfg, mapId, pathId, 0, "no path points");
                 continue;
             }
             SolderBornState state = solderBornStates.computeIfAbsent(pathId, k -> new SolderBornState(pathId));
@@ -328,17 +336,24 @@ public class BattleSpawnSystem {
                 npcTypeId = cfg.solderIdxAt(state.curtBornSolderPos);
             }
             if (npcTypeId <= 0) {
-                logger.warn("born-solder skipped: invalid npcTypeId, battleId={} mapId={} pathId={} pos={}",
-                        session.getBattleId(), mapId, pathId, state.curtBornSolderPos);
+                skipSolderBorn(nowMillis, cfg, mapId, pathId, npcTypeId,
+                        "invalid npcTypeId, pos=" + state.curtBornSolderPos);
                 continue;
             }
 
-            NPC npc = spawnSolderNpc(mapId, pathId, npcTypeId, cfg, pathPoints);
-            if (npc == null) {
-                logger.error("born-solder failed: battleId={} mapId={} pathId={} npcTypeId={}",
-                        session.getBattleId(), mapId, pathId, npcTypeId);
+            // objguid 在调用前取好，失败日志才能带上真实原因（objguid 非正是唯一的历史失败点）
+            long objGuid = session.nextSummonObjGuid();
+            if (objGuid <= 0) {
+                skipSolderBorn(nowMillis, cfg, mapId, pathId, npcTypeId, "invalid objGuid=" + objGuid);
                 continue;
             }
+
+            NPC npc = spawnSolderNpc(objGuid, mapId, pathId, npcTypeId, cfg, pathPoints);
+            if (npc == null) {
+                skipSolderBorn(nowMillis, cfg, mapId, pathId, npcTypeId, "spawnSolderNpc returned null");
+                continue;
+            }
+            solderBornFailureLoggedPaths.remove(pathId);
             logger.info("born-solder: battleId={} mapId={} pathId={} npcTypeId={} camp={} guid={} pos={} times={}",
                     session.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
                     npc.getObjectId(), state.curtBornSolderPos, state.curtBornSolderTimes);
@@ -382,12 +397,33 @@ public class BattleSpawnSystem {
     }
 
     /**
+     * 本 tick 该兵线不出兵：先推进 CD 再记日志。
+     *
+     * <p><b>必须推进 CD</b>：CD 是全局一份且不推进的话，下一 tick（50ms）会立刻重入同一分支，
+     * 失败日志按 tick 刷屏（实测 2026-10-28 一局刷了 9116 条 born-solder failed）。
+     *
+     * @param reason 失败原因，直接进日志（便于定位 objguid / 配置问题）
+     */
+    private void skipSolderBorn(long nowMillis, MapBaseConfigManager.SolderBornCfg cfg,
+                                int mapId, int pathId, int npcTypeId, String reason) {
+        long intervalMillis = Math.max(SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS,
+                cfg == null ? 0L : cfg.everyTimeSpaceMillis());
+        setSolderNextBornCdMillis(nowMillis, intervalMillis);
+        if (solderBornFailureLoggedPaths.add(pathId)) {
+            logger.warn("born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
+                            + "（同条兵线后续不再重复打印）",
+                    reason, session.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
+        } else {
+            logger.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(), pathId);
+        }
+    }
+
+    /**
      * 兵线小兵落盘：复用 `spawnAltarBornNpc` 的骨架
      * （nextSummonObjGuid → new NPC(阵营取兵线 Camp) → setOccupyPath → resetPos → registerUnit → 巡线）。
      */
-    private NPC spawnSolderNpc(int mapId, int pathId, int npcTypeId,
+    private NPC spawnSolderNpc(long objGuid, int mapId, int pathId, int npcTypeId,
                                MapBaseConfigManager.SolderBornCfg cfg, List<Position> pathPoints) {
-        long objGuid = session.nextSummonObjGuid();
         if (objGuid <= 0 || npcTypeId <= 0) {
             return null;
         }

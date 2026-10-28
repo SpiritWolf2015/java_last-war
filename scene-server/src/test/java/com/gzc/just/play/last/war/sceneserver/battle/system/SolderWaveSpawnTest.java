@@ -195,4 +195,34 @@ class SolderWaveSpawnTest {
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
         assertTrue(solderNpcs(session).isEmpty(), "引导战斗不应自动出兵线小兵");
     }
+
+    /**
+     * 2026-10-28 units=0 回归：battleId 是毫秒时间戳，低 32 位的 bit31 置位时
+     * {@code (battleId << 32)} 会把符号位带上，objguid 变负数后被 registerUnit 全部丢弃。
+     */
+    @Test
+    @DisplayName("battleId 低 32 位符号位置位时 objguid 仍为正，四条兵线小兵仍能落盘")
+    void solderShouldSpawnWhenBattleIdHighBitSetsSignBit() {
+        // 2026-10-28 10:07 实测 battleId：低 32 位 = 2151820810 > 2^31
+        long boundaryBattleId = 1793153183242L;
+        assertTrue((boundaryBattleId & 0x80000000L) != 0L, "用例前提：该 battleId 会命中符号位" +
+                "（每 2^31 ms 翻转一次，约 24.86 天）");
+
+        BattleSession session = newSession(boundaryBattleId);
+        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        system.initSolderBorn(MAP_ID);
+
+        long cd = system.getSolderNextBornCdMillis();
+        system.processSolderBorn(cd - 1);
+        assertTrue(solderNpcs(session).isEmpty(), "未到首兵延迟不出兵");
+
+        system.processSolderBorn(cd);
+        List<NPC> born = solderNpcs(session);
+        assertEquals(4, born.size(), "四条兵线各出一只");
+        for (NPC npc : born) {
+            assertTrue(npc.getObjectId() > 0L, "objguid 必须为正，否则 registerUnit 会丢弃：" + npc.getObjectId());
+        }
+        // CD 必须被推进，否则下一 tick 会重入出兵逻辑刷屏
+        assertEquals(cd + 1000L, system.getSolderNextBornCdMillis(), "出兵后 CD 走 SingleBatmanInterval");
+    }
 }

@@ -1087,7 +1087,8 @@ public class BattleService {
      * （那是静态建筑的 objIdx 段），否则基地会被英雄覆盖。
      */
     private long calcHeroObjGuid(long battleId, int idx) {
-        return (battleId << 32) | (0x80000000L | ((idx + 1) & 0x7fffffffL));
+        // 走 BattleRuntimeContext.composeObjGuid：直接用 (battleId << 32) 会撞上符号位
+        return BattleRuntimeContext.composeObjGuid(battleId, 0x80000000L | ((idx + 1) & 0x7fffffffL));
     }
 
     /**

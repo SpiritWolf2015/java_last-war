@@ -55,7 +55,23 @@ public class BattleRuntimeContext {
     public long nextSummonObjGuid() {
         long seq = summonObjGuidSeq.incrementAndGet();
         long low = 0x80000000L | (seq & 0x7fffffffL);
-        return (battleId << 32) | (low & 0xffffffffL);
+        return composeObjGuid(battleId, low);
+    }
+
+    /**
+     * 组装 objguid：高位取 battleId 低 31 位，低位取 {@code lowBits}。
+     *
+     * <p><b>为什么不能用 {@code (battleId << 32)}</b>：battleId 是毫秒时间戳，其低 32 位的 bit31
+     * 每 2^31 ms（约 24.86 天）翻转一次，一旦置位就会被左移推到 long 的符号位上，生成的 objguid 全为负数。
+     * 而 {@code BattleSession#registerUnit} 用 {@code objGuid <= 0} 判定非法并直接丢弃，
+     * 于是整个世界一个单位都进不来（2026-10-28 units=0 的根因：battleId=1793153183242 →
+     * objguid=-9204744065759838207，英雄/静态建筑/兵线小兵全部被丢弃）。
+     *
+     * <p>丢弃 battleId 的 bit31 不影响唯一性：两场战斗的 battleId 要只差这一位，需要相隔 24.86 天，
+     * 不可能同时存活；低 32 位的动态/静态分段仍与 {@link #staticObjIdxOf(long)} 保持原语义。
+     */
+    public static long composeObjGuid(long battleId, long lowBits) {
+        return ((battleId & 0x7fffffffL) << 32) | (lowBits & 0xffffffffL);
     }
 
     /**
@@ -73,7 +89,7 @@ public class BattleRuntimeContext {
         if (objIdx <= 0) {
             return 0L;
         }
-        return (battleId << 32) | (objIdx & 0xffffffffL);
+        return composeObjGuid(battleId, objIdx);
     }
 
     /**
@@ -106,6 +122,6 @@ public class BattleRuntimeContext {
 
     public long nextUniqueEffectId() {
         long seq = uniqueEffectIdSeq.incrementAndGet();
-        return (battleId << 32) | (seq & 0xffffffffL);
+        return composeObjGuid(battleId, seq);
     }
 }
