@@ -542,7 +542,7 @@
     **8 处 `n32Value` 全部为 `20,<类型>`**（如 `:6022` = `20,2`），`FindAroundGU` 内 `*100` → 2000 世界单位。
     ⇒ 配置树（主路径，经 `RobotAiConfigManager:349` → `RobotHasTargetCondition`）本来就是 20 米且与 C++ 一致；
     **只有配置树不可用时才走兜底树**，所以原缺陷应表述为「兜底路径半径差 20 倍」，不是「机器人索敌失效」。
-    **裁决待定**：「改 20」与「直接去掉兜底树」两种改法由 team-lead 裁决（机器人代码本次未因文档再改动）。
+    **已裁决（2026-10-28）**：**保留兜底树**，采用「改 20」方案（`1c3db908`）；不去树，理由是配置树不可用时仍需一条可用路径，且无联调证据前不改变机器人行为。
   - ⚠️ **两个 60.0：数值相同、量纲也相同（都是世界单位 = 0.6 米），但性质不同**：
     - `RobotHasTargetCondition`：`double r = radiusFactor > 0 ? radiusFactor * 100.0 : 60.0;`
       （`RobotHasTargetCondition.java:44` 附近）——**休眠兜底**，仅 `radiusFactor <= 0` 时走，
@@ -590,11 +590,12 @@
 
   - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` 是否摘除），此处补行号依据：
     节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径常量 `ACQUIRE_SCAN_RANGE`（60.0 → **2000.0**，commit `88037038`）
-    （`RobotAcquireTargetAction.java:25`，**已由 60.0 对齐为 2000.0 世界单位 = 20 米**，commit `88037038`）已接行为树 `parameters[0]*100` 口径；同能力 C++ `SSBTreeCon_HasTarget(80025)`
+    （`RobotAcquireTargetAction.java:25`，**已由 60.0 对齐为 2000.0 世界单位 = 20 米**，commit `88037038`）；但**改值不等于接上配置**——它仍是硬编码常量、不读行为树 `parameters[0]`
+    （若配置把 80025 的 `n32Value` 改成 15 米，主链路会跟着变而这里不会）。同能力 C++ `SSBTreeCon_HasTarget(80025)`
     的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:124/135/161/169`）。
     **半径口径（2026-10-28 现状）**：主链路（有配置树，`:39` 的 `tryBuildBehaviorTreeForHero`）半径来自下发配置
     `parameters[0] = 20` ⇒ 20 米，正常；兜底树常量 `DEFAULT_SCAN_RADIUS_FACTOR`（`:20`）原为 `1`（⇒ 1 米），
-    已由 commit `1c3db908` 修正为 `20`。⇒ 现在只有 `AcquireTarget` 的硬编码 0.6 米仍是异类，不是“索敌整体失效”。
+    已由 commit `1c3db908` 修正为 `20`。⇒ 两条路径现在都是 20 米，不是“索敌整体失效”；遗留风险是 `AcquireTarget` 仍为硬编码、不随配置变化。
     ② AUTO 空放的实际效果面尚缺运行日志实证（静态读码结论）：`FlyEffect`（`FlyEffect.java:702/889/924`）与
     `RangeEffect`（`RangeEffect.java:247`）**都自扫 `session.getAllUnits()`**，命中与传入 `targets` 无关；
     空放的实质影响有两处——`RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者位置（`RangeEffect.java:92-104`）、

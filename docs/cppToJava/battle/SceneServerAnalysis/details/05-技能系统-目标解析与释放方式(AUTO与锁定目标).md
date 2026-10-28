@@ -235,7 +235,8 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
   以及依赖单个 `target` 的 `Damage / Heal / Buff / Debuff` 被 `target == null` 短路跳过。
 - **坑点 3**：`CheckAndSetTarget` 只对 Hero 生效，NPC 分支不在其中。
   改 Java 时不要把“只认锁定目标”外推到 NPC / 兵线小兵，它们的目标是 AI 仇恨表给的。
-- **坑点 4**：“60.0”是一个**同源魔法数字**，全库共 8 处（含已删除的 1 处），排查时极易混：
+- **坑点 4**：“60.0”是一个**同源魔法数字**，现存量 6 处 + 已删除 1 处 + 已对齐改值 1 处，排查时极易混
+  （**2026-10-28 现状**：B 类已由 60.0 改为 2000.0，见下）：
   - **A. 6 个行为树条件类的同一行兜底**（都是 `radiusFactor > 0 ? radiusFactor * 100.0 : 60.0`，世界单位 = 0.6 米，
     只在配置 `parameters[0] <= 0`（配置缺失 / 下发失败）时才走到，属**休眠兜底**）：
     `RobotHasTargetCondition.java:44`、`RobotNoEnemyCondition.java:29`、`RobotHasEnemyHeroCondition.java:44`、
@@ -246,9 +247,10 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
     **2026-10-28 已定稿：60.0（0.6 米）→ `2000.0`（20 米），commit `88037038`**，对齐行为树 `parameters[0]*100`。
   - **C. 已删除**：`TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0`（commit `80c65b7b`），
     就是本轮删掉的普攻自动索敌兜底。三处数值相同，多半是同一批抄出来的。
-  - 三者**量纲相同**（都与坐标差平方 `dist2` 直接比较，单位是世界单位 / 厘米），差别只在“是否活跃 / 是否存在”；
+  - 三类**量纲相同**（都与坐标差平方 `dist2` 直接比较，单位是世界单位 / 厘米），差别在“是否活跃 / 是否存在 / 是否已改值”；
     而主链路配置树用的是 `parameters[0] = 20` ⇒ 2000 世界单位 = 20 米。
-  ⇒ 见到 60.0 先分清是 A / B / C 哪一类，别拿 0.6 米去解释 20 米口径下的现象。
+  ⇒ 见到 60.0 先分清是 A / B / C 哪一类：**现在还在生效的 60.0 只剩 A 类的 6 处休眠兜底**，
+    B 类已随 commit `88037038` 变成 2000.0，C 类已删除；别再拿 0.6 米去解释 20 米口径下的现象。
 
 ---
 
@@ -316,10 +318,11 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
      ② 兜底树常量 `DEFAULT_SCAN_RADIUS_FACTOR`（`RobotHeroBehaviorTreeFactory.java:20`）原先是 `1`
      （⇒ 1 米，与配置口径差 20 倍），已由 commit `1c3db908` 修正为 `20`。
      ⇒ 两条路径现在都是 20 米，**不要写成“机器人索敌整体失效”**。
-   - 因此 `AcquireTarget` 是冗余的第二条索敌路径，且它的扫描半径是硬编码
-     `ACQUIRE_SCAN_RANGE` 原为 60.0（世界单位 = 0.6 米），**既不接行为树 parameters[0]，也与主链路的
-     20 米（2000 世界单位）差两个数量级**。**已于 commit `88037038` 对齐为 2000.0**。
-   - 未验证的疑问：摘除后机器人是否还能在无锁定时起手（依赖 `HasTarget` 覆盖全部入口）。
+   - 因此 `AcquireTarget` 是冗余的第二条索敌路径。它的扫描半径**原为硬编码 60.0（0.6 米）**，
+     与主链路 20 米（2000 世界单位）差两个数量级；**已于 commit `88037038` 对齐为 2000.0**。
+     注意：**改值不等于接上配置**——它仍是常量、不读行为树 `parameters[0]`，
+     若配置侧把 80025 的 `n32Value` 改成 15 米，主链路会跟着变而这里不会，属遗留风险。
+   - 若将来要摘除：需先验证 `HasTarget` 覆盖全部索敌入口（机器人能否在无锁定时起手），目前未验证。
    - **已裁决（2026-10-28）**：`AcquireTarget` 节点**保留不删**（无联调证据前不改变机器人行为），
      扫描半径统一到 20 米——`ACQUIRE_SCAN_RANGE` 由 60.0 改为 **2000.0**（commit `88037038`）。
      遗留【待确认】：**排序语义差**——Java `findNearestEnemyByHate` 是「仇恨优先、同仇恨按距离」，

@@ -314,7 +314,7 @@ Java 侧只有 `setMaxHealth/setCurrentHealth` 两个字段，没有「base 上�
    相关但**已修正**的一条（commit `1c3db908`）：兜底行为树 `DEFAULT_SCAN_RADIUS_FACTOR` 由 1 米改为 20 米
    （`RobotHeroBehaviorTreeFactory.java:20`），对齐 C++ `RobotAICfg.xml` 里 80025 节点 8 处 `n32Value=20,<类型>`；
    配置树（主路径）本来就是 20 米，只有兜底树错成 1 米——不要写成「机器人索敌失效」。
-   兜底树常量已在 commit `1c3db908` 改为 20，是否进一步去掉兜底树仍待 team-lead 裁决。
+   兜底树**已裁决保留**，常量在 commit `1c3db908` 改为 20（不去树）。
    C++ 自动索敌的源码级细节见 `06-AI-SkillOutDist候选过滤与自动普攻执行器.md` §11.3；
    完整定稿口径见 `05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`。
 4. **小兵是否会真的开始普攻没有测试证据**：现有用例只 tick 一只小兵、敌方远在 6000+ 外，
