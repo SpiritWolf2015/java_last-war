@@ -555,7 +555,9 @@
     `RobotHasTargetCondition` 的 `radiusFactor <= 0` 回落仍是休眠兜底（无调用点触发）。
     补充：`ACQUIRE_SCAN_RANGE` **全库只有一处引用**——`RobotAcquireTargetAction.java:57` 传给
     `findNearestEnemyByHate`；其入参量纲是裸世界单位（`TargetSelectionService.java:74/:81/:97-98`），
-    故 `2000 = 20 米`，与 `RobotHasTargetCondition` 配置路径的 `p0(20) * 100` **同源**。
+    故 `2000 = 20 米`，**数值上**与 `RobotHasTargetCondition` 配置路径的 `p0(20) * 100` 等价。
+    ⚠️ 但**取值方式不同**：`RobotHasTargetCondition` 读下发的 `parameters[0]`（配置变则跟着变），
+    `ACQUIRE_SCAN_RANGE` 是 `private static final` 硬编码常量、**不读配置**——改值 ≠ 接上配置。
   - ✅ **已定稿（2026-10-28，commit `80c65b7b` / `51805a4c`）：普攻与技能侧的自动索敌兜底已删除**，
     `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE` 常量随之移除。C++ 依据：`CheckAttackTarget`
     （`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`、`DoStandNormalAttack`（`:649`/`:651`）同理、
