@@ -162,6 +162,8 @@ Java 侧 `RangeEffect` 构造里 `baseDir = chainDir != null ? chainDir : caster
 - **影响面**：`BattleCombatAppService:181`（普攻目标解析）与 `:262`（技能敌方目标解析）现在都只认锁定目标。
 - **不受影响**：兵线小兵走 `AIController` / 仇恨表（对应 C++ `CSSAI_Soldier`），不经过 `resolveAttackTargetObjGuid`。
 - **机器人索敌另开入口**：`TargetSelectionService#findNearestEnemyByHate(session, attacker, maxRange)`
+  （`TargetSelectionService.java:74`；注意 `:81` 的 `maxR2 = maxRange * maxRange` 直接与世界坐标差平方比较，
+  ⇒ 传进来的 `maxRange` 是**裸世界单位**，没有 `*100` 换算）
   （仇恨等级升序、同仇恨按距离升序），仅供机器人行为树使用，普攻链路不再复用。
   **2026-10-28 补充（与 C++ 的偏差）**：C++ `CSSBTreeCon_HasTarget::Travel` 是 `distMap[dist] = pGU` 后取
   `distMap.begin()`——**纯“最近优先”，没有仇恨排序**（`SSBTreeCon_HasTarget.cpp:26-31`）；
