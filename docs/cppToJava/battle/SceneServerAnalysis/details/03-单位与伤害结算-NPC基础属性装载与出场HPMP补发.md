@@ -304,16 +304,17 @@ Java 侧只有 `setMaxHealth/setCurrentHealth` 两个字段，没有「base 上�
    客户端 `:3831-3839` 依赖它更新 `AtkDis / AtkSpeed / HpMax`，`Iselfplayer.cs:916-920` 也用 `Hp / HpMax` 算血条。
    属性变更类消息（升级、Buff 改 MaxHP、攻击距离变化）目前是否有其它通道承载，**未核实**，属越界发现，本文未改代码。
 2. **技能起手但无效果尚未实证**：已加 `[SKILL_EFFECT]` 日志，等下次联调确认。
-3. **机器人侧自造索敌节点 + 60.0 扫描半径是否彻底删除：待 team-lead 决策**：
+3. **机器人自造索敌节点 `RobotAcquireTargetAction` 已裁决保留**（扫描半径 60.0 → 2000.0，commit `88037038`）：
    普攻/技能侧的自动索敌兜底**已删除并定稿**（commit `80c65b7b`），`DEFAULT_MAX_ACQUIRE_RANGE` 常量已不存在；
    C++ 依据是 `CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`，
    `DoStandNormalAttack`（`:649`，`:651` 判 `> 0`）与 `SSSkill.cpp:80` 同理。
-   剩余开放项只剩机器人专用入口（`RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`），
-   C++ 索敌半径应是行为树配置 `parameters[0]*100`。
+   机器人自造节点 `RobotAcquireTargetAction`（C++ 无对应 action）**已裁决保留**，扫描半径由 60.0 对齐为
+   **`ACQUIRE_SCAN_RANGE = 2000.0`**（20 米，commit `88037038`，对齐 C++ 行为树配置 `parameters[0]*100`）；
+   保留原因：无联调证据前不改变机器人行为。遗留差异是排序语义（Java 仇恨优先 vs C++ 纯最近优先）。
    相关但**已修正**的一条（commit `1c3db908`）：兜底行为树 `DEFAULT_SCAN_RADIUS_FACTOR` 由 1 米改为 20 米
    （`RobotHeroBehaviorTreeFactory.java:20`），对齐 C++ `RobotAICfg.xml` 里 80025 节点 8 处 `n32Value=20,<类型>`；
    配置树（主路径）本来就是 20 米，只有兜底树错成 1 米——不要写成「机器人索敌失效」。
-   「改 20」与「去掉兜底树」两种改法待 team-lead 裁决。
+   兜底树常量已在 commit `1c3db908` 改为 20，是否进一步去掉兜底树仍待 team-lead 裁决。
    C++ 自动索敌的源码级细节见 `06-AI-SkillOutDist候选过滤与自动普攻执行器.md` §11.3；
    完整定稿口径见 `05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`。
 4. **小兵是否会真的开始普攻没有测试证据**：现有用例只 tick 一只小兵、敌方远在 6000+ 外，

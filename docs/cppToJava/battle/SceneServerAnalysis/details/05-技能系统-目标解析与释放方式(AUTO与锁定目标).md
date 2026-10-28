@@ -241,8 +241,9 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
     `RobotHasTargetCondition.java:44`、`RobotNoEnemyCondition.java:29`、`RobotHasEnemyHeroCondition.java:44`、
     `RobotNoEnemyHeroCondition.java:29`、`RobotHasSelfAltarCondition.java:41`、`RobotHeroNumLowerCondition.java:29`。
     **C++ 侧没有这条回落**：参数缺失就是 0 半径，不会悄悄给 60。
-  - **B. `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`**（`RobotAcquireTargetAction.java:22`）——
-    同样是**世界单位**（0.6 米），但它是兜底树里**活跃**的扫描半径。
+  - **B. `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE`**（`RobotAcquireTargetAction.java:25`）——
+    同样是**世界单位**，且是兜底树里**活跃**的扫描半径。
+    **2026-10-28 已定稿：60.0（0.6 米）→ `2000.0`（20 米），commit `88037038`**，对齐行为树 `parameters[0]*100`。
   - **C. 已删除**：`TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0`（commit `80c65b7b`），
     就是本轮删掉的普攻自动索敌兜底。三处数值相同，多半是同一批抄出来的。
   - 三者**量纲相同**（都与坐标差平方 `dist2` 直接比较，单位是世界单位 / 厘米），差别只在“是否活跃 / 是否存在”；
@@ -290,7 +291,7 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
 - `config/SkillConfig.java:60-65` — `ReleaseWay` 枚举
 - `effect/FlyEffect.java:702 / :889 / :924` — 自扫 `getAllUnits()` 的命中判定
 - `effect/RangeEffect.java:70-104` — `shapeDir` 回落与 `TARGET_CENTER` 中心回落
-- `ai/robot/RobotAcquireTargetAction.java:22` — 兜底树索敌（`ACQUIRE_SCAN_RANGE = 60.0`，硬编码）
+- `ai/robot/RobotAcquireTargetAction.java:25` — 兜底树索敌（`ACQUIRE_SCAN_RANGE = 2000.0`，原 60.0，commit `88037038`）
 - `ai/robot/RobotHeroBehaviorTreeFactory.java:20/:39/:60/:124/:135/:161/:169/:191-196` —
   `DEFAULT_SCAN_RADIUS_FACTOR`、配置树优先返回、`AcquireTarget` 兜底分支与 `HasTarget` guard
 - `central-server/src/main/resources/CSBattleMgr/RobotAICfg.xml`（`80025` 的 `n32Value = 20,<类型>`）
@@ -316,13 +317,13 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
      （⇒ 1 米，与配置口径差 20 倍），已由 commit `1c3db908` 修正为 `20`。
      ⇒ 两条路径现在都是 20 米，**不要写成“机器人索敌整体失效”**。
    - 因此 `AcquireTarget` 是冗余的第二条索敌路径，且它的扫描半径是硬编码
-     `ACQUIRE_SCAN_RANGE = 60.0`（`RobotAcquireTargetAction.java:22`，世界单位 = 0.6 米），**既没有接
-     行为树 parameters[0]，也与主链路的 20 米（2000 世界单位）差两个数量级**。
+     `ACQUIRE_SCAN_RANGE` 原为 60.0（世界单位 = 0.6 米），**既不接行为树 parameters[0]，也与主链路的
+     20 米（2000 世界单位）差两个数量级**。**已于 commit `88037038` 对齐为 2000.0**。
    - 未验证的疑问：摘除后机器人是否还能在无锁定时起手（依赖 `HasTarget` 覆盖全部入口）。
-   - **仍在的口径不一致**：`AcquireTarget` 的扫描半径是硬编码 `ACQUIRE_SCAN_RANGE = 60.0`
-     （`RobotAcquireTargetAction.java:22`，世界单位 = 0.6 米），**既没有接行为树 parameters[0]，
-     也与主链路的 20 米（2000 世界单位）差着两个数量级**。是否统一到 20 米或直接摘除该节点，
-     属同一件事的两面，待 team-lead 裁决。
+   - **已裁决（2026-10-28）**：`AcquireTarget` 节点**保留不删**（无联调证据前不改变机器人行为），
+     扫描半径统一到 20 米——`ACQUIRE_SCAN_RANGE` 由 60.0 改为 **2000.0**（commit `88037038`）。
+     遗留【待确认】：**排序语义差**——Java `findNearestEnemyByHate` 是「仇恨优先、同仇恨按距离」，
+     C++ `SSBTreeCon_HasTarget` 是纯最近优先（`distMap.begin()` + `GetWatchDistSqr`）；改半径不等于语义对齐。
 
 2. **AUTO 空放的实际效果面尚未跑通实证**：第 5.4 节是按 Java 代码静态读出来的
    没有真实战斗日志佐证"某个 AUTO 技能在无锁定目标时按朝向放出且命中"。需补一条 `[SKILL_EFFECT]` 级别的运行日志实证。

@@ -553,6 +553,9 @@
       `2000.0`（20 米）**，commit `88037038`，与 C++ 配置口径（80025 `parameters[0]=20` 米 = 2000 世界单位）一致。
     ⇒ 两个 60.0 的区分（历史）：数值相同、量纲也相同（都是世界单位 0.6 米），但性质不同——本条是活跃分支（已对齐 2000），
     `RobotHasTargetCondition` 的 `radiusFactor <= 0` 回落仍是休眠兜底（无调用点触发）。
+    补充：`ACQUIRE_SCAN_RANGE` **全库只有一处引用**——`RobotAcquireTargetAction.java:57` 传给
+    `findNearestEnemyByHate`；其入参量纲是裸世界单位（`TargetSelectionService.java:74/:81/:97-98`），
+    故 `2000 = 20 米`，与 `RobotHasTargetCondition` 配置路径的 `p0(20) * 100` **同源**。
   - ✅ **已定稿（2026-10-28，commit `80c65b7b` / `51805a4c`）：普攻与技能侧的自动索敌兜底已删除**，
     `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE` 常量随之移除。C++ 依据：`CheckAttackTarget`
     （`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`、`DoStandNormalAttack`（`:649`/`:651`）同理、
@@ -586,7 +589,7 @@
   | 回归 | — | `TargetSelectionServiceTest`（无锁定 / 锁定失效返回 0）、`BattleCombatAppServiceTargetingTest`（AUTO 无锁定按朝向空放、AUTO 有锁定仍优先用锁定敌人） | ✅ 已加 |
 
   - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` 是否摘除），此处补行号依据：
-    节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径硬编码 `ACQUIRE_SCAN_RANGE = 60.0`
+    节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径常量 `ACQUIRE_SCAN_RANGE`（60.0 → **2000.0**，commit `88037038`）
     （`RobotAcquireTargetAction.java:25`，**已由 60.0 对齐为 2000.0 世界单位 = 20 米**，commit `88037038`）已接行为树 `parameters[0]*100` 口径；同能力 C++ `SSBTreeCon_HasTarget(80025)`
     的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:124/135/161/169`）。
     **半径口径（2026-10-28 现状）**：主链路（有配置树，`:39` 的 `tryBuildBehaviorTreeForHero`）半径来自下发配置

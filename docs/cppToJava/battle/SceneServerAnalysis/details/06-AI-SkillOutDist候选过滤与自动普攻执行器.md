@@ -495,7 +495,7 @@ if(distMap.size() > 0){ pHero->SetLockedTargetGUID(distMap.begin()->second->GetO
 ## 【待确认】（2026-10-28 新增）
 
 1. **技能起手但无效果尚未实证**：已加 `[SKILL_EFFECT]` 日志，等下次联调确认。
-2. **机器人侧 `RobotAcquireTargetAction` 自造节点 + 60.0 扫描半径是否彻底删除：待 team-lead 决策**（2026-10-28 定稿后仅剩的开放项）：
+2. **机器人自造节点 `RobotAcquireTargetAction` 已裁决保留，扫描半径 60.0 → 2000.0（commit `88037038`）**——本节保留排序语义差等遗留【待确认】：
    - 已定稿部分（commit `80c65b7b`）：**普攻/技能侧的自动索敌兜底已删除**——`TargetSelectionService` 里
      的 `DEFAULT_MAX_ACQUIRE_RANGE = 60.0` 与常量一并移除，普攻第一道门改为「无锁定目标即不打」。
      依据：`CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`
@@ -503,12 +503,14 @@ if(distMap.size() > 0){ pHero->SetLockedTargetGUID(distMap.begin()->second->GetO
      技能侧 `SSSkill.cpp:80` 取 `GetLockedTargetGUID()`，`NULL` 即失败。失败可观测：新增
      `[BATTLE_TARGET] no attack target`，reason 分 no-locked-target / locked-target-missing /
      locked-target-dead / locked-target-not-enemy。
-   - 仍待定：机器人专用入口 `TargetSelectionService#findNearestEnemyByHate` 仍由自造节点
-     `RobotAcquireTargetAction`（无 C++ 对应动作节点）调用，扫描半径 `ACQUIRE_SCAN_RANGE = 60.0`
-     （`RobotAcquireTargetAction.java:22`，**裸世界单位 = 0.6 米**——`findNearestEnemyByHate` 内部直接
-     `maxRange * maxRange` 与世界坐标平方距离比较，没有 ×100，见 `TargetSelectionService.java:81/97-98`）；
-     C++ 的索敌半径应是行为树配置 `parameters[0]*100`（实测 20 米 = 2000 世界单位），**既没有 60 这个常量，
-     量纲也差约 33 倍**。现状是行为零变化，是否彻底删除待 team-lead。
+   - **已定稿（commit `88037038`）**：机器人专用入口 `TargetSelectionService#findNearestEnemyByHate` 与自造节点
+     `RobotAcquireTargetAction`（C++ 无对应 action）**保留不删**——裁决理由是无联调证据前不改变机器人行为；
+     只把扫描半径由 `ACQUIRE_SCAN_RANGE = 60.0`（世界单位 = 0.6 米）**对齐为 2000.0**（20 米），
+     依据 C++ `RobotAICfg.xml` 80025 的 `parameters[0]=20` × 100。
+     注：`findNearestEnemyByHate` 内 `maxRange * maxRange` 直接比世界坐标平方距离（无 ×100），
+     所以该常量的单位是**世界单位**而非米。
+   - 遗留【待确认】：**排序语义差**——Java 是「仇恨优先、同仇恨按距离」，C++ `SSBTreeCon_HasTarget`
+     是纯最近优先（`distMap.begin()` + `GetWatchDistSqr`）。改半径不等于语义对齐。
    - **已修正（不再待定，commit `1c3db908`）**：兜底行为树的索敌半径硬编码 `DEFAULT_SCAN_RADIUS_FACTOR`
      由 **1（=1 米）改为 20（=20 米）**（`RobotHeroBehaviorTreeFactory.java:20`，用于 `:97/:124/:135/:161/:169`
      五处 `RobotHasTargetCondition` / `RobotNoEnemyCondition`）。C++ 真值：`conf/CSBattleMgr/RobotAICfg.xml`
