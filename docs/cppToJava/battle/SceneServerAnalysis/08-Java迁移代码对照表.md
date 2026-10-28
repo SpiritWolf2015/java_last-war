@@ -527,13 +527,71 @@
   | 兵线推进游标阈值 | `c_n32PathPointWatchDist = 250`（`stdafx.h:250`），唯一使用点 `SSAI_Soldier.cpp:75`（Walk 态 250 / 非 Walk 态 1000） | `AIController.SOLDIER_PATH_POINT_WATCH_DIST = 250.0f`（原写死 `isNear(..., 2.0f)`） | ✅ 已对齐 |
   | 普攻是哪个技能 | 不是常量：按配置表 `aun32SkillList[]` 里 `bIfNomalAttack==TRUE` 的那条选出（`SSNPC.cpp:94`、`SSHero.cpp:856`） | `HeroAutoAttackSupport#resolveNormalAttackSkillId`（英雄 `getHeroSkillList`、NPC `npcSkillList`）+ `SkillConfig.normalAttack` 字段 | ✅ 已对齐（原写死 `skillId=1001`，配置表里不存在） |
   | 普攻不能用 skillType 判定 | C++ `ESkillType` 的 1 是 `ESkillType_Plus`，与普攻撞车 | 新增 `SkillConfig.normalAttack`（对齐 `bIfNomalAttack`） | ✅ 已对齐 |
-  | 普攻射程 | 用单位 FP 的 `eEffectCAte_AttackDist`，非普攻才用 `fReleaseDist`（`SSGameUnit.cpp:1216-1220`） | 未单独落地（见【待确认】） | ⚠️ 待确认 |
+  | 普攻射程 | 用单位 FP 的 `eEffectCAte_AttackDist`，非普攻才用 `fReleaseDist`（`SSGameUnit.cpp:1216-1220`） | 本轮未改动：**射程判距离与自动找目标是两件事，已分离**，删索敌时未触碰任何距离判定 | ⏸ 本轮不涉及 |
   | 回归 | — | `SolderBornHpAndMoveTest`（兵线推进）、`HeroAutoAttackSupportTest`（普攻 ID + 1001 反例）、`VirtualThreadBattleMessageProcessorRoutingTest`（16406 路由） | ✅ 已加 |
 
   - 【待确认】① 技能起手但无效果尚未实证（已加 `[SKILL_EFFECT]` 日志）；
-    ② `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0` 疑似过小（英雄 `n32AttackDist=330`），量纲未核实。
+    ② 机器人侧自造索敌节点 `RobotAcquireTargetAction` + 扫描半径 `ACQUIRE_SCAN_RANGE = 60.0`
+    （`RobotAcquireTargetAction.java:22`）是否彻底删除，待 team-lead 决策——C++ 索敌半径应是行为树
+    配置 `parameters[0] * 100`，没有 60 这个常量；
+    ③ 小兵进入攻击距离后是否会普攻没有测试证据（现有用例敌方远在 6000+ 外）。
+  - ✅ **机器人兜底行为树的索敌半径已修正（commit `1c3db908`）**：`DEFAULT_SCAN_RADIUS_FACTOR` 由
+    **1（1 米）改为 20（20 米）**（`RobotHeroBehaviorTreeFactory.java:20`，用于 `:97/:124/:135/:161/:169`）。
+    C++ 真值：`conf/CSBattleMgr/RobotAICfg.xml` 中 `n32FunctionID=80025`（`CSSBTreeCon_HasTarget`）的
+    **8 处 `n32Value` 全部为 `20,<类型>`**（如 `:6022` = `20,2`），`FindAroundGU` 内 `*100` → 2000 世界单位。
+    ⇒ 配置树（主路径，经 `RobotAiConfigManager:349` → `RobotHasTargetCondition`）本来就是 20 米且与 C++ 一致；
+    **只有配置树不可用时才走兜底树**，所以原缺陷应表述为「兜底路径半径差 20 倍」，不是「机器人索敌失效」。
+    **裁决待定**：「改 20」与「直接去掉兜底树」两种改法由 team-lead 裁决（机器人代码本次未因文档再改动）。
+  - ⚠️ **同名的另一个 60.0，别混淆**：`RobotHasTargetCondition` 里还有一条 C++ 无对应物的休眠分支——
+    `double r = radiusFactor > 0 ? radiusFactor * 100.0 : 60.0;`（`RobotHasTargetCondition.java:44` 附近），
+    即 `radiusFactor <= 0` 时回退 **60.0 世界单位（= 0.6 米）**；与 C++「半径必须由配置给出」不符，
+    但目前无调用点传 0 或负值。注意它与 `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`
+    （那是**米**，且是活跃分支）**数值相同、量纲与性质都不同**，排查时不要当成同一个常量。
+  - ✅ **已定稿（2026-10-28，commit `80c65b7b` / `51805a4c`）：普攻与技能侧的自动索敌兜底已删除**，
+    `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE` 常量随之移除。C++ 依据：`CheckAttackTarget`
+    （`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`、`DoStandNormalAttack`（`:649`/`:651`）同理、
+    `SSSkill.cpp:80` 取锁定目标 `NULL` 即失败；失败可观测日志 `[BATTLE_TARGET] no attack target`。
+    AUTO 释放档例外：`SSSkill.cpp:80-84` 对 `ESReleaseWay_AUTO` 豁免 NULL 目标失败、
+    `SetSkillDir:178-193` 无目标时保持施法者朝向（按朝向空放，既不索敌也不失败）。
+    **只放宽 AUTO 档**：`NEED_TARGET` / `NEED_TARGET_NO_TURN` 无锁定目标**仍判失败**，不受本次改动影响
+    （守卫用例 commit `5f1f0884`）；`NO_TARGET` 本就不走目标解析。
+    完整对照见 `details/05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`。
+    **AUTO 无目标释放不等于不命中**：`FlyEffect`（`FlyEffect.java:702/889/924`）与 `RangeEffect`
+    （`RangeEffect.java:247`）都自扫 `session.getAllUnits()`，命中与传入 `targets` 无关；空放的实质影响是
+    ① `RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者位置（`RangeEffect.java:92-104`），
+    ② `Damage / Heal / Buff / Debuff` 被 `target == null` 短路。
+    （早前「AUTO 空放 RangeEffect 不命中」的说法按代码复核不成立，已更正。）
+  - 注：**「普攻射程判距离」与「自动找目标」是两件事**，本次只删索敌，未触碰距离判定
+    （射程用单位 FP 的 `eEffectCAte_AttackDist`，`SSGameUnit.cpp:1216-1220`）。
   - 细节沉淀：`details/06-AI-小兵实体创建与CSSAI_Soldier巡线AI接管.md` 第 12 节、
     `details/06-AI-SkillOutDist候选过滤与自动普攻执行器.md` 第 11 节。
+
+- **明细补充表（2026-10-28，与上一条同一批 commits `80c65b7b` / `51805a4c`）：逐项 C++ 依据与 Java 落点**
+
+  > 上一条「已定稿」给出结论口径，本表给出可复查的源码行号与枚举取值，两者互补、不重复结论。
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | 普攻目标来源 | `CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）：`LockedTargetGUID < 1` 或目标不存在/非敌 → `eEC_NotEnemy`，**没有半径内自动索敌**；站立普攻 `DoStandNormalAttack()`（`SSAI_Hero.cpp:649-708`）同样以 `LockedTargetGUID > 0` 为唯一入口 | `TargetSelectionService#resolveAttackTargetObjGuid`（删除 `DEFAULT_MAX_ACQUIRE_RANGE=60.0` 与自动索敌分支），失败按 reason 打 `[BATTLE_TARGET]`：no-locked-target / locked-target-missing / locked-target-dead / locked-target-not-enemy | ✅ 已对齐 |
+  | 技能目标要求分档 | `CSSSkill::CheckAndSetTarget()`（`SSSkill.cpp:68-95`）：`NO_TARGET` 强制 `pcTarGU=NULL`；`NEED_TARGET*` 无目标 → `eEC_UseSkillFailForNULLTarget`；`AUTO` 被 `!= AUTO` 一句豁免，带 NULL 继续（`SSSkill.cpp:81`） | `Skill.java:209-236`（`NO_TARGET` 清空 / `NEED_TARGET*` 失败）；`BattleCombatAppService#canStartWithoutTarget`（`BattleCombatAppService.java:307-320`）改为只看 `releaseWay == AUTO` | ✅ 已对齐（原判定多带 `&& !cfg.isCanTargetEnemy()`，导致 AUTO+canTargetEnemy 技能放不出来） |
+  | AUTO 无目标的朝向 | `CSSSkill::SetSkillDir()`（`SSSkill.cpp:178-193`）先取施法者 `GetCurDir()`，仅在有目标且非建筑时才改为指向目标；唯一调用点 `SSSkill.cpp:530`（Free → Preparing） | 空放回落 `SkillRequestResolution.direct(null, 0L)`；`RangeEffect` 的 `shapeDir` 回落 `caster.getDirection()`（`RangeEffect.java:70-76`） | ✅ 已对齐 |
+  | 释放方式枚举 | `ESkillReleaseWay`（`FBAll_Const.h:2376-2381`）：NO_TARGET=0 / NEED_TARGET_NO_TURN=1 / NEED_TARGET=2 / AUTO=3 | `SkillConfig.ReleaseWay`（`SkillConfig.java:60-65`），`LEGACY(-1)` 为过渡态 | ✅ 已对齐 |
+  | 机器人索敌 | `SSBTreeCon_HasTarget::Travel()`（`SSBTreeCon_HasTarget.cpp:9-31`）：`FindAroundGU(pos, parameters[0]*100)` → 按 `parameters[1]` 过滤类型 → 取最近 → `SetLockedTargetGUID` | `TargetSelectionService#findNearestEnemyByHate`（独立入口，普攻链路不再复用）+ `RobotHasTargetCondition` | ✅ 已对齐（机器人行为不变） |
+  | 回归 | — | `TargetSelectionServiceTest`（无锁定 / 锁定失效返回 0）、`BattleCombatAppServiceTargetingTest`（AUTO 无锁定按朝向空放、AUTO 有锁定仍优先用锁定敌人） | ✅ 已加 |
+
+  - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` 是否摘除），此处补行号依据：
+    节点挂在 `RobotHeroBehaviorTreeFactory.java:186-189`，扫描半径硬编码 `ACQUIRE_SCAN_RANGE = 60.0`
+    （`RobotAcquireTargetAction.java:24`）未接行为树 `parameters[0]*100`；同能力 C++ `SSBTreeCon_HasTarget(80025)`
+    的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:119/130/156/164`）。
+    ② AUTO 空放的实际效果面尚缺运行日志实证（静态读码结论）：`FlyEffect`（`FlyEffect.java:702/889/924`）与
+    `RangeEffect`（`RangeEffect.java:247`）**都自扫 `session.getAllUnits()`**，命中与传入 `targets` 无关；
+    空放的实质影响有两处——`RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者位置（`RangeEffect.java:92-104`）、
+    `Damage/Heal/Buff/Debuff` 被 `target == null` 短路。
+    （2026-10-28 更正：初稿误写为"RangeEffect 只遍历传入 targets、空放不命中"，经代码复核后修正。）
+    ③ `NEED_TARGET_NO_TURN` 的 "NO_TURN" 服务端差异未找到落点：C++ `SetSkillDir` 把它与 `NEED_TARGET` 放在同一 case（`SSSkill.cpp:183-184`）。
+  - 细节沉淀：`details/05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`、
+    `details/06-AI-执行器与机器人行为树.md`（2026-10-28 补充节）。
+
 
 
 

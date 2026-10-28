@@ -27,7 +27,7 @@
 1. **NPC 的基础属性只有一条来源**：`CSSNPC::LoadNPCCfg` 里一句
    `m_sFpMgr.AddBaseGroup(m_cpsNPCCfg->sBaseFP, TRUE)`（`SSNPC.cpp:110`）。
    Java 侧任何"spawn 时写死血量/速度"的写法都是错的，会同时打歪血条与移动表现。
-2. **`SFightProperty` 是全 INT32 顺序结构**（`FBAll_Const.h:1614-1632`）：
+2. **`SFightProperty` 是全 INT32 顺序结构**（`FBAll_Const.h:1614-1634`，**20 个字段，下标 0..19**）：
    下标 4 = `n32MoveSpeed`、7 = `n32MaxHP`、8 = `n32MaxMP`，没有编译期字段名可依赖，只能按声明顺序取下标。
 3. **出生满血不是"初始化 CurHP 字段"，而是走 `FullHP()/FullMP()` 的恢复语义**
    （`SSGameUnit.cpp:176` / `:182`）：`ChangeCurHP(MaxHP - CurHP)`，带 `HPMPChangeReason::RecoverHurt`。
@@ -49,7 +49,7 @@
 | 类 / 结构 | 职责 | 位置 |
 | --- | --- | --- |
 | `SNPCCfg` | NPC 配置，含 `sBaseFP`（`SFightProperty`）、`aun32SkillList`、`n32CollideRadius`、`eNPCCateChild` | `FBAll_Const.h` / `CSCfgMgr::LoadNPCCfg`(`CSCfgMgr.cpp:90`) |
-| `SFightProperty` | 18 个 INT32 的裸顺序结构，基础战斗属性 | `FBAll_Const.h:1614-1632` |
+| `SFightProperty` | **20 个** INT32 的裸顺序结构（下标 0..19），基础战斗属性 | `FBAll_Const.h:1614-1634` |
 | `CSSGUParameterMgr` | 单位 FP 容器 `paras[eEffectCate_*]`；`AddBaseGroup` 把 `SFightProperty` 铺进各 `eEffectCate` | `SSGUParameterMgr.cpp:41`（`AddBaseGroup`） |
 | `CSSGameUnit::SendHPMPMsg` | 进视野时下发 `NotifyHPInfo` / `NotifyMPInfo` | `SSGameUnit.cpp:1022` |
 | `CSSNPC::OnAppearInSight` | NPC 进视野回调：appear → HP/MP → SyncState → 祭坛头像 | `SSNPC.cpp:406-419` |
@@ -99,7 +99,7 @@ ISSightObject::OnAppearInSight(watchers)
 
 ### 1. `SFightProperty` 的下标就是协议
 
-`FBAll_Const.h:1614-1632` 的声明顺序（全 `INT32`，无 padding）：
+`FBAll_Const.h:1614-1634` 的声明顺序（全 `INT32`，无 padding，共 20 槽）：
 
 | 下标 | 字段 | `AddBaseGroup` 写入的 `eEffectCate` |
 | --- | --- | --- |
@@ -112,7 +112,31 @@ ISSightObject::OnAppearInSight(watchers)
 | 6 | `n32AttackDist` | `eEffectCAte_AttackDist`（C++ 此处枚举名拼写为 `eEffectCAte`，非笔误改写） |
 | 7 | `n32MaxHP` | **MaxHP** |
 | 8 | `n32MaxMP` | **MaxMP** |
-| 9..17 | HPRecover / MPRecover / ReliveSecond / CriPersent / CriHarm / CPRecover / Dizziness / Silence / Disarm / Restrain / Invisible | 同名 cate |
+| 9 | `n32HPRecover` | HPRecoverRate |
+| 10 | `n32MPRecover` | MPRecoverRate |
+| 11 | `n32ReliveSecond` | ReliveTime |
+| 12 | `n32CriPersent` | CriPersent |
+| 13 | `n32CriHarm` | CriHarm |
+| 14 | `n32CPRecover` | CPRecover |
+| 15 | `n32DizzinessCounter` | Dizziness |
+| 16 | `n32SilenceCounter` | Silence |
+| 17 | `n32DisarmCounter` | Disarm |
+| 18 | `n32RestrainCounter` | Restrain |
+| 19 | `n32InvisibleCounter` | Invisible |
+
+⇒ 由此 `attackDist = baseFp[6]`、`pursueDist` 一类需求也按同一张表取，不需要另找来源。
+
+**越界风险（最危险的失败模式）**：`baseFp` 只有 **20 槽（0..19）**，而 `eEffectCate_AttackDist` 这类的
+`EEffectCate` 枚举下标早已超过 20。**拿 `EEffectCate` 下标去取 `baseFp` 不会抛异常，只会静默拿到另一个字段**
+（例如把 `invisibleCounter` 当成攻击距离）。这是两个不同的编号空间，必须显式区分。
+
+**权威来源**：以 `CsCfgCodecs#putFightProperty`（`CsCfgCodecs.java:403-414` 的 `values[]` 顺序）为准，
+`UnitConfigManager` 顶部 `FP_INDEX_*` 常量的 javadoc 也指向它；**本表格只是快照**，改 C++ 结构体时
+必须回到 `putFightProperty` 复核（刻意不在注释里抄全 20 个字段，避免两份口径腐化）。
+
+**`n32AttackDist` 在 wire struct 里被写两处且同源**：`SNPCCfg` 头部 offset 24
+（`CsCfgCodecs.NPC_ATTACK_DIST`，encode `:126` / decode `:164`）与 `baseFp[6]`（offset 76），
+都来自 `CsCfgManager.java:184` 的 XML 解析——两条路都能取到值，取其一即可，不要当成两个不同字段。
 
 Java 侧配置解析拿到的是 `int[] baseFp`，**只能按下标取**，所以 `UnitConfigManager` 显式定义
 `FP_INDEX_MOVE_SPEED=4 / FP_INDEX_MAX_HP=7 / FP_INDEX_MAX_MP=8` 三个常量并注释对齐来源。
@@ -138,9 +162,49 @@ Java 侧 `setMaxHealth(cfgMaxHp); setCurrentHealth(cfgMaxHp);` 是等价收口�
 
 ---
 
+### 4. `CheckMaxValue`：**`CurHP` 的 base 上限是被 `MaxHP` 反向锁住的**（2026-10-28 补）
+
+`SSGUParameterMgr.cpp:130-137`：
+
+```cpp
+VOID CSSGUParameterMgr::CheckMaxValue(INT32 type){
+    if(type == eEffectCate_MaxHP || type == eEffectCate_None){
+        paras[eEffectCate_CurHP]->SetMaxBaseValue(GetValue(eEffectCate_MaxHP));   // :133
+    }
+    if(type == eEffectCate_MaxMP || type == eEffectCate_None){
+        paras[eEffectCate_CurMP]->SetMaxBaseValue(GetValue(eEffectCate_MaxMP));   // :135
+    }
+}
+```
+
+即 `AddBaseValue(MaxHP)` 之后会触发 `CheckMaxValue`，把 `CurHP` 这个参数的 **base 上限**
+直接设成 `MaxHP`。这是「出生 CurHP = MaxHP」的另一半机制：不是某处给 CurHP 赋了值，
+而是 **CurHP 容器的天花板被 MaxHP 顶住**，再叠加 `FullHP()` 的 `ChangeCurHP(MaxHP-CurHP)`。
+
+Java 侧只有 `setMaxHealth/setCurrentHealth` 两个字段，没有「base 上限」这一层，
+因此**必须保证 Max 先写、Cur 后写**，否则 Cur 会被旧 Max 的 clamp 掉（§8 已写）。
+
+### 5. 配置真值（`NPCCfg.xml`，本轮实测）
+
+`C:/lastWar/Server_2015021/cpp_lastwar/conf/CSBattleMgr/NPCCfg.xml`：
+
+| un32ID | n32MoveSpeed | n32MaxHP | 行号 |
+| --- | --- | --- | --- |
+| 20010（小兵） | 590 | 340 | :511 / :514 |
+| 20011（小兵） | 590 | 250 | :561 / :564 |
+| 20012（小兵） | 590 | 340 | :611 / :614 |
+| 20013（小兵） | 590 | 250 | :661 / :664 |
+| 20001（野怪） | 560 | 400 | :24 / :27 |
+| 20009（野怪） | 570 | 1400 | :457 / :460 |
+
+这组数字有两个用途：① 校验 Java 解析出的 `baseFp[4]/[7]` 是否正确；② 说明原先硬编码
+`1000/4` 错得有多离谱——小兵速度 590 被写成 4，等于原地不动。
+
+---
+
 ## 为什么这样设计
 
-- **属性集中装载**：`AddBaseGroup` 一次把 18 个属性铺进 FP 容器，避免每个 spawn 点各写一份初值，
+- **属性集中装载**：`AddBaseGroup` 一次把 20 个属性铺进 FP 容器，避免每个 spawn 点各写一份初值，
   也保证后续 `AddPercentValue / Buff` 都在同一套 `paras[]` 上叠加。
 - **appear 与 HP/MP 分两条消息**：appear 是"这个东西出现了"，HP/MP 是"它的当前状态"。
   后者有独立的变更通道（受伤/回复都会单独发 `NotifyHPInfo`），入场时复用同一条消息最省事，客户端也只需一处赋值逻辑。
@@ -165,6 +229,10 @@ Java 侧 `setMaxHealth(cfgMaxHp); setCurrentHealth(cfgMaxHp);` 是等价收口�
    客户端 `EntityManager.AllEntitys.TryGetValue` 会失败并静默丢弃。这是 C++ 自身的冗余下发，**不要照抄**。
 4. **`NotifyAFPData` 是第二条 HpMax 来源**（客户端 `:3837-3839`），Java 目前只在 `GSToGC.proto:718`
    有定义、没有下发点。属性变更（升级、Buff 改 MaxHP）目前没有第二条通道 —— 见【待确认】。
+5. **检索 Unity / 配置源码时的编码陷阱**：`unity_lastwar/Assets/Scripts/**/*.cs` 是 **UTF-16** 编码，
+   `bash grep` 对它完全失配（返回 0 行），必须用 `PowerShell Select-String` / `Get-Content -Encoding Unicode`
+   或工具层自带的 Grep/Read。曾有人因此误判成「客户端根本没处理 NotifyHPInfo」，差点写成错误结论。
+   `NPCCfg.xml` 之类的配置文件同理，不要直接 bash grep。
 
 ---
 
@@ -197,7 +265,7 @@ Java 侧 `setMaxHealth(cfgMaxHp); setCurrentHealth(cfgMaxHp);` 是等价收口�
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGUParameterMgr.cpp` | 30-31 Max 变化回调、41 `AddBaseGroup`、46 MoveSpeed、51 MaxHP、52 MaxMP |
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameUnit.cpp` | 176 `FullHP`、182 `FullMP`、1022 `SendHPMPMsg` |
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp` | 1420 `AddNPC`、1441 `LoadNPCCfg` 调用、1450 `EnterBattle` |
-| `C:/lastWar/Server_2015021/cpp_lastwar/CommonCPlus/Include/FBAll_Const.h` | 1614-1632 `SFightProperty` |
+| `C:/lastWar/Server_2015021/cpp_lastwar/CommonCPlus/Include/FBAll_Const.h` | 1614-1634 `SFightProperty`（20 个 INT32） |
 
 ### Java
 
@@ -222,8 +290,19 @@ Java 侧 `setMaxHealth(cfgMaxHp); setCurrentHealth(cfgMaxHp);` 是等价收口�
    客户端 `:3831-3839` 依赖它更新 `AtkDis / AtkSpeed / HpMax`，`Iselfplayer.cs:916-920` 也用 `Hp / HpMax` 算血条。
    属性变更类消息（升级、Buff 改 MaxHP、攻击距离变化）目前是否有其它通道承载，**未核实**，属越界发现，本文未改代码。
 2. **技能起手但无效果尚未实证**：已加 `[SKILL_EFFECT]` 日志，等下次联调确认。
-3. **普攻自动索敌范围疑似过小**：`TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0`
-   （`scene-server/.../battle/target/TargetSelectionService.java:16`），而英雄配置 `n32AttackDist = 330`。
-   60 这个值的来源未查证。
+3. **机器人侧自造索敌节点 + 60.0 扫描半径是否彻底删除：待 team-lead 决策**：
+   普攻/技能侧的自动索敌兜底**已删除并定稿**（commit `80c65b7b`），`DEFAULT_MAX_ACQUIRE_RANGE` 常量已不存在；
+   C++ 依据是 `CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`，
+   `DoStandNormalAttack`（`:649`，`:651` 判 `> 0`）与 `SSSkill.cpp:80` 同理。
+   剩余开放项只剩机器人专用入口（`RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`），
+   C++ 索敌半径应是行为树配置 `parameters[0]*100`。
+   相关但**已修正**的一条（commit `1c3db908`）：兜底行为树 `DEFAULT_SCAN_RADIUS_FACTOR` 由 1 米改为 20 米
+   （`RobotHeroBehaviorTreeFactory.java:20`），对齐 C++ `RobotAICfg.xml` 里 80025 节点 8 处 `n32Value=20,<类型>`；
+   配置树（主路径）本来就是 20 米，只有兜底树错成 1 米——不要写成「机器人索敌失效」。
+   「改 20」与「去掉兜底树」两种改法待 team-lead 裁决。
+   C++ 自动索敌的源码级细节见 `06-AI-SkillOutDist候选过滤与自动普攻执行器.md` §11.3；
+   完整定稿口径见 `05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`。
+4. **小兵是否会真的开始普攻没有测试证据**：现有用例只 tick 一只小兵、敌方远在 6000+ 外，
+   未覆盖小兵进入攻击距离后的普攻链路（与 probe-skill-effect 的普攻修复重叠）。
 4. **`SendHPMPMsg` 对"不发 appear 建筑"的冗余下发**是否有客户端副作用（例如基地血条是否因此初始化），
    本次只记录 C++ 事实，未做客户端行为验证。

@@ -461,7 +461,29 @@ Java 本轮已经补上前三项的最小闭环：
 - 回归：`HeroAutoAttackSupportTest`（普攻 ID 解析 + "1001 不是普攻"的反例）、
   `VirtualThreadBattleMessageProcessorRoutingTest` 补 16406 路由用例。
 
-### 11.3 迁移提示
+### 11.3 C++ 的「自动找目标」其实在行为树条件节点里（`CSSBTreeCon_HasTarget`）
+
+上一节说「C++ 没有自动索敌分支」，指的是 `CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）内部没有。
+但 C++ **确实有自动索敌**，位置在机器人行为树：
+
+```cpp
+// SSBTreeCon_HasTarget.cpp
+pHero->GetCurBattle()->FindAroundGU(pHero->GetCurPos(), (FLOAT)m_parameters[0]*100, vecAreaObj);  // 半径 = 配置参数 x 100
+// m_parameters[1]：1=建筑 / 2=英雄 / 3=小兵 / 4=野怪，按类型过滤敌方
+float dist = pHero->GetCurPos().GetWatchDistSqr(pGU->GetCurPos());
+distMap[dist] = pGU;
+...
+if(distMap.size() > 0){ pHero->SetLockedTargetGUID(distMap.begin()->second->GetObjGUID()); return TRUE; }
+```
+
+同类节点还有 `SSBTreeCon_HasEnemyHero.cpp:17`、`SSBTreeCon_HasSelfAltar.cpp:21`、`SSBTreeCon_FriendHeroHurted.cpp:23`，
+都是「找到就 `SetLockedTargetGUID`」。也就是说：
+
+- **C++ 的自动索敌只服务 `CSSAI_HeroRobot`（机器人 / AI 英雄）**；真人的目标来自客户端点击（`AskStartAutoAttack` 入口 `SSAI_Hero.cpp:135`）。
+- **索敌半径是行为树配置参数 x 100，不是任何硬编码常量**——所以 `DEFAULT_MAX_ACQUIRE_RANGE = 60.0` 既不是 C++ 常量也不是配置值，是 Java 自造。
+- 排序用 `GetWatchDistSqr` 取最近，与类型过滤参数共同决定候选集。
+
+### 11.4 迁移提示
 
 - 任何"用固定 skillId 表示普攻/回城"的写法都要改成**按配置标记解析**；
   回城同理（C++ 有 `c_transHomeSkillID` 常量，但技能本身仍在配置表里）。
@@ -473,10 +495,32 @@ Java 本轮已经补上前三项的最小闭环：
 ## 【待确认】（2026-10-28 新增）
 
 1. **技能起手但无效果尚未实证**：已加 `[SKILL_EFFECT]` 日志，等下次联调确认。
-2. **普攻自动索敌范围疑似过小**：`TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0`
-   （`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/target/TargetSelectionService.java:16`），
-   而英雄配置 `n32AttackDist = 330`；C++ 侧普攻射程判定用的正是 `eEffectCAte_AttackDist`
-   （`SSGameUnit.cpp:1216-1220`）。60 这个值的来源未查证，两者量纲是否一致也未核实。
+2. **机器人侧 `RobotAcquireTargetAction` 自造节点 + 60.0 扫描半径是否彻底删除：待 team-lead 决策**（2026-10-28 定稿后仅剩的开放项）：
+   - 已定稿部分（commit `80c65b7b`）：**普攻/技能侧的自动索敌兜底已删除**——`TargetSelectionService` 里
+     的 `DEFAULT_MAX_ACQUIRE_RANGE = 60.0` 与常量一并移除，普攻第一道门改为「无锁定目标即不打」。
+     依据：`CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`
+     且单位存在，否则 `eEC_NotEnemy`；`DoStandNormalAttack`（`SSAI_Hero.cpp:649`，`:651` 判 `> 0`）同理；
+     技能侧 `SSSkill.cpp:80` 取 `GetLockedTargetGUID()`，`NULL` 即失败。失败可观测：新增
+     `[BATTLE_TARGET] no attack target`，reason 分 no-locked-target / locked-target-missing /
+     locked-target-dead / locked-target-not-enemy。
+   - 仍待定：机器人专用入口 `TargetSelectionService#findNearestEnemyByHate` 仍由自造节点
+     `RobotAcquireTargetAction`（无 C++ 对应动作节点）调用，扫描半径 `ACQUIRE_SCAN_RANGE = 60.0`
+     （`RobotAcquireTargetAction.java:22`）；C++ 的索敌半径应是行为树配置 `parameters[0]*100`，没有 60 这个常量。
+     现状是行为零变化，是否彻底删除待 team-lead。
+   - **已修正（不再待定，commit `1c3db908`）**：兜底行为树的索敌半径硬编码 `DEFAULT_SCAN_RADIUS_FACTOR`
+     由 **1（=1 米）改为 20（=20 米）**（`RobotHeroBehaviorTreeFactory.java:20`，用于 `:97/:124/:135/:161/:169`
+     五处 `RobotHasTargetCondition` / `RobotNoEnemyCondition`）。C++ 真值：`conf/CSBattleMgr/RobotAICfg.xml`
+     中 `n32FunctionID=80025`（`CSSBTreeCon_HasTarget`）的 8 处 `n32Value` **全部为 `20,<类型>`**（如 `:6022`
+     `20,2`、`PostScript` 写作「半径(?)米内有敌方英雄」），`FindAroundGU` 里 `*100` → 2000 世界单位 = 20 米。
+     ⇒ **配置树（主路径）本来就是 20 米，与 C++ 一致；只有兜底树是 1 米**，差 20 倍，属兜底路径缺陷，现已修正。
+     注意别写成「机器人索敌失效」——只有配置树不可用（AI 玩家但无可用 `RobotAICfg` 树）时才会走兜底树。
+     **裁决待定**：该修正（改 20）与「直接去掉兜底树」两种改法由 team-lead 裁决，机器人代码本次未因文档再改动。
+   - **已分离的两件事**（不要混改）：普攻**射程**判定用单位 FP 的 `eEffectCAte_AttackDist`
+     （`SSGameUnit.cpp:1216-1220`），本次改动未触碰任何距离判定。
+   - 完整定稿口径（含 AUTO 释放档例外、四档释放方式对照、Java 落点）见
+     `05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`；本条只保留机器人侧的开放项。
+3. **小兵是否会真的开始普攻没有测试证据**：现有用例只 tick 一只小兵、敌方远在 6000+ 外，
+   未覆盖小兵进入攻击距离后的普攻链路（与 probe-skill-effect 的普攻修复重叠）。
 
 ---
 
