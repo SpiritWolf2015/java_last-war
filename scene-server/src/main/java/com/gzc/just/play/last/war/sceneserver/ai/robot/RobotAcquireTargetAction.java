@@ -16,10 +16,13 @@ import java.util.Objects;
 public class RobotAcquireTargetAction extends ActionNode {
 
     /**
-     * 机器人索敌扫描半径：沿用原 TargetSelectionService 的 DEFAULT_MAX_ACQUIRE_RANGE。
-     * 对齐 C++ `SSBTreeCon_HasTarget` 时该半径应由行为树 parameters[0]*100 给出，这里保持既有值以免改动机器人行为。
+     * 机器人索敌扫描半径（世界单位）。
+     *
+     * <p>对齐 C++ `SSBTreeCon_HasTarget`：半径 = behavior tree parameters[0]（米）* 100。
+     * `conf/CSBattleMgr/RobotAICfg.xml` 中 80025（CSSBTreeCon_HasTarget）的 n32Value 均为 20 米，
+     * 故 C++ 等价值 = 20 * 100 = 2000 世界单位。
      */
-    private static final double ACQUIRE_SCAN_RANGE = 60.0;
+    private static final double ACQUIRE_SCAN_RANGE = 2000.0;
 
     private final TargetSelectionService targetSelectionService;
 
