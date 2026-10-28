@@ -833,6 +833,18 @@ public class Skill {
     private void createSkillEffects(long currentTime) {
         // 确定目标列表
         resolveTargets();
+        // 定位「技能起手但没效果」的埋点：效果链相关类原本没有任何日志，
+        // 联调时靠这两条判断是配置里就没有效果、还是有效果但没建出来
+        log.info("[SKILL_EFFECT] create: skillId={} caster={} targetCount={} effectIds={}",
+                config != null ? config.getSkillId() : -1,
+                caster != null ? caster.getObjectId() : 0L,
+                targets != null ? targets.size() : -1,
+                config != null && config.getEffects() != null ? config.getEffects().size() : -1,
+                config != null && config.getEffects() != null
+                        ? config.getEffects().stream()
+                                .map(e -> String.valueOf(e.getEffectId()))
+                                .collect(java.util.stream.Collectors.joining(","))
+                        : "null");
         
         BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
 

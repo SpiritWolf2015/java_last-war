@@ -66,6 +66,11 @@ public class BattleEffectManager {
         if (session != null) {
             effect.bindBattleSession(session);
         }
+        log.info("[SKILL_EFFECT] add: battleId={} effect={} effectId={} uniqueId={}",
+                session != null ? session.getBattleId() : 0L,
+                effect.getClass().getSimpleName(),
+                effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
+                effect.getUniqueId());
         if (effect.getUniqueId() == 0 && session != null) {
             effect.setUniqueId(session.nextUniqueEffectId());
         }
