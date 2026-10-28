@@ -46,6 +46,15 @@ public class UnitConfigManager {
     public static final int NPC_CATE_CHILD_ALTAR = 10;
 
     /**
+     * `baseFp` 是 C++ `SFightProperty` 的内存镜像，下标按 struct 声明顺序（不是 EEffectCate 枚举下标）。
+     * 顺序见 `CsCfgCodecs#putFightProperty`：phyAtt/magicAtt/phyDef/magicDef/moveSpeed/attackSpeed/
+     * attackDist/maxHP/maxMP/hpRecover/...
+     */
+    private static final int FP_INDEX_MOVE_SPEED = 4;
+    private static final int FP_INDEX_MAX_HP = 7;
+    private static final int FP_INDEX_MAX_MP = 8;
+
+    /**
      * 对齐 C++ `ENPCCateChild`：`eNPCChild_BUILD_Base = 11`（`FBAll_Const.h:1101-1113`）。
      *
      * C++ 的基地判定只看子类型（`SSBattle_Func.cpp:316`），从不硬编码 npcTypeId——
@@ -119,6 +128,30 @@ public class UnitConfigManager {
         public boolean locked;
         public int[] npcSkillList;
         public int[] npcPassiveSkillIds;
+
+        /**
+         * 对齐 C++ `SFightProperty::n32MoveSpeed`（`baseFp` 下标 4）。
+         * <p>
+         * C++ 侧由 `CSSGUParameterMgr::AddBaseGroup` 把它写进 `eEffectCate_MoveSpeed`
+         * （`SSGUParameterMgr.cpp:46`），单位实际移动速度取自配置，而不是构造时的硬编码值。
+         */
+        public int getBaseMoveSpeed() {
+            return fightPropertyAt(FP_INDEX_MOVE_SPEED);
+        }
+
+        /** 对齐 C++ `SFightProperty::n32MaxHP`（`baseFp` 下标 7，`SSGUParameterMgr.cpp:51`）。 */
+        public int getBaseMaxHp() {
+            return fightPropertyAt(FP_INDEX_MAX_HP);
+        }
+
+        /** 对齐 C++ `SFightProperty::n32MaxMP`（`baseFp` 下标 8，`SSGUParameterMgr.cpp:52`）。 */
+        public int getBaseMaxMp() {
+            return fightPropertyAt(FP_INDEX_MAX_MP);
+        }
+
+        private int fightPropertyAt(int index) {
+            return (baseFp != null && index >= 0 && index < baseFp.length) ? baseFp[index] : 0;
+        }
 
         public UnitConfig() {
         }
@@ -393,6 +426,26 @@ public class UnitConfigManager {
             GameObjectType resolvedType = resolveNpcObjectType(npc, cfg);
             if (resolvedType != null) {
                 npc.setObjectType(resolvedType);
+            }
+            // 对齐 C++ CSSNPC::LoadNPCCfg -> CSSGUParameterMgr::AddBaseGroup：
+            // NPC 的 MaxHP/MaxMP/MoveSpeed 全部来自 NPCCfg 的 SFightProperty，出生时 CurHP 初始化为 MaxHP。
+            // Java 侧各 spawn 点过去硬编码 1000/0/4，会同时造成「血条数值不对」与「小兵几乎不前进」。
+            int cfgMaxHp = cfg.getBaseMaxHp();
+            if (cfgMaxHp > 0) {
+                npc.setMaxHealth(cfgMaxHp);
+                npc.setCurrentHealth(cfgMaxHp);
+            }
+            int cfgMaxMp = cfg.getBaseMaxMp();
+            if (cfgMaxMp > 0) {
+                npc.setMaxMana(cfgMaxMp);
+                npc.setCurrentMana(cfgMaxMp);
+            }
+            int cfgMoveSpeed = cfg.getBaseMoveSpeed();
+            if (cfgMoveSpeed > 0) {
+                // moveSpeed 是「当前生效速度」，speed 是「基础速度」；两者都要覆盖，
+                // 否则 moveToPositionWithPath 里的 Math.min(speed, this.speed) 仍会被旧值压住。
+                npc.setSpeed(cfgMoveSpeed);
+                npc.setMoveSpeed(cfgMoveSpeed);
             }
         }
     }

@@ -2358,6 +2358,9 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
+        // 本 tick 到当前目标点（waypoint 或终点）的剩余距离；<0 表示当前不是 TARGET 模式。
+        double targetRemainDistance = -1.0;
+
         // 对齐 C++：单次步进最大 clamp 到 500ms，避免网络抖动/线程卡顿导致大跨步穿墙。
         if (deltaTime < 0) {
             deltaTime = 0;
@@ -2419,6 +2422,8 @@ public abstract class GameUnit extends GameObject {
 
             if (d2 > 1e-12) {
                 double d = Math.sqrt(d2);
+                // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
+                targetRemainDistance = d;
                 Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
                 this.setDirection(dir);
             }
@@ -2479,6 +2484,16 @@ public abstract class GameUnit extends GameObject {
 
 
         double moveDistance = spd * deltaTime / 1000.0;
+
+        // 对齐 C++ CSSMoveMgr::CheckTargetMoveStatus（SSMoveMgr.cpp:502-534）：
+        // C++ 用「到目标点的方向向量发生符号翻转」判定已经越过目标点，然后推进到下一目标/停止。
+        // Java 原先直接推进整步，一旦步长大于剩余距离就会越过目标点，下一 tick 方向翻转再整步退回去，
+        // 单位在两个点之间无限过冲震荡，永远到不了「0.2m 内视为到达」的判定——表现为小兵原地踏步。
+        // 这里把最后一步截断到目标点上，等价于 C++ 的越过即抵达。
+        if (targetRemainDistance >= 0.0 && moveDistance > targetRemainDistance) {
+            moveDistance = targetRemainDistance;
+        }
+
         if (moveDistance <= 0) {
             return;
         }

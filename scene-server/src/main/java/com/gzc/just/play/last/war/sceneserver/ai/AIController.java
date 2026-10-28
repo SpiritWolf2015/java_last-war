@@ -41,6 +41,12 @@ public class AIController {
     private static final Logger log = LoggerFactory.getLogger(AIController.class);
     private static final float MIN_THREAT_EPSILON = 0.01f;
 
+    /**
+     * 对齐 C++ `c_n32PathPointWatchDist = 250`（`SceneServer/SSBattleMgr/stdafx.h:250`）：
+     * 小兵走到距当前路径点 250 以内即认为「已看到该点」，游标推进到下一个路径点。
+     */
+    private static final float SOLDIER_PATH_POINT_WATCH_DIST = 250.0f;
+
     // 基本属性
     private final GameUnit owner;
     private AIConfig config;
@@ -497,7 +503,10 @@ public class AIController {
 
         while (soldierPathIndex < path.size() - 1) {
             Position currentPoint = path.get(soldierPathIndex);
-            if (!isNear(owner.getX(), owner.getZ(), currentPoint.getX(), currentPoint.getZ(), 2.0f)) {
+            // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
+            // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
+            if (!isNear(owner.getX(), owner.getZ(), currentPoint.getX(), currentPoint.getZ(),
+                    SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
             soldierPathIndex++;

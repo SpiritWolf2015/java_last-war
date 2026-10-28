@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -82,6 +83,7 @@ public final class SightNotifyService {
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(watcherGuid);
         session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
+        sendHpMpInfoToWatchers(watcherGuids, validUnits, false);
 
         for (GameUnit unit : validUnits) {
             session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
@@ -140,6 +142,7 @@ public final class SightNotifyService {
         // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
         session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids, 0L);
+        sendHpMpInfoToWatchers(watcherGuids, validUnits, true);
 
         // 注意：以下快照消息仍然是逐个观察者发送的，因为它们可能包含观察者特定的信息
         for (Long watcherGuid : watcherGuids) {
@@ -520,6 +523,55 @@ public final class SightNotifyService {
         return watcherGuid > 0 && session.getBattleUnicastOutboundInternal() != null;
     }
 
+
+    /**
+     * 对齐 C++ `CSSGameUnit::SendHPMPMsg()`（`SSGameUnit.cpp:1022`）。
+     * <p>
+     * C++ 在 `CSSNPC::OnAppearInSight`（`SSNPC.cpp:408-413`）与 `CSSHero::OnAppearInSight`
+     * （`SSHero.cpp:1809-1811`）里紧随 GOAppear 之后调用它。
+     * <b>血条只能靠这条消息建起来</b>：客户端 `OnNetMsg_NotifyGameObjectAppear` 完全不读
+     * `AppearInfo.hp`，`Ientity.HpMax` 只在 `OnNetMsg_NotifyHpInfo` 里由 `SetHp/SetHpMax` 赋值，
+     * 而血条是 `Hp / HpMax`（`XueTiaoUI.UpdateHP`）。缺这条消息时 HpMax 恒为 0，血条就是空的。
+     */
+    private void sendHpMpInfoToWatchers(Set<Long> watcherGuids, List<GameUnit> units, boolean broadcastByType) {
+        if (watcherGuids == null || watcherGuids.isEmpty() || units == null || units.isEmpty()) {
+            return;
+        }
+
+        GSToGC.NotifyHPInfo.Builder hpBuilder = GSToGC.NotifyHPInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo);
+        GSToGC.NotifyMPInfo.Builder mpBuilder = GSToGC.NotifyMPInfo.newBuilder()
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo);
+
+        for (GameUnit unit : units) {
+            if (unit == null) {
+                continue;
+            }
+            long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
+            hpBuilder.addHpinfo(GSToGC.NotifyHPInfo.HPInfo.newBuilder()
+                    .setGuid(clientGuid)
+                    .setCurhp(Math.max(0, unit.getCurrentHealth()))
+                    .setMaxhp(Math.max(0, unit.getMaxHealth()))
+                    .build());
+            mpBuilder.addMpinfo(GSToGC.NotifyMPInfo.MPInfo.newBuilder()
+                    .setGuid(clientGuid)
+                    .setCurmp(Math.max(0, unit.getCurrentMana()))
+                    .setMaxmp(Math.max(0, unit.getMaxMana()))
+                    .build());
+        }
+
+        if (broadcastByType) {
+            session.sendMsgToWatchersByType(SightMsgType.ALL, hpBuilder.build(),
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE, watcherGuids, 0L);
+            session.sendMsgToWatchersByType(SightMsgType.ALL, mpBuilder.build(),
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE, watcherGuids, 0L);
+        } else {
+            session.sendMsgToWatchers(hpBuilder.build(),
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE, watcherGuids);
+            session.sendMsgToWatchers(mpBuilder.build(),
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE, watcherGuids);
+        }
+    }
 
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
