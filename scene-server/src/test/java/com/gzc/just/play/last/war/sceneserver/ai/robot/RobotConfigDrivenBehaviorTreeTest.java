@@ -17,6 +17,7 @@ import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -162,6 +163,55 @@ class RobotConfigDrivenBehaviorTreeTest {
         assertTrue(Math.abs(move.getPos().getX() - 20f) < 1e-3, "出生点内起手时应跳过 0 号路点并朝下一个节点移动");
 
         session.unregisterUnit(heroGuid, "end");
+    }
+
+    @Test
+    @DisplayName("配置树 80025(HasTarget)：parameters[0]=20 时按 20 米(2000 世界单位)索敌")
+    void configDrivenHasTargetShouldScanTwentyMeters() {
+        // 配置树：Root(Selector) -> HasTarget(modelId=80025, p0=20 米, p1=2 敌英雄) / Idle
+        // 真值来源：C++ conf/CSBattleMgr/RobotAICfg.xml 中 n32FunctionID=80025 的 8 处 n32Value 全为 20,<类型>。
+        CSToSS.NotifyRobotAICfgList msg = CSToSS.NotifyRobotAICfgList.newBuilder()
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 80025, 2, 1, 20, 2))
+                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 90001, 3, 1))
+                .build();
+        robotAiCfg.loadRobotAICfgList(msg);
+
+        // 15 米（1500 世界单位）在 20 米内 -> 应锁定
+        assertEquals(2201L, lockedTargetAfterFirstTickAtEnemyDistance(1500f), "15 米处应索到敌（20 米 = 2000 世界单位）");
+        // 25 米（2500 世界单位）超出 20 米 -> 不应锁定
+        assertEquals(0L, lockedTargetAfterFirstTickAtEnemyDistance(2500f), "25 米处超出 20 米半径，不应索到敌");
+    }
+
+    /** 起一棵配置树并 tick 一次，返回该 AI 玩家最终的锁定目标（0 表示未锁定）。 */
+    private long lockedTargetAfterFirstTickAtEnemyDistance(float enemyDistance) {
+        RecordingSession session = new RecordingSession(994L, "robot-scan-radius");
+        session.setRobotAiConfig(robotAiCfg);
+
+        long playerGuid = 121L;
+        long heroGuid = 1221L;
+        long enemyGuid = 2201L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        hero.setPosition(new Position(0, 0, 0));
+
+        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0);
+        enemy.setPosition(new Position(enemyDistance, 0, 0));
+
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.setPlayerIsAi(playerGuid, true);
+        session.registerUnit(hero);
+        session.registerUnit(enemy);
+
+        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        tree.tick(System.currentTimeMillis());
+
+        Long locked = session.getLockedTarget(playerGuid);
+        long result = locked != null ? locked : 0L;
+
+        session.unregisterUnit(heroGuid, "end");
+        session.unregisterUnit(enemyGuid, "end");
+        return result;
     }
 
     private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {
