@@ -11,8 +11,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Load balancer
- * Distributes requests across multiple server instances
+ * 负载均衡器
+ * 把请求分发到多个服务器实例上
  */
 @Component
 public class LoadBalancer {
@@ -21,7 +21,7 @@ public class LoadBalancer {
     
     private final ServerRegistryService serverRegistryService;
     
-    // Load balancing round-robin counter
+    // 负载均衡轮询计数器
     private final AtomicInteger roundRobinCounter = new AtomicInteger(0);
     
     public LoadBalancer(ServerRegistryService serverRegistryService) {
@@ -29,9 +29,9 @@ public class LoadBalancer {
     }
     
     /**
-     * Choose random instance
-     * @param serviceName Service name
-     * @return Chosen instance
+     * 随机选择一个实例
+     * @param serviceName 服务名
+     * @return 选中的实例
      */
     public ServiceInstance chooseRandom(String serviceName) {
         List<ServiceInstance> instances = serverRegistryService.getInstances(serviceName);
@@ -48,9 +48,9 @@ public class LoadBalancer {
     }
     
     /**
-     * Choose instance using round-robin
-     * @param serviceName Service name
-     * @return Chosen instance
+     * 使用轮询算法选择实例
+     * @param serviceName 服务名
+     * @return 选中的实例
      */
     public ServiceInstance chooseRoundRobin(String serviceName) {
         List<ServiceInstance> instances = serverRegistryService.getInstances(serviceName);
@@ -67,9 +67,9 @@ public class LoadBalancer {
     }
     
     /**
-     * Choose instance based on load
-     * @param serviceName Service name
-     * @return Chosen instance
+     * 按负载选择实例
+     * @param serviceName 服务名
+     * @return 选中的实例
      */
     public ServiceInstance chooseByLoad(String serviceName) {
         List<ServiceInstance> instances = serverRegistryService.getInstances(serviceName);
@@ -78,7 +78,7 @@ public class LoadBalancer {
             return null;
         }
         
-        // Choose instance with lowest load
+        // 选择负载最低的实例
         ServiceInstance chosen = instances.stream()
                 .min((i1, i2) -> {
                     double load1 = i1.getLoadInfo().getLoadFactor();
@@ -96,9 +96,9 @@ public class LoadBalancer {
     }
     
     /**
-     * Get all server instances
-     * @param serviceName Service name
-     * @return All server instances
+     * 获取所有服务器实例
+     * @param serviceName 服务名
+     * @return 全部服务器实例
      */
     public List<ServiceInstance> getInstances(String serviceName) {
         return serverRegistryService.getAllServerInfo().values().stream()

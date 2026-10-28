@@ -8,32 +8,32 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Game service
- * Provides core game functionality
+ * 游戏服务
+ * 提供核心游戏功能
  */
 @Service
 public class GameService {
     
     private static final Logger log = LoggerFactory.getLogger(GameService.class);
     
-    // Player data cache
+    // 玩家数据缓存
     private final ConcurrentHashMap<Long, Player> playerData = new ConcurrentHashMap<>();
     
-    // Game configuration
+    // 游戏配置
     private final Map<String, Object> gameConfig = new ConcurrentHashMap<>();
     
     /**
-     * Get player data
-     * @param playerId Player ID
-     * @return Player data
+     * 获取玩家数据
+     * @param playerId 玩家ID
+     * @return 玩家数据
      */
     public Player getPlayer(Long playerId) {
         return playerData.get(playerId);
     }
     
     /**
-     * Save player data
-     * @param player Player data
+     * 保存玩家数据
+     * @param player 玩家数据
      */
     public void savePlayer(Player player) {
         playerData.put(player.getId(), player);
@@ -41,9 +41,9 @@ public class GameService {
     }
     
     /**
-     * Get game configuration
-     * @param key Configuration key
-     * @return Configuration value
+     * 获取游戏配置
+     * @param key 配置键
+     * @return 配置值
      */
     @SuppressWarnings("unchecked")
     public <T> T getConfig(String key, Class<T> type) {
@@ -55,9 +55,9 @@ public class GameService {
     }
     
     /**
-     * Set game configuration
-     * @param key Configuration key
-     * @param value Configuration value
+     * 设置游戏配置
+     * @param key 配置键
+     * @param value 配置值
      */
     public void setConfig(String key, Object value) {
         gameConfig.put(key, value);
@@ -65,10 +65,10 @@ public class GameService {
     }
     
     /**
-     * Create new player
-     * @param playerId Player ID
-     * @param name Player name
-     * @return New player object
+     * 创建新玩家
+     * @param playerId 玩家ID
+     * @param name 玩家名
+     * @return 新建的玩家对象
      */
     public Player createPlayer(Long playerId, String name) {
         Player player = new Player(playerId, name);
@@ -78,20 +78,20 @@ public class GameService {
     }
     
     /**
-     * Notify player
-     * @param playerId Player ID
-     * @param data Notification data
+     * 通知玩家
+     * @param playerId 玩家ID
+     * @param data 通知数据
      */
     public void notifyPlayer(Long playerId, Map<String, Object> data) {
         Player player = getPlayer(playerId);
         if (player != null) {
-            // In a real implementation, this would send a message to the player's client
+            // 真实实现中，这里应该向玩家客户端发送消息
             log.info("Notified player {}: {}", playerId, data);
         }
     }
     
     /**
-     * Player entity class
+     * 玩家实体类
      */
     public static class Player {
         private final Long id;
@@ -184,8 +184,8 @@ public class GameService {
         }
         
         /**
-         * Add experience
-         * @param amount Experience amount
+         * 增加经验
+         * @param amount 经验值
          */
         public void addExperience(long amount) {
             this.experience += amount;
@@ -193,7 +193,7 @@ public class GameService {
         }
         
         /**
-         * Check level up
+         * 检查是否升级
          */
         private void checkLevelUp() {
             int requiredExp = calculateRequiredExp(level);
@@ -208,26 +208,26 @@ public class GameService {
         }
         
         /**
-         * Calculate required experience
-         * @param level Level
-         * @return Required experience
+         * 计算升级所需经验
+         * @param level 等级
+         * @return 所需经验
          */
         private int calculateRequiredExp(int level) {
             return level * 100 + level * level * 10; // Simple formula
         }
         
         /**
-         * Heal health
-         * @param amount Heal amount
+         * 恢复生命值
+         * @param amount 恢复量
          */
         public void heal(int amount) {
             health = Math.min(health + amount, maxHealth);
         }
         
         /**
-         * Take damage
-         * @param damage Damage value
-         * @return Actual damage value
+         * 受到伤害
+         * @param damage 伤害值
+         * @return 实际伤害值
          */
         public int takeDamage(int damage) {
             int actualDamage = Math.max(1, damage - defense / 2); // Defense reduces damage
@@ -236,8 +236,8 @@ public class GameService {
         }
         
         /**
-         * Check if alive
-         * @return Whether alive
+         * 判断是否存活
+         * @return 是否存活
          */
         public boolean isAlive() {
             return health > 0;

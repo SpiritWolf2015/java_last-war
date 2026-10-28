@@ -40,7 +40,7 @@ public class SkillStateSyncSystem {
     private final BattleSession session;
     private final SightSystem sightSystem;
 
-    /** objGuid -> last sent skill snapshot */
+    /** objGuid -> 上一次下发的技能快照 */
     private final ConcurrentHashMap<Long, Snapshot> lastSent = new ConcurrentHashMap<>();
 
     public SkillStateSyncSystem(BattleSession session, SightSystem sightSystem) {

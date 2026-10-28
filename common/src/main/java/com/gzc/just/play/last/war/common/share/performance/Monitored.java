@@ -6,30 +6,30 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Performance monitoring annotation
- * Mark methods that need to be monitored
+ * 性能监控注解
+ * 用于标记需要被监控的方法
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Monitored {
     
     /**
-     * Monitor name
+     * 监控项名称
      */
     String value() default "";
     
     /**
-     * Whether to log parameters
+     * 是否记录入参
      */
     boolean logParameters() default false;
     
     /**
-     * Whether to log result
+     * 是否记录返回值
      */
     boolean logResult() default false;
     
     /**
-     * Slow method threshold (milliseconds)
+     * 慢方法阈值（毫秒）
      */
     long thresholdMs() default 1000;
 }

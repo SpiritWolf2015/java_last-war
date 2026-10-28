@@ -8,10 +8,10 @@ import org.springframework.stereotype.Component;
  * Scene Server 统一反序列化配置（仿 RobotClientDeserializerConfig 风格）
  */
 @Component
-    // AskPingSS, AskEnterBattle, TrySelectHero, SelectHero are forwarded by GateServer via ReportGCMsg.
-    // They are deserialized manually in ReportGCMsgHandler or handled by GateServer forwarder.
-    // To avoid "Overriding deserializer" warnings when running AllInOne, we comment them out here
-    // as they are registered in GateServerDeserializerConfig.
+    // AskPingSS、AskEnterBattle、TrySelectHero、SelectHero 由 GateServer 通过 ReportGCMsg 转发。
+    // 它们在 ReportGCMsgHandler 中手动反序列化，或由 GateServer 的转发逻辑处理。
+    // 为避免在 AllInOne 下出现 "Overriding deserializer" 警告，这里把它们注释掉，
+    // 因为它们已经在 GateServerDeserializerConfig 中注册。
 
     /*
     @MessageDeserializer(

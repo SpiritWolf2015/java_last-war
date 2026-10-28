@@ -132,7 +132,7 @@ public class AddSightLightCallTest {
         when(mockUnit.isVisible()).thenReturn(true);
         when(mockUnit.getVisibilityRange()).thenReturn(3500L); // > 0，使 getLightDistance 返回 > 0
 
-        // stub session.getUnitRegistry() 使 resolveUnit 能找到 unit
+        // 打桩 session.getUnitRegistry() 使 resolveUnit 能找到 unit
         UnitRegistry mockRegistry = mock(UnitRegistry.class);
         java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap = new java.util.concurrent.ConcurrentHashMap<>();
         unitsMap.put(1001L, mockUnit);
@@ -161,7 +161,7 @@ public class AddSightLightCallTest {
         when(mockUnit.isVisible()).thenReturn(true);
         when(mockUnit.getVisibilityRange()).thenReturn(3500L);
 
-        // stub session.getUnitRegistry()
+        // 打桩 session.getUnitRegistry()
         UnitRegistry mockRegistry = mock(UnitRegistry.class);
         java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap2 = new java.util.concurrent.ConcurrentHashMap<>();
         unitsMap2.put(1001L, mockUnit);

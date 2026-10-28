@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifyNewSkillCfgList
+ * CS -> SS：NotifyNewSkillCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct {@code SSNewSkillCfg}，用于主动技能主配置加载。
  */

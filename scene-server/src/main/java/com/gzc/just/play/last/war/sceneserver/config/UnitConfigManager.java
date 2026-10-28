@@ -104,7 +104,7 @@ public class UnitConfigManager {
         public int[] heroSkillList;
         public int[] buyItemList;
 
-        // 3.3: SHeroCfg / SNPCCfg full fields
+        // 3.3：SHeroCfg / SNPCCfg 完整字段
         public int magicCate;
         public int attackWay;
         public int baseExp;

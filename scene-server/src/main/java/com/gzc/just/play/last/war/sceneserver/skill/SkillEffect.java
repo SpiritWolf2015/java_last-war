@@ -400,7 +400,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         sourceSkill.applyCooldownAt(currentTimeMillis);
     }
 
-    // Getters / Setters
+    // Getter和Setter方法
 
 
     public EffectConfig getConfig() { return config; }

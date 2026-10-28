@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelSwitchCfgList
+ * CS -> SS：NotifySkillModelSwitchCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelSwitchCfg`，用于开关模块加载。
  */

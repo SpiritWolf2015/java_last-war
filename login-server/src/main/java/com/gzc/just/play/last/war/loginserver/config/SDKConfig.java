@@ -71,7 +71,7 @@ public class SDKConfig {
         return platforms.get(platform.getName());
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public boolean isEnabled() {
         return enabled;
     }
@@ -124,7 +124,7 @@ public class SDKConfig {
             this.appKey = appKey;
         }
         
-        // Getters and Setters
+        // Getter 与 Setter
         public boolean isEnabled() {
             return enabled;
         }

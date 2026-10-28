@@ -104,7 +104,7 @@ public class QuestProgress {
 
     
 
-    // Getters and Setters
+    // Getter 与 Setter
 
     public Long getId() {
 

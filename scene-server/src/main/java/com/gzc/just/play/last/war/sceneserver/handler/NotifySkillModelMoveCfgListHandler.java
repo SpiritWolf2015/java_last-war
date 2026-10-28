@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelMoveCfgList
+ * CS -> SS：NotifySkillModelMoveCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelMoveCfg`，用于位移/强制移动模块加载。
  */

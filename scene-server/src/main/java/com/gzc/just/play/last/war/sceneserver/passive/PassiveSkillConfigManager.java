@@ -240,7 +240,7 @@ public class PassiveSkillConfigManager {
                 break;
         }
 
-        // triggers
+        // 触发类型
         for (int i = 0; i < C_MAX_TRIGGER; i++) {
             int code = buf.getInt(triggerBase + i * 4);
             PassiveSkillTriggerType t = PassiveSkillTriggerType.fromCode(code);
@@ -253,7 +253,7 @@ public class PassiveSkillConfigManager {
         cfg.setEndNextEffectIds(parseNextEffectIds(buf, endListOff));
         cfg.setTriggerNextEffectIds(parseNextEffectIds(buf, triggerListOff));
 
-        // passive effects
+        // 被动效果
         List<PassiveEffectConfig> effects = new ArrayList<>();
         for (int i = 0; i < C_MAX_NEXT; i++) {
             int peid = buf.getInt(passiveEffectListOff + i * 4);

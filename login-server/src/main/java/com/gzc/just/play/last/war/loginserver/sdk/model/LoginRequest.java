@@ -25,7 +25,7 @@ public class LoginRequest {
         this.platform = platform;
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public String getUsername() {
         return username;
     }

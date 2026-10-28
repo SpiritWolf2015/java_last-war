@@ -113,7 +113,7 @@ class SightBuffSyncTest {
         });
 
 
-        // observer hero
+        // 观察者英雄
         TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
@@ -121,7 +121,7 @@ class SightBuffSyncTest {
         hero.setPosX(0);
         hero.setPosZ(0);
 
-        // target hero
+        // 目标英雄
         TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         target.initialize();
         target.setVisible(true);

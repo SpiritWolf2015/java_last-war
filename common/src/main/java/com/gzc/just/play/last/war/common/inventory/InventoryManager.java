@@ -8,43 +8,43 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Inventory manager
+ * 背包管理器
  */
 @Component
 public class InventoryManager {
     
     private static final Logger log = LoggerFactory.getLogger(InventoryManager.class);
     
-    // Player inventory cache
+    // 玩家背包缓存
     private final ConcurrentHashMap<Long, Map<Long, Item>> playerInventories = new ConcurrentHashMap<>();
 
     /**
-     * Get player inventory
-     * @param playerId Player ID
-     * @return Inventory item mapping
+     * 获取玩家背包
+     * @param playerId 玩家ID
+     * @return 背包物品映射
      */
     public Map<Long, Item> getPlayerInventory(Long playerId) {
         return playerInventories.computeIfAbsent(playerId, id -> new ConcurrentHashMap<>());
     }
 
     /**
-     * Add item to inventory
-     * @param playerId Player ID
-     * @param item Item object
-     * @return Whether addition succeeded
+     * 向背包添加物品
+     * @param playerId 玩家ID
+     * @param item 物品对象
+     * @return 是否添加成功
      */
     public boolean addItem(Long playerId, Item item) {
         Map<Long, Item> inventory = getPlayerInventory(playerId);
         
-        // Check if inventory has space
+        // 检查背包是否还有空间
         if (inventory.size() >= getMaxInventorySize()) {
             log.warn("Player {} inventory is full, cannot add item {}", playerId, item.getId());
             return false;
         }
         
-        // Check if item already exists
+        // 检查物品是否已存在
         if (inventory.containsKey(item.getId())) {
-            // Stack items
+            // 叠加物品
             Item existingItem = inventory.get(item.getId());
             if (existingItem.canStack(item)) {
                 existingItem.setCount(existingItem.getCount() + item.getCount());
@@ -64,11 +64,11 @@ public class InventoryManager {
     }
     
     /**
-     * Remove item from inventory
-     * @param playerId Player ID
-     * @param itemId Item ID
-     * @param count Quantity to remove
-     * @return Whether removal succeeded
+     * 从背包移除物品
+     * @param playerId 玩家ID
+     * @param itemId 物品ID
+     * @param count 移除数量
+     * @return 是否移除成功
      */
     public boolean removeItem(Long playerId, Long itemId, int count) {
         Map<Long, Item> inventory = getPlayerInventory(playerId);
@@ -91,23 +91,23 @@ public class InventoryManager {
     }
     
     /**
-     * Use item
-     * @param playerId Player ID
-     * @param itemId Item ID
-     * @param quantity Item quantity
-     * @param targetId Target ID
-     * @return Whether use succeeded
+     * 使用物品
+     * @param playerId 玩家ID
+     * @param itemId 物品ID
+     * @param quantity 物品数量
+     * @param targetId 目标ID
+     * @return 是否使用成功
      */
     public boolean useItem(Long playerId, Long itemId, Integer quantity, Long targetId) {
         Map<Long, Item> inventory = getPlayerInventory(playerId);
         Item item = inventory.get(itemId);
         
         if (item != null && item.getCount() >= quantity) {
-            // Simple item usage logic
+            // 简单的物品使用逻辑
             log.info("Player {} used item {} (quantity: {}) on target {}", 
                      playerId, itemId, quantity, targetId);
             
-            // Reduce item count
+            // 扣减物品数量
             item.setCount(item.getCount() - quantity);
             
             if (item.getCount() == 0) {
@@ -122,11 +122,11 @@ public class InventoryManager {
     }
     
     /**
-     * Check if has enough items
-     * @param playerId Player ID
-     * @param itemId Item ID
-     * @param count Required quantity
-     * @return Whether has enough items
+     * 检查物品数量是否足够
+     * @param playerId 玩家ID
+     * @param itemId 物品ID
+     * @param count 需要的数量
+     * @return 物品数量是否足够
      */
     public boolean hasItem(Long playerId, Long itemId, int count) {
         Map<Long, Item> inventory = getPlayerInventory(playerId);
@@ -135,15 +135,15 @@ public class InventoryManager {
     }
     
     /**
-     * Get inventory max size
-     * @return Inventory max size
+     * 获取背包容量上限
+     * @return 背包容量上限
      */
     private int getMaxInventorySize() {
         return 100; // Default inventory size
     }
     
     /**
-     * Item entity class
+     * 物品实体类
      */
     public static class Item {
         private final Long id;
@@ -179,9 +179,9 @@ public class InventoryManager {
         }
         
         /**
-         * Check if can stack with another item
-         * @param other Another item
-         * @return Whether can stack
+         * 判断是否可与另一个物品叠加
+         * @param other 另一个物品
+         * @return 是否可叠加
          */
         public boolean canStack(Item other) {
             return id.equals(other.getId()) && (count + other.getCount()) <= stackLimit;

@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
 /**
- * Game event
+ * 游戏事件
  */
 public class GameEvent {
     

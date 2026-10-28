@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 用户网络索引表：
- * - guid -> UserNetInfo
+ * - guid -> UserNetInfo（用户网络信息）
  * - (gsid,gcnid) -> guid
  * <p>
  * 只负责索引维护与查询，不负责业务路由策略。

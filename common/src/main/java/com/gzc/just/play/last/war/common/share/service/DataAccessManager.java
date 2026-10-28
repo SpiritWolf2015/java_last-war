@@ -117,7 +117,7 @@ public class DataAccessManager {
         private String activeProfile;
         private String message;
         
-        // Getters and Setters
+        // Getter 与 Setter 方法
         public boolean isOverallHealthy() { return overallHealthy; }
         public void setOverallHealthy(boolean overallHealthy) { this.overallHealthy = overallHealthy; }
         

@@ -3,10 +3,10 @@ import java.nio.ByteOrder;
 
 public class SimpleMessageTest {
     public static void main(String[] args) {
-        // Test message ID encoding
-        int messageId = 8193; // Login message ID
+        // 测试消息 ID 的编码
+        int messageId = 8193; // 登录消息 ID
         
-        // Test little-endian encoding
+        // 测试小端（little-endian）编码
         ByteBuffer leBuffer = ByteBuffer.allocate(4);
         leBuffer.order(ByteOrder.LITTLE_ENDIAN);
         leBuffer.putInt(messageId);
@@ -17,7 +17,7 @@ public class SimpleMessageTest {
         }
         System.out.println();
         
-        // Test big-endian encoding
+        // 测试大端（big-endian）编码
         ByteBuffer beBuffer = ByteBuffer.allocate(4);
         beBuffer.order(ByteOrder.BIG_ENDIAN);
         beBuffer.putInt(messageId);
@@ -28,7 +28,7 @@ public class SimpleMessageTest {
         }
         System.out.println();
         
-        // Verify decoding
+        // 校验解码结果
         leBuffer.rewind();
         int leDecoded = leBuffer.getInt();
         System.out.println("Little-endian decoded: " + leDecoded);

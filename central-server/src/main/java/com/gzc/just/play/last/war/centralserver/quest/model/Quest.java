@@ -114,7 +114,7 @@ public class Quest {
 
     
 
-    // Getters and Setters
+    // Getter 与 Setter
 
     public Long getId() {
 

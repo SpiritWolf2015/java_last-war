@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
 /**
- * Response message
+ * 响应消息
  */
 public class ResponseMessage {
     

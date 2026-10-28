@@ -26,7 +26,7 @@ public class ActionStateSyncSystem {
 
     private final BattleSession session;
 
-    /** objGuid -> last synced special state */
+    /** objGuid -> 上一次同步过的特殊状态 */
     private final ConcurrentHashMap<Long, State> lastState = new ConcurrentHashMap<>();
 
     public ActionStateSyncSystem(BattleSession session, SightSystem sightSystem) {

@@ -232,7 +232,7 @@ public class Team {
         }
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     
     public long getTeamId() {
         return teamId;

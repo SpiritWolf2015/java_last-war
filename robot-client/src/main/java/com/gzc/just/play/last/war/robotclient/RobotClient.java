@@ -105,7 +105,7 @@ public class RobotClient {
         }
     }
 
-    // Getters
+    // Getter 方法
     public long getRobotId() {
         return robotId;
     }

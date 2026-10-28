@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.robotclient.statemachine.RobotState;
 import com.gzc.just.play.last.war.robotclient.statemachine.RobotEvent;
 
 /**
- * Wrapper around Stateless4j to coordinate robot connection state transitions.
+ * 基于 Stateless4j 的封装，用于编排机器人连接状态的流转。
  */
 public class RobotStateMachine {
 
@@ -17,7 +17,7 @@ public class RobotStateMachine {
 
     private final StateMachine<RobotState, RobotEvent> stateMachine;
     
-    // Battle sub-state management (within BATTLE_SCENE)
+    // 战斗子状态管理（位于 BATTLE_SCENE 内）
     private volatile BattleSubState battleSubState = BattleSubState.NONE;
 
     public RobotStateMachine() {
@@ -31,7 +31,7 @@ public class RobotStateMachine {
         this.stateMachine = new StateMachine<>(RobotState.LOGIN_SERVER, config);
     }
 
-    // Battle sub-state getters and setters
+    // 战斗子状态的 getter 与 setter
     public BattleSubState getBattleSubState() {
         return battleSubState;
     }
@@ -42,7 +42,7 @@ public class RobotStateMachine {
     }
 
     /**
-     * Reset battle sub-state when leaving battle scene
+     * 离开战斗场景时重置战斗子状态
      */
     public void resetBattleSubState() {
         log.debug("Resetting battle sub-state from {} to NONE", battleSubState);
@@ -50,12 +50,12 @@ public class RobotStateMachine {
     }
 
     /**
-     * Handle battle hero selection state transitions
+     * 处理战斗内英雄选择相关的状态流转
      */
     public void transitionBattleState(BattleSubState newSubState) {
         RobotState currentState = stateMachine.getState();
         
-        // Battle state transitions allowed in BATTLE_PREPARATION and BATTLE_SCENE
+        // 战斗子状态流转只允许发生在 BATTLE_PREPARATION 与 BATTLE_SCENE
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION && newSubState != BattleSubState.NONE) {
             log.warn("Cannot transition battle sub-state to {} while in connection state {}", newSubState, currentState);
             return;
@@ -105,7 +105,7 @@ public class RobotStateMachine {
                 .permit(RobotEvent.SWITCH_TO_LOGIN, RobotState.LOGIN_SERVER)
                 .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER)
                 .onEntry(() -> {
-                    // Reset battle sub-state when entering battle scene
+                    // 进入战斗场景时重置战斗子状态
                     resetBattleSubState();
                 });
     }

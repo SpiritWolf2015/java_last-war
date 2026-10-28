@@ -14,8 +14,7 @@ import org.springframework.data.redis.core.HashOperations;
 import org.springframework.stereotype.Service;
 
 /**
- * Redis-backed implementation that allows independent micro-services to share
- * Gate login tokens via a centralized data store.
+ * 基于 Redis 的实现，让各自独立的微服务通过集中存储共享 Gate 登录令牌。
  */
 @Service("redisGateTokenService")
 @Primary

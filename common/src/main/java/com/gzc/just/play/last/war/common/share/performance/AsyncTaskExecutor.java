@@ -12,8 +12,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * Asynchronous task executor
- * Provides high-performance asynchronous execution capabilities using virtual threads
+ * 异步任务执行器
+ * 基于虚拟线程提供高性能的异步执行能力
  */
 @Component
 public class AsyncTaskExecutor {
@@ -23,7 +23,7 @@ public class AsyncTaskExecutor {
     private final PerformanceMonitor performanceMonitor;
     private final VirtualThreadManager virtualThreadManager;
     
-    // Dedicated executors
+    // 专用执行器
     private final ExecutorService ioExecutor = VirtualExecutors.newVirtualPerTaskExecutor("async-io");
     private final ExecutorService cpuExecutor = VirtualExecutors.newVirtualPerTaskExecutor("async-cpu");
     
@@ -33,7 +33,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Execute IO intensive task
+     * 执行 IO 密集型任务
      */
     public <T> CompletableFuture<T> executeIoTask(Supplier<T> task) {
         performanceMonitor.incrementCounter("io_tasks");
@@ -52,7 +52,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Execute CPU intensive task
+     * 执行 CPU 密集型任务
      */
     public <T> CompletableFuture<T> executeCpuTask(Supplier<T> task) {
         performanceMonitor.incrementCounter("cpu_tasks");
@@ -71,7 +71,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Execute delayed task
+     * 执行延迟任务
      */
     public CompletableFuture<Void> executeDelayed(Runnable task, long delay, TimeUnit unit) {
         return CompletableFuture.runAsync(() -> {
@@ -86,7 +86,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Execute periodic task (limited cycles)
+     * 执行周期任务（限定执行次数）
      */
     public CompletableFuture<Void> executePeriodic(Runnable task, long initialDelay, long period, TimeUnit unit, int cycles) {
         return CompletableFuture.runAsync(() -> {
@@ -98,7 +98,7 @@ public class AsyncTaskExecutor {
                     task.run();
                     long elapsed = System.currentTimeMillis() - startTime;
                     
-                    if (i < cycles - 1) { // Not the last cycle
+                    if (i < cycles - 1) { // 非最后一轮
                         long sleepTime = unit.toMillis(period) - elapsed;
                         if (sleepTime > 0) {
                             unit.sleep(sleepTime);
@@ -113,7 +113,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Create task chain
+     * 创建任务链
      */
     public CompletableFuture<Void> createTaskChain(Runnable... tasks) {
         if (tasks == null || tasks.length == 0) {
@@ -130,7 +130,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Create task combination (all tasks complete)
+     * 创建任务组合（全部任务完成才算完成）
      */
     public CompletableFuture<Void> combineAllTasks(Runnable... tasks) {
         if (tasks == null || tasks.length == 0) {
@@ -146,7 +146,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Create task combination (any task completes)
+     * 创建任务组合（任一任务完成即算完成）
      */
     public CompletableFuture<Void> combineAnyTask(Runnable... tasks) {
         if (tasks == null || tasks.length == 0) {
@@ -162,21 +162,21 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Task execution with retry
+     * 带重试的任务执行
      */
     public <T> CompletableFuture<T> executeWithRetry(Supplier<T> task, int maxRetries) {
         return virtualThreadManager.retry(task, maxRetries);
     }
     
     /**
-     * Task execution with timeout
+     * 带超时的任务执行
      */
     public <T> CompletableFuture<T> executeWithTimeout(Supplier<T> task, long timeout, TimeUnit unit) {
         return virtualThreadManager.supplyAsyncWithTimeout(task, timeout, unit);
     }
     
     /**
-     * Task execution with callbacks and exception handling
+     * 带回调与异常处理的任务执行
      */
     public <T> CompletableFuture<T> executeWithCallbacks(
             Supplier<T> task, 
@@ -198,7 +198,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Parallel processing collection
+     * 并行处理集合
      */
     public <T> CompletableFuture<Void> processInParallel(
             Iterable<T> items, 
@@ -230,7 +230,7 @@ public class AsyncTaskExecutor {
                 }
             }
             
-            // Wait for all tasks to complete
+            // 等待所有任务完成
             while (semaphore.availablePermits() < concurrency) {
                 try {
                     Thread.sleep(10);
@@ -243,7 +243,7 @@ public class AsyncTaskExecutor {
     }
     
     /**
-     * Close executor
+     * 关闭执行器
      */
     @PreDestroy
     public void shutdown() {

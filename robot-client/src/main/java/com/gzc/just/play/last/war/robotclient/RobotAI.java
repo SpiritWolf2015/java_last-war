@@ -4,23 +4,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Robot AI base class
- * Corresponds to C++ version CPlayerAI
+ * 机器人 AI 基类
+ * 对应 C++ 版本的 CPlayerAI
  */
 public abstract class RobotAI {
     private static final Logger log = LoggerFactory.getLogger(RobotAI.class);
     
-    // AI state enumeration
+    // AI 状态枚举
     public enum AIState {
-        CLEARED,         // cleared state
-        RUNNING,         // running state
-        COMPLETE         // completed state
+        CLEARED,         // 已清空状态
+        RUNNING,         // 运行中状态
+        COMPLETE         // 已完成状态
     }
     
-    // AI state
+    // AI 状态
     private AIState aiState = AIState.CLEARED;
     
-    // Robot player reference
+    // 机器人玩家引用
     protected final RobotPlayer player;
     
     public RobotAI(RobotPlayer player) {
@@ -28,72 +28,72 @@ public abstract class RobotAI {
     }
     
     /**
-     * Begin AI
+     * 启动 AI
      */
     public abstract int begin();
     
     /**
-     * Update AI
+     * 更新 AI
      */
     public abstract int update(long currentTime);
     
     /**
-     * End AI
+     * 结束 AI
      */
     public abstract int end();
     
     /**
-     * Clear AI
+     * 清空 AI
      */
     public int clear() {
         aiState = AIState.CLEARED;
-        return 0; // return normal
+        return 0; // 返回正常
     }
     
     /**
-     * Get AI state
+     * 获取 AI 状态
      */
     public AIState getAIState() {
         return aiState;
     }
     
     /**
-     * Set AI state
+     * 设置 AI 状态
      */
     public void setAIState(AIState state) {
         this.aiState = state;
     }
     
     /**
-     * Get robot player reference
+     * 获取机器人玩家引用
      */
     protected RobotPlayer getPlayer() {
         return player;
     }
     
     /**
-     * Log debug message
+     * 输出 debug 日志
      */
     protected void logDebug(String message, Object... args) {
         log.debug("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
     
     /**
-     * Log info message
+     * 输出 info 日志
      */
     protected void logInfo(String message, Object... args) {
         log.info("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
     
     /**
-     * Log warning message
+     * 输出 warn 日志
      */
     protected void logWarn(String message, Object... args) {
         log.warn("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
     
     /**
-     * Log error message
+     * 输出 error 日志
      */
     protected void logError(String message, Object... args) {
         log.error("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);

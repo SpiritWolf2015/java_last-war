@@ -18,8 +18,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * Cache manager
- * Provides Redis cache operations, supports common cache functions
+ * 缓存管理器
+ * 提供 Redis 缓存操作，支持常用缓存功能
  */
 @Component("redisCacheManager")
 @ConditionalOnClass(RedisConnectionFactory.class)
@@ -31,8 +31,8 @@ public class CacheManager {
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
     
-    // Default expiration time (seconds)
-    private static final long DEFAULT_EXPIRE = 3600; // 1 hour
+    // 默认过期时间（秒）
+    private static final long DEFAULT_EXPIRE = 3600; // 1 小时
     
     @Autowired(required = false)
     public CacheManager(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
@@ -41,21 +41,21 @@ public class CacheManager {
     }
     
     /**
-     * Set cache
+     * 设置缓存
      *
-     * @param key Cache key
-     * @param value Cache value
+     * @param key 缓存键
+     * @param value 缓存值
      */
     public void set(String key, Object value) {
         set(key, value, DEFAULT_EXPIRE);
     }
     
     /**
-     * Set cache (with expiration time)
+     * 设置缓存（带过期时间）
      *
-     * @param key Cache key
-     * @param value Cache value
-     * @param expire Expiration time (seconds)
+     * @param key 缓存键
+     * @param value 缓存值
+     * @param expire 过期时间（秒）
      */
     public void set(String key, Object value, long expire) {
         try {
@@ -64,10 +64,10 @@ public class CacheManager {
                 return;
             }
             
-            // Convert to JSON string
+            // 转换为 JSON 字符串
             String jsonValue = objectMapper.writeValueAsString(value);
             
-            // Store in Redis
+            // 存入 Redis
             redisTemplate.opsForValue().set(key, jsonValue, expire, TimeUnit.SECONDS);
             
             log.debug("Cache set: key={}, expire={}s", key, expire);
@@ -79,11 +79,11 @@ public class CacheManager {
     }
     
     /**
-     * Get cache
+     * 获取缓存
      *
-     * @param key Cache key
-     * @param clazz Target class
-     * @return Cache value
+     * @param key 缓存键
+     * @param clazz 目标类型
+     * @return 缓存值
      */
     public <T> T get(String key, Class<T> clazz) {
         try {
@@ -93,7 +93,7 @@ public class CacheManager {
                 return null;
             }
             
-            // Parse from JSON string
+            // 从 JSON 字符串解析
             T value = objectMapper.readValue(jsonValue, clazz);
             
             log.debug("Cache hit: key={}", key);
@@ -105,12 +105,12 @@ public class CacheManager {
     }
     
     /**
-     * Get cache (with default value)
+     * 获取缓存（带默认值）
      *
-     * @param key Cache key
-     * @param clazz Target class
-     * @param defaultValue Default value
-     * @return Cache value
+     * @param key 缓存键
+     * @param clazz 目标类型
+     * @param defaultValue 取不到时返回的默认值
+     * @return 缓存值
      */
     public <T> T get(String key, Class<T> clazz, T defaultValue) {
         T value = get(key, clazz);
@@ -118,12 +118,12 @@ public class CacheManager {
     }
     
     /**
-     * Get cache (compute if absent)
+     * 获取缓存（不存在时计算并回填）
      *
-     * @param key Cache key
-     * @param clazz Target class
-     * @param supplier Value supplier
-     * @return Cache value
+     * @param key 缓存键
+     * @param clazz 目标类型
+     * @param supplier 缓存缺失时的取值供给器
+     * @return 缓存值
      */
     public <T> T getOrCompute(String key, Class<T> clazz, Supplier<T> supplier) {
         T value = get(key, clazz);
@@ -137,10 +137,10 @@ public class CacheManager {
     }
     
     /**
-     * Delete cache
+     * 删除缓存
      *
-     * @param key Cache key
-     * @return Whether deletion was successful
+     * @param key 缓存键
+     * @return 是否删除成功
      */
     public boolean delete(String key) {
         try {
@@ -159,10 +159,10 @@ public class CacheManager {
     }
     
     /**
-     * Batch delete cache
+     * 批量删除缓存
      *
-     * @param keys Collection of cache keys
-     * @return Number of successfully deleted keys
+     * @param keys 缓存键集合
+     * @return 成功删除的键数量
      */
     public long delete(Collection<String> keys) {
         try {
@@ -181,10 +181,10 @@ public class CacheManager {
     }
     
     /**
-     * Check if cache exists
+     * 判断缓存是否存在
      *
-     * @param key Cache key
-     * @return Whether cache exists
+     * @param key 缓存键
+     * @return 缓存是否存在
      */
     public boolean exists(String key) {
         try {
@@ -197,11 +197,11 @@ public class CacheManager {
     }
     
     /**
-     * Set expiration time for cache
+     * 设置缓存过期时间
      *
-     * @param key Cache key
-     * @param expire Expiration time (seconds)
-     * @return Whether setting was successful
+     * @param key 缓存键
+     * @param expire 过期时间（秒）
+     * @return 是否设置成功
      */
     public boolean expire(String key, long expire) {
         try {
@@ -214,10 +214,10 @@ public class CacheManager {
     }
     
     /**
-     * Get remaining expiration time for cache
+     * 获取缓存剩余过期时间
      *
-     * @param key Cache key
-     * @return Remaining time (seconds), -1 if no expiration set, -2 if key does not exist
+     * @param key 缓存键
+     * @return 剩余时间（秒）；未设置过期时间返回 -1，键不存在返回 -2
      */
     public long getExpire(String key) {
         try {
@@ -230,11 +230,11 @@ public class CacheManager {
     }
     
     /**
-     * Increment numeric cache value
+     * 递增数值型缓存值
      *
-     * @param key Cache key
-     * @param delta Increment value
-     * @return Incremented value
+     * @param key 缓存键
+     * @param delta 增量
+     * @return 递增后的值
      */
     public long increment(String key, long delta) {
         try {
@@ -253,10 +253,10 @@ public class CacheManager {
     }
     
     /**
-     * Get all keys matching pattern
+     * 获取匹配指定模式的所有键
      *
-     * @param pattern Key pattern
-     * @return Collection of matching keys
+     * @param pattern 键匹配模式
+     * @return 匹配的键集合
      */
     public Collection<String> keys(String pattern) {
         try {
@@ -268,9 +268,9 @@ public class CacheManager {
     }
     
     /**
-     * Clear all cache
+     * 清空所有缓存
      *
-     * @return Whether clearing was successful
+     * @return 是否清空成功
      */
     public boolean clear() {
         try {

@@ -258,7 +258,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         return (T) parseFromMethod.invoke(null, bytes);
     }
     
-    // Getters
+    // Getter 方法
     public Class<T> getMessageClass() { return messageClass; }
     public int getMessageId() { return messageId; }
     public String getModule() { return module; }

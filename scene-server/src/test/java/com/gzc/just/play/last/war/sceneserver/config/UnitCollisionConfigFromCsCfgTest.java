@@ -29,7 +29,7 @@ class UnitCollisionConfigFromCsCfgTest {
 
         UnitConfigManager mgr = new UnitConfigManager();
 
-        // ---- hero cfg ----
+        // ---- hero 配置 ----
         int heroTypeId = 10001;
         byte[] heroBytes = new byte[220];
         ByteBuffer hb = ByteBuffer.wrap(heroBytes).order(ByteOrder.LITTLE_ENDIAN);
@@ -48,7 +48,7 @@ class UnitCollisionConfigFromCsCfgTest {
         assertEquals(GameUnit.ImpactType.GROUP, hero.getImpactType());
         assertEquals(GameUnit.ImpactGroup.HERO, hero.getImpactGroupId());
 
-        // ---- npc cfg ----
+        // ---- npc 配置 ----
         int npcTypeId = 20001;
         byte[] npcBytes = new byte[180];
         ByteBuffer nb = ByteBuffer.wrap(npcBytes).order(ByteOrder.LITTLE_ENDIAN);
@@ -76,7 +76,7 @@ class UnitCollisionConfigFromCsCfgTest {
         npc.setBelongAltar(9);
         assertEquals(160, mgr.getNpcAbsorbCost(npc), "祭坛归属怪的吸附成本应翻倍");
 
-        // ---- goods cfg ----
+        // ---- goods 配置 ----
         int goodsTypeId = 30066;
         byte[] goodsBytes = new byte[336];
         ByteBuffer gb = ByteBuffer.wrap(goodsBytes).order(ByteOrder.LITTLE_ENDIAN);

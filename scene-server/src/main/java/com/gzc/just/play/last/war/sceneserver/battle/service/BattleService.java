@@ -899,7 +899,7 @@ public class BattleService {
             var appearBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.newBuilder()
                     .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
 
-            // 2) HP/MP Info
+            // 2) HP/MP 信息
             var hpBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHPInfo.newBuilder()
                     .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo);
             var mpBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyMPInfo.newBuilder()

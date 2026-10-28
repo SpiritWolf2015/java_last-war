@@ -59,7 +59,7 @@ public final class RobotAiConfigManager {
             return java.util.Collections.emptyList();
         }
 
-        // group by pathId
+        // 按 pathId 分组
         java.util.Map<Integer, java.util.List<RobotAIPathCfg>> byPath = new java.util.HashMap<>();
         for (RobotAIPathCfg r : rows) {
             if (r == null) {
@@ -286,8 +286,8 @@ public final class RobotAiConfigManager {
             return null;
         }
 
-        // 瀵归綈 C++ EBTreeNodeType:
-        // 0 selector, 1 sequence, 2 condition, 3 action
+        // 对齐 C++ EBTreeNodeType：
+        // 0 selector（选择器）、1 sequence（序列）、2 condition（条件）、3 action（动作）
         return switch (cfg.nodeType) {
             case 0 -> new SelectorNode("Selector#" + cfg.id);
             case 1 -> new SequenceNode("Sequence#" + cfg.id);

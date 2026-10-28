@@ -19,7 +19,7 @@ public class BattleInfo {
     private BattleState battleStatus;  // 已更新为 BattleState 枚举（与 C++ ESSBattleState 对齐）
 
     /**
-     * key: userId
+     * 键：userId
      */
     private Map<Long, BattleUserInfo> playerInfos = new ConcurrentHashMap<>();
 
@@ -112,9 +112,9 @@ public class BattleInfo {
          * 根据战斗类型返回对应的 AI 类型
          * 
          * C++ 逻辑（SSHero.cpp ResetAI()）：
-         * - Free/Room → eRobotAIType_PvE (1)
-         * - Match → eRobotAIType_Match (2)
-         * - Guide → eRobotAIType_Guide (0)
+         * - Free/Room → eRobotAIType_PvE（1）
+         * - Match → eRobotAIType_Match（2）
+         * - Guide → eRobotAIType_Guide（0）
          * 
          * @return AI 类型值（0=Guide, 1=PvE, 2=Match）
          */

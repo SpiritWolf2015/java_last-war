@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Base data access implementation class
+ * 基础数据访问实现类
  */
 public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRepository<T, ID> implements BaseRepository<T, ID> {
 
@@ -36,7 +36,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Find all and sort by ID
+     * 查询全部并按 ID 升序排序
      */
     @Override
     @Transactional(readOnly = true)
@@ -51,7 +51,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Find by condition with pagination
+     * 按条件分页查询
      */
     @Override
     @Transactional(readOnly = true)
@@ -60,16 +60,16 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         CriteriaQuery<T> query = cb.createQuery(getDomainClass());
         Root<T> root = query.from(getDomainClass());
         
-        // Here simply handle, actual application should parse condition and construct criteria
+        // 此处做简化处理，实际应用应解析 condition 并构造查询条件
         if (condition != null && !condition.isEmpty()) {
-            // Example: assuming condition is "fieldName:value" format
+            // 示例：假定 condition 为 "fieldName:value" 格式
             String[] parts = condition.split(":");
             if (parts.length == 2) {
                 String fieldName = parts[0];
                 String value = parts[1];
                 
                 try {
-                    // Try to convert value to appropriate type
+                    // 尝试把值转换为对应类型
                     Object convertedValue = convertValue(value, root.get(fieldName).getJavaType());
                     query.where(cb.equal(root.get(fieldName), convertedValue));
                 } catch (Exception e) {
@@ -80,7 +80,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         
         TypedQuery<T> typedQuery = entityManager.createQuery(query);
         
-        // Pagination settings
+        // 分页设置
         if (pageable.isPaged()) {
             typedQuery.setFirstResult((int) pageable.getOffset());
             typedQuery.setMaxResults(pageable.getPageSize());
@@ -88,12 +88,12 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         
         List<T> content = typedQuery.getResultList();
         
-        // Get total count
+        // 查询总数
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<T> countRoot = countQuery.from(getDomainClass());
         countQuery.select(cb.count(countRoot));
         
-        // Apply same condition
+        // 应用相同的查询条件
         if (condition != null && !condition.isEmpty()) {
             String[] parts = condition.split(":");
             if (parts.length == 2) {
@@ -115,7 +115,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Batch insert
+     * 批量插入
      */
     @Override
     @Transactional
@@ -125,7 +125,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         }
         
         List<T> result = new ArrayList<>();
-        int batchSize = 50; // Batch size
+        int batchSize = 50; // 批次大小
         int i = 0;
         
         for (T entity : entities) {
@@ -134,13 +134,13 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
             
             i++;
             if (i % batchSize == 0) {
-                // Refresh batch
+                // 刷新批次
                 entityManager.flush();
                 entityManager.clear();
             }
         }
         
-        // Refresh remaining entities
+        // 刷新剩余实体
         entityManager.flush();
         entityManager.clear();
         
@@ -148,7 +148,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Batch update
+     * 批量更新
      */
     @Override
     @Transactional
@@ -158,7 +158,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         }
         
         List<T> result = new ArrayList<>();
-        int batchSize = 50; // Batch size
+        int batchSize = 50; // 批次大小
         int i = 0;
         
         for (T entity : entities) {
@@ -167,13 +167,13 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
             
             i++;
             if (i % batchSize == 0) {
-                // Refresh batch
+                // 刷新批次
                 entityManager.flush();
                 entityManager.clear();
             }
         }
         
-        // Refresh remaining entities
+        // 刷新剩余实体
         entityManager.flush();
         entityManager.clear();
         
@@ -181,12 +181,12 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Soft delete (if entity supports)
+     * 软删除（实体支持时）
      */
     @Override
     @Transactional
     public int softDeleteById(ID id) {
-        // Check if entity supports soft delete
+        // 检查实体是否支持软删除
         if (!BaseEntity.class.isAssignableFrom(getDomainClass())) {
             log.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
             return 0;
@@ -209,12 +209,12 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Soft delete (if entity supports)
+     * 软删除（实体支持时）
      */
     @Override
     @Transactional
     public int softDeleteByIds(Iterable<ID> ids) {
-        // Check if entity supports soft delete
+        // 检查实体是否支持软删除
         if (!BaseEntity.class.isAssignableFrom(getDomainClass())) {
             log.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
             return 0;
@@ -237,22 +237,22 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Find by condition
+     * 按条件查询
      */
     @Override
     @Transactional(readOnly = true)
     public List<T> findByCustomCondition(String condition) {
-        // Here simply handle, actual application should dynamically construct based on condition
+        // 此处做简化处理，实际应用应根据 condition 动态构造查询
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<T> query = cb.createQuery(getDomainClass());
         Root<T> root = query.from(getDomainClass());
         
-        // Apply condition (simplified example)
+        // 应用查询条件（简化示例）
         if (condition != null && !condition.isEmpty()) {
-            // Actual implementation should duplicate, support multiple condition formats
-            // Here just as example
+            // 实际实现应做扩展，支持多种条件格式
+            // 此处仅作示例
             try {
-                // Assuming condition is part of JPQL
+                // 假定 condition 是 JPQL 的一部分
                 String jpql = "select e from " + getDomainClass().getSimpleName() + " e where " + condition;
                 return entityManager.createQuery(jpql, getDomainClass()).getResultList();
             } catch (Exception e) {
@@ -264,7 +264,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * Count all
+     * 统计全部数量
      */
     @Override
     @Transactional(readOnly = true)
@@ -278,7 +278,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
     
     /**
-     * ---- CacheableRepository default implementations ----
+     * ---- CacheableRepository 的默认实现 ----
      */
     @Override
     public Optional<T> findByIdCached(ID id) {
@@ -326,7 +326,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
 
     /**
-     * Convert value type
+     * 转换值类型
      */
     private Object convertValue(String value, Class<?> targetType) {
         if (targetType == String.class) {
@@ -342,7 +342,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         } else if (targetType == Float.class || targetType == float.class) {
             return Float.parseFloat(value);
         } else {
-            // Default to string, let JPA handle conversion
+            // 默认按字符串处理，由 JPA 完成类型转换
             return value;
         }
     }

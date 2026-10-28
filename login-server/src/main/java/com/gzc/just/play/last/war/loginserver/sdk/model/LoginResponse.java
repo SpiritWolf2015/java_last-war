@@ -39,7 +39,7 @@ public class LoginResponse {
         return new LoginResponse(requestId, false, message);
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public int getRequestId() {
         return requestId;
     }

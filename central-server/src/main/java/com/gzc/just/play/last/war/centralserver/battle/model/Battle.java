@@ -28,7 +28,7 @@ public class Battle {
     }
 
     
-    // Getters and Setters
+    // Getter 与 Setter
     public long getBattleId() {
         return battleId;
     }
@@ -192,7 +192,7 @@ public class Battle {
                 '}';
     }
     
-    // Inner BattleResult class
+    // 内部类 BattleResult
     public static class BattleResult {
         private long winnerId;
         private int winnerScore;

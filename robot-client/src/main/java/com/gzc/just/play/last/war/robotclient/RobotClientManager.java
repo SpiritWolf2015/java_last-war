@@ -371,7 +371,7 @@ public class RobotClientManager {
         logger.info("Robot client manager shutdown completed");
     }
     
-    // Getters
+    // Getter 方法
     public boolean isRunning() {
         return running.get();
     }

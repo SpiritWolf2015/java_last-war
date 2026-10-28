@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifyPassitiveEffectBloodSeekCfgList
+ * CS -> SS：NotifyPassitiveEffectBloodSeekCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSPassiveEffectCfg_BloodSeek`。
  */

@@ -29,7 +29,7 @@ class LinkSightCouplingTest {
 
         @Override
         protected void checkDeadState() {
-            // test stub
+            // 测试桩
         }
     }
 

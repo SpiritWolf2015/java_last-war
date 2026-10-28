@@ -373,7 +373,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .orElseThrow();
 
         int heroTypeId = 1;
-        // slots: [0]=skillA, [2]=skillB
+        // 技能槽：[0]=skillA，[2]=skillB
         session.getUnitConfig().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
 
         long playerGuid = 301L;
@@ -693,20 +693,20 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         // 构造一段“足够长”的 struct bytes：
         // - heroTypeId @0
         // - n32CollideRadius @196
-        // - skillList @200 (7 slots)
-        // - buyItemList @tail (32)
+        // - skillList @200（7 个槽位）
+        // - buyItemList @tail（32）
         int size = 512;
         ByteBuffer bb = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
         bb.putInt(0, heroTypeId);
         bb.putInt(196, 100);
 
-        // skills
+        // 技能列表
         for (int i = 0; i < 7; i++) {
             int sid = (skillSlots != null && i < skillSlots.length) ? skillSlots[i] : 0;
             bb.putInt(200 + i * 4, sid);
         }
 
-        // buy list tail
+        // 购买列表尾部
         int buyOffset = size - 32 * 4;
         for (int i = 0; i < 32; i++) {
             int v = (buyItemsPrefix != null && i < buyItemsPrefix.length) ? buyItemsPrefix[i] : 0;

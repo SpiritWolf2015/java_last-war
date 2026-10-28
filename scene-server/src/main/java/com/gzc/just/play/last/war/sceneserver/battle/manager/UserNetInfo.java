@@ -3,14 +3,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 /**
  * Scene 侧的用户网络信息表：对齐 C++ 的 guid -> (gsid,gcnid)
  * - guid：稳定用户标识
- * - gsid：GateServerId
+ * - gsid：Gate 服务器 ID
  * - gcnid：Gate 上的 GC session id（nsid）
  * <p>
  * 需要在 OneUserOnline/Offline、NotifyUsetNetInfoChange 等事件中更新。
  */
 public final class UserNetInfo {
     /**
-     * GateServerId（gsid）
+     * Gate 服务器 ID（gsid）
      */
     private final int gateServerId;
     /**

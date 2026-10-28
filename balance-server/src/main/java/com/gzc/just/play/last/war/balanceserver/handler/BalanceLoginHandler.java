@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 /**
- * Balance Server Login Handler
- * Handles client login requests and provides Gate Server address
+ * Balance Server 登录处理器
+ * 处理客户端登录请求，并返回 Gate Server 地址
  */
 @Component
 @MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER, peer = MessageHandler.MessagePeer.GC)
@@ -32,7 +32,7 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
     private static final String GATE_SERVICE_NAME = "gate-server";
 
-    // MsgNums
+    // 消息号常量
     private static final int ASK_LOGIN = 32770; // eMsgToBSFromGC_OneClinetLogin
     private static final int LOGIN_CHECK_RET = 204; // eMsgToGCFromBS_OneClinetLoginCheckRet
     private static final int ASK_GATE_ADDR_RET = 203; // eMsgToGCFromBS_AskGateAddressRet
@@ -75,18 +75,18 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
         logger.info("Received login from user: {}", loginMsg.getUin());
 
-        // 1) Send LoginCheckRet (204)
+        // 1) 发送 LoginCheckRet（204）
         BSToGC.ClinetLoginCheckRet checkRet = BSToGC.ClinetLoginCheckRet.newBuilder()
                 .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_OneClinetLoginCheckRet)
                 .setLoginSuccess(1)
                 .build();
         NetUtils.sendMsg(ctx.channel(), LOGIN_CHECK_RET, checkRet);
 
-        // 2) Generate and persist gate token
+        // 2) 生成并持久化 Gate 令牌
         String generatedToken = "gate_token_" + loginMsg.getUin() + "_" + System.currentTimeMillis();
         gateTokenService.storeToken(loginMsg.getUin(), generatedToken, tokenTtl);
 
-        // 3) Resolve Gate address via Nacos(tcpReady) and send AskGateAddressRet (203)
+        // 3) 通过 Nacos（tcpReady）解析 Gate 地址并发送 AskGateAddressRet（203）
         gateAddrExecutor.submit(() -> {
             try {
                 sendGateAddress(ctx, loginMsg, generatedToken);

@@ -61,7 +61,7 @@ public class RobotClientProperties {
      */
     private RobotDefaultConfig robotDefault = new RobotDefaultConfig();
     
-    // Getters and Setters
+    // Getter 与 Setter
     public boolean isEnabled() {
         return enabled;
     }
@@ -157,7 +157,7 @@ public class RobotClientProperties {
             this.port = port;
         }
         
-        // Getters and Setters
+        // Getter 与 Setter
         public String getHost() {
             return host;
         }
@@ -186,7 +186,7 @@ public class RobotClientProperties {
         private int headerId = 1;
         private int platformId = 0;
         
-        // Getters and Setters
+        // Getter 与 Setter
         public String getUsernamePrefix() {
             return usernamePrefix;
         }

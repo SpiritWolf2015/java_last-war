@@ -8,8 +8,8 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * Performance monitoring aspect
- * Monitor method execution performance
+ * 性能监控切面
+ * 监控方法的执行性能
  */
 @Aspect
 @Component
@@ -23,7 +23,7 @@ public class PerformanceAspect {
     }
 
     /**
-     * Monitor methods with @Monitored annotation
+     * 监控带 @Monitored 注解的方法
      */
     @Around("@annotation(monitored)")
     public Object monitorMethod(ProceedingJoinPoint joinPoint, Monitored monitored) throws Throwable {
@@ -33,32 +33,32 @@ public class PerformanceAspect {
         boolean logResult = monitored.logResult();
         long thresholdMs = monitored.thresholdMs();
         
-        // Record start time
+        // 记录开始时间
         long startTime = System.currentTimeMillis();
         Object[] args = joinPoint.getArgs();
         
-        // Log call
+        // 记录调用日志
         if (logParameters) {
             log.debug("Calling {} with arguments: {}", methodName, args);
         }
         
         try {
-            // Execute target method
+            // 执行目标方法
             Object result = joinPoint.proceed();
             
-            // Calculate execution time
+            // 计算执行耗时
             long duration = System.currentTimeMillis() - startTime;
             
-            // Record performance metrics
+            // 记录性能指标
             performanceMonitor.recordTimer(timerName, duration);
             performanceMonitor.incrementCounter(timerName + ".count");
             
-            // Log result
+            // 记录返回结果
             if (logResult) {
                 log.debug("Method {} returned: {} ({}ms)", methodName, result, duration);
             }
             
-            // Check performance threshold
+            // 检查性能阈值
             if (duration > thresholdMs) {
                 log.warn("Method {} took {}ms (threshold: {}ms)", methodName, duration, thresholdMs);
                 performanceMonitor.incrementCounter("slow_method_calls");
@@ -66,10 +66,10 @@ public class PerformanceAspect {
             
             return result;
         } catch (Exception e) {
-            // Calculate execution time
+            // 计算执行耗时
             long duration = System.currentTimeMillis() - startTime;
             
-            // Record performance metrics
+            // 记录性能指标
             performanceMonitor.recordTimer(timerName + ".error", duration);
             performanceMonitor.incrementCounter(timerName + ".error_count");
             performanceMonitor.recordError();

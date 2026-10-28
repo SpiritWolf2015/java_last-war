@@ -9,33 +9,33 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Quest manager
+ * 任务管理器
  */
 @Component
 public class QuestManager {
     
     private static final Logger log = LoggerFactory.getLogger(QuestManager.class);
     
-    // Player quest cache
+    // 玩家任务缓存
     private final ConcurrentHashMap<Long, List<Quest>> playerQuests = new ConcurrentHashMap<>();
     
-    // Quest templates
+    // 任务模板
     private final ConcurrentHashMap<Integer, QuestTemplate> questTemplates = new ConcurrentHashMap<>();
     
     /**
-     * Get player quest list
-     * @param playerId Player ID
-     * @return Quest list
+     * 获取玩家任务列表
+     * @param playerId 玩家ID
+     * @return 任务列表
      */
     public List<Quest> getPlayerQuests(Long playerId) {
         return playerQuests.computeIfAbsent(playerId, this::initializePlayerQuests);
     }
     
     /**
-     * Add quest to player
-     * @param playerId Player ID
-     * @param quest Quest object
-     * @return Whether addition succeeded
+     * 给玩家添加任务
+     * @param playerId 玩家ID
+     * @param quest 任务对象
+     * @return 是否添加成功
      */
     public boolean addQuest(Long playerId, Quest quest) {
         List<Quest> quests = getPlayerQuests(playerId);
@@ -46,10 +46,10 @@ public class QuestManager {
     }
     
     /**
-     * Complete quest
-     * @param playerId Player ID
-     * @param questId Quest ID
-     * @return Whether completion succeeded
+     * 完成任务
+     * @param playerId 玩家ID
+     * @param questId 任务ID
+     * @return 是否完成成功
      */
     public boolean completeQuest(Long playerId, Long questId) {
         List<Quest> quests = getPlayerQuests(playerId);
@@ -67,10 +67,10 @@ public class QuestManager {
     }
     
     /**
-     * Abandon quest
-     * @param playerId Player ID
-     * @param questId Quest ID
-     * @return Whether abandonment succeeded
+     * 放弃任务
+     * @param playerId 玩家ID
+     * @param questId 任务ID
+     * @return 是否放弃成功
      */
     public boolean abandonQuest(Long playerId, Long questId) {
         List<Quest> quests = getPlayerQuests(playerId);
@@ -88,17 +88,17 @@ public class QuestManager {
     }
     
     /**
-     * Initialize player quests
-     * @param playerId Player ID
-     * @return Initial quest list
+     * 初始化玩家任务
+     * @param playerId 玩家ID
+     * @return 初始任务列表
      */
     private List<Quest> initializePlayerQuests(Long playerId) {
-        // Simple implementation - in a real game, this would load from database
+        // 简单实现：真实游戏里这里应该从数据库加载
         return List.of();
     }
     
     /**
-     * Quest entity class
+     * 任务实体类
      */
     public static class Quest {
         private final Long id;
@@ -135,7 +135,7 @@ public class QuestManager {
     }
     
     /**
-     * Quest template class
+     * 任务模板类
      */
     public static class QuestTemplate {
         private final Integer id;
@@ -168,7 +168,7 @@ public class QuestManager {
     }
     
     /**
-     * Quest status enum
+     * 任务状态枚举
      */
     public enum QuestStatus {
         ACTIVE,

@@ -51,7 +51,7 @@ public class DataAccessConfig {
     @Primary
     public DataAccessService mysqlDataAccessService() {
         logger.info("Initializing MySQL data access service (production environment)");
-        // TODO: Implement MySQLDataAccessService
+        // TODO: 实现 MySQLDataAccessService
         // return new MySQLDataAccessService();
         logger.warn("MySQL data access service not yet implemented, using default implementation");
         return null;
@@ -66,7 +66,7 @@ public class DataAccessConfig {
     @Primary
     public UnifiedCacheService redisCacheService() {
         logger.info("Initializing Redis cache service (production environment)");
-        // TODO: Implement RedisCacheService
+        // TODO: 实现 RedisCacheService
         // return new RedisCacheService();
         logger.warn("Redis cache service not yet implemented, using default implementation");
         return null;

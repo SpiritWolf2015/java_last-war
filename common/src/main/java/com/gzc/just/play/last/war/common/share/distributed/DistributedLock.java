@@ -19,8 +19,8 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
 /**
- * Distributed lock
- * Based on Redis implementation
+ * 分布式锁
+ * 基于 Redis 实现
  */
 @Component
 @ConditionalOnClass(RedisConnectionFactory.class)
@@ -31,14 +31,14 @@ public class DistributedLock {
 
     private final RedisTemplate<String, Object> redisTemplate;
     
-    // Local lock to reduce Redis access
+    // 本地锁，用于减少对 Redis 的访问
     private final ReentrantLock localLock = new ReentrantLock();
     
-    // Lock prefix
+    // 锁键前缀
     private static final String LOCK_PREFIX = "distributed_lock:";
     
-    // Default lock timeout in seconds
-    private static final long DEFAULT_LOCK_TIMEOUT = 30L; // seconds
+    // 默认锁超时时间（秒）
+    private static final long DEFAULT_LOCK_TIMEOUT = 30L; // 单位：秒
     
     @Autowired(required = false)
     public DistributedLock(RedisTemplate<String, Object> redisTemplate) {
@@ -46,30 +46,30 @@ public class DistributedLock {
     }
     
     /**
-     * Acquire lock
+     * 获取锁
      *
-     * @param lockKey Lock key
-     * @return Lock value, used for verification when releasing lock
+     * @param lockKey 锁键
+     * @return 锁值，释放锁时用于校验
      */
     public String lock(String lockKey) {
         return lock(lockKey, DEFAULT_LOCK_TIMEOUT);
     }
     
     /**
-     * Acquire lock
+     * 获取锁
      *
-     * @param lockKey Lock key
-     * @param timeout Lock timeout (seconds)
-     * @return Lock value, used for verification when releasing lock
+     * @param lockKey 锁键
+     * @param timeout 锁超时时间（秒）
+     * @return 锁值，释放锁时用于校验
      */
     public String lock(String lockKey, long timeout) {
         String lockValue = UUID.randomUUID().toString();
         String redisKey = LOCK_PREFIX + lockKey;
         
-        // First try to acquire local lock
+        // 先尝试获取本地锁
         localLock.lock();
         try {
-            // Try to acquire distributed lock
+            // 尝试获取分布式锁
             Boolean locked = redisTemplate.opsForValue().setIfAbsent(redisKey, lockValue, timeout, TimeUnit.SECONDS);
             
             if (Boolean.TRUE.equals(locked)) {
@@ -85,11 +85,11 @@ public class DistributedLock {
     }
     
     /**
-     * Release lock
+     * 释放锁
      *
-     * @param lockKey Lock key
-     * @param lockValue Lock value
-     * @return Whether release was successful
+     * @param lockKey 锁键
+     * @param lockValue 锁值
+     * @return 是否释放成功
      */
     public boolean unlock(String lockKey, String lockValue) {
         if (lockValue == null) {
@@ -98,10 +98,10 @@ public class DistributedLock {
         
         String redisKey = LOCK_PREFIX + lockKey;
         
-        // First try to acquire local lock
+        // 先尝试获取本地锁
         localLock.lock();
         try {
-            // Lua script ensures atomicity: first compare lock value, then delete
+            // Lua 脚本保证原子性：先比对锁值，再删除
             String luaScript = "if redis.call('get', KEYS[1]) == ARGV[1] then " +
                               "  return redis.call('del', KEYS[1]) " +
                               "else " +
@@ -132,21 +132,21 @@ public class DistributedLock {
     }
     
     /**
-     * Try to acquire lock (non-blocking)
+     * 尝试获取锁（非阻塞）
      *
-     * @param lockKey Lock key
-     * @return Whether acquisition was successful
+     * @param lockKey 锁键
+     * @return 是否获取成功
      */
     public boolean tryLock(String lockKey) {
         return tryLock(lockKey, DEFAULT_LOCK_TIMEOUT);
     }
     
     /**
-     * Try to acquire lock (non-blocking)
+     * 尝试获取锁（非阻塞）
      *
-     * @param lockKey Lock key
-     * @param timeout Lock timeout (seconds)
-     * @return Whether acquisition was successful
+     * @param lockKey 锁键
+     * @param timeout 锁超时时间（秒）
+     * @return 是否获取成功
      */
     public boolean tryLock(String lockKey, long timeout) {
         String lockValue = lock(lockKey, timeout);
@@ -154,12 +154,12 @@ public class DistributedLock {
     }
     
     /**
-     * Try to acquire lock (blocking for specified time)
+     * 尝试获取锁（在指定时长内阻塞等待）
      *
-     * @param lockKey Lock key
-     * @param waitTime Wait time (milliseconds)
-     * @param timeout Lock timeout (seconds)
-     * @return Whether acquisition was successful
+     * @param lockKey 锁键
+     * @param waitTime 等待时间（毫秒）
+     * @param timeout 锁超时时间（秒）
+     * @return 是否获取成功
      */
     public boolean tryLock(String lockKey, long waitTime, long timeout) {
         long endTime = System.currentTimeMillis() + waitTime;
@@ -170,7 +170,7 @@ public class DistributedLock {
             }
             
             try {
-                Thread.sleep(100); // Short sleep to avoid high CPU usage
+                Thread.sleep(100); // 短暂休眠，避免 CPU 占用过高
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return false;
@@ -181,25 +181,25 @@ public class DistributedLock {
     }
     
     /**
-     * Execute operation with lock
+     * 持锁执行操作
      *
-     * @param lockKey Lock key
-     * @param supplier Operation
-     * @param <T> Return type
-     * @return Operation result
+     * @param lockKey 锁键
+     * @param supplier 待执行的操作
+     * @param <T> 返回类型
+     * @return 操作结果
      */
     public <T> T executeWithLock(String lockKey, Supplier<T> supplier) {
         return executeWithLock(lockKey, DEFAULT_LOCK_TIMEOUT, supplier);
     }
     
     /**
-     * Execute operation with lock
+     * 持锁执行操作
      *
-     * @param lockKey Lock key
-     * @param timeout Lock timeout (seconds)
-     * @param supplier Operation
-     * @param <T> Return type
-     * @return Operation result
+     * @param lockKey 锁键
+     * @param timeout 锁超时时间（秒）
+     * @param supplier 待执行的操作
+     * @param <T> 返回类型
+     * @return 操作结果
      */
     public <T> T executeWithLock(String lockKey, long timeout, Supplier<T> supplier) {
         String lockValue = lock(lockKey, timeout);
@@ -215,10 +215,10 @@ public class DistributedLock {
     }
     
     /**
-     * Check if lock exists
+     * 判断锁是否存在
      *
-     * @param lockKey Lock key
-     * @return Whether lock exists
+     * @param lockKey 锁键
+     * @return 锁是否存在
      */
     public boolean isLocked(String lockKey) {
         String redisKey = LOCK_PREFIX + lockKey;
@@ -226,12 +226,12 @@ public class DistributedLock {
     }
     
     /**
-     * Extend lock validity period
+     * 延长锁的有效期
      *
-     * @param lockKey Lock key
-     * @param lockValue Lock value
-     * @param timeout New timeout (seconds)
-     * @return Whether extension was successful
+     * @param lockKey 锁键
+     * @param lockValue 锁值
+     * @param timeout 新的超时时间（秒）
+     * @return 是否续期成功
      */
     public boolean renewLock(String lockKey, String lockValue, long timeout) {
         if (lockValue == null) {
@@ -240,7 +240,7 @@ public class DistributedLock {
         
         String redisKey = LOCK_PREFIX + lockKey;
         
-        // Lua script ensures atomicity: first compare lock value, then extend validity
+        // Lua 脚本保证原子性：先比对锁值，再延长有效期
         String luaScript = "if redis.call('get', KEYS[1]) == ARGV[1] then " +
                           "  return redis.call('expire', KEYS[1], ARGV[2]) " +
                           "else " +

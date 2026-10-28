@@ -879,7 +879,7 @@ public class SkillConfigManager {
         cfg.setCanCrit(ifBlastAttack || blastAttPercent > 0);
 
 
-        // Add Cacu
+        // 加算（Add Cacu）
         for (int i = 0; i < C_MAX_CACU; i++) {
             int cateCode = buf.getInt(addCateBase + i * 4);
             int permille = buf.getInt(addValBase + i * 4);
@@ -893,7 +893,7 @@ public class SkillConfigManager {
             cfg.addAdditiveCaculateModifier(cate, permille);
         }
 
-        // Mult Cacu
+        // 乘算（Mult Cacu）
         for (int i = 0; i < C_MAX_CACU; i++) {
             int cateCode = buf.getInt(multCateBase + i * 4);
             int permille = buf.getInt(multValBase + i * 4);
@@ -966,7 +966,7 @@ public class SkillConfigManager {
             }
         }
 
-        // ---- SSkillModelMoveCfg extra fields ----
+        // ---- SSkillModelMoveCfg 额外字段 ----
         int moveBase = C_BASE_CFG_BYTES;
         int useMp = buf.getInt(moveBase);
         int useHp = buf.getInt(moveBase + 4);
@@ -1156,7 +1156,7 @@ public class SkillConfigManager {
         boolean checkTargetState = bytes[C_BASE_CFG_BYTES + 4] != 0;
 
         // 对齐 C++ SSkillEffectlBaseCfg：
-        // 0:id,4:type,8:bIsCoolDown(+pad),12:triggerRate,16/17/18:affect flags,
+        // 0:id，4:type，8:bIsCoolDown(+pad)，12:triggerRate，16/17/18:影响标记，
         // 19:bIsCanMove,20:bIsCanBreak,24:eTargetType,28:eBuffTarget,32:releaseDelay
         boolean canMove = bytes[19] != 0;
         boolean canBreak = bytes[20] != 0;
@@ -1660,7 +1660,7 @@ public class SkillConfigManager {
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelBuff#" + effectId);
 
-        // eBuffType: 0=other,1=positive,2=negative
+        // eBuffType：0=other，1=positive，2=negative
         if (buffType == 2) {
             cfg.setEffectType(EffectConfig.EffectType.DEBUFF);
         } else {

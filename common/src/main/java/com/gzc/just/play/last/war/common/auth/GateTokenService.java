@@ -3,36 +3,31 @@ package com.gzc.just.play.last.war.common.auth;
 import java.time.Duration;
 
 /**
- * Service abstraction for sharing temporary Gate login tokens between the balance server
- * (which issues the token) and the gate server (which validates the token once the
- * client connects). Implementations must be multi-process safe because every server
- * runs as an independent Spring Boot application.
+ * Gate 登录临时令牌的共享服务抽象：balance-server 负责签发令牌，
+ * gate-server 在客户端连入时校验令牌。因为每个服务器都是独立的
+ * Spring Boot 应用，实现必须是多进程安全的。
  */
 public interface GateTokenService {
 
     /**
-     * Persist a freshly generated token for the given username. Implementations should
-     * override any existing token for that username and start/refresh the TTL window.
+     * 保存为指定用户名新生成的令牌。实现应当覆盖该用户名已有的令牌，并开启/刷新 TTL 窗口。
      */
     void storeToken(String username, String token, Duration ttl);
 
     /**
-     * Validate that the provided token matches the stored value for the username and
-     * bind the token to the supplied Netty session id. Returns {@code true} if the
-     * validation succeeded and the session binding took effect.
+     * 校验传入的令牌是否与用户名下保存的值一致，并把令牌绑定到给定的 Netty session id。
+     * 校验通过且会话绑定生效时返回 {@code true}。
      */
     boolean validateAndBindSession(String username, String token, long sessionId);
 
     /**
-     * Release any token/session association for the specified Netty session. This is
-     * invoked when the gate connection closes so a user can reconnect within the
-     * remaining TTL window using the same token.
+     * 释放指定 Netty 会话上的令牌/会话关联。gate 连接关闭时调用，
+     * 以便用户在剩余 TTL 窗口内用同一个令牌重连。
      */
     void releaseSession(long sessionId);
 
     /**
-     * Forcefully invalidate the token for a username (e.g. after a successful login
-     * or when the balance server wants to drop outstanding tokens).
+     * 强制作废某个用户名的令牌（例如登录成功后，或 balance-server 想清掉未使用的令牌时）。
      */
     void invalidateToken(String username);
 }

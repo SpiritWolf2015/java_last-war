@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifyRobotAIPathCfgList
+ * CS -> SS：NotifyRobotAIPathCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SRobotAIPathCfg`，用于 MoveByPath 等节点的路径点。
  */

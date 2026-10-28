@@ -28,13 +28,13 @@ public class PassiveSkillManager {
     private final BattleSession session;
     private final PassiveSkillConfigManager cfgMgr;
 
-    /** uniqueId -> instance */
+    /** uniqueId -> 实例 */
     private final Map<Long, PassiveSkillInstance> instances = new HashMap<>();
 
     /** 延迟删除列表（对齐 C++ m_DelayDeleteVec）。 */
     private final List<Long> delayDelete = new ArrayList<>();
 
-    /** ownerObjGuid -> (triggerType -> [uniqueId]) */
+    /** ownerObjGuid ->（triggerType -> [uniqueId]） */
     private final Map<Long, EnumMap<PassiveSkillTriggerType, List<Long>>> ownerTriggerIndex = new HashMap<>();
 
     /** Switch 运行时：ownerObjGuid -> effectId -> runtime */

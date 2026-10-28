@@ -51,9 +51,9 @@ class BattleTypeTest {
     @DisplayName("toRobotAiType() 应与 C++ ERobotAIType 对齐")
     void toRobotAiTypeShouldAlignWithCppERobotAIType() {
         // C++ 逻辑（SSHero.cpp ResetAI()）：
-        // - Free/Room → eRobotAIType_PvE (1)
-        // - Match → eRobotAIType_Match (2)
-        // - Guide → eRobotAIType_Guide (0)
+        // - Free/Room → eRobotAIType_PvE（1）
+        // - Match → eRobotAIType_Match（2）
+        // - Guide → eRobotAIType_Guide（0）
         assertEquals(1, BattleInfo.BattleType.FREE.toRobotAiType(), "FREE → PvE AI (1)");
         assertEquals(1, BattleInfo.BattleType.ROOM.toRobotAiType(), "ROOM → PvE AI (1)");
         assertEquals(2, BattleInfo.BattleType.MATCH.toRobotAiType(), "MATCH → Match AI (2)");

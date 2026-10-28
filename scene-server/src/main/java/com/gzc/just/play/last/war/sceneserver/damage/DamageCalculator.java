@@ -503,7 +503,7 @@ public class DamageCalculator {
         }
 
         switch (cate) {
-            // self
+            // 自身
             case SELF_PHY_ATTACK:
                 return master != null ? master.getPhysicalAttack() : 0;
             case SELF_MAGIC_ATTACK:
@@ -536,7 +536,7 @@ public class DamageCalculator {
             case SELF_MOVE_SPEED:
                 return master != null ? (float) master.getMoveSpeed() : 0;
 
-            // target
+            // 目标
             case TAR_PHY_ATTACK:
                 return target != null ? target.getPhysicalAttack() : 0;
             case TAR_MAGIC_ATTACK:

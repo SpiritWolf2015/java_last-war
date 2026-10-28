@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifyRobotAICfgList
+ * CS -> SS：NotifyRobotAICfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SRobotAICfg`，用于配置驱动机器人行为树。
  */

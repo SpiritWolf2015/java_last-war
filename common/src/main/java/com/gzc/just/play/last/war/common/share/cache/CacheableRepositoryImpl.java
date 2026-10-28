@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Cacheable repository data access implementation class
+ * 可缓存 Repository 的数据访问实现类
  */
 public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRepository<T, ID> implements CacheableRepository<T, ID> {
 
@@ -23,7 +23,7 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     private final JpaEntityInformation<T, ?> entityInformation;
     
     /**
-     * Constructor
+     * 构造方法
      */
     public CacheableRepositoryImpl(JpaEntityInformation<T, ?> entityInformation, EntityManager entityManager, CacheManager cacheManager) {
         super(entityInformation.getJavaType(), entityManager);
@@ -33,7 +33,7 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Find by ID and cache
+     * 按 ID 查询并缓存
      */
     @Override
     @Transactional(readOnly = true)
@@ -41,17 +41,17 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
         try {
             String cacheKey = buildCacheKey(id);
             
-            // First check cache
+            // 先查缓存
             T cachedValue = cacheManager.get(cacheKey, entityInformation.getJavaType());
             if (cachedValue != null) {
                 return Optional.of(cachedValue);
             }
             
-            // Cache miss, fetch from database
+            // 缓存未命中，回源数据库
             Optional<T> result = findById(id);
             
             if (result.isPresent()) {
-                // Cache the result
+                // 把结果写入缓存
                 cacheManager.set(cacheKey, result.get());
             }
             
@@ -63,7 +63,7 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Find all and cache
+     * 查询全部并缓存
      */
     @Override
     @Transactional(readOnly = true)
@@ -71,16 +71,16 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
         try {
             String cacheKey = buildCacheKey("all");
             
-            // First check cache
+            // 先查缓存
             List<T> cachedValue = cacheManager.get(cacheKey, List.class);
             if (cachedValue != null) {
                 return cachedValue;
             }
             
-            // Cache miss, fetch from database
+            // 缓存未命中，回源数据库
             List<T> result = findAll();
             
-            // Cache the result
+            // 把结果写入缓存
             cacheManager.set(cacheKey, result);
             
             return result;
@@ -91,7 +91,7 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Find by ID list and cache
+     * 按 ID 列表查询并缓存
      */
     @Override
     @Transactional(readOnly = true)
@@ -99,16 +99,16 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
         try {
             String cacheKey = buildCacheKey("ids_" + ids.toString());
             
-            // First check cache
+            // 先查缓存
             List<T> cachedValue = cacheManager.get(cacheKey, List.class);
             if (cachedValue != null) {
                 return cachedValue;
             }
             
-            // Cache miss, fetch from database
+            // 缓存未命中，回源数据库
             List<T> result = findAllById(ids);
             
-            // Cache the result
+            // 把结果写入缓存
             cacheManager.set(cacheKey, result);
             
             return result;
@@ -119,20 +119,20 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Save and update cache
+     * 保存并更新缓存
      */
     @Override
     @Transactional
     public <S extends T> S saveAndCache(S entity) {
         try {
-            // Save to database
+            // 写入数据库
             S savedEntity = save(entity);
             
-            // Update cache
+            // 更新缓存
             String cacheKey = buildCacheKey(entityInformation.getId(savedEntity));
             cacheManager.set(cacheKey, savedEntity);
             
-            // Also invalidate "all" cache
+            // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
             
             return savedEntity;
@@ -143,22 +143,22 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Batch save and update cache
+     * 批量保存并更新缓存
      */
     @Override
     @Transactional
     public <S extends T> List<S> saveAllAndCache(Iterable<S> entities) {
         try {
-            // Save to database
+            // 写入数据库
             List<S> savedEntities = saveAll(entities);
             
-            // Update cache for each entity
+            // 逐个实体更新缓存
             for (S entity : savedEntities) {
                 String cacheKey = buildCacheKey(entityInformation.getId(entity));
                 cacheManager.set(cacheKey, entity);
             }
             
-            // Invalidate "all" cache
+            // 失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
             
             return savedEntities;
@@ -169,19 +169,19 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Delete and evict cache
+     * 删除并失效缓存
      */
     @Override
     @Transactional
     public void deleteByIdAndEvictCache(ID id) {
         try {
-            // Delete from database
+            // 从数据库删除
             deleteById(id);
             
-            // Evict from cache
+            // 从缓存中剔除
             cacheManager.delete(buildCacheKey(id));
             
-            // Also invalidate "all" cache
+            // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
         } catch (Exception e) {
             log.error("Error deleting by ID with cache eviction", e);
@@ -190,22 +190,22 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Delete entity and evict cache
+     * 删除实体并失效缓存
      */
     @Override
     @Transactional
     public void deleteAndEvictCache(T entity) {
         try {
-            // Get ID before deletion
+            // 删除前先取出 ID
             ID id = (ID) entityInformation.getId(entity);
             
-            // Delete from database
+            // 从数据库删除
             delete(entity);
             
-            // Evict from cache
+            // 从缓存中剔除
             cacheManager.delete(buildCacheKey(id));
             
-            // Also invalidate "all" cache
+            // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
         } catch (Exception e) {
             log.error("Error deleting with cache eviction", e);
@@ -214,16 +214,16 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Batch delete and evict cache
+     * 批量删除并失效缓存
      */
     @Override
     @Transactional
     public void deleteAllAndEvictCache(Iterable<? extends T> entities) {
         try {
-            // Delete from database
+            // 从数据库删除
             deleteAll(entities);
             
-            // Evict from cache for each entity
+            // 逐个实体剔除缓存
             for (T entity : entities) {
                 ID id = (ID) entityInformation.getId(entity);
                 if (id != null) {
@@ -231,7 +231,7 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
                 }
             }
             
-            // Also invalidate "all" cache
+            // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
         } catch (Exception e) {
             log.error("Error deleting all with cache eviction", e);
@@ -240,16 +240,16 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Delete all and clear cache
+     * 删除全部并清空缓存
      */
     @Override
     @Transactional
     public void deleteAllAndEvictCache() {
         try {
-            // Delete from database
+            // 从数据库删除
             deleteAll();
             
-            // Clear all cache
+            // 清空所有缓存
             cacheManager.clear();
         } catch (Exception e) {
             log.error("Error deleting all with cache clearing", e);
@@ -258,7 +258,7 @@ public class CacheableRepositoryImpl<T, ID extends Serializable> extends SimpleJ
     }
     
     /**
-     * Build cache key
+     * 构建缓存键
      */
     private String buildCacheKey(Object id) {
         String className = entityInformation.getJavaType().getSimpleName();

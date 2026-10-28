@@ -45,11 +45,11 @@ public class UserStatusService {
 
 
     // 用户名索引 (Name -> UserID)
-    // In a distributed system, this should also be in Redis
+    // 分布式部署下这里同样应放入 Redis
     private final Map<String, Long> nameIndex = new ConcurrentHashMap<>();
 
     // 用户好友关系（用户ID -> 好友ID集合）
-    // TODO: Move to FriendRepository/FriendService with persistence
+    // TODO: 迁移到 FriendRepository/FriendService 并做持久化
     private final Map<Long, Set<Long>> userFriends = new ConcurrentHashMap<>();
     
     // 在线用户（用户ID -> 登录时间）
@@ -70,8 +70,8 @@ public class UserStatusService {
 
     @PostConstruct
     public void init() {
-        // Initialize name index from DB? Or lazy load?
-        // For All-in-One, maybe we want to load some initial data if empty?
+        // 是否从数据库初始化用户名索引？还是懒加载？
+        // 一体化部署下，若数据为空是否要预加载初始数据？
         logger.info("UserService initialized");
     }
     
@@ -80,7 +80,7 @@ public class UserStatusService {
      */
     public void handleUserLogin(int nsid, GCToCS.Login login, ChannelHandlerContext gateCtx) {
         String name = login.getName();
-        int platform = login.getPlatform(); // Assuming this is used for something
+        int platform = login.getPlatform(); // 假定该字段后续会被使用
         
         logger.info("Processing login for user: {}, platform: {}, nsid: {}", name, platform, nsid);
         
@@ -94,7 +94,7 @@ public class UserStatusService {
             user = new User();
             user.setUsername(name);
             user.setNickname("Nick_" + name);
-            user.setPasswordHash("default_hash"); // Should be proper hash
+            user.setPasswordHash("default_hash"); // 应使用正式的哈希值
             user.setSalt("default_salt");
             user.setLevel(1);
             user.setExp(0L);
@@ -116,15 +116,15 @@ public class UserStatusService {
             user.setStatus(User.UserStatus.ONLINE);
             user.setIsOnline(true);
             
-            // Save to DB (Sync for first creation to get ID)
+            // 落库（首次创建用同步写，以便拿到自增 id）
             user = statusRepository.save(user);
 
             
-            // Update Cache
+            // 更新缓存
             statusCache.put(user);
             nameIndex.put(name, user.getUserId());
             
-            // Initialize friends
+            // 初始化好友列表
             userFriends.put(user.getUserId(), new HashSet<>());
             
             logger.info("New user registered: ID={}, Name={}", user.getUserId(), name);
@@ -142,13 +142,13 @@ public class UserStatusService {
 
 
     private User findUserByName(String name) {
-        // 1. Try local index
+        // 1. 先查本地索引
         Long userId = nameIndex.get(name);
         if (userId != null) {
             return getUser(userId);
         }
         
-        // 2. Try DB by name
+        // 2. 按名字查数据库
         Optional<User> userOpt = statusRepository.findByUsername(name);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
@@ -161,13 +161,13 @@ public class UserStatusService {
     }
 
     private User getUser(Long userId) {
-        // 1. Try Cache
+        // 1. 先查缓存
         Optional<User> cachedUser = statusCache.get(userId);
         if (cachedUser.isPresent()) {
             return cachedUser.get();
         }
         
-        // 2. Try DB
+        // 2. 再查数据库
         Optional<User> dbUser = statusRepository.findById(userId);
         if (dbUser.isPresent()) {
             statusCache.put(dbUser.get());
@@ -384,15 +384,15 @@ public class UserStatusService {
         Map<String, Object> info = new HashMap<>();
         info.put("userId", user.getUserId());
         info.put("name", user.getUsername());
-        info.put("email", "test@example.com"); // Placeholder
+        info.put("email", "test@example.com"); // 占位数据
         info.put("level", user.getLevel());
         info.put("score", user.getRankScore());
         info.put("createTime", user.getCreateTime().toInstant(ZoneOffset.UTC).toEpochMilli());
         info.put("status", onlineUsers.containsKey(userId) ? "online" : "offline");
-        info.put("location", "login"); // Placeholder
-        info.put("gameMode", "normal"); // Placeholder
-        info.put("clan", "None"); // Placeholder
-        info.put("avatar", "default.png"); // Placeholder
+        info.put("location", "login"); // 占位数据
+        info.put("gameMode", "normal"); // 占位数据
+        info.put("clan", "None"); // 占位数据
+        info.put("avatar", "default.png"); // 占位数据
         info.put("online", onlineUsers.containsKey(userId));
         info.put("loginTime", onlineUsers.get(userId));
         
@@ -443,7 +443,7 @@ public class UserStatusService {
 
         }
         
-        // Handle other fields if User entity supports them
+        // 其余字段：User 实体支持时再补充处理
         
         if (changed) {
             saveUser(user);
@@ -454,9 +454,9 @@ public class UserStatusService {
     }
 
     private void saveUser(User user) {
-        // Update Cache
+        // 更新缓存
         statusCache.put(user);
-        // Async Persist
+        // 异步持久化
         asyncPersistenceManager.submit(user);
     }
     
@@ -626,15 +626,15 @@ public class UserStatusService {
      * 获取所有用户数量
      */
     public int getTotalUserCount() {
-        // approximate, only counts cached/known
-        return nameIndex.size(); // or better query repo count
+        // 近似值：只统计已缓存/已知的用户
+        return nameIndex.size(); // 更合理的做法是直接查库统计数量
     }
     
     /**
      * 用户登录 (Simple version)
      */
     public Map<String, Object> login(Object request) {
-        // Use handleUserLogin for real logic
+        // 真实登录逻辑走 handleUserLogin
         return new HashMap<>();
     }
     
@@ -730,7 +730,7 @@ public class UserStatusService {
      * 获取排名前N的玩家
      */
     public List<User> getTopPlayers(int limit) {
-        // TODO: This should be a DB query
+        // TODO: 这里应改为数据库查询
         return new ArrayList<>();
     }
     

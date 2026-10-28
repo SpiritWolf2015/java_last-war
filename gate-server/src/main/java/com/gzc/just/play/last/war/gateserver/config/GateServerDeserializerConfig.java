@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import org.springframework.stereotype.Component;
 
 /**
- * Gate Server Message Deserializer Configuration
+ * Gate Server 消息反序列化器配置
  */
 @Component
 @MessageDeserializer(
@@ -25,14 +25,14 @@ import org.springframework.stereotype.Component;
     name = "CompleteInfoDeserializer"
 )
 @MessageDeserializer(
-    //CS->GS->client
+    // 链路：CS -> GS -> 客户端
     messageId = CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE,
     messageType = CSToGS.OrderPostToGC.class,
     module = "gate-server",
     name = "OrderPostToGCDeserializer"
 )
 @MessageDeserializer(
-    //SS->GS->client
+    // 链路：SS -> GS -> 客户端
     messageId = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
     messageType = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.class,
     module = "gate-server",

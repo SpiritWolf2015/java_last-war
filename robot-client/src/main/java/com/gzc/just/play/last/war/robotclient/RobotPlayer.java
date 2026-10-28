@@ -10,21 +10,21 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Robot Player class
- * Based on C++ Player class implementation
+ * 机器人玩家类
+ * 基于 C++ Player 类的实现
  */
 public class RobotPlayer {
     private static final Logger logger = LoggerFactory.getLogger(RobotPlayer.class);
     
-    // Player states
+    // 玩家状态
     public enum PlayerState {
-        IDLE,       // Idle state
-        MOVING,    // Moving state
-        ATTACKING,  // Attacking state
-        DEAD        // Dead state
+        IDLE,       // 空闲状态
+        MOVING,    // 移动中状态
+        ATTACKING,  // 攻击中状态
+        DEAD        // 死亡状态
     }
     
-    // Basic properties
+    // 基础属性
     private final long robotId;
     private final RobotClient client;
     private int heroId;
@@ -41,13 +41,13 @@ public class RobotPlayer {
     private double posZ = 0.0;
     private PlayerState currentState = PlayerState.IDLE;
     
-    // Statistics
+    // 统计信息
     private final AtomicLong lastStateChangeTime = new AtomicLong(0);
     private final AtomicLong deathCount = new AtomicLong(0);
     private final AtomicLong killCount = new AtomicLong(0);
     private final AtomicLong assistCount = new AtomicLong(0);
     
-    // Inventory and equipment
+    // 背包与装备
     private final List<Integer> purchasedGoods = new ArrayList<>();
     private final Map<Integer, SkillInfo> skills = new HashMap<>();
     private long lockedTargetId = -1;
@@ -60,7 +60,7 @@ public class RobotPlayer {
     }
     
     /**
-     * Update state
+     * 更新状态
      */
     public void updateState(PlayerState newState, double x, double y, double z) {
         if (currentState != newState) {
@@ -73,7 +73,7 @@ public class RobotPlayer {
     }
     
     /**
-     * Update HP
+     * 更新 HP
      */
     public void updateHP(int hp) {
         this.hp = Math.max(0, Math.min(hp, maxHp));
@@ -84,14 +84,14 @@ public class RobotPlayer {
     }
     
     /**
-     * Update MP
+     * 更新 MP
      */
     public void updateMP(int mp) {
         this.mp = Math.max(0, Math.min(mp, maxMp));
     }
     
     /**
-     * Learn skill
+     * 学习技能
      */
     public void learnSkill(int skillId, String skillName, int level, int manaCost) {
         SkillInfo skill = new SkillInfo(skillId, skillName, level, manaCost);
@@ -99,14 +99,14 @@ public class RobotPlayer {
     }
     
     /**
-     * Purchase goods
+     * 购买道具
      */
     public void purchaseGoods(int goodsId) {
         purchasedGoods.add(goodsId);
     }
     
     /**
-     * Get available skills
+     * 获取可用技能
      */
     public List<SkillInfo> getAvailableSkills() {
         List<SkillInfo> available = new ArrayList<>();
@@ -119,42 +119,42 @@ public class RobotPlayer {
     }
     
     /**
-     * Find nearest enemy
+     * 查找最近的敌人
      */
     public long findNearestEnemy() {
-        // TODO: Implement enemy search logic
+        // TODO: 实现搜索敌人的逻辑
         return -1;
     }
     
     /**
-     * Lock target
+     * 锁定目标
      */
     public void lockTarget(long targetId) {
         this.lockedTargetId = targetId;
     }
     
     /**
-     * Clear locked target
+     * 清除已锁定目标
      */
     public void clearLockedTarget() {
         this.lockedTargetId = -1;
     }
     
     /**
-     * Add kill
+     * 累加击杀数
      */
     public void addKill() {
         killCount.incrementAndGet();
     }
     
     /**
-     * Add assist
+     * 累加助攻数
      */
     public void addAssist() {
         assistCount.incrementAndGet();
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public long getRobotId() {
         return robotId;
     }
@@ -272,7 +272,7 @@ public class RobotPlayer {
     }
     
     /**
-     * Skill information
+     * 技能信息
      */
     public static class SkillInfo {
         public final int skillId;

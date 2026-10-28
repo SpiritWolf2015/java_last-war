@@ -17,7 +17,7 @@ public final class CsCfgCodecs {
 
     // ---------------------------------------------------------------- SHeroCfg
 
-    /** C++ sizeof(SHeroCfg) */
+    /** C++ 中 sizeof(SHeroCfg) 的大小 */
     public static final int HERO_CFG_SIZE = 392;
     private static final int HERO_EOT = 0;
     private static final int HERO_COST = 8;
@@ -189,7 +189,7 @@ public final class CsCfgCodecs {
 
     // --------------------------------------------------------------- SGoodsCfg
 
-    /** C++ sizeof(SGoodsCfg) */
+    /** C++ 中 sizeof(SGoodsCfg) 的大小 */
     public static final int GOODS_CFG_SIZE = 336;
     private static final int GOODS_ID = 0;
     private static final int GOODS_EOT = 4;

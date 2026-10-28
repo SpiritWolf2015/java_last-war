@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.util.List;
 
 /**
- * Inventory entity class
+ * 背包实体类
  */
 @Data
 @Entity

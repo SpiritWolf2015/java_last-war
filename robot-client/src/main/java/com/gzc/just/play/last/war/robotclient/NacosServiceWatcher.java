@@ -31,7 +31,7 @@ public class NacosServiceWatcher {
     private ServiceDiscovery serviceDiscovery;
 
     /**
-     * key: serviceName
+     * key: serviceName（服务名）
      * value: tcpReady 的实例列表（已做排序，保证选择稳定）
      */
     private final Map<String, List<ServiceInstance>> readyInstances = new ConcurrentHashMap<>();
@@ -101,7 +101,7 @@ public class NacosServiceWatcher {
             }
 
             synchronized (lock) {
-                // double-check after acquiring the lock
+                // 拿到锁之后再做一次双重检查
                 current = pickFirstReady(serviceName);
                 if (current != null) {
                     return current;

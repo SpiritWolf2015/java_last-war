@@ -26,12 +26,12 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
     /** 当前处于“无敌”状态的英雄对象（objGuid）。 */
     private final Set<Long> invincibleHeroGuids = ConcurrentHashMap.newKeySet();
 
-    /** C++ EGuideHurtObjType。 */
+    /** 对齐 C++ EGuideHurtObjType。 */
     private static final int GUIDE_HURT_OBJ_ARROW = 1;
     private static final int GUIDE_HURT_OBJ_ALTAR = 2;
     private static final int GUIDE_HURT_OBJ_BASE = 3;
 
-    /** C++ EGuideAtkType。 */
+    /** 对齐 C++ EGuideAtkType。 */
     private static final int GUIDE_ATK_TYPE_SOLDIER = 1;
     private static final int GUIDE_ATK_TYPE_USER = 2;
     private static final int GUIDE_ATK_TYPE_ALL = 3;

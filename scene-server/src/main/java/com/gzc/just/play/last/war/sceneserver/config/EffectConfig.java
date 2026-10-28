@@ -181,9 +181,9 @@ public class EffectConfig {
 
     /**
      * 净化参数：
-     * - BY_TYPE: parameters[0]=EBuffType(1=Positive,2=Negative)
+     * - BY_TYPE：parameters[0]=EBuffType（1=Positive 增益，2=Negative 减益）
      * - BY_ID:   parameters[]=buff 模型ID列表
-     * - BY_EFFECT: parameters[0]=EEffectCate
+     * - BY_EFFECT：parameters[0]=EEffectCate
      */
     private List<Integer> purificationParameters;
 
@@ -850,7 +850,7 @@ public class EffectConfig {
     public enum EffectCaculateCate {
         NONE(0),
 
-        // 1-12 self
+        // 1-12 自身
         SELF_PHY_ATTACK(1),
         SELF_MAGIC_ATTACK(2),
         SELF_PHY_DEFENCE(3),
@@ -864,7 +864,7 @@ public class EffectConfig {
         SELF_LEVEL(11),
         SELF_MOVE_SPEED(12),
 
-        // 21-32 target
+        // 21-32 目标
         TAR_PHY_ATTACK(21),
         TAR_MAGIC_ATTACK(22),
         TAR_PHY_DEFENCE(23),
@@ -947,12 +947,12 @@ public class EffectConfig {
             this.isMultiplicative = isMultiplicative;
         }
         
-        // Getters
+        // Getter 方法
         public AttributeType getAttributeType() { return attributeType; }
         public float getCoefficient() { return coefficient; }
         public boolean isMultiplicative() { return isMultiplicative; }
         
-        // Setters
+        // Setter 方法
         public void setAttributeType(AttributeType attributeType) { this.attributeType = attributeType; }
         public void setCoefficient(float coefficient) { this.coefficient = coefficient; }
         public void setMultiplicative(boolean multiplicative) { isMultiplicative = multiplicative; }

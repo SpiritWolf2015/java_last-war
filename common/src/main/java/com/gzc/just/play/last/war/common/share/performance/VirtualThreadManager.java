@@ -11,8 +11,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 /**
- * Virtual thread manager
- * Manages virtual threads and task execution
+ * 虚拟线程管理器
+ * 负责虚拟线程与任务执行的管理
  */
 @Component
 public class VirtualThreadManager {
@@ -21,10 +21,10 @@ public class VirtualThreadManager {
     
     private final PerformanceMonitor performanceMonitor;
     
-    // Virtual thread executor
+    // 虚拟线程执行器
     private final ExecutorService virtualThreadExecutor = VirtualExecutors.newVirtualPerTaskExecutor("virtual-thread-manager");
     
-    // Statistics
+    // 统计信息
     private final AtomicLong createdThreads = new AtomicLong(0);
     private final AtomicLong activeThreads = new AtomicLong(0);
     private final AtomicLong completedTasks = new AtomicLong(0);
@@ -34,28 +34,28 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Execute task asynchronously
+     * 异步执行任务
      */
     public CompletableFuture<Void> runAsync(Runnable task) {
         return CompletableFuture.runAsync(wrapTask(task, false), virtualThreadExecutor);
     }
     
     /**
-     * Execute task asynchronously with return value
+     * 异步执行任务并返回结果
      */
     public <T> CompletableFuture<T> supplyAsync(Supplier<T> task) {
         return CompletableFuture.supplyAsync(wrapTask(task, false), virtualThreadExecutor);
     }
     
     /**
-     * Retry task
+     * 重试任务
      */
     public <T> CompletableFuture<T> retry(Supplier<T> task, int maxRetries) {
         return retry(task, maxRetries, 1000);
     }
     
     /**
-     * Retry task with delay
+     * 带延迟的重试任务
      */
     public <T> CompletableFuture<T> retry(Supplier<T> task, int maxRetries, long delayMs) {
         CompletableFuture<T> future = new CompletableFuture<>();
@@ -66,7 +66,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Internal retry task method
+     * 内部重试方法
      */
     private <T> void retryTask(Supplier<T> task, CompletableFuture<T> future, 
                                int attempt, int maxRetries, long delayMs) {
@@ -80,7 +80,7 @@ public class VirtualThreadManager {
                 if (ex == null) {
                     future.complete(result);
                 } else {
-                    // Retry with delay
+                    // 延迟后重试
                     CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS)
                         .execute(() -> retryTask(task, future, attempt + 1, maxRetries, delayMs));
                 }
@@ -88,7 +88,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Execute task with timeout
+     * 带超时地执行任务
      */
     public <T> CompletableFuture<T> supplyAsyncWithTimeout(Supplier<T> task, long timeout, TimeUnit unit) {
         CompletableFuture<T> taskFuture = CompletableFuture.supplyAsync(wrapTask(task, false), virtualThreadExecutor);
@@ -105,7 +105,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Wrap task to add monitoring
+     * 包装任务以附加监控
      */
     private Runnable wrapTask(Runnable task, boolean isRetry) {
         createdThreads.incrementAndGet();
@@ -122,7 +122,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Wrap task to add monitoring
+     * 包装任务以附加监控
      */
     private <T> Supplier<T> wrapTask(Supplier<T> task, boolean isRetry) {
         createdThreads.incrementAndGet();
@@ -140,7 +140,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Get statistics
+     * 获取统计信息
      */
     public ThreadStats getStats() {
         ThreadStats stats = new ThreadStats();
@@ -151,7 +151,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Shutdown
+     * 关闭
      */
     @PreDestroy
     public void shutdown() {
@@ -167,7 +167,7 @@ public class VirtualThreadManager {
     }
     
     /**
-     * Thread statistics class
+     * 线程统计信息类
      */
     public static class ThreadStats {
         private long createdThreads;

@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import org.springframework.stereotype.Component;
 
 /**
- * Central Server Message Deserializer Configuration
+ * Central Server 消息反序列化配置
  */
 @Component
 @MessageDeserializer(

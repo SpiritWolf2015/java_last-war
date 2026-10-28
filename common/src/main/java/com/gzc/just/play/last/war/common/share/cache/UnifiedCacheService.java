@@ -164,7 +164,7 @@ public interface UnifiedCacheService {
             this.evictionCount = evictionCount;
         }
         
-        // Getters
+        // Getter 方法
         public long getHitCount() { return hitCount; }
         public long getMissCount() { return missCount; }
         public long getLoadSuccessCount() { return loadSuccessCount; }

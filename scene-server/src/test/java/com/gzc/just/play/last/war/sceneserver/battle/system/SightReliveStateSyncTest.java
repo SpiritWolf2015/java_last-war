@@ -52,7 +52,7 @@ class SightReliveStateSyncTest {
             return true;
         });
 
-        // observer hero
+        // 观察者英雄
         TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
@@ -60,7 +60,7 @@ class SightReliveStateSyncTest {
         hero.setPosX(0);
         hero.setPosZ(0);
 
-        // target npc
+        // 目标 NPC
         TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         target.initialize();
         target.setVisible(true);

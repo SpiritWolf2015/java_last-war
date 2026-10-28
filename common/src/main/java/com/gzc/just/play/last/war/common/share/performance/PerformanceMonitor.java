@@ -13,8 +13,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * Performance monitor
- * Collects system runtime performance metrics
+ * 性能监控器
+ * 采集系统运行时的性能指标
  */
 @Component
 public class PerformanceMonitor {
@@ -183,7 +183,7 @@ public class PerformanceMonitor {
         private long nonHeapMax;
         private long nonHeapCommitted;
         
-        // Getters and setters
+        // Getter 与 Setter 方法
         public int getThreadCount() { return threadCount; }
         public void setThreadCount(int threadCount) { this.threadCount = threadCount; }
         
@@ -220,7 +220,7 @@ public class PerformanceMonitor {
         private ConcurrentHashMap<String, AtomicLong> gauges;
         private ConcurrentHashMap<String, TimerStats> timers;
         
-        // Getters and setters
+        // Getter 与 Setter 方法
         public ConcurrentHashMap<String, Long> getCounters() { return counters; }
         public void setCounters(ConcurrentHashMap<String, Long> counters) { this.counters = counters; }
         
@@ -240,7 +240,7 @@ public class PerformanceMonitor {
         private long minTime;
         private long maxTime;
         
-        // Getters and setters
+        // Getter 与 Setter 方法
         public long getCount() { return count; }
         public void setCount(long count) { this.count = count; }
         

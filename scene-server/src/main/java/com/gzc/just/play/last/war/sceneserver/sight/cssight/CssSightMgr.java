@@ -778,7 +778,7 @@ public final class CssSightMgr {
      *
      * @param sight       当前所在的 CssSight（必须为非 null）
      * @param visible     watcher 的可见集合（即 sight.getWatchers().get(watcherGuid)）
-     * @param watcherGuid watcher GUID
+     * @param watcherGuid 观察者 GUID
      * @param objGuid     对象 GUID
      * @return 如果成功加入可见集合则返回 true；若达到 max 限制被拒绝则返回 false
      */

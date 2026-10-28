@@ -115,7 +115,7 @@ public class AttributeModificationRecord {
         log.debug("Recorded crit rate modification: +{}, total: {}", modification, critRateModification);
     }
     
-    // Getters
+    // Getter 方法
     public int getPhysicalAttackModification() {
         return physicalAttackModification;
     }

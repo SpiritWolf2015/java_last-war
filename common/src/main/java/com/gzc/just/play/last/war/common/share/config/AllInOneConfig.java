@@ -99,7 +99,7 @@ public class AllInOneConfig {
         private String cacheType;
         private boolean singleProcessMode;
         
-        // Getters and Setters
+        // Getter 与 Setter 方法
         public String getDatabaseType() { return databaseType; }
         public void setDatabaseType(String databaseType) { this.databaseType = databaseType; }
         
@@ -119,7 +119,7 @@ public class AllInOneConfig {
         private String cacheType;
         private boolean singleProcessMode;
         
-        // Getters and Setters
+        // Getter 与 Setter 方法
         public String getDatabaseType() { return databaseType; }
         public void setDatabaseType(String databaseType) { this.databaseType = databaseType; }
         

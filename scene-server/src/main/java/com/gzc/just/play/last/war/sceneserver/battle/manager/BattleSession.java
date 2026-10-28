@@ -844,7 +844,7 @@ public class BattleSession {
 
 
 
-    // Getters
+    // Getter 方法
     public long getBattleId() {
         return battleId;
     }
@@ -1967,15 +1967,15 @@ public class BattleSession {
     }
 
     void processSpecializedHeartbeat(long nowMillis, long deltaMillis) {
-        // default CSSBattle path has no guide-only heartbeat hook
+        // 默认 CSSBattle 路径没有仅引导使用的心跳钩子
     }
 
     void processSpecializedTimeout(long nowMillis) {
-        // default CSSBattle path has no guide-only timeout hook
+        // 默认 CSSBattle 路径没有仅引导使用的超时钩子
     }
 
     void onBattleFinished() {
-        // default CSSBattle path has no guide-only finish hook
+        // 默认 CSSBattle 路径没有仅引导使用的结束钩子
     }
 
 

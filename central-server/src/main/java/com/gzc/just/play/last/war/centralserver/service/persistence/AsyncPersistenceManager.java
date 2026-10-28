@@ -34,7 +34,7 @@ public class AsyncPersistenceManager {
 
     @PostConstruct
     public void start() {
-        // start 10 consumers
+        // 启动 10 个消费线程
         for (int i = 0; i < 10; i++) {
             executorService.submit(this::processQueue);
         }
@@ -60,9 +60,9 @@ public class AsyncPersistenceManager {
     public void submit(User user) {
         if (!userUpdateQueue.offer(user)) {
             logger.warn("User update queue full! Dropping update for user {}", user.getUserId());
-            // In production, we might want to fallback to sync write or block, 
-            // but for now logging and dropping or throwing exception.
-            // Or handle backpressure.
+            // 生产环境中这里可能需要降级为同步写或阻塞等待，
+            // 当前先记录日志并丢弃或抛出异常。
+            // 或者做背压处理。
         }
     }
 

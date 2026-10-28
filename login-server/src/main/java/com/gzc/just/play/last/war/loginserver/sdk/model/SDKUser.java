@@ -28,7 +28,7 @@ public class SDKUser {
         this.online = true;
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public long getUserId() {
         return userId;
     }

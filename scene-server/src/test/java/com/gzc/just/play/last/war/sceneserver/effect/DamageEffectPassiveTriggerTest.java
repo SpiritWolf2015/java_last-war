@@ -74,13 +74,13 @@ class DamageEffectPassiveTriggerTest {
     @Test
     @DisplayName("护盾全吸收：触发普攻结算前/后与Attacked，但不触发Hurted；未吸收时Hurted触发")
     void shieldAbsorbShouldNotTriggerHurtedButOtherTriggersShouldWork() {
-        // attacker: normal attack calculate before/after
+        // attacker：普攻计算 before/after（计算前后各一次）
         RecordingSession session = new RecordingSession(21L, "damage-passive-test");
         PassiveSkillConfigManager cfgMgr = session.getPassiveSkillConfig();
         cfgMgr.register(passive(3001, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, 91001));
         cfgMgr.register(passive(3002, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, 91002));
 
-        // defender: attacked + hurted
+        // defender：被攻击（attacked）+ 受伤（hurted）
         cfgMgr.register(passive(3003, PassiveSkillTriggerType.ATTACKED, 91003));
         cfgMgr.register(passive(3004, PassiveSkillTriggerType.HURTED, 91004));
 

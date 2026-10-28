@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 
 
 /**
- * Last War All-in-One Server Application
+ * Last War 一体化服务启动类（单进程拉起全部子服务）
  * 整合所有服务器模块到单一应用程序中
  * 
  * 在此模式下，以下服务器将自动启动：

@@ -23,7 +23,7 @@ public class RobotConfigDrivenModelIdMappingTest {
     @Test
     @DisplayName("RobotAICfg 常见 modelId 映射：配置树可构建")
     void configDrivenTreeShouldBuildWithExtendedModelIds() {
-        // Root(Selector) -> Seq -> [conditions...] -> [actions...]
+        // Root(Selector) -> Seq -> [条件...] -> [动作...]
         CSToSS.NotifyRobotAICfgList cfg = CSToSS.NotifyRobotAICfgList.newBuilder()
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
                 .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))

@@ -6,15 +6,15 @@ import com.gzc.just.play.last.war.robotclient.RobotPlayer;
 import java.util.Random;
 
 /**
- * Attack AI
- * Corresponds to C++ version CPlayerAtkAI
+ * 攻击 AI
+ * 对应 C++ 版本的 CPlayerAtkAI
  */
 public class AttackAI extends RobotAI {
     private final Random random = new Random();
     
-    // Attack related parameters
+    // 攻击相关参数
     private long lastAttackTime = 0;
-    private static final long ATTACK_INTERVAL = 2000; // 2 seconds attack interval
+    private static final long ATTACK_INTERVAL = 2000; // 攻击间隔 2 秒
     
     public AttackAI(RobotPlayer player) {
         super(player);
@@ -29,16 +29,16 @@ public class AttackAI extends RobotAI {
     @Override
     public int update(long currentTime) {
         if (getAIState() == AIState.RUNNING) {
-            // Check if it's time to attack
+            // 判断是否到达攻击时机
             if (currentTime - lastAttackTime > ATTACK_INTERVAL) {
-                // Find a target
+                // 查找目标
                 long targetId = getPlayer().findNearestEnemy();
                 if (targetId != -1) {
-                    // Perform attack
+                    // 执行攻击
                     performAttack(targetId);
                     lastAttackTime = currentTime;
                     
-                    // Return AI continue running
+                    // 返回 AI 继续运行
                     setAIState(AIState.RUNNING);
                     return 1;
                 }
@@ -56,13 +56,13 @@ public class AttackAI extends RobotAI {
     }
     
     /**
-     * Perform attack
+     * 执行攻击
      */
     private void performAttack(long targetId) {
         logInfo("Robot {} attacking target {}", getPlayer().getRobotId(), targetId);
         
-        // Simple attack implementation
-        // In a real implementation, this would send attack message to server
-        getPlayer().updateHP(10); // Reduce target HP by 10
+        // 简单的攻击实现
+        // 真实实现中这里应向服务器发送攻击消息
+        getPlayer().updateHP(10); // 目标 HP 减少 10
     }
 }

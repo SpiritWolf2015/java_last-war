@@ -36,8 +36,8 @@ import java.util.function.Consumer;
 
 
 /**
- * Server connection manager
- * Manages TCP connections between servers, providing connection pools, heartbeat detection and reconnection functionality
+ * 服务器间连接管理器
+ * 负责管理服务器之间的 TCP 连接，提供连接池、心跳检测与断线重连功能
  */
 /**
  * 服务器间连接管理器。
@@ -60,7 +60,7 @@ public class ServerConnectionManager {
 
     
     /**
-     * Message handler interface for server-to-server messages
+     * 服务器间消息处理器接口
      */
     public interface ServerMessageHandler {
         /**
@@ -162,12 +162,12 @@ public class ServerConnectionManager {
         }
     }
 
-    // Connection pool management
+    // 连接池管理
     private final ConcurrentHashMap<ServerType, ConnectionPool> connectionPools = new ConcurrentHashMap<>();
 
 
     
-    // Heartbeat/backoff scheduling (virtual-thread scheduler; no dedicated platform threads)
+    // 心跳/退避调度（使用虚拟线程调度器，不占用专用平台线程）
     /** 本实例归属的服务器角色（gate / scene / central），用于日志与线程命名 */
     private final String roleName;
 
@@ -182,16 +182,16 @@ public class ServerConnectionManager {
     private volatile ScheduledFuture<?> heartbeatTask;
 
 
-    // Connection status monitoring
+    // 连接状态监控
     private final ConcurrentHashMap<ServerType, AtomicBoolean> connectionStatus = new ConcurrentHashMap<>();
 
-    // Server configurations
+    // 服务器连接配置
     private final Map<ServerType, ServerConfig> serverConfigs = new ConcurrentHashMap<>();
 
-    // Per-server state machine
+    // 每个对端服务器一个连接状态机
     private final ConcurrentHashMap<ServerType, ConnectionFsm> fsms = new ConcurrentHashMap<>();
 
-    // Per-server onConnected callbacks (e.g. Gate->Scene AskRegiste)
+    // 每个对端服务器的 onConnected 回调（例如 Gate->Scene 的 AskRegiste）
     private final ConcurrentHashMap<ServerType, CopyOnWriteArrayList<Consumer<Channel>>> onConnectedCallbacks = new ConcurrentHashMap<>();
     
     // Netty event loop group（共享组，或自建的单线程组）
@@ -224,7 +224,7 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Server type enumeration
+     * 服务器类型枚举
      */
     public enum ServerType {
         GATE_SERVER("gate", 8002),
@@ -251,7 +251,7 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Server configuration
+     * 服务器连接配置
      */
     public static class ServerConfig {
         private final String host;
@@ -288,7 +288,7 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Connection pool
+     * 连接池
      */
     public static class ConnectionPool {
         private final ConcurrentLinkedQueue<Channel> connections = new ConcurrentLinkedQueue<>();
@@ -351,26 +351,26 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Register server configuration
-     * @param serverType Server type
-     * @param config Server configuration
+     * 注册服务器连接配置
+     * @param serverType 服务器类型
+     * @param config 服务器连接配置
      */
     public void registerServerConfig(ServerType serverType, ServerConfig config) {
         registerServerConfig(serverType, config, null);
     }
 
     /**
-     * Register server configuration and optionally attach an onConnected callback.
+     * 注册服务器连接配置，并可选择性地附加 onConnected 回调。
      *
-     * <p>This is state-machine driven: once config is registered, the connection manager will
-     * transition to DISCOVERED and drive CONNECTING/CONNECTED/BACKOFF internally.</p>
+     * <p>该方法由状态机驱动：配置一旦注册，连接管理器会切换到 DISCOVERED，
+     * 并在内部驱动 CONNECTING / CONNECTED / BACKOFF 的状态流转。</p>
      */
     public void registerServerConfig(ServerType serverType, ServerConfig config, Consumer<Channel> onConnected) {
         if (serverType == null || config == null) {
             return;
         }
 
-        // Init pool/status only once
+        // 连接池与状态只在首次注册时初始化
         connectionStatus.computeIfAbsent(serverType, k -> new AtomicBoolean(false));
         connectionPools.computeIfAbsent(serverType, k -> new ConnectionPool(10));
 
@@ -388,7 +388,7 @@ public class ServerConnectionManager {
         fsm.config = config;
 
         if (configChanged) {
-            // Config changed: drop old connections and restart from DISCOVERED
+            // 配置变更：关闭旧连接，从 DISCOVERED 重新开始
             ConnectionPool pool = connectionPools.get(serverType);
             if (pool != null) {
                 pool.closeAll();
@@ -396,7 +396,7 @@ public class ServerConnectionManager {
             connectionStatus.get(serverType).set(false);
             transition(serverType, fsm, ConnectionState.DISCOVERED, "configChanged");
         } else {
-            // Keep state, but ensure we are at least DISCOVERED
+            // 保持状态不变，但确保至少处于 DISCOVERED
             if (fsm.getState() == ConnectionState.UNCONFIGURED) {
                 transition(serverType, fsm, ConnectionState.DISCOVERED, "configured");
             }
@@ -406,19 +406,19 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Connect to server
-     * @param serverType Server type
-     * @return Connection Future
+     * 连接到服务器
+     * @param serverType 服务器类型
+     * @return 连接结果 Future
      */
     public CompletableFuture<Channel> connectToServer(ServerType serverType) {
         return connectToServer(serverType, serverConfigs.get(serverType));
     }
     
     /**
-     * Connect to specified server
-     * @param serverType Server type
-     * @param config Server configuration
-     * @return Connection Future
+     * 连接到指定的服务器
+     * @param serverType 服务器类型
+     * @param config 服务器连接配置
+     * @return 连接结果 Future
      */
     public CompletableFuture<Channel> connectToServer(ServerType serverType, ServerConfig config) {
         if (config == null) {
@@ -443,7 +443,7 @@ public class ServerConnectionManager {
                     }
                 });
         
-        // Attempt connection
+        // 发起连接
         bootstrap.connect(config.getHost(), config.getPort())
                 .addListener((ChannelFuture connectFuture) -> {
                     if (connectFuture.isSuccess()) {
@@ -538,7 +538,7 @@ public class ServerConnectionManager {
             return;
         }
 
-        // DISCOVERED / BACKOFF -> CONNECTING
+        // 由 DISCOVERED / BACKOFF 进入 CONNECTING
         if (!fsm.state.compareAndSet(state, ConnectionState.CONNECTING)) {
             return;
         }
@@ -560,9 +560,9 @@ public class ServerConnectionManager {
     }
 
     /**
-     * Get server connection
-     * @param serverType Server type
-     * @return Server connection
+     * 获取服务器连接
+     * @param serverType 服务器类型
+     * @return 服务器连接
      */
     public Channel getConnection(ServerType serverType) {
         ConnectionPool pool = connectionPools.get(serverType);
@@ -579,10 +579,10 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Send message to a specific server type
-     * @param serverType Target server type
-     * @param msgId Message ID
-     * @param msg Message body
+     * 向指定类型的服务器发送消息
+     * @param serverType 目标服务器类型
+     * @param msgId 消息ID
+     * @param msg 消息体
      */
     // 限频：避免在高频业务链路里刷屏（例如 Gate->Scene 的 ReportGCMsg）
     private final ConcurrentHashMap<String, AtomicLong> lastWarnAtMs = new ConcurrentHashMap<>();
@@ -599,11 +599,10 @@ public class ServerConnectionManager {
     }
 
     /**
-     * Try sending a message and return whether it was actually sent.
+     * 尝试发送消息，并返回是否真正发送成功。
      *
-     * <p>IMPORTANT: This method is designed to be non-blocking.
-     * Connection establishment is handled by Nacos subscription callbacks + background reconnect/heartbeat.
-     * Do NOT block a hot path (e.g. per-player session thread) waiting for connections.</p>
+     * <p>重要：该方法被设计为非阻塞。连接的建立由 Nacos 订阅回调与后台重连/心跳负责，
+     * 不要在热路径（例如每个玩家会话所在的线程）上阻塞等待连接。</p>
      */
     public boolean trySendMsg(ServerType serverType, int msgId, Object msg) {
         Channel channel = getConnection(serverType);
@@ -653,7 +652,7 @@ public class ServerConnectionManager {
     }
 
     /**
-     * Start heartbeat detection
+     * 启动心跳检测
      */
 
     public void startHeartbeat() {
@@ -661,7 +660,7 @@ public class ServerConnectionManager {
             return;
         }
 
-        // Ensure single scheduled task
+        // 确保只有一个调度任务
         if (heartbeatTask != null) {
             heartbeatTask.cancel(false);
         }
@@ -690,7 +689,7 @@ public class ServerConnectionManager {
 
 
     /**
-     * Stop heartbeat detection
+     * 停止心跳检测
      */
 
     public void stopHeartbeat() {
@@ -705,8 +704,8 @@ public class ServerConnectionManager {
 
     
     /**
-     * Send heartbeat
-     * @param serverType Server type
+     * 发送心跳
+     * @param serverType 服务器类型
      */
     private void sendHeartbeat(ServerType serverType) {
         Integer requestMsgId = heartbeatRequestMsgIds().get(serverType);
@@ -813,9 +812,9 @@ public class ServerConnectionManager {
 
 
     /**
-     * Handle disconnection
-     * @param serverType Server type
-     * @param channel Connection channel
+     * 处理断连
+     * @param serverType 服务器类型
+     * @param channel 断连的连接 Channel
      */
     public void handleDisconnection(ServerType serverType, Channel channel) {
         ConnectionPool pool = connectionPools.get(serverType);
@@ -823,7 +822,7 @@ public class ServerConnectionManager {
             pool.removeConnection(channel);
         }
         
-        // If no active connections, update status
+        // 若已无活跃连接，则更新连接状态
         if (pool != null && pool.getActiveConnections() == 0) {
             AtomicBoolean status = connectionStatus.get(serverType);
             if (status != null) {
@@ -843,9 +842,9 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Check server connection status
-     * @param serverType Server type
-     * @return Whether connected
+     * 检查服务器连接状态
+     * @param serverType 服务器类型
+     * @return 是否已连接
      */
     public boolean isConnected(ServerType serverType) {
         AtomicBoolean status = connectionStatus.get(serverType);
@@ -914,8 +913,8 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Get connection status
-     * @return Server connection status map
+     * 获取连接状态
+     * @return 服务器连接状态映射
      */
     public Map<ServerType, Boolean> getConnectionStatus() {
         Map<ServerType, Boolean> status = new ConcurrentHashMap<>();
@@ -925,24 +924,24 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Close all connections
+     * 关闭所有连接
      */
     public void shutdown() {
         log.info("Shutting down server connection manager (role={})...", roleName);
 
-        // Stop scheduled tasks
+        // 停止调度任务
         stopHeartbeat();
         scheduler.shutdownNow();
 
 
 
-        // Cancel per-server scheduled retries
+        // 取消每个对端服务器已排期的重试
         fsms.forEach((serverType, fsm) -> cancelScheduled(fsm));
 
-        // Close all connections
+        // 关闭所有连接
         connectionPools.values().forEach(ConnectionPool::closeAll);
 
-        // Close Netty event loop group
+        // 关闭 Netty EventLoopGroup
         // 共享组不归本实例关（由 SharedServerConnectionEventLoopGroup 自己关）
         if (ownsWorkerGroup) {
             workerGroup.shutdownGracefully();
@@ -952,7 +951,7 @@ public class ServerConnectionManager {
     
 
     /**
-     * Server connection handler
+     * 服务器连接处理器
      */
     private class ServerConnectionHandler extends SimpleChannelInboundHandler<Object> {
         private final ServerType serverType;
@@ -993,8 +992,8 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Establish connection to a server
-     * @param serverType Server type
+     * 建立到服务器的连接
+     * @param serverType 服务器类型
      * @return CompletableFuture<Channel>
      */
     public CompletableFuture<Channel> establishConnection(ServerType serverType) {
@@ -1002,14 +1001,14 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Shutdown all connections
+     * 关闭所有连接
      */
     public void shutdownAll() {
         shutdown();
     }
     
     /**
-     * Extension: closeAll method for ConnectionPool
+     * 扩展：ConnectionPool 的 closeAll 方法
      */
     public static class ConnectionPoolExt {
         public static void closeAll(ConnectionPool pool) {
@@ -1021,31 +1020,31 @@ public class ServerConnectionManager {
     }
     
     /**
-     * Remove client connection by channel ID
-     * @param channelId Channel ID
+     * 按 channel ID 移除客户端连接
+     * @param channelId 通道 ID
      */
     public void removeClientConnection(String channelId) {
-        // Remove from client connection tracking (if implemented)
+        // 从客户端连接跟踪中移除（若已实现）
         log.debug("Removing client connection: {}", channelId);
     }
     
     /**
-     * Register with central server
-     * @param serverType Server type
-     * @param host Host address
-     * @param port Port number
+     * 向 CentralServer 注册
+     * @param serverType 服务器类型
+     * @param host 主机地址
+     * @param port 端口号
      */
     public void registerWithCentralServer(Enum<?> serverType, String host, int port) {
         log.info("Registering {} with central server at {}:{}", serverType, host, port);
-        // Implementation for registering with central server
+        // 向 CentralServer 注册的具体实现
     }
     
     /**
-     * Unregister from central server
-     * @param serverType Server type
+     * 从 CentralServer 注销
+     * @param serverType 服务器类型
      */
     public void unregisterFromCentralServer(Enum<?> serverType) {
         log.info("Unregistering {} from central server", serverType);
-        // Implementation for unregistering from central server
+        // 从 CentralServer 注销的具体实现
     }
 }

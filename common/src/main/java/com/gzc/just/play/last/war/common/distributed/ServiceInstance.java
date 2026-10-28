@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Service instance information
+ * 服务实例信息
  */
 public class ServiceInstance {
     private String serviceId;
@@ -69,7 +69,7 @@ public class ServiceInstance {
         return metadata.get(key);
     }
     
-    // Getters and setters
+    // Getter 与 Setter 方法
     public String getServiceId() {
         return serviceId;
     }
@@ -158,7 +158,7 @@ public class ServiceInstance {
         this.serviceName = serviceName;
     }
     
-    // Load info inner class
+    // 负载信息内部类
     public static class LoadInfo {
         private final double loadFactor;
         private final int activeRequests;

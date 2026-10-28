@@ -35,7 +35,7 @@ public class ServerManager {
     private final ConcurrentHashMap<Long, ServerInfo> servers = new ConcurrentHashMap<>();
 
     /**
-     * instanceKey(service@host:port) -> serverId
+     * 映射关系：instanceKey（service@host:port） -> serverId
      */
     private final ConcurrentHashMap<String, Long> instanceKeyToId = new ConcurrentHashMap<>();
 
@@ -180,14 +180,14 @@ public class ServerManager {
 
     private String normalizeServerType(String raw) {
         String s = raw.trim();
-        // e.g. SCENE_SERVER -> scene
+        // 例如：SCENE_SERVER -> scene
         s = s.replace("_SERVER", "");
         s = s.replace("-server", "");
         s = s.replace("-SERVER", "");
         s = s.replace("_server", "");
         s = s.replace('-', '_');
         s = s.toLowerCase();
-        // e.g. scene_server -> scene
+        // 例如：scene_server -> scene
         if (s.endsWith("_server")) {
             s = s.substring(0, s.length() - "_server".length());
         }

@@ -1,27 +1,27 @@
 package com.gzc.just.play.last.war.common.model;
 
 /**
- * Position information
+ * 位置信息
  */
 public class Position {
     
     /**
-     * X coordinate
+     * X 坐标
      */
     private double x;
     
     /**
-     * Y coordinate
+     * Y 坐标
      */
     private double y;
     
     /**
-     * Z coordinate
+     * Z 坐标
      */
     private double z;
     
     /**
-     * Default constructor
+     * 默认构造方法
      */
     public Position() {
         this.x = 0.0;
@@ -30,7 +30,7 @@ public class Position {
     }
     
     /**
-     * Constructor with x, y, z coordinates
+     * 使用 x、y、z 坐标构造
      */
     public Position(double x, double y, double z) {
         this.x = x;
@@ -39,7 +39,7 @@ public class Position {
     }
     
     /**
-     * Constructor with x, y coordinates (z defaults to 0)
+     * 使用 x、y 坐标构造（z 默认为 0）
      */
     public Position(double x, double y) {
         this.x = x;
@@ -48,7 +48,7 @@ public class Position {
     }
     
     /**
-     * Calculate distance to another position
+     * 计算到另一个位置的距离
      */
     public double distanceTo(Position other) {
         double dx = this.x - other.x;
@@ -58,17 +58,17 @@ public class Position {
     }
     
     /**
-     * Check if within specified distance
+     * 判断是否在指定距离内
      */
     public boolean isWithinDistance(Position other, double distance) {
         return distanceTo(other) <= distance;
     }
     
     /**
-     * Get direction as string
+     * 获取方向（字符串形式）
      */
     public String getDirection() {
-        // Calculate primary direction
+        // 计算主方向
         if (Math.abs(x) > Math.abs(y)) {
             return x > 0 ? "East" : "West";
         } else {
@@ -76,7 +76,7 @@ public class Position {
         }
     }
     
-    // Getters and setters
+    // Getter 与 Setter 方法
     public double getX() {
         return x;
     }

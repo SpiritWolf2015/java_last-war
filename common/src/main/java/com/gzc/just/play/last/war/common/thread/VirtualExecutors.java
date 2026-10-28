@@ -83,7 +83,7 @@ public final class VirtualExecutors {
                     try {
                         task.run();
                     } catch (Throwable ignore) {
-                        // ExecutorService contract: exceptions from tasks are swallowed here (Future will capture for submit())
+                        // ExecutorService 约定：任务异常在这里吞掉（submit() 返回的 Future 会捕获异常）
                     }
                 }
             } finally {

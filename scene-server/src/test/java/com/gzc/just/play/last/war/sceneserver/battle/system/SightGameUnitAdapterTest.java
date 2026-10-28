@@ -27,7 +27,7 @@ class SightGameUnitAdapterTest {
 
         @Override
         protected void checkDeadState() {
-            // test stub
+            // 测试桩
         }
     }
 

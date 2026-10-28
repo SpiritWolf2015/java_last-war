@@ -40,7 +40,7 @@ public class InventoryItem {
         this.obtainTime = System.currentTimeMillis();
     }
     
-    // Getters and Setters
+    // Getter 与 Setter 方法
     
     public int getGoodsId() {
         return goodsId;

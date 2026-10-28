@@ -138,7 +138,7 @@ public class MatchmakingRequest {
         return true;
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     
     public long getRequestId() {
         return requestId;

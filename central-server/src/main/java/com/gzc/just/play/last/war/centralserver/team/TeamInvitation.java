@@ -100,7 +100,7 @@ public class TeamInvitation {
         return false;
     }
     
-    // Getters
+    // Getter 方法
     
     public long getInvitationId() {
         return invitationId;

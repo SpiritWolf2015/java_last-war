@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelLinkCfgList
+ * CS -> SS：NotifySkillModelLinkCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelLinkCfg`，用于连线模块加载。
  */

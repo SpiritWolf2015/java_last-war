@@ -150,7 +150,7 @@ public class NettyRobotClient {
         }
     }
 
-    // Getters
+    // Getter 方法
     public long getRobotId() { return robotId; }
     public RobotClientConfig getConfig() { return config; }
     public boolean isConnected() { return connected.get(); }
@@ -524,7 +524,7 @@ public class NettyRobotClient {
         // C++ 逻辑：处理尝试选择英雄的响应
         BattleSubState currentSubState = stateMachine.getBattleSubState();
         if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO) {
-            // Server responded, transition to failed first (as in C++ logic)
+            // 服务端已响应，按 C++ 逻辑先切到 failed 状态
             stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED);
         }
         
@@ -545,7 +545,7 @@ public class NettyRobotClient {
             // C++ 逻辑：处理确认选择英雄的响应
             BattleSubState currentSubState = stateMachine.getBattleSubState();
             if (currentSubState == BattleSubState.ASK_SELECT_HERO) {
-                // Server responded, transition to failed first (as in C++ logic)
+                // 服务端已响应，按 C++ 逻辑先切到 failed 状态
                 stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_FAILED);
             }
             
@@ -618,7 +618,7 @@ public class NettyRobotClient {
         }
         runAsync("battle-prep", () -> {
             try {
-                // 1) EnterBattle
+                // 1) 发送 EnterBattle
                 sendEnterBattleRequest();
 
                 // 2) 等待 EnterBattle 回包（HeroList/BattleStateChange），避免 Scene 端尚未 joinBattle 导致 TrySelectHero 路由失败
@@ -645,7 +645,7 @@ public class NettyRobotClient {
                     return;
                 }
 
-                // 3) TrySelectHero
+                // 3) 发送 TrySelectHero
                 sendTrySelectHero();
 
                 // 4) 等待 TrySelectHero 的 NotifyTryToChooseHero（msgId=28）
@@ -657,7 +657,7 @@ public class NettyRobotClient {
                     sleepSilently(100);
                 }
 
-                // 5) SelectHero
+                // 5) 发送 SelectHero
                 BattleSubState currentSubState = stateMachine.getBattleSubState();
                 if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
                     sendSelectHero();
@@ -731,14 +731,14 @@ public class NettyRobotClient {
 
 
     private void sendTrySelectHero() {
-        // Check if we're in valid state for hero selection
+        // 检查当前是否处于可选的英雄状态
         RobotState currentState = stateMachine.getCurrentState();
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION) {
             log.warn("Robot {} cannot try select hero while in state {}", robotId, currentState);
             return;
         }
         
-        // Check current battle sub-state
+        // 检查当前战斗子状态
         BattleSubState currentSubState = stateMachine.getBattleSubState();
         if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO) {
             // 已经发过 TrySelectHero（在途），避免重复发送造成噪声
@@ -766,7 +766,7 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_SS_TRY_SELECT_HERO, msg);
         
-        // Transition to try select hero state using state machine
+        // 通过状态机流转到尝试选择英雄的子状态
         stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO);
         tryHeroId = finalHeroId;
         
@@ -774,14 +774,14 @@ public class NettyRobotClient {
     }
 
     private void sendSelectHero() {
-        // Check if we're in valid state for hero selection
+        // 检查当前是否处于可选的英雄状态
         RobotState currentState = stateMachine.getCurrentState();
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION) {
             log.warn("Robot {} cannot select hero while in state {}", robotId, currentState);
             return;
         }
         
-        // Check current battle sub-state - must have successfully tried first
+        // 检查当前战斗子状态——必须先成功执行过 try select
         BattleSubState currentSubState = stateMachine.getBattleSubState();
         if (currentSubState != BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
             log.warn("Robot {} invalid battle sub-state for select hero: {}", robotId, currentSubState);
@@ -808,7 +808,7 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_SS_SELECT_HERO, msg);
         
-        // Transition to select hero state using state machine
+        // 通过状态机流转到确认选择英雄的子状态
         stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO);
         selectedHeroId = finalHeroId;
         

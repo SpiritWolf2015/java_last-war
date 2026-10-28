@@ -8,18 +8,18 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Message service
- * Handles chat, system messages, etc.
+ * 消息服务
+ * 处理聊天消息、系统消息等。
  */
 @Service
 public class MessageService {
     
     private static final Logger log = LoggerFactory.getLogger(MessageService.class);
     
-    // Player online status
+    // 玩家在线状态
     private final ConcurrentHashMap<Long, Boolean> onlinePlayers = new ConcurrentHashMap<>();
     
-    // Player block list
+    // 玩家屏蔽列表
     private final ConcurrentHashMap<Long, Map<Long, String>> playerBlocks = new ConcurrentHashMap<>();
     
     /**

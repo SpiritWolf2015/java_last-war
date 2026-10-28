@@ -4,28 +4,28 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Message handler registry
+ * 消息处理器注册表
  */
 public class MessageHandlerRegistry {
     
     private static final Map<String, MessageHandler> handlers = new ConcurrentHashMap<>();
     
     /**
-     * Register message handler
+     * 注册消息处理器
      */
     public static void registerHandler(String messageType, MessageHandler handler) {
         handlers.put(messageType, handler);
     }
     
     /**
-     * Get message handler
+     * 获取消息处理器
      */
     public static MessageHandler getHandler(String messageType) {
         return handlers.get(messageType);
     }
     
     /**
-     * Remove message handler
+     * 移除消息处理器
      */
     public static void removeHandler(String messageType) {
         handlers.remove(messageType);

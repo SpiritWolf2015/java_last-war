@@ -15,7 +15,7 @@ import java.nio.ByteOrder;
  */
 public final class CsSkillCfgCodecs {
 
-    /** C++ sizeof(SSNewSkillCfg) */
+    /** C++ 中 sizeof(SSNewSkillCfg) 的大小 */
     public static final int NEW_SKILL_CFG_SIZE = 1224;
     /** C++ SSkillEffectlBaseCfg 前缀长度 */
     public static final int SKILL_MODEL_BASE_SIZE = 1188;

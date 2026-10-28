@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 /**
- * CS -> SS: NotifyOBUser
+ * CS -> SS：NotifyOBUser
  * <p>
  * 对齐 C++：OB/旁观者不参与选人/加载流程，但需要能进入 battle 的 watcher 集合并具备上帝视角。
  * <p>

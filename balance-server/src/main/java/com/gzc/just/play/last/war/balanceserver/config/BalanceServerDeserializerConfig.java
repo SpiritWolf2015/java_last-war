@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 import org.springframework.stereotype.Component;
 
 /**
- * Balance Server Message Deserializer Configuration
+ * Balance Server 消息反序列化器配置
  */
 @Component
 @MessageDeserializer(
@@ -15,5 +15,5 @@ import org.springframework.stereotype.Component;
     name = "OneClinetLoginDeserializer"
 )
 public class BalanceServerDeserializerConfig {
-    // Declarative configuration only
+    // 仅声明式配置，不含业务逻辑
 }

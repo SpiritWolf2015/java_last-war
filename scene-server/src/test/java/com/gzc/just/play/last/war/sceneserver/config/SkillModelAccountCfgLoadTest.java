@@ -38,13 +38,13 @@ class SkillModelAccountCfgLoadTest {
         buf.putInt(effectInfoBase + 4, 100); // n32EffectBaseValue
         buf.putInt(effectInfoBase + 8, 0); // n32EffectRate
 
-        // Add: cate[0]=SELF_PHY_ATTACK(1), value[0]=1000
+        // 加算：cate[0]=SELF_PHY_ATTACK(1)，value[0]=1000
         int addCateBase = effectInfoBase + 12;
         int addValBase = addCateBase + 64;
         buf.putInt(addCateBase, 1);
         buf.putInt(addValBase, 1000);
 
-        // Mult: cate[0]=TAR_LEVEL(31), value[0]=10
+        // 乘算：cate[0]=TAR_LEVEL(31)，value[0]=10
         int multCateBase = addValBase + 64;
         int multValBase = multCateBase + 64;
         buf.putInt(multCateBase, 31);

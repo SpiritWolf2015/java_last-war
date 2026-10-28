@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifyGoodsCfgList
+ * CS -> SS：NotifyGoodsCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SGoodsCfg`，当前仅解析 BuyItem/AskBuyGoods 所需的 CP 成本子集。
  */

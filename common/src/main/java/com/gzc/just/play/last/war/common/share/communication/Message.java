@@ -1,52 +1,52 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
 /**
- * Message object
+ * 消息对象
  */
 public class Message {
     
     /**
-     * Message ID
+     * 消息 ID
      */
     public String id;
     
     /**
-     * Message type
+     * 消息类型
      */
     public String type;
     
     /**
-     * Source service
+     * 来源服务
      */
     public String sourceService;
     
     /**
-     * Target service
+     * 目标服务
      */
     public String targetService;
     
     /**
-     * Message payload
+     * 消息载荷
      */
     public Object payload;
     
     /**
-     * Timestamp
+     * 时间戳
      */
     public long timestamp;
     
     /**
-     * Whether it's a request message
+     * 是否为请求消息
      */
     public boolean request = false;
     
     /**
-     * Response message ID (if it's a response message)
+     * 所响应的消息 ID（当本消息为响应消息时）
      */
     public String responseTo;
     
     /**
-     * Message metadata
+     * 消息元数据
      */
     public java.util.Map<String, Object> metadata;
 }

@@ -113,7 +113,7 @@ public class CentralServerConfig {
         logger.info("- Log Server: {}:{}", logServerIp, logServerPort);
     }
     
-    // Getter methods
+    // Getter 方法
     public int getCentralServerId() {
         return centralServerId;
     }

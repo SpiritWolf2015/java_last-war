@@ -290,7 +290,7 @@ public class CxxDamageConsistencyTest {
     @Test
     void effectMgr_dependentEffects_latestOwnerWins_matchesCxxOrdering() throws Exception {
         // 对齐 C++ AddEffectsFromCfg：依赖关系只按“最近一个被依赖者”生效。
-        // cfg: A(depends X), B(depends X), X
+        // cfg：A（依赖 X），B（依赖 X），X
         // => X 只应挂到 B 上。
         BattleSession session = new BattleSession(9996L, "test-depend-order");
         com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getSkillConfig();

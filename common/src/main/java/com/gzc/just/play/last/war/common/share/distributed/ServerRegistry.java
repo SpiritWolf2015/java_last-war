@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 
 
 /**
- * Server registry
- * Manages registration and discovery of server instances
+ * 服务器注册表
+ * 负责服务器实例的注册与发现
  */
 @Component
 @ConditionalOnClass(RedisConnectionFactory.class)
@@ -47,10 +47,10 @@ public class ServerRegistry {
     @Value("${server.port:8080}")
     private int currentPort;
     
-    // Server information cache
+    // 服务器信息缓存
     private final Map<String, List<ServerInstance>> serviceCache = new ConcurrentHashMap<>();
     
-    // Current server instance
+    // 当前服务器实例
     private ServerInstance currentInstance;
 
     // 定时任务调度器（虚拟线程版，禁止使用 Spring 的定时注解）
@@ -60,12 +60,12 @@ public class ServerRegistry {
     private ScheduledFuture<?> heartbeatTask;
 
     
-    // Redis key prefix
+    // Redis 键前缀
     private static final String SERVER_REGISTRY_KEY = "server_registry:";
     private static final String HEALTH_CHECK_KEY = "health_check:";
     
     /**
-     * Initialize
+     * 初始化
      */
     @PostConstruct
     public void init() {
@@ -78,7 +78,7 @@ public class ServerRegistry {
         try {
             log.info("Initializing server registry for service: {}", currentServiceName);
             
-            // Create current server instance
+            // 创建当前服务器实例
             String host = InetAddress.getLocalHost().getHostAddress();
             String instanceId = currentServiceName + "-" + host + "-" + currentPort;
             currentInstance = new ServerInstance(
@@ -87,13 +87,13 @@ public class ServerRegistry {
             );
             currentInstance.setRegistrationTime(System.currentTimeMillis());
             
-            // Register current service
+            // 注册当前服务
             registerService(currentInstance);
             
-            // Initialize load service information
+            // 初始化已加载的服务信息
             refreshServiceCache();
 
-            // Start background schedules
+            // 启动后台定时任务
             scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-registry");
             refreshTask = scheduler.scheduleAtFixedRate(this::refreshServiceCache, 30_000, 30_000, TimeUnit.MILLISECONDS);
             heartbeatTask = scheduler.scheduleAtFixedRate(this::sendHealthCheck, 10_000, 10_000, TimeUnit.MILLISECONDS);
@@ -124,7 +124,7 @@ public class ServerRegistry {
 
     
     /**
-     * Register service
+     * 注册服务
      */
     public void registerService(ServerInstance instance) {
         if (redisTemplate == null) {
@@ -143,9 +143,9 @@ public class ServerRegistry {
         serviceInfo.put("registrationTime", instance.getRegistrationTime());
         serviceInfo.put("lastHeartbeat", System.currentTimeMillis());
         
-        // Save to Redis (with TTL)
+        // 保存到 Redis（带 TTL）
         redisTemplate.opsForHash().putAll(key, serviceInfo);
-        redisTemplate.expire(key, 90, java.util.concurrent.TimeUnit.SECONDS); // 90 seconds TTL
+        redisTemplate.expire(key, 90, java.util.concurrent.TimeUnit.SECONDS); // TTL 90 秒
         
         log.info("Registered service instance: {}", instance.getInstanceId());
     }
@@ -161,7 +161,7 @@ public class ServerRegistry {
         String key = SERVER_REGISTRY_KEY + serviceName + ":" + instanceId;
         redisTemplate.delete(key);
         
-        // Remove from cache
+        // 从缓存中移除
         List<ServerInstance> instances = serviceCache.get(serviceName);
         if (instances != null) {
             instances.removeIf(instance -> instance.getInstanceId().equals(instanceId));
@@ -171,7 +171,7 @@ public class ServerRegistry {
     }
     
     /**
-     * Periodically refresh service cache
+     * 周期性刷新服务缓存
      */
     public void refreshServiceCache() {
 
@@ -180,7 +180,7 @@ public class ServerRegistry {
         }
         
         try {
-            // Scan all service keys
+            // 扫描所有服务键
             Set<String> keys = redisTemplate.keys(SERVER_REGISTRY_KEY + "*");
             if (keys == null || keys.isEmpty()) {
                 return;
@@ -192,7 +192,7 @@ public class ServerRegistry {
                 try {
                     Map<Object, Object> serviceData = redisTemplate.opsForHash().entries(key);
                     if (!serviceData.isEmpty()) {
-                        // Parse service information
+                        // 解析服务信息
                         String serviceName = (String) serviceData.get("serviceName");
                         String instanceId = (String) serviceData.get("instanceId");
                         String host = (String) serviceData.get("host");
@@ -219,7 +219,7 @@ public class ServerRegistry {
                 }
             }
             
-            // Update cache
+            // 更新缓存
             serviceCache.clear();
             serviceCache.putAll(newCache);
             
@@ -230,16 +230,16 @@ public class ServerRegistry {
     }
     
     /**
-     * Get service instance list
+     * 获取服务实例列表
      */
     public List<ServerInstance> getInstances(String serviceName) {
-        // First get from local cache
+        // 优先从本地缓存获取
         List<ServerInstance> instances = serviceCache.get(serviceName);
         if (instances != null && !instances.isEmpty()) {
             return new ArrayList<>(instances);
         }
         
-        // If not in local cache, get from Redis
+        // 本地缓存没有时再从 Redis 获取
         refreshServiceCache();
         instances = serviceCache.get(serviceName);
         
@@ -247,7 +247,7 @@ public class ServerRegistry {
     }
     
     /**
-     * Get service instance
+     * 获取服务实例
      */
     public ServerInstance getInstance(String serviceName, String instanceId) {
         List<ServerInstance> instances = getInstances(serviceName);
@@ -258,7 +258,7 @@ public class ServerRegistry {
     }
     
     /**
-     * Send health heartbeat
+     * 发送健康心跳
      */
     public void sendHealthCheck() {
 
@@ -271,12 +271,12 @@ public class ServerRegistry {
                 return;
             }
             
-            // Update heartbeat time of current instance
+            // 更新当前实例的心跳时间
             String key = SERVER_REGISTRY_KEY + currentInstance.getServiceName() + ":" + currentInstance.getInstanceId();
             redisTemplate.opsForHash().put(key, "lastHeartbeat", System.currentTimeMillis());
             redisTemplate.expire(key, 90, java.util.concurrent.TimeUnit.SECONDS);
             
-            // Update health check key
+            // 更新健康检查键
             String healthKey = HEALTH_CHECK_KEY + currentInstance.getServiceName() + ":" + currentInstance.getPort();
             redisTemplate.opsForValue().set(healthKey, System.currentTimeMillis());
             redisTemplate.expire(healthKey, 30, java.util.concurrent.TimeUnit.SECONDS);
@@ -288,7 +288,7 @@ public class ServerRegistry {
     }
     
     /**
-     * Check if service is healthy
+     * 判断服务是否健康
      */
     public boolean isServiceHealthy(String serviceName, int port) {
         if (redisTemplate == null) {
@@ -302,12 +302,12 @@ public class ServerRegistry {
             return false;
         }
         
-        // If there's a heartbeat within 30 seconds, consider it healthy
+        // 30 秒内有心跳即视为健康
         return (System.currentTimeMillis() - lastHeartbeat) < 30000;
     }
     
     /**
-     * Get service health status
+     * 获取服务健康状态
      */
     public Map<String, Boolean> getServiceHealthStatus() {
         Map<String, Boolean> healthStatus = new HashMap<>();
@@ -325,7 +325,7 @@ public class ServerRegistry {
     }
     
     /**
-     * Get service statistics
+     * 获取服务统计信息
      */
     public Map<String, Object> getServiceStats() {
         Map<String, Object> stats = new HashMap<>();
@@ -338,7 +338,7 @@ public class ServerRegistry {
         }
         stats.put("serviceInstanceCount", serviceInstanceCount);
         
-        // Get health status statistics
+        // 统计健康状态
         Map<String, Boolean> healthStatus = getServiceHealthStatus();
         long healthyCount = healthStatus.values().stream().mapToLong(healthy -> healthy ? 1 : 0).sum();
         stats.put("healthyInstances", healthyCount);
@@ -348,14 +348,14 @@ public class ServerRegistry {
     }
     
     /**
-     * Get current service instance
+     * 获取当前服务器实例
      */
     public ServerInstance getCurrentInstance() {
         return currentInstance;
     }
     
     /**
-     * Select a service instance based on load balancing strategy
+     * 按负载均衡策略选择一个服务实例
      */
     public ServerInstance selectInstance(String serviceName) {
         List<ServerInstance> instances = getInstances(serviceName);
@@ -363,7 +363,7 @@ public class ServerRegistry {
             return null;
         }
         
-        // Simple random selection
+        // 简单随机选择
         return instances.get((int) (Math.random() * instances.size()));
     }
 }

@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.robotclient.statemachine;
 
 /**
- * High-level connection states for the robot client pipeline.
+ * 机器人客户端连接流程的高层状态。
  */
 public enum RobotState {
     LOGIN_SERVER,

@@ -24,7 +24,7 @@ public class RobotManagerConfig {
     public RobotManagerConfig() {
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public int getMaxConcurrentRobots() {
         return maxConcurrentRobots;
     }

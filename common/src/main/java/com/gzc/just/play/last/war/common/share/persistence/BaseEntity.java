@@ -5,68 +5,68 @@ import java.io.Serializable;
 import java.util.Date;
 
 /**
- * Base entity class
- * Contains common fields for all entities
+ * 实体基类
+ * 包含所有实体的公共字段
  */
 @MappedSuperclass
 public abstract class BaseEntity implements Serializable {
     
     /**
-     * Primary key
+     * 主键
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     protected Long id;
     
     /**
-     * Create time
+     * 创建时间
      */
     @Column(name = "create_time", nullable = false)
     protected Long createTime;
     
     /**
-     * Update time
+     * 更新时间
      */
     @Column(name = "update_time")
     protected Long updateTime;
     
     /**
-     * Creator ID
+     * 创建人 ID
      */
     @Column(name = "creator_id")
     protected Long creatorId;
     
     /**
-     * Updater ID
+     * 更新人 ID
      */
     @Column(name = "updater_id")
     protected Long updaterId;
     
     /**
-     * Whether deleted (soft delete flag)
+     * 是否已删除（软删除标记）
      */
     @Column(name = "deleted")
     protected Boolean deleted = false;
     
     /**
-     * Version (for optimistic locking)
+     * 版本号（用于乐观锁）
      */
     @Version
     protected Long version;
     
     /**
-     * Entity type identifier
+     * 实体类型标识
      */
     @Transient
     private String entityType;
     
     /**
-     * Entity name
+     * 实体名称
      */
     @Transient
     private String entityName;
     
-    // Getters and setters
+    // Getter 与 Setter 方法
     public Long getId() {
         return id;
     }
@@ -124,7 +124,7 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * JPA lifecycle callback - save
+     * JPA 生命周期回调 - 保存
      */
     @PrePersist
     protected void onCreate() {
@@ -140,7 +140,7 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * JPA lifecycle callback - update
+     * JPA 生命周期回调 - 更新
      */
     @PreUpdate
     protected void onUpdate() {
@@ -148,7 +148,7 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * Get entity type
+     * 获取实体类型
      */
     public String getEntityType() {
         if (entityType == null) {
@@ -158,7 +158,7 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * Get entity name
+     * 获取实体名称
      */
     public String getEntityName() {
         if (entityName == null) {
@@ -168,7 +168,7 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * Soft delete
+     * 软删除
      */
     public void softDelete() {
         this.deleted = true;
@@ -176,7 +176,7 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * Restore (cancel soft delete)
+     * 恢复（取消软删除）
      */
     public void restore() {
         this.deleted = false;
@@ -184,21 +184,21 @@ public abstract class BaseEntity implements Serializable {
     }
     
     /**
-     * Determine if deleted
+     * 判断是否已删除
      */
     public boolean isDeleted() {
         return deleted != null && deleted;
     }
     
     /**
-     * Get create time as Date object
+     * 以 Date 对象形式获取创建时间
      */
     public Date getCreateDate() {
         return createTime != null ? new Date(createTime) : null;
     }
     
     /**
-     * Get update time as Date object
+     * 以 Date 对象形式获取更新时间
      */
     public Date getUpdateDate() {
         return updateTime != null ? new Date(updateTime) : null;

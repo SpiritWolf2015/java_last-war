@@ -39,7 +39,7 @@ public class RobotClientConfig implements Serializable {
         this.nickname = nickname;
     }
     
-    // Getters and Setters
+    // Getter 与 Setter
     public long getRobotId() {
         return robotId;
     }

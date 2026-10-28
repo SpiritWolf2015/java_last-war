@@ -11,5 +11,5 @@ public interface StatusCache {
     void put(User user);
     Optional<User> get(Long id);
     void evict(Long id);
-    // Optional: add more methods like putIfAbsent, etc.
+    // 可选：后续可补充 putIfAbsent 等方法
 }

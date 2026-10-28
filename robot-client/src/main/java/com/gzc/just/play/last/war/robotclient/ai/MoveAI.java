@@ -6,15 +6,15 @@ import com.gzc.just.play.last.war.robotclient.RobotPlayer;
 import java.util.Random;
 
 /**
- * Move AI
- * Corresponds to C++ version CPlayerMoveAI
+ * 移动 AI
+ * 对应 C++ 版本的 CPlayerMoveAI
  */
 public class MoveAI extends RobotAI {
     private final Random random = new Random();
     
-    // Move related parameters
+    // 移动相关参数
     private long lastMoveTime = 0;
-    private static final long MOVE_INTERVAL = 3000; // 3 seconds move interval
+    private static final long MOVE_INTERVAL = 3000; // 移动间隔 3 秒
     
     public MoveAI(RobotPlayer player) {
         super(player);
@@ -29,13 +29,13 @@ public class MoveAI extends RobotAI {
     @Override
     public int update(long currentTime) {
         if (getAIState() == AIState.RUNNING) {
-            // Check if it's time to move
+            // 判断是否到达移动时机
             if (currentTime - lastMoveTime > MOVE_INTERVAL) {
-                // Perform random movement
+                // 执行随机移动
                 performRandomMove();
                 lastMoveTime = currentTime;
                 
-                // Return AI continue running
+                // 返回 AI 继续运行
                 setAIState(AIState.RUNNING);
                 return 1;
             }
@@ -52,15 +52,15 @@ public class MoveAI extends RobotAI {
     }
     
     /**
-     * Perform random movement
+     * 执行随机移动
      */
     private void performRandomMove() {
-        // Generate random position within a reasonable range
-        double x = (random.nextDouble() * 200) - 100; // -100 to 100
-        double y = (random.nextDouble() * 200) - 100; // -100 to 100
-        double z = 0; // Flat ground
+        // 在合理范围内生成随机坐标
+        double x = (random.nextDouble() * 200) - 100; // 范围 -100 到 100
+        double y = (random.nextDouble() * 200) - 100; // 范围 -100 到 100
+        double z = 0; // 平地
         
-        // Update player position
+        // 更新玩家坐标
         getPlayer().updateState(RobotPlayer.PlayerState.MOVING, x, y, z);
         
         logInfo("Robot {} moved to position ({}, {}, {})", 

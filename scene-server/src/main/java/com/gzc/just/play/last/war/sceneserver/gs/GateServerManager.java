@@ -102,7 +102,7 @@ public class GateServerManager {
             return;
         }
 
-        // Use NetUtils to send byte message with MessageID header
+        // 使用 NetUtils 发送带 MessageID 头的字节消息
         NetUtils.sendByteMsg(channel, messageId, payload);
     }
 

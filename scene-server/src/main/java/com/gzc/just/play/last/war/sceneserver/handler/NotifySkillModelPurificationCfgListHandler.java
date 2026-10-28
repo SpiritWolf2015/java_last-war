@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelPurificationCfgList
+ * CS -> SS：NotifySkillModelPurificationCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelPurificationCfg`，用于净化/驱散模块加载。
  */

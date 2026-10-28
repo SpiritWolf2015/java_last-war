@@ -33,7 +33,7 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
     /**
      * 创建适配的反序列化器
      * 由于SimpleMessageHandler不直接提供反序列化器，我们需要创建一个适配器
-     * @param simpleHandler SimpleMessageHandler
+     * @param simpleHandler 原始的 SimpleMessageHandler
      * @return 适配的反序列化器
      */
     private static MessageDeserializer createAdapterDeserializer(SimpleMessageHandler simpleHandler) {

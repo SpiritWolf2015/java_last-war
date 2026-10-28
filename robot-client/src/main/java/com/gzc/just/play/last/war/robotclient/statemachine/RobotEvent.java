@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.robotclient.statemachine;
 
 /**
- * Events that drive the robot state machine transitions.
+ * 驱动机器人状态机流转的事件。
  */
 public enum RobotEvent {
     SWITCH_TO_LOGIN,

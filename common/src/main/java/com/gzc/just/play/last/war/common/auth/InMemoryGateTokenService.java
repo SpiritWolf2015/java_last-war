@@ -11,9 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Fallback implementation that keeps tokens locally when Redis is unavailable. This
- * is primarily useful for unit tests or single-process demo environments.
- * When Redis is available, RedisGateTokenService (marked @Primary) will be preferred.
+ * Redis 不可用时的兜底实现，把令牌保存在本地。主要用于单元测试或单进程演示环境。
+ * Redis 可用时会优先使用 RedisGateTokenService（标注了 @Primary）。
  */
 @Component("inMemoryGateTokenService")
 public class InMemoryGateTokenService implements GateTokenService {

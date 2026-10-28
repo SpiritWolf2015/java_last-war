@@ -52,7 +52,7 @@ public class AchievementConfig {
         this.category = category;
     }
     
-    // Getters
+    // Getter 方法
     
     public int getAchievementId() {
         return achievementId;

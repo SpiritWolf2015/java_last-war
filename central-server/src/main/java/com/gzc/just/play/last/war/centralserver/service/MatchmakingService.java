@@ -402,7 +402,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             this.waitTime = waitTime;
         }
         
-        // getters
+        // Getter 方法
         public boolean isInQueue() {
             return isInQueue;
         }
@@ -787,7 +787,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         private boolean matching;
         private ChannelHandlerContext gateCtx;
         
-        // getters and setters
+        // Getter 与 Setter
         public long getPlayerId() { return playerId; }
         public void setPlayerId(long playerId) { this.playerId = playerId; }
         

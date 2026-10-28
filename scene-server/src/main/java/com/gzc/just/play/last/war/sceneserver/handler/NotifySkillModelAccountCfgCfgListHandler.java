@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelAccountCfgCfgList
+ * CS -> SS：NotifySkillModelAccountCfgCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelAccountCfg`，用于结算模块(Account/Caculate)加载。
  */

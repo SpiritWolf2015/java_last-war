@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelBufCfgList
+ * CS -> SS：NotifySkillModelBufCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelBufCfg`，用于 Buff/Debuff 模块加载。
  */

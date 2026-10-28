@@ -125,7 +125,7 @@ class RemoveUserFromSightCallTest {
         BattleSession session = mock(BattleSession.class);
         SightSystem sightSystem = new SightSystem(session);
 
-        // playerGuid <= 0
+        // playerGuid <= 0（无效玩家）
         sightSystem.onPlayerDisconnected(0L);
         sightSystem.onPlayerDisconnected(-1L);
 

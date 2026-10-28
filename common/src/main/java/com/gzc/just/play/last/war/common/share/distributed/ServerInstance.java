@@ -3,37 +3,37 @@ package com.gzc.just.play.last.war.common.share.distributed;
 import java.util.Map;
 
 /**
- * Server instance information
+ * 服务器实例信息
  */
 public class ServerInstance {
     
     /**
-     * Instance ID (unique identifier)
+     * 实例 ID（唯一标识）
      */
     private String instanceId;
     
     /**
-     * Service name
+     * 服务名
      */
     private String serviceName;
     
     /**
-     * Host address
+     * 主机地址
      */
     private String host;
     
     /**
-     * Port number
+     * 端口号
      */
     private int port;
     
     /**
-     * Metadata information
+     * 元数据信息
      */
     private Map<String, String> metadata;
     
     /**
-     * Registration time
+     * 注册时间
      */
     private long registrationTime;
     
@@ -106,14 +106,14 @@ public class ServerInstance {
     }
     
     /**
-     * Get service address
+     * 获取服务地址
      */
     public String getAddress() {
         return host + ":" + port;
     }
     
     /**
-     * Get service URI
+     * 获取服务 URI
      */
     public String getUri() {
         return "http://" + getAddress();

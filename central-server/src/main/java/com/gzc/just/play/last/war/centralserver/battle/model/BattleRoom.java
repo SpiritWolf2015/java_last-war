@@ -64,7 +64,7 @@ public class BattleRoom {
 
     
 
-    // Getters and Setters
+    // Getter 与 Setter
 
     public Long getId() {
 
@@ -165,7 +165,7 @@ public class BattleRoom {
     }
 
     public void setRoomName(String roomName) {
-        // Room name is derived from ID, no-op
+        // 房间名由 id 推导，空实现
     }
 
     public Long getCreateTime() {
@@ -173,7 +173,7 @@ public class BattleRoom {
     }
 
     public void setCreateTime(Long createTime) {
-        // Create time is set at creation, no-op
+        // 创建时间在构造时已设置，空实现
     }
 
 }

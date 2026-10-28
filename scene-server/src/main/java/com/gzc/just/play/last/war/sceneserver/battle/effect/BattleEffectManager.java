@@ -105,7 +105,7 @@ public class BattleEffectManager {
      * - 再驱动 active 队列 Update/End
      */
     public void tick(long nowMillis, int tickSpan) {
-        // waiting -> active
+        // waiting -> active（等待态转为生效态）
         if (!waitingEffects.isEmpty()) {
             for (int i = waitingEffects.size() - 1; i >= 0; i--) {
                 WaitingEntry w = waitingEffects.get(i);

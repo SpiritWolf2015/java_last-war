@@ -85,7 +85,7 @@ public class AuthService {
             this.loginCount = 0;
         }
         
-        // Getters
+        // Getter 方法
         public Long getUserId() { return userId; }
         public String getUsername() { return username; }
         public String getPassword() { return password; }
@@ -94,7 +94,7 @@ public class AuthService {
         public long getLastLoginTime() { return lastLoginTime; }
         public int getLoginCount() { return loginCount; }
         
-        // Setters
+        // Setter 方法
         public void setLastLoginTime(long lastLoginTime) { this.lastLoginTime = lastLoginTime; }
         public void incrementLoginCount() { this.loginCount++; }
     }
@@ -119,7 +119,7 @@ public class AuthService {
             this.sessionId = UUID.randomUUID().toString();
         }
         
-        // Getters
+        // Getter 方法
         public Long getUserId() { return userId; }
         public String getUsername() { return username; }
         public String getToken() { return token; }
@@ -127,7 +127,7 @@ public class AuthService {
         public long getLastActiveTime() { return lastActiveTime; }
         public String getSessionId() { return sessionId; }
         
-        // Setters
+        // Setter 方法
         public void setLastActiveTime(long lastActiveTime) { this.lastActiveTime = lastActiveTime; }
     }
     
@@ -149,14 +149,14 @@ public class AuthService {
             this.verified = false;
         }
         
-        // Getters
+        // Getter 方法
         public String getEmail() { return email; }
         public String getVerificationCode() { return verificationCode; }
         public long getRequestTime() { return requestTime; }
         public String getToken() { return token; }
         public boolean isVerified() { return verified; }
         
-        // Setters
+        // Setter 方法
         public void setVerified(boolean verified) { this.verified = verified; }
     }
     

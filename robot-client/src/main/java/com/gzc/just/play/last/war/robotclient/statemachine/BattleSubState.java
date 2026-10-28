@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.robotclient.statemachine;
 
 /**
- * Battle sub-states for hero selection process within BATTLE_SCENE state.
- * Mirrors C++ RobotBattleState behavior.
+ * BATTLE_SCENE 状态下英雄选择流程所使用的战斗子状态。
+ * 对齐 C++ RobotBattleState 的行为。
  */
 public enum BattleSubState {
     NONE,

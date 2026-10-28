@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
 /**
- * Game event handler interface
+ * 游戏事件处理器接口
  */
 public interface GameEventHandler {
     
     /**
-     * Handle game event
+     * 处理游戏事件
      *
-     * @param event Game event
+     * @param event 游戏事件
      */
     void handle(GameEvent event);
 }

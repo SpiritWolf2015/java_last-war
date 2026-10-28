@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
 /**
- * Error message
+ * 错误消息
  */
 public class ErrorMessage {
     

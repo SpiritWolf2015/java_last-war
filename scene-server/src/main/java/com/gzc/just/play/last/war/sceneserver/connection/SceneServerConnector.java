@@ -14,8 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * SceneServer connector
- * Responsible for establishing and maintaining connections from SceneServer to other servers
+ * SceneServer 的连接器，负责建立并维护 SceneServer 到其它服务器的连接
  * （强制 Nacos 服务发现模式）
  */
 @Profile("!test")

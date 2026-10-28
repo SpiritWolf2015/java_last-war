@@ -69,9 +69,9 @@ public final class RobotHeroBehaviorTreeFactory {
      * 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
      * 
      * C++ 逻辑：
-     * - Free/Room → eRobotAIType_PvE (1)
-     * - Match → eRobotAIType_Match (2)
-     * - Guide → eRobotAIType_Guide (0)
+     * - Free/Room 模式 → eRobotAIType_PvE (1)
+     * - Match 模式 → eRobotAIType_Match (2)
+     * - Guide 模式 → eRobotAIType_Guide (0)
      */
     private static int resolveAiTypeFromBattle(BattleSession session) {
         if (session == null) {

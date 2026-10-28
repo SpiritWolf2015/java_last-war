@@ -6,15 +6,15 @@ import com.gzc.just.play.last.war.robotclient.RobotPlayer;
 import java.util.Random;
 
 /**
- * Skill Use AI
- * Corresponds to C++ version CPlayerSkillUseAI
+ * 技能释放 AI
+ * 对应 C++ 版本的 CPlayerSkillUseAI
  */
 public class SkillUseAI extends RobotAI {
     private final Random random = new Random();
     
-    // Skill use parameters
+    // 技能释放相关参数
     private long lastSkillTime = 0;
-    private static final long SKILL_INTERVAL = 5000; // 5 seconds skill interval
+    private static final long SKILL_INTERVAL = 5000; // 技能释放间隔 5 秒
     
     public SkillUseAI(RobotPlayer player) {
         super(player);
@@ -29,13 +29,13 @@ public class SkillUseAI extends RobotAI {
     @Override
     public int update(long currentTime) {
         if (getAIState() == AIState.RUNNING) {
-            // Check if it's time to use skill
+            // 判断是否到达释放技能的时机
             if (currentTime - lastSkillTime > SKILL_INTERVAL) {
-                // Use a random skill
+                // 随机释放一个技能
                 performRandomSkill();
                 lastSkillTime = currentTime;
                 
-                // Return AI continue running
+                // 返回 AI 继续运行
                 setAIState(AIState.RUNNING);
                 return 1;
             }
@@ -52,10 +52,10 @@ public class SkillUseAI extends RobotAI {
     }
     
     /**
-     * Perform random skill usage
+     * 随机释放技能
      */
     private void performRandomSkill() {
-        // Get available skills
+        // 获取可用技能
         var availableSkills = getPlayer().getAvailableSkills();
         
         if (availableSkills.isEmpty()) {
@@ -63,13 +63,13 @@ public class SkillUseAI extends RobotAI {
             return;
         }
         
-        // Select a random skill
+        // 随机选取一个技能
         var skill = availableSkills.get(random.nextInt(availableSkills.size()));
         
         logInfo("Robot {} using skill {}", getPlayer().getRobotId(), skill.skillName);
         
-        // Simple skill implementation
-        // In a real implementation, this would send skill use message to server
-        getPlayer().updateMP(getPlayer().getMp() - skill.manaCost); // Reduce MP
+        // 简单的技能实现
+        // 真实实现中这里应向服务器发送技能使用消息
+        getPlayer().updateMP(getPlayer().getMp() - skill.manaCost); // 扣除 MP
     }
 }

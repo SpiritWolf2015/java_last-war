@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifyNPCCfgList
+ * CS -> SS：NotifyNPCCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SNPCCfg`，用于 NPC 体型/碰撞参数（collideRadius + eNPCCate）。
  */

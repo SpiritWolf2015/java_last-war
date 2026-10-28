@@ -140,7 +140,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
                 try {
                     item.run();
                 } catch (Throwable ignore) {
-                    // ExecutorService contract: swallow exceptions here (Future will capture for submit())
+                    // ExecutorService 约定：异常在这里吞掉（submit() 返回的 Future 会捕获异常）
                 }
             }
         } finally {
@@ -350,13 +350,13 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         private final VirtualScheduledExecutor owner;
         private final Callable<V> callable;
 
-        // >0 fixed-rate, <0 fixed-delay, 0 one-shot
+        // >0 表示 fixed-rate，<0 表示 fixed-delay，0 表示一次性任务
         private final long periodNanos;
         private volatile long deadlineNanos;
 
-        // one-shot only
+        // 仅一次性任务使用
         private final CompletableFuture<V> oneShotResult;
-        // periodic only
+        // 仅周期任务使用
         private final CountDownLatch periodicDone;
 
         private volatile boolean cancelled;
@@ -407,7 +407,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
             }
 
             if (!isPeriodic()) {
-                // one-shot
+                // 一次性任务
                 try {
                     V v = callable.call();
                     oneShotResult.complete(v);
@@ -417,11 +417,11 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
                 return;
             }
 
-            // periodic
+            // 周期任务
             try {
                 callable.call();
             } catch (Throwable t) {
-                // periodic: any exception cancels subsequent executions
+                // 周期任务：任何异常都会取消后续执行
                 cancel(false);
                 return;
             }
@@ -438,10 +438,10 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
 
             // 执行完再重调度：避免积压/提前多次入队
             if (periodNanos > 0) {
-                // fixed-rate: based on previous scheduled time
+                // fixed-rate：基于上一次的计划执行时间
                 deadlineNanos = deadlineNanos + periodNanos;
             } else {
-                // fixed-delay: based on completion time
+                // fixed-delay：基于本次执行完成的时间
                 deadlineNanos = System.nanoTime() + (-periodNanos);
             }
             owner.reschedule(this);
@@ -495,7 +495,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
             if (oneShotResult != null) {
                 return oneShotResult.get();
             }
-            // periodic: never completes normally
+            // 周期任务：永远不会正常完成
             periodicDone.await();
             throw new CancellationException("Periodic task cancelled");
         }

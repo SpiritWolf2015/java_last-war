@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
 /**
- * Server message
+ * 服务器消息
  */
 public class ServerMessage {
     
@@ -12,7 +12,7 @@ public class ServerMessage {
     private String target;
     private long timestamp;
     private boolean expectResponse = true;
-    private int priority = 5; // 1-10, 1 is highest
+    private int priority = 5; // 1-10，1 为最高优先级
     private int retryCount = 0;
     private int maxRetries = 3;
     

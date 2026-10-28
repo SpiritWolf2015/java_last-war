@@ -7,21 +7,21 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * Server Status Service
- * Monitors and reports server status and statistics
+ * 服务器状态服务
+ * 监控并上报服务器状态与统计信息
  */
 @Service("central-serverStatusService")
 public class ServerStatusService {
     private static final Logger logger = LoggerFactory.getLogger(ServerStatusService.class);
     
-    // Server statistics
+    // 服务器统计信息
     private long startTime;
     private int totalConnections;
     private int activeConnections;
     private final Map<String, Object> serverMetrics = new HashMap<>();
     
     /**
-     * Initialize server status tracking
+     * 初始化服务器状态跟踪
      */
     public void initialize() {
         startTime = System.currentTimeMillis();
@@ -29,7 +29,7 @@ public class ServerStatusService {
     }
     
     /**
-     * Update connection metrics
+     * 更新连接指标
      */
     public void updateConnectionMetrics(int total, int active) {
         this.totalConnections = total;
@@ -39,7 +39,7 @@ public class ServerStatusService {
     }
     
     /**
-     * Record server metric
+     * 记录服务器指标
      */
     public void recordMetric(String metric, Object value) {
         serverMetrics.put(metric, value);
@@ -47,14 +47,14 @@ public class ServerStatusService {
     }
     
     /**
-     * Get server uptime in milliseconds
+     * 查询服务器运行时长（毫秒）
      */
     public long getUptime() {
         return System.currentTimeMillis() - startTime;
     }
     
     /**
-     * Get server statistics
+     * 查询服务器统计信息
      */
     public Map<String, Object> getServerStats() {
         Map<String, Object> stats = new HashMap<>();
@@ -67,7 +67,7 @@ public class ServerStatusService {
     }
     
     /**
-     * Get server status
+     * 查询服务器状态
      */
     public Map<String, Object> getServerStatus() {
         Map<String, Object> status = new HashMap<>();

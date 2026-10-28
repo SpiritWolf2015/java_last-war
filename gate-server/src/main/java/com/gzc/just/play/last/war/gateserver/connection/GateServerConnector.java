@@ -17,8 +17,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * GateServer connector
- * Responsible for establishing and maintaining connections from GateServer to other servers
+ * GateServer 连接器
+ * 负责建立并维护 GateServer 到其它服务器的连接
  * （强制 Nacos 服务发现模式）
  */
 @Component
@@ -89,8 +89,8 @@ public class GateServerConnector extends NacosAwareConnector {
     }
 
     /**
-     * Get connection manager instance
-     * @return ServerConnectionManager instance
+     * 获取连接管理器实例
+     * @return ServerConnectionManager 实例
      */
     public ServerConnectionManager getConnectionManager() {
         return connectionManager;

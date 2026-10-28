@@ -66,7 +66,7 @@ public class GoodsConfig {
         this.rarity = rarity;
     }
     
-    // Getters
+    // Getter 方法
     public int getGoodsId() {
         return goodsId;
     }

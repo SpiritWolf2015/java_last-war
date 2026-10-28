@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * CS -> SS: NotifySkillModelEmitCfgList
+ * CS -> SS：NotifySkillModelEmitCfgList
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelEmitCfg`，用于投射物/飞行模块加载。
  */
