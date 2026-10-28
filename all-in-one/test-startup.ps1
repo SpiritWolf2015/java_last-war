@@ -1,15 +1,15 @@
-# 测试All-in-One服务器启动
+# Test All-in-One server startup
 $jarPath = "c:\lastWar\Server_2015021\java_last-war\all-in-one\target\all-in-one-1.0.0.jar"
 $logFile = "c:\lastWar\Server_2015021\java_last-war\all-in-one\startup.log"
 
-# 启动Java进程，将输出重定向到日志文件
+# Start the Java process and redirect its output to the log file
 Write-Host "Starting All-in-One Server, logging to $logFile"
 Start-Process -FilePath "java" -ArgumentList "-jar `"$jarPath`"" -RedirectStandardOutput $logFile -RedirectStandardError $logFile -PassThru
 
-# 等待5秒让应用启动
+# Wait 5 seconds for the application to start
 Start-Sleep -Seconds 5
 
-# 读取日志文件查看启动情况
+# Read the log file to check the startup status
 Write-Host "=== Startup Log ===" 
 Get-Content $logFile | Select-String "SceneServer|BalanceServer|started successfully|Ready|error|Error" | Select-Object -Last 30
 

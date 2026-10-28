@@ -50,8 +50,9 @@ SHALL 排除 `target/`、`generated-sources/`、`.git/` 与二进制资源；
 - **THEN** SHALL 输出每个不合规文件及其类型（BOM / UTF-16 / GBK）
 - **AND** SHALL 记录本次基线的文件总数与违规数
 
-#### Scenario: PowerShell 5.1 例外
+#### Scenario: PowerShell 脚本的编码与内容
 
-- **WHEN** `.ps1` 含中文且必须在 Windows PowerShell 5.1 下正确显示
-- **THEN** 可保留 UTF-8 带 BOM，但 SHALL 在脚本头部注释写明原因并登记为例外
-- **AND** 优先方案仍是脚本内保持 ASCII 或改用 PowerShell 7+
+- **WHEN** 新增或修改 `.ps1` / `.psm1` / `.psd1`
+- **THEN** SHALL 为 UTF-8 无 BOM，SHALL NOT 用带 BOM 绕过
+- **AND** 脚本内容 SHALL 保持 ASCII（注释与输出用英文）
+- **AND** 确有中文需求时 SHALL 改用 PowerShell 7+（`pwsh`）执行并在脚本头注明（5.1 按 ANSI 解码会乱码）
