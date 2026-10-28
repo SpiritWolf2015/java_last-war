@@ -505,8 +505,10 @@ if(distMap.size() > 0){ pHero->SetLockedTargetGUID(distMap.begin()->second->GetO
      locked-target-dead / locked-target-not-enemy。
    - 仍待定：机器人专用入口 `TargetSelectionService#findNearestEnemyByHate` 仍由自造节点
      `RobotAcquireTargetAction`（无 C++ 对应动作节点）调用，扫描半径 `ACQUIRE_SCAN_RANGE = 60.0`
-     （`RobotAcquireTargetAction.java:22`）；C++ 的索敌半径应是行为树配置 `parameters[0]*100`，没有 60 这个常量。
-     现状是行为零变化，是否彻底删除待 team-lead。
+     （`RobotAcquireTargetAction.java:22`，**裸世界单位 = 0.6 米**——`findNearestEnemyByHate` 内部直接
+     `maxRange * maxRange` 与世界坐标平方距离比较，没有 ×100，见 `TargetSelectionService.java:81/97-98`）；
+     C++ 的索敌半径应是行为树配置 `parameters[0]*100`（实测 20 米 = 2000 世界单位），**既没有 60 这个常量，
+     量纲也差约 33 倍**。现状是行为零变化，是否彻底删除待 team-lead。
    - **已修正（不再待定，commit `1c3db908`）**：兜底行为树的索敌半径硬编码 `DEFAULT_SCAN_RADIUS_FACTOR`
      由 **1（=1 米）改为 20（=20 米）**（`RobotHeroBehaviorTreeFactory.java:20`，用于 `:97/:124/:135/:161/:169`
      五处 `RobotHasTargetCondition` / `RobotNoEnemyCondition`）。C++ 真值：`conf/CSBattleMgr/RobotAICfg.xml`

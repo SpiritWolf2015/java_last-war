@@ -25,7 +25,7 @@
 ## 结论摘要
 
 1. **NPC 的基础属性只有一条来源**：`CSSNPC::LoadNPCCfg` 里一句
-   `m_sFpMgr.AddBaseGroup(m_cpsNPCCfg->sBaseFP, TRUE)`（`SSNPC.cpp:110`）。
+   `m_sFpMgr.AddBaseGroup(m_cpsNPCCfg->sBaseFP, TRUE)`（`SSNPC.cpp:108`）。
    Java 侧任何"spawn 时写死血量/速度"的写法都是错的，会同时打歪血条与移动表现。
 2. **`SFightProperty` 是全 INT32 顺序结构**（`FBAll_Const.h:1614-1634`，**20 个字段，下标 0..19**）：
    下标 4 = `n32MoveSpeed`、7 = `n32MaxHP`、8 = `n32MaxMP`，没有编译期字段名可依赖，只能按声明顺序取下标。
@@ -72,7 +72,7 @@ CSSBattle::AddNPC(...)                       SSBattle.cpp:1420
   │    │     ├─ AddBaseValue(eEffectCate_MaxHP,    fp.n32MaxHP)        :51
   │    │     └─ AddBaseValue(eEffectCate_MaxMP,    fp.n32MaxMP)        :52
   │    ├─ SetValueChangeCallBack(eEffectCate_AttackSpeed, 普攻技能)      :111
-  │    ├─ FullHP()  → ChangeCurHP(MaxHP - CurHP)  :112 / SSGameUnit.cpp:176
+  │    ├─ FullHP()  → ChangeCurHP(MaxHP - CurHP)  :110 / SSGameUnit.cpp:176
   │    ├─ FullMP()  → ChangeCurMP(MaxMP - CurMP)  :113 / SSGameUnit.cpp:182
   │    └─ AI 分型装配（Soldier/Building/Wild）      :116-124
   └─ EnterBattle(pos, dir)                   SSBattle.cpp:1450
@@ -164,7 +164,7 @@ Java 侧 `setMaxHealth(cfgMaxHp); setCurrentHealth(cfgMaxHp);` 是等价收口�
 
 ### 4. `CheckMaxValue`：**`CurHP` 的 base 上限是被 `MaxHP` 反向锁住的**（2026-10-28 补）
 
-`SSGUParameterMgr.cpp:130-137`：
+`SSGUParameterMgr.cpp:131-138`：
 
 ```cpp
 VOID CSSGUParameterMgr::CheckMaxValue(INT32 type){
@@ -178,11 +178,25 @@ VOID CSSGUParameterMgr::CheckMaxValue(INT32 type){
 ```
 
 即 `AddBaseValue(MaxHP)` 之后会触发 `CheckMaxValue`，把 `CurHP` 这个参数的 **base 上限**
-直接设成 `MaxHP`。这是「出生 CurHP = MaxHP」的另一半机制：不是某处给 CurHP 赋了值，
-而是 **CurHP 容器的天花板被 MaxHP 顶住**，再叠加 `FullHP()` 的 `ChangeCurHP(MaxHP-CurHP)`。
+直接设成 `MaxHP`。调用点共 5 处：`AddBaseValue / AddPercentValue / RemoveBaseValue / RemovePercentValue`
+尾部各一次（`:99` / `:110` / `:121` / `:128`），以及 `SyncFPToGC` 里的全量刷新 `:152`
+（`CheckMaxValue(eEffectCate_None)`，即 MaxHP 与 MaxMP 一起刷）。
+
+**两半机制要严格区分（容易写错的地方）**：
+- 第一半 `AddBaseGroup` → `CheckMaxValue`：**只把 CurHP 的「天花板」抬到 MaxHP**（`SetMaxBaseValue`），
+  **不填值**——此时 CurHP 仍是 0；
+- 第二半 `FullHP()`：`ChangeCurHP(this, RecoverHurt, MaxHP - CurHP)`（`SSGameUnit.cpp:176-179`），
+  才真正把 CurHP 补到 MaxHP。
+
+`FullHP()` 全库只有三个调用点：`SSNPC.cpp:110`（NPC 出生）、`SSHero.cpp:870`（英雄装载）、
+`SSBattle_AskHandler.cpp:147`（英雄侧，按请求触发）。讲「出生满血」时 NPC 侧的锚点就是 `SSNPC.cpp:110`。
+
+**另一个别写错的参数**：`AddBaseGroup(sBaseFP, TRUE)` 的第二个参数 `isBaseValue = TRUE` ⇒
+`AttackSpeed` 走 `AddBaseValue`（绝对值）而非 `AddPercentValue`（百分比）
+（`SSGUParameterMgr.cpp:47-50` 的 `if(isBaseValue) ... else ...`）。其余字段不受该参数影响。
 
 Java 侧只有 `setMaxHealth/setCurrentHealth` 两个字段，没有「base 上限」这一层，
-因此**必须保证 Max 先写、Cur 后写**，否则 Cur 会被旧 Max 的 clamp 掉（§8 已写）。
+因此**必须保证 Max 先写、Cur 后写**，否则 Cur 会被旧的 Max clamp 掉（§8 已写）。
 
 ### 5. 配置真值（`NPCCfg.xml`，本轮实测）
 
@@ -261,8 +275,8 @@ Java 侧只有 `setMaxHealth/setCurrentHealth` 两个字段，没有「base 上�
 
 | 文件 | 位置 |
 | --- | --- |
-| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSNPC.cpp` | 73 `LoadNPCCfg`、94 `bIfNomalAttack`、103 碰撞半径、110 `AddBaseGroup`、112-113 `FullHP/FullMP`、406-419 `OnAppearInSight` |
-| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGUParameterMgr.cpp` | 30-31 Max 变化回调、41 `AddBaseGroup`、46 MoveSpeed、51 MaxHP、52 MaxMP |
+| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSNPC.cpp` | 73 `LoadNPCCfg`、94 `bIfNomalAttack`、103 碰撞半径、**108** `AddBaseGroup`、109 `SetValueChangeCallBack`、**110-111** `FullHP/FullMP`、406-419 `OnAppearInSight` |
+| `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGUParameterMgr.cpp` | 30-31 Max 变化回调、41 `AddBaseGroup`、46 MoveSpeed、51 MaxHP、52 MaxMP、99/110/121/128 `CheckMaxValue(type)` 调用、131-138 `CheckMaxValue` 定义（:133 CurHP、:136 CurMP）、152 `CheckMaxValue(eEffectCate_None)` |
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameUnit.cpp` | 176 `FullHP`、182 `FullMP`、1022 `SendHPMPMsg` |
 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp` | 1420 `AddNPC`、1441 `LoadNPCCfg` 调用、1450 `EnterBattle` |
 | `C:/lastWar/Server_2015021/cpp_lastwar/CommonCPlus/Include/FBAll_Const.h` | 1614-1634 `SFightProperty`（20 个 INT32） |

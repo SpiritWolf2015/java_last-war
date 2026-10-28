@@ -542,11 +542,16 @@
     ⇒ 配置树（主路径，经 `RobotAiConfigManager:349` → `RobotHasTargetCondition`）本来就是 20 米且与 C++ 一致；
     **只有配置树不可用时才走兜底树**，所以原缺陷应表述为「兜底路径半径差 20 倍」，不是「机器人索敌失效」。
     **裁决待定**：「改 20」与「直接去掉兜底树」两种改法由 team-lead 裁决（机器人代码本次未因文档再改动）。
-  - ⚠️ **同名的另一个 60.0，别混淆**：`RobotHasTargetCondition` 里还有一条 C++ 无对应物的休眠分支——
-    `double r = radiusFactor > 0 ? radiusFactor * 100.0 : 60.0;`（`RobotHasTargetCondition.java:44` 附近），
-    即 `radiusFactor <= 0` 时回退 **60.0 世界单位（= 0.6 米）**；与 C++「半径必须由配置给出」不符，
-    但目前无调用点传 0 或负值。注意它与 `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`
-    （那是**米**，且是活跃分支）**数值相同、量纲与性质都不同**，排查时不要当成同一个常量。
+  - ⚠️ **两个 60.0：数值相同、量纲也相同（都是世界单位 = 0.6 米），但性质不同**：
+    - `RobotHasTargetCondition`：`double r = radiusFactor > 0 ? radiusFactor * 100.0 : 60.0;`
+      （`RobotHasTargetCondition.java:44` 附近）——**休眠兜底**，仅 `radiusFactor <= 0` 时走，
+      正常路径是「米 × 100」；目前无调用点传 0 或负值。
+    - `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`（`RobotAcquireTargetAction.java:22`）——
+      **活跃分支**，但它是 Java 自造的**裸世界单位**值：`findNearestEnemyByHate` 内部直接
+      `maxR2 = maxRange * maxRange` 与 `dx*dx + dz*dz` 比较（`TargetSelectionService.java:81/97-98`），
+      **没有 ×100**；其前身就是已删除的 `DEFAULT_MAX_ACQUIRE_RANGE = 60.0`，同样是裸世界单位。
+    ⇒ 两者都与 C++ 的配置口径（80025 的 `parameters[0]=20` 米 = 2000 世界单位）不符，
+    这也是「自造节点该删」的直接理由之一。
   - ✅ **已定稿（2026-10-28，commit `80c65b7b` / `51805a4c`）：普攻与技能侧的自动索敌兜底已删除**，
     `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE` 常量随之移除。C++ 依据：`CheckAttackTarget`
     （`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`、`DoStandNormalAttack`（`:649`/`:651`）同理、
@@ -580,9 +585,12 @@
   | 回归 | — | `TargetSelectionServiceTest`（无锁定 / 锁定失效返回 0）、`BattleCombatAppServiceTargetingTest`（AUTO 无锁定按朝向空放、AUTO 有锁定仍优先用锁定敌人） | ✅ 已加 |
 
   - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` 是否摘除），此处补行号依据：
-    节点挂在 `RobotHeroBehaviorTreeFactory.java:186-189`，扫描半径硬编码 `ACQUIRE_SCAN_RANGE = 60.0`
-    （`RobotAcquireTargetAction.java:24`）未接行为树 `parameters[0]*100`；同能力 C++ `SSBTreeCon_HasTarget(80025)`
-    的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:119/130/156/164`）。
+    节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径硬编码 `ACQUIRE_SCAN_RANGE = 60.0`
+    （`RobotAcquireTargetAction.java:22`，世界单位 0.6 米）未接行为树 `parameters[0]*100`；同能力 C++ `SSBTreeCon_HasTarget(80025)`
+    的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:124/135/161/169`）。
+    **半径口径（2026-10-28 现状）**：主链路（有配置树，`:39` 的 `tryBuildBehaviorTreeForHero`）半径来自下发配置
+    `parameters[0] = 20` ⇒ 20 米，正常；兜底树常量 `DEFAULT_SCAN_RADIUS_FACTOR`（`:20`）原为 `1`（⇒ 1 米），
+    已由 commit `1c3db908` 修正为 `20`。⇒ 现在只有 `AcquireTarget` 的硬编码 0.6 米仍是异类，不是“索敌整体失效”。
     ② AUTO 空放的实际效果面尚缺运行日志实证（静态读码结论）：`FlyEffect`（`FlyEffect.java:702/889/924`）与
     `RangeEffect`（`RangeEffect.java:247`）**都自扫 `session.getAllUnits()`**，命中与传入 `targets` 无关；
     空放的实质影响有两处——`RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者位置（`RangeEffect.java:92-104`）、

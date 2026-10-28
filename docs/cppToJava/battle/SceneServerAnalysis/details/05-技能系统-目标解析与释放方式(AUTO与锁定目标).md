@@ -61,7 +61,7 @@ Java 侧原先有两处"为了让技能/普攻打出去"而自造的兜底，联
 | 普攻门禁 | `CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487`） | `TargetSelectionService#resolveAttackTargetObjGuid` | "有没有合法目标"这一件事 |
 | 技能目标校验 | `CSSSkill::CheckAndSetTarget()`（`SSSkill.cpp:68`） | `Skill#canUse`（`Skill.java:224-236`）+ `BattleCombatAppService#resolveSkillRequest` | 按 `eReleaseWay` 决定"无目标是否失败" |
 | 释放朝向 | `CSSSkill::SetSkillDir()`（`SSSkill.cpp:178`） | `RangeEffect` 构造里的 `shapeDir` 回落 `caster.getDirection()` | 无目标时用施法者朝向 |
-| AI 索敌（**仅机器人**） | `SSBTreeCon_HasTarget::Travel()`（`SSBTreeCon_HasTarget.cpp:9-31`） | `RobotHasTargetCondition` | 扫描范围内最近敌人并**回写** `LockedTarget` |
+| AI 索敌（**仅机器人**） | `SSBTreeCon_HasTarget::Travel()`（`SSBTreeCon_HasTarget.cpp:9-31`，**纯最近优先、无仇恨排序**） | `RobotHasTargetCondition`（配置树，20m） / `RobotAcquireTargetAction`（兜底树，硬编码 0.6m） | 扫描范围内最近敌人并**回写** `LockedTarget` |
 
 ---
 
@@ -164,8 +164,11 @@ Java 侧 `RangeEffect` 构造里 `baseDir = chainDir != null ? chainDir : caster
 - **机器人索敌另开入口**：`TargetSelectionService#findNearestEnemyByHate(session, attacker, maxRange)`
   （仇恨等级升序、同仇恨按距离升序），仅供机器人行为树使用，普攻链路不再复用。
   **2026-10-28 补充（与 C++ 的偏差）**：C++ `CSSBTreeCon_HasTarget::Travel` 是 `distMap[dist] = pGU` 后取
-  `distMap.begin()`——**纯"最近优先"，没有仇恨排序**（`SSBTreeCon_HasTarget.cpp:26-31`）；
-  Java 这里的"仇恨等级优先、同仇恨再比距离"是 Java 自造口径，C++ 无对应物。
+  `distMap.begin()`——**纯“最近优先”，没有仇恨排序**（`SSBTreeCon_HasTarget.cpp:26-31`）；
+  Java 这里的“仇恨等级优先、同仇恨再比距离”是 Java 自造口径，C++ 无对应物。
+  旁证：C++ 全库写 `SetLockedTargetGUID` 的只有 6 处（`SSBTreeAct_UseSkill.cpp:17/:52`、
+  `SSBTreeCon_FriendHeroHurted.cpp:23`、`SSBTreeCon_HasEnemyHero.cpp:17`、`SSBTreeCon_HasSelfAltar.cpp:21`、
+  `SSBTreeCon_HasTarget.cpp:26`），**没有任何一处做仇恨排序**——要么是取最近（HasTarget），要么是直接取指定单位。
   **量纲**：`parameters[0]` 的单位是**米**，`FindAroundGU(pos, parameters[0]*100, ...)` 是米 → 世界单位（厘米）；
   配置 `RobotAICfg.xml` 里 80025 的 `n32Value` 为 `20,<类型>`（C++ `conf/CSBattleMgr/RobotAICfg.xml` 与
   Java `central-server/src/main/resources/CSBattleMgr/RobotAICfg.xml` 一致，如 `un32ID=6022` 是 `20,2`）
@@ -229,7 +232,20 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
   空放**照样能命中**；真正受影响的是两处：`RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者自身，
   以及依赖单个 `target` 的 `Damage / Heal / Buff / Debuff` 被 `target == null` 短路跳过。
 - **坑点 3**：`CheckAndSetTarget` 只对 Hero 生效，NPC 分支不在其中。
-  改 Java 时不要把"只认锁定目标"外推到 NPC / 兵线小兵，它们的目标是 AI 仇恨表给的。
+  改 Java 时不要把“只认锁定目标”外推到 NPC / 兵线小兵，它们的目标是 AI 仇恨表给的。
+- **坑点 4**：“60.0”是一个**同源魔法数字**，全库共 8 处（含已删除的 1 处），排查时极易混：
+  - **A. 6 个行为树条件类的同一行兜底**（都是 `radiusFactor > 0 ? radiusFactor * 100.0 : 60.0`，世界单位 = 0.6 米，
+    只在配置 `parameters[0] <= 0`（配置缺失 / 下发失败）时才走到，属**休眠兜底**）：
+    `RobotHasTargetCondition.java:44`、`RobotNoEnemyCondition.java:29`、`RobotHasEnemyHeroCondition.java:44`、
+    `RobotNoEnemyHeroCondition.java:29`、`RobotHasSelfAltarCondition.java:41`、`RobotHeroNumLowerCondition.java:29`。
+    **C++ 侧没有这条回落**：参数缺失就是 0 半径，不会悄悄给 60。
+  - **B. `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE = 60.0`**（`RobotAcquireTargetAction.java:22`）——
+    同样是**世界单位**（0.6 米），但它是兜底树里**活跃**的扫描半径。
+  - **C. 已删除**：`TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0`（commit `80c65b7b`），
+    就是本轮删掉的普攻自动索敌兜底。三处数值相同，多半是同一批抄出来的。
+  - 三者**量纲相同**（都与坐标差平方 `dist2` 直接比较，单位是世界单位 / 厘米），差别只在“是否活跃 / 是否存在”；
+    而主链路配置树用的是 `parameters[0] = 20` ⇒ 2000 世界单位 = 20 米。
+  ⇒ 见到 60.0 先分清是 A / B / C 哪一类，别拿 0.6 米去解释 20 米口径下的现象。
 
 ---
 
@@ -272,6 +288,11 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
 - `config/SkillConfig.java:60-65` — `ReleaseWay` 枚举
 - `effect/FlyEffect.java:702 / :889 / :924` — 自扫 `getAllUnits()` 的命中判定
 - `effect/RangeEffect.java:70-104` — `shapeDir` 回落与 `TARGET_CENTER` 中心回落
+- `ai/robot/RobotAcquireTargetAction.java:22` — 兜底树索敌（`ACQUIRE_SCAN_RANGE = 60.0`，硬编码）
+- `ai/robot/RobotHeroBehaviorTreeFactory.java:20/:39/:60/:124/:135/:161/:169/:191-196` —
+  `DEFAULT_SCAN_RADIUS_FACTOR`、配置树优先返回、`AcquireTarget` 兜底分支与 `HasTarget` guard
+- `central-server/src/main/resources/CSBattleMgr/RobotAICfg.xml`（`80025` 的 `n32Value = 20,<类型>`）
+  — 与 C++ `conf/CSBattleMgr/RobotAICfg.xml` 同值，是“20 米”这个口径的配置来源
 
 ---
 
@@ -284,11 +305,17 @@ return releaseWay == SkillConfig.ReleaseWay.AUTO;
      `parameters[1]` 过滤目标类型（1=建筑 / 2=英雄 / 3=小兵 / 4=野怪）→ 取最近 → `SetLockedTargetGUID(...)`
      （`SSBTreeCon_HasTarget.cpp:9-31`）。Java 已有对齐实现 `RobotHasTargetCondition`
      （`RobotAiConfigManager.java:349`），且在兜底树里 `HasTarget` 作为 guard 出现在
-     useSkill / chase / attack 各分支（`RobotHeroBehaviorTreeFactory.java:119/130/156/164`），
-     实际优先级高于 `AcquireTarget`（`:55` 挂的是 `createAcquireTargetBranch()`）。
+     useSkill / chase / attack 各分支（`RobotHeroBehaviorTreeFactory.java:124/135/161/169`），
+     实际优先级高于 `AcquireTarget`。
+   - **半径口径（2026-10-28 现状，与 probe-npc-hp-move 核对后修订）**：
+     ① 主链路（AI 玩家且有可用配置树）走 `RobotHeroBehaviorTreeFactory.createForHero:39` 的
+     `tryBuildBehaviorTreeForHero(heroUnit, aiType)`，半径来自下发配置 `parameters[0] = 20` ⇒ **20 米，正常**；
+     ② 兜底树常量 `DEFAULT_SCAN_RADIUS_FACTOR`（`RobotHeroBehaviorTreeFactory.java:20`）原先是 `1`
+     （⇒ 1 米，与配置口径差 20 倍），已由 commit `1c3db908` 修正为 `20`。
+     ⇒ 两条路径现在都是 20 米，**不要写成“机器人索敌整体失效”**。
    - 因此 `AcquireTarget` 是冗余的第二条索敌路径，且它的扫描半径是硬编码
-     `ACQUIRE_SCAN_RANGE = 60.0`（`RobotAcquireTargetAction.java:24`），**没有接行为树 parameters**，
-     与 `HasTarget` 的 `parameters[0]*100` 口径不一致。
+     `ACQUIRE_SCAN_RANGE = 60.0`（`RobotAcquireTargetAction.java:22`，世界单位 = 0.6 米），**既没有接
+     行为树 parameters[0]，也与主链路的 20 米（2000 世界单位）差两个数量级**。
    - 未验证的疑问：摘除后机器人是否还能在无锁定时起手（依赖 `HasTarget` 覆盖全部入口）。
    - **仍在的口径不一致**：`AcquireTarget` 的扫描半径是硬编码 `ACQUIRE_SCAN_RANGE = 60.0`
      （`RobotAcquireTargetAction.java:22`，世界单位 = 0.6 米），**既没有接行为树 parameters[0]，
