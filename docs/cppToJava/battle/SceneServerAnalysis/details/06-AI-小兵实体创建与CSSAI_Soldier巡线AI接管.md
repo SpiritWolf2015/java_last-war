@@ -328,3 +328,49 @@ cross >= d2   → 取 P2
 | `SetOccupyPath` 里注释掉的 `memcpy` / 长度裁剪分支 | `SSAI_Soldier.cpp` 开头 | 已废弃，不移植 |
 | `SetWildNPCGroupCurEnemy` | `SSBattle_Scene.cpp:337` | **活代码但半成品**（调用点：`SSAI_Wild.cpp:109`、`SSSkillEffect_Caculate.cpp:60`）。Java 侧 `MapNpcManagement.setWildNpcGroupCurEnemy` 已有对应实现，详见 `map-npc-management.md` |
 | `SendSummonLifeMsg` / `CheckSummonGUNEndLife` | `SSNPC.cpp:148` / `SSGameUnit.cpp:608` | **活代码** |
+
+---
+
+## 12. 2026-10-28 补充：兵线推进游标阈值的 C++ 语义与 Java 落点
+
+> 关联：`03-单位与伤害结算-NPC基础属性装载与出场HPMP补发.md`（同一 commit `14d28611` 的血量修复）、
+> `04-移动系统-TARGET模式越过目标点即抵达.md`（同一现象的另一半根因）
+
+### 12.1 事实核对（本轮已复核）
+
+- `c_n32PathPointWatchDist = 250` 定义在 `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/stdafx.h:250`。
+- 唯一使用点是 `SSAI_Soldier.cpp:75`：
+
+```cpp
+if (m_pcSoldierGU->GetCurPos().CanWatch((FLOAT)(eOccupyState_Walk == m_eOccupyState?c_n32PathPointWatchDist:1000),
+                                        &m_acOrderPath[m_n32CurNodeIdx])){
+```
+
+  即 **Walk 态用 250、非 Walk（Attack/Back）态用 1000**，与本文第 5 条结论一致（此处为再确认，非新增）。
+
+### 12.2 Java 侧的实际偏差与修复
+
+- 修复前：`AIController#executeSoldierPatrol` 里写死 `isNear(..., 2.0f)`。
+  2 是"米"量级的经验值，而 C++ 的 250 与坐标/速度同一量纲（小兵 `n32MoveSpeed=590`），
+  被阻挡或略微偏离的小兵永远进不了 2 的邻域 ⇒ 游标推不动 ⇒ 兵线小兵原地踏步。
+- 修复后（`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java:44`、`:503` 附近）：
+
+```java
+/** 对齐 C++ c_n32PathPointWatchDist = 250（stdafx.h:250）：
+ *  小兵走到距当前路径点 250 以内即认为"已看到该点"，游标推进到下一个路径点。 */
+private static final float SOLDIER_PATH_POINT_WATCH_DIST = 250.0f;
+```
+
+- 状态：✅ 已对齐。
+
+### 12.3 与"最后一步截断"是同一现象的两半
+
+兵线小兵不动 = **①游标推不动**（阈值 2 → 250）+ **②位移永远到不了点**（越过目标点震荡，
+见 `04-移动系统-TARGET模式越过目标点即抵达.md`）。只修任意一半都仍然不动，排查时要一起看。
+
+### 12.4 迁移提示
+
+- 阈值必须和坐标/速度同量纲，不要凭"看起来合理的米数"填；C++ 侧 250/1000 都是裸距离值。
+- `isNear` 若内部是平方比较，阈值也要平方，避免单位混用。
+- 非 Walk 态的 1000 与 Walk 态的 250 是**两个不同阈值**（防止攻击/回线过程中反复回头），不要统一成一个常量。
+

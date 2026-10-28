@@ -427,6 +427,59 @@ Java 本轮已经补上前三项的最小闭环：
 
 ---
 
+## 11. 2026-10-28 补充：普攻 skillId 不是全局常量，而是"单位配置表里 bIfNomalAttack 的那一条"
+
+> commit `a624023d`。本节补充的是"普攻到底是哪个技能"这个前置语义，不改动 §1~§10 已有结论。
+
+### 11.1 C++ 事实
+
+- 普攻技能在装载单位配置表时确定，**不是全局常量**：
+  - `CSSNPC::LoadNPCCfg`（`SSNPC.cpp:73`）遍历 `m_cpsNPCCfg->aun32SkillList[]`，
+    `if (cpsCfg->bIfNomalAttack) m_pNormalAttackSkill = m_aspSkillArr[i];`（`SSNPC.cpp:94`）。
+  - 英雄同理，在技能表装载循环里 `if (cpsCfg->bIfNomalAttack)`（`SSHero.cpp:856`）。
+- 下游大量逻辑靠 `bIfNomalAttack` 分叉，而不是靠"skillId == 某个常量"：
+  - `SSSkill.cpp:23`：沉默（Silence）只拦非普攻；`:28`：缴械（Disarm）只拦普攻。
+  - `SSBTreeCon_PrepareSkill.cpp:21`：行为树准备技能时显式排除普攻（`FALSE == bIfNomalAttack`）。
+  - `SSGameUnit::IfInReleaseSkillRange`（`SSGameUnit.cpp:1208`）：**普攻用 `eEffectCAte_AttackDist`
+    （单位 FP）判定射程，非普攻才用 `pCfg->fReleaseDist`**（`:1216-1220`）。
+- 实测：CS 下发的 `SkillCfg_manager.xml` 共 268 条技能里**没有 skillId=1001**；
+  英雄 10021 的普攻是 `1101101`。
+
+### 11.2 Java 侧的错误与修复
+
+- 错误：战斗主链路把普攻当成固定 `skillId=1001`（`HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID`），
+  `ensureSkill(1001)` 恒返回 null；日志实证 198 条
+  `[BATTLE_SKILL] request not allowed ... skillId=1001 remainCdMs=-1 needMp=-1`。
+- 修复落点：
+  - `HeroAutoAttackSupport#resolveNormalAttackSkillId(session, unit)`：英雄走
+    `UnitConfigManager.getHeroSkillList(heroTypeId)`、NPC 走 `getConfig(unit).npcSkillList`，
+    再按 `SkillConfig.isNormalAttack()` 挑选。
+  - `SkillConfig` 新增 `normalAttack` 字段（对齐 C++ `bIfNomalAttack`）；
+    **不用 `skillType` 判定**——C++ `ESkillType` 的 1 是 `ESkillType_Plus`，会和普攻撞车。
+  - 16406/16394 改为 `skillId=0` 走普攻入口（`VirtualThreadBattleMessageProcessor`、
+    `BattleUnitTickSystem` 同步调整）。
+- 回归：`HeroAutoAttackSupportTest`（普攻 ID 解析 + "1001 不是普攻"的反例）、
+  `VirtualThreadBattleMessageProcessorRoutingTest` 补 16406 路由用例。
+
+### 11.3 迁移提示
+
+- 任何"用固定 skillId 表示普攻/回城"的写法都要改成**按配置标记解析**；
+  回城同理（C++ 有 `c_transHomeSkillID` 常量，但技能本身仍在配置表里）。
+- 普攻射程走单位 FP 的 `AttackDist`，不要复用技能的 `fReleaseDist`。
+  这一点与【待确认】里的索敌范围问题直接相关（见下）。
+
+---
+
+## 【待确认】（2026-10-28 新增）
+
+1. **技能起手但无效果尚未实证**：已加 `[SKILL_EFFECT]` 日志，等下次联调确认。
+2. **普攻自动索敌范围疑似过小**：`TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0`
+   （`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/target/TargetSelectionService.java:16`），
+   而英雄配置 `n32AttackDist = 330`；C++ 侧普攻射程判定用的正是 `eEffectCAte_AttackDist`
+   （`SSGameUnit.cpp:1216-1220`）。60 这个值的来源未查证，两者量纲是否一致也未核实。
+
+---
+
 ## 一句话记忆法
 
 > **`80022(mode=2)` 负责把“还得追才能放的技能”留在候选集合里，`80037` 负责回答“我是不是已经进入自动普攻流程”，而 `90006` 只是把 Hero 扔进这个流程，不负责当场把整套追击/出手都做完。**

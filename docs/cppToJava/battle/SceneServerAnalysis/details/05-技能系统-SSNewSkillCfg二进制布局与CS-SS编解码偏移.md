@@ -254,3 +254,61 @@ INT32 的小整数位模式被按 IEEE-754 float 解释后就是 `1.07e-42` 量�
 4. **`SkillModel*` 派生结构未复核**：本轮只动了 `SSNewSkillCfg`；`CsSkillCfgCodecs` 里还有
    11 个 `*_CFG_SIZE` 常量（`ACCOUNT_CFG_SIZE=1472` … `PASSIVE_SKILL_CFG_SIZE=3832`），
    **均未按 C++ 结构体逐个复算**，存在同类偏移错误的风险。
+
+   → **2026-10-28 更新：本条已处理，见本文 §11**（`SkillModel*` 派生结构已逐个复算，Buf/Account 偏移与 sizeof 已修正）。
+
+---
+
+## 11. 2026-10-28 补充：`SkillModel*` 派生结构偏移复算（消掉原 §10 第 4 条）
+
+> commit `a624023d`。本节只记录**已复算并修正**的部分，不改动 §1~§10 任何已有结论。
+
+### 11.1 前置：两个基类尺寸（本轮复算得出，后续所有派生结构都依赖它）
+
+| 结构 | 组成 | sizeof |
+| --- | --- | --- |
+| `SSkillEffectlBaseCfg`（`FBAll_Const.h:2298-2311`） | 4+4+1(+pad3)+4+1×5(+pad2)+4+4+4 = 36，再加 `asSkillModelList[16] × 72 = 1152` | **1188** |
+| `SEffectInfo` | 由 `SSkillModelAccountCfg` 反推：1468 - 1188 | **280**（旧注释写 284，已订正） |
+
+推导校验：`SSkillModelAccountCfg = SSkillEffectlBaseCfg + SEffectInfo`（`FBAll_Const.h:2365-2367`）
+⇒ 1188 + 280 = **1468**（`ACCOUNT_CFG_SIZE` 旧值 1472 → **1468**，已修正）。
+
+### 11.2 `SSkillModelBufCfg`（`FBAll_Const.h:2425-2459`）—— sizeof = **4968**
+
+`SSNextSkillEffectCfg` 每项 72 字节、数组上限 `c_n32MaxNextSkillEffectCfgNum = 16`
+（`FBAll_Const.h:127`）⇒ 每段 next 列表固定 1152 字节。
+
+| 字段 | C++ 偏移 | 旧 Java 偏移 | 说明 |
+| --- | --- | --- | --- |
+| 基类 `SSkillEffectlBaseCfg` | 0 .. 1187 | — | 1188 字节 |
+| `n32UseMp` / `n32UseHp` / `n32UseCP` | 1188 / 1192 / 1196 | — | 3 × INT32 |
+| `eBuffType` / `n32EffectLastTick` / `n32EffectInterval` | 1200 / 1204 / 1208 | — | |
+| `eReplaceType` / `n32ReplaceTimes` / `n32RejectId` / `n32ReplaceId` | 1212 / 1216 / 1220 / 1224 | — | |
+| `bIfClearAtDie` | 1228 | — | **BOOLEAN（1 字节）** |
+| `n32FlyEffectID` | **1229** | 1232（当 INT32 读） | **声明是 `BOOLEAN`，1 字节**；1230-1231 是 padding |
+| `asSkillStartModelList` | **1232** | 1520 | 1152 字节 |
+| `asSkillIntervalModelList` | **2384** | 2672 | 1152 字节 |
+| `asSkillEndModelList` | **3536** | 3824 | 1152 字节 |
+| `sEffectInfo` | **4688** | 1236 | 280 字节 |
+| sizeof | **4968** | 4976 | `BUF_CFG_SIZE` 已修正 |
+
+### 11.3 为什么这个错误此前没被发现
+
+**SS 侧 `SkillConfigManager.parseSkillModelBufCfg` 用的是 C++ 正确偏移（1232/2384/3536/4688），
+只有 CS 侧 `CsSkillCfgCodecs.encodeBuf/decodeBuf` 写错**。两侧一错一对，
+于是 Buff 的三段效果链与 `SEffectInfo` 在 CS→SS 的链路上全是垃圾值，
+但 SS 侧自测（直接构造字节）看不出问题。**跨进程二进制协议必须两侧同时断言。**
+
+### 11.4 其余 10 个结构体的复算结论
+
+`NewSkill / Account / Emit / Range / Leading / Summon / Move / Switch / Purification / Link`
+已逐个复算：**CS 写偏移 == SS 读偏移 == C++ 偏移，无错位**（含 `ACCOUNT_CFG_SIZE` 1472→1468）。
+本轮新增回归测试 `CsSkillCfgCodecsTest#bufLayoutMatchesCppStruct`，断言 Buf 的四段偏移与 sizeof=4968。
+
+### 11.5 迁移提示
+
+- 派生结构偏移 = 基类 1188 + 自身字段（注意 `BOOLEAN` 是 1 字节、后面按 4 字节对齐）。
+  不要照抄字段名顺序想当然地算，`bIfClearAtDie` 与 `n32FlyEffectID` 两个 BOOLEAN 连排时
+  中间**没有** padding（1228、1229 相邻），而下一段数组才有 2 字节对齐填充。
+- 任何新增 `*_CFG_SIZE` 都必须同时改 CS 编码侧与 SS 解析侧，并在 `CsSkillCfgCodecsTest` 里加断言。
+

@@ -258,6 +258,21 @@
   - **为何不照抄 C++ 的起始偏移 60**：一旦某张图 objIdx 超过 60，C++ 原方案自身就会撞；高位标记不依赖该假设。
   - 细节沉淀：`details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md` 第 5.1 / 5.1.1 节。
 
+- **✅ 2026-10-28 新增：NPC 基础属性装载 + 出场 HP/MP 补发**（commit `14d28611`）
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | NPC MaxHP/MaxMP/MoveSpeed | 唯一来源 `CSSNPC::LoadNPCCfg -> m_sFpMgr.AddBaseGroup(sBaseFP, TRUE)`（`SSNPC.cpp:110` / `SSGUParameterMgr.cpp:41`，MoveSpeed=:46、MaxHP=:51、MaxMP=:52） | `UnitConfigManager.UnitConfig#getBaseMoveSpeed/getBaseMaxHp/getBaseMaxMp`（`FP_INDEX_MOVE_SPEED=4/MAX_HP=7/MAX_MP=8`）+ NPC 配置应用（`UnitConfigManager.java:427` 附近） | ✅ 已对齐（原为 spawn 点硬编码 1000/0/4） |
+  | 出生满血 | `FullHP()/FullMP()` = `ChangeCurHP(MaxHP-CurHP)`（`SSGameUnit.cpp:176/:182`），走恢复通道 | 先 `setMaxHealth` 再 `setCurrentHealth`；`setSpeed`+`setMoveSpeed` 同时覆盖（否则被 `Math.min(speed, this.speed)` 压住） | ✅ 已对齐 |
+  | 进场 HP/MP 下发 | `OnAppearInSight` 中 GOAppear 之后调 `SendHPMPMsg`（`SSGameUnit.cpp:1022`；NPC `SSNPC.cpp:413`、英雄 `SSHero.cpp:1809-1811`） | `SightNotifyService#sendHpMpInfoToWatchers`（GOAppear 之后，批量 `NotifyHPInfo`/`NotifyMPInfo`，GUID 走 `clientVisibleObjGuid`） | ✅ 已对齐（原先 NPC 一条都没发） |
+  | 客户端硬约束 | `OnNetMsg_NotifyGameObjectAppear` 不读 `AppearInfo.hp`；`HpMax` 只在 `OnNetMsg_NotifyHpInfo` 赋值；血条 = `Hp/HpMax`（`XueTiaoUI.cs:78`） | 同上：HP/MP 消息是血条唯一数据源 | ⚠️ 已记录（`GOAppear.hp` 是陷阱字段） |
+  | 回归 | — | `battle/system/SolderBornHpAndMoveTest` | ✅ 已加 |
+  | 刻意差异 | C++ 对不发 appear 的建筑仍发 HP/MP（`SendHPMPMsg` 在 `IfNotNeedSynSight()` 之外） | Java 只对已发 appear 的 validUnits 下发 | 不复刻（C++ 冗余下发） |
+
+  - 【待确认】`NotifyAFPData`（MsgId 85）客户端还有第二条 `HpMax/AtkDis/AtkSpeed` 赋值路径
+    （`CGLCtrl_GameLogic_MsgHandler.cs:3831-3839`），Java 目前只在 proto 有定义、无下发点。
+  - 细节沉淀：`details/03-单位与伤害结算-NPC基础属性装载与出场HPMP补发.md`。
+
 ---
 
 ## 4. 移动与寻路
@@ -297,6 +312,19 @@
   - **新增验收结论（2026-04-03）**：移动稳定性链已进一步拆成四层：`BattleMovementAppService` 负责 `MoveDir/MoveTar` 输入门禁与 `stopMove(false)+状态回显`，`NavigationService` 负责 MoveTar 起手 A*、动态阻挡与 `150ms` 失败节流，`GameUnit` 负责 `100ms` 预检、DIR `TryTurnDir` 与 TARGET `repathToMoveTarget/REPATH_THROTTLE_MS`，`MoveRejectStateSyncService` 负责 `Using/FreeState` 的 100ms 节流回显；对应 C++ 则应分清 `CSSMoveMgr/ISSMoveObject` 的低层门禁，与 `CSSAI::MoveToTar/CSSAI_Hero` 的 `300/500ms` 外层重试边界。细节沉淀见 `details/04-移动系统-起步100ms预检、贴边转向与Tar重寻路节流.md`。
 
 > 验收入口建议：以 `GameUnitMovementStabilityTest`（单测）+ battle 实际 MoveTar/MoveDir 流程回归。
+- **✅ 2026-10-28 新增：TARGET 模式「越过目标点即抵达」**（commit `14d28611`）
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | 抵达判定 | `CSSMoveMgr::CheckTargetMoveStatus`（`SSMoveMgr.cpp:502-534`）：`oldDir=target-beforeMovePos` 与 `nowDir=target-curPos` 逐分量符号翻转即判越过（`:524-526`）；只服务 `SSMoveObjectMoveType_Tar`、排除 `ForceMove` | `GameUnit#updateMove`：记录 `targetRemainDistance`，`moveDistance = min(moveDistance, targetRemainDistance)`（最后一步截断到目标点） | ✅ 已对齐（等价写法） |
+  | 调用时机 | `TryMove` 成功之后（`SSMoveMgr.cpp:418-424`），在 `do{...}while(moveTargetNum>0)` 循环内 | tick 内推进位移前截断 | ✅ 已对齐 |
+  | 越过之后 | `AddMoveStep()` → `SetNextMovePoint()` 成功则 `OnStartMove(dir)`，失败则 `Stand + OnMoveBlock()` | 落在目标点后由既有「距离阈值内视为到达」逻辑推进 waypoint | ✅ 已对齐 |
+  | 故障现象 | — | 步长 > 剩余距离 → 越过 → 反向整步退回 → 两点间无限震荡 → 小兵原地踏步 | ✅ 已修复 |
+  | 回归 | — | `battle/system/SolderBornHpAndMoveTest` | ✅ 已加 |
+
+  - 为什么 Java 用截断而非照抄符号翻转：Java 没有 `GetBeforeMovePos()`（本 tick 起手位置）的严格对应物，
+    截断后单位精确落在目标点上、距离判定变成纯函数式，更好断言。
+  - 细节沉淀：`details/04-移动系统-TARGET模式越过目标点即抵达.md`。
 
 ### 4.2 强制位移（技能效果）
 
@@ -491,6 +519,21 @@
   - **已补齐（2026-03-12，边界）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 来源会清空 `CurEnemyGUID`）；`Building` 新增代码级禁止移动保护，避免配置漂移导致建筑追击/巡逻。
   - **已补齐（2026-03-12，Building 召唤例外）**：对齐 C++ `ifChooseWildMonster` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`）允许锁定 `Wild`；同时在 `AIController.selectTarget` 增加策略过滤，避免威胁表旁路目标被误选。
   - **已补齐（2026-04-13，NPC AI 长尾第二轮）**：`AIController.updateThreatTable` 已改为"可见目标保留 threat 基线、离场旧目标才衰减并清表"，避免旧 threat 长驻导致的错误锁敌；`AIController.tryUseSkill` 已改为稳定优先级选择，允许 `self/no-target` 特殊技能先于普通对敌技能尝试释放，不再依赖 `SkillManager` 的 `HashMap` 枚举顺序；`AIController.processStateMachine` 已接入真实 `CASTING/STUNNED` 运行态切换，并在恢复后按目标/锚点返回 `COMBAT/RETURN/IDLE`。回归覆盖：`AIControllerNpcStrategyTest`、`AIControllerChaseBoundaryTest`。
+
+- **✅ 2026-10-28 新增：兵线推进游标阈值 + 普攻 skillId 解析**（commits `14d28611` / `a624023d`）
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | 兵线推进游标阈值 | `c_n32PathPointWatchDist = 250`（`stdafx.h:250`），唯一使用点 `SSAI_Soldier.cpp:75`（Walk 态 250 / 非 Walk 态 1000） | `AIController.SOLDIER_PATH_POINT_WATCH_DIST = 250.0f`（原写死 `isNear(..., 2.0f)`） | ✅ 已对齐 |
+  | 普攻是哪个技能 | 不是常量：按配置表 `aun32SkillList[]` 里 `bIfNomalAttack==TRUE` 的那条选出（`SSNPC.cpp:94`、`SSHero.cpp:856`） | `HeroAutoAttackSupport#resolveNormalAttackSkillId`（英雄 `getHeroSkillList`、NPC `npcSkillList`）+ `SkillConfig.normalAttack` 字段 | ✅ 已对齐（原写死 `skillId=1001`，配置表里不存在） |
+  | 普攻不能用 skillType 判定 | C++ `ESkillType` 的 1 是 `ESkillType_Plus`，与普攻撞车 | 新增 `SkillConfig.normalAttack`（对齐 `bIfNomalAttack`） | ✅ 已对齐 |
+  | 普攻射程 | 用单位 FP 的 `eEffectCAte_AttackDist`，非普攻才用 `fReleaseDist`（`SSGameUnit.cpp:1216-1220`） | 未单独落地（见【待确认】） | ⚠️ 待确认 |
+  | 回归 | — | `SolderBornHpAndMoveTest`（兵线推进）、`HeroAutoAttackSupportTest`（普攻 ID + 1001 反例）、`VirtualThreadBattleMessageProcessorRoutingTest`（16406 路由） | ✅ 已加 |
+
+  - 【待确认】① 技能起手但无效果尚未实证（已加 `[SKILL_EFFECT]` 日志）；
+    ② `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE = 60.0` 疑似过小（英雄 `n32AttackDist=330`），量纲未核实。
+  - 细节沉淀：`details/06-AI-小兵实体创建与CSSAI_Soldier巡线AI接管.md` 第 12 节、
+    `details/06-AI-SkillOutDist候选过滤与自动普攻执行器.md` 第 11 节。
 
 
 
@@ -749,4 +792,25 @@
 
 - **故障现象（修复前）**：所有技能（含回城 `1100001`）点不动且服务端零日志；`fReleaseDist` 读错位得到 `1.07e-42` 量级 → `castRange` 校验永远超距；回城 `eSkillTargetCate` 读成 `eSTC_None`。
 - **【待确认】**：① C++ 结构体无 `bIsInstant`，Java 瞬发判据暂借 `bIfImpact`(64)，未验证 C++ 施法主链是否真按它走瞬发；② `bIsConsumeSkill`(9) / `eUseWay`(52) / `n32TriggerRate`(56) / `bIfCheckTarState`(63) SS 侧仅读不存；③ 未做端到端字节比对（建议补 fixture 测试）；④ `CsSkillCfgCodecs` 里另外 11 个 `*_CFG_SIZE` 常量（`ACCOUNT_CFG_SIZE` … `PASSIVE_SKILL_CFG_SIZE`）**均未逐结构体复算**，存在同类偏移错误风险。
+  → **2026-10-28 更新：已处理**，见 12.2 与 `details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md` §11。
 - 细节沉淀：`details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`（含完整偏移表）。
+
+### 12.2 `SSkillModelBufCfg` / `SSkillModelAccountCfg` 偏移（2026-10-28 修正，commit `a624023d`）
+
+前置复算：基类 `SSkillEffectlBaseCfg` = **1188**（`FBAll_Const.h:2298-2311`，36 字节头 + `asSkillModelList[16] × 72`）；
+`SEffectInfo` = **280**（旧注释 284 已订正）；`c_n32MaxNextSkillEffectCfgNum = 16`（`FBAll_Const.h:127`）⇒ 每段 next 列表 1152 字节。
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| `SSkillModelBufCfg` sizeof | **4968**（`FBAll_Const.h:2425-2459`） | `BUF_CFG_SIZE` 4976 → **4968** | ✅ 已修正 |
+| `n32FlyEffectID` | **BOOLEAN @1229**（1 字节，紧随 `bIfClearAtDie` @1228；1230-1231 为 padding） | 旧写 INT32 @1232 | ✅ 已修正 |
+| `asSkillStartModelList` / `asSkillIntervalModelList` / `asSkillEndModelList` | **1232 / 2384 / 3536** | 旧写 1520 / 2672 / 3824 | ✅ 已修正 |
+| `sEffectInfo` | **4688**（280 字节） | 旧写 1236 | ✅ 已修正 |
+| `SSkillModelAccountCfg` sizeof | **1468** = 1188 + 280（`FBAll_Const.h:2365-2367`） | `ACCOUNT_CFG_SIZE` 1472 → **1468** | ✅ 已修正 |
+| 其余 10 个结构 | NewSkill/Account/Emit/Range/Leading/Summon/Move/Switch/Purification/Link | CS 写 == SS 读 == C++ 偏移 | ✅ 复核无错位 |
+| 回归 | — | `CsSkillCfgCodecsTest#bufLayoutMatchesCppStruct`（断言四段偏移 + sizeof=4968） | ✅ 已加 |
+
+- **根因值得单独记住**：SS 侧 `SkillConfigManager.parseSkillModelBufCfg` 用的是 C++ 正确偏移，
+  **只有 CS 侧 `CsSkillCfgCodecs.encodeBuf/decodeBuf` 写错**，两侧一错一对，单侧自测永远发现不了。
+  跨进程二进制协议必须**两侧同时断言**。
+- 细节沉淀：`details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md` §11。
