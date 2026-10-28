@@ -588,9 +588,10 @@
   | 机器人索敌 | `SSBTreeCon_HasTarget::Travel()`（`SSBTreeCon_HasTarget.cpp:9-31`）：`FindAroundGU(pos, parameters[0]*100)` → 按 `parameters[1]` 过滤类型 → 取最近 → `SetLockedTargetGUID` | `TargetSelectionService#findNearestEnemyByHate`（独立入口，普攻链路不再复用）+ `RobotHasTargetCondition` | ✅ 已对齐（机器人行为不变） |
   | 回归 | — | `TargetSelectionServiceTest`（无锁定 / 锁定失效返回 0）、`BattleCombatAppServiceTargetingTest`（AUTO 无锁定按朝向空放、AUTO 有锁定仍优先用锁定敌人） | ✅ 已加 |
 
-  - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` 是否摘除），此处补行号依据：
-    节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径常量 `ACQUIRE_SCAN_RANGE`（60.0 → **2000.0**，commit `88037038`）
-    （`RobotAcquireTargetAction.java:25`，**已由 60.0 对齐为 2000.0 世界单位 = 20 米**，commit `88037038`）；但**改值不等于接上配置**——它仍是硬编码常量、不读行为树 `parameters[0]`
+  - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` **已裁决保留，不摘除**），此处补行号依据：
+    节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径常量 `ACQUIRE_SCAN_RANGE`
+    （`RobotAcquireTargetAction.java:25`）：**已由 60.0（世界单位 0.6 米）对齐为 2000.0（20 米）**，commit `88037038`；
+    但**改值不等于接上配置**——它仍是硬编码常量、不读行为树 `parameters[0]`
     （若配置把 80025 的 `n32Value` 改成 15 米，主链路会跟着变而这里不会）。同能力 C++ `SSBTreeCon_HasTarget(80025)`
     的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:124/135/161/169`）。
     **半径口径（2026-10-28 现状）**：主链路（有配置树，`:39` 的 `tryBuildBehaviorTreeForHero`）半径来自下发配置
