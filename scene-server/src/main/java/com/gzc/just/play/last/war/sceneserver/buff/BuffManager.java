@@ -210,7 +210,7 @@ public class BuffManager {
                     }
 
 
-                    log.debug("刷新单位 {} Buff: {} (effectId={}, stacks={})",
+                    log.debug("Refreshed Buff of unit {}: {} (effectId={}, stacks={})",
                             owner.getObjectId(), effectConfig.getEffectName(), modelId, newest.getCurrentStacks());
                 }
                 return true;
@@ -261,7 +261,7 @@ public class BuffManager {
         }
 
 
-        log.debug("为单位 {} 添加了Buff: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
+        log.debug("Added Buff to unit {}: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
         return true;
     }
 
@@ -316,7 +316,7 @@ public class BuffManager {
         buff.remove(currentTime);
 
         if (config != null) {
-            log.debug("从单位 {} 移除了Buff: {} (effectId={})", owner.getObjectId(), config.getEffectName(), modelId);
+            log.debug("Removed Buff from unit {}: {} (effectId={})", owner.getObjectId(), config.getEffectName(), modelId);
         }
         return true;
     }

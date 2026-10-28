@@ -80,7 +80,7 @@ public class BuffEffect extends SkillEffect {
         }
         
         appliedModifiers.clear();
-        log.debug("Buff效果结束: {}", config.getEffectName());
+        log.debug("Buff effect ended: {}", config.getEffectName());
     }
     
     /**
@@ -105,7 +105,7 @@ public class BuffEffect extends SkillEffect {
         
         appliedModifiers.put(target, modifiers);
         
-        log.debug("Buff应用到目标: {} -> {} ({})", 
+        log.debug("Buff applied to target: {} -> {} ({})", 
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
     
@@ -117,7 +117,7 @@ public class BuffEffect extends SkillEffect {
             removeAttributeModifier(target, modifier.attributeType, modifier.value, modifier.isMultiplicative);
         }
         
-        log.debug("Buff从目标移除: {} -> {} ({})", 
+        log.debug("Buff removed from target: {} -> {} ({})", 
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
     
@@ -237,7 +237,7 @@ public class BuffEffect extends SkillEffect {
                 break;
             // 其他属性类型...
             default:
-                log.warn("未支持的属性类型: {}", attributeType);
+                log.warn("Unsupported attribute type: {}", attributeType);
                 break;
 
         }
@@ -353,7 +353,7 @@ public class BuffEffect extends SkillEffect {
     private void triggerIntervalEffect(long currentTime) {
         // 间隔效果通常是治疗或伤害
         // 这里可以根据配置触发相应的效果
-        log.debug("Buff间隔效果触发: {}", config.getEffectName());
+        log.debug("Buff interval effect triggered: {}", config.getEffectName());
     }
     
     /**

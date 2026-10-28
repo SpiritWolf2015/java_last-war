@@ -59,7 +59,7 @@ public class SkillEffectFactory {
 
 
         } catch (Exception e) {
-            log.error("创建技能效果失败: effectId={}, effectName={}",
+            log.error("Failed to create skill effect: effectId={}, effectName={}",
                     config.getEffectId(), config.getEffectName(), e);
             return null;
         }
@@ -1055,7 +1055,7 @@ public class SkillEffectFactory {
 
 
             default:
-                log.warn("未知的效果类型: {}", config.getEffectType());
+                log.warn("Unknown effect type: {}", config.getEffectType());
                 return null;
         }
     }

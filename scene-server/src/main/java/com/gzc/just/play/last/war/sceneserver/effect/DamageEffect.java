@@ -81,7 +81,7 @@ public class DamageEffect extends SkillEffect {
     
     @Override
     protected void onEnd() {
-        log.debug("伤害效果结束: {} (触发次数: {})", config.getEffectName(), triggerCount);
+        log.debug("Damage effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
     }
     
     /**
@@ -126,7 +126,7 @@ public class DamageEffect extends SkillEffect {
             if (damageResult.isDodged()) {
                 triggerCount++;
                 if (log.isDebugEnabled()) {
-                    log.debug("伤害效果触发(闪避): {} -> {} HP={}",
+                    log.debug("Damage effect triggered (dodged): {} -> {} HP={}",
                             caster != null ? caster.getObjectId() : 0,
                             target.getObjectId(),
                             target.getCurrentHealth());
@@ -161,13 +161,13 @@ public class DamageEffect extends SkillEffect {
 
             // 记录日志
             if (log.isDebugEnabled()) {
-                log.debug("伤害效果触发: {} -> {} damage={} actual={} HP {}->{}{}",
+                log.debug("Damage effect triggered: {} -> {} damage={} actual={} HP {}->{}{}",
                         caster != null ? caster.getObjectId() : 0,
                         target.getObjectId(),
                         damageResult.getFinalDamage(),
                         actualDamage,
                         beforeHp, afterHp,
-                        damageResult.isCritical() ? " [暴击]" : "");
+                        damageResult.isCritical() ? " [CRIT]" : "");
             }
 
             // 触发伤害事件（吸血等应基于实际扣血值）

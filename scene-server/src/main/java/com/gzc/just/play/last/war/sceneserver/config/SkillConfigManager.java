@@ -51,7 +51,7 @@ public class SkillConfigManager {
     private void initializeDefaultConfigs() {
         // 创建一些示例技能配置
         createDefaultSkillConfigs();
-        log.info("技能配置管理器初始化完成，加载了 {} 个技能配置", skillConfigs.size());
+        log.info("Initialized SkillConfigManager: loaded {} skill configs", skillConfigs.size());
     }
     
     /**
@@ -261,7 +261,7 @@ public class SkillConfigManager {
         SkillType type = config.getSkillType();
         skillsByType.computeIfAbsent(type, k -> new ArrayList<>()).add(config);
 
-        log.debug("添加技能配置: {} (ID: {})", config.getSkillName(), config.getSkillId());
+        log.debug("Added skill config: name={}, skillId={}", config.getSkillName(), config.getSkillId());
     }
 
     
@@ -1804,7 +1804,7 @@ public class SkillConfigManager {
         effectConfigs.clear();
         skillsByType.clear();
         initializeDefaultConfigs();
-        log.info("技能配置已重新加载");
+        log.info("Reloaded skill configs");
     }
     
     /**
@@ -1812,7 +1812,7 @@ public class SkillConfigManager {
      */
     public void loadFromFile(String configPath) {
         // TODO: 实现从配置文件加载技能配置
-        log.info("从文件加载技能配置: {}", configPath);
+        log.info("Loading skill configs from file: path={}", configPath);
     }
     
     /**
@@ -1820,6 +1820,6 @@ public class SkillConfigManager {
      */
     public void saveToFile(String configPath) {
         // TODO: 实现保存技能配置到文件
-        log.info("保存技能配置到文件: {}", configPath);
+        log.info("Saving skill configs to file: path={}", configPath);
     }
 }

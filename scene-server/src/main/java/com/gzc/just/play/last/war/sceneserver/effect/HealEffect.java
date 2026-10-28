@@ -74,7 +74,7 @@ public class HealEffect extends SkillEffect {
     
     @Override
     protected void onEnd() {
-        log.debug("治疗效果结束: {} (触发次数: {})", config.getEffectName(), triggerCount);
+        log.debug("Heal effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
     }
     
     /**
@@ -116,7 +116,7 @@ public class HealEffect extends SkillEffect {
 
                 // 记录日志
                 if (log.isDebugEnabled()) {
-                    log.debug("治疗效果触发: {} -> {} 治疗={} HP {}->{}",
+                    log.debug("Heal effect triggered: {} -> {} heal={} HP {}->{}",
                             caster.getObjectId(), target.getObjectId(),
                             healAmount, beforeHp, afterHp);
                 }

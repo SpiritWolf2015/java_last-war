@@ -163,7 +163,7 @@ public class Hero extends GameUnit {
     @Override
     public void initialize() {
         super.initialize();
-        log.info("初始化英雄: userId={}, heroId={}, heroName={}, nickname={}", 
+        log.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}", 
                 userId, heroTypeId, heroName, nickname);
     }
 
@@ -177,7 +177,7 @@ public class Hero extends GameUnit {
      */
     @Override
     public void destroy() {
-        log.info("销毁英雄: userId={}, heroId={}", userId, heroTypeId);
+        log.info("Destroyed Hero: userId={}, heroId={}", userId, heroTypeId);
         super.destroy();
     }
 
@@ -212,7 +212,7 @@ public class Hero extends GameUnit {
         }
 
         experience += amount;
-        log.debug("英雄 {} 获得经验 {}, 当前经验 {}/{}", 
+        log.debug("Hero {} gained {} exp, current exp {}/{}", 
                 userId, amount, experience, nextLevelExp);
 
         // 检查升级
@@ -235,7 +235,7 @@ public class Hero extends GameUnit {
         setAttack(getAttack() * 1.05);
         setDefense(getDefense() * 1.05);
 
-        log.info("英雄 {} 升级到 {} 级", userId, level);
+        log.info("Hero {} leveled up to {}", userId, level);
     }
 
     /**
@@ -247,7 +247,7 @@ public class Hero extends GameUnit {
         }
 
         gold += amount;
-        log.debug("英雄 {} 获得金币 {}, 当前金币 {}", userId, amount, gold);
+        log.debug("Hero {} gained {} gold, current gold {}", userId, amount, gold);
     }
 
     /**
@@ -259,13 +259,13 @@ public class Hero extends GameUnit {
         }
 
         if (gold < amount) {
-            log.warn("英雄 {} 金币不足, 需要 {}, 当前 {}", userId, amount, gold);
+            log.warn("Hero {} gold insufficient: need {}, current {}", userId, amount, gold);
             return false;
         }
 
         gold -= amount;
         goldSpent += amount;
-        log.debug("英雄 {} 消费金币 {}, 剩余 {}", userId, amount, gold);
+        log.debug("Hero {} spent {} gold, remaining {}", userId, amount, gold);
         return true;
     }
 
@@ -317,7 +317,7 @@ public class Hero extends GameUnit {
         if (killStreak > maxKillStreak) {
             maxKillStreak = killStreak;
         }
-        log.debug("英雄 {} 连杀数 {}", userId, killStreak);
+        log.debug("Hero {} kill streak: {}", userId, killStreak);
     }
 
     /**
@@ -325,7 +325,7 @@ public class Hero extends GameUnit {
      */
     public void resetKillStreak() {
         if (killStreak > 0) {
-            log.debug("英雄 {} 连杀重置，最终连杀数 {}", userId, killStreak);
+            log.debug("Hero {} kill streak reset, final streak: {}", userId, killStreak);
         }
         killStreak = 0;
     }
@@ -757,7 +757,7 @@ public class Hero extends GameUnit {
     public void addAssist() {
 
         assistCount++;
-        log.debug("英雄 {} 助攻数 {}", userId, assistCount);
+        log.debug("Hero {} assist count: {}", userId, assistCount);
     }
 
     /**
@@ -765,7 +765,7 @@ public class Hero extends GameUnit {
      */
     public void selectHero() {
         this.heroChoosed = true;
-        log.info("英雄 {} 已选择", userId);
+        log.info("Hero {} selected", userId);
     }
 
     /**
@@ -773,7 +773,7 @@ public class Hero extends GameUnit {
      */
     public void completeLoading() {
         this.loadComplete = true;
-        log.info("英雄 {} 加载完成", userId);
+        log.info("Hero {} load complete", userId);
     }
 
     /**
@@ -782,9 +782,9 @@ public class Hero extends GameUnit {
     public void setOffline(boolean offline) {
         this.offline = offline;
         if (offline) {
-            log.info("英雄 {} 已离线", userId);
+            log.info("Hero {} offline", userId);
         } else {
-            log.info("英雄 {} 已上线", userId);
+            log.info("Hero {} online", userId);
         }
     }
 

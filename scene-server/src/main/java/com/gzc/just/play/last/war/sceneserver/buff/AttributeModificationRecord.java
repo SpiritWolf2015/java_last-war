@@ -40,38 +40,38 @@ public class AttributeModificationRecord {
      */
     public void restore(GameUnit unit) {
         if (unit == null) {
-            log.warn("尝试恢复属性时，目标单位为null");
+            log.warn("Failed to restore attributes: target unit is null");
             return;
         }
         
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
             unit.setPhysicalAttack(unit.getPhysicalAttack() - physicalAttackModification);
-            log.debug("恢复单位 {} 的物理攻击力: -{}", unit.getObjectId(), physicalAttackModification);
+            log.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
         
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
             unit.setPhysicalDefense(unit.getPhysicalDefense() - physicalDefenseModification);
-            log.debug("恢复单位 {} 的物理防御力: -{}", unit.getObjectId(), physicalDefenseModification);
+            log.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
         
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
             unit.setMoveSpeed(unit.getMoveSpeed() - moveSpeedModification);
-            log.debug("恢复单位 {} 的移动速度: -{}", unit.getObjectId(), moveSpeedModification);
+            log.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
         
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
             unit.setAttackSpeed(unit.getAttackSpeed() - attackSpeedModification);
-            log.debug("恢复单位 {} 的攻击速度: -{}", unit.getObjectId(), attackSpeedModification);
+            log.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
         
         // 恢复暴击率
         if (critRateModification != 0) {
             unit.setCritRate(unit.getCritRate() - critRateModification);
-            log.debug("恢复单位 {} 的暴击率: -{}", unit.getObjectId(), critRateModification);
+            log.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }
     
@@ -80,7 +80,7 @@ public class AttributeModificationRecord {
      */
     public void recordPhysicalAttack(int modification) {
         this.physicalAttackModification += modification;
-        log.debug("记录物理攻击力修改: +{}, 总计: {}", modification, physicalAttackModification);
+        log.debug("Recorded physical attack modification: +{}, total: {}", modification, physicalAttackModification);
     }
     
     /**
@@ -88,7 +88,7 @@ public class AttributeModificationRecord {
      */
     public void recordPhysicalDefense(int modification) {
         this.physicalDefenseModification += modification;
-        log.debug("记录物理防御力修改: +{}, 总计: {}", modification, physicalDefenseModification);
+        log.debug("Recorded physical defense modification: +{}, total: {}", modification, physicalDefenseModification);
     }
     
     /**
@@ -96,7 +96,7 @@ public class AttributeModificationRecord {
      */
     public void recordMoveSpeed(double modification) {
         this.moveSpeedModification += modification;
-        log.debug("记录移动速度修改: +{}, 总计: {}", modification, moveSpeedModification);
+        log.debug("Recorded move speed modification: +{}, total: {}", modification, moveSpeedModification);
     }
     
     /**
@@ -104,7 +104,7 @@ public class AttributeModificationRecord {
      */
     public void recordAttackSpeed(int modification) {
         this.attackSpeedModification += modification;
-        log.debug("记录攻击速度修改: +{}, 总计: {}", modification, attackSpeedModification);
+        log.debug("Recorded attack speed modification: +{}, total: {}", modification, attackSpeedModification);
     }
     
     /**
@@ -112,7 +112,7 @@ public class AttributeModificationRecord {
      */
     public void recordCritRate(int modification) {
         this.critRateModification += modification;
-        log.debug("记录暴击率修改: +{}, 总计: {}", modification, critRateModification);
+        log.debug("Recorded crit rate modification: +{}, total: {}", modification, critRateModification);
     }
     
     // Getters

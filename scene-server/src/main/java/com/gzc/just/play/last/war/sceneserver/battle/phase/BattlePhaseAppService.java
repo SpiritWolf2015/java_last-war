@@ -41,7 +41,7 @@ public class BattlePhaseAppService {
                     userInfo.setHeroChoosed(true);
                 }
             } catch (Exception e) {
-                log.error("处理选择角色异常", e);
+                log.error("Exception in select-role", e);
             }
         });
     }
@@ -60,7 +60,7 @@ public class BattlePhaseAppService {
                     log.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
                 }
             } catch (Exception e) {
-                log.error("处理尝试选择英雄异常", e);
+                log.error("Exception in try-select-hero", e);
             }
         });
     }
@@ -79,7 +79,7 @@ public class BattlePhaseAppService {
                     log.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
                 }
             } catch (Exception e) {
-                log.error("处理锁定英雄异常", e);
+                log.error("Exception in lock-hero", e);
             }
         });
     }
@@ -95,7 +95,7 @@ public class BattlePhaseAppService {
             try {
                 battleService.selectRunePage(uid, page);
             } catch (Exception e) {
-                log.error("处理选择符文页异常", e);
+                log.error("Exception in select-rune-page", e);
             }
         });
     }
@@ -123,7 +123,7 @@ public class BattlePhaseAppService {
                     }
                 }
             } catch (Exception e) {
-                log.error("处理加载完成异常", e);
+                log.error("Exception in load-complete", e);
             }
         });
     }

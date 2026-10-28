@@ -31,18 +31,18 @@ public class GoodsManager {
      */
     public void registerGoods(GoodsConfig config) {
         if (config == null) {
-            log.warn("试图注册空物品配置");
+            log.warn("Failed to register goods: config is null");
             return;
         }
         
         int goodsId = config.getGoodsId();
         if (goodsMap.containsKey(goodsId)) {
-            log.warn("物品已存在: {}", goodsId);
+            log.warn("Goods already exists: goodsId={}", goodsId);
             return;
         }
         
         goodsMap.put(goodsId, config);
-        log.debug("注册物品: {} ({})", goodsId, config.getName());
+        log.debug("Registered goods: goodsId={}, name={}", goodsId, config.getName());
     }
     
     /**
@@ -146,7 +146,7 @@ public class GoodsManager {
      */
     public void clearAllGoods() {
         goodsMap.clear();
-        log.debug("清除所有物品配置");
+        log.debug("Cleared all goods configs");
     }
     
     /**

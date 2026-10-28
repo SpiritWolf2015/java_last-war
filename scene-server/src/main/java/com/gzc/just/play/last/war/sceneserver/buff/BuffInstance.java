@@ -112,7 +112,7 @@ public class BuffInstance {
         }
 
         applied = true;
-        log.debug("应用Buff效果: {} 到单位 {}", effectConfig.getEffectName(), target.getObjectId());
+        log.debug("Applied Buff effect {} to unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
     
     /**
@@ -143,7 +143,7 @@ public class BuffInstance {
         }
 
         expired = true;
-        log.debug("移除Buff效果: {} 从单位 {}", effectConfig.getEffectName(), target.getObjectId());
+        log.debug("Removed Buff effect {} from unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
 
     
@@ -404,7 +404,7 @@ public class BuffInstance {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
                 target.heal(healAmount);
-                log.debug("持续治疗: {} 治疗了 {} 点生命值", target.getObjectId(), healAmount);
+                log.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
             EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
@@ -415,7 +415,7 @@ public class BuffInstance {
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
                 target.takeDamage(damageAmount, caster);
-                log.debug("持续伤害: {} 受到了 {} 点伤害", target.getObjectId(), damageAmount);
+                log.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }
     }
@@ -536,7 +536,7 @@ public class BuffInstance {
             }
         }
 
-        log.debug("刷新Buff持续时间: {}", effectConfig != null ? effectConfig.getEffectName() : "null");
+        log.debug("Refreshed Buff duration: {}", effectConfig != null ? effectConfig.getEffectName() : "null");
     }
 
     /**

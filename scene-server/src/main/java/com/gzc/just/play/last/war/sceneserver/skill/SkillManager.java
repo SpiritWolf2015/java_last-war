@@ -85,18 +85,18 @@ public class SkillManager {
      */
     public void learnSkill(Skill skill) {
         if (skill == null) {
-            log.warn("试图学习空技能");
+            log.warn("Attempted to learn a null skill");
             return;
         }
         
         int skillId = skill.getSkillId();
         if (skills.containsKey(skillId)) {
-            log.warn("已经学过技能: {}", skillId);
+            log.warn("Skill already learned: skillId={}", skillId);
             return;
         }
         
         skills.put(skillId, skill);
-        log.debug("学习技能: {} ({})", skillId, skill.getName());
+        log.debug("Learned skill: skillId={}, name={}", skillId, skill.getName());
         notifySkillLearned(skill);
     }
     
@@ -108,7 +108,7 @@ public class SkillManager {
     public void forgetSkill(int skillId) {
         Skill skill = skills.remove(skillId);
         if (skill != null) {
-            log.debug("遗忘技能: {} ({})", skillId, skill.getName());
+            log.debug("Forgot skill: skillId={}, name={}", skillId, skill.getName());
             notifySkillForgotten(skill);
         }
     }
@@ -132,13 +132,13 @@ public class SkillManager {
     public void upgradeSkill(int skillId, int levelUp) {
         Skill skill = skills.get(skillId);
         if (skill == null) {
-            log.warn("技能不存在: {}", skillId);
+            log.warn("Skill not found: skillId={}", skillId);
             return;
         }
         
         int oldLevel = skill.getSkillLevel();
         skill.upgradeSkill(levelUp);
-        log.debug("升级技能 {} 从等级 {} 到 {}", skillId, oldLevel, skill.getSkillLevel());
+        log.debug("Upgraded skill skillId={} from level {} to {}", skillId, oldLevel, skill.getSkillLevel());
         notifySkillUpgraded(skill, oldLevel);
     }
     
@@ -168,7 +168,7 @@ public class SkillManager {
     public boolean castSkill(int skillId) {
         Skill skill = skills.get(skillId);
         if (skill == null) {
-            log.warn("技能不存在: {}", skillId);
+            log.warn("Skill not found: skillId={}", skillId);
             return false;
         }
         
@@ -176,7 +176,7 @@ public class SkillManager {
 
         if (!skill.canCast(currentTime, owner.getCurrentMana())) {
 
-            log.debug("无法释放技能 {} - 条件不满足", skillId);
+            log.debug("Cannot cast skill skillId={} - conditions not met", skillId);
             return false;
         }
         
@@ -185,7 +185,7 @@ public class SkillManager {
         
         this.lastSkillCastTime = currentTime;
 
-        log.debug("释放技能: {} ({})", skillId, skill.getName());
+        log.debug("Cast skill: skillId={}, name={}", skillId, skill.getName());
         notifySkillCasted(skill);
         
         return true;
@@ -198,7 +198,7 @@ public class SkillManager {
         for (Skill skill : skills.values()) {
             skill.resetCooldown();
         }
-        log.debug("重置所有技能冷却");
+        log.debug("Reset all skill cooldowns");
     }
     
     /**
@@ -210,7 +210,7 @@ public class SkillManager {
         Skill skill = skills.get(skillId);
         if (skill != null) {
             skill.resetCooldown();
-            log.debug("重置技能 {} 冷却", skillId);
+            log.debug("Reset skill cooldown: skillId={}", skillId);
         }
     }
     
@@ -263,7 +263,7 @@ public class SkillManager {
      */
     public void clearAllSkills() {
         skills.clear();
-        log.debug("清除所有技能");
+        log.debug("Cleared all skills");
     }
     
     /**
@@ -690,7 +690,7 @@ public class SkillManager {
             try {
                 listener.onSkillLearned(skill);
             } catch (Exception e) {
-                log.error("技能学习监听器异常", e);
+                log.error("Exception in skill-learn listener", e);
             }
         }
     }
@@ -700,7 +700,7 @@ public class SkillManager {
             try {
                 listener.onSkillForgotten(skill);
             } catch (Exception e) {
-                log.error("技能遗忘监听器异常", e);
+                log.error("Exception in skill-forget listener", e);
             }
         }
     }
@@ -710,7 +710,7 @@ public class SkillManager {
             try {
                 listener.onSkillUpgraded(skill, oldLevel);
             } catch (Exception e) {
-                log.error("技能升级监听器异常", e);
+                log.error("Exception in skill-upgrade listener", e);
             }
         }
     }
@@ -721,7 +721,7 @@ public class SkillManager {
             try {
                 listener.onSkillCasted(skill);
             } catch (Exception e) {
-                log.error("技能释放监听器异常", e);
+                log.error("Exception in skill-cast listener", e);
             }
         }
     }

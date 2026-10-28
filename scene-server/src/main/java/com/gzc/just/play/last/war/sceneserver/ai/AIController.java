@@ -312,7 +312,7 @@ public class AIController {
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
             currentTarget = bestTarget;
-            log.debug("AI {} 选择新目标: {}", owner.getObjectId(), currentTarget.getObjectId());
+            log.debug("AI id={} selected new target: targetId={}", owner.getObjectId(), currentTarget.getObjectId());
         }
     }
 
@@ -613,7 +613,7 @@ public class AIController {
     private void changeState(AIState newState, long currentTime) {
         AIState oldState = currentState;
 
-        log.debug("AI {} 状态改变: {} -> {}", owner.getObjectId(), oldState, newState);
+        log.debug("AI id={} state changed: from={} to={}", owner.getObjectId(), oldState, newState);
 
         // 退出当前状态
         onExitState(oldState);

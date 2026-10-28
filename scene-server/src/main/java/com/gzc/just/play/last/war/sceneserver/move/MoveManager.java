@@ -66,7 +66,7 @@ public class MoveManager {
         
         // 检查是否被控制
         if (isControlled()) {
-            log.debug("单位被控制，无法移动");
+            log.debug("Unit is controlled, cannot move");
             return;
         }
         
@@ -77,7 +77,7 @@ public class MoveManager {
         this.targetPosition = null;
         this.isMoving = true;
         
-        log.debug("开始移动，方向: {}, 速度: {}", direction, speed);
+        log.debug("Started moving: direction={}, speed={}", direction, speed);
         notifyMoveStarted();
     }
     
@@ -94,7 +94,7 @@ public class MoveManager {
         }
         
         if (isControlled()) {
-            log.debug("单位被控制，无法移动");
+            log.debug("Unit is controlled, cannot move");
             return;
         }
         
@@ -121,7 +121,7 @@ public class MoveManager {
         this.targetUnit = null;
         this.isMoving = true;
         
-        log.debug("开始移向位置: {} 速度: {}", target, speed);
+        log.debug("Started moving to position: target={}, speed={}", target, speed);
         notifyMoveStarted();
     }
     
@@ -139,7 +139,7 @@ public class MoveManager {
         }
         
         if (isControlled()) {
-            log.debug("单位被控制，无法移动");
+            log.debug("Unit is controlled, cannot move");
             return;
         }
         
@@ -150,7 +150,7 @@ public class MoveManager {
         // 立即移动
         updateMovement(0);
         
-        log.debug("开始移向单位: {} 距离: {} 速度: {}", target.getObjectId(), distance, speed);
+        log.debug("Started moving to unit: target={}, distance={}, speed={}", target.getObjectId(), distance, speed);
     }
     
     /**
@@ -166,7 +166,7 @@ public class MoveManager {
         this.targetUnit = null;
         this.targetPosition = null;
         
-        log.debug("停止移动");
+        log.debug("Stopped moving");
         notifyMoveStopped();
     }
     
@@ -298,7 +298,7 @@ public class MoveManager {
             try {
                 listener.onMoveStarted(owner, moveDirection);
             } catch (Exception e) {
-                log.error("移动开始监听器异常", e);
+                log.error("Exception in move-start listener", e);
             }
         }
     }
@@ -311,7 +311,7 @@ public class MoveManager {
             try {
                 listener.onMoveStopped(owner);
             } catch (Exception e) {
-                log.error("移动停止监听器异常", e);
+                log.error("Exception in move-stop listener", e);
             }
         }
     }
@@ -324,7 +324,7 @@ public class MoveManager {
             try {
                 listener.onPositionChanged(owner, newPosition);
             } catch (Exception e) {
-                log.error("位置变化监听器异常", e);
+                log.error("Exception in position-change listener", e);
             }
         }
     }

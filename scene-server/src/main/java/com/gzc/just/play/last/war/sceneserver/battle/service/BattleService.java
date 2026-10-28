@@ -102,11 +102,11 @@ public class BattleService {
     public boolean joinBattle(Long battleId, Long userId, String nickname, Long characterId) {
         BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
         if (battle == null) {
-            log.warn("战斗不存在: battleId={}", battleId);
+            log.warn("Battle not found: battleId={}", battleId);
             return false;
         }
         if (userId == null || userId <= 0) {
-            log.warn("玩家加入战斗参数非法: battleId={}, userId={}", battleId, userId);
+            log.warn("Invalid player join battle params: battleId={}, userId={}", battleId, userId);
             return false;
         }
 
@@ -128,14 +128,14 @@ public class BattleService {
         }
 
         if (battle.isFull()) {
-            log.warn("战斗已满: battleId={}", battleId);
+            log.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
         BattleState status = battle.getStatus();
         // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
         if (status != BattleState.SELECTING_HERO) {
-            log.warn("战斗状态不对，无法加入: battleId={}, status={}", battleId, status);
+            log.warn("Invalid battle status, cannot join: battleId={}, status={}", battleId, status);
             return false;
         }
 
@@ -153,9 +153,9 @@ public class BattleService {
         boolean success = enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
 
         if (success) {
-            log.info("玩家加入战斗会话: userId={}, battleId={}, status={}", userId, battleId, status);
+            log.info("Player joined battle session: userId={}, battleId={}, status={}", userId, battleId, status);
         } else {
-            log.warn("玩家加入战斗失败: userId={}, battleId={}", userId, battleId);
+            log.warn("Failed to join battle: userId={}, battleId={}", userId, battleId);
         }
 
         return success;
@@ -244,7 +244,7 @@ public class BattleService {
             session.getSightSystem().onPlayerDisconnected(userId);
         }
 
-        log.info("玩家断开连接，标记战斗内离线并清理 watcher 订阅: userId={}, battleId={}, status={}",
+        log.info("Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
                 userId, battle.getBattleId(), battle.getStatus());
 
     }
@@ -1134,14 +1134,14 @@ public class BattleService {
     public void markPlayerLoadComplete(Long userId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
-            log.warn("处理加载完成失败：玩家信息不存在 userId={}", userId);
+            log.warn("Failed to handle load complete: player info not found userId={}", userId);
             return;
         }
         userInfo.setLoadComplete(true);
 
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
-            log.warn("处理加载完成失败：战斗不存在 userId={}", userId);
+            log.warn("Failed to handle load complete: battle not found userId={}", userId);
             return;
         }
 

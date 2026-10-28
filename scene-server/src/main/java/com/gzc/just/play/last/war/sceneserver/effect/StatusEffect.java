@@ -134,14 +134,14 @@ public abstract class StatusEffect {
      */
     public void stack() {
         stackCount++;
-        log.debug("效果 {} 堆叠，当前堆叠数: {}", statusType.getDisplayName(), stackCount);
+        log.debug("Effect {} stacked, current stackCount={}", statusType.getDisplayName(), stackCount);
     }
     
     /**
      * 效果初始化时调用
      */
     public void onApply() {
-        log.info("应用效果: {} 到目标 {}", statusType.getDisplayName(), target.getObjectId());
+        log.info("Applied effect {} to target {}", statusType.getDisplayName(), target.getObjectId());
     }
     
     /**
@@ -158,14 +158,14 @@ public abstract class StatusEffect {
      * 效果移除时调用
      */
     public void onRemove() {
-        log.info("移除效果: {} 从目标 {}", statusType.getDisplayName(), target.getObjectId());
+        log.info("Removed effect {} from target {}", statusType.getDisplayName(), target.getObjectId());
     }
     
     /**
      * 效果被刷新时调用（重新应用相同效果）
      */
     public void onRefresh() {
-        log.debug("刷新效果: {}", statusType.getDisplayName());
+        log.debug("Refreshed effect: {}", statusType.getDisplayName());
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }

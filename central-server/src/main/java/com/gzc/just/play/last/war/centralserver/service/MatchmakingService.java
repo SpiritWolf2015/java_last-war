@@ -359,7 +359,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         
         // 生成匹配ID
         String matchId = "match_" + playerId + "_" + System.currentTimeMillis();
-        logger.info("开始匹配: playerId={}, matchId={}", playerId, matchId);
+        logger.info("Start matching: playerId={}, matchId={}", playerId, matchId);
         return matchId;
     }
     

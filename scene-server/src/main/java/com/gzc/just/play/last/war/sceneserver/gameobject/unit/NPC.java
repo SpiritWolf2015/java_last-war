@@ -282,7 +282,7 @@ public abstract class NPC extends GameUnit {
     @Override
     public void initialize() {
         super.initialize();
-        log.info("初始化NPC: npcId={}, npcName={}, camp={}", npcTypeId, npcName, getCamp());
+        log.info("Initialized NPC: npcId={}, npcName={}, camp={}", npcTypeId, npcName, getCamp());
     }
 
     /**
@@ -290,7 +290,7 @@ public abstract class NPC extends GameUnit {
      */
     @Override
     public void destroy() {
-        log.info("销毁NPC: npcId={}, npcName={}", npcTypeId, npcName);
+        log.info("Destroyed NPC: npcId={}, npcName={}", npcTypeId, npcName);
         super.destroy();
     }
     
@@ -413,7 +413,7 @@ public abstract class NPC extends GameUnit {
      * NPC死亡时的特殊处理
      */
     protected void onDeath() {
-        log.info("NPC {} 已死亡: npcId={}, npcName={}", getObjectId(), npcTypeId, npcName);
+        log.info("NPC {} died: npcId={}, npcName={}", getObjectId(), npcTypeId, npcName);
     }
 
     /**
@@ -520,7 +520,7 @@ public abstract class NPC extends GameUnit {
 
     public void enableAI() {
         this.hasAI = true;
-        log.info("NPC {} 已启用AI", getObjectId());
+        log.info("NPC {} AI enabled", getObjectId());
     }
 
     /**
@@ -528,7 +528,7 @@ public abstract class NPC extends GameUnit {
      */
     public void disableAI() {
         this.hasAI = false;
-        log.info("NPC {} 已禁用AI", getObjectId());
+        log.info("NPC {} AI disabled", getObjectId());
     }
 
     @Override

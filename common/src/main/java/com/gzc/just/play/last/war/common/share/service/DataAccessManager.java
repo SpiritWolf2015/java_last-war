@@ -96,7 +96,7 @@ public class DataAccessManager {
             result.setMessage("All components healthy");
             
         } catch (Exception e) {
-            logger.error("健康检查失败", e);
+            logger.error("Health check failed", e);
             result.setOverallHealthy(false);
             result.setMessage("健康检查失败: " + e.getMessage());
         }

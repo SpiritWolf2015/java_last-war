@@ -37,7 +37,7 @@ public class DebuffEffect extends BuffEffect {
     @Override
     protected void onEnd() {
         super.onEnd();
-        log.debug("Debuff效果结束: {}", config.getEffectName());
+        log.debug("Debuff effect ended: {}", config.getEffectName());
     }
     
     /**
@@ -47,7 +47,7 @@ public class DebuffEffect extends BuffEffect {
         // Debuff通常是负面效果，所以数值取负
         // 这里复用BuffEffect的逻辑，但是数值为负
         
-        log.debug("Debuff应用到目标: {} -> {} ({})", 
+        log.debug("Debuff applied to target: {} -> {} ({})", 
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
         
         // 可以在这里添加特殊的Debuff逻辑

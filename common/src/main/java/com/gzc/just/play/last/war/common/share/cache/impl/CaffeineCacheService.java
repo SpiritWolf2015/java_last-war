@@ -68,15 +68,15 @@ public class CaffeineCacheService implements UnifiedCacheService {
             } else if (value instanceof String) {
                 return objectMapper.readValue((String) value, clazz);
             } else {
-                logger.warn("缓存值类型不匹配: key={}, expected={}, actual={}", 
+                logger.warn("Cache value type mismatch: key={}, expected={}, actual={}", 
                     key, clazz.getName(), value.getClass().getName());
                 return null;
             }
         } catch (JsonProcessingException e) {
-            logger.error("反序列化缓存值失败: key={}, clazz={}", key, clazz.getName(), e);
+            logger.error("Failed to deserialize cache value: key={}, clazz={}", key, clazz.getName(), e);
             return null;
         } catch (Exception e) {
-            logger.error("获取缓存失败: key={}", key, e);
+            logger.error("Failed to get cache: key={}", key, e);
             return null;
         }
     }
@@ -110,11 +110,11 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 expirationTimes.remove(key);
             }
             
-            logger.debug("设置缓存成功: key={}, timeout={}s", key, timeoutSeconds);
+            logger.debug("Set cache succeeded: key={}, timeout={}s", key, timeoutSeconds);
         } catch (JsonProcessingException e) {
-            logger.error("序列化缓存值失败: key={}, value={}", key, value, e);
+            logger.error("Failed to serialize cache value: key={}, value={}", key, value, e);
         } catch (Exception e) {
-            logger.error("设置缓存失败: key={}, value={}", key, value, e);
+            logger.error("Failed to set cache: key={}, value={}", key, value, e);
         }
     }
     
@@ -128,9 +128,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
         try {
             cache.invalidate(key);
             expirationTimes.remove(key);
-            logger.debug("删除缓存成功: key={}", key);
+            logger.debug("Delete cache succeeded: key={}", key);
         } catch (Exception e) {
-            logger.error("删除缓存失败: key={}", key, e);
+            logger.error("Failed to delete cache: key={}", key, e);
         }
     }
     
@@ -139,9 +139,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
         try {
             cache.invalidateAll(keys);
             keys.forEach(expirationTimes::remove);
-            logger.debug("批量删除缓存成功: keys={}", keys);
+            logger.debug("Batch delete cache succeeded: keys={}", keys);
         } catch (Exception e) {
-            logger.error("批量删除缓存失败: keys={}", keys, e);
+            logger.error("Failed to batch delete cache: keys={}", keys, e);
         }
     }
     
@@ -162,9 +162,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 delete(keysToDelete);
             }
             
-            logger.debug("按模式删除缓存成功: pattern={}, deleted={}", pattern, keysToDelete.size());
+            logger.debug("Delete cache by pattern succeeded: pattern={}, deleted={}", pattern, keysToDelete.size());
         } catch (Exception e) {
-            logger.error("按模式删除缓存失败: pattern={}", pattern, e);
+            logger.error("Failed to delete cache by pattern: pattern={}", pattern, e);
         }
     }
     
@@ -186,7 +186,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             
             return true;
         } catch (Exception e) {
-            logger.error("检查缓存存在性失败: key={}", key, e);
+            logger.error("Failed to check cache existence: key={}", key, e);
             return false;
         }
     }
@@ -222,7 +222,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             
             return result;
         } catch (Exception e) {
-            logger.error("批量获取缓存失败: keys={}", keys, e);
+            logger.error("Failed to batch get cache: keys={}", keys, e);
             return Collections.emptyMap();
         }
     }
@@ -245,7 +245,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             
             return newValue;
         } catch (Exception e) {
-            logger.error("原子递增失败: key={}, delta={}", key, delta, e);
+            logger.error("Failed to increase atomically: key={}, delta={}", key, delta, e);
             return null;
         }
     }
@@ -270,7 +270,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             }
             return false;
         } catch (Exception e) {
-            logger.error("设置缓存时间失败: key={}", key, e);
+            logger.error("Failed to set cache expiration: key={}", key, e);
             return false;
         }
     }
@@ -290,7 +290,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             
             return timeUnit.convert(remainingTime, TimeUnit.MILLISECONDS);
         } catch (Exception e) {
-            logger.error("获取缓存剩余时间失败: key={}", key, e);
+            logger.error("Failed to get cache remaining TTL: key={}", key, e);
             return null;
         }
     }
@@ -309,7 +309,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             
             return matchedKeys;
         } catch (Exception e) {
-            logger.error("获取匹配模式键失败: pattern={}", pattern, e);
+            logger.error("Failed to get keys by pattern: pattern={}", pattern, e);
             return Collections.emptySet();
         }
     }
@@ -319,9 +319,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
         try {
             cache.invalidateAll();
             expirationTimes.clear();
-            logger.info("清空所有缓存成功");
+            logger.info("Clear all cache succeeded");
         } catch (Exception e) {
-            logger.error("清空所有缓存失败", e);
+            logger.error("Failed to clear all cache", e);
         }
     }
     
@@ -339,7 +339,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 stats.evictionCount()
             );
         } catch (Exception e) {
-            logger.error("获取缓存统计信息失败", e);
+            logger.error("Failed to get cache stats", e);
             return new CacheStats(0, 0, 0, 0, 0, 0);
         }
     }

@@ -91,7 +91,7 @@ public class EnvironmentUtils {
                 // 检查开发环境必要配置
                 String dbPath = environment.getProperty("sqlite.database.path");
                 if (dbPath == null || dbPath.trim().isEmpty()) {
-                    logger.warn("开发环境缺少SQLite数据库路径配置");
+                    logger.warn("Missing SQLite database path config in dev environment");
                     return false;
                 }
             } else if ("prod".equals(activeProfile)) {
@@ -100,19 +100,19 @@ public class EnvironmentUtils {
                 String redisHost = environment.getProperty("spring.redis.host");
                 
                 if (dbUrl == null || dbUrl.trim().isEmpty()) {
-                    logger.warn("生产环境缺少数据库URL配置");
+                    logger.warn("Missing database URL config in production environment");
                     return false;
                 }
                 
                 if (redisHost == null || redisHost.trim().isEmpty()) {
-                    logger.warn("生产环境缺少Redis主机配置");
+                    logger.warn("Missing Redis host config in production environment");
                     return false;
                 }
             }
             
             return true;
         } catch (Exception e) {
-            logger.error("环境配置验证失败", e);
+            logger.error("Environment config validation failed", e);
             return false;
         }
     }

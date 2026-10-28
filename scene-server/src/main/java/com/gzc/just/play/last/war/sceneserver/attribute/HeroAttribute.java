@@ -116,7 +116,7 @@ public class HeroAttribute {
     public double getAttribute(AttributeType type) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            log.warn("属性未找到: {}", type.getDisplayName());
+            log.warn("Attribute not found: name={}", type.getDisplayName());
             return 0;
         }
         return value.getFinalValue();
@@ -149,7 +149,7 @@ public class HeroAttribute {
     public void modifyAttribute(AttributeType type, double delta) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            log.warn("属性未找到: {}", type.getDisplayName());
+            log.warn("Attribute not found: name={}", type.getDisplayName());
             return;
         }
         
@@ -165,14 +165,14 @@ public class HeroAttribute {
      */
     public void applyModifier(AttributeModifier modifier) {
         if (modifier == null) {
-            log.warn("试图应用空修改器");
+            log.warn("Attempted to apply a null modifier");
             return;
         }
         
         AttributeType type = modifier.getAttributeType();
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            log.warn("属性未找到: {}", type.getDisplayName());
+            log.warn("Attribute not found: name={}", type.getDisplayName());
             return;
         }
         
@@ -195,7 +195,7 @@ public class HeroAttribute {
                 break;
         }
         
-        log.debug("应用修改器 '{}' 到属性 '{}'", modifier.getName(), type.getDisplayName());
+        log.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
         notifyModifierApplied(modifier, true);
         notifyAttributeChanged(type, oldValue, value.getFinalValue());
     }
@@ -238,7 +238,7 @@ public class HeroAttribute {
                         break;
                 }
                 
-                log.debug("移除修改器 '{}' 从属性 '{}'", modifier.getName(), type.getDisplayName());
+                log.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
                 notifyModifierApplied(modifier, false);
                 notifyAttributeChanged(type, oldValue, value.getFinalValue());
             }
@@ -366,7 +366,7 @@ public class HeroAttribute {
             try {
                 listener.onAttributeChanged(type, oldValue, newValue);
             } catch (Exception e) {
-                log.error("属性变化监听器异常", e);
+                log.error("Exception in attribute-changed listener", e);
             }
         }
     }
@@ -379,7 +379,7 @@ public class HeroAttribute {
             try {
                 listener.onModifierApplied(modifier, applied);
             } catch (Exception e) {
-                log.error("修改器应用监听器异常", e);
+                log.error("Exception in modifier-applied listener", e);
             }
         }
     }

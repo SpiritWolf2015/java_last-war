@@ -46,7 +46,7 @@ public class StatusEffectManager {
      */
     public void applyEffect(StatusEffect effect) {
         if (effect == null) {
-            log.warn("试图应用空效果");
+            log.warn("Cannot apply effect: effect is null");
             return;
         }
         
@@ -57,7 +57,7 @@ public class StatusEffectManager {
             // 根据效果类型决定是覆盖还是堆叠
             if (shouldStackEffect(effect.getStatusType())) {
                 existing.stack();
-                log.debug("堆叠效果: {}", effect.getStatusType().getDisplayName());
+                log.debug("Stacked effect: {}", effect.getStatusType().getDisplayName());
             } else {
                 // 覆盖旧效果
                 removeEffect(existing.getId());
@@ -75,7 +75,7 @@ public class StatusEffectManager {
         effects.add(effect);
         lastEffectMap.put(effect.getStatusType(), effect);
         effect.onApply();
-        log.debug("应用新效果: {} (ID: {})", effect.getStatusType().getDisplayName(), effect.getId());
+        log.debug("Applied new effect: {} (ID={})", effect.getStatusType().getDisplayName(), effect.getId());
     }
     
     /**
@@ -101,7 +101,7 @@ public class StatusEffectManager {
                 lastEffectMap.remove(effect.getStatusType());
             }
             effect.onRemove();
-            log.debug("移除效果: {}", effect.getStatusType().getDisplayName());
+            log.debug("Removed effect: {}", effect.getStatusType().getDisplayName());
         }
     }
     
@@ -132,7 +132,7 @@ public class StatusEffectManager {
         StatusEffect effect = lastEffectMap.get(statusType);
         if (effect != null) {
             effect.onRefresh();
-            log.debug("刷新效果: {}", statusType.getDisplayName());
+            log.debug("Refreshed effect: {}", statusType.getDisplayName());
         }
     }
     

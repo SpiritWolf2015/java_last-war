@@ -320,8 +320,8 @@ public class Skill {
 
 
         
-        log.debug("技能 {} 开始释放，目标: {}, 位置: ({}, {}, {})", 
-                config.getSkillName(), target != null ? target.getObjectId() : "无", 
+        log.debug("Skill {} started casting: target={}, pos=({}, {}, {})", 
+                config.getSkillName(), target != null ? target.getObjectId() : "none", 
                 targetX, targetY, targetZ);
         
         return true;
@@ -369,7 +369,7 @@ public class Skill {
     public void interrupt() {
         if (running && config.isInterruptible() && state.canBeInterrupted()) {
             this.interrupted = true;
-            log.debug("技能 {} 被中断", config.getSkillName());
+            log.debug("Skill {} was interrupted", config.getSkillName());
         }
     }
 
@@ -535,7 +535,7 @@ public class Skill {
                 caster.clearSkillSyncState();
             }
 
-            log.debug("技能 {} 强制结束", config.getSkillName());
+            log.debug("Skill {} force ended", config.getSkillName());
         }
     }
 
@@ -821,7 +821,7 @@ public class Skill {
         // 触发结束事件
         onEnd();
         
-        log.debug("技能 {} 正常结束", config.getSkillName());
+        log.debug("Skill {} ended normally", config.getSkillName());
     }
 
 
@@ -1378,7 +1378,7 @@ public class Skill {
         this.resourceConsumedForCurrentCast = false;
         this.normalAttackReleaseDurationMillis = 0;
 
-        log.debug("技能 {} 冷却已重置", config.getSkillName());
+        log.debug("Skill {} cooldown reset", config.getSkillName());
 
     }
 
@@ -1389,7 +1389,7 @@ public class Skill {
      */
     public void upgrade() {
         currentLevel++;
-        log.info("技能 {} 已升级到 {} 级", config.getSkillName(), currentLevel);
+        log.info("Skill {} upgraded to level {}", config.getSkillName(), currentLevel);
     }
     
     /**

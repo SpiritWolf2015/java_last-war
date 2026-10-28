@@ -411,7 +411,7 @@ public class BattleSpawnSystem {
         setSolderNextBornCdMillis(nowMillis, intervalMillis);
         if (solderBornFailureLoggedPaths.add(pathId)) {
             logger.warn("born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
-                            + "（同条兵线后续不再重复打印）",
+                            + " (no more logs for this solder path)",
                     reason, session.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
         } else {
             logger.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(), pathId);
