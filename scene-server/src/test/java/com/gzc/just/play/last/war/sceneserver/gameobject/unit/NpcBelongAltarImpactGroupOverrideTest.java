@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -24,18 +24,19 @@ class NpcBelongAltarImpactGroupOverrideTest {
     @Test
     @DisplayName("Wild NPC 若 belongAltar>0，则碰撞组按 SOLDIER 处理（对齐 C++ GetBelongAltar 特判）")
     void wildNpcBelongAltar_shouldOverrideImpactGroupToSoldier() {
+        ConfigPayloadCodec codec = new ConfigPayloadCodec();
         UnitConfigManager mgr = new UnitConfigManager();
+        ReflectionTestUtils.setField(mgr, "codec", codec);
 
         int npcTypeId = 30001;
-        byte[] npcBytes = new byte[180];
-        ByteBuffer nb = ByteBuffer.wrap(npcBytes).order(ByteOrder.LITTLE_ENDIAN);
-        nb.putInt(0, npcTypeId);
-        nb.putInt(16, 1);    // ENPCCate_WideAnimal
-        nb.putInt(148, 70);  // 0.70
+        SNPCCfg npcCfg = new SNPCCfg();
+        npcCfg.eOT = npcTypeId;
+        npcCfg.npcCate = 1;          // ENPCCate_WideAnimal
+        npcCfg.collideRadius = 70;
 
         CSToSS.NotifyNPCCfgList npcMsg = CSToSS.NotifyNPCCfgList.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
-                .addCfgBytes(ByteString.copyFrom(npcBytes))
+                .addCfgBytes(ByteString.copyFrom(codec.encode(npcCfg)))
                 .build();
         mgr.loadNpcCfgList(npcMsg);
 

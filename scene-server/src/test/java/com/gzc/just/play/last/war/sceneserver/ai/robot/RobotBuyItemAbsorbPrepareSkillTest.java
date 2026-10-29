@@ -16,6 +16,9 @@ import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
+import org.springframework.test.util.ReflectionTestUtils;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -25,6 +28,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("RobotAi：BuyItem/Absorb/PrepareSkill 语义对齐")
 class RobotBuyItemAbsorbPrepareSkillTest {
+
+    /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
+    private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
+
+    private static UnitConfigManager newUnitCfg() {
+        UnitConfigManager mgr = new UnitConfigManager();
+        ReflectionTestUtils.setField(mgr, "codec", CODEC);
+        return mgr;
+    }
 
     private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
 
@@ -99,7 +111,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 1;
         int itemId1 = 555;
 
-        UnitConfigManager unitCfg = new UnitConfigManager();
+        UnitConfigManager unitCfg = newUnitCfg();
         unitCfg.loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{itemId1, 0}));
 
         // 2) 配置树：Root(Selector)->BuyItem(Sequence: HasItemToBuy -> BuyItem) + Idle
@@ -190,7 +202,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("HasItemToBuy(80003)：应跟随 nextBuyItemIndex 判断购买序列是否还有物品")
     void hasItemToBuyShouldFollowNextBuyItemIndex() {
         int heroTypeId = 9103;
-        UnitConfigManager unitCfg = new UnitConfigManager();
+        UnitConfigManager unitCfg = newUnitCfg();
         unitCfg.loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0})
         );
@@ -374,6 +386,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int heroTypeId = 1;
         // 技能槽：[0]=skillA，[2]=skillB
+        ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
 
         long playerGuid = 301L;
@@ -423,6 +436,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(mockPrepareSkillConfig(absorbSkillId, "吸附技能"));
 
         int heroTypeId = 9341;
+        ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0})
         );
@@ -485,6 +499,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
                 .orElseThrow();
 
         int heroTypeId = 9303;
+        ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0})
         );
@@ -541,6 +556,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(affordableSkill);
 
         int heroTypeId = 9316;
+        ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0})
         );
@@ -596,6 +612,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(healthCostSkill);
 
         int heroTypeId = 9317;
+        ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
                 mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0})
         );
@@ -687,33 +704,18 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     private static CSToSS.NotifyHeroCfgList mockHeroCfgList(int heroTypeId, int[] skillSlots, int[] buyItemsPrefix) {
-
-
-
-        // 构造一段“足够长”的 struct bytes：
-        // - heroTypeId @0
-        // - n32CollideRadius @196
-        // - skillList @200（7 个槽位）
-        // - buyItemList @tail（32）
-        int size = 512;
-        ByteBuffer bb = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
-        bb.putInt(0, heroTypeId);
-        bb.putInt(196, 100);
-
-        // 技能列表
-        for (int i = 0; i < 7; i++) {
-            int sid = (skillSlots != null && i < skillSlots.length) ? skillSlots[i] : 0;
-            bb.putInt(200 + i * 4, sid);
+        SHeroCfg cfg = new SHeroCfg();
+        cfg.eOT = heroTypeId;
+        cfg.collideRadius = 100;
+        for (int i = 0; i < cfg.skillList.length; i++) {
+            cfg.skillList[i] = (skillSlots != null && i < skillSlots.length) ? skillSlots[i] : 0;
         }
-
-        // 购买列表尾部
-        int buyOffset = size - 32 * 4;
-        for (int i = 0; i < 32; i++) {
-            int v = (buyItemsPrefix != null && i < buyItemsPrefix.length) ? buyItemsPrefix[i] : 0;
-            bb.putInt(buyOffset + i * 4, v);
+        for (int i = 0; i < cfg.buyItemList.length; i++) {
+            cfg.buyItemList[i] = (buyItemsPrefix != null && i < buyItemsPrefix.length) ? buyItemsPrefix[i] : 0;
         }
-
-        return CSToSS.NotifyHeroCfgList.newBuilder().addCfgBytes(ByteString.copyFrom(bb.array())).build();
+        return CSToSS.NotifyHeroCfgList.newBuilder()
+                .addCfgBytes(ByteString.copyFrom(CODEC.encode(cfg)))
+                .build();
     }
 
     private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {

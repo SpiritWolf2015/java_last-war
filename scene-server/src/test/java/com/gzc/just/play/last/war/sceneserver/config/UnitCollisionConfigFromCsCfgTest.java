@@ -1,5 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
+import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -8,9 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -27,18 +29,19 @@ class UnitCollisionConfigFromCsCfgTest {
     @DisplayName("NotifyHeroCfgList/NotifyNPCCfgList/NotifyGoodsCfgList -> UnitConfigManager 生效")
     void shouldApplyCollisionParamsFromNotifyCfgLists() {
 
+        ConfigPayloadCodec codec = new ConfigPayloadCodec();
         UnitConfigManager mgr = new UnitConfigManager();
+        ReflectionTestUtils.setField(mgr, "codec", codec);
 
         // ---- hero 配置 ----
         int heroTypeId = 10001;
-        byte[] heroBytes = new byte[220];
-        ByteBuffer hb = ByteBuffer.wrap(heroBytes).order(ByteOrder.LITTLE_ENDIAN);
-        hb.putInt(0, heroTypeId);
-        hb.putInt(196, 50); // 0.50
+        SHeroCfg heroCfg = new SHeroCfg();
+        heroCfg.eOT = heroTypeId;
+        heroCfg.collideRadius = 50;
 
         CSToSS.NotifyHeroCfgList heroMsg = CSToSS.NotifyHeroCfgList.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList)
-                .addCfgBytes(ByteString.copyFrom(heroBytes))
+                .addCfgBytes(ByteString.copyFrom(codec.encode(heroCfg)))
                 .build();
         mgr.loadHeroCfgList(heroMsg);
 
@@ -50,18 +53,16 @@ class UnitCollisionConfigFromCsCfgTest {
 
         // ---- npc 配置 ----
         int npcTypeId = 20001;
-        byte[] npcBytes = new byte[180];
-        ByteBuffer nb = ByteBuffer.wrap(npcBytes).order(ByteOrder.LITTLE_ENDIAN);
-        nb.putInt(0, npcTypeId);
-        nb.putInt(16, 3);      // ENPCCate_Building
-        nb.putInt(140, 80);    // n32ConsumeCP
-        nb.putInt(148, 150);   // 1.50
-        nb.putInt(156, 70002); // aun32SkillList[1]
-
+        SNPCCfg npcCfg = new SNPCCfg();
+        npcCfg.eOT = npcTypeId;
+        npcCfg.npcCate = 3;             // ENPCCate_Building
+        npcCfg.consumeCP = 80;          // n32ConsumeCP
+        npcCfg.collideRadius = 150;
+        npcCfg.skillList[1] = 70002;    // aun32SkillList[1]
 
         CSToSS.NotifyNPCCfgList npcMsg = CSToSS.NotifyNPCCfgList.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
-                .addCfgBytes(ByteString.copyFrom(npcBytes))
+                .addCfgBytes(ByteString.copyFrom(codec.encode(npcCfg)))
                 .build();
         mgr.loadNpcCfgList(npcMsg);
 
@@ -78,28 +79,27 @@ class UnitCollisionConfigFromCsCfgTest {
 
         // ---- goods 配置 ----
         int goodsTypeId = 30066;
-        byte[] goodsBytes = new byte[336];
-        ByteBuffer gb = ByteBuffer.wrap(goodsBytes).order(ByteOrder.LITTLE_ENDIAN);
-        gb.putInt(4, goodsTypeId);   // eOT
-        gb.putInt(136, 1);           // bUsedDestory
-        gb.putInt(140, 70001);       // un32SkillID
-        gb.putInt(208, 1);           // bUsedAfterBuyed
-        gb.putInt(216, 1);           // bUniqueID
-        gb.putInt(220, 3);           // n32OverlapTimes
-        gb.putInt(224, 1);           // n32CPCostType -> personal
-        gb.putInt(228, 1200);        // n32CPCost
-        gb.putInt(236, 9);           // un32UniqueTypeID
-        gb.putInt(240, 0);           // n32CombineCPCost
-        gb.putInt(244, 30011);       // sDownInfo.child1
-        gb.putInt(248, 30012);       // sDownInfo.child2
-        gb.putInt(252, 30099);       // sUpInfo[0].parent
-        gb.putInt(256, 30100);       // sUpInfo[0].brother
-        goodsBytes[332] = 1;         // bIfCanBuyWhenDeath
-
+        SGoodsCfg goodsCfg = new SGoodsCfg();
+        goodsCfg.goodsID = goodsTypeId;
+        goodsCfg.eOT = goodsTypeId;
+        goodsCfg.usedDestory = true;
+        goodsCfg.skillID = 70001;
+        goodsCfg.usedAfterBuyed = true;
+        goodsCfg.uniqueID = true;
+        goodsCfg.overlapTimes = 3;
+        goodsCfg.cpCostType = 1;        // personal
+        goodsCfg.cpCost = 1200;
+        goodsCfg.uniqueTypeID = 9;
+        goodsCfg.combineCPCost = 0;
+        goodsCfg.compose.child1Type = 30011;
+        goodsCfg.compose.child2Type = 30012;
+        goodsCfg.compose.upInfo[0].parentType = 30099;
+        goodsCfg.compose.upInfo[0].brotherType = 30100;
+        goodsCfg.ifCanBuyWhenDeath = true;
 
         CSToSS.NotifyGoodsCfgList goodsMsg = CSToSS.NotifyGoodsCfgList.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList)
-                .addCfgBytes(ByteString.copyFrom(goodsBytes))
+                .addCfgBytes(ByteString.copyFrom(codec.encode(goodsCfg)))
                 .build();
         mgr.loadGoodsCfgList(goodsMsg);
 
@@ -118,8 +118,5 @@ class UnitCollisionConfigFromCsCfgTest {
         assertEquals(1, parsedGoodsCfg.upComposeList.size());
         assertEquals(30099, parsedGoodsCfg.upComposeList.get(0).parentTypeId);
         assertEquals(30100, parsedGoodsCfg.upComposeList.get(0).brotherTypeId);
-
-
     }
 }
-

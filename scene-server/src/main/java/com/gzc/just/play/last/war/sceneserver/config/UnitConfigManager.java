@@ -1,5 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.SFightProperty;
+import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
+import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -17,6 +23,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -32,6 +41,12 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Component
 public class UnitConfigManager {
+
+    private static final Logger log = LoggerFactory.getLogger(UnitConfigManager.class);
+
+    /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
+    @Autowired
+    private ConfigPayloadCodec codec;
 
     /**
      * 对齐 C++ `ENPCCate`：`eNPCCate_Building = 3`（`FBAll_Const.h:1128-1132`）。
@@ -494,29 +509,32 @@ public class UnitConfigManager {
         heroCfgByTypeId.clear();
         robotChooseHeroList.clear();
 
+        int ok = 0;
+        int bad = 0;
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            UnitConfig cfg = parseHeroCfg(raw);
-            if (cfg == null) {
+            SHeroCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SHeroCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[UnitConfig] failed to decode HeroCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            if (src == null || src.eOT <= 0) {
+                bad++;
                 continue;
             }
 
-            int heroTypeId = parseIntLE(raw, 0);
-            if (heroTypeId <= 0) {
-                continue;
-            }
-
-            registerHeroConfig(heroTypeId, cfg);
+            UnitConfig cfg = toUnitConfig(src);
+            registerHeroConfig(src.eOT, cfg);
 
             // 移植 C++ AddHeroCfg（SSCfgMgr.cpp:302）：该区间的英雄额外进入机器人可选英雄池
-            if (heroTypeId >= ROBOT_HERO_EOT_MIN && heroTypeId < ROBOT_HERO_EOT_MAX) {
-                robotChooseHeroList.add(heroTypeId);
+            if (src.eOT >= ROBOT_HERO_EOT_MIN && src.eOT < ROBOT_HERO_EOT_MAX) {
+                robotChooseHeroList.add(src.eOT);
             }
+            ok++;
         }
-
-
-        // 这里不打日志也可以；保持和其它 cfg manager 一致
-        // log 由 handler/外层统一处理。
+        log.info("Load HeroCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /**
@@ -531,18 +549,27 @@ public class UnitConfigManager {
 
         npcCfgByTypeId.clear();
 
+        int ok = 0;
+        int bad = 0;
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            ParsedNpcCfg parsed = parseNpcCfg(raw);
+            SNPCCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SNPCCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[UnitConfig] failed to decode NPCCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            ParsedNpcCfg parsed = toNpcConfig(src);
             if (parsed == null || parsed.npcTypeId <= 0) {
+                bad++;
                 continue;
             }
 
             registerNpcConfig(parsed.npcTypeId, parsed.unitCfg);
+            ok++;
         }
-
-
-        // 同上：日志由 handler/外层统一处理。
+        log.info("Load NPCCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /**
@@ -563,80 +590,49 @@ public class UnitConfigManager {
 
         goodsCfgByTypeId.clear();
 
+        int ok = 0;
+        int bad = 0;
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            ParsedGoodsCfg parsed = parseGoodsCfg(raw);
+            SGoodsCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SGoodsCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[UnitConfig] failed to decode GoodsCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            ParsedGoodsCfg parsed = toGoodsConfig(src);
             if (parsed == null || parsed.goodsTypeId <= 0) {
+                bad++;
                 continue;
             }
 
             registerGoodsBuyConfig(parsed.goodsTypeId, parsed.goodsCfg);
+            ok++;
         }
+        log.info("Load GoodsCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    private static UnitConfig parseHeroCfg(ByteString raw) {
-
-        if (raw == null) {
-            return null;
-        }
-        // SHeroCfg:
-        // - n32CollideRadius offset=196
-        // - aun32SkillList offset=200 (7*4 bytes)
-        // - aun32BuyItemList[32] 是结构体尾部字段（用于机器人 AI BuyItem）
-        if (raw.size() < 200) {
-            return null;
-        }
-
-        int collideRadiusRaw = parseIntLE(raw, 196);
-        double radius = toWorldRadius(collideRadiusRaw);
-
+    /** SHeroCfg → UnitConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static UnitConfig toUnitConfig(SHeroCfg src) {
         UnitConfig cfg = new UnitConfig();
-        cfg.collisionRadius = radius;
-        if (raw.size() >= HERO_CFG_SIZE) {
-            cfg.magicCate = parseIntLE(raw, 16);
-            cfg.attackWay = parseIntLE(raw, 20);
-            cfg.baseExp = parseIntLE(raw, 24);
-            cfg.expGrowth = parseIntLE(raw, 28);
-            readFightProperty(raw, 32, cfg.baseFp);
-            readFightProperty(raw, 112, cfg.growthFp);
-            cfg.cpRecover = parseIntLE(raw, 192);
-            int[] passives = new int[3];
-            for (int i = 0; i < passives.length; i++) {
-                passives[i] = parseIntLE(raw, 228 + i * 4);
-            }
-            cfg.heroPassiveSkillList = passives;
-        }
+        cfg.collisionRadius = toWorldRadius(src.collideRadius);
+        cfg.magicCate = src.magicCate;
+        cfg.attackWay = src.attackWay;
+        cfg.baseExp = src.baseExp;
+        cfg.expGrowth = src.expGrowth;
+        cfg.baseFp = toFightPropertyArray(src.baseFP);
+        cfg.growthFp = toFightPropertyArray(src.growthFP);
+        cfg.cpRecover = src.cpRecover;
+        cfg.heroPassiveSkillList = src.passitiveSkillList.clone();
+        cfg.heroSkillList = src.skillList.clone();
+        cfg.emitPosOffset = toVector3(src.emitPos);
+        cfg.onHitPosOffset = toVector3(src.onHitPos);
+        cfg.buyItemList = src.buyItemList.clone();
+
         // 对齐 C++：英雄默认 GROUP + HERO 组
         cfg.impactType = GameUnit.ImpactType.GROUP;
         cfg.impactGroup = GameUnit.ImpactGroup.HERO;
-
-        // 解析英雄技能槽（C++ c_n32MaxHeroSkillNum = 7）
-        if (raw.size() >= 200 + 7 * 4) {
-            int[] skills = new int[7];
-            for (int i = 0; i < skills.length; i++) {
-                skills[i] = parseIntLE(raw, 200 + i * 4);
-            }
-            cfg.heroSkillList = skills;
-        }
-
-        // 对齐 C++ SHeroCfg：`aun32BuyItemList[32]` 前就是 `cEmitPos/cOnHitPos` 两个 `CVector3D`。
-        if (raw.size() >= 32 * 4 + 24) {
-            int buyOffset = raw.size() - 32 * 4;
-            cfg.emitPosOffset = parseVector3LE(raw, buyOffset - 24);
-            cfg.onHitPosOffset = parseVector3LE(raw, buyOffset - 12);
-        }
-
-        // 解析购买序列（结构体尾部，避免硬编码 offset）
-        if (raw.size() >= 32 * 4) {
-            int buyOffset = raw.size() - 32 * 4;
-            int[] buy = new int[32];
-            for (int i = 0; i < buy.length; i++) {
-                buy[i] = parseIntLE(raw, buyOffset + i * 4);
-            }
-            cfg.buyItemList = buy;
-        }
-
-
         return cfg;
     }
 
@@ -650,85 +646,58 @@ public class UnitConfigManager {
         }
     }
 
-    private static ParsedGoodsCfg parseGoodsCfg(ByteString raw) {
-        if (raw == null) {
-            return null;
-        }
-        // SGoodsCfg（32-bit 对齐）当前解析购买链与运行态所需字段：
-        // - eOT offset=4
-        // - sGoodsEffect[10] offset=12 + i * 12
-        // - n32UseTimes offset=132
-        // - bUsedDestory offset=136
-        // - un32SkillID offset=140
-        // - lun32PassiveSkillID[16] offset=144 + i * 4
-        // - bUsedAfterBuyed offset=208
-        // - bUniqueID offset=216
-        // - n32OverlapTimes offset=220
-        // - n32CPCostType offset=224
-        // - n32CPCost offset=228
-        // - un32UniqueTypeID offset=236
-        // - n32CombineCPCost offset=240
-        // - sGoodsCompose.sDownInfo offset=244 / 248
-        // - sGoodsCompose.sUpInfo[10] offset=252 + i * 8
-        // - bIfCanBuyWhenDeath offset=332
-
-
-        if (raw.size() <= 332) {
-            return null;
-        }
-
-        int goodsTypeId = parseIntLE(raw, 4);
-        if (goodsTypeId <= 0) {
+    /** SGoodsCfg → GoodsBuyConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static ParsedGoodsCfg toGoodsConfig(SGoodsCfg src) {
+        if (src == null || src.eOT <= 0) {
             return null;
         }
 
         GoodsBuyConfig cfg = new GoodsBuyConfig();
-        cfg.goodsTypeId = goodsTypeId;
-        for (int i = 0; i < 10; i++) {
+        cfg.goodsTypeId = src.eOT;
+        for (SGoodsCfg.GoodsEffect effect : src.effectList) {
+            if (effect == null) {
+                continue;
+            }
             GoodsEffectConfig effectCfg = new GoodsEffectConfig();
-            effectCfg.attrType = parseIntLE(raw, 12 + i * 12);
-            effectCfg.value = parseIntLE(raw, 16 + i * 12);
-            effectCfg.percent = parseIntLE(raw, 20 + i * 12);
+            effectCfg.attrType = effect.attr;
+            effectCfg.value = effect.val;
+            effectCfg.percent = effect.percent;
             if (effectCfg.attrType <= 0 || (effectCfg.value == 0 && effectCfg.percent == 0)) {
                 continue;
             }
             cfg.effects.add(effectCfg);
         }
-        cfg.useTimes = parseIntLE(raw, 132);
-        cfg.usedDestroy = parseBooleanLE(raw, 136);
-        cfg.skillId = Math.max(0, parseIntLE(raw, 140));
-        for (int i = 0; i < 16; i++) {
-            int passiveSkillId = Math.max(0, parseIntLE(raw, 144 + i * 4));
+        cfg.useTimes = src.useTimes;
+        cfg.usedDestroy = src.usedDestory;
+        cfg.skillId = Math.max(0, src.skillID);
+        for (int passiveSkillId : src.passiveSkillID) {
             if (passiveSkillId > 0) {
                 cfg.passiveSkillIds.add(passiveSkillId);
             }
         }
-        cfg.usedAfterBuyed = parseBooleanLE(raw, 208);
-        cfg.uniqueId = parseBooleanLE(raw, 216);
-        cfg.overlapTimes = Math.max(1, parseIntLE(raw, 220));
-        cfg.cpCostType = parseIntLE(raw, 224);
-        cfg.cpCost = Math.max(0, parseIntLE(raw, 228));
-        cfg.uniqueTypeId = Math.max(0, parseIntLE(raw, 236));
-        cfg.combineCpCost = Math.max(0, parseIntLE(raw, 240));
-        cfg.downChild1Type = Math.max(0, parseIntLE(raw, 244));
-        cfg.downChild2Type = Math.max(0, parseIntLE(raw, 248));
-        cfg.canBuyWhenDead = parseBooleanLE(raw, 332);
+        cfg.usedAfterBuyed = src.usedAfterBuyed;
+        cfg.uniqueId = src.uniqueID;
+        cfg.overlapTimes = Math.max(1, src.overlapTimes);
+        cfg.cpCostType = src.cpCostType;
+        cfg.cpCost = Math.max(0, src.cpCost);
+        cfg.uniqueTypeId = Math.max(0, src.uniqueTypeID);
+        cfg.combineCpCost = Math.max(0, src.combineCPCost);
+        cfg.downChild1Type = Math.max(0, src.compose.child1Type);
+        cfg.downChild2Type = Math.max(0, src.compose.child2Type);
+        cfg.canBuyWhenDead = src.ifCanBuyWhenDeath;
 
-        for (int i = 0; i < 10; i++) {
-            int parentTypeId = Math.max(0, parseIntLE(raw, 252 + i * 8));
-            int brotherTypeId = Math.max(0, parseIntLE(raw, 256 + i * 8));
-            if (parentTypeId <= 0 || brotherTypeId <= 0) {
+        for (SGoodsCfg.GoodsCompose.UpInfo up : src.compose.upInfo) {
+            if (up == null || up.parentType <= 0 || up.brotherType <= 0) {
                 continue;
             }
             GoodsComposeUpConfig upCfg = new GoodsComposeUpConfig();
-            upCfg.parentTypeId = parentTypeId;
-            upCfg.brotherTypeId = brotherTypeId;
+            upCfg.parentTypeId = up.parentType;
+            upCfg.brotherTypeId = up.brotherType;
             cfg.upComposeList.add(upCfg);
         }
 
-        return new ParsedGoodsCfg(goodsTypeId, cfg);
+        return new ParsedGoodsCfg(src.eOT, cfg);
     }
-
 
     private static final class ParsedNpcCfg {
         final int npcTypeId;
@@ -740,112 +709,76 @@ public class UnitConfigManager {
         }
     }
 
-    private static ParsedNpcCfg parseNpcCfg(ByteString raw) {
-
-        if (raw == null) {
+    /** SNPCCfg → UnitConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static ParsedNpcCfg toNpcConfig(SNPCCfg src) {
+        if (src == null || src.eOT <= 0) {
             return null;
         }
-        // SNPCCfg:
-        // - eOT offset=0
-        // - eNPCCate offset=16
-        // - eNPCCateChild offset=20
-        // - n32ConsumeCP offset=140
-        // - n32CollideRadius offset=148
-        // - aun32SkillList[1] offset=156
-        if (raw.size() < 152) {
-            return null;
-        }
-
-        int npcTypeId = parseIntLE(raw, 0);
-        int npcCate = parseIntLE(raw, 16);
-        int npcCateChild = parseIntLE(raw, 20);
-        int absorbConsumeCp = raw.size() >= 144 ? Math.max(0, parseIntLE(raw, 140)) : 0;
-        int collideRadiusRaw = parseIntLE(raw, 148);
-        int absorbSkillId = raw.size() >= 160 ? Math.max(0, parseIntLE(raw, 156)) : 0;
 
         UnitConfig cfg = new UnitConfig();
-        cfg.collisionRadius = toWorldRadius(collideRadiusRaw);
-        cfg.npcCate = npcCate;
-        cfg.npcCateChild = npcCateChild;
-        if (raw.size() >= NPC_CFG_SIZE) {
-            cfg.race = parseIntLE(raw, 4);
-            cfg.magicCate = parseIntLE(raw, 12);
-            cfg.aiCate = parseIntLE(raw, 28);
-            cfg.aiTarId = parseIntLE(raw, 32);
-            cfg.pursueDist = parseIntLE(raw, 36);
-            cfg.guardDist = parseIntLE(raw, 40);
-            cfg.attMode = parseIntLE(raw, 44);
-            cfg.attackWay = parseIntLE(raw, 48);
-            readFightProperty(raw, 52, cfg.baseFp);
-            cfg.gotExp = parseIntLE(raw, 132);
-            cfg.killGotCp = parseIntLE(raw, 136);
-            cfg.canControl = parseIntLE(raw, 144) != 0;
-            int[] npcSkills = new int[5];
-            for (int i = 0; i < npcSkills.length; i++) {
-                npcSkills[i] = parseIntLE(raw, 152 + i * 4);
-            }
-            cfg.npcSkillList = npcSkills;
-            int[] npcPassives = new int[16];
-            for (int i = 0; i < npcPassives.length; i++) {
-                npcPassives[i] = parseIntLE(raw, 172 + i * 4);
-            }
-            cfg.npcPassiveSkillIds = npcPassives;
-            cfg.campId = parseIntLE(raw, 236);
-            cfg.shopId = parseIntLE(raw, 240);
-            cfg.wmGroupCate = parseIntLE(raw, 244);
-            cfg.locked = parseIntLE(raw, 460) != 0;
-        }
+        cfg.collisionRadius = toWorldRadius(src.collideRadius);
+        cfg.npcCate = src.npcCate;
+        cfg.npcCateChild = src.npcCateChild;
+        cfg.race = src.race;
+        cfg.magicCate = src.magicCate;
+        cfg.aiCate = src.aiCate;
+        cfg.aiTarId = src.aiTarID;
+        cfg.pursueDist = src.pursueDist;
+        cfg.guardDist = src.guardDist;
+        cfg.attMode = src.attMode;
+        cfg.attackWay = src.attackWay;
+        cfg.baseFp = toFightPropertyArray(src.baseFP);
+        cfg.gotExp = src.gotExp;
+        cfg.killGotCp = src.killGotCP;
+        cfg.canControl = src.ifCanControl;
+        cfg.npcSkillList = src.skillList.clone();
+        cfg.npcPassiveSkillIds = src.passiveSkillID.clone();
+        cfg.campId = src.campID;
+        cfg.shopId = src.shopID;
+        cfg.wmGroupCate = src.wmGroupCate;
+        cfg.locked = src.isLocked;
+        cfg.emitPosOffset = toVector3(src.emitPos);
+        cfg.onHitPosOffset = toVector3(src.onHitPos);
 
-        cfg.absorbConsumeCp = absorbConsumeCp;
-        cfg.absorbSkillId = absorbSkillId;
+        // 吸附相关：对齐 C++ ChangeFPInAbsorb（n32ConsumeCP 与 aun32SkillList[1]）
+        cfg.absorbConsumeCp = Math.max(0, src.consumeCP);
+        cfg.absorbSkillId = src.skillList.length > 1 ? Math.max(0, src.skillList[1]) : 0;
 
-        // 对齐 C++ ChangeFPInAbsorb：解析 n32ConsumePer[eEffectCate_Restrain+1] 和 n32AbsorbAttriChange[eEffectCate_Restrain+1]
-        // eEffectCate_Restrain=22, 数组大小=23, 每元素4字节
-        // 偏移计算：aun32SkillList[5]=20B(156-176) + lun32PassiveSkillID[16]=64B(176-240) + n32CampID(4B) + un32ShopID(4B) + eWMGroupCate(4B) = 252
-        final int ABSORB_FP_ARRAY_SIZE = 23;
-        final int ABSORB_FP_CONSUME_PER_OFFSET = 252;
-        final int ABSORB_FP_ATTRI_CHANGE_OFFSET = 344;
-        if (raw.size() >= ABSORB_FP_ATTRI_CHANGE_OFFSET + ABSORB_FP_ARRAY_SIZE * 4) {
-            for (int i = 0; i < ABSORB_FP_ARRAY_SIZE; i++) {
-                int changeNum = parseIntLE(raw, ABSORB_FP_ATTRI_CHANGE_OFFSET + i * 4);
-                int percent = parseIntLE(raw, ABSORB_FP_CONSUME_PER_OFFSET + i * 4);
-                if (changeNum != 0 || percent != 0) {
-                    AbsorbFpEntry entry = new AbsorbFpEntry();
-                    entry.effectCate = i;
-                    entry.changeNum = changeNum;
-                    entry.percent = percent;
-                    cfg.absorbFpEntries.add(entry);
-                }
+        // 对齐 C++ ChangeFPInAbsorb：n32AbsorbAttriChange[i]（固定值）+ n32ConsumePer[i]（千分比）
+        for (int i = 0; i < src.absorbAttriChange.length; i++) {
+            int changeNum = src.absorbAttriChange[i];
+            int percent = i < src.consumePer.length ? src.consumePer[i] : 0;
+            if (changeNum != 0 || percent != 0) {
+                AbsorbFpEntry entry = new AbsorbFpEntry();
+                entry.effectCate = i;
+                entry.changeNum = changeNum;
+                entry.percent = percent;
+                cfg.absorbFpEntries.add(entry);
             }
-        }
-
-        if (raw.size() >= 460) {
-            cfg.emitPosOffset = parseVector3LE(raw, 436);
-            cfg.onHitPosOffset = parseVector3LE(raw, 448);
         }
 
         // ENPCCate: 1=WideAnimal, 2=Solider, 3=Building
 
         // 对齐 C++ SSNPC::GetImpactType/GetDefalutImpactGruopID 的主干。
-        if (npcCate == 3) {
+        if (src.npcCate == 3) {
             cfg.impactType = GameUnit.ImpactType.ALL;
             cfg.impactGroup = GameUnit.ImpactGroup.ALL;
         } else {
             cfg.impactType = GameUnit.ImpactType.GROUP;
 
             // 特判：柱子
-            if (npcTypeId == 21016) {
+            if (src.eOT == 21016) {
                 cfg.impactGroup = GameUnit.ImpactGroup.ZHUZI;
-            } else if (npcCate == 2) {
+            } else if (src.npcCate == 2) {
                 cfg.impactGroup = GameUnit.ImpactGroup.SOLDIER;
-            } else if (npcCate == 1) {
+            } else if (src.npcCate == 1) {
                 cfg.impactGroup = GameUnit.ImpactGroup.WILD;
             } else {
                 cfg.impactGroup = GameUnit.ImpactGroup.NONE;
             }
         }
 
-        return new ParsedNpcCfg(npcTypeId, cfg);
+        return new ParsedNpcCfg(src.eOT, cfg);
     }
 
 
@@ -960,45 +893,45 @@ public class UnitConfigManager {
         return -1;
     }
 
-    private static boolean parseBooleanLE(ByteString raw, int offset) {
-        return raw != null && offset >= 0 && raw.size() >= offset + 4 && parseIntLE(raw, offset) != 0;
-    }
-
-    private static Vector3 parseVector3LE(ByteString raw, int offset) {
-        if (raw == null || offset < 0 || raw.size() < offset + 12) {
-            return new Vector3(0, 0, 0);
-        }
-        return new Vector3(
-                parseFloatLE(raw, offset),
-                parseFloatLE(raw, offset + 4),
-                parseFloatLE(raw, offset + 8));
-    }
-
-    private static float parseFloatLE(ByteString raw, int offset) {
-        ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
-        return buf.getFloat(offset);
-    }
-
-    private static final int HERO_CFG_SIZE = 392;
-    private static final int NPC_CFG_SIZE = 464;
     private static final int FIGHT_PROPERTY_FIELD_COUNT = 20;
 
-    private static void readFightProperty(ByteString raw, int offset, int[] target) {
-        for (int i = 0; i < FIGHT_PROPERTY_FIELD_COUNT && i < target.length; i++) {
-            target[i] = parseIntLE(raw, offset + i * 4);
+    /** SFightProperty → int[20]，字段顺序与 C++ struct 一致（见 SFightProperty 的类注释） */
+    private static int[] toFightPropertyArray(SFightProperty src) {
+        int[] target = new int[FIGHT_PROPERTY_FIELD_COUNT];
+        if (src == null) {
+            return target;
         }
+        target[0] = src.phyAttPower;
+        target[1] = src.magicAttPower;
+        target[2] = src.phyDefAbility;
+        target[3] = src.magicDefAbility;
+        target[4] = src.moveSpeed;
+        target[5] = src.attackSpeed;
+        target[6] = src.attackDist;
+        target[7] = src.maxHP;
+        target[8] = src.maxMP;
+        target[9] = src.hpRecover;
+        target[10] = src.mpRecover;
+        target[11] = src.reliveSecond;
+        target[12] = src.criPersent;
+        target[13] = src.criHarm;
+        target[14] = src.cpRecover;
+        target[15] = src.dizzinessCounter;
+        target[16] = src.silenceCounter;
+        target[17] = src.disarmCounter;
+        target[18] = src.restrainCounter;
+        target[19] = src.invisibleCounter;
+        return target;
     }
 
-    private static int parseIntLE(ByteString raw, int offset) {
-        ByteBuffer buf = raw.asReadOnlyByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
-        return buf.getInt(offset);
+    /** float[3] → Vector3（配置加载阶段已做过 /1000，值与 C++ struct 中一致） */
+    private static Vector3 toVector3(float[] src) {
+        if (src == null || src.length < 3) {
+            return new Vector3(0, 0, 0);
+        }
+        return new Vector3(src[0], src[1], src[2]);
     }
 
-
-    /**
-
-     * C++ 配置表中的 collideRadius 多为 50/70/150... 更像“厘米”；Java 坐标系当前按 1.0=1m 验收。
-     */
     private static double toWorldRadius(int collideRadiusRaw) {
         if (collideRadiusRaw <= 0) {
             return 0.0;
