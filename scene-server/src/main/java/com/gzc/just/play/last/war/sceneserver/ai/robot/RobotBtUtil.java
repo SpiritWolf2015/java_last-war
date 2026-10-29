@@ -14,7 +14,7 @@ final class RobotBtUtil {
         if (unit == null) {
             return null;
         }
-        return BattleSession.getSessionByUnitId(unit.getObjectId());
+        return unit.getSession();
     }
 
     /**

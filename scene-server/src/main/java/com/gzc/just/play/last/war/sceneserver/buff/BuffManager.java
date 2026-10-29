@@ -91,8 +91,7 @@ public class BuffManager {
         if (!canAddBuff(effectConfig)) {
             return false;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        BattleSession session = owner.getSession();
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
@@ -305,7 +304,7 @@ public class BuffManager {
         }
 
         // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
-        BattleSession session = BattleSession.getSessionByUnitId(owner != null ? owner.getObjectId() : 0);
+        BattleSession session = owner != null ? owner.getSession() : null;
         int modelId = (config != null) ? config.getEffectId() : 0;
         if (session != null && modelId > 0) {
             session.getSightSystem().unregisterBuffSightObject(buff);

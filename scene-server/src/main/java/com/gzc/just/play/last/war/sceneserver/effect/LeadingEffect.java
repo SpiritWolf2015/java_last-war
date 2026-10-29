@@ -70,7 +70,7 @@ public class LeadingEffect extends SkillEffect {
         this.endAtMillis = startTime + durationMs;
 
         if (caster != null) {
-            this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
+            this.session = caster.getSession();
         }
         this.leadingTarget = selectTarget();
         this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
@@ -90,7 +90,7 @@ public class LeadingEffect extends SkillEffect {
         }
 
         if (session == null) {
-            session = BattleSession.getSessionByUnitId(caster.getObjectId());
+            session = caster.getSession();
         }
 
         // ── 对齐 C++ Leading::Update 中断门 ──

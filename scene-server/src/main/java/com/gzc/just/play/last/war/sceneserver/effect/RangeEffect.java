@@ -62,7 +62,7 @@ public class RangeEffect extends SkillEffect {
         if (caster == null) {
             return;
         }
-        this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        this.session = caster.getSession();
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。

@@ -182,7 +182,7 @@ public abstract class NPC extends GameUnit {
      * 未挂载到 session 时（单测/离线构造）返回 null，调用方按“无配置”处理。
      */
     private UnitConfigManager.UnitConfig resolveNpcTypeConfig() {
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }
@@ -431,8 +431,8 @@ public abstract class NPC extends GameUnit {
             return dropGoldMin;
         }
         int range = dropGoldMax - dropGoldMin;
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session =
+                getSession();
         java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
         return dropGoldMin + rng.nextInt(range);
 
@@ -446,8 +446,8 @@ public abstract class NPC extends GameUnit {
             return dropExpMin;
         }
         int range = dropExpMax - dropExpMin;
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session =
+                getSession();
         java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
         return dropExpMin + rng.nextInt(range);
 

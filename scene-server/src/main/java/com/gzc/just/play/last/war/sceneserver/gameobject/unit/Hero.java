@@ -731,8 +731,8 @@ public class Hero extends GameUnit {
     }
 
     private void resetSelfSkillCooldowns() {
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session =
+                getSession();
         if (session == null) {
             return;
         }

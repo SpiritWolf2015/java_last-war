@@ -42,8 +42,7 @@ public class SwitchEffect extends SkillEffect {
         if (passiveIds == null || passiveIds.isEmpty()) {
             return;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session = caster.getSession();
         if (session == null) {
             return;
         }

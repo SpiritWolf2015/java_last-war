@@ -166,8 +166,7 @@ public class DamageCalculator {
             result.setDamageReason("普通攻击");
             return result;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(attacker.getObjectId());
+        BattleSession session = attacker.getSession();
         java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
@@ -252,8 +251,8 @@ public class DamageCalculator {
 
         // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
         // Java 侧用 battle session 的可插拔 checker 复刻该语义。
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(attacker.getObjectId());
+        BattleSession session =
+                attacker.getSession();
         if (session != null && !session.checkObjCanBeHurt(defender, attacker)) {
             return new DamageResult(attackerId, defenderId,
                     0, 0, 0, 0,

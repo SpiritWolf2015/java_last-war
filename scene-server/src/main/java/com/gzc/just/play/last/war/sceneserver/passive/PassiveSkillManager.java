@@ -266,7 +266,7 @@ public class PassiveSkillManager {
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
         BattleSession battleSession = session;
         if (battleSession == null && owner != null) {
-            battleSession = BattleSession.getSessionByUnitId(owner.getObjectId());
+            battleSession = owner.getSession();
         }
         long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : fallbackMillis;

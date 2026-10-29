@@ -352,8 +352,7 @@ public class BuffInstance {
         if (passiveSkillId <= 0 || target == null) {
             return true;
         }
-
-        BattleSession battleSession = BattleSession.getSessionByUnitId(target.getObjectId());
+        BattleSession battleSession = target.getSession();
         if (battleSession == null) {
             return true;
         }
@@ -370,7 +369,7 @@ public class BuffInstance {
         if (passiveSkillUniqueId <= 0 || target == null) {
             return;
         }
-        BattleSession battleSession = BattleSession.getSessionByUnitId(target.getObjectId());
+        BattleSession battleSession = target.getSession();
         if (battleSession == null) {
             return;
         }
@@ -428,9 +427,9 @@ public class BuffInstance {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session = caster.getSession();
         if (session == null) {
-            session = BattleSession.getSessionByUnitId(target.getObjectId());
+            session = target.getSession();
         }
         if (session == null) {
             return;
@@ -453,9 +452,9 @@ public class BuffInstance {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session = caster.getSession();
         if (session == null) {
-            session = BattleSession.getSessionByUnitId(target.getObjectId());
+            session = target.getSession();
         }
         if (session == null) {
             return;

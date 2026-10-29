@@ -411,7 +411,7 @@ public class SkillManager {
     }
 
     private long resolveNowMillis() {
-        BattleSession session = owner != null ? BattleSession.getSessionByUnitId(owner.getObjectId()) : null;
+        BattleSession session = owner != null ? owner.getSession() : null;
         long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }

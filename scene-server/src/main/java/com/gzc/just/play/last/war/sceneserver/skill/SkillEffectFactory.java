@@ -47,7 +47,7 @@ public class SkillEffectFactory {
             if (chance <= 0f) {
                 return null;
             }
-            BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+            BattleSession session = caster.getSession();
             java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
             if (chance < 1.0f && rng.nextFloat() > chance) {
                 return null;
@@ -106,7 +106,7 @@ public class SkillEffectFactory {
                         if (config == null || caster == null || targets == null) {
                             return;
                         }
-                        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+                        BattleSession session = caster.getSession();
                         if (session == null) {
                             return;
                         }
@@ -213,8 +213,7 @@ public class SkillEffectFactory {
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
-
+                        BattleSession session = caster != null ? caster.getSession() : null;
                         for (GameUnit t : targets) {
                             if (t == null || t.isDead()) {
                                 continue;
@@ -257,7 +256,7 @@ public class SkillEffectFactory {
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        BattleSession session = BattleSession.getSessionByUnitId(caster.getObjectId());
+                        BattleSession session = caster.getSession();
                         if (session == null) {
                             log.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
                                     caster.getObjectId(), config.getEffectId(), config.getEffectName());
@@ -456,9 +455,7 @@ public class SkillEffectFactory {
                                 suppressEndNextEffects = true;
                                 return;
                             }
-
-                            BattleSession session = BattleSession.getSessionByUnitId(movedUnit.getObjectId());
-
+                            BattleSession session = movedUnit.getSession();
                             Position begin = movedUnit.getPosition();
                             Position beginCopy = begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
                             Vector3 beginDir = movedUnit.getDirection();
@@ -634,7 +631,7 @@ public class SkillEffectFactory {
 
                                 // 对齐 C++：dist <= canMoveDist/2 或发生过冲（dot<=0）则认为到达
                                 if ((canMoveDist > 0 && dist <= canMoveDist * 0.5) || dot <= 0.0) {
-                                    BattleSession session = BattleSession.getSessionByUnitId(movedUnit.getObjectId());
+                                    BattleSession session = movedUnit.getSession();
                                     Position finalPos = absoluteTargetPos;
                                     if (session != null) {
                                         finalPos = session.resetPos(absoluteTargetPos, movedUnit.getObjectId(), true, true, 8);
@@ -835,7 +832,7 @@ public class SkillEffectFactory {
                                         d = new Vector3(1, 0, 0);
                                     }
                                     d.normalize();
-                                    BattleSession s = BattleSession.getSessionByUnitId(caster.getObjectId());
+                                    BattleSession s = caster.getSession();
                                     boolean started = caster.tryStartForceMove(config.getEffectId(), d, speed, durationMs, true, null);
                                     if (started && s != null) {
                                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(), caster.getPosition(), d, (int) Math.round(speed));
@@ -858,7 +855,7 @@ public class SkillEffectFactory {
                                             d = new Vector3(1, 0, 0);
                                         }
                                         d.normalize();
-                                        BattleSession s = BattleSession.getSessionByUnitId(target.getObjectId());
+                                        BattleSession s = target.getSession();
                                         boolean started = target.tryStartForceMove(config.getEffectId(), d, speed, durationMs, true, null);
                                         if (started && s != null) {
                                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(), target.getPosition(), d, (int) Math.round(speed));
@@ -910,7 +907,7 @@ public class SkillEffectFactory {
                         Position finalPos = adjustTeleportDestination(unit, dst);
 
                         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
-                        BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
+                        BattleSession s = unit.getSession();
                         if (s != null && config.getEffectId() > 0) {
                             Position begin = unit.getPosition();
                             Position beginCopy = begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
@@ -924,7 +921,7 @@ public class SkillEffectFactory {
 
                     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
                         // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
-                        BattleSession s = BattleSession.getSessionByUnitId(unit.getObjectId());
+                        BattleSession s = unit.getSession();
                         if (s != null) {
                             // TELEPORT 不做动态阻挡修正（避免“瞬移到敌人身边”被推开），仅修正静态阻挡。
                             return s.resetPos(desired, unit.getObjectId(), true, false, 8);

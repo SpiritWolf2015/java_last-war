@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import org.slf4j.Logger;
@@ -84,10 +85,8 @@ public class HealEffect extends SkillEffect {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
-
+        BattleSession session =
+                caster != null ? caster.getSession() : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;

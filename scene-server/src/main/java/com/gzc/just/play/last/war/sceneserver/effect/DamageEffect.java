@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -91,8 +91,7 @@ public class DamageEffect extends SkillEffect {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(caster != null ? caster.getObjectId() : 0);
+        BattleSession session = caster != null ? caster.getSession() : null;
         PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
 

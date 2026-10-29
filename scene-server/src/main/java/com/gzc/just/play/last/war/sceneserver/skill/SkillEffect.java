@@ -145,7 +145,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (caster == null) {
             return null;
         }
-        return BattleSession.getSessionByUnitId(caster.getObjectId());
+        return caster.getSession();
     }
 
 
@@ -284,9 +284,8 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (caster == null) {
             return;
         }
-
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(caster.getObjectId());
+        BattleSession session =
+                caster.getSession();
         if (session == null) {
             return;
         }

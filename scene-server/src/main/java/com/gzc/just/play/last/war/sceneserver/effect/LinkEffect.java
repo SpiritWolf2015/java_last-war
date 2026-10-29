@@ -57,8 +57,7 @@ public class LinkEffect extends SkillEffect {
         this.casterGuid = caster.getObjectId();
         this.effectId = config.getEffectId();
         this.modelUniqueId = calcModelUniqueId();
-
-        this.session = BattleSession.getSessionByUnitId(caster.getObjectId());
+        this.session = caster.getSession();
         this.beginPos = getChainPos() != null ? getChainPos() : caster.getPosition();
         this.state = LinkState.BEGIN;
 
@@ -140,7 +139,7 @@ public class LinkEffect extends SkillEffect {
     protected void onEnd() {
         // stopLink：即使后续链无法触发，也要先把表现闭环
         if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
-            BattleSession s = session != null ? session : BattleSession.getSessionByUnitId(casterGuid);
+            BattleSession s = session != null ? session : (caster != null ? caster.getSession() : null);
             if (s != null) {
                 s.notifySkillModelStopLink(casterGuid, modelUniqueId);
             }

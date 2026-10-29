@@ -9,11 +9,17 @@
 
 ## 2. 切换 52 处反查调用点为 unit.getSession()
 
-- [ ] 2.1 切换 `gameobject/unit` 与 `battle/*`：Hero.java:729、NPC.java:185/428/443、GuideBattleEventRule.java:159
-- [ ] 2.2 切换 `skill/*`：Skill.java:352/849/936/1192/1284/1330、SkillEffect.java:148/289、SkillEffectFactory.java:50/109/216/260/459/636/837/860/912/926、SkillManager.java:414
-- [ ] 2.3 切换 `effect/*` 与 `buff/*` 与 `damage/*`：DamageEffect.java:95、HealEffect.java:89、LeadingEffect.java:73/93、LinkEffect.java:61/143、RangeEffect.java:65、SwitchEffect.java:46、BuffInstance.java:356/373/431/433/456/458、BuffManager.java:95/308、DamageCalculator.java:170/256
-- [ ] 2.4 切换 `ai/*` 与 `passive/*`：AIController.java:170/325/605/888/1043、RobotBtUtil.java:17、PassiveSkillManager.java:269
+- [x] 2.1 切换 `gameobject/unit` 与 `battle/*`：Hero.java:729、NPC.java:185/428/443、GuideBattleEventRule.java:159
+- [x] 2.2 切换 `skill/*`：Skill.java:352/849/936/1192/1284/1330、SkillEffect.java:148/289、SkillEffectFactory.java:50/109/216/260/459/636/837/860/912/926、SkillManager.java:414
+- [x] 2.3 切换 `effect/*` 与 `buff/*` 与 `damage/*`：DamageEffect.java:95、HealEffect.java:89、LeadingEffect.java:73/93、LinkEffect.java:61/143、RangeEffect.java:65、SwitchEffect.java:46、BuffInstance.java:356/373/431/433/456/458、BuffManager.java:95/308、DamageCalculator.java:170/256
+- [x] 2.4 切换 `ai/*` 与 `passive/*`：AIController.java:170/325/605/888/1043、RobotBtUtil.java:17、PassiveSkillManager.java:269
 - [ ] 2.5 回归：`mvn -pl scene-server -am test -Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest,SkillStateSyncTest`
+
+- [ ] 2.6 测试侧改造（转下一批，按类人工推进，禁止全目录批量脚本）：约 15 个失败类需显式注入 session
+      —— new Hero/NPC 传参；测试 helper（newNpc / mockUnit / createHero / createBattleHero 等）加
+      BattleSession 参数；mock(GameUnit) 补 `getSession()` stub。
+      注意：部分测试把 session 作为类级 mock 字段或 RecordingSession / TestSession 子类字段，
+      方法内不可重复声明（会遮蔽），声明类型也不能写成基类 BattleSession。
 
 ## 3. 删除全局反查表
 

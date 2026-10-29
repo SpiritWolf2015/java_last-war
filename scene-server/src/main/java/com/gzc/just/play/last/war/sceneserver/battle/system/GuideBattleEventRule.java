@@ -156,7 +156,7 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         if (npc == null) {
             return null;
         }
-        BattleSession session = BattleSession.getSessionByUnitId(npc.getObjectId());
+        BattleSession session = npc.getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }

@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 
@@ -1594,7 +1594,6 @@ public abstract class GameUnit extends GameObject {
         clearShield();
         this.underControl = false;
         this.stunned = false;
-
         this.silenced = false;
         this.rooted = false;
         this.blinded = false;
@@ -1602,12 +1601,9 @@ public abstract class GameUnit extends GameObject {
         this.silenceEndTime = 0;
         this.rootEndTime = 0;
         this.blindEndTime = 0;
-
         lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
-
         notifyDead(killer);
     }
-
     /**
      * 复活
      */
@@ -1615,25 +1611,18 @@ public abstract class GameUnit extends GameObject {
         if (!dead) {
             return;
         }
-
         log.info("Unit {} revived", getObjectId());
-
         // 复活：对齐 C++ AskRebornHero / Relive 收口：清理死亡态残留并恢复为可行动状态。
         stopMove(false);
         setTarget(null);
         clearShield();
-
         this.alive = true;
         this.dead = false;
         this.deathTime = 0;
-
         this.currentAttackerObjGuid = 0;
         this.currentEnemyObjGuid = 0;
-
         clearSkillSyncState();
-
         this.underControl = false;
-
         this.stunned = false;
         this.silenced = false;
         this.rooted = false;
@@ -1642,7 +1631,6 @@ public abstract class GameUnit extends GameObject {
         this.silenceEndTime = 0;
         this.rootEndTime = 0;
         this.blindEndTime = 0;
-
         this.currentHealth = Math.max(1, (int) (maxHealth * healthPercent / 100.0));
 
         this.currentMana = maxMana;
@@ -3263,7 +3251,7 @@ public abstract class GameUnit extends GameObject {
         if (oldAttackSpeed == newAttackSpeed) {
             return;
         }
-        BattleSession session = BattleSession.getSessionByUnitId(getObjectId());
+        BattleSession session = getSession();
         if (session == null) {
             return;
         }

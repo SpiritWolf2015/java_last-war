@@ -167,7 +167,7 @@ public class AIController {
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        BattleSession session = owner.getSession();
         if (session == null) {
             return;
         }
@@ -321,8 +321,7 @@ public class AIController {
             clearCombatIntent(true);
             return;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        BattleSession session = owner.getSession();
         long enemyGuid = owner.getCurrentEnemyObjGuid();
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
@@ -601,8 +600,8 @@ public class AIController {
     }
 
     private java.util.Random getBattleRandom() {
-        com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession session =
-                com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.getSessionByUnitId(owner != null ? owner.getObjectId() : 0);
+        BattleSession session =
+                owner != null ? owner.getSession() : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
@@ -884,8 +883,7 @@ public class AIController {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        BattleSession session = owner.getSession();
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return false;
@@ -1039,8 +1037,7 @@ public class AIController {
         if (!GameObjectCamp.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
-
-        BattleSession session = BattleSession.getSessionByUnitId(owner.getObjectId());
+        BattleSession session = owner.getSession();
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return;
