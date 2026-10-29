@@ -153,18 +153,23 @@ public class CsCfgFanoutService {
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList_VALUE, passives, "PassitiveSkill");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getBloodSeekCfgMap(),
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE, "BloodSeek", false);
+                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE, "BloodSeek");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getReboundCfgMap(),
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE, "Rebound", false);
+                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE, "Rebound");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getReliveCfgMap(),
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE, "Relive", true);
+                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE, "Relive");
     }
 
+    /**
+     * bloodseek / rebound / relive 共用 SPassiveEffectCfg POJO（三张表字段在 C++ 里是同一 struct 的
+     * 不同解释）。旧实现靠两套 offset 只写各自子集，msgpack 编码整份 POJO，未使用字段保持 0，
+     * 接收端按表类型各取所需，因此不再需要区分 relive 分支。
+     */
     private void sendPassiveEffectCfgList(ChannelHandlerContext ctx, Map<Integer, SPassiveEffectCfg> source,
-                                          int msgId, String name, boolean relive) {
+                                          int msgId, String name) {
         List<byte[]> payloads = new ArrayList<>();
         for (SPassiveEffectCfg cfg : source.values()) {
-            payloads.add(relive ? codec.encode(cfg) : codec.encode(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, msgId, payloads, name);
     }

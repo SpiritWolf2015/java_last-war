@@ -888,3 +888,41 @@
   **只有 CS 侧 `CsSkillCfgCodecs.encodeBuf/decodeBuf` 写错**，两侧一错一对，单侧自测永远发现不了。
   跨进程二进制协议必须**两侧同时断言**。
 - 细节沉淀：`details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md` §11。
+
+### 12.3 payload 编码由 struct 裸内存改为 msgpack（2026-10-29，change `switch-cs-ss-config-to-msgpack`）
+
+> 2026-10-29 追加。本节登记「22 条 CS→SS 配置下发」payload 编码形态的整体切换，
+> 12.1 / 12.2 的 offset 记录自此**只作为移植期核对 C++ 数值的只读参考**，不再参与编解码。
+> 完整 offset 表另见 `docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`。
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 线上格式（C++） | `FillStrOfCfg`：`resize(sizeof(cfg))` + `memcpy`（`CSBattleMgr.cpp:88-93`，memcpy @:92）；proto 只搬 `repeated string cfg` | 已不再复刻；改为 `ConfigPayloadCodec`（common） | ✅ 已切换 |
+| payload 结构 | 无版本标记，整块裸内存 | **1 字节格式版本（`FORMAT_VERSION_MSGPACK_MAP=0x01`）+ msgpack map 字节串** | ✅ 已落地 |
+| 布局定义份数 | 1 份（C++ 头文件） | 旧：CS 一份 + SS 五个 Manager 各一份；**新：POJO 一份（`common/.../config/cs/` 25 个 `S*Cfg`）** | ✅ 已收敛 |
+| proto / 消息 ID / 顺序 | `CSToSS.proto:17-45`、`:244+` | **全部未改**（`git diff d3f9a790 HEAD -- common/src/main/proto/` 为空） | ✅ 保持 |
+| 下发条数 | — | 21 条 `Notify*CfgList` + 1 条 `NotifySSGameSwitch` = 22 条；`CsCfgFanoutService#fanoutAll` 顺序不变 | ✅ 保持 |
+| 体积（SHeroCfg 同构数据） | struct 定长 **392 B** | msgpack map **235 B**（array 模式可到 103 B，未采用） | ✅ 实测 |
+| 依赖约束 | — | `org.msgpack:jackson-dataformat-msgpack` / `msgpack-core` 锁 **0.9.8**（root pom dependencyManagement）；0.9.9 按 jackson 2.18 编译 + 本工程 2.15.3 ⇒ `NoSuchMethodError: MessagePackParser._updateToken` | ⚠️ jackson 升级须重测 |
+| CS 侧编码 | — | `CsCfgFanoutService` 全部 encode 走 `codec.encode(...)`（19 处调用点）；已删除 `CsCfgCodecs`(473 行) / `CsSkillCfgCodecs`(736 行)，commit `3baca2ea` | ✅ 已切换 |
+| SS 侧解码 | — | `UnitConfigManager`(Hero/NPC/Goods)、`SkillConfigManager`(NewSkill + 10 张 SkillModel)、`PassiveSkillConfigManager`(被动 + 3 种被动效果)、`ShopConfigManager`、`ai/robot/RobotAiConfigManager` 全部改为读 POJO 字段 | ✅ 已切换 |
+| 容错 | — | 版本不匹配 / 空 payload / 反序列化失败 → `ConfigPayloadFormatException`；单条损坏记 error 并跳过，不中断整表加载 | ✅ `ConfigPayloadDecodeFailureTest` |
+| 回归测试 | — | `ConfigPayloadCodecTest`（往返 + 版本前缀 + float32）、`SkillModelAndPassiveCfgParseTest`、`SkillModelAccountCfgLoadTest`、`UnitCollisionConfigFromCsCfgTest`、`ConfigPayloadDecodeFailureTest` | ✅ 已加 |
+
+- **为什么不再保留 struct 布局**：C++ 老服已下线，wire 两端现在都是 Java，
+  没有理由继续为兼容 `memcpy(&cfg, sizeof(cfg))` 保留裸内存布局；
+  而「布局定义被复制 5 份」正是 2026-10-27（技能点不动且零日志）与
+  2026-10-28（`SSkillModelBufCfg` 偏移错误）两次事故的共同根因。
+- **为什么选 map 而不是 array**：array 模式把字段顺序变成 wire 契约，
+  等于把 offset 的老问题换个形式留下来；map 模式下新增字段可由
+  `FAIL_ON_UNKNOWN_PROPERTIES=false` 直接忽略。
+- **【待确认】三处行为变化**（均无 C++ 运行日志实证，需联调）：
+  1. `SSkillEffectlBaseCfg.bIsCanMove` / `bIsCanBreak`（base offset 19/20）——旧 CS 编码器未写未读 ⇒ 恒 false；
+     C++ 构造默认 TRUE（`FBAll_Const.h:2320-2321`）、POJO 默认 true；切换后可能翻转移动打断判定。
+     落点 `SkillConfigManager.java:1021-1024`。
+  2. `SPassiveSkillCfg.ifHasStartEffect`（offset 3828）——旧 **SS 侧**未读（CS 侧写了），本次按 C++ 补齐。
+     落点 `PassiveSkillConfigManager.java:216`。
+  3. `SPassiveSkillCfg.rangeType`（offset 28，`eRangeType`）——旧 CS 编码器漏写、SS 侧至今未读；
+     属「Java 侧从未实现」，是否补实现待定。
+- 细节沉淀：`details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`；
+  只读 offset 参考：`docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`。
