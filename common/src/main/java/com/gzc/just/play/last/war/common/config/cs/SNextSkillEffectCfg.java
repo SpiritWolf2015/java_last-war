@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 技能效果链节点（移植 C++ SSNextSkillEffectCfg，FBAll_Const.h:2273，72 字节）。
@@ -12,5 +12,5 @@ public class SNextSkillEffectCfg {
     /** 延迟毫秒 */
     public int delay;
     /** 依赖的效果 id 列表（括号内的子项） */
-    public final int[] dependedArr = new int[16];
+    public int[] dependedArr = new int[16];
 }

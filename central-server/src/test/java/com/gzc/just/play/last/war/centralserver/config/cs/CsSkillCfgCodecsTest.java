@@ -1,5 +1,14 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
+import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
+import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelAccountCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBaseCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -1,5 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.SFightProperty;
+import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
+import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
+import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 

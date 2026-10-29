@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 链接型技能模型（移植 C++ SSkillModelLinkCfg，FBAll_Const.h:2691；对应 SkillCfg_links.xml）。
@@ -17,9 +17,9 @@ public class SSkillModelLinkCfg extends SSkillModelBaseCfg {
     public int lastTime;
 
     /** XML 键 BreakEventID */
-    public final SNextSkillEffectCfg[] breakModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] breakModelList = new SNextSkillEffectCfg[16];
     /** XML 键 TimeOverEventID */
-    public final SNextSkillEffectCfg[] finishModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] finishModelList = new SNextSkillEffectCfg[16];
 
     public SSkillModelLinkCfg() {
         for (int i = 0; i < 16; i++) {

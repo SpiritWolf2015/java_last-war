@@ -1,5 +1,21 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
+import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
+import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelAccountCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBaseCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelEmitCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLeadingCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelMoveCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelPurificationCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
+
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

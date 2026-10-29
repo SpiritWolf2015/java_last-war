@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 被动效果配置（移植 C++ SSPassiveEffectCfg_BloodSeek / _Rebound / _Relive，

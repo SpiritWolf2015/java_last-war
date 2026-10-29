@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
+
 import java.util.ArrayList;
 import java.util.List;
 

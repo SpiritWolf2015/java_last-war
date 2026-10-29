@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 计算型技能模型（移植 C++ SSkillModelAccountCfg；对应 SkillCfg_account.xml）。
@@ -7,5 +7,5 @@ package com.gzc.just.play.last.war.centralserver.config.cs;
  */
 public class SSkillModelAccountCfg extends SSkillModelBaseCfg {
 
-    public final SEffectInfo effectInfo = new SEffectInfo();
+    public SEffectInfo effectInfo = new SEffectInfo();
 }

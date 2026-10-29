@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 弹道型技能模型（移植 C++ SSkillModelEmitCfg，FBAll_Const.h:2333；对应 SkillCfg_emit.xml）。

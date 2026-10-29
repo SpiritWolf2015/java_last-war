@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 战斗属性表（移植 C++ SFightProperty，FBAll_Const.h:1614）。

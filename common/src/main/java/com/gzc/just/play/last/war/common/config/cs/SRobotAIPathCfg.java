@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 机器人路径点配置（移植 C++ SRobotAIPathCfg，FBAll_Const.h:2046，28 字节）。

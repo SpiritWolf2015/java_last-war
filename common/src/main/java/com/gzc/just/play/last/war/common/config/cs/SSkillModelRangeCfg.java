@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 范围型技能模型（移植 C++ SSkillModelRangeCfg，FBAll_Const.h:2457；对应 SkillCfg_area.xml）。

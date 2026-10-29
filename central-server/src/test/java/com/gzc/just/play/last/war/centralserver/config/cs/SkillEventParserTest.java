@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

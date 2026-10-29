@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +16,7 @@ public class SHeroBuyCfg {
     /** XML 键 UnlockHeroID */
     public int heroID;
     /** XML 键 HeroKind，逗号分隔，最多 3 */
-    public final int[] heroKind = new int[3];
+    public int[] heroKind = new int[3];
     public boolean showHot;
     /** XML 键 DefaultSkin */
     public int defaultSkin;
@@ -26,7 +26,7 @@ public class SHeroBuyCfg {
     public long useTimeSpan;
     public boolean showInShop;
     /** XML 键 un8ConsumeType 与 n32Price 按位配对 */
-    public final List<ConsumeStruct> consumeList = new ArrayList<>();
+    public List<ConsumeStruct> consumeList = new ArrayList<>();
 
     /** 消耗项（C++ ConsumeStruct：消耗类型 + 价格） */
     public static class ConsumeStruct {

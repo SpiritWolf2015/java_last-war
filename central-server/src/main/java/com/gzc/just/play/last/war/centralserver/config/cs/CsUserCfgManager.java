@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg;
+import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
+
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

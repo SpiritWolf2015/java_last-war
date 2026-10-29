@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 位移型技能模型（移植 C++ SSkillModelMoveCfg，FBAll_Const.h:2633；对应 SkillCfg_move.xml）。

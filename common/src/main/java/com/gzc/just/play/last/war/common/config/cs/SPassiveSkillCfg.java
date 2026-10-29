@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 被动技能配置（移植 C++ SSPassiveSkilllCfg，FBAll_Const.h:2551；
@@ -15,7 +15,7 @@ public class SPassiveSkillCfg {
     public int useCP;
     public int cooldown;
     /** XML 键 eTriggerWay，逗号分隔，最多 64 */
-    public final int[] triggerType = new int[64];
+    public int[] triggerType = new int[64];
     public int triggerRate;
     public int triggerInterval;
     /** XML 键 bIfTriggerByBuilding */
@@ -30,17 +30,17 @@ public class SPassiveSkillCfg {
     /** XML 键 bIfRemoveWhenDie */
     public boolean ifEffectOnDis;
     /** XML 键 PassitiveEventID，逗号分隔，最多 16 */
-    public final int[] passitiveEffectList = new int[16];
+    public int[] passitiveEffectList = new int[16];
     public boolean ifHasStartEffect;
     public boolean ifHasReleaseEffect;
     public boolean ifSendColdDown;
 
     /** XML 键 StartEventID */
-    public final SNextSkillEffectCfg[] startSkillModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] startSkillModelList = new SNextSkillEffectCfg[16];
     /** XML 键 EndEventID */
-    public final SNextSkillEffectCfg[] endSkillModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] endSkillModelList = new SNextSkillEffectCfg[16];
     /** XML 键 EventID */
-    public final SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
 
     public SPassiveSkillCfg() {
         for (int i = 0; i < 16; i++) {

@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 机器人 AI 行为配置（移植 C++ SRobotAICfg，FBAll_Const.h:2037，84 字节无填充）。
@@ -19,5 +19,5 @@ public class SRobotAICfg {
     /** XML 键 n32ExNodeID */
     public int parentID;
     /** XML 键 n32Value，逗号分隔，最多 16 */
-    public final int[] parameters = new int[16];
+    public int[] parameters = new int[16];
 }

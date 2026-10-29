@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 引导型技能模型（移植 C++ SSkillModelLeadingCfg；对应 SkillCfg_leading.xml）。

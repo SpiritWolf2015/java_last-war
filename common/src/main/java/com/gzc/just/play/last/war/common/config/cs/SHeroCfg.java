@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 英雄配置（移植 C++ SHeroCfg，FBAll_Const.h:2104）。
@@ -18,19 +18,19 @@ public class SHeroCfg {
     public int attackWay;
     public int baseExp;
     public int expGrowth;
-    public final SFightProperty baseFP = new SFightProperty();
-    public final SFightProperty growthFP = new SFightProperty();
+    public SFightProperty baseFP = new SFightProperty();
+    public SFightProperty growthFP = new SFightProperty();
     /** XML 键 n32CPRecover，解析时 ×1000（C++ 同） */
     public int cpRecover;
     /** XML 键拼写为 n32CollideRadious */
     public int collideRadius;
     /** XML 键 un32SkillType1..7 */
-    public final int[] skillList = new int[7];
+    public int[] skillList = new int[7];
     /** XML 只有 un32SkillTypeP 一个键，对应下标 0；[1][2] 无配置来源 */
-    public final int[] passitiveSkillList = new int[3];
+    public int[] passitiveSkillList = new int[3];
     /** 逗号分隔 3 段，各段 /1000 */
-    public final float[] emitPos = new float[3];
-    public final float[] onHitPos = new float[3];
+    public float[] emitPos = new float[3];
+    public float[] onHitPos = new float[3];
     /** un32PreItem + un32MidItem + un32ProItem 三段顺序拼接 */
-    public final int[] buyItemList = new int[32];
+    public int[] buyItemList = new int[32];
 }

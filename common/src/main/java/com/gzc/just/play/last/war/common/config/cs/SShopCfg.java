@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 商店配置（移植 C++ SShopCfg，FBAll_Const.h:2132）。
@@ -11,7 +11,7 @@ public class SShopCfg {
 
     /** XML 属性 n32ShopID */
     public int eOT;
-    public final GoodCPInfo[] goodCPInfo = new GoodCPInfo[512];
+    public GoodCPInfo[] goodCPInfo = new GoodCPInfo[512];
 
     {
         for (int i = 0; i < goodCPInfo.length; i++) {

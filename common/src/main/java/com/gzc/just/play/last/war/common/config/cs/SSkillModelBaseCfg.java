@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 技能模型公共前缀（移植 C++ SSkillEffectlBaseCfg，FBAll_Const.h:2298，1200 字节）。
@@ -26,7 +26,7 @@ public class SSkillModelBaseCfg {
     /** 仅 area 表读取 */
     public int releaseTimeDelay;
     /** 事件串解析结果，容量 16 */
-    public final SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
 
     public SSkillModelBaseCfg() {
         for (int i = 0; i < skillModelList.length; i++) {

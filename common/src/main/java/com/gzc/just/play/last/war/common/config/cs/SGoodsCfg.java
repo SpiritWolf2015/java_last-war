@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 物品配置（移植 C++ SGoodsCfg，FBAll_Const.h:2000）。
@@ -13,13 +13,13 @@ public class SGoodsCfg {
     public int eOT;
     public int typeID;
     /** 三个平行列表 attributeKeyList / attributeValList / attributePerList 按位配对，上限 10 */
-    public final GoodsEffect[] effectList = new GoodsEffect[10];
+    public GoodsEffect[] effectList = new GoodsEffect[10];
     public int useTimes;
     /** XML 键 bDestroyAfterUsed */
     public boolean usedDestory;
     public int skillID;
     /** XML 键 un32PassSkillID，逗号分隔，最多 16 */
-    public final int[] passiveSkillID = new int[16];
+    public int[] passiveSkillID = new int[16];
     public boolean usedAfterBuyed;
     /** XML 键 un32CdTime，解析时 ×1000 */
     public int cdTime;
@@ -33,7 +33,7 @@ public class SGoodsCfg {
     public int functionType;
     public int uniqueTypeID;
     public int combineCPCost;
-    public final GoodsCompose compose = new GoodsCompose();
+    public GoodsCompose compose = new GoodsCompose();
     /** XML 键 bIsCanDeathToBuy */
     public boolean ifCanBuyWhenDeath;
 
@@ -55,7 +55,7 @@ public class SGoodsCfg {
         public int child1Type;
         public int child2Type;
         /** sUpInfo[10]：父件与兄弟件 */
-        public final UpInfo[] upInfo = new UpInfo[10];
+        public UpInfo[] upInfo = new UpInfo[10];
 
         {
             for (int i = 0; i < upInfo.length; i++) {

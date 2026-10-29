@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 效果信息（移植 C++ SEffectInfo，FBAll_Const.h:2243，284 字节）。
@@ -11,10 +11,10 @@ public class SEffectInfo {
     public int effectCate;
     public int effectBaseValue;
     public int effectRate;
-    public final int[] addCacuCate = new int[16];
-    public final int[] addCacuValue = new int[16];
-    public final int[] multCacuCate = new int[16];
-    public final int[] multCacuValue = new int[16];
+    public int[] addCacuCate = new int[16];
+    public int[] addCacuValue = new int[16];
+    public int[] multCacuCate = new int[16];
+    public int[] multCacuValue = new int[16];
     public boolean ifBlastAttack;
     public int blastAttPercent;
     public int blastAttRate;

@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 技能配置（移植 C++ SSNewSkillCfg，FBAll_Const.h:2392；对应 SkillCfg_manager.xml）。
@@ -37,7 +37,7 @@ public class SSNewSkillCfg {
     /** XML 键 bIsInstant */
     public boolean ifImpact;
     /** XML 键 EventID */
-    public final SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
 
     public SSNewSkillCfg() {
         for (int i = 0; i < skillModelList.length; i++) {

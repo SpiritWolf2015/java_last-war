@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * 英雄展示配置（移植 C++ LoadHeroChooseCfg 读取的 HeroChooseCfg.xml）。

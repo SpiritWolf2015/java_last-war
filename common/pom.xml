@@ -94,6 +94,16 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
         
+        <!-- CS→SS 配置下发 payload 编码（msgpack，版本见 root pom 的 msgpack.version） -->
+        <dependency>
+            <groupId>org.msgpack</groupId>
+            <artifactId>jackson-dataformat-msgpack</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.msgpack</groupId>
+            <artifactId>msgpack-core</artifactId>
+        </dependency>
+        
         <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

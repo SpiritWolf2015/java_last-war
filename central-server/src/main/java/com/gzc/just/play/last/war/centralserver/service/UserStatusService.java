@@ -270,7 +270,7 @@ public class UserStatusService {
             for (int heroId : heroIds) {
                 int commodityId = heroId;
                 if (csUserCfgManager != null) {
-                    com.gzc.just.play.last.war.centralserver.config.cs.SHeroBuyCfg buyCfg =
+                    com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg buyCfg =
                             csUserCfgManager.getHeroClientMatchMap().get(heroId);
                     if (buyCfg != null) {
                         commodityId = buyCfg.commodityID;
@@ -300,7 +300,7 @@ public class UserStatusService {
     }
 
     private boolean isFreeHero(int heroId) {
-        com.gzc.just.play.last.war.centralserver.config.cs.SHeroBuyCfg buyCfg =
+        com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg buyCfg =
                 csUserCfgManager.getHeroClientMatchMap().get(heroId);
         return buyCfg != null && buyCfg.hasFreeConsume();
     }

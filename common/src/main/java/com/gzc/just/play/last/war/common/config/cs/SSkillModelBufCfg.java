@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * Buff 型技能模型（移植 C++ SSkillModelBufCfg，FBAll_Const.h:2428；对应 SkillCfg_buff.xml）。
@@ -26,11 +26,11 @@ public class SSkillModelBufCfg extends SSkillModelBaseCfg {
     public boolean ifClearAtDie;
     /** XML 键 eFlyEffectID */
     public int flyEffectID;
-    public final SEffectInfo effectInfo = new SEffectInfo();
+    public SEffectInfo effectInfo = new SEffectInfo();
 
-    public final SNextSkillEffectCfg[] startModelList = new SNextSkillEffectCfg[16];
-    public final SNextSkillEffectCfg[] intervalModelList = new SNextSkillEffectCfg[16];
-    public final SNextSkillEffectCfg[] endModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] startModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] intervalModelList = new SNextSkillEffectCfg[16];
+    public SNextSkillEffectCfg[] endModelList = new SNextSkillEffectCfg[16];
 
     public SSkillModelBufCfg() {
         for (int i = 0; i < 16; i++) {

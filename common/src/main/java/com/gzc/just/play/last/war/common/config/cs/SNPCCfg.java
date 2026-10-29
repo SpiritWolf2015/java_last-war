@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.centralserver.config.cs;
+package com.gzc.just.play.last.war.common.config.cs;
 
 /**
  * NPC 配置（移植 C++ SNPCCfg，FBAll_Const.h:2072）。
@@ -24,7 +24,7 @@ public class SNPCCfg {
     /** XML 键 eAttackMode */
     public int attMode;
     public int attackWay;
-    public final SFightProperty baseFP = new SFightProperty();
+    public SFightProperty baseFP = new SFightProperty();
     public int gotExp;
     /** XML 键 n32KillCP，解析时 ×1000 */
     public int killGotCP;
@@ -33,19 +33,19 @@ public class SNPCCfg {
     public boolean ifCanControl;
     public int collideRadius;
     /** XML 键 un32SkillType1..5（NPC 上限 5） */
-    public final int[] skillList = new int[5];
+    public int[] skillList = new int[5];
     /** XML 键 un32PassSkillID，逗号分隔，最多 16 */
-    public final int[] passiveSkillID = new int[16];
+    public int[] passiveSkillID = new int[16];
     /** XML 键 eCamp */
     public int campID;
     public int shopID;
     /** XML 键 n32GroupID */
     public int wmGroupCate;
     /** 下标为属性枚举 id，长度 eEffectCate_Restrain+1 = 23 */
-    public final int[] consumePer = new int[23];
-    public final int[] absorbAttriChange = new int[23];
-    public final float[] emitPos = new float[3];
-    public final float[] onHitPos = new float[3];
+    public int[] consumePer = new int[23];
+    public int[] absorbAttriChange = new int[23];
+    public float[] emitPos = new float[3];
+    public float[] onHitPos = new float[3];
     /** XML 键 n32IsLocked（>0 为 true） */
     public boolean isLocked;
 }
