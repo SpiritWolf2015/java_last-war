@@ -1,10 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.nio.ByteBuffer;
@@ -27,6 +32,10 @@ import java.util.ArrayList;
  */
 @Component
 public class SkillConfigManager {
+
+    /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
+    @Autowired
+    private ConfigPayloadCodec codec;
     
     private static final Logger log = LoggerFactory.getLogger(SkillConfigManager.class);
     
@@ -341,8 +350,15 @@ public class SkillConfigManager {
         int ok = 0;
         int bad = 0;
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            SkillConfig parsed = parseNewSkillCfg(raw);
+            SSNewSkillCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSNewSkillCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode NewSkillCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            SkillConfig parsed = toSkillConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -354,48 +370,33 @@ public class SkillConfigManager {
         log.info("Load NewSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    private SkillConfig parseNewSkillCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSNewSkillCfg → SkillConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private SkillConfig toSkillConfig(SSNewSkillCfg src) {
+        if (src == null || src.skillID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_NEW_SKILL_CFG_BYTES) {
-            log.warn("NewSkillCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_NEW_SKILL_CFG_BYTES);
-            return null;
-        }
+        int skillId = src.skillID;
+        int skillTypeCode = src.skillType;
+        boolean normalAttack = src.ifNomalAttack;
+        int upgradeLevel = src.upgradeLevel;
+        int releaseWayCode = src.releaseWay;
+        int useMp = src.useMP;
+        int useHp = src.useHP;
+        int useCp = src.useCP;
+        int prepareMs = src.prepareMilsec;
+        int cooldownMs = src.coolDown;
+        int releaseMs = src.releaseMilsec;
+        int lastMs = src.skillLastTime;
+        float releaseDist = src.releaseDist;
+        boolean affectBuilding = src.ifAffectBuilding;
+        boolean affectHero = src.ifAffectHero;
+        boolean affectMonster = src.ifAffectMonster;
+        // 【待确认】C++ 结构体里没有独立的 bIsInstant 字段，这里沿用 bIfImpact 作为瞬发判据
+        int targetCateCode = src.skillTargetCate;
+        boolean instant = src.ifImpact;
 
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-        int skillId = buf.getInt(0);
-        if (skillId <= 0) {
-            return null;
-        }
-
-        // 偏移对齐 C++ SSNewSkillCfg（FBAll_Const.h:2392-2416）：
-        // 0 un32SkillID / 4 eSkillType / 8 bIfNomalAttack / 9 bIsConsumeSkill / 12 eReleaseWay
-        // 16 n32UpgradeLevel / 20 n32UseMP / 24 n32UseHP / 28 n32UseCP / 32 n32PrepareMilsec
-        // 36 n32CoolDown / 40 n32ReleaseMilsec / 44 n32SkillLastTime / 48 fReleaseDist
-        // 60..63 四个 BOOLEAN / 64 bIfImpact / 68 eSkillTargetCate / 72 asSkillModelList
-        int skillTypeCode = buf.getInt(4);
-        int upgradeLevel = buf.getInt(16);
-        boolean normalAttack = bytes[8] != 0;
-        int releaseWayCode = buf.getInt(12);
-        int useMp = buf.getInt(20);
-        int useHp = buf.getInt(24);
-        int useCp = buf.getInt(28);
-        int prepareMs = buf.getInt(32);
-        int cooldownMs = buf.getInt(36);
-        int releaseMs = buf.getInt(40);
-        int lastMs = buf.getInt(44);
-        float releaseDist = buf.getFloat(48);
-        boolean affectBuilding = bytes[60] != 0;
-        boolean affectHero = bytes[61] != 0;
-        boolean affectMonster = bytes[62] != 0;
-        // 【待确认】C++ 结构体里没有独立的 bIsInstant 字段，这里沿用 bIfImpact（64）作为瞬发判据
-        int targetCateCode = buf.getInt(68);
-        boolean instant = bytes[64] != 0;
-
-        NextListParsed rootEffects = parseNextList(buf, C_NEW_SKILL_FIXED_BYTES);
+        NextListParsed rootEffects = parseNextList(src.skillModelList);
 
         SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId);
         cfg.setSkillType(normalAttack ? SkillType.NORMAL_ATTACK.getCode() : skillTypeCode);
@@ -1037,6 +1038,33 @@ public class SkillConfigManager {
             if (nextEffectId > 0) {
                 ids.add(nextEffectId);
                 cfgs.add(new EffectConfig.NextEffectCfg(nextEffectId, delayMs, dependedArr));
+            }
+        }
+
+        return new NextListParsed(ids, cfgs);
+    }
+
+    /** SNextSkillEffectCfg[] → 后续效果链（字段名即契约） */
+    private static NextListParsed parseNextList(SNextSkillEffectCfg[] list) {
+        List<Integer> ids = new ArrayList<>();
+        List<EffectConfig.NextEffectCfg> cfgs = new ArrayList<>();
+        if (list == null) {
+            return new NextListParsed(ids, cfgs);
+        }
+
+        for (SNextSkillEffectCfg next : list) {
+            if (next == null) {
+                continue;
+            }
+            List<Integer> dependedArr = new ArrayList<>();
+            for (int depId : next.dependedArr) {
+                if (depId > 0) {
+                    dependedArr.add(depId);
+                }
+            }
+            if (next.skillEffectID > 0) {
+                ids.add(next.skillEffectID);
+                cfgs.add(new EffectConfig.NextEffectCfg(next.skillEffectID, next.delay, dependedArr));
             }
         }
 
