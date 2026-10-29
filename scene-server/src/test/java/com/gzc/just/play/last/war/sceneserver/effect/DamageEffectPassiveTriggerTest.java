@@ -84,8 +84,8 @@ class DamageEffectPassiveTriggerTest {
         cfgMgr.register(passive(3003, PassiveSkillTriggerType.ATTACKED, 91003));
         cfgMgr.register(passive(3004, PassiveSkillTriggerType.HURTED, 91004));
 
-        Hero attacker = new Hero(210001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
-        Hero defender = new Hero(210002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero attacker = new Hero(210001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero defender = new Hero(210002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100, session);
         session.registerUnit(attacker);
         session.registerUnit(defender);
 
@@ -135,8 +135,8 @@ class DamageEffectPassiveTriggerTest {
         RecordingSession session = new RecordingSession(22L, "normal-attacked-once");
         session.getPassiveSkillConfig().register(passive(3101, PassiveSkillTriggerType.ATTACKED, 91101));
 
-        Hero attacker = new Hero(220001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
-        Hero defender = new Hero(220002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero attacker = new Hero(220001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero defender = new Hero(220002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100, session);
         session.registerUnit(attacker);
         session.registerUnit(defender);
         session.getPassiveSkillManager().addPassiveSkill(defender, 3101, 1000);
@@ -164,8 +164,8 @@ class DamageEffectPassiveTriggerTest {
         RecordingSession session = new RecordingSession(23L, "skill-attack-once");
         session.getPassiveSkillConfig().register(passive(3201, PassiveSkillTriggerType.SKILL_ATTACK, 91201));
 
-        Hero attacker = new Hero(230001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
-        Hero defender = new Hero(230002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero attacker = new Hero(230001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero defender = new Hero(230002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100, session);
         session.registerUnit(attacker);
         session.registerUnit(defender);
         session.getPassiveSkillManager().addPassiveSkill(attacker, 3201, 1000);

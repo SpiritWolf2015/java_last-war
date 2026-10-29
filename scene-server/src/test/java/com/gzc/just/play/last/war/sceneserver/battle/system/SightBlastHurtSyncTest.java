@@ -23,6 +23,12 @@ class SightBlastHurtSyncTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed,
+                            BattleSession session) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试实现
@@ -53,7 +59,7 @@ class SightBlastHurtSyncTest {
         });
 
         // 观察者英雄
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -61,7 +67,7 @@ class SightBlastHurtSyncTest {
         hero.setPosZ(0);
 
         // 目标英雄
-        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);

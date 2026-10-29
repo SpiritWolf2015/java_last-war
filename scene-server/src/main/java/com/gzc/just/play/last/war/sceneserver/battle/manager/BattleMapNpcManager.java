@@ -283,7 +283,7 @@ public class BattleMapNpcManager {
                 30,
                 10,
                 4
-        ) {
+        , session) {
         };
     }
 

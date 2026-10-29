@@ -26,6 +26,11 @@ public class CxxDamageConsistencyTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0);
         }
 
+        public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                        BattleSession session) {
+            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试用：不需要死亡状态机
@@ -268,8 +273,8 @@ public class CxxDamageConsistencyTest {
             }
         });
 
-        TestUnit atk = new TestUnit(920001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(920002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(920001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(920002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         session.registerUnit(atk);
         session.registerUnit(def);
 

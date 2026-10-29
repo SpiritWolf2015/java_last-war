@@ -53,6 +53,12 @@ class GameUnitTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                           int maxHealth, int maxMana, double attack, double defense, double speed,
+                           BattleSession session) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试实现
@@ -386,6 +392,10 @@ class GameUnitTest {
     @DisplayName("致死被动链顺序：Die/TargetDie 应先于 Hurted/NormalAttackHurt")
     void testLethalPassiveTriggerOrderShouldMatchCxx() {
         RecordingBattleSession session = new RecordingBattleSession(1001L, "unit-passive-order");
+        gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
+        enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
+        gameUnit.initialize();
+        enemy.initialize();
         session.registerUnit(gameUnit);
         session.registerUnit(enemy);
 

@@ -18,6 +18,10 @@ class TeleportResetPosTest {
             super(objectId, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         }
 
+        public TestGameUnit(long objectId, BattleSession session) {
+            super(objectId, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试实现
@@ -37,7 +41,7 @@ class TeleportResetPosTest {
         BattleSession session = new BattleSession(7001L, "teleport");
         session.setNavMap(map);
 
-        TestGameUnit u = new TestGameUnit(7001001L);
+        TestGameUnit u = new TestGameUnit(7001001L, session);
         u.initialize();
         u.setVisible(true);
         u.setActive(true);

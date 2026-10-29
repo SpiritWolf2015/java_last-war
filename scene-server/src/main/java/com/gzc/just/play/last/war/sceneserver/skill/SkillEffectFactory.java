@@ -331,7 +331,8 @@ public class SkillEffectFactory {
                                         0,
                                         20,
                                         5,
-                                        4
+                                        4,
+                                        session
                                 ) {
                                 };
 

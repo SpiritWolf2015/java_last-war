@@ -263,7 +263,14 @@ public abstract class NPC extends GameUnit {
      */
     public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
                int maxHealth, int maxMana, double attack, double defense, double speed) {
-        super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed);
+        this(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed, null);
+    }
+
+    public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
+               int maxHealth, int maxMana, double attack, double defense, double speed,
+               BattleSession battleSession) {
+        super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed,
+                battleSession);
         
         this.npcTypeId = npcTypeId;
         this.npcName = npcName;

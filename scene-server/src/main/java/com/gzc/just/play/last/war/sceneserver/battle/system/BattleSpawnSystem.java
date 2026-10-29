@@ -441,7 +441,7 @@ public class BattleSpawnSystem {
                 30,
                 10,
                 4
-        ) {
+        , session) {
         };
         npc.setOccupyPath(pathPoints);
 
@@ -748,7 +748,7 @@ public class BattleSpawnSystem {
                 30,
                 10,
                 4
-        ) {
+        , session) {
         };
         npc.setBelongAltar(state.altarId);
         npc.setOccupyPath(state.cfg.pathPoints());
@@ -788,7 +788,7 @@ public class BattleSpawnSystem {
                 30,
                 10,
                 4
-        ) {
+        , session) {
         };
         npc.setOccupyPath(state.cfg.pathPoints());
 
@@ -820,7 +820,7 @@ public class BattleSpawnSystem {
                 30,
                 10,
                 4
-        ) {
+        , session) {
         };
         npc.setObjectType(GameObjectType.MONSTER);
 
