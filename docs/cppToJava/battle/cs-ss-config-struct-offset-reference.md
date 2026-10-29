@@ -591,33 +591,36 @@
 
 ---
 
-## 6. 【待确认】行为变化清单
+## 6. 行为变化清单（已按 C++ 原件逐项核实）
 
-payload 已从 struct 布局切到 msgpack，以下三处**旧 struct 链路与 C++ / msgpack 语义不一致**，
-切换后行为会变。原因均已实测确认，但**没有 C++ 端运行日志实证「哪个行为才是线上正确行为」**，
-故保留为待确认，不写成确定结论。
+payload 已从 struct 布局切到 msgpack。以下三处旧 struct 链路与 C++ 语义不一致，
+已对 C++ 原件做全量检索核实，结论如下（判定标准：C++ 使用则 Java 使用，C++ 未使用则 Java 不使用）。
 
-1. **`SSkillEffectlBaseCfg.bIsCanMove` / `bIsCanBreak`（base offset 19 / 20）**
-   - 旧的 CS 侧 `CsSkillCfgCodecs.putBase/readBase` 未写未读这两个字节 ⇒ struct 链路上恒为 false；
-   - C++ 构造函数默认值是 TRUE（FBAll_Const.h:2320-2321），Java POJO `SSkillModelBaseCfg`
-     也默认 true；
-   - 改走 msgpack 后取 POJO 值（可能为 true）。
-   - **【待确认】** 这会影响 `Skill.tryCancelForMove` / `SkillManager.tryPrepareForMove`
-     的移动打断判定链（`05-C++技能与效果系统.md` 已登记接入 `bIsCanMove/bIsCanBreak`）。
-     切换后「引导类技能释放中能否移动 / 能否被打断」的判定可能翻转，**需要联调实证**。
-   - 代码落点：`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java:1021-1024`（已标【待确认】）。
+1. **SSkillEffectlBaseCfg.bIsCanMove / bIsCanBreak（base offset 19 / 20）——按 C++ 补齐，正确**
+   - C++ 使用点：SceneServer/SSBattleMgr/SSSkillEffect_Leading.h:19-20
+     IsCanStopUsing(){return m_pCfg->bIsCanBreak && FALSE == m_pCfg->bIsCanMove;}
+     IfCanMove(){return m_pCfg->bIsCanMove;}
+     （SSEffectMgr.cpp:64/111 里引用这两个字段的行已被注释掉，不是使用点）
+   - C++ 赋值：CSCfgMgr.cpp 8 处 get<bool>("bIsCanMove", 1)，默认 TRUE；
+     Java POJO SSkillModelBaseCfg 同样默认 true，CS 侧 CsSkillCfgManager:506-507 从 XML 读取。
+   - Java 消费端：LeadingEffect#canStopUsing、SkillEffect#canStopUsing/#ifCanMove，
+     调用点 Skill.java:423，并有 SkillManagerTest 覆盖。
+   - 结论：旧 struct 链路因 CS 侧 putBase 未写 offset 19/20 而恒为 false，偏离 C++；
+     msgpack 链路取 POJO 值，与 C++ 一致。属修正，不是回归。
 
-2. **`SPassiveSkillCfg.ifHasStartEffect`（C++ offset 3828）**
-   - C++ memcpy 会真实带上这个字节；旧的 **SS 侧** offset 解析没有读它（CS 侧编码器是写了的），
-     所以 SS 侧此前恒为 false；
-   - 本次按 C++ `SSPassiveSkilllCfg` 补齐映射（`PassiveSkillConfigManager.java:216`）。
-   - **【待确认】** 该字段供 `CSSPassiveSkill::OnAdd` 的 `ChildSightObject` 判定使用，
-     **没有 C++ 运行日志实证其真实取值与效果**，补齐后被动挂载是否多挂一个视野子对象待联调。
+2. **SPassiveSkillCfg.ifHasStartEffect（C++ offset 3828）——按 C++ 补齐，正确**
+   - C++ 使用点：SceneServer/SSBattleMgr/SSPassiveSkill.cpp:301
+     （CSSPassiveSkill::OnAdd → AddChildSightObject）与 :313
+     （OnRemove → RemoveChildSightObject）。
+   - 旧 SS 侧 offset 解析没读它（CS 侧编码器写了），此前恒 false；本次补齐。
+   - Java 消费端：PassiveSkillConfig#hasStartEffect，PassiveSkillChildSightTest 有对应测试。
+   - 结论：与 C++ 一致，保留。
 
-3. **`SPassiveSkillCfg.rangeType`（C++ offset 28，`eRangeType`）**
-   - 旧的 CS 侧编码器跳过了 offset 28（写完 `n32Cooldown` @24 直接写 `triggerType` @32），
-     该 4 字节在 payload 里恒为 0；
-   - 改走 msgpack 后会真实携带；但 SS 侧 `PassiveSkillConfigManager` **目前仍未读它**。
-   - **【待确认】** C++ 是否在某处按 `eRangeType`（0 通用 / 1 近战 / 2 远程）过滤被动触发，
-     本次未检索到 SS 侧使用点，**属于「Java 侧从未实现」而非「行为翻转」**，
-     是否要补实现待定（不在本 change 范围内）。
+3. **SPassiveSkillCfg.rangeType（C++ offset 28，eRangeType）——Java 尚未实现，需另开 change**
+   - C++ 使用点：SceneServer/SSBattleMgr/SSPassiveSkillMgr.cpp:111-112
+     按 pTarget->GetAttackWay() 与 eRangeType（0 通用 / 1 近战 / 2 远程）过滤被动触发目标。
+   - C++ 赋值：CSCfgMgr.cpp:1600 get<INT32>("eEffectiveAttackWay", 0)。
+   - 旧 CS 侧编码器跳过 offset 28，payload 恒 0；改走 msgpack 后真实携带，
+     但 SS 侧 PassiveSkillConfigManager 仍未读取。
+   - 结论：属「C++ 有使用点、Java 未实现」的缺失项，按“C++ 使用则 Java 使用”应补齐，
+     不在本 change（wire 格式切换）范围内，待单开 change 实现被动触发的目标筛选。

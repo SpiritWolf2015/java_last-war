@@ -1018,9 +1018,11 @@ public class SkillConfigManager {
         cfg.setEffectType(EffectConfig.EffectType.LEADING);
         cfg.setDuration(Math.max(0, src.leadingTime));
         cfg.setLeadingCheckTargetState(src.isCheckTargetSta);
-        // 【待确认】C++ SSkillEffectlBaseCfg 的 bIsCanMove/bIsCanBreak 在旧的 struct 编码链路上恒为 0
-        // （CS 侧 putBase 未写 offset 19/20 这两个字节），改走 msgpack 后改以 POJO 字段为准，
-        // POJO 默认值为 true（对齐 C++“XML 无此键时取 1”的默认值）。
+        // 已核对：C++ 在 SSSkillEffect_Leading.h:19-20 使用这两个字段
+        // （IsCanStopUsing = bIsCanBreak && !bIsCanMove，IfCanMove = bIsCanMove），
+        // Java 消费端为 LeadingEffect#canStopUsing / SkillEffect#ifCanMove。
+        // 旧 struct 链路因 CS 侧 putBase 未写 offset 19/20 而恒为 false（偏离 C++），
+        // 改走 msgpack 后按 POJO 值生效，与 C++ 一致。
         cfg.setEffectCanMove(src.isCanMove);
         cfg.setEffectCanBreak(src.isCanBreak);
 

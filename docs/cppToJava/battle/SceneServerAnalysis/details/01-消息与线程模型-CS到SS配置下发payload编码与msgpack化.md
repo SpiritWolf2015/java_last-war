@@ -53,7 +53,7 @@ Java 移植版最初忠实复刻了这个形态：CS 侧用 `ByteBuffer + ByteOr
    0.9.9 按 jackson 2.18 编译，与本工程 jackson-databind 2.15.3 组合会在反序列化时抛
    `NoSuchMethodError: MessagePackParser._updateToken`（已实测）。**将来升级 jackson 必须重新实测。**
 7. 切换带来 3 处行为变化（`bIsCanMove/bIsCanBreak`、`ifHasStartEffect`、`rangeType`），
-   其中前两处**没有 C++ 运行日志实证**，已留【待确认】段落（第 8 节）。
+   三处均已按 C++ 原件检索核实使用点，结论见第 8 节。
 
 ## 3. 关键类与职责
 
@@ -200,36 +200,34 @@ XML 加载逻辑（`CsCfgManager` / `CsSkillCfgManager` / `CfgXml` / `SkillEvent
   （`eRangeType`），说明**「编码器写全了」这件事从来没有被校验过**。
   跨进程二进制协议必须两侧同时断言。
 
-## 8. 【待确认】
+## 8. 行为变化核实结论（已按 C++ 原件逐项检索）
 
-以下三处属于「旧 struct 链路与 C++ / msgpack 语义不一致」，切换后行为会变。
-原因均已实测确认，但**都没有 C++ 端运行日志实证「哪个行为才是线上正确行为」**，
-因此保留为待确认，不写成确定结论。完整 offset 背景见
-`docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md` §6。
+判定标准：C++ 使用则 Java 使用，C++ 未使用则 Java 不使用。
+三处均在 C++ 第一方代码里检索到了使用点，逐项结论如下（完整 offset 背景见
+docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md 第 6 节）。
 
-1. **`SSkillEffectlBaseCfg.bIsCanMove` / `bIsCanBreak`（base offset 19 / 20）**
-   - 旧 CS 侧 `CsSkillCfgCodecs.putBase/readBase` 未写未读这两个字节 ⇒ struct 链路上恒为 false；
-   - C++ 构造函数默认 `bIsCanMove(TRUE)` / `bIsCanBreak(TRUE)`（`FBAll_Const.h:2320-2321`），
-     Java POJO `SSkillModelBaseCfg` 也默认 `true`；
-   - 改走 POJO 后取 XML/默认值，**可能为 true**。
-   - **待确认**：会影响 `Skill.tryCancelForMove` / `SkillManager.tryPrepareForMove` 的移动打断判定；
-     「引导类技能释放中能否移动 / 能否被打断」的判定可能翻转，需联调实证。
-   - 代码落点：`SkillConfigManager.java:1021-1024`（已标【待确认】）。
+1. **SSkillEffectlBaseCfg.bIsCanMove / bIsCanBreak（base offset 19 / 20）——补齐正确**
+   - C++ 使用点：SceneServer/SSBattleMgr/SSSkillEffect_Leading.h:19-20
+     IsCanStopUsing(){return m_pCfg->bIsCanBreak && FALSE == m_pCfg->bIsCanMove;}
+     IfCanMove(){return m_pCfg->bIsCanMove;}
+   - Java 消费端已存在：LeadingEffect#canStopUsing、SkillEffect#canStopUsing/#ifCanMove
+     （调用点 Skill.java:423，SkillManagerTest 覆盖）。
+   - 旧 struct 链路因 CS 侧 putBase 未写 offset 19/20 恒为 false，偏离 C++；
+     msgpack 链路取 POJO 值（默认 true，与 C++ get<bool>(..., 1) 一致）。属修正。
 
-2. **`SPassiveSkillCfg.ifHasStartEffect`（C++ offset 3828）**
-   - C++ memcpy 会真实带上；旧的 **SS 侧** offset 解析没读它（CS 侧编码器写了），SS 侧此前恒为 false；
-   - 本次按 C++ `SSPassiveSkilllCfg` 补齐映射（`PassiveSkillConfigManager.java:216`）。
-   - **待确认**：该字段供 `CSSPassiveSkill::OnAdd` 的 `ChildSightObject` 判定使用，
-     无 C++ 运行日志实证，补齐后被动挂载是否多挂一个视野子对象待联调。
+2. **SPassiveSkillCfg.ifHasStartEffect（C++ offset 3828）——补齐正确**
+   - C++ 使用点：SceneServer/SSBattleMgr/SSPassiveSkill.cpp:301（OnAdd → AddChildSightObject）
+     与 :313（OnRemove → RemoveChildSightObject）。
+   - Java 消费端：PassiveSkillConfig#hasStartEffect，PassiveSkillChildSightTest 覆盖。
 
-3. **`SPassiveSkillCfg.rangeType`（C++ offset 28，`eRangeType`）**
-   - 旧 CS 侧编码器跳过 offset 28 ⇒ payload 里恒为 0；改走 msgpack 后真实携带；
-   - SS 侧 `PassiveSkillConfigManager` **目前仍未读它**。
-   - **待确认**：C++ 是否在某处按 `eRangeType`（0 通用 / 1 近战 / 2 远程）过滤被动触发，
-     本次未检索到使用点。属「Java 侧从未实现」，是否补实现待定（不在本 change 范围内）。
+3. **SPassiveSkillCfg.rangeType（C++ offset 28，eRangeType）——Java 未实现，需另开 change**
+   - C++ 使用点：SceneServer/SSBattleMgr/SSPassiveSkillMgr.cpp:111-112
+     按目标 eAttackWay 与 eRangeType 过滤被动触发。
+   - msgpack 已真实携带该值，但 SS 侧 PassiveSkillConfigManager 仍未读取；
+     按“C++ 使用则 Java 使用”应补齐，不在本 change 范围，待单开 change。
 
-4. **既有文档的既有【待确认】仍未关闭**（沿用自 §12.1，本次未处理）：
-   `bIsInstant` 不存在、暂借 `bIfImpact`（`SkillConfigManager.java:404-406`）。
+4. **既有【待确认】仍未关闭**（沿用自 §12.1，本次未处理）：
+   bIsInstant 不存在、暂借 bIfImpact（SkillConfigManager.java:404-406）。
 
 ## 9. Java 迁移提示
 
@@ -239,7 +237,7 @@ XML 加载逻辑（`CsCfgManager` / `CsSkillCfgManager` / `CfgXml` / `SkillEvent
 - **float 不要升 double**：既有 `×1000 / ÷1000` 定点语义依赖 float32 精度。
 - **升级 jackson 前先重测 msgpack**：这是本项目里唯一一处被 jackson 版本反向锁死的依赖。
 - **联调顺序建议**：先跑 all-in-one 冒烟确认全量配置到达、机器人可选英雄池非空、能进战斗，
-  再针对第 8 节三处【待确认】逐项验证。
+  再确认第 8 节第 3 项（rangeType）是否另开 change 补齐。
 - **核对 C++ 数值时**用 `docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`，
   那份表是只读的，不参与编解码；冲突时以 C++ 原件 + POJO 为准。
 

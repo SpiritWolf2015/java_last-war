@@ -916,6 +916,678 @@
 - **为什么选 map 而不是 array**：array 模式把字段顺序变成 wire 契约，
   等于把 offset 的老问题换个形式留下来；map 模式下新增字段可由
   `FAIL_ON_UNKNOWN_PROPERTIES=false` 直接忽略。
+- **三处行为变化（2026-10-29 已按 C++ 原件逐项检索核实，判定标准：C++ 使用则 Java 使用）**：
+  1. SSkillEffectlBaseCfg.bIsCanMove / bIsCanBreak（base offset 19/20）——按 C++ 补齐，正确。
+     C++ 使用点 SceneServer/SSBattleMgr/SSSkillEffect_Leading.h:19-20（IsCanStopUsing / IfCanMove）；
+     Java 消费端 LeadingEffect#canStopUsing、SkillEffect#ifCanMove 已存在。
+     旧 struct 链路因 CS 侧 putBase 未写这两个字节恒 false，属偏离 C++，msgpack 链路修正。
+     落点 SkillConfigManager.java:1021-1025。
+  2. SPassiveSkillCfg.ifHasStartEffect（offset 3828）——按 C++ 补齐，正确。
+     C++ 使用点 SceneServer/SSBattleMgr/SSPassiveSkill.cpp:301（OnAdd → AddChildSightObject）
+     与 :313（OnRemove → RemoveChildSightObject）。落点 PassiveSkillConfigManager.java:216。
+  3. SPassiveSkillCfg.rangeType（offset 28，eRangeType）——C++ 有使用点、Java 未实现，需另开 change。
+     C++ 使用点 SceneServer/SSBattleMgr/SSPassiveSkillMgr.cpp:111-112（按目标 eAttackWay 过滤被动触发）；
+     msgpack 已真实携带，SS 侧仍未读取。
+- 细节沉淀：`details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md` 第 5.1 / 5.1.1 节。
+
+- **✅ 2026-10-28 新增：NPC 基础属性装载 + 出场 HP/MP 补发**（commit `14d28611`）
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | NPC MaxHP/MaxMP/MoveSpeed | 唯一来源 `CSSNPC::LoadNPCCfg -> m_sFpMgr.AddBaseGroup(sBaseFP, TRUE)`（`SSNPC.cpp:110` / `SSGUParameterMgr.cpp:41`，MoveSpeed=:46、MaxHP=:51、MaxMP=:52） | `UnitConfigManager.UnitConfig#getBaseMoveSpeed/getBaseMaxHp/getBaseMaxMp`（`FP_INDEX_MOVE_SPEED=4/MAX_HP=7/MAX_MP=8`）+ NPC 配置应用（`UnitConfigManager.java:427` 附近） | ✅ 已对齐（原为 spawn 点硬编码 1000/0/4） |
+  | 出生满血 | `FullHP()/FullMP()` = `ChangeCurHP(MaxHP-CurHP)`（`SSGameUnit.cpp:176/:182`），走恢复通道 | 先 `setMaxHealth` 再 `setCurrentHealth`；`setSpeed`+`setMoveSpeed` 同时覆盖（否则被 `Math.min(speed, this.speed)` 压住） | ✅ 已对齐 |
+  | 进场 HP/MP 下发 | `OnAppearInSight` 中 GOAppear 之后调 `SendHPMPMsg`（`SSGameUnit.cpp:1022`；NPC `SSNPC.cpp:413`、英雄 `SSHero.cpp:1809-1811`） | `SightNotifyService#sendHpMpInfoToWatchers`（GOAppear 之后，批量 `NotifyHPInfo`/`NotifyMPInfo`，GUID 走 `clientVisibleObjGuid`） | ✅ 已对齐（原先 NPC 一条都没发） |
+  | 客户端硬约束 | `OnNetMsg_NotifyGameObjectAppear` 不读 `AppearInfo.hp`；`HpMax` 只在 `OnNetMsg_NotifyHpInfo` 赋值；血条 = `Hp/HpMax`（`XueTiaoUI.cs:78`） | 同上：HP/MP 消息是血条唯一数据源 | ⚠️ 已记录（`GOAppear.hp` 是陷阱字段） |
+  | 回归 | — | `battle/system/SolderBornHpAndMoveTest` | ✅ 已加 |
+  | 刻意差异 | C++ 对不发 appear 的建筑仍发 HP/MP（`SendHPMPMsg` 在 `IfNotNeedSynSight()` 之外） | Java 只对已发 appear 的 validUnits 下发 | 不复刻（C++ 冗余下发） |
+
+  - 【待确认】`NotifyAFPData`（MsgId 85）客户端还有第二条 `HpMax/AtkDis/AtkSpeed` 赋值路径
+    （`CGLCtrl_GameLogic_MsgHandler.cs:3831-3839`），Java 目前只在 proto 有定义、无下发点。
+  - 细节沉淀：`details/03-单位与伤害结算-NPC基础属性装载与出场HPMP补发.md`。
+
+---
+
+## 4. 移动与寻路
+
+### 4.1 移动系统入口
+
+- **C++**：`CSSMoveMgr`
+  - `AskStartMoveDir`
+  - `AskStartMoveToTar`（A* + 动态阻挡离散化）
+  - `AskStartMoveForced(ifImpact)`
+  - `OnHeartBeat` 驱动（100ms 预测步进 + 碰撞/转向/重寻路）
+
+- **Java（当前实现落点）**：
+  - 寻路基础设施：`move/astar/*`（`AStarPathFinder`、`GridNavMap`、动态阻挡 provider）
+  - 入口接入：`battle/handler/VirtualThreadBattleMessageHandler` + `battle/move/BattleMovementAppService` + `battle/util/BattleCommandExecutor`（handler 只保留薄适配；`MoveDir/MoveTar/StopMove` 的 battle-command 编排、持续移动意图、门禁与 heroRuntime 写入已下沉到 app service，共用 command 壳层由 `BattleCommandExecutor` 统一承接）
+
+
+  - 路径执行与移动推进：`gameobject/unit/GameUnit`（`processHeartbeat/updateMove`）
+
+- **对齐程度**：已对齐（主体语义）
+  - **已补齐（2026-03-31）**：`handlePlayerMove(...)` / `handleMoveToPosition(...)` / `handleStopMove(...)` 现已统一收口为 handler 薄委托；`MoveDir/MoveTar/StopMove` 的 battle-command 编排、持续移动意图、heroRuntime 写入与状态回显协调统一下沉到 `BattleMovementAppService`。
+  - **已补齐（2026-03-31）**：新增 `BattleCommandExecutor`，并接入 `movement/goods/recovery/action/combat`，统一 battle/session 查询与 `submitCommand(...)` 模板壳。
+
+  - A* 核心语义已对齐：8 邻接代价、对角启发式、`ifToTarget`/`nearTargetManhattanDist=2`、二叉堆 open 表、路径压缩。
+
+  - 动态阻挡（寻路阶段）已对齐：站立单位作为"阻挡圆"参与寻路，并保留"远距离不计入动态阻挡"。
+  - **碰撞参数配置覆盖（2026-02-10）**：`BattleSession.registerUnit` 会通过 `UnitConfigManager` 把 `Radius/ImpactType/ImpactGroup` 写入 `GameUnit`（不覆盖则走默认推导/常量 fallback）。
+  - **碰撞参数数据源接入（2026-02-10）**：新增 CS->SS `NotifyHeroCfgList/NotifyNPCCfgList` 处理器，把 `SHeroCfg/SNPCCfg` 的 collideRadius/eNPCCate 解析写入 `UnitConfigManager`。
+
+  - **稳定性语义已补齐（2026-01-25）**：
+
+    - 100ms 预测步进预检（静态+动态）
+    - DIR 遇阻 TryTurnDir 候选转向
+    - Tar 遇阻重寻路（节流）
+    - 静态/动态轨迹采样回退（防穿模）
+    - ForceMove 的 `ifImpact` 开关
+  - **新增验收结论（2026-04-03）**：移动稳定性链已进一步拆成四层：`BattleMovementAppService` 负责 `MoveDir/MoveTar` 输入门禁与 `stopMove(false)+状态回显`，`NavigationService` 负责 MoveTar 起手 A*、动态阻挡与 `150ms` 失败节流，`GameUnit` 负责 `100ms` 预检、DIR `TryTurnDir` 与 TARGET `repathToMoveTarget/REPATH_THROTTLE_MS`，`MoveRejectStateSyncService` 负责 `Using/FreeState` 的 100ms 节流回显；对应 C++ 则应分清 `CSSMoveMgr/ISSMoveObject` 的低层门禁，与 `CSSAI::MoveToTar/CSSAI_Hero` 的 `300/500ms` 外层重试边界。细节沉淀见 `details/04-移动系统-起步100ms预检、贴边转向与Tar重寻路节流.md`。
+
+> 验收入口建议：以 `GameUnitMovementStabilityTest`（单测）+ battle 实际 MoveTar/MoveDir 流程回归。
+- **✅ 2026-10-28 新增：TARGET 模式「越过目标点即抵达」**（commit `14d28611`）
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | 抵达判定 | `CSSMoveMgr::CheckTargetMoveStatus`（`SSMoveMgr.cpp:502-534`）：`oldDir=target-beforeMovePos` 与 `nowDir=target-curPos` 逐分量符号翻转即判越过（`:524-526`）；只服务 `SSMoveObjectMoveType_Tar`、排除 `ForceMove` | `GameUnit#updateMove`：记录 `targetRemainDistance`，`moveDistance = min(moveDistance, targetRemainDistance)`（最后一步截断到目标点） | ✅ 已对齐（等价写法） |
+  | 调用时机 | `TryMove` 成功之后（`SSMoveMgr.cpp:418-424`），在 `do{...}while(moveTargetNum>0)` 循环内 | tick 内推进位移前截断 | ✅ 已对齐 |
+  | 越过之后 | `AddMoveStep()` → `SetNextMovePoint()` 成功则 `OnStartMove(dir)`，失败则 `Stand + OnMoveBlock()` | 落在目标点后由既有「距离阈值内视为到达」逻辑推进 waypoint | ✅ 已对齐 |
+  | 故障现象 | — | 步长 > 剩余距离 → 越过 → 反向整步退回 → 两点间无限震荡 → 小兵原地踏步 | ✅ 已修复 |
+  | 回归 | — | `battle/system/SolderBornHpAndMoveTest` | ✅ 已加 |
+
+  - 为什么 Java 用截断而非照抄符号翻转：Java 没有 `GetBeforeMovePos()`（本 tick 起手位置）的严格对应物，
+    截断后单位精确落在目标点上、距离判定变成纯函数式，更好断言。
+  - 细节沉淀：`details/04-移动系统-TARGET模式越过目标点即抵达.md`。
+
+### 4.2 强制位移（技能效果）
+
+- **C++**：`CSSSkillEffect_Move`
+  - `Begin`（选择位移目标/方向/类型）
+  - `StartMove`（进入 Controlled + 调 MoveMgr 强制位移 + 发送消息）
+  - `ResetPos`（防穿模修正）
+
+- **Java（当前实现落点）**：
+  - `GameUnit.tryStartForceMove/stopMove/teleportTo`：提供 FORCE 位移 + ResetPos 收口 + Controlled/MoveHolder 边界。
+  - `BattleSession.notifySkillModelStartForceMove/Stop/Teleport`：按 watcher 可见性广播 ForceMove 三类下行协议。
+  - `BattleSession/BattleSpaceService.getLastFreePosByPath/getFirstFreePosByPath`：显式承载 battle 级"沿路径找可落点"语义。
+  - `skill/SkillEffectFactory` 的 MOVE 分支：
+    - `speed<=0`：瞬移（Absolute/Opposite 优先 `getFirstFreePosByPath(target,current)`，fallback 才走 `resetPos`，随后 `teleportTo` 并发 `Teleport` 协议）
+    - `speed>0`：ForceMove（先 `tryStartForceMove`，成功后发 `Start` 协议；正常结束才发 `Stop` 协议）
+
+
+- **对齐程度**：部分对齐（主体语义已对齐）
+  - Controlled/MoveHolder 与 Start/Stop/Teleport 的协议广播、起步遇阻不发 Stop、以及 ForceMove 结束落点 ResetPos 的核心边界均已补齐。
+  - **新增验收结论（2026-04-02）**：battle 级 `GetLastFreePosByPath/GetFirstFreePosByPath` 语义已在 Java 显式补齐；`MOVE speed<=0` 的 Absolute/Opposite 分支现已优先沿原路径回退到首个可落点，而不是只在目标点周围找位。细节沉淀见 `details/04-移动系统-沿路径找可落点（GetFirstFreePosByPath 与 GetLastFreePosByPath）.md`。
+  - **仍待继续验收（2026-04-02）**：C++ FORCE 停止后会统一走 `ResetPos(..., TRUE)` 做更强的结束态安放，而 Java `GameUnit.stopMove(boolean finished)` 在 `forceMoveImpact=false` 的结束路径里动态修正仍偏弱；因此当前更准确的口径应是"主干已对齐，`ifImpact/ResetPos` 长尾继续验收"。细节沉淀见 `details/04-移动系统-ForceMove边界与ResetPos.md`。
+  - 回归用例：`ForceMoveNotifyFallbackTest`、`ForceMoveStopOnBlockedTest`、`TeleportResetPosTest`、`TriBlockResetPosPrecisionTest`、`GameUnitMovementStabilityTest`、`MoveEffectInstantPathLandingTest`。
+
+
+
+
+
+
+---
+
+## 5. 技能状态机
+
+### 5.1 状态枚举与主循环
+
+- **C++**：`CSSSkill`
+  - `Start()` / `HeartBeat()` / `End()`
+  - 关键校验：`CheckStatus/Consume/Target/CampType/Distance`
+  - `DoCoolDown`：普攻特殊 CD + 技能 CD 冷却缩减
+
+- **Java**：`skill/Skill`
+  - `startCast`（设置目标、进入状态）
+  - `heartBeat`（按状态转移并更新活跃效果）
+  - `forceEnd`（结束）
+
+- **对齐程度**：部分对齐
+  - Java 迁移了状态机骨架与"技能由 battle tick 驱动"的主干。
+  - **已补齐（2026-02-11）**：`DoCoolDown` 的普攻特殊 CD（攻速缩放 + 连点稳定窗口）与技能冷却缩减（permille）。
+  - **已补齐（2026-02-28）**：移动输入前置收口 `StopAllSkill + IfMasterMoveAble` 最小语义（`Skill.tryCancelForMove/canMoveWhileRunning` + `SkillManager.tryPrepareForMove`），并把 `Leading` 的 `bIsCanMove/bIsCanBreak`（Java：`EffectConfig.effectCanMove/effectCanBreak`）接入该判定链。
+  - **已补齐（2026-03-02）**：对齐 C++ `AskMoveDir/AskMoveTar` 失败收敛意图（`BeginAction_Free(TRUE)`），Java 在移动拒绝路径增加显式状态回显（技能态/`FreeState`）+ 100ms 节流（`syncRejectedMoveStateIfNeeded`），压低客户端表现抖动。 
+  - **已补齐（2026-03-03）**：对齐 C++ `HeartBeat` 的"读条/前摇阶段目标失效与超距取消"语义：`Skill.heartBeat` 在 `PREPARING/RELEASING` 增加 `target dead/reliving` 与 `castRange + 1000` 容差距离复检并走取消矩阵。
+  - **已补齐（2026-03-03）**：补齐高频 `ESkillTargetCate` 长尾校验（`SELF/TEAM_MEMBER/ALL_FRIEND_UNIT/ALL_OBJECT`）：`SkillConfig.SkillTargetCate + isTargetAllowed` 统一判定，并在 `Skill.startCast` 接入"SELF 无显式目标自动锁自己"。
+  - **已补齐（2026-03-03）**：补齐低频 `NONE + ESkillReleaseWay` 行为矩阵：`AUTO` 允许空目标、`NEED_TARGET/NEED_TARGET_NO_TURN` 强制有目标、`NO_TARGET` 强制无目标（忽略传入 target）。
+  - **已补齐（2026-03-03）**：补齐 `CheckTargetTypeCamp` 的类型过滤主干：`AffectHero/AffectMonster/AffectBuilding` 接入 `SkillConfig.isTargetAllowed`，并按 `Hero / Monster(NPC/Soldier) / Building` 分类拦截。
+  - **已补齐（2026-03-03）**：补齐"特殊技能脚本化分支"最小闭环：对齐 C++ `IsGasSkill + CheckUseGasSkill`，怒气槽位技能仅在 `Hero.furyRunState=true` 时允许起手。
+  - **已补齐（2026-03-03）**：补齐脚本化特例 `c_transHomeSkillID(100001)`：对齐 C++ `PrepareSkill`，回城技能不进入通用候选链（由 `TransHome` 专用节点处理）。
+  - **已补齐（2026-03-03）**：补齐"战场事件侧脚本化分支"最小落点：新增 `GuideBattleEventRule`（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`），支持按事件阶段动态控制"建筑可受击集合"与"英雄无敌集合"，并接入 `BattleSession.checkObjCanBeHurt`。
+  - **已补齐（2026-03-04）**：Guide 步骤消息端到端接入：`AskSSGuideStepComp(16540)` 已打通 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler`，并驱动 `GuideBattleEventRule` 状态切换（`ebornhero` 开启英雄无敌，`nextstep/ecomptask` 关闭英雄无敌）。
+  - **已补齐（2026-03-04）**：`stepId -> 建筑可受击对象` 配置化映射接入：新增 `GuideHurtBuildConfigManager`（加载 `SS_BuildBeHurt.xml`），在 `ecomptask` 分支按 `mapId + stepId` 放开对应 `npcTypeId` 建筑受击（`GuideBattleEventRule.allowBuildingTypeBeHurt`）。
+  - **已补齐（2026-03-05）**：`objType/atkType` 细粒度约束接入：`ecomptask` 将 `SS_BuildBeHurt.xml` 的 `objType/atkType` 一并注入 `GuideBattleEventRule`，受击判定新增 `npcTypeId + objType + atkType` 组合校验（`atkType` 区分 Soldier/User/All，`objType` 结合 `NPCCfg.eNPCCateChild` 做 Altar/Base/Arrow 判定）。
+  - **已补齐（2026-03-05）**：长尾规则 `DelHeroNoHurtStateAtDead`：英雄死亡时自动清理引导无敌态（现由 `BattleUnitEventBridgeService.onDead -> GuideBattleEventRule.onHeroDead` 承接，原先内联在 `BattleSession.UnitBroadcastListener`），避免"死亡后复活仍残留无敌"。
+  - **已补齐（2026-03-05）**：`ebornsolder` 可配置链路主干：新增 `GuideBornNpcConfigManager` 解析 `SS_bornnpc.xml`；`VirtualThreadBattleMessageHandler` 在 `ebornsolder` 按 `mapId + stepId` 启用出兵，在 `nextstep/ecomptask` 触发 `closeborn` 关停；`BattleSession` 新增 `processGuideBornSoldier` 周期出兵（`bornSpaceTime/bornAheadTime`、循环 `ID` 序列）。
+  - **已补齐（2026-03-06）**：`ebornsolder` 路径占位/野怪归属点最小闭环：`NPC` 新增 `setOccupyPath/getOccupyPath/applyOccupyPathMoveIfNeeded`（出生后按配置 `way` 启动路径推进）；`BattleSession.spawnGuideNpc` 在野怪分支设置 `WMBornPos/BelongPoint` 并把出生点设为 AI 巡逻中心。
+  - **已补齐（2026-03-06）**：野怪出生管理器"统计+调度"闭环：`BattleSession` 的 `guideWildMonsterBornInfos` 在 Guide 野怪出生时登记 `AddCurtWildMonsterBornInfo`，并在 `processGuideBornSoldier` 按点位存活集合与 `nextBornTime` 执行自动刷新门控（存活时不刷新，死亡清空后按 CD 刷新）。
+  - **已补齐（2026-03-06）**：与通用野怪系统运行时统一收口：`BattleSession` 新增通用野怪刷新点注册与等级延迟门控（对齐 `CheckWildMonsterBorn/DoWildMonsterBorn`），并与 Guide 复用同一 `WildMonsterBornInfo` 统计/死亡回写/刷新判定链路。
+  - **已补齐（2026-03-09）**：通用野怪配置数据源与延迟参数初始化正式接入：新增 `CommonWildMonsterConfigManager` 解析 `map/SS_CreepsConfig.xml` 与 `map/SS_DelayConfig.xml`，并在 `EnhancedBattleSessionManager.createBattleWithId` 建战阶段注入 `registerCommonWildMonsterSpawnPoint + setCommonWildMonsterLevelDelay`（对齐 C++ `GetWildMonsterCfg` / `eDelay_PrimaryMonster,eDelay_HightMonster`）。
+  - **已补齐（2026-03-19）**：`BattleUserInfo` 统计回写已从 `VirtualThreadBattleMessageHandler.handlePlayerAttack(...)` 继续收口到 `BattleUnitEventBridgeService`：通过 `BattleSession.setPlayerBattleStatsProvider(...)` 绑定当前 battle 的 user 视图后，`onDamageTaken/onHealthRestored/onDead/onRevived/onKillAchieved` 统一同步 `currentHealth/isAlive/kills/deaths`。
+  - **已补齐（2026-03-27，assist 统计链对齐）**：`GameUnit` 已补 `getRecentAttackerObjGuidsForAssist(...) / clearRecentDamageTakenRecords()` 复用最近受击 ring buffer；`BattleUnitEventBridgeService.onKillAchieved(...)` 会按 C++ `CalculateAssit` 主干，在 10 秒窗口内收集最近伤害来源、排除 killer、把召唤物回溯到主人英雄，并调用 `BattleSession.addHeroAssist(...)`；后者统一回写 `BattleUserInfo/Hero` assist 计数并单播 `HeroAssist(131)`。`BattleSession.broadcastBattleHeroInfoSnapshot()` 也已优先从 `BattleUserInfo.assists` 取榜单值，回归由 `BattleUnitEventBridgeServiceTest` 与 `BattleSessionReconnectWorldSnapshotsTest` 覆盖。
+  - **已补齐（2026-03-19）**：`attacker.addKill(target)` 的触发入口已继续从攻击 handler 下沉到 `GameUnit.takeFinalDamage(...) / takeFinalDamageWithPassive(...)` 的致死分支；攻击 handler 仅保留伤害执行与日志，自损致死不会回写自杀 kill。
+  - **已补齐（2026-03-25）**：继续收口移动拒绝长尾分支：`VirtualThreadBattleMessageHandler` 已在 `MoveDir/MoveTar` 的 `underControl/stunned/rooted` 拒绝路径统一补齐 `syncRejectedMoveStateIfNeeded(...)`，与 `USING且不可停` 分支保持一致；`VirtualThreadBattleMessageHandlerMoveGateTest` 新增受控拒绝回显用例并通过。
+  - **已补齐（2026-03-25）**：移动拒绝回显节流细化：`syncRejectedMoveStateIfNeeded(...)` 的节流键已从"仅玩家"改为"玩家+状态类别（Preparing/Releasing/Using/Free）"，避免 100ms 窗口内 `Using -> Free` 状态翻转被误吞；`VirtualThreadBattleMessageHandlerMoveGateTest` 新增窗口内状态翻转回归并通过。
+  - **已补齐（2026-03-26）**：继续收口 `LEADING/LINK` 的被动态/特殊态中断边界：`LeadingEffect` 新增 `Reliving/UnderControl` 失败中断判定；`LinkEffect` 在 `linkCanBeBreak=true` 时新增 `Reliving/UnderControl` 断开判定；回归新增 `LeadingEffectTest#relivingShouldInterruptLeadingWithoutEndNext` 与 `LinkEffectTest#underControlShouldBreakLinkWhenCanBeBreak` 并通过。
+  - **分层补充（2026-04-09，LEADING/LINK P2 长尾验收）**：本轮进一步确认 C++ `CSSSkillEffect_Leading/CSSSkillEffect_Link` 的 effect 自身 `Update()` 确实主要只看 `Dizziness/Silence`，并不会在局部 effect 中直接检查 `Reliving/Controlled`；但 `CSSSkill::CheckStatus()`、`CSSAI::IfPassitiveState()`、`CSSAI_Hero::AskUseSkill/WantUseSkillHeartBeat()`、以及 `target eOAS_Reliving` 合法性门禁又共同承担了更高一层的动作态/运行态约束。因此 Java 当前把 `Reliving/UnderControl` 下沉到 `LeadingEffect/LinkEffect` 自身，更准确的口径应是"effect 级安全冗余/工程增强"，而不是"逐字 effect 对齐 C++"；同时仓内现状也显示 `isSilenced()` 才是活跃沉默链，`isSilent()` 更像遗留兼容位。细节沉淀见 `details/05-技能效果系统-LeadingLink中断门禁、动作态与安全冗余.md`。
+  - **已收口（2026-04-10，legacy silent 物理删除）**：继续完成 `isSilent()/setSilent(...)` 全仓来源核对，确认仓内没有 `setSilent(...)` 的有效业务调用，也没有 `silent=true` 的真实运行时写入来源；因此 `Skill.canCast/isBlockedByRuntimeStatus`、`LeadingEffect.onUpdate`、`LinkEffect.onUpdate` 仅保留 `isSilenced()` 作为活跃沉默链。随后已实际删除 `GameUnit` 中的 `silent` 字段、`isSilent()/setSilent(...)` 方法，以及 4 处 `silent=false` 清理写口；并把回归改造成 `SkillMasterRemapTest#silencedShouldBlockNonNormalSkillStartCast`、`LeadingEffectTest#silencedShouldInterruptLeading`、`LinkEffectTest#silencedShouldBreakLink`，联同 `EffectDependentStopNoCascadeTest` 完成定向验证，4 个目标类共 17 个测试全部通过。
+
+
+
+
+  - **已补齐（2026-04-13，标准双 Skill：主动技能资源扣费时序继续收口）**：在前序 effect 级冷却落点与技能状态机收口基础上，Java 本轮继续把主动技能 `MP/HP/CP` 扣费统一收口到 `Skill.completeReleasing(...) -> consumeResourcesForCurrentCast()`，对齐 C++ `CheckConsume() -> MakeSkillEffect() -> CostConsume()` 的主时序；`GameUnit.consumeHealth(...)` 现承接 `SkillConsume` 型 HP 扣费且不再误走受击/被动链，`Skill.canCast(...)` 与 `RobotSkillHasCostCondition` 也同步改成 `currentHealth < healthCost` 才失败，允许 `HP == cost` 的 C++ 边界。与此同时，`NotifyNewSkillCfgList -> SkillConfigManager.loadNewSkillCfgList(...)` 已补齐 `consumeCp / releaseWay / skillTargetCate / asSkillModelList` 主配置解析链，`GameUnit.setAttackSpeed/addAttackSpeed/multiplyAttackSpeed` 也已接通 `SkillManager.onOwnerAttackSpeedChanged(...)`，闭环 `CSSSkill::OnValueChanged(...)` 对应的普攻 release/CD 动态回写。新增回归 `SkillManagerTest#testStartCastSkillConsumesCpWhenReleaseCompletes`、`SkillManagerTest#testNormalAttackReleaseRewritesWhenAttackSpeedChanges`、`GameUnitTest#testSetAttackSpeedShouldRewriteNormalAttackTimingThroughSkillManager`、`SkillConfigManagerComplexEffectCfgParseTest#parseNewSkillCfgShouldMapConsumeCpTargetCateAndRootEffects` 已锁定本轮差异收口。细节沉淀见 `details/05-技能系统-施法状态同步、取消矩阵与冷却落点.md`。
+
+
+
+
+
+---
+
+
+## 6. 效果系统（EffectMgr + SkillEffect）
+
+### 6.1 效果调度与工厂
+
+- **C++**：`CSSEffectMgr`
+  - `AddEffect`：支持 DelayBegin、Begin 失败处理、Update 生命周期
+  - `CreateSkillEffect`：按 `ESkillEffectType` + cfg 构造效果实例，支持触发概率
+  - `AddEffectsFromCfg`：支持"模块链"与依赖效果
+
+- **Java**：
+  - 调度器：`battle/effect/BattleEffectManager`（waiting/active，两队列驱动 begin/update/end）
+  - 工厂：`skill/SkillEffectFactory`
+
+- **对齐程度**：部分对齐
+  - Java 已具备 waiting/active 两队列与统一生命周期驱动（主干对齐）。
+  - **已补齐**：C++ `AddEffectsFromCfg` 的"cfg 链式展开 + 依赖效果 `StopDependedEffect`"核心语义（含顺序挂接与非级联停止边界）。
+  - **已补齐（2026-04-01，父英雄重映射验收）**：`BattleEffectChainService.resolveMasterAsHero(...)` 已统一承接 `AddEffectsFromCfg/AddEffectsFromNextCfgs` 的父英雄重映射；`Skill.createSkillEffects/triggerIntervalEffects` 直连主链也已在召唤物/士兵施法时复用 `BattleSession.resolveMasterAsHeroForEffects(...)`，确保主效果、间隔效果与 `USE_SKILL/ATTACK` 被动触发统一归属父英雄。回归由 `BattleEffectChainServiceTest` 与 `SkillMasterRemapTest` 覆盖。
+  - 剩余差异主要是个别复杂链路细节的全量一致性验收。
+
+
+### 6.2 效果类型覆盖
+
+- **C++**：`SSSkillEffect_*` 系列（Caculate/Buf/Range/Fly/Leading/Summon/Move/Purification/Link/Switch...）
+
+- **Java**：`effect/*` + `SkillEffectFactory`（以"最小闭环语义"实现）
+  - 已覆盖：`DAMAGE/HEAL/BUFF/DEBUFF/PURIFY/SUMMON/TELEPORT/SHIELD`（其中 `PURIFY` 已按 PurificationCfg 对齐：byType/byID/byEffect）
+  - 已覆盖：`RANGE/FLY/LEADING/LINK/SWITCH`
+
+- **对齐程度**：部分对齐
+  - 类型"有了"，但复杂类型（投射物/范围/连线/引导）的细节语义仍需持续验收；当前已进一步收口两类高频误差源：一是 `RangeEffect.releaseTimeDelay` 已对齐到 **Begin 同拍与整个 delay 窗口** 都不提前触发扫描，二是 `SkillConfigManager` 已为 `Emit/Range/Leading/Link` 增补独立二进制 parser 回归，避免配置偏移漂移伪装成运行时效果差异。
+  - **已补齐（2026-04-07，Leading/Link/AI 收尾回归）**：`SkillManagerTest` 已补 `Leading` 在"运行中目标死亡 / Hero locked target 变化"两条 `checkTargetState` 中断链上的组合回归，锁定 `Skill` 退出 `USING` 后 `RobotUsingSkillCondition(80038)` 立即失败；`LinkEffectTest` 已补 `linkCanBeBreak=false` 的被控负例，`LinkSightCouplingTest` 已补 `unregisterUnit()` 时 watcher 必收 `StopLink` 的清理回归，`SightSystem.onUnitRemoved(...)` 也已同步修正为在链路模型移除时即时按 watcher 补发 `StopLink`。
+
+
+
+### 6.3 伤害效果与数值体系
+
+- **C++**：
+  - `CSSSkillEffect_Caculate`（公式系统）→ `CSSGameUnit::ApplyHurt`（护甲/穿透/减伤 + 被动触发）
+
+- **Java**：
+  - `effect/DamageEffect` + `damage/DamageCalculator`
+
+- **对齐程度**：部分对齐（P0 主链已对齐）
+  - **已对齐（主链）**：`effect/DamageEffect` + `DamageCalculator.calculateEffectDamage(...)` 已按 C++ `CSSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 对齐（Add/Mult + 正数 `value++`、暴击口径与建筑不暴击、护甲/穿透/减伤曲线、关键截断点、被动触发参数、普攻暴击 `HPMPChangeReason.BloastHurt`、battle RNG 注入与可复现）。
+  - **已补齐（2026-03-09）**：删除历史内部旁路 `calculateDamageInternal(...)` 及其旧辅助公式，保留 `calculateDamage(...)` 仅作兼容代理到 `calculateEffectDamage(...)`，并升级为 `@Deprecated(forRemoval=true)` + 一次性告警，持续推进调用方迁移，避免与 C++ 主链口径分叉。
+
+
+### 6.4 Buff/Debuff
+
+- **C++**：`CSSSkillEffect_Buf`
+  - 互斥 `RejectId` / 覆盖 `ReplaceId` / 堆叠 `ReplaceType`（Forbit/Reset/SingleCaculate）
+  - 周期触发（`asSkillIntervalModelList`）
+  - start / interval / end 三段子效果链
+  - 作为 target 的 `ChildSightObject` 向 watcher 发送 `BuffEffect`
+  - `eEffectCAte_PassitiveSkill` 时把 Buff 再托管成 `PassiveSkill`
+
+- **Java**：`buff/BuffManager` + `buff/BuffInstance` + `sight/object/BuffSightObject` + `battle/system/SightSystem`
+  - 已支持 `RejectId/ReplaceId/ReplaceType`、`refresh/SetExpired`、intervalNext/endNext、被动类 buff 挂载/卸载被动技能
+  - **已补齐（2026-05-07，Buff child 对象化）**：`BuffManager.addBuff/removeBuff/refresh` 已不再把 `BuffEffect` 仅作为"目标 AOI 的直接通知副作用"处理，而是通过 `SightSystem.registerBuffSightObject/refreshBuffSightObject/unregisterBuffSightObject` 把每个可见 Buff 注册为显式 `BuffSightObject`；新 watcher 进入父单位视野、父单位离开视野、以及 parent 手动 appear/disappear 路径，都改为走 child sight object 的 `onAppearInSight/onDisappearInSight`。回归：`SightBuffSyncTest`。
+
+
+- **对齐程度**：部分对齐（主链与关键运行态已对齐）
+  - 已按 C++ 收口 `RejectId/ReplaceId/ReplaceType(Forbit/Reset/SingleCaculate)`，并对齐 `ResetTime` 与 `SetExpired` 语义（`ReplaceId` 命中时仅置过期一个旧实例）。
+  - 已对齐 interval 首跳口径：C++ `m_tBeginDotMilsec = now - interval`，Java `lastTickTime = startTime - interval`。
+  - 已明确拆开"Buff 快照补发"和"Passive ChildSight 快照补发"两条链，避免把 `BuffEffect` 与 `NotifyPassitiveSkillLoad/UnLoad` 混成一套实现。
+  - **已补齐（2026-04-03）**：`BuffInstance.update(...)` 已补上与 C++ 对等的两条运行时清理边界——`非英雄施法者死亡则移除`、`目标死亡且 bIfClearAtDie=true 则移除`；同时 `SkillConfigManager.parseSkillModelBufCfg(...)` 已把 C++ 二进制配置里的 `bIfClearAtDie` 映射到 Java `EffectConfig.clearAtDie`。回归覆盖：`BuffRuleTest`、`SkillConfigManagerBuffCfgParseTest`。细节沉淀见 `details/05-Buff系统-互斥覆盖、周期触发与被动挂载边界.md`。
+
+---
+
+## 7. 被动技能与触发链
+
+- **C++**：`SSPassiveSkillMgr` + `CSSPassiveSkill` + `SSPassitiveEffect_*`
+  - 被动挂载/触发（多触发源：Move/Hurted/SkillHit/HeartBeat...）
+  - 三类典型被动效果对象：`BloodSeek/Rebound/Relive`
+
+- **Java**：`passive/PassiveSkillManager` + `passive/PassiveSkillInstance` + `passive/effect/*`
+  - 支持 Add/Remove、按触发类型派发、延迟删除、以及 keeped long-time effects 的 tick 驱动
+  - `GameUnit` 已在 `OnStartMove` 触发 `PassiveSkillTriggerType.MOVE`
+
+- **对齐程度**：部分对齐（持续收口）
+  - 管理器与长时被动效果驱动已具备；并已补齐"被动类 Buff 挂载/卸载被动技能"闭环（`BuffInstance` 按 `eEffectCAte_PassitiveSkill` 在 Begin/End 调 `PassiveSkillManager Add/Remove`）。
+  - 已补齐伤害/命中链路中 `ATTACK/ATTACKED/SKILL_ATTACK` 触发边界去重：`ATTACK` 仅在施法前触发、`ATTACKED` 仅在普攻结算前触发、`SKILL_ATTACK` 仅在非普攻命中触发。
+  - 已收口被动触发细粒度口径：`bIfAffectBuilding/Hero/Monster` 目标过滤、`n32Cooldown/n32TriggerRate/n32TriggerInterval` 流水线、以及"仅 Hero 校验/扣除 CP/HP/MP（`HP==cost` 可触发）"。
+  - 已补齐 `ConsumeCP` 运行时扣除与表现同步：触发后扣除个人 CP、下发 `NotifyCurCP`，并在 `bIfHasReleaseEffect || bIfSendColdDown` 时下发 `NotifyPassitiveSkillRelease(timeLeft)`。
+  - **已补齐（2026-04-01，被动 ChildSight 视野同步）**：`PassiveSkillConfig` 新增 `hasStartEffect` 字段（对齐 `bIfHasStartEffect`），`PassiveSkillInstance.onAdd/onRemove` 在 `hasStartEffect=true` 时建立被动可见性语义。回归由 `PassiveSkillChildSightTest` 覆盖。
+  - **已补齐（2026-04-01，被动 ChildSight 视野快照补发）**：最初通过 Battle 层兼容补发对齐 C++ `AddWatcherAndCheck / CheckObjectInSight` 的 childSet 遍历 `OnAppearInSight / OnDisappearInSight` 语义，保证新 watcher 进入视野时也能看到已存在的 `hasStartEffect=true` 被动。回归由 `PassiveSkillSightSnapshotTest`（6 条用例）覆盖。
+  - **已补齐（2026-05-07，被动 ChildSight 对象化收口）**：`PassiveSkillInstance.onAdd/onRemove` 已通过 `SightSystem.registerPassiveSightObject/unregisterPassiveSightObject` 把实例注册进 `SightObjectRegistry + bindChild(...)`；`SightSystem.sendAppear/sendDisappear(...)` 已收口为"registry object 优先 + `GameUnit` 批量发送"，`SightNotifyService.sendUnitsAppear/sendUnitsDisappear` 再通过 `notifyBoundChildAppearForWatcher/notifyBoundChildDisappearForWatcher` 触发显式 child object 事件；`BattleNotifyService/BattleSession` 中旧 `notifyPassitiveSkillLoad/UnLoad`、`sendPassiveSkillSnapshotToWatcher/UnloadToWatcher` 兼容入口现已物理删除。回归由 `PassiveSkillChildSightTest`、`PassiveSkillSightSnapshotTest` 覆盖。
+
+
+
+---
+
+## 8. AI
+
+- **C++**：`CSSAI_HeroRobot`（配置驱动行为树） + `SSBTree*`（大量 Condition/Action 节点）
+
+- **Java**：
+  - `battle/system/RobotAiSystem`（已接入 battle tick，仅对 AI 玩家驱动）
+  - `ai/robot/RobotAiConfigManager`：支持 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList` 配置驱动构建行为树
+  - `ai/BehaviorTree` + `ai/robot/*`：配置树节点实现 + 硬编码兜底树
+  - `battle/combat/BattleCombatAppService` + `battle/world/HeroSkillChaseRuntime` + `battle/world/HeroAutoAttackRuntime` + `battle/combat/HeroAutoAttackSupport` + `battle/system/BattleUnitTickSystem`：共同承接 Hero `AskUseSkill -> want-use-skill chase -> 进距自动起手` 与 `AskAttack -> auto-attack pursue/use-skill heartbeat` 的 Java 对齐主链
+
+  - `ai/AIController`（通用 NPC AI 最小闭环已落地：在 `GameUnit.processHeartbeat` 驱动，并基于 `UnitRegistry` 扫描同 battle 单位）
+
+  - **已补齐（2026-03-12）**：`AIController` 正式按 `Soldier/Wild/Building` 分型挂载：`BattleSession.registerUnit` 改为 `AIController.createForUnit(...)`；`UnitConfigManager` 将 `NPCCfg.eNPCCate` 映射为 `GameObjectType`；`NPC.resolveAiKind/isSoldier` 对齐 C++ `IfSolider`；`Soldier` 改为沿 `occupyPath` 巡逻并在追击超距后回最近路径线段，`Wild` 改为仅在 `CurEnemyGUID` 唤醒并在超距后回出生点清仇恨，`Building` 改为站桩配置（不巡逻/不追击）。
+  - **已补齐（2026-03-12，边界）**：`Wild` 仅接受 `Hero` 作为唤醒目标（非 Hero 来源会清空 `CurEnemyGUID`）；`Building` 新增代码级禁止移动保护，避免配置漂移导致建筑追击/巡逻。
+  - **已补齐（2026-03-12，Building 召唤例外）**：对齐 C++ `ifChooseWildMonster` 语义：普通建筑忽略 `Wild`，召唤建筑（`masterGuid>0`）允许锁定 `Wild`；同时在 `AIController.selectTarget` 增加策略过滤，避免威胁表旁路目标被误选。
+  - **已补齐（2026-04-13，NPC AI 长尾第二轮）**：`AIController.updateThreatTable` 已改为"可见目标保留 threat 基线、离场旧目标才衰减并清表"，避免旧 threat 长驻导致的错误锁敌；`AIController.tryUseSkill` 已改为稳定优先级选择，允许 `self/no-target` 特殊技能先于普通对敌技能尝试释放，不再依赖 `SkillManager` 的 `HashMap` 枚举顺序；`AIController.processStateMachine` 已接入真实 `CASTING/STUNNED` 运行态切换，并在恢复后按目标/锚点返回 `COMBAT/RETURN/IDLE`。回归覆盖：`AIControllerNpcStrategyTest`、`AIControllerChaseBoundaryTest`。
+
+- **✅ 2026-10-28 新增：兵线推进游标阈值 + 普攻 skillId 解析**（commits `14d28611` / `a624023d`）
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | 兵线推进游标阈值 | `c_n32PathPointWatchDist = 250`（`stdafx.h:250`），唯一使用点 `SSAI_Soldier.cpp:75`（Walk 态 250 / 非 Walk 态 1000） | `AIController.SOLDIER_PATH_POINT_WATCH_DIST = 250.0f`（原写死 `isNear(..., 2.0f)`） | ✅ 已对齐 |
+  | 普攻是哪个技能 | 不是常量：按配置表 `aun32SkillList[]` 里 `bIfNomalAttack==TRUE` 的那条选出（`SSNPC.cpp:94`、`SSHero.cpp:856`） | `HeroAutoAttackSupport#resolveNormalAttackSkillId`（英雄 `getHeroSkillList`、NPC `npcSkillList`）+ `SkillConfig.normalAttack` 字段 | ✅ 已对齐（原写死 `skillId=1001`，配置表里不存在） |
+  | 普攻不能用 skillType 判定 | C++ `ESkillType` 的 1 是 `ESkillType_Plus`，与普攻撞车 | 新增 `SkillConfig.normalAttack`（对齐 `bIfNomalAttack`） | ✅ 已对齐 |
+  | 普攻射程 | 用单位 FP 的 `eEffectCAte_AttackDist`，非普攻才用 `fReleaseDist`（`SSGameUnit.cpp:1216-1220`） | 本轮未改动：**射程判距离与自动找目标是两件事，已分离**，删索敌时未触碰任何距离判定 | ⏸ 本轮不涉及 |
+  | 回归 | — | `SolderBornHpAndMoveTest`（兵线推进）、`HeroAutoAttackSupportTest`（普攻 ID + 1001 反例）、`VirtualThreadBattleMessageProcessorRoutingTest`（16406 路由） | ✅ 已加 |
+
+  - 【待确认】① 技能起手但无效果尚未实证（已加 `[SKILL_EFFECT]` 日志）；
+    ② 自造节点 `RobotAcquireTargetAction`（C++ 无对应 action）**已裁决保留**，扫描半径由 60.0 对齐为
+    **`ACQUIRE_SCAN_RANGE = 2000.0`**（20 米，commit `88037038`，依据 `RobotAICfg.xml` 80025 的
+    `parameters[0]=20` × 100）；保留原因：**无联调证据前不改变机器人行为**。遗留差异是**排序语义**
+    （Java `findNearestEnemyByHate` 仇恨优先、同仇恨按距离；C++ `SSBTreeCon_HasTarget` 纯最近优先）；
+    ③ 小兵进入攻击距离后是否会普攻没有测试证据（现有用例敌方远在 6000+ 外）。
+  - ✅ **机器人兜底行为树的索敌半径已修正（commit `1c3db908`）**：`DEFAULT_SCAN_RADIUS_FACTOR` 由
+    **1（1 米）改为 20（20 米）**（`RobotHeroBehaviorTreeFactory.java:20`，用于 `:97/:124/:135/:161/:169`）。
+    C++ 真值：`conf/CSBattleMgr/RobotAICfg.xml` 中 `n32FunctionID=80025`（`CSSBTreeCon_HasTarget`）的
+    **8 处 `n32Value` 全部为 `20,<类型>`**（如 `:6022` = `20,2`），`FindAroundGU` 内 `*100` → 2000 世界单位。
+    ⇒ 配置树（主路径，经 `RobotAiConfigManager:349` → `RobotHasTargetCondition`）本来就是 20 米且与 C++ 一致；
+    **只有配置树不可用时才走兜底树**，所以原缺陷应表述为「兜底路径半径差 20 倍」，不是「机器人索敌失效」。
+    **已裁决（2026-10-28）**：**保留兜底树**，采用「改 20」方案（`1c3db908`）；不去树，理由是配置树不可用时仍需一条可用路径，且无联调证据前不改变机器人行为。
+  - ⚠️ **两个 60.0：数值相同、量纲也相同（都是世界单位 = 0.6 米），但性质不同**：
+    - `RobotHasTargetCondition`：`double r = radiusFactor > 0 ? radiusFactor * 100.0 : 60.0;`
+      （`RobotHasTargetCondition.java:44` 附近）——**休眠兜底**，仅 `radiusFactor <= 0` 时走，
+      正常路径是「米 × 100」；目前无调用点传 0 或负值。
+    - `RobotAcquireTargetAction.ACQUIRE_SCAN_RANGE`（`RobotAcquireTargetAction.java:25`）——**活跃分支**，
+      单位是世界单位（`findNearestEnemyByHate` 内 `maxR2 = maxRange * maxRange` 直接与 `dx*dx + dz*dz`
+      比较，`TargetSelectionService.java:81/97-98`，没有 ×100）。**2026-10-28 已由 60.0（0.6 米）对齐为
+      `2000.0`（20 米）**，commit `88037038`，与 C++ 配置口径（80025 `parameters[0]=20` 米 = 2000 世界单位）一致。
+    ⇒ 两个 60.0 的区分（历史）：数值相同、量纲也相同（都是世界单位 0.6 米），但性质不同——本条是活跃分支（已对齐 2000），
+    `RobotHasTargetCondition` 的 `radiusFactor <= 0` 回落仍是休眠兜底（无调用点触发）。
+    补充：`ACQUIRE_SCAN_RANGE` **全库只有一处引用**——`RobotAcquireTargetAction.java:57` 传给
+    `findNearestEnemyByHate`；其入参量纲是裸世界单位（`TargetSelectionService.java:74/:81/:97-98`），
+    故 `2000 = 20 米`，**数值上**与 `RobotHasTargetCondition` 配置路径的 `p0(20) * 100` 等价。
+    ⚠️ 但**取值方式不同**：`RobotHasTargetCondition` 读下发的 `parameters[0]`（配置变则跟着变），
+    `ACQUIRE_SCAN_RANGE` 是 `private static final` 硬编码常量、**不读配置**——改值 ≠ 接上配置。
+  - ✅ **已定稿（2026-10-28，commit `80c65b7b` / `51805a4c`）：普攻与技能侧的自动索敌兜底已删除**，
+    `TargetSelectionService.DEFAULT_MAX_ACQUIRE_RANGE` 常量随之移除。C++ 依据：`CheckAttackTarget`
+    （`SSAI_Hero.cpp:487-498`）要求 `GetLockedTargetGUID() >= 1`、`DoStandNormalAttack`（`:649`/`:651`）同理、
+    `SSSkill.cpp:80` 取锁定目标 `NULL` 即失败；失败可观测日志 `[BATTLE_TARGET] no attack target`。
+    AUTO 释放档例外：`SSSkill.cpp:80-84` 对 `ESReleaseWay_AUTO` 豁免 NULL 目标失败、
+    `SetSkillDir:178-193` 无目标时保持施法者朝向（按朝向空放，既不索敌也不失败）。
+    **只放宽 AUTO 档**：`NEED_TARGET` / `NEED_TARGET_NO_TURN` 无锁定目标**仍判失败**，不受本次改动影响
+    （守卫用例 commit `5f1f0884`）；`NO_TARGET` 本就不走目标解析。
+    完整对照见 `details/05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`。
+    **AUTO 无目标释放不等于不命中**：`FlyEffect`（`FlyEffect.java:702/889/924`）与 `RangeEffect`
+    （`RangeEffect.java:247`）都自扫 `session.getAllUnits()`，命中与传入 `targets` 无关；空放的实质影响是
+    ① `RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者位置（`RangeEffect.java:92-104`），
+    ② `Damage / Heal / Buff / Debuff` 被 `target == null` 短路。
+    （早前「AUTO 空放 RangeEffect 不命中」的说法按代码复核不成立，已更正。）
+  - 注：**「普攻射程判距离」与「自动找目标」是两件事**，本次只删索敌，未触碰距离判定
+    （射程用单位 FP 的 `eEffectCAte_AttackDist`，`SSGameUnit.cpp:1216-1220`）。
+  - 细节沉淀：`details/06-AI-小兵实体创建与CSSAI_Soldier巡线AI接管.md` 第 12 节、
+    `details/06-AI-SkillOutDist候选过滤与自动普攻执行器.md` 第 11 节。
+
+- **明细补充表（2026-10-28，与上一条同一批 commits `80c65b7b` / `51805a4c`）：逐项 C++ 依据与 Java 落点**
+
+  > 上一条「已定稿」给出结论口径，本表给出可复查的源码行号与枚举取值，两者互补、不重复结论。
+
+  | 项 | C++ 事实 | Java 落点 | 状态 |
+  | --- | --- | --- | --- |
+  | 普攻目标来源 | `CSSAI_Hero::CheckAttackTarget()`（`SSAI_Hero.cpp:487-498`）：`LockedTargetGUID < 1` 或目标不存在/非敌 → `eEC_NotEnemy`，**没有半径内自动索敌**；站立普攻 `DoStandNormalAttack()`（`SSAI_Hero.cpp:649-708`）同样以 `LockedTargetGUID > 0` 为唯一入口 | `TargetSelectionService#resolveAttackTargetObjGuid`（删除 `DEFAULT_MAX_ACQUIRE_RANGE=60.0` 与自动索敌分支），失败按 reason 打 `[BATTLE_TARGET]`：no-locked-target / locked-target-missing / locked-target-dead / locked-target-not-enemy | ✅ 已对齐 |
+  | 技能目标要求分档 | `CSSSkill::CheckAndSetTarget()`（`SSSkill.cpp:68-95`）：`NO_TARGET` 强制 `pcTarGU=NULL`；`NEED_TARGET*` 无目标 → `eEC_UseSkillFailForNULLTarget`；`AUTO` 被 `!= AUTO` 一句豁免，带 NULL 继续（`SSSkill.cpp:81`） | `Skill.java:209-236`（`NO_TARGET` 清空 / `NEED_TARGET*` 失败）；`BattleCombatAppService#canStartWithoutTarget`（`BattleCombatAppService.java:307-320`）改为只看 `releaseWay == AUTO` | ✅ 已对齐（原判定多带 `&& !cfg.isCanTargetEnemy()`，导致 AUTO+canTargetEnemy 技能放不出来） |
+  | AUTO 无目标的朝向 | `CSSSkill::SetSkillDir()`（`SSSkill.cpp:178-193`）先取施法者 `GetCurDir()`，仅在有目标且非建筑时才改为指向目标；唯一调用点 `SSSkill.cpp:530`（Free → Preparing） | 空放回落 `SkillRequestResolution.direct(null, 0L)`；`RangeEffect` 的 `shapeDir` 回落 `caster.getDirection()`（`RangeEffect.java:70-76`） | ✅ 已对齐 |
+  | 释放方式枚举 | `ESkillReleaseWay`（`FBAll_Const.h:2376-2381`）：NO_TARGET=0 / NEED_TARGET_NO_TURN=1 / NEED_TARGET=2 / AUTO=3 | `SkillConfig.ReleaseWay`（`SkillConfig.java:60-65`），`LEGACY(-1)` 为过渡态 | ✅ 已对齐 |
+  | 机器人索敌 | `SSBTreeCon_HasTarget::Travel()`（`SSBTreeCon_HasTarget.cpp:9-31`）：`FindAroundGU(pos, parameters[0]*100)` → 按 `parameters[1]` 过滤类型 → 取最近 → `SetLockedTargetGUID` | `TargetSelectionService#findNearestEnemyByHate`（独立入口，普攻链路不再复用）+ `RobotHasTargetCondition` | ✅ 已对齐（机器人行为不变） |
+  | 回归 | — | `TargetSelectionServiceTest`（无锁定 / 锁定失效返回 0）、`BattleCombatAppServiceTargetingTest`（AUTO 无锁定按朝向空放、AUTO 有锁定仍优先用锁定敌人） | ✅ 已加 |
+
+  - 【待确认】① 与上一条【待确认】② 同一议题（`RobotAcquireTargetAction` **已裁决保留，不摘除**），此处补行号依据：
+    节点挂在 `RobotHeroBehaviorTreeFactory.java:191-196`（挂在 :60），扫描半径常量 `ACQUIRE_SCAN_RANGE`
+    （`RobotAcquireTargetAction.java:25`）：**已由 60.0（世界单位 0.6 米）对齐为 2000.0（20 米）**，commit `88037038`；
+    但**改值不等于接上配置**——它仍是硬编码常量、不读行为树 `parameters[0]`
+    （若配置把 80025 的 `n32Value` 改成 15 米，主链路会跟着变而这里不会）。同能力 C++ `SSBTreeCon_HasTarget(80025)`
+    的 Java 实现 `RobotHasTargetCondition` 已存在且作为 guard 优先级更高（`RobotHeroBehaviorTreeFactory.java:124/135/161/169`）。
+    **半径口径（2026-10-28 现状）**：主链路（有配置树，`:39` 的 `tryBuildBehaviorTreeForHero`）半径来自下发配置
+    `parameters[0] = 20` ⇒ 20 米，正常；兜底树常量 `DEFAULT_SCAN_RADIUS_FACTOR`（`:20`）原为 `1`（⇒ 1 米），
+    已由 commit `1c3db908` 修正为 `20`。⇒ 两条路径现在都是 20 米，不是“索敌整体失效”；遗留风险是 `AcquireTarget` 仍为硬编码、不随配置变化。
+    ② AUTO 空放的实际效果面尚缺运行日志实证（静态读码结论）：`FlyEffect`（`FlyEffect.java:702/889/924`）与
+    `RangeEffect`（`RangeEffect.java:247`）**都自扫 `session.getAllUnits()`**，命中与传入 `targets` 无关；
+    空放的实质影响有两处——`RangeEffect` 的 `TARGET_CENTER` 中心点退化为施法者位置（`RangeEffect.java:92-104`）、
+    `Damage/Heal/Buff/Debuff` 被 `target == null` 短路。
+    （2026-10-28 更正：初稿误写为"RangeEffect 只遍历传入 targets、空放不命中"，经代码复核后修正。）
+    ③ `NEED_TARGET_NO_TURN` 的 "NO_TURN" 服务端差异未找到落点：C++ `SetSkillDir` 把它与 `NEED_TARGET` 放在同一 case（`SSSkill.cpp:183-184`）。
+  - 细节沉淀：`details/05-技能系统-目标解析与释放方式(AUTO与锁定目标).md`、
+    `details/06-AI-执行器与机器人行为树.md`（2026-10-28 补充节）。
+
+
+
+
+
+
+- **进度补充（配置树 + 关键 modelId 子集已补齐）**：
+  - 已支持配置驱动树构建，并补齐常用 `modelId`：`80001/80003/80004/80005/80006/80007/80008/80009/80010/80011/80012/80013/80014/80015/80016/80017/80018/80019/80020/80021/80022/80023/80024/80025/80026/80027/80028/80029/80030/80031/80032/80033/80034/80035/80036/80037/80038/80039/80040/80041/80042/80043/80044` 与 `90001/90002/90003/90004/90005/90006/90007/90008/90009`。
+  - **已补齐（2026-04-02，组合节点 `Travel` 语义）**：`ai/BehaviorNode` 新增"遍历选动作"协议，`ActionNode` 在遍历阶段只产出自身、`ConditionNode` 只做 guard 判定；`SelectorNode/SequenceNode` 已按 C++ `SSBTreeSelector/SSBTreeSequence::Travel(...)` 改成"guard + fallback action + 最终只执行一个 action"的私有模型，其中 `Sequence` 还显式收口为"必须同时具备非 Action 前置和最终 action"。`RobotHeroBehaviorTreeFactory` 也已改成合法分支结构，避免同一 selector 下多个 direct action 被最后 fallback 覆盖。回归由 `RobotBehaviorTreeCompositeSemanticTest`、`RobotConfigDrivenBehaviorTreeTest`、`RobotSkillSelectionTest`、`RobotBuyItemAbsorbPrepareSkillTest` 覆盖。
+  - **已补齐（2026-04-02，Hero 锁定目标 + 持续追击施法主链）**：Java 已新增 `HeroSkillChaseRuntime`，并由 `BattlePlayerRuntimeService` 统一托管 Hero want-use-skill 运行态；`BattleCombatAppService` 现已对齐 C++ `CSSAI_Hero::AskUseSkill(...)` 的"超距不立即失败，而是记忆施法意图并开始追击"语义；`BattleUnitTickSystem` 新增 `processHeroWantUseSkill(...)`，按 500ms 节奏刷新追击，进入施法距离后自动 `startCastSkill(...)`。同时 `BattleMovementAppService` / `lockTarget(...)` 已补齐对 chase state 的主动打断收口，回归由 `HeroWantUseSkillChaseTest` 与 `BattlePlayerRuntimeServiceTest` 覆盖。
+  - **已补齐（2026-04-02，battle 内二次入队延迟收口）**：`BattleSession.submitMessage(...)` / `submitCommand(...)` 在 battle 线程内改为直接处理，避免机器人 action 与 message handler 内部的再次自投递多损失一拍；对应 `BattleActorRuntimeTest` 已新增并通过"inline command / inline message"两条断言。
+  - **已补齐（2026-04-13，`HasTarget(80025)` 重选最近目标语义）**：`RobotHasTargetCondition.tick(...)` 已对齐 C++ `SSBTreeCon_HasTarget::Travel(...)`，从"旧锁定合法则直接成功"收口为"每次扫描范围内合法候选、按距离取最近并覆写 `LockedTarget`"；`RobotHighFreqNodesSemanticTest` 已新增"旧锁定仍合法但不是最近时也应切最近"的定向回归。
+  - **已补齐（2026-04-13，`TransHome(80010/90004)` 常量技能 + `MoveByPath(90005)` 持续推进）**：`RobotTransHomeCondition/Action` 已固定走 `RobotAiConstants.TRANS_HOME_SKILL_ID(100001)`，不再读取 `RobotAICfg.xml` 的 `p0/n32Value`；同时 Java 已新增 `HeroMoveByPathRuntime + BattlePlayerRuntimeService + BattleSession.set/get/clearMoveByPath(...) + BattleUnitTickSystem.processHeroMoveByPath(...)` 的持续路径推进链，手动移动与主动攻击也会清理路径运行态。对应回归覆盖 `RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest`、`BattlePlayerRuntimeServiceTest`，本轮 43 条定向测试通过。
+  - **已补齐（2026-04-14，Hero fallback 战斗决策树第一轮扩面）**：`RobotHeroBehaviorTreeFactory` 已显式补入 `TransHome` 撤退、`MoveByPath(mode=2)` 撤退、直接施法、重选目标施法、技能超距追击、普攻续打、普攻重选/追击、`AcquireTarget` 兜底与 `Idle` 收尾分支，不再停留在仅能"选目标→追击→放技能/普攻"的薄 fallback。新增回归 `RobotSkillSelectionTest#fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy`、`#fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby`、`#fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange`、`#fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget`，并联合 `RobotHighFreqNodesSemanticTest`、`RobotConfigDrivenBehaviorTreeTest` 实跑 45 条定向测试，`Failures=0/Errors=0`。
+  - **已补齐（2026-04-14，`AskStartAutoAttack/AttackHeartBeat/DoStandNormalAttack` Hero 普攻执行器主干）**：`HeroAutoAttackRuntime` 已从"是否处于自动普攻流程"的薄标记扩成 `PURSUE/USE_SKILL` 两态运行态，并新增追击目标点缓存与 500ms move refresh 时间戳；`HeroAutoAttackSupport.processAutoAttack(...)` 统一承接 battle 入口与 tick 心跳的自动普攻推进，超距时驱动 `moveToPosition(...)` 追击，进距后停移并回落到 `SkillManager.startCastSkill(1001, ...)`；`BattleUnitTickSystem` 也已新增 `processHeroAutoAttack(...)`，使自动普攻在 `WantUseSkill` 之后、路径移动之前每拍推进。同时 Java 还新增 `HeroStandAttackRuntime` 与 `processHeroStandNormalAttack(...)`，把 `DoStandNormalAttack / m_ifStandAttack` 挂到 `auto-attack` 之后、`move-by-path` 之前，只对非 AI Hero 生效，对齐 `CSSAI_HeroRobot::DoStandNormalAttack(...)` 空覆写；主动施法、普通攻击起手、手动移动、单位注销与 cooldown 尾窗清理链也已同步补齐。定向回归 `BattleCombatAppServiceTargetingTest`、`BattleMovementAppServiceTest`、`BattlePlayerRuntimeServiceTest`、`BattleUnitTickSystemTickTest` 共 20 条全部通过。
+
+
+
+  - **已补齐（2026-03-12，技能候选过滤）**：对齐 C++ `SkillNotCD(80015)` / `SkillHasCost(80016)` 的两段式过滤：`RobotSkillNotCdCondition` 现仅按冷却过滤，新增 `RobotSkillHasCostCondition` 按 `mana/health` 过滤；`RobotHeroBehaviorTreeFactory` 默认技能链同步插入 `SkillHasCost`，避免配置树与硬编码树语义分叉。
+
+
+
+  - **已补齐（2026-03-16，BuyItem/Absorb 守门条件）**：新增 `RobotHasItemToBuyCondition(80003)` 与 `RobotHasEmptyAbsorbSlotCondition(80032)`；前者按 `HeroCfg.buyItemList[nextBuyItemIndex] > 0` 判定是否仍有可买物品，后者按"3 级第一槽、7 级第二槽"规则判断吸附槽是否还有空位，并同步收紧 `RobotBuyItemAction` 的购买序列读取为不回绕。
+  - **已补齐（2026-03-24，NoEnemy 系列 + 吸附占用）**：新增 `RobotNoEnemyHeroCondition(80019)`、`RobotNoEnemyCondition(80026)`、`RobotHasAbsorbMonsterCondition(80027)`，并补齐配置映射回归 `RobotConfigDrivenModelIdMappingTest` 与语义回归 `RobotHighFreqNodesSemanticTest`。
+  - **已补齐（2026-03-26，吸附执行态 + 真实吸附成本）**：新增 `RobotAbsorbingCondition(80033)`、`RobotHasCpForAbsorbCondition(80044)`，并将 `80044` 从"最小 CP 门槛"升级为读取 `SNPCCfg.n32ConsumeCP` 的真实吸附成本模型（祭坛归属怪翻倍）；语义回归扩展到 `RobotHighFreqNodesSemanticTest`，消息处理回归扩展到 `VirtualThreadBattleMessageHandlerGoodsAbsorbTest`。
+
+  - **已补齐（2026-03-24，目标/资源侧长尾条件）**：新增 `RobotHasSelfAltarCondition(80028)`、`RobotRandomCondition(80029)`、`RobotLevelBiggerCondition(80030)`、`RobotCpBiggerCondition(80031)`，并在 `RobotConfigDrivenModelIdMappingTest` 与 `RobotHighFreqNodesSemanticTest` 同步补齐映射与语义回归。
+  - **已补齐（2026-03-24，战斗判定侧长尾条件）**：新增 `RobotEnemyTargetHpLowerThanHitCondition(80036)`、`RobotNotBeHurtCondition(80040)`、`RobotSkillTypeCheckCondition(80041)`、`RobotCheckAttackTargetCondition(80043)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
+  - **已补齐（2026-03-25，怒气/回城/野怪类型侧长尾条件）**：新增 `RobotFullFuryCondition(80035)`、`RobotHeroInSpringCondition(80039)`、`RobotMonsterTypeCondition(80042)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。**补充收口（2026-03-26）**：`80035` 的 Fury 满值判定已统一走 `Hero.hasFullFuryValue()`，不再在 AI 节点内重复展开 `mana` 近似逻辑；`NotifyFuryValue(51)` / `NotifyFuryState(52)` 的 Java 下行构包已收口到 `BattleNotifyService`，其中 `FuryState` 继续走 AOI watcher 广播，而 `FuryValue` 与重连单播则通过 `sendToHeroOwnerAndObservers(...)` / `sendFuryValueSnapshotToWatcher(...)` 区分 public/private 两类路由。
+
+
+
+
+  - **已补齐（2026-03-25，开局/兵力/血量/技能类型侧条件）**：新增 `RobotGameInStartTimeCondition(80001)`、`RobotHeroNumLowerCondition(80011)`、`RobotSelfHPLowerCondition(80012)`、`RobotHaveSkillByTypeCondition(80014)`，并将映射回归扩展到 `RobotConfigDrivenModelIdMappingTest`，语义回归扩展到 `RobotHighFreqNodesSemanticTest`。
+  - **已补齐（2026-03-25，购买/定身/保护友军侧条件）**：新增 `RobotHasCpToBuyItemCondition(80004)`、`RobotRestrainCondition(80008)`、`RobotFriendHeroHurtedCondition(80020)`、`RobotEnemyHeroAttackFriendHeroCondition(80021)`。
+  - **已补齐（2026-03-27，购买成本链与合成长尾）**：`RobotHasCpToBuyItemCondition(80004)` 已改为通过 `UnitConfigManager.buildGoodsBuyPlan(...)` 计算补差价后的真实购买成本，继续保持 C++ `HasCpToBuyItem` 使用个人 CP 做门槛判断；`VirtualThreadBattleMessageHandler.handleBuyGoods(...)` 则已进一步对齐 `AskBuyGoods` 的 `TryDownCompose/TryUpCompose`、`bUniqueID/un32UniqueTypeID`、`n32OverlapTimes` 与 `NotifyGoodsInfo` 同步主干，`80004 -> 90002 -> AskBuyGoods` 的购买语义现已完成二次收口。
+
+
+  - **已补齐（2026-03-25，爆气/祭坛投放动作）**：新增 `RobotFuryExpersionAction(90007)`、`RobotPutAltarMonsterAction(90008)`，并打通 `AskGasExplosion(16400)` 的 `ReportGCMsgHandler -> VirtualThreadBattleMessageProcessor -> VirtualThreadBattleMessageHandler` 路由闭环。**补充收口（2026-04-03）**：成功爆气后现已补发 `FuryState -> FuryValue -> NotifySkillInfo -> NotifyHeroInfo`；怒气运行态超时结束时，`BattleUnitTickSystem` 会按 C++ `CheckFuryRunEnd` 语义补发 `FuryState + NotifySkillInfo`，用于技能槽 remap 回普通槽位并清零私有 CD；重连路径 `handleAskEnterBattle` 继续通过 `sendReconnectHeroPrivateSnapshots(userId)` 给玩家自己单播 `NotifyGoodsInfo(89)`、`NotifySkillInfo(39)`、`FuryValue(51)`、`FuryState(52)`、`AbsorbRes(67)` 五段私有快照。回归锁定在 `BattleNotifyServiceTest`、`BattleUnitTickSystemTickTest`、`VirtualThreadBattleMessageHandlerGoodsAbsorbTest` 与 `VirtualThreadBattleMessageHandlerEnterBattleTest`。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  - 目标选择：锁定目标优先；无锁定目标时按 C++ `GetHateLevel` 类型优先级选敌，同优先级取最近。
+
+- **对齐程度**：部分对齐（配置树、Hero want-use-skill 主链、battle 内二次入队延迟，以及 robot 同拍输入窗口/100ms cadence 已完成第二轮收口；剩余差距主要在 `effect/passive` 相序、更细的节点级 cooldown 边界以及若干长尾数值/资源语义）
+
+
+
+---
+
+## 9. 视野（Sight/AOI）
+
+- **C++**：`CSSightMgr` + `CSSight` + `ISSightObject/ISSightLight`
+  - 增量同步（Appear/Disappear）
+  - ChildSightObject（buff/挂件跟随）
+  - 500ms 全量 + Sensitive 高频优化
+  - OB 全图视野
+  - `enum ESightType { ESightType_Normal, ESightType_OB }`（视野判定机制）
+  - 多个 `CSSight` 实例（视野分组，如阵营、专用）
+
+- **✅ 已实现（2026-05-11，移除 SightKey，完全对齐 C++ 对象引用设计）**：Java 侧已完全对齐 C++ `CSSight` 的对象引用设计：
+  1. **已删除 `SightGroup.java` 枚举**：C++ `ESightType` 只描述视野判定机制（DEFAULT/OB），分组通过多个 `CSSight` 实例实现，不需要 `SightGroup` 枚举。
+  2. **已删除 `SightKey.java` 类**：C++ `CSSight` 没有键值概念，而是通过对象指针（`CSSight*`）引用。Java 侧已移除 `SightKey`，改为直接持有 `CssSight` 引用。
+  3. **`CssSight` 独立类**：对齐 C++ `CSSight` 的独立类设计，无 `key` 字段，构造方法为 `CssSight()`（无参）。
+  4. **`CssSightMgr` 管理多个 `CssSight` 实例**：
+     - `sightList` 字段：`List<CssSight>`（对齐 C++ `m_SightVec`）
+     - `watcherToSightMap` 字段：`Map<Long, CssSight>`（用于快速查找 watcher 所属的 CssSight）
+     - 方法签名：所有接受/返回 `SightKey` 的地方已改为 `CssSight` 引用
+  5. **调用者持有 `CssSight` 引用**：`SightSystem` 持有 `defaultSight`、`campSight`、`specialSight`、`obSight` 字段（均为 `CssSight` 类型），通过 `mgr.createSight()` 创建并持有引用。
+
+  **对齐效果**：
+  - ✅ Java 侧现在完全对齐 C++ 的 `CSSight*` 对象引用设计
+  - ✅ 消除了不必要的 `SightKey` 中间层
+  - ✅ 简化了 API 签名（直接传递 `CssSight` 引用）
+  - ✅ 更贴近 C++ 的设计语义
+
+  回归：`CssSightMgrExtraLightTest`、`CssSightMgrDoSightDiffIntegrationTest`、`CssSightSourceAdapterTest`。
+  参考：Change 文档 `openspec/changes/remove-sightkey-align-cpp/`、设计说明 `details/10-视野系统-移除SightKey对齐C++设计说明.md`。
+
+- **Java**：`battle/system/SightSystem` + `sight/cssight/CssSightMgr` + `sight/cssight/CssSight`（独立类，对齐 C++ `CSSight` 独立类设计）
+  - 可见集合增量 diff（Appear/Disappear）
+  - ChildSightObject（bind/unbind + 立即补发）
+  - 500ms 全量 + 非全量仅敏感对象
+  - 支持统一隐身入口 + 最小反隐 hook：通过 `GameUnit.isInvisibleForSight()` 过滤不可见对象（当前含 `BuffType.STEALTH` 与额外运行时隐身计数），并支持 watcher 侧 `canRevealInvisibleForSight()` 让隐身目标继续走正常距离/Light 判定
+  - Hero 进入视野时补发 `NotifyHeroInfo` 快照（`BattleSession.sendHeroInfoSnapshotToWatcher` + `SightSystem.sendAppear`），对齐 C++ `CSSHero::OnAppearInSight` 的 level/exp/fury/absorb 附加同步；回归：`SightNewWatcherSnapshotTest`
+  - **battle 广播路由收口（2026-04-03，文档验收）**：Java 已明确拆成两条承载线：`SightSystem.sendAppear/sendDisappear` 负责可见性切换时的 `GOAppear/Disappear + Range/Link + Buff/Passive/HeroInfo/State` 快照补发，`BattleNotifyService.sendToVisibleOrBroadcast(anchorGuid, ...)` 负责运行时 AOI 定向广播；整体对应 C++ 的"`ISSightObject::OnAppearInSight/OnDisappearInSight` + `CSSBattle::SendMsgToAllWatcher/SendMsgToSelfAndOB/SendMsgToOB/BroadMsgToGC`"分层。细节沉淀见 `details/07-视野与广播系统-广播分层与消息路由.md`。
+
+  - 虚拟 SightObject（trap/私人特效/关卡物件）：按 owner-sight/强制可见策略纳入 AOI（`registerOrUpdateTrapModel/registerOrUpdatePrivateEffectModel/registerOrUpdateLevelObjectModel/registerOrUpdateSpecialLevelObjectModel`），并纳入 tick 对象快照保证"新 watcher"可见索引补齐；回归：`SightCategoryPolicyTest` + `SightVirtualObjectNewWatcherTest` + `SightSpecialKeyScopedVisibilityTest`
+
+
+  - SPECIAL 可广播效果对象（Range）路由：`notifySkillModelRangeInSpecialSight/notifySkillModelRangeEndInSpecialSight` + `registerOrUpdateSpecialRangeModel/unregisterSpecialRangeModel`，并补齐 `notifySkillModelLeadingByAnchor`（按锚点对象路由 Leading 广播），支持专用 sightKey 容器可见；回归：`SightSpecialRangeRoutingTest`
+  - **已补齐（2026-04-16，owner/light 生命周期与 SPECIAL 断线边界）**：`SightSystem.onUnitRemoved(...)` 现已统一接入 `cleanupOwnedSightModelsOnUnitRemoved(...)`，会在单位退场时同步回收 caster/owner 派生的 `Range + TRAP + PRIVATE_EFFECT`，并通过 `unregisterRangeModelInternal/removeSightLightFromCamp/unregisterVirtualModel` 清理 `sightExtraLights` 与旧可见索引；`SightSystem.getWatchersForPosition(...)` 也已合并 `hero light + sightExtraLights`，让普通 Range 能在创建当拍把 `RangeEffect` seed 给远端同 camp watcher；`getWatchersBySpecialSightKey(...)` 则已过滤 `disconnectedWatchers`，避免 `SPECIAL Range / scoped level object` 把断线 watcher 重新种回 AOI。回归：`SightRangeLightLifecycleTest`、`SightDisconnectWatcherCleanupTest`、`BattleWorldLifecycleServiceTest`。
+  - **新增验收结论（2026-04-24，多 Sight 容器 3 槽约束）**：`CssSightMgr` 已新增 `objectToSightRefs` 作为 Java 版 `sightArray[3]` 的运行时账本，并通过 `tryAcquireSightSlot/releaseSightSlot` 将 `MAX_SIGHTS_PER_OBJECT = 3` 统一接入 tick diff、new watcher seed、removeWatcher、external visibility add/remove；`SightSystem` 也已新增 `resolveWatcherSightKey(...) + addVisibleObjectForWatcher/removeVisibleObjectForWatcher`，把 `Range/Link/child/virtual object/summon/owner-only visible` 的即时 seed/cleanup 路径全部收口到同一套约束。专项回归：`CssSightMgrExtraLightTest.objectShouldRejectFourthSightContainer()`、`SightRangeLightLifecycleTest.rangeSeedShouldRespectMaxSightContainers()`；并已通过 `sight-targeted-tests.log`（11/0/0）、`scene-server-full-test.log`（716/0/0）与 `full-build-after-sight-limit.log`（`Reactor Summary ... SUCCESS` + `BUILD SUCCESS`）验证。
+  - **已补齐（2026-05-15，Range Light 生命周期回归收口）**：`SightSystem.registerOrUpdateRangeModelInternal(...)` 现已确保普通 Range 首次创建/换 camp 时都把 `RangeSightObject` 正式挂入对应 `campToSight` 的 `lightSet`，并同步补齐 `CssSight.camp` 元数据；`getSightForWatcher(...)` 的即时 seed fallback 也已调整为 `OB -> SPECIAL -> CAMP -> DEFAULT`，避免 SPECIAL watcher 被误判进 camp 容器、导致普通 Range seed 误占第 4 个 sight 槽。与此同时，`unregisterRangeModelInternal(...)` 已改为先从 camp sight 移除 light、再注销 registry，并在 Range add/remove 后强制下一拍做 full diff，从而让 extra light 对非 Sensitive 敌人的揭示/回收都能按帧生效。定向回归：`SightRangeLightLifecycleTest`、`BattleWorldLifecycleServiceTest`、`SightSpecialRangeRoutingTest`、`SightDisconnectWatcherCleanupTest`。
+  - **已补齐（2026-04-29，接口化骨架第一阶段）**：围绕"保留 `CssSightMgr` 算法骨架、恢复 `ISSightLight/ISSightObject` 契约"这一目标，Java 侧已先落第一阶段兼容骨架：新增 `sight/api/ISSightLight`、`ISSightObject`、`SightContext`，新增 `sight/registry/SightObjectRegistry`、`SightLightRegistry`、`DefaultSightRegistryCenter`，新增 `sight/bridge/CssSightSourceAdapter`，并在 `SightSystem` 内通过 `sightRegistryCenter + sightContext + sourceAdapter` 把新接口层接到 `cssSightMgr.tick(...)` 前面。当前策略是"已注册接口对象优先、未迁移对象继续回落 legacy source/sink"，因此对象建模入口已开始收口。定向回归：`DefaultSightRegistryCenterTest`、`CssSightSourceAdapterTest`。
+  - **已补齐（2026-04-29，接口化重构第二阶段首轮接线）**：`RangeSightObject`、`LinkSightObject`、`VirtualSightObject` 已进入 `sight/object`，并已在 `SightSystem` 的 `registerOrUpdateRangeModelInternal/registerOrUpdateLinkModel/registerOrUpdateVirtualModel` 中完成对象实例注册；其中 `RangeSightObject` 还会同步接入 `registerLight/unregisterLight`，`unregisterRangeModelInternal/unregisterLinkModel/unregisterVirtualModel` 以及 `onUnitRemoved(...)` 内的 Link 回收路径也已补齐 registry 清理。这样 `CssSightSourceAdapter` 在 `CssSightMgr.tick(...)` 的 diff 回调中，已能让 `Range/Link/Virtual` 优先走新对象实现的 `position/visibility/appear/disappear` 语义，而不是再落回旧 `SightSystem` 分支。当前仍保留 `RangeSightModel/LinkSightModel/VirtualSightModel` 作为运行时数据容器，因此更准确的口径是"第二阶段首轮接线已完成，但旧分支尚未清退"。定向回归：`SightRangeEffectVisibilityTest`、`LinkSightCouplingTest`、`SightVirtualObjectNewWatcherTest`。
+  - **已补齐（2026-04-29，接口化重构第三阶段最小接线）**：`GameUnitSightAdapter` 已进入 `sight/object`，并通过 `BattleWorldLifecycleService.registerUnit(...) -> SightSystem.onUnitRegistered(...)` 自动注册到 `SightObjectRegistry + SightLightRegistry`；`SightSystem.onUnitRemoved(...)` 也会同步回收单位对应的 object/light registry。当前 `GameUnitSightAdapter` 已承接单位的坐标、可见性、隐身/反隐、CAMP 容器归属、owner always-visible、sensitive 与 light 半径语义，因此 `GameUnit` 已开始进入统一接口契约。定向回归：`SightGameUnitAdapterTest`。
+  - **已补齐（2026-04-29 ~ 2026-05-07，接口化重构第四到第六阶段首轮收口）**：已新增 `sight/notify/SightNotifyService`，并将 `RangeSightObject`、`LinkSightObject`、`GameUnitSightAdapter`、`BuffSightObject`、`PassiveSightObject` 的 `onAppearInSight/onDisappearInSight` 统一委托给该服务；`SightSystem.sendAppear/sendDisappear(...)` 也已继续收口为"registry object 优先 + unit 批量发送"的统一分发，不再保留 `Range/Link` 类型大分派，也不再依赖 unit missing 时的通用 `DisappearInfo` fallback。与此同时，`BattleWorldLifecycleService.unregisterUnit(...) -> SightSystem.onUnitRemoved(...)` 已调整为先走对象化 Disappear，再回收 parent/child 的 object/light registry，保证单位退场路径与普通 AOI diff 共享同一套 `ISSightObject` 发送链。至 2026-05-07，`BattleNotifyService/BattleSession` 中的 `notifyBuffEffect`、`notifyPassitiveSkillLoad/UnLoad`、`sendPassiveSkillSnapshotToWatcher/UnloadToWatcher` 兼容入口也已物理删除。定向回归：`SightBuffSyncTest`、`PassiveSkillChildSightTest`、`PassiveSkillSightSnapshotTest`、`DefaultSightRegistryCenterTest`、`CssSightSourceAdapterTest`、`SightRangeEffectVisibilityTest`、`LinkSightCouplingTest`、`SightVirtualObjectNewWatcherTest`、`SightGameUnitAdapterTest`。
+  - **✅ 已实现（2026-05-09，`ISSightLight.IsInSight` default 方法）**：`ISSightLight` 接口已新增 `default boolean isInSight(double x, double y, SightContext ctx)` 方法，对应 C++ `ISSightLight::IsInSight(float x, float y)`。该方法在 `CSSight::IsInSight(ISSightObject* pSObject)` 中被调用（遍历 `m_sightLishtMap` 中的所有光源，调用 `pLight->IsInSight(pObject->GetSightPosX(), pObject->GetSightPosY())`）。Java 侧 `ISSightLight.isInSight()` 已实现圆形判定逻辑，坐标转换：C++ Y → Java Z。测试覆盖：`CssSightMgrDoSightDiffIntegrationTest`（4个集成测试）、`CssSightMgrExtraLightTest`（2个光源管理测试）。
+
+  - Link 对象按 target child-sight 可见性路由：`registerOrUpdateLinkModel/unregisterLinkModel` + `notifySkillModelStartLink/notifySkillModelStopLink`，支持目标进入/离开视野时自动 Start/StopLink；回归：`LinkSightCouplingTest`
+
+
+
+
+
+
+
+
+
+- **对齐程度**：基本对齐（OB/CAMP/SPECIAL 最小闭环已具备；owner-sight 已补齐"Range/场域对施法者恒可见"+"Range 挂载 CAMP sight 时同阵营强制可见（owner==sight）"+"普通 Range 作为 extra light 的即时 seed"+"单位移除时 owner/caster 派生 `Range + TRAP + PRIVATE_EFFECT` 统一清理"+"SPECIAL sightKey 分组可见"+"SPECIAL Range 专用路由并可按锚点对象路由 Leading 广播"+"SPECIAL/断线 watcher 不会被即时 seed 回 AOI，需等 `rebuildWatcherVisibilityForReconnect(...)` 恢复"+"Link 按 target child-sight 可见性自动 Start/Stop 广播"+"多 Sight 容器最多 3 槽并在 tick/即时 seed/cleanup 主链统一 enforce"+"Hero/召唤物/祭坛 icon 三类附加快照"+"断线 watcher 当帧退订、重连 world replay 恢复"的最小语义；并已补齐 `ReportAltarStrawSolder(16397)` / `BornSoler` 的祭坛正式业务链（入口路由、吸附槽消费、祭坛运行态、定时出兵、BornSoler 广播、死亡回写，回归：`VirtualThreadBattleMessageHandlerAltarTest`、`AltarBornSoldierSpawnTest`）；当前剩余的主要视野长尾缺口已不再是 `MAX_SIGHTS_PER_OBJECT` enforce，而是更多 sight 类型扩面与更细运行态边界继续验收）
+
+
+
+
+
+
+
+
+
+
+  - **❌ 不移植（2026-05-09 核实为死代码）**：C++ `CSSightTool`（`GetSightCellValue`/`GetSightPos` 无任何调用点）和 `CSSightLight`（从未被实例化）均为死代码，Java 侧不移植。对应 Java 文件已删除。`ISSightLight` 接口本身活跃使用（被 `CSSGameUnit`、`CSSSkillEffect_Range` 实现），Java 侧 `ISSightLight` 接口已对齐。
+
+- **✅ 2026-10-27 新增：光源半径对齐 3000 + 同阵营 owner 旁路**（change `fix-sight-range-align-cpp`，commit `180ff752`）
+
+  | 项 | C++ 事实 | 修复前 Java | 修复后 Java 落点 |
+  | --- | --- | --- | --- |
+  | 单位光源半径 | `CSSGameUnit::GetLightDistance()` 恒返回硬编码 **3000**（`SSGameUnit.h:154`，virtual 但全库无 override） | `DEFAULT_SIGHT_RANGE=35`、`MAX=200` 钳制 | `GameUnitSightAdapter:23-24` 与 `SightSystem:63-64` 均改为 3000；`GameObject:60` 默认值 1000 改为 3000 |
+  | 同阵营可见性 | `EnterBattle` 的 `AddSightLight(pcGO, pcGO, campID)`（`SSBattle_Scene.cpp:66-68`）→ `CSSight::AddSightLight` 的 `SetOwner(this)`（`SSight.cpp:42-46`）→ `AddSightObject`（`SSightMgr.cpp:79-81`）与 `CheckObjectInSight`（`:236-241`）对 `owner==sight` **直接判可见 / 直接 return，跳过距离圆** | `GameUnitSightAdapter#isInSightContainer` 是返回 false 的 TODO stub | `GameUnitSightAdapter:95-104` 实现为「阵营 sight 且 `unit.getCamp()==sight.getCamp()` 则 true」 |
+  | 误读常量澄清 | `c_SightCellSize=200`（`SSightTool.h:20`）是已废弃的格子化视野、**无调用点**；`n32Visibility` 是死字段（`SSCfgMgr.cpp:891` 解析后无人读） | 200 曾被当成视野上限 | 文档化为死代码，禁止照抄 |
+
+  - **验证基线**：3000 以内敌方可见；3000 以外敌方不可见（4694 处的野怪看不见是**正确行为**）；同阵营建筑/单位不受距离限制。
+  - C++ 侧 3000 的量级校验：地图 `1001.map` 文件头 = 1001 / 300 / 200，配 `c_n32CellSize=100`（`FBAll_Const.h:92`）→ 世界约 30000×20000，3000 约等于 30 格。
+  - 细节沉淀与【待确认】：`details/07.1.4-视野系统-光源半径与同阵营owner旁路.md`（含 `visibilityRange` 配置覆盖分支属自造语义、Java 用阵营相等模拟 owner 指针、边界值严格小于、OB 旁路未验证）。
+
+---
+
+## 10. 吸附属性加成（ChangeFPInAbsorb）
+
+### 10.1 C++ 语义
+
+- **C++**：`CSSHero::ChangeFPInAbsorb(const SNPCCfg& pNPCCfg, bool bAdd)`
+  - 遍历 `pNPCCfg.n32AbsorbAttriChange[eEffectCate_None..eEffectCate_Restrain]`（固定值加减）
+  - 遍历 `pNPCCfg.n32ConsumePer[eEffectCate_None..eEffectCate_Restrain]`（百分比千分比加减）
+  - 调用 `ChangeFPData((EEffectCate)i, n32ChangeNum, n32Persent, bAdd)` 做属性修改
+  - 吸附时 `bAdd=TRUE`（加属性），解吸时 `bAdd=FALSE`（减属性）
+  - 调用方：吸附成功时 `SSAI_Hero.cpp:403` 调 `ChangeFPInAbsorb(*cfg, TRUE)`；解除吸附时 `SSHero.cpp:1067` 调 `ChangeFPInAbsorb(*cfg, FALSE)`
+
+- **Java**：
+  - `UnitConfigManager.parseNpcCfg()`：解析 `SNPCCfg.n32ConsumePer[23]`（offset=252）与 `n32AbsorbAttriChange[23]`（offset=344），存入 `UnitConfig.absorbFpEntries`
+  - `BattleSpecialActionAppService.applyAbsorbFpChanges(hero, entries, add)`：静态方法，按 `effectCate` 映射到 Hero 属性做加减
+  - `BattleSpecialActionAppService.absorbMonster()`：吸附成功后调 `applyAbsorbFpChanges(hero, entries, true)`；覆盖旧槽前先调 `applyAbsorbFpChanges(hero, oldEntries, false)` 回退旧属性
+  - `BattleSpawnSystem.removeHeroAbsorbByMonsterType()`：祭坛出兵覆盖吸附槽时，清槽前先回退属性
+
+- **对齐程度**：已对齐（2026-03-31）
+  - C++ `n32ChangeNum`（固定值）→ Java 直接属性加减（如 `setPhysicalAttack(getPhysicalAttack() + delta)`）
+  - C++ `n32Persent`（百分比千分比）→ Java 百分比属性加减（如 `setLifeSteal(getLifeStealPermilleInt() + percentDelta)`）
+  - 覆盖范围：effectCate 5(PhyAttack)~41(SpellVamp) 的所有主干属性类型
+  - **回归测试**：`AbsorbFpChangeTest`（5 条：固定值加减、百分比加减、空列表守卫、null 守卫、覆盖槽回退）
+
+当你看到某段 Java 逻辑时，可以用下面的关键词反查 C++ 源码：
+
+- **移动稳定性**：`predictStepBlocked/tryTurnDir/repath` → C++ `TestNextStepMove/TryTurnDir/ReFindPath`
+- **技能状态机**：`SkillState` / `PREPARING/RELEASING` → C++ `CSSSkill::HeartBeat`
+- **效果调度**：`BattleEffectManager` → C++ `CSSEffectMgr::OnHeartBeat`
+- **Buff 叠层/驱散**：`BuffManager` / `dispel` → C++ `CSSSkillEffect_Buf` / `CSSSkillEffect_Purification`
+- **位移/回城/传送**：`TELEPORT/ForceMove` → C++ `CSSSkillEffect_Move` + `CSSMoveMgr`
+- **AOI/Appear/Disappear**：`SightSystem` → C++ `CSSightMgr::CheckObjectInSight`
+
+如果你愿意，我也可以在你指定的某个 Java 文件上做"逐方法"对照（每个方法标注对应 C++ 函数和调用链）。
+
+---
+
+## 11. P0 FLY/RANGE 对齐清单（模块-函数-测试三级矩阵）
+
+> 更新时间：2026-03-03（本轮继续补齐复杂效果组合的被动/表现边界并回归，含 FLY 命中队列时序）。
+
+### 11.1 RANGE（`CSSSkillEffect_Range` ↔ `RangeEffect`）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义（本轮） | 回归测试 |
+|---|---|---|---|
+| RANGE 生命周期 | `RangeEffect.onBegin` | Begin 立即触发一次 interval；首次后 `nextIntervalAt=startTime+interval` | `RangeEffectTest.intervalScanTriggersTargetsInRange` |
+| RANGE 生命周期 | `RangeEffect.onUpdate` | `duration` 用严格 `>`；`duration<=0` 在 begin 后下一帧结束 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
+| RANGE releaseTimeDelay | `RangeEffect.onBegin/onUpdate` + `EffectConfig.releaseTimeDelay` | 对齐 C++ `n32ReleaseTimeDelay`：Begin 同拍与整个延迟窗口内都不提前触发命中扫描（C++ `Begin()` 末尾直接调 `Update(now,0)`，而 `Update` 先检查 delay） | `RangeEffectTest.releaseTimeDelayShouldSuppressEarlyScans` |
+
+| RANGE 次数+存活 | `RangeEffect.onUpdate` | 对齐 C++ 三段式：次数用完后仍等 lifeTime 到期才结束（作为视野对象存活） | `RangeEffectTest.rangeTimesExhaustedStillAliveDuringLifeTime` |
+| RANGE 次数语义 | `RangeEffect.tryTriggerInterval` | `rangeTimes<=0` 不触发 interval 链；按"触发次数"计数 | `RangeEffectTest.rangeTimesZeroShouldNotTrigger`、`RangeEffectTest.rangeTimesLimitsIntervalTriggers` |
+| RANGE next 链路 | `RangeEffect.tryTriggerInterval` | `intervalNextEffects`（结构化）优先于 `intervalNextEffectIds` | `RangeEffectTest.intervalStructuredNextShouldBePreferred` |
+| RANGE 表现下行 | `RangeEffect.onBegin/onEnd` | `bIfHasEffect=false` 不下行 `RangeEffect/RangeEffectEnd`，逻辑仍生效 | `RangeEffectTest.rangeHasEffectFalseSkipsDownlinkButKeepsLogic` |
+| RANGE 命中被动边界 | `RangeEffect.tryTriggerInterval` + `SkillEffect.triggerHitPassive` | 即使 `intervalNextEffects/Ids` 为空，命中目标仍触发 `OnSkillHitTarget` 语义（`SKILL_ATTACK`）；仅"效果链展开"可为空 | `RangeEffectTest.noIntervalNextShouldStillTriggerHitPassive` |
+| RANGE 扇形中心重合 | `RangeEffect.tryTriggerInterval` SECTOR 分支 | 对齐 C++ `checkPos.Equal(m_CurPos)` 特判：目标与 AOE 中心重合时直接命中 | `RangeEffectTest.sectorCenterOverlapShouldHit` |
+| RANGE effect 级目标过滤 | `EffectConfig.isTargetAllowed` + `RangeEffect.tryTriggerInterval` | 对齐 C++ `CheckHitTargetCamp + CheckHitTargetType`：场域扫描同时按 camp 与 Hero/Monster/Building 三维过滤，不再只看 `targetType` | `RangeEffectTest.rangeShouldSkipBuildingTargetsWhenAffectBuildingFalse` |
+
+
+
+### 11.2 FLY（`CSSSkillEffect_Fly` ↔ `FlyEffect`）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义（本轮/P0） | 回归测试 |
+|---|---|---|---|
+| FLY 发射与分支 | `FlyEffect.onBegin` | 覆盖 `FOLLOW/DIRECT/BOOMERANG/BOUNCE/BOUNCE_NO_REPEAT/AREA/AUTO_FIND`；多投射物角度散射 | `FlyEffectTest.triggersHitNextEffectsWhenArrived_follow` |
+| FLY 表现层取点 | `UnitConfigManager.parseHeroCfg/parseNpcCfg/applyTo` + `GameUnit.getEmitPosition/getOnHitPosition` + `FlyEffect.onBegin/updateFollow/updateBounce/updateBoomerang` | 对齐 C++ `GetEmitPos/GetOnHitPos`：Hero/NPC 的 `cEmitPos/cOnHitPos` 已接入运行态，投射物起飞点、追踪命中点、回旋返手点与 emit 协议 targetPos 均改走 `emitPos/onHitPos`（含基类 fallback） | `FlyEffectTest.directShouldStartFromCasterEmitPosition`、`FlyEffectTest.followShouldTrackTargetOnHitPosition` |
+| FLY Warmup | `FlyEffect.onUpdate` | 发射后 50ms 内不推进（对齐 C++ 保护窗） | `FlyEffectTest.directShouldHitTargetWithSmallTicks` |
+
+| FLY 命中结算时序 | `FlyEffect.processPendingHits/queueHit` | 对齐 C++ `m_lEmitHitTargetArr`：本帧碰撞仅入队，下一帧统一触发命中被动与 `hitNext` 链 | `FlyEffectTest.triggersHitNextEffectsWhenArrived_follow`、`FlyEffectTest.bounceNoRepeatChainsToNextTarget` |
+| DIRECT 碰撞 | `FlyEffect.updateDirect` + `collectHitTargetsAtPoint` | 先碰撞后移动；穿透可多目标，非穿透首目标即结束 | `FlyEffectTest.directPenetrateHitsMultipleTargets`、`FlyEffectTest.directNonPenetrateStopsAtFirstHit` |
+
+| BOUNCE 链路 | `FlyEffect.updateBounce/onBounceHit/findNextBounceTarget` | 命中后按范围选下一跳；`BOUNCE_NO_REPEAT` 去重 | `FlyEffectTest.bounceNoRepeatChainsToNextTarget` |
+| BOOMERANG 回旋 | `FlyEffect.updateBoomerang` | lifeTime 到期转向并下行 turn；返回施法者后结束 | `FlyEffectTest.boomerangTurnsBackAndEndsWhenReturned` |
+| AREA interval | `FlyEffect.updateArea` | `nextAreaEffectTime` 固定步长推进；周期 AoE 可重复命中 | `FlyEffectTest.areaHitsTargetsByInterval` |
+| FLY isDestroyed 守卫 | `FlyEffect` 全 18 处 `isDead()` 检查 | 对齐 C++ `GetExpire()`：在所有目标/施法者存活判断处补充 `isDestroyed()` 前置检查，防止"已标记 destroyed 但 dead 尚未设置"时间窗口内继续命中/追踪 | `FlyEffectTest.followEndsWhenTargetDestroyed`、`FlyEffectTest.directSkipsDestroyedTargetInCollision` |
+
+### 11.3 与视野/广播耦合回归（RANGE 相关）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义 | 回归测试 |
+|---|---|---|---|
+| RANGE CAMP 可见性 | `BattleSession.notifySkillModelRange/RangeEnd` + `SightSystem.registerOrUpdateRangeModel` | 场域挂载 CAMP sight 后同阵营可见 | `SightRangeLightLifecycleTest` |
+| RANGE SPECIAL 路由 | `BattleSession.notifySkillModelRangeInSpecialSight/RangeEndInSpecialSight` + `SightSystem.registerOrUpdateSpecialRangeModel` | SPECIAL sightKey 分组可见与下行路由一致 | `SightSpecialRangeRoutingTest` |
+
+### 11.4 LEADING（`CSSSkillEffect_Leading` ↔ `LeadingEffect`）
+
+| 模块 | Java函数（迁移承载点） | 对齐语义 | 回归测试 |
+|---|---|---|---|
+| LEADING isUsingSkill 生命周期 | `LeadingEffect.isUsingSkillEffect` | 对齐 C++ `m_isUsingSkill`：构造 TRUE → Begin TRUE → End FALSE（动态状态量，不再硬编码 `return true`） | `LeadingEffectTest.isUsingSkillEffectLifecycle`、`LeadingEffectTest.isUsingSkillEffectFalseAfterInterrupt` |
+| **P0 LEADING 中断路径 stopDependentEffects 修复** | `LeadingEffect.onUpdate` + `LeadingEffect.onEnd` | **修复前**：中断条件调 `forceStop()` → `end()` 跳过 `stopDependentEffects()` → 依赖效果泄漏。**修复后**：中断条件直接 `return true`（走正常 `end()` 路径），`end()` 无条件执行 `stopDependentEffects()`；失败时 `onEnd()` 设 `suppressEndNextEffects=true` 对齐 C++ 仅 `eLeading_Success` 时 `AddEffectsFromCfg` | `LeadingEffectTest.interruptShouldStopDependentEffects` |
+| **P1 LEADING 目标惰性重选删除** | `LeadingEffect.onUpdate` | 删除 `checkTargetState` 块内 `leadingTarget==null` 时的 `selectTarget()` 重选逻辑，对齐 C++ `target==NULL` 直接 `return eEC_EffectEnd` | `LeadingEffectTest.nullTargetShouldInterruptDirectly_noReselection` |
+
+## 12. 配置二进制布局（CS → SS 结构体内联下发）
+
+> 2026-10-27 新增。C++ 的配置下发不是 protobuf 字段序列化，而是**结构体裸内存 memcpy**；
+> Java 侧必须手写偏移，没有任何编译期校验。本节登记已核实过的结构体与落点。
+
+### 12.1 `SSNewSkillCfg`（技能主配置）—— sizeof = 1224
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 线上格式 | CS `FillStrOfCfg`：`resize(sizeof(cfg))` + `memcpy`（`CSBattleMgr.cpp:87-91`）；SS `OnMsgFromCS_NotifyNewSkillCfgList`：`memcpy` 回读（`SSCfgMgr.cpp:1116`） | `CsSkillCfgCodecs#encodeNewSkill/decodeNewSkill`（central-server） + `SkillConfigManager#parseNewSkillCfg`（scene-server） | ✅ 已对齐 |
+| sizeof | **1224** = 固定头 72 + `asSkillModelList[16]` × 72（`FBAll_Const.h:2392-2416` / `:2273-2280` / `:127-128`） | `NEW_SKILL_CFG_SIZE=1224`（原为 **1240**，已修正）；`C_NEW_SKILL_CFG_BYTES=1224` | ✅ 已修正 |
+| 关键偏移 | `bIsConsumeSkill`=9、`eReleaseWay`=12、`n32UpgradeLevel`=16、`n32UseMP`=20、`n32CoolDown`=36、`n32ReleaseMilsec`=40、`n32SkillLastTime`=44、`fReleaseDist`=48、`eUseWay`=52、`n32TriggerRate`=56、四个 BOOLEAN=60..63、`bIfImpact`=64、`eSkillTargetCate`=68、`asSkillModelList`=72 | 同上三处同步修正（`SkillConfigManager:377-399` 八处偏移） | ✅ 已修正 |
+| 对齐规则 | `BOOLEAN` 为 1 字节、4 字节对齐（Win32 `unsigned char`）；enum 底层 `int` 4 字节；10-11 与 65-67 为 padding | 编码侧不写 padding，`ByteBuffer` 初值 0 | ✅ 已对齐 |
+
+- **故障现象（修复前）**：所有技能（含回城 `1100001`）点不动且服务端零日志；`fReleaseDist` 读错位得到 `1.07e-42` 量级 → `castRange` 校验永远超距；回城 `eSkillTargetCate` 读成 `eSTC_None`。
+- **【待确认】**：① C++ 结构体无 `bIsInstant`，Java 瞬发判据暂借 `bIfImpact`(64)，未验证 C++ 施法主链是否真按它走瞬发；② `bIsConsumeSkill`(9) / `eUseWay`(52) / `n32TriggerRate`(56) / `bIfCheckTarState`(63) SS 侧仅读不存；③ 未做端到端字节比对（建议补 fixture 测试）；④ `CsSkillCfgCodecs` 里另外 11 个 `*_CFG_SIZE` 常量（`ACCOUNT_CFG_SIZE` … `PASSIVE_SKILL_CFG_SIZE`）**均未逐结构体复算**，存在同类偏移错误风险。
+  → **2026-10-28 更新：已处理**，见 12.2 与 `details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md` §11。
+- 细节沉淀：`details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`（含完整偏移表）。
+
+### 12.2 `SSkillModelBufCfg` / `SSkillModelAccountCfg` 偏移（2026-10-28 修正，commit `a624023d`）
+
+前置复算：基类 `SSkillEffectlBaseCfg` = **1188**（`FBAll_Const.h:2298-2311`，36 字节头 + `asSkillModelList[16] × 72`）；
+`SEffectInfo` = **280**（旧注释 284 已订正）；`c_n32MaxNextSkillEffectCfgNum = 16`（`FBAll_Const.h:127`）⇒ 每段 next 列表 1152 字节。
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| `SSkillModelBufCfg` sizeof | **4968**（`FBAll_Const.h:2425-2459`） | `BUF_CFG_SIZE` 4976 → **4968** | ✅ 已修正 |
+| `n32FlyEffectID` | **BOOLEAN @1229**（1 字节，紧随 `bIfClearAtDie` @1228；1230-1231 为 padding） | 旧写 INT32 @1232 | ✅ 已修正 |
+| `asSkillStartModelList` / `asSkillIntervalModelList` / `asSkillEndModelList` | **1232 / 2384 / 3536** | 旧写 1520 / 2672 / 3824 | ✅ 已修正 |
+| `sEffectInfo` | **4688**（280 字节） | 旧写 1236 | ✅ 已修正 |
+| `SSkillModelAccountCfg` sizeof | **1468** = 1188 + 280（`FBAll_Const.h:2365-2367`） | `ACCOUNT_CFG_SIZE` 1472 → **1468** | ✅ 已修正 |
+| 其余 10 个结构 | NewSkill/Account/Emit/Range/Leading/Summon/Move/Switch/Purification/Link | CS 写 == SS 读 == C++ 偏移 | ✅ 复核无错位 |
+| 回归 | — | `CsSkillCfgCodecsTest#bufLayoutMatchesCppStruct`（断言四段偏移 + sizeof=4968） | ✅ 已加 |
+
+- **根因值得单独记住**：SS 侧 `SkillConfigManager.parseSkillModelBufCfg` 用的是 C++ 正确偏移，
+  **只有 CS 侧 `CsSkillCfgCodecs.encodeBuf/decodeBuf` 写错**，两侧一错一对，单侧自测永远发现不了。
+  跨进程二进制协议必须**两侧同时断言**。
+- 细节沉淀：`details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md` §11。
+
+### 12.3 payload 编码由 struct 裸内存改为 msgpack（2026-10-29，change `switch-cs-ss-config-to-msgpack`）
+
+> 2026-10-29 追加。本节登记「22 条 CS→SS 配置下发」payload 编码形态的整体切换，
+> 12.1 / 12.2 的 offset 记录自此**只作为移植期核对 C++ 数值的只读参考**，不再参与编解码。
+> 完整 offset 表另见 `docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`。
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 线上格式（C++） | `FillStrOfCfg`：`resize(sizeof(cfg))` + `memcpy`（`CSBattleMgr.cpp:88-93`，memcpy @:92）；proto 只搬 `repeated string cfg` | 已不再复刻；改为 `ConfigPayloadCodec`（common） | ✅ 已切换 |
+| payload 结构 | 无版本标记，整块裸内存 | **1 字节格式版本（`FORMAT_VERSION_MSGPACK_MAP=0x01`）+ msgpack map 字节串** | ✅ 已落地 |
+| 布局定义份数 | 1 份（C++ 头文件） | 旧：CS 一份 + SS 五个 Manager 各一份；**新：POJO 一份（`common/.../config/cs/` 25 个 `S*Cfg`）** | ✅ 已收敛 |
+| proto / 消息 ID / 顺序 | `CSToSS.proto:17-45`、`:244+` | **全部未改**（`git diff d3f9a790 HEAD -- common/src/main/proto/` 为空） | ✅ 保持 |
+| 下发条数 | — | 21 条 `Notify*CfgList` + 1 条 `NotifySSGameSwitch` = 22 条；`CsCfgFanoutService#fanoutAll` 顺序不变 | ✅ 保持 |
+| 体积（SHeroCfg 同构数据） | struct 定长 **392 B** | msgpack map **235 B**（array 模式可到 103 B，未采用） | ✅ 实测 |
+| 依赖约束 | — | `org.msgpack:jackson-dataformat-msgpack` / `msgpack-core` 锁 **0.9.8**（root pom dependencyManagement）；0.9.9 按 jackson 2.18 编译 + 本工程 2.15.3 ⇒ `NoSuchMethodError: MessagePackParser._updateToken` | ⚠️ jackson 升级须重测 |
+| CS 侧编码 | — | `CsCfgFanoutService` 全部 encode 走 `codec.encode(...)`（19 处调用点）；已删除 `CsCfgCodecs`(473 行) / `CsSkillCfgCodecs`(736 行)，commit `3baca2ea` | ✅ 已切换 |
+| SS 侧解码 | — | `UnitConfigManager`(Hero/NPC/Goods)、`SkillConfigManager`(NewSkill + 10 张 SkillModel)、`PassiveSkillConfigManager`(被动 + 3 种被动效果)、`ShopConfigManager`、`ai/robot/RobotAiConfigManager` 全部改为读 POJO 字段 | ✅ 已切换 |
+| 容错 | — | 版本不匹配 / 空 payload / 反序列化失败 → `ConfigPayloadFormatException`；单条损坏记 error 并跳过，不中断整表加载 | ✅ `ConfigPayloadDecodeFailureTest` |
+| 回归测试 | — | `ConfigPayloadCodecTest`（往返 + 版本前缀 + float32）、`SkillModelAndPassiveCfgParseTest`、`SkillModelAccountCfgLoadTest`、`UnitCollisionConfigFromCsCfgTest`、`ConfigPayloadDecodeFailureTest` | ✅ 已加 |
+
+- **为什么不再保留 struct 布局**：C++ 老服已下线，wire 两端现在都是 Java，
+  没有理由继续为兼容 `memcpy(&cfg, sizeof(cfg))` 保留裸内存布局；
+  而「布局定义被复制 5 份」正是 2026-10-27（技能点不动且零日志）与
+  2026-10-28（`SSkillModelBufCfg` 偏移错误）两次事故的共同根因。
+- **为什么选 map 而不是 array**：array 模式把字段顺序变成 wire 契约，
+  等于把 offset 的老问题换个形式留下来；map 模式下新增字段可由
+  `FAIL_ON_UNKNOWN_PROPERTIES=false` 直接忽略。
 - **【待确认】三处行为变化**（均无 C++ 运行日志实证，需联调）：
   1. `SSkillEffectlBaseCfg.bIsCanMove` / `bIsCanBreak`（base offset 19/20）——旧 CS 编码器未写未读 ⇒ 恒 false；
      C++ 构造默认 TRUE（`FBAll_Const.h:2320-2321`）、POJO 默认 true；切换后可能翻转移动打断判定。

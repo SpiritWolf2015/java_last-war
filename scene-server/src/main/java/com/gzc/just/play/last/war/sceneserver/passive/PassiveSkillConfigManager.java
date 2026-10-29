@@ -211,8 +211,10 @@ public class PassiveSkillConfigManager {
         cfg.setEffectWhenDead(src.ifEffectOnDis);
         cfg.setHasReleaseEffect(src.ifHasReleaseEffect);
         cfg.setSendCooldown(src.ifSendColdDown);
-        // XML 键 bIfHasStartEffect（C++ offset=3828）：旧 offset 解析没有读这个字段，
-        // 这里按 C++ SSPassiveSkilllCfg 补齐，供 CSSPassiveSkill::OnAdd 的 ChildSightObject 判定使用。
+        // XML 键 bIfHasStartEffect（C++ offset=3828）：旧 offset 解析没有读这个字段，本次补齐。
+        // 已核对：C++ SSPassiveSkill.cpp:301（OnAdd → AddChildSightObject）与
+        // :313（OnRemove → RemoveChildSightObject）使用该字段，
+        // Java 消费端为被动挂载/卸载时的 ChildSightObject 通知。
         cfg.setHasStartEffect(src.ifHasStartEffect);
 
         // ePassiveSkillTargetType（C++ offset=300）
