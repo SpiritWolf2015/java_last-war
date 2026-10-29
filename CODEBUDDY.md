@@ -218,7 +218,12 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 
 ## 设计原则
 
-`openspec/architecture-principles.md` 是本仓库的评审依据（SOLID 等），新增代码和重构应参照。
+`openspec/architecture-principles.md` 是本仓库的设计与评审依据（SOLID 七原则 + 项目级约束 A1-A9），
+新增代码和重构必须逐条对照。它已在三处**强制执行**：`openspec/config.yaml` 的 `context`/`rules`
+（注入 propose / apply 的产物生成）、`.codebuddy/workflows/change-review.js` 的
+`architecture-principles` 评审维度、`.codebuddy/agents/architecture-reviewer.md`
+（按检查表逐条核对的只读评审员）。原则层与细则分开：`.codebuddy/rules/` 是可执行细则
+（冲突时以它为准），架构原则文档是评审判定依据。
 `openspec/specs/` 有 19 个 spec（多为 sight / 广播），`openspec/changes/archive/` 有约 30 个带日期的变更记录。
 
 ## 值得读的文档

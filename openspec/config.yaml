@@ -2,19 +2,66 @@ schema: spec-driven
 
 # Project context (optional)
 # This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Project: Last War game server (C++ SceneServer -> Java port).
+  Stack: Java 21 (virtual threads), Spring Boot 3.2.8, Netty 4.1.115, multi-module Maven,
+  root package com.gzc.just.play.last.war. Modules: common, scene-server, gate-server,
+  login-server, central-server, balance-server, robot-client, all-in-one.
+
+  Architecture docs that MUST be read before designing:
+  - openspec/architecture-principles.md — SOLID (SRP/OCP/LSP/DIP/ISP/LoD/CARP) plus project-level
+    hard constraints A1-A9 (BattleSession role boundary, Spring-managed singletons only,
+    VirtualExecutors for all async, Nacos-only service discovery with no local fallback,
+    unique message-route ownership by (namespace, msgId), full-fidelity C++ porting with no
+    dead code, external GUID vs internal index separation, frozen wire formats, read-only
+    external sources).
+  - .codebuddy/rules/ — executable rules with rationale; they win over the principles doc on conflict.
+
+  Hard facts that frequently cause wrong designs:
+  - cpp_lastwar/ and unity_lastwar/ (siblings of this repo) are READ-ONLY reference sources.
+    Cite them with absolute paths; never copy code that has no call site in C++.
+  - Service discovery is Nacos-only (127.0.0.1:8848, namespace lastwar). No static host/port
+    fallback and no silent degradation when discovery is disabled.
+  - Two wire formats must not be mixed — client<->server uses little-endian LengthField frames
+    with [int32LE msgId][protobuf payload]; server<->server uses ServerMessage(msgId, payload).
+  - Naming collisions: MessageHandler / MessageDeserializer / SimpleMessageHandler /
+    SerializerFactory each exist in 2-3 packages. Always verify the fully qualified name.
+  - Run mvn with JAVA_HOME=/d/soft/green/jdk/konaJdk/21 (default JDK 11 fails to compile).
+  - Never git push; local commits only.
 
 # Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - >-
+      State which architecture principles or project constraints (A1-A9) this change touches.
+    - >-
+      If the change intentionally deviates from any principle, call it out under Impact with the reason.
+    - >-
+      Do not describe implementation details; those belong in design.md.
+  design:
+    - >-
+      Include an "Architecture Principles Compliance" section — walk the checklist in
+      openspec/architecture-principles.md (items 1-16) and state, per item, whether it is touched,
+      how it is satisfied, or why it is not applicable. Silence is treated as not checked.
+    - >-
+      For every new class, name its target package/directory and justify it against the landing rules
+      in .codebuddy/rules/BattleSession拆分开发规则.md (model / world / system / service / facade).
+    - >-
+      BattleSession may only receive parameter validation, the thread gate, and a single-line
+      delegation. Any business logic there is a defect.
+    - >-
+      Async work must go through VirtualExecutors; singletons must be Spring beans; neither
+      getInstance() nor Thread.ofVirtual() may appear in the design.
+  specs:
+    - >-
+      Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation
+      details. Do not encode class names or framework choices unless they are the requirement.
+  tasks:
+    - >-
+      Each task must name the files it touches and the landing directory required by the design.
+    - >-
+      No task may instruct an implementation that violates A1-A9 (for example: adding logic to
+      BattleSession, adding a getInstance() bridge, starting a raw virtual thread).
+    - >-
+      Include verification steps (targeted mvn -pl <module> -Dtest=XxxTest) and note that
+      JDK 21 must be exported first.

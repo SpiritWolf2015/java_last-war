@@ -1,6 +1,15 @@
 # 架构设计原则 (Architecture Design Principles)
 
 > 本文档作为代码设计与架构决策的指导原则。所有新增代码、重构和代码评审均应参照以下原则执行。
+>
+> 本文档**不是装饰性文档**，已在三处被强制执行（2026-10-29 接入）：
+> 1. `openspec/config.yaml` 的 `context` / `rules` —— `openspec propose` / `apply` 生成 proposal 与 design 时作为约束注入；
+> 2. `.codebuddy/workflows/change-review.js` 的 `architecture-principles` 评审维度；
+> 3. `.codebuddy/agents/architecture-reviewer.md` —— 按本文检查表逐条核对的只读评审员。
+>
+> 与 `.codebuddy/rules/` 的关系：`.codebuddy/rules/` 是**可执行细则**（含 Why 与操作步骤），
+> 本文是**原则层**（说明为什么、以及评审时如何判定）。两者冲突时以 `.codebuddy/rules/` 为准，
+> 但本文覆盖的通用设计问题仍按本文判定。
 
 ---
 
@@ -116,15 +125,65 @@
 
 ---
 
+## 8. 项目级架构约束（本项目硬红线）
+
+以下条目是上述原则在本仓库的**具体落地形态**。它们是评审时的判定依据，
+"历史代码就这样"、"C++ 原件就这么写"不构成豁免理由（C++ 是移植来源，不是规范来源）。
+
+**A1 · 线程边界与职责边界不得下沉**（SRP）
+`BattleSession` 只承担线程边界、系统装配、phase 编排与 facade 转发；
+业务状态容器、核心算法、长链路分支一律下沉到 `battle/world|system|model|service`。
+细则：`.codebuddy/rules/BattleSession拆分开发规则.md`
+
+**A2 · 进程级单例只由 Spring 容器持有**（DIP）
+禁止 `private static final X INSTANCE` + `getInstance()`；进程内一份的类一律 `@Component` + 注入。
+禁止为"少改调用点"保留 `getInstance()` 过渡桥接（两套入口会互相打架）。
+细则：`.codebuddy/rules/禁止手写进程级单例.md`
+
+**A3 · 异步与并发统一走 `VirtualExecutors`**（可观测性 > 便利性）
+业务代码禁止 `Thread.ofVirtual()` / `startVirtualThread`；必须带业务语义名、异常兜底与关闭路径。
+细则：`.codebuddy/rules/虚拟线程使用规则.md`
+
+**A4 · 服务发现只认 Nacos，禁止本地兜底**（DIP）
+不得为了"对齐 C++ 的静态配置"或"方便本地调试"而增加静态 host/port 回退、缩短注册等待、
+或在 `spring.cloud.nacos.discovery.enabled=false` 时静默降级。缺依赖要**显式失败**。
+依据：`docs/nacos/NACOS_INTEGRATION.md`
+
+**A5 · 共享实例/连接的路由必须唯一归属**（OCP + 确定性）
+共用 `ServerSession` / 共用连接的消息路由，必须按 `(namespace, msgId)` 判定唯一归属；
+归属有歧义时**报错**，不得采用"首个认领者"责任链，避免消息被误投到其它服务。
+依据：`openspec/specs/message-peer-routing/spec.md`
+
+**A6 · 移植以完整复刻 C++ 语义为目标**（正确性 > 一切）
+不接受"最小可验证闭环"式移植；同时禁止把 C++ 侧查不到调用点的死代码照抄过来。
+移植收尾必须回写 `docs/cppToJava/battle/SceneServerAnalysis/`。
+细则：`.codebuddy/rules/移植文档沉淀规则.md`
+
+**A7 · 对外下发的实体 GUID 与内部索引分离**
+对外下发的建筑/单位 GUID 必须剥掉 `battleId` 高位（GUID 即 objIdx），
+否则客户端会出现双模型或丢失表现。内部索引与对外标识不得混用同一个 long。
+
+**A8 · 协议与序列化格式按既有契约，不自行升级**
+CS↔SS 配置下发走 msgpack 且锁 0.9.8；客户端↔服务器与服务器↔服务器两种线格式不得混用
+（前者是小端 LengthField 帧 + `[msgId][payload]`，后者是 `ServerMessage` 包装）。
+依据：`openspec/specs/cs-ss-config-sync/spec.md`
+
+**A9 · 外部源码只读**（可信源保护）
+`cpp_lastwar` 与 `unity_lastwar` 只可读不可写，不受本仓库 Git 管理，误写无法回滚。
+引用一律用绝对路径。细则：`CODEBUDDY.md`
+
+---
+
 ## 原则应用优先级
 
 在实际开发中，当原则之间产生冲突时，参考以下优先级：
 
 1. **正确性** > 所有原则（代码首先要能正确运行）
 2. **可读性** > 过度抽象（不要为了原则而原则）
-3. **SRP** ≈ **OCP** > **DIP** > **ISP** > **LSP** > **LoD** > **CARP**
+3. **项目级架构约束（A1-A9）** ≈ **SRP** ≈ **OCP** > **DIP** > **ISP** > **LSP** > **LoD** > **CARP**
 
-> ⚠️ 这些原则是指导方针而非教条。在性能敏感、代码量极小或原型验证等场景下，可以适度放宽，但需在代码注释中说明原因。
+> ⚠️ 这些原则是指导方针而非教条。在性能敏感、代码量极小或原型验证等场景下，可以适度放宽，
+> 但需在代码注释中说明原因；**A1-A9 中的 A4 / A5 / A9 为绝对红线，任何场景不得放宽**。
 
 ---
 
@@ -141,3 +200,17 @@
 | 5 | 接口是否足够精简？ | ISP |
 | 6 | 是否存在不必要的跨层访问？ | LoD |
 | 7 | 继承关系是否合理，能否用组合替代？ | CARP |
+
+### 项目级约束检查清单
+
+| # | 检查项 | 对应约束 |
+|---|--------|---------|
+| 8 | `BattleSession` 是否只加了门禁与单行委托，没有塞业务实现？ | A1 |
+| 9 | 是否新增了 `static INSTANCE` / `getInstance()` 或保留了桥接入口？ | A2 |
+| 10 | 起虚拟线程是否走 `VirtualExecutors` 且带业务名与异常兜底？ | A3 |
+| 11 | 是否为服务发现/配置缺失加了静态兜底或静默降级？ | A4 |
+| 12 | 共享连接的路由是否按 `(namespace, msgId)` 判唯一归属，歧义是否报错？ | A5 |
+| 13 | 移植是否完整复刻语义，且没有照抄无调用点的死代码？ | A6 |
+| 14 | 对外下发的 GUID 是否已剥离 `battleId` 高位？ | A7 |
+| 15 | 序列化格式/线格式是否与既有契约一致（msgpack 0.9.8、两种线格式不混用）？ | A8 |
+| 16 | 是否触碰了 `cpp_lastwar` / `unity_lastwar` 以外的只读源码？ | A9 |

@@ -147,6 +147,21 @@ const DIMENSIONS = [
       '测试是否依赖执行顺序或真实外部资源。\n' +
       '指出"改了什么但没测到什么"，并给出建议补的用例名。',
   },
+  {
+    key: 'architecture-principles',
+    title: '架构原则与项目级约束',
+    agentType: 'architecture-reviewer',
+    task: '先全文读 openspec/architecture-principles.md，再按它的「代码评审检查清单」逐条核对本批改动：\n' +
+      '通用 SOLID（检查项 1-7）与项目级约束 A1-A9（检查项 8-16）。\n' +
+      '重点核对：是否出现上帝类或 BattleSession 混入业务实现（SRP / A1）；\n' +
+      '是否依赖抽象而非 new 具体实现、是否新增 getInstance() 单例入口（DIP / A2）；\n' +
+      '异步是否走 VirtualExecutors（A3）；是否为服务发现加了静态兜底或静默降级（A4）；\n' +
+      '共享连接的路由是否按 (namespace, msgId) 判唯一归属、歧义是否报错（A5）；\n' +
+      '移植是否完整复刻 C++ 语义且未照抄无调用点死代码（A6）；\n' +
+      '对外下发 GUID 是否已剥离 battleId 高位（A7）；序列化/线格式是否与既有契约一致（A8）。\n' +
+      '每条 finding 必须带真实 文件:行号 证据，并在 why 里写明违反的条目号（如 A2 / SRP / 检查项 8）；\n' +
+      '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
+  },
 ]
 
 phase('Review')

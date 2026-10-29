@@ -316,5 +316,7 @@ mvn test -pl scene-server -Dtest=PositionTest#someMethod
 - `docs/thread/VIRTUAL_THREAD_*.md` — 虚拟线程模型
 - `docs/cppToJava/battle/SceneServerAnalysis/` — C++ → Java 移植资料
 - `docs/all-in-one/`、`docs/cacheAndDB/ER_Diagram.md`
-- `openspec/architecture-principles.md` — 设计原则与评审依据；`openspec/specs/` 为各特性规格
+- `openspec/architecture-principles.md` — 设计原则与评审依据（SOLID 七原则 + 项目级约束 A1-A9）；
+  已在 `openspec/config.yaml` 的 context/rules、`change-review` 的 architecture-principles 维度、
+  `.codebuddy/agents/architecture-reviewer.md` 三处强制执行；`openspec/specs/` 为各特性规格
 - `CODEBUDDY.md` — 供 AI 编码助手使用的项目指引
