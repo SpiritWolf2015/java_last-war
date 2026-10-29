@@ -1,18 +1,20 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -23,9 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 机器人 AI 配置管理器。
  * <p>
- * 对齐 C++：CS 下发 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList`，cfg[i] 为二进制 struct：
- * - {@code SRobotAICfg}: (aiType,id,modelId,nodeType,parentId,params[16])
- * - {@code SRobotAIPathCfg}: (id,mapId,campId,pathId,x,y,z)
+ * 对齐 C++：CS 下发 `NotifyRobotAICfgList/NotifyRobotAIPathCfgList`，cfg[i] 为 msgpack payload
+ * （由 {@link ConfigPayloadCodec} 编解码，布局由共享 POJO 承载，不再依赖 struct 字节 offset）：
+ * - {@code SRobotAICfg}: (aiType,id,modelID,nodeType,parentID,parameters[16])
+ * - {@code SRobotAIPathCfg}: (id,mapID,campID,pathID,x,y,z)
  * <p>
  * Java 侧优先用该配置构建 Hero 机器人行为树；若配置不完整/包含未支持节点，则回退到硬编码行为树。
  */
@@ -36,6 +39,10 @@ public final class RobotAiConfigManager {
 
     /** 对齐 C++ `ERobotAIType::eRobotAIType_Match`。 */
     public static final int AI_TYPE_MATCH = 2;
+
+    /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
+    @Autowired
+    private ConfigPayloadCodec codec;
 
     public RobotAiConfigManager() {
     }
@@ -111,12 +118,19 @@ public final class RobotAiConfigManager {
         Map<Integer, List<RobotAICfg>> local = new HashMap<>();
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            RobotAICfg parsed = parseRobotAICfg(raw);
-            if (parsed == null) {
+            SRobotAICfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SRobotAICfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[RobotAiConfig] failed to decode RobotAICfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
+            if (src == null) {
+                bad++;
+                continue;
+            }
+            RobotAICfg parsed = toRobotAiConfig(src);
             local.computeIfAbsent(parsed.aiType, k -> new ArrayList<>()).add(parsed);
             ok++;
         }
@@ -139,12 +153,19 @@ public final class RobotAiConfigManager {
         Map<Integer, Map<Integer, List<RobotAIPathCfg>>> local = new HashMap<>();
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            RobotAIPathCfg parsed = parseRobotAIPathCfg(raw);
-            if (parsed == null) {
+            SRobotAIPathCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SRobotAIPathCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[RobotAiConfig] failed to decode RobotAIPathCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
+            if (src == null) {
+                bad++;
+                continue;
+            }
+            RobotAIPathCfg parsed = toRobotAiPathConfig(src);
             local
                     .computeIfAbsent(parsed.mapId, k -> new HashMap<>())
                     .computeIfAbsent(parsed.campId, k -> new ArrayList<>())
@@ -235,49 +256,33 @@ public final class RobotAiConfigManager {
         return tree;
     }
 
-    private static RobotAICfg parseRobotAICfg(ByteString raw) {
-        if (raw == null) {
-            return null;
-        }
-        byte[] bytes = raw.toByteArray();
-        // C++ struct: 5 * int32 + 16 * int32 = 84 bytes（不含额外 padding）。
-        if (bytes.length < 84) {
-            return null;
-        }
-
-        ByteBuffer bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    /** SRobotAICfg → RobotAICfg（字段名即契约，不再依赖 struct 字节 offset） */
+    private static RobotAICfg toRobotAiConfig(SRobotAICfg src) {
         RobotAICfg cfg = new RobotAICfg();
-        cfg.aiType = bb.getInt();
-        cfg.id = bb.getInt();
-        cfg.modelId = bb.getInt();
-        cfg.nodeType = bb.getInt();
-        cfg.parentId = bb.getInt();
+        cfg.aiType = src.aiType;
+        cfg.id = src.id;
+        cfg.modelId = src.modelID;
+        cfg.nodeType = src.nodeType;
+        cfg.parentId = src.parentID;
+        // C++ n32Value 固定 16 槽位；payload 侧长度不足时按 0 补齐，保持原语义。
         cfg.params = new int[16];
-        for (int i = 0; i < 16; i++) {
-            cfg.params[i] = bb.getInt();
+        int[] srcParams = src.parameters;
+        for (int i = 0; i < cfg.params.length; i++) {
+            cfg.params[i] = (srcParams != null && i < srcParams.length) ? srcParams[i] : 0;
         }
         return cfg;
     }
 
-    private static RobotAIPathCfg parseRobotAIPathCfg(ByteString raw) {
-        if (raw == null) {
-            return null;
-        }
-        byte[] bytes = raw.toByteArray();
-        // C++ struct: 4 * int32 + 3 * float32 = 28 bytes。
-        if (bytes.length < 28) {
-            return null;
-        }
-
-        ByteBuffer bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    /** SRobotAIPathCfg → RobotAIPathCfg（字段名即契约，不再依赖 struct 字节 offset） */
+    private static RobotAIPathCfg toRobotAiPathConfig(SRobotAIPathCfg src) {
         RobotAIPathCfg cfg = new RobotAIPathCfg();
-        cfg.id = bb.getInt();
-        cfg.mapId = bb.getInt();
-        cfg.campId = bb.getInt();
-        cfg.pathId = bb.getInt();
-        cfg.x = bb.getFloat();
-        cfg.y = bb.getFloat();
-        cfg.z = bb.getFloat();
+        cfg.id = src.id;
+        cfg.mapId = src.mapID;
+        cfg.campId = src.campID;
+        cfg.pathId = src.pathID;
+        cfg.x = src.x;
+        cfg.y = src.y;
+        cfg.z = src.z;
         return cfg;
     }
 

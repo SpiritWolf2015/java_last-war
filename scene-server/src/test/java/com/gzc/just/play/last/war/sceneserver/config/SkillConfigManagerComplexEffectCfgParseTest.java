@@ -1,15 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelEmitCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLeadingCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,41 +25,34 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     private static final SkillConfigManager mgr = new SkillConfigManager();
 
     @Test
-    @DisplayName("parseSkillModelEmitCfg：应解析 AUTO_FIND 与投射物关键字段")
+    @DisplayName("toEmitEffectConfig：应解析 AUTO_FIND 与投射物关键字段")
     void parseSkillModelEmitCfgShouldMapAutoFindFields() throws Exception {
-        int emitCfgBytes = getIntConstant("C_EMIT_CFG_BYTES");
-        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
-        int baseFixedBytes = getIntConstant("C_BASE_FIXED_BYTES");
+        SSkillModelEmitCfg src = new SSkillModelEmitCfg();
+        src.skillModelID = 92001;
+        src.isCoolDown = true;
+        src.triggerRate = 500;
+        src.ifAffectBuilding = false;
+        src.ifAffectHero = true;
+        src.ifAffectMonster = false;
+        src.targetType = 1;          // ALLY
+        src.releaseTimeDelay = 120;
 
-        ByteBuffer buf = ByteBuffer.allocate(emitCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
-        buf.putInt(0, 92001);
-        buf.put(8, (byte) 1);     // cooldownEnabled
+        src.skillModelList[0].skillEffectID = 99001;
+        src.skillModelList[0].delay = 250;
+        src.skillModelList[0].dependedArr[0] = 88001;
 
-        buf.putInt(12, 500);      // triggerRatePermille
-        buf.put(16, (byte) 0);    // affectBuilding
-        buf.put(17, (byte) 1);    // affectHero
-        buf.put(18, (byte) 0);    // affectMonster
-        buf.putInt(24, 1);        // targetTypeCode -> ALLY
-        buf.putInt(32, 120);      // releaseDelay
+        src.emitType = 7;                    // AUTO_FIND
+        src.projFlySpeed = 345;
+        src.flyPar1 = 3;                     // bounceMaxCount
+        src.flyPar2 = 456;                   // bounceSearchRange
+        src.flyPar3 = 2;
+        src.isPenetrate = true;
+        src.projectileLifeTime = 789;
+        src.projectileCollideRadius = 12;
+        src.projectileNum = 4;
+        src.projectileAngle = 15;
 
-
-        buf.putInt(baseFixedBytes, 99001);          // hit next effect id
-        buf.putInt(baseFixedBytes + 4, 250);        // hit next delay
-        buf.putInt(baseFixedBytes + 8, 88001);      // dependedArr[0]
-
-        int emitBase = baseCfgBytes;
-        buf.putInt(emitBase + 12, 7);   // AUTO_FIND
-        buf.putInt(emitBase + 16, 345); // projectileSpeed
-        buf.putInt(emitBase + 20, 3);   // flyPar1 -> bounceMaxCount
-        buf.putInt(emitBase + 24, 456); // flyPar2 -> bounceSearchRange
-        buf.putInt(emitBase + 28, 2);   // flyPar3
-        buf.put(emitBase + 32, (byte) 1); // penetrate
-        buf.putInt(emitBase + 36, 789); // projectileLifeTime
-        buf.putInt(emitBase + 40, 12);  // collideRadius
-        buf.putInt(emitBase + 44, 4);   // projectileNum
-        buf.putInt(emitBase + 48, 15);  // projectileAngle
-
-        EffectConfig cfg = invokeParse("parseSkillModelEmitCfg", ByteString.copyFrom(buf.array()));
+        EffectConfig cfg = invokeParse("toEmitEffectConfig", SSkillModelEmitCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92001, cfg.getEffectId());
         assertEquals(EffectConfig.EffectType.FLY, cfg.getEffectType());
@@ -86,33 +79,28 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     }
 
     @Test
-    @DisplayName("parseSkillModelRangeCfg：应解析范围形状、次数、前摇与表现标志")
+    @DisplayName("toRangeEffectConfig：应解析范围形状、次数、前摇与表现标志")
     void parseSkillModelRangeCfgShouldMapCoreFields() throws Exception {
-        int rangeCfgBytes = getIntConstant("C_RANGE_CFG_BYTES");
-        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
-        int baseFixedBytes = getIntConstant("C_BASE_FIXED_BYTES");
+        SSkillModelRangeCfg src = new SSkillModelRangeCfg();
+        src.skillModelID = 92002;
+        src.triggerRate = 1000;
+        src.releaseTimeDelay = 300;
 
-        ByteBuffer buf = ByteBuffer.allocate(rangeCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
-        buf.putInt(0, 92002);
-        buf.putInt(12, 1000);
-        buf.putInt(32, 300);
+        src.skillModelList[0].skillEffectID = 99002;
+        src.skillModelList[0].delay = 0;
 
-        buf.putInt(baseFixedBytes, 99002);
-        buf.putInt(baseFixedBytes + 4, 0);
+        src.skillAOECate = 3;       // FIX_DIST_EX
+        src.rangeInterval = 800;
+        src.rangeTimes = 2;
+        src.skillShapeType = 3;     // SECTOR
+        src.rangePar1 = 120;
+        src.rangePar2 = 90;
+        src.maxEffectObj = 5;
+        src.lifeTime = 5000;
+        src.releaseDist = 250;
+        src.ifHasEffect = true;
 
-        int rangeBase = baseCfgBytes;
-        buf.putInt(rangeBase + 12, 3);   // FIX_DIST_EX
-        buf.putInt(rangeBase + 16, 800); // interval
-        buf.putInt(rangeBase + 20, 2);   // rangeTimes
-        buf.putInt(rangeBase + 24, 3);   // SECTOR
-        buf.putInt(rangeBase + 28, 120); // rangePar1
-        buf.putInt(rangeBase + 32, 90);  // rangePar2
-        buf.putInt(rangeBase + 36, 5);   // maxTargets
-        buf.putInt(rangeBase + 40, 5000);// lifeTime
-        buf.putInt(rangeBase + 76, 250); // releaseDist
-        buf.put(rangeBase + 80, (byte) 1); // rangeHasEffect
-
-        EffectConfig cfg = invokeParse("parseSkillModelRangeCfg", ByteString.copyFrom(buf.array()));
+        EffectConfig cfg = invokeParse("toRangeEffectConfig", SSkillModelRangeCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92002, cfg.getEffectId());
         assertEquals(EffectConfig.EffectType.RANGE, cfg.getEffectType());
@@ -131,27 +119,22 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     }
 
     @Test
-    @DisplayName("parseSkillModelLeadingCfg：应解析引导时长、目标检查与打断/移动标志")
+    @DisplayName("toLeadingEffectConfig：应解析引导时长、目标检查与打断/移动标志")
     void parseSkillModelLeadingCfgShouldMapCoreFields() throws Exception {
-        int leadingCfgBytes = getIntConstant("C_LEADING_CFG_BYTES");
-        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
-        int baseFixedBytes = getIntConstant("C_BASE_FIXED_BYTES");
+        SSkillModelLeadingCfg src = new SSkillModelLeadingCfg();
+        src.skillModelID = 92003;
+        src.triggerRate = 750;
+        src.releaseTimeDelay = 150;
+        src.isCanMove = true;
+        src.isCanBreak = true;
 
-        ByteBuffer buf = ByteBuffer.allocate(leadingCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
-        buf.putInt(0, 92003);
-        buf.putInt(12, 750);
-        buf.putInt(32, 150);
-        buf.put(19, (byte) 1); // canMove
-        buf.put(20, (byte) 1); // canBreak
+        src.skillModelList[0].skillEffectID = 99003;
+        src.skillModelList[0].delay = 400;
 
-        buf.putInt(baseFixedBytes, 99003);
-        buf.putInt(baseFixedBytes + 4, 400);
+        src.leadingTime = 2000;
+        src.isCheckTargetSta = true;
 
-        int leadingBase = baseCfgBytes;
-        buf.putInt(leadingBase, 2000);
-        buf.put(leadingBase + 4, (byte) 1); // checkTargetState
-
-        EffectConfig cfg = invokeParse("parseSkillModelLeadingCfg", ByteString.copyFrom(buf.array()));
+        EffectConfig cfg = invokeParse("toLeadingEffectConfig", SSkillModelLeadingCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92003, cfg.getEffectId());
         assertEquals(EffectConfig.EffectType.LEADING, cfg.getEffectType());
@@ -166,33 +149,25 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     }
 
     @Test
-    @DisplayName("parseSkillModelLinkCfg：应解析断链/完成链与起点语义")
+    @DisplayName("toLinkEffectConfig：应解析断链/完成链与起点语义")
     void parseSkillModelLinkCfgShouldMapBreakAndFinishChains() throws Exception {
-        int linkCfgBytes = getIntConstant("C_LINK_CFG_BYTES");
-        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
-        int nextEffectCfgBytes = getIntConstant("C_NEXT_EFFECT_CFG_BYTES");
-        int maxNext = getIntConstant("C_MAX_NEXT");
+        SSkillModelLinkCfg src = new SSkillModelLinkCfg();
+        src.skillModelID = 92004;
+        src.triggerRate = 1000;
+        src.releaseTimeDelay = 80;
 
-        ByteBuffer buf = ByteBuffer.allocate(linkCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
-        buf.putInt(0, 92004);
-        buf.putInt(12, 1000);
-        buf.putInt(32, 80);
+        src.ifCanBeBreak = true;
+        src.startPointType = 0;     // fixed beginPos
+        src.farthestDistance = 666;
+        src.lastTime = 777;
 
-        int linkBase = baseCfgBytes;
-        buf.put(linkBase + 12, (byte) 1); // canBeBreak
-        buf.putInt(linkBase + 16, 0);     // fixed beginPos
-        buf.putInt(linkBase + 24, 666);   // farthestDistance
-        buf.putInt(linkBase + 28, 777);   // lastTime
+        src.breakModelList[0].skillEffectID = 99011;
+        src.breakModelList[0].delay = 300;
+        src.breakModelList[0].dependedArr[0] = 88011;
+        src.finishModelList[0].skillEffectID = 99022;
+        src.finishModelList[0].delay = 0;
 
-        int breakListOff = linkBase + 32;
-        int finishListOff = breakListOff + (nextEffectCfgBytes * maxNext);
-        buf.putInt(breakListOff, 99011);
-        buf.putInt(breakListOff + 4, 300);
-        buf.putInt(breakListOff + 8, 88011);
-        buf.putInt(finishListOff, 99022);
-        buf.putInt(finishListOff + 4, 0);
-
-        EffectConfig cfg = invokeParse("parseSkillModelLinkCfg", ByteString.copyFrom(buf.array()));
+        EffectConfig cfg = invokeParse("toLinkEffectConfig", SSkillModelLinkCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92004, cfg.getEffectId());
         assertEquals(EffectConfig.EffectType.LINK, cfg.getEffectType());
@@ -208,7 +183,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     }
 
     @Test
-    @DisplayName("parseNewSkillCfg：应解析 ConsumeCP、TargetCate 与 root effect 列表")
+    @DisplayName("toSkillConfig：应解析 ConsumeCP、TargetCate 与 root effect 列表")
     void parseNewSkillCfgShouldMapConsumeCpTargetCateAndRootEffects() throws Exception {
         SSNewSkillCfg src = new SSNewSkillCfg();
         src.skillID = 92005;
@@ -267,17 +242,10 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         assertEquals(99031, cfg.getEffects().get(0).getEffectId());
     }
 
-    private static int getIntConstant(String fieldName) throws Exception {
-
-        Field field = SkillConfigManager.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.getInt(null);
-    }
-
-    private static EffectConfig invokeParse(String methodName, ByteString raw) throws Exception {
-        Method method = SkillConfigManager.class.getDeclaredMethod(methodName, ByteString.class);
+    private static EffectConfig invokeParse(String methodName, Class<?> paramType, Object src) throws Exception {
+        Method method = SkillConfigManager.class.getDeclaredMethod(methodName, paramType);
         method.setAccessible(true);
-        return (EffectConfig) method.invoke(mgr, raw);
+        return (EffectConfig) method.invoke(null, src);
     }
 
     private static SkillConfig invokeSkillParse(String methodName, SSNewSkillCfg src) throws Exception {
@@ -292,4 +260,3 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         method.invoke(mgr, cfg);
     }
 }
-

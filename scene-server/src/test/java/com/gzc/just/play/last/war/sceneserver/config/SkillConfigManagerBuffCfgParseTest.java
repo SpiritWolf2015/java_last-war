@@ -1,13 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.google.protobuf.ByteString;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,33 +12,29 @@ import static org.junit.jupiter.api.Assertions.*;
 class SkillConfigManagerBuffCfgParseTest {
 
     @Test
-    @DisplayName("parseSkillModelBufCfg：应解析 bIfClearAtDie 与周边字段")
-    void parseSkillModelBufCfgShouldMapClearAtDie() throws Exception {
-        int bufCfgBytes = getIntConstant("C_BUF_CFG_BYTES");
-        int baseCfgBytes = getIntConstant("C_BASE_CFG_BYTES");
-        int nextEffectCfgBytes = getIntConstant("C_NEXT_EFFECT_CFG_BYTES");
-        int maxNext = getIntConstant("C_MAX_NEXT");
+    @DisplayName("toBufEffectConfig：应映射 bEffect0ClearWhenDie 与周边字段")
+    void toBufEffectConfigShouldMapClearAtDie() throws Exception {
+        SSkillModelBufCfg src = new SSkillModelBufCfg();
+        // SSkillEffectlBaseCfg
+        src.skillModelID = 91001;
+        src.triggerRate = 1000;
+        src.releaseTimeDelay = 250;
 
-        ByteBuffer buf = ByteBuffer.allocate(bufCfgBytes).order(ByteOrder.LITTLE_ENDIAN);
-        buf.putInt(0, 91001);
-        buf.putInt(12, 1000); // triggerRatePermille
-        buf.putInt(32, 250);  // releaseDelayMs
+        // Buff 派生字段
+        src.buffType = 2;             // eBuffType=negative
+        src.effectLastTick = 5000;
+        src.effectInterval = 1200;
+        src.replaceType = 2;          // ReplaceType.Reset
+        src.replaceTimes = 3;
+        src.rejectId = 11;
+        src.replaceId = 22;
+        src.ifClearAtDie = true;
 
-        int bbase = baseCfgBytes;
-        buf.putInt(bbase + 12, 2);   // eBuffType=negative
-        buf.putInt(bbase + 16, 5000);
-        buf.putInt(bbase + 20, 1200);
-        buf.putInt(bbase + 24, 2);   // ReplaceType.Reset
-        buf.putInt(bbase + 28, 3);
-        buf.putInt(bbase + 32, 11);
-        buf.putInt(bbase + 36, 22);
-        buf.put(bbase + 40, (byte) 1); // bIfClearAtDie=true
+        // SEffectInfo
+        src.effectInfo.effectCate = 26;
+        src.effectInfo.effectBaseValue = 77;
 
-        int effectInfoBase = bbase + 44 + (nextEffectCfgBytes * maxNext * 3);
-        buf.putInt(effectInfoBase, 26);
-        buf.putInt(effectInfoBase + 4, 77);
-
-        EffectConfig cfg = invokeParseSkillModelBufCfg(ByteString.copyFrom(buf.array()));
+        EffectConfig cfg = invokeToBufEffectConfig(src);
         assertNotNull(cfg);
         assertEquals(91001, cfg.getEffectId());
         assertEquals(EffectConfig.EffectType.DEBUFF, cfg.getEffectType());
@@ -51,20 +44,14 @@ class SkillConfigManagerBuffCfgParseTest {
         assertEquals(3, cfg.getReplaceTimes());
         assertEquals(11, cfg.getRejectId());
         assertEquals(22, cfg.getReplaceId());
-        assertTrue(cfg.isClearAtDie(), "应从二进制 Buff 配置中读出 bIfClearAtDie=true");
+        assertTrue(cfg.isClearAtDie(), "应从 Buff 配置中读出 bEffect0ClearWhenDie=true");
         assertEquals(26, cfg.getEffectCateCode());
         assertEquals(77.0f, cfg.getBaseValue());
     }
 
-    private static int getIntConstant(String fieldName) throws Exception {
-        Field field = SkillConfigManager.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.getInt(null);
-    }
-
-    private static EffectConfig invokeParseSkillModelBufCfg(ByteString raw) throws Exception {
-        Method method = SkillConfigManager.class.getDeclaredMethod("parseSkillModelBufCfg", ByteString.class);
+    private static EffectConfig invokeToBufEffectConfig(SSkillModelBufCfg src) throws Exception {
+        Method method = SkillConfigManager.class.getDeclaredMethod("toBufEffectConfig", SSkillModelBufCfg.class);
         method.setAccessible(true);
-        return (EffectConfig) method.invoke(new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager(), raw);
+        return (EffectConfig) method.invoke(null, src);
     }
 }

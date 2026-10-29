@@ -3,17 +3,26 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
-import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelAccountCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBaseCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelEmitCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLeadingCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelMoveCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelPurificationCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
+import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
 import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.google.protobuf.ByteString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
@@ -451,11 +460,11 @@ public class SkillConfigManager {
         cfg.setEffects(hydrated);
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelAccountCfgCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelAccountCfgCfgList（msgpack 共享 POJO） ====================
 
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelAccountCfgCfgList`，cfg[i] 为 `SSkillModelAccountCfg` 的二进制内存块。
+     * 对齐 C++：CS 下发 `NotifySkillModelAccountCfgCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelAccountCfg`。
      * <p>
      * 目前先落地“结算模块(Account/Caculate)”所需的核心字段：
      * - `SEffectInfo.n32EffectBaseValue`
@@ -472,8 +481,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelAccountCfg(raw);
+            SSkillModelAccountCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelAccountCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelAccountCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toAccountEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -485,10 +501,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelAccountCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelMoveCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelMoveCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelMoveCfgList`，cfg[i] 为二进制 struct `SSkillModelMoveCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelMoveCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelMoveCfg`。
      * <p>
      * 关键字段：
      * - `SSkillModelMoveCfg.eMoveType/eMovedTargetType/eMoveToTargetType/n32Angle/n32Distance/n32Speed`
@@ -503,8 +519,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelMoveCfg(raw);
+            SSkillModelMoveCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelMoveCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelMoveCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toMoveEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -516,10 +539,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelMoveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelEmitCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelEmitCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelEmitCfgList`，cfg[i] 为二进制 struct `SSkillModelEmitCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelEmitCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelEmitCfg`。
      */
     public void loadSkillModelEmitCfgList(CSToSS.NotifySkillModelEmitCfgList msg) {
         if (msg == null) {
@@ -530,8 +553,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelEmitCfg(raw);
+            SSkillModelEmitCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelEmitCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelEmitCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toEmitEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -543,10 +573,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelEmitCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelRangeCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelRangeCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelRangeCfgList`，cfg[i] 为二进制 struct `SSkillModelRangeCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelRangeCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelRangeCfg`。
      */
     public void loadSkillModelRangeCfgList(CSToSS.NotifySkillModelRangeCfgList msg) {
         if (msg == null) {
@@ -557,8 +587,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelRangeCfg(raw);
+            SSkillModelRangeCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelRangeCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelRangeCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toRangeEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -570,10 +607,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelRangeCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelLeadingCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelLeadingCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelLeadingCfgList`，cfg[i] 为二进制 struct `SSkillModelLeadingCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelLeadingCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelLeadingCfg`。
      */
     public void loadSkillModelLeadingCfgList(CSToSS.NotifySkillModelLeadingCfgList msg) {
         if (msg == null) {
@@ -584,8 +621,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelLeadingCfg(raw);
+            SSkillModelLeadingCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelLeadingCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelLeadingCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toLeadingEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -597,10 +641,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelLeadingCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelBufCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelBufCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelBufCfgList`，cfg[i] 为二进制 struct `SSkillModelBufCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelBufCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelBufCfg`。
      */
     public void loadSkillModelBufCfgList(CSToSS.NotifySkillModelBufCfgList msg) {
         if (msg == null) {
@@ -611,8 +655,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelBufCfg(raw);
+            SSkillModelBufCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelBufCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelBufCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toBufEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -624,10 +675,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelBufCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelSummonCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelSummonCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelSummonCfgList`，cfg[i] 为二进制 struct `SSkillModuleSummonCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelSummonCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModuleSummonCfg`。
      */
     public void loadSkillModelSummonCfgList(CSToSS.NotifySkillModelSummonCfgList msg) {
         if (msg == null) {
@@ -638,8 +689,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelSummonCfg(raw);
+            SSkillModuleSummonCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModuleSummonCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelSummonCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toSummonEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -651,10 +709,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelSummonCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelSwitchCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelSwitchCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelSwitchCfgList`，cfg[i] 为二进制 struct `SSkillModelSwitchCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelSwitchCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelSwitchCfg`。
      */
     public void loadSkillModelSwitchCfgList(CSToSS.NotifySkillModelSwitchCfgList msg) {
         if (msg == null) {
@@ -665,8 +723,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelSwitchCfg(raw);
+            SSkillModelSwitchCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelSwitchCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelSwitchCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toSwitchEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -678,10 +743,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelSwitchCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelPurificationCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelPurificationCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelPurificationCfgList`，cfg[i] 为二进制 struct `SSkillModelPurificationCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelPurificationCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelPurificationCfg`。
      */
     public void loadSkillModelPurificationCfgList(CSToSS.NotifySkillModelPurificationCfgList msg) {
         if (msg == null) {
@@ -692,8 +757,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelPurificationCfg(raw);
+            SSkillModelPurificationCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelPurificationCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelPurificationCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toPurificationEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -705,10 +777,10 @@ public class SkillConfigManager {
         log.info("Load SkillModelPurificationCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-    // ==================== C++ 表配置加载：NotifySkillModelLinkCfgList（二进制 struct） ====================
+    // ==================== C++ 表配置加载：NotifySkillModelLinkCfgList（msgpack 共享 POJO） ====================
 
     /**
-     * 对齐 C++：CS 下发 `NotifySkillModelLinkCfgList`，cfg[i] 为二进制 struct `SSkillModelLinkCfg`。
+     * 对齐 C++：CS 下发 `NotifySkillModelLinkCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelLinkCfg`。
      */
     public void loadSkillModelLinkCfgList(CSToSS.NotifySkillModelLinkCfgList msg) {
         if (msg == null) {
@@ -719,8 +791,15 @@ public class SkillConfigManager {
         int bad = 0;
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
-            ByteString raw = msg.getCfgBytes(i);
-            EffectConfig parsed = parseSkillModelLinkCfg(raw);
+            SSkillModelLinkCfg src;
+            try {
+                src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelLinkCfg.class);
+            } catch (ConfigPayloadFormatException e) {
+                log.error("[SkillConfig] failed to decode SkillModelLinkCfg index={} reason={}", i, e.getMessage());
+                bad++;
+                continue;
+            }
+            EffectConfig parsed = toLinkEffectConfig(src);
             if (parsed == null) {
                 bad++;
                 continue;
@@ -733,134 +812,24 @@ public class SkillConfigManager {
     }
 
 
-    // C++ 常量：c_n32MaxNextSkillEffectCfgNum / c_n32MaxDependSkillEffectCfgNum / c_n32MaxEffectCaculateCateNum
-
-    private static final int C_MAX_NEXT = 16;
-    private static final int C_MAX_DEPEND = 16;
-    private static final int C_MAX_CACU = 16;
-
-    // C++ 结构：SSNextSkillEffectCfg = UINT32 + INT32 + INT32[16]
-    private static final int C_NEXT_EFFECT_CFG_BYTES = 4 + 4 + (4 * C_MAX_DEPEND); // 72
-
-    // C++ 结构：SSkillEffectlBaseCfg 的“固定字段”到 asSkillModelList 之前
-    // UINT32 + INT32 + BOOLEAN(+pad) + INT32 + BOOLEAN*5(+pad) + INT32 + INT32 + INT32
-    private static final int C_BASE_FIXED_BYTES = 36;
-
-    private static final int C_BASE_CFG_BYTES = C_BASE_FIXED_BYTES + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT); // 1188
-
-    // C++ 结构：SEffectInfo
-    // - 4 + 4 + 4: eEffectCate/baseValue/effectRate
-    // - 64*4: AddCate/AddVal/MultCate/MultVal
-    // - 4:  BOOLEAN bIfBlastAttack + padding
-    // - 4 + 4: n32BlastAttPercent/n32BlastAttRate
-    private static final int C_EFFECT_INFO_BYTES =
-            4 + 4 + 4
-                    + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU) + (4 * C_MAX_CACU)
-                    + 4 + 4 + 4; // 280
-
-
-    private static final int C_ACCOUNT_CFG_BYTES = C_BASE_CFG_BYTES + C_EFFECT_INFO_BYTES; // 1468
-
-    // C++ 结构：SSkillModelMoveCfg = SSkillEffectlBaseCfg + 9*INT32
-    private static final int C_MOVE_CFG_BYTES = C_BASE_CFG_BYTES + (9 * 4); // 1224
-
-    // C++ 结构：SSkillModelLeadingCfg = SSkillEffectlBaseCfg + INT32 + BOOLEAN(+pad)
-    private static final int C_LEADING_CFG_BYTES = C_BASE_CFG_BYTES + 8; // 1196
-
-    // C++ 结构：SSkillModelEmitCfg = SSkillEffectlBaseCfg + 52 bytes
-    private static final int C_EMIT_CFG_BYTES = C_BASE_CFG_BYTES + 52; // 1240
-
-    // C++ 结构：SSkillModelRangeCfg = SSkillEffectlBaseCfg + 84 bytes
-    private static final int C_RANGE_CFG_BYTES = C_BASE_CFG_BYTES + 84; // 1272
-
-    // C++ 结构：SSkillModuleSummonCfg = SSkillEffectlBaseCfg + 68 bytes
-    private static final int C_SUMMON_CFG_BYTES = C_BASE_CFG_BYTES + 68; // 1256
-
-    // C++ 结构：SSkillModelSwitchCfg = SSkillEffectlBaseCfg + 76 bytes
-    private static final int C_SWITCH_CFG_BYTES = C_BASE_CFG_BYTES + 76; // 1264
-
-    // C++ 结构：SSkillModelPurificationCfg = SSkillEffectlBaseCfg + 84 bytes
-    private static final int C_PURIFICATION_CFG_BYTES = C_BASE_CFG_BYTES + 84; // 1272
-
-    // C++ 结构：SSkillModelLinkCfg = SSkillEffectlBaseCfg + 2336 bytes
-    private static final int C_LINK_CFG_BYTES = C_BASE_CFG_BYTES + 2336; // 3524
-
-    // C++ 结构：SSkillModelBufCfg = SSkillEffectlBaseCfg + 3780 bytes
-    private static final int C_BUF_CFG_BYTES = C_BASE_CFG_BYTES + 3780; // 4968
-
-    // C++ 结构：SSNewSkillCfg
-    private static final int C_NEW_SKILL_FIXED_BYTES = 72;
-    private static final int C_NEW_SKILL_CFG_BYTES = C_NEW_SKILL_FIXED_BYTES + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT); // 1224
-
-
-
-    private EffectConfig parseSkillModelAccountCfg(ByteString raw) {
-
-
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelAccountCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toAccountEffectConfig(SSkillModelAccountCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_ACCOUNT_CFG_BYTES) {
-            // C++ 是直接 memcpy(struct)；长度不对基本意味着结构布局不一致。
-            log.warn("SkillModelAccountCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_ACCOUNT_CFG_BYTES);
-            return null;
-        }
+        int effectId = src.skillModelID;
 
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        // ---- SSkillEffectlBaseCfg ----
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
-
-        // asSkillModelList: offset=36（对齐 C++ SSkillEffectlBaseCfg.asSkillModelList[] -> SSNextSkillEffectCfg）
-
-        List<Integer> hitNext = new ArrayList<>();
-        List<EffectConfig.NextEffectCfg> hitNextCfgs = new ArrayList<>();
-
-        int nextBase = C_BASE_FIXED_BYTES;
-        for (int i = 0; i < C_MAX_NEXT; i++) {
-            int off = nextBase + i * C_NEXT_EFFECT_CFG_BYTES;
-            int nextEffectId = buf.getInt(off);
-            int delayMs = buf.getInt(off + 4);
-
-            // n32DependedArr[16]
-            List<Integer> dependedArr = new ArrayList<>();
-            int dependBase = off + 8;
-            for (int j = 0; j < C_MAX_DEPEND; j++) {
-                int depId = buf.getInt(dependBase + j * 4);
-                if (depId > 0) {
-                    dependedArr.add(depId);
-                }
-            }
-
-            if (nextEffectId > 0) {
-                hitNext.add(nextEffectId);
-                hitNextCfgs.add(new EffectConfig.NextEffectCfg(nextEffectId, delayMs, dependedArr));
-            }
-        }
-
+        // 对齐 C++ SSkillEffectlBaseCfg.asSkillModelList[]：Account 的命中链
+        NextListParsed hitNext = parseNextList(src.skillModelList);
 
         // ---- SEffectInfo ----
-        int effectInfoBase = C_BASE_CFG_BYTES;
-        int effectCate = buf.getInt(effectInfoBase);
-        int baseValue = buf.getInt(effectInfoBase + 4);
-
-        int addCateBase = effectInfoBase + 12;
-        int addValBase = addCateBase + (4 * C_MAX_CACU);
-        int multCateBase = addValBase + (4 * C_MAX_CACU);
-        int multValBase = multCateBase + (4 * C_MAX_CACU);
-
-        // 对齐 C++：SEffectInfo.bIfBlastAttack + n32BlastAttPercent/n32BlastAttRate
-        int blastFlagOff = multValBase + (4 * C_MAX_CACU); // 268
-        boolean ifBlastAttack = bytes[blastFlagOff] != 0;
-        int blastAttPercent = buf.getInt(blastFlagOff + 4);
-        int blastAttRate = buf.getInt(blastFlagOff + 8);
+        SEffectInfo effectInfo = src.effectInfo != null ? src.effectInfo : new SEffectInfo();
+        int effectCate = effectInfo.effectCate;
+        int baseValue = effectInfo.effectBaseValue;
+        boolean ifBlastAttack = effectInfo.ifBlastAttack;
+        int blastAttPercent = effectInfo.blastAttPercent;
+        int blastAttRate = effectInfo.blastAttRate;
 
 
         EffectConfig cfg = new EffectConfig();
@@ -868,7 +837,7 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelAccount#" + effectId);
         cfg.setBaseValue(baseValue);
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
 
         // 对齐 C++：Account 模块的 effect cate 决定伤害/治疗/属性改变。
@@ -880,128 +849,73 @@ public class SkillConfigManager {
         cfg.setCanCrit(ifBlastAttack || blastAttPercent > 0);
 
 
-        // 加算（Add Cacu）
-        for (int i = 0; i < C_MAX_CACU; i++) {
-            int cateCode = buf.getInt(addCateBase + i * 4);
-            int permille = buf.getInt(addValBase + i * 4);
-            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(cateCode);
+        // 加算（Add Cacu）：eEffectAddCacuCate[i] 与 eEffectAddCacuValue[i] 一一对应
+        for (int i = 0; i < effectInfo.addCacuCate.length; i++) {
+            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(effectInfo.addCacuCate[i]);
             if (cate == EffectConfig.EffectCaculateCate.NONE) {
                 continue;
             }
-            if (permille == 0) {
+            if (effectInfo.addCacuValue[i] == 0) {
                 continue;
             }
-            cfg.addAdditiveCaculateModifier(cate, permille);
+            cfg.addAdditiveCaculateModifier(cate, effectInfo.addCacuValue[i]);
         }
 
-        // 乘算（Mult Cacu）
-        for (int i = 0; i < C_MAX_CACU; i++) {
-            int cateCode = buf.getInt(multCateBase + i * 4);
-            int permille = buf.getInt(multValBase + i * 4);
-            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(cateCode);
+        // 乘算（Mult Cacu）：eEffectMultCacuCate[i] 与 eEffectMultCacuValue[i] 一一对应
+        for (int i = 0; i < effectInfo.multCacuCate.length; i++) {
+            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(effectInfo.multCacuCate[i]);
             if (cate == EffectConfig.EffectCaculateCate.NONE) {
                 continue;
             }
-            if (permille == 0) {
+            if (effectInfo.multCacuValue[i] == 0) {
                 continue;
             }
-            cfg.addMultiplicativeCaculateModifier(cate, permille);
+            cfg.addMultiplicativeCaculateModifier(cate, effectInfo.multCacuValue[i]);
         }
 
-        if (!hitNext.isEmpty()) {
-            cfg.setHitNextEffectIds(hitNext);
+        if (!hitNext.ids.isEmpty()) {
+            cfg.setHitNextEffectIds(hitNext.ids);
         }
-        if (hitNextCfgs != null && !hitNextCfgs.isEmpty()) {
-            cfg.setHitNextEffects(hitNextCfgs);
+        if (!hitNext.cfgs.isEmpty()) {
+            cfg.setHitNextEffects(hitNext.cfgs);
         }
 
         return cfg;
-
     }
 
-    private EffectConfig parseSkillModelMoveCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelMoveCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toMoveEffectConfig(SSkillModelMoveCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_MOVE_CFG_BYTES) {
-            log.warn("SkillModelMoveCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_MOVE_CFG_BYTES);
-            return null;
-        }
+        int effectId = src.skillModelID;
 
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        // ---- SSkillEffectlBaseCfg ----
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
-
-        // asSkillModelList: offset=36（Move 的“结束链”，对齐 C++ MoveEffect 正常结束时触发）
-
-
-        List<Integer> endNext = new ArrayList<>();
-        List<EffectConfig.NextEffectCfg> endNextCfgs = new ArrayList<>();
-
-        int nextBase = C_BASE_FIXED_BYTES;
-        for (int i = 0; i < C_MAX_NEXT; i++) {
-            int off = nextBase + i * C_NEXT_EFFECT_CFG_BYTES;
-            int nextEffectId = buf.getInt(off);
-            int delayMs = buf.getInt(off + 4);
-
-            List<Integer> dependedArr = new ArrayList<>();
-            int dependBase = off + 8;
-            for (int j = 0; j < C_MAX_DEPEND; j++) {
-                int depId = buf.getInt(dependBase + j * 4);
-                if (depId > 0) {
-                    dependedArr.add(depId);
-                }
-            }
-
-            if (nextEffectId > 0) {
-                endNext.add(nextEffectId);
-                endNextCfgs.add(new EffectConfig.NextEffectCfg(nextEffectId, delayMs, dependedArr));
-            }
-        }
-
-        // ---- SSkillModelMoveCfg 额外字段 ----
-        int moveBase = C_BASE_CFG_BYTES;
-        int useMp = buf.getInt(moveBase);
-        int useHp = buf.getInt(moveBase + 4);
-        int useCp = buf.getInt(moveBase + 8);
-        int moveType = buf.getInt(moveBase + 12);
-        int movedTargetType = buf.getInt(moveBase + 16);
-        int moveToTargetType = buf.getInt(moveBase + 20);
-        int angleDeg = buf.getInt(moveBase + 24);
-        int distance = buf.getInt(moveBase + 28);
-        int speed = buf.getInt(moveBase + 32);
+        // 对齐 C++ SSkillEffectlBaseCfg.asSkillModelList[]：Move 的结束链（MoveEffect 正常结束时触发）
+        NextListParsed endNext = parseNextList(src.skillModelList);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelMove#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.MOVE);
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
+        cfg.setMoveUseMp(src.useMP);
+        cfg.setMoveUseHp(src.useHP);
+        cfg.setMoveUseCp(src.useCP);
+        cfg.setMoveType(src.moveType);
+        cfg.setMovedTargetType(src.movedTargetType);
+        cfg.setMoveToTargetType(src.moveToTargetType);
+        cfg.setMoveAngleDeg(src.angle);
+        cfg.setMoveDistance(src.distance);
+        cfg.setMoveSpeed(src.speed);
 
-        cfg.setMoveUseMp(useMp);
-        cfg.setMoveUseHp(useHp);
-        cfg.setMoveUseCp(useCp);
-        cfg.setMoveType(moveType);
-        cfg.setMovedTargetType(movedTargetType);
-        cfg.setMoveToTargetType(moveToTargetType);
-        cfg.setMoveAngleDeg(angleDeg);
-        cfg.setMoveDistance(distance);
-        cfg.setMoveSpeed(speed);
-
-        if (!endNext.isEmpty()) {
-            cfg.setEndNextEffectIds(endNext);
+        if (!endNext.ids.isEmpty()) {
+            cfg.setEndNextEffectIds(endNext.ids);
         }
-        if (endNextCfgs != null && !endNextCfgs.isEmpty()) {
-            cfg.setEndNextEffects(endNextCfgs);
+        if (!endNext.cfgs.isEmpty()) {
+            cfg.setEndNextEffects(endNext.cfgs);
         }
 
         return cfg;
@@ -1015,33 +929,6 @@ public class SkillConfigManager {
             this.ids = ids;
             this.cfgs = cfgs;
         }
-    }
-
-    private static NextListParsed parseNextList(ByteBuffer buf, int nextBaseOffset) {
-        List<Integer> ids = new ArrayList<>();
-        List<EffectConfig.NextEffectCfg> cfgs = new ArrayList<>();
-
-        for (int i = 0; i < C_MAX_NEXT; i++) {
-            int off = nextBaseOffset + i * C_NEXT_EFFECT_CFG_BYTES;
-            int nextEffectId = buf.getInt(off);
-            int delayMs = buf.getInt(off + 4);
-
-            List<Integer> dependedArr = new ArrayList<>();
-            int dependBase = off + 8;
-            for (int j = 0; j < C_MAX_DEPEND; j++) {
-                int depId = buf.getInt(dependBase + j * 4);
-                if (depId > 0) {
-                    dependedArr.add(depId);
-                }
-            }
-
-            if (nextEffectId > 0) {
-                ids.add(nextEffectId);
-                cfgs.add(new EffectConfig.NextEffectCfg(nextEffectId, delayMs, dependedArr));
-            }
-        }
-
-        return new NextListParsed(ids, cfgs);
     }
 
     /** SNextSkillEffectCfg[] → 后续效果链（字段名即契约） */
@@ -1071,54 +958,6 @@ public class SkillConfigManager {
         return new NextListParsed(ids, cfgs);
     }
 
-    private static final class BaseEffectCfgParsed {
-        private final boolean cooldownEnabled;
-        private final int triggerRatePermille;
-        private final boolean affectBuilding;
-        private final boolean affectHero;
-        private final boolean affectMonster;
-        private final int targetTypeCode;
-        private final int releaseDelayMs;
-
-        private BaseEffectCfgParsed(boolean cooldownEnabled,
-                                    int triggerRatePermille,
-                                    boolean affectBuilding,
-                                    boolean affectHero,
-                                    boolean affectMonster,
-                                    int targetTypeCode,
-                                    int releaseDelayMs) {
-            this.cooldownEnabled = cooldownEnabled;
-            this.triggerRatePermille = triggerRatePermille;
-            this.affectBuilding = affectBuilding;
-            this.affectHero = affectHero;
-            this.affectMonster = affectMonster;
-            this.targetTypeCode = targetTypeCode;
-            this.releaseDelayMs = releaseDelayMs;
-        }
-    }
-
-    private static BaseEffectCfgParsed parseBaseEffectCfg(ByteBuffer buf, byte[] bytes) {
-        if (buf == null || bytes == null || bytes.length < C_BASE_FIXED_BYTES) {
-            return new BaseEffectCfgParsed(false, 0, true, true, true, 2, 0);
-        }
-        boolean cooldownEnabled = bytes[8] != 0;
-        int triggerRatePermille = buf.getInt(12);
-        boolean affectBuilding = bytes[16] != 0;
-        boolean affectHero = bytes[17] != 0;
-        boolean affectMonster = bytes[18] != 0;
-        int targetTypeCode = buf.getInt(24);
-        int releaseDelayMs = buf.getInt(32);
-        return new BaseEffectCfgParsed(
-                cooldownEnabled,
-                triggerRatePermille,
-                affectBuilding,
-                affectHero,
-                affectMonster,
-                targetTypeCode,
-                releaseDelayMs
-        );
-    }
-
     private static EffectConfig.TargetType parseEffectTargetType(int targetTypeCode) {
         switch (targetTypeCode) {
             case 1:
@@ -1132,146 +971,106 @@ public class SkillConfigManager {
         }
     }
 
-    private static void applyBaseEffectCfg(BaseEffectCfgParsed base, EffectConfig cfg) {
-        if (cfg == null || base == null) {
+    /**
+     * 对齐 C++ SSkillEffectlBaseCfg：把公共前缀字段落到 EffectConfig。
+     * <p>
+     * 字段对应关系（C++ 名 ↔ POJO 名）：bIsCoolDown↔isCoolDown、n32TriggerRate↔triggerRate、
+     * bIfAffectBuilding/Hero/Monster↔ifAffect*、eTargetType↔targetType、
+     * n32ReleaseTimeDelay↔releaseTimeDelay。
+     */
+    private static void applyBaseEffectCfg(SSkillModelBaseCfg src, EffectConfig cfg) {
+        if (cfg == null || src == null) {
             return;
         }
 
-        cfg.setCooldownEnabled(base.cooldownEnabled);
+        cfg.setCooldownEnabled(src.isCoolDown);
 
         // 对齐 C++：触发概率为千分比（0 表示必触发）
-        if (base.triggerRatePermille <= 0) {
+        if (src.triggerRate <= 0) {
             cfg.setTriggerChance(1.0f);
         } else {
-            cfg.setTriggerChance(Math.max(0.0f, Math.min(1.0f, base.triggerRatePermille / 1000.0f)));
+            cfg.setTriggerChance(Math.max(0.0f, Math.min(1.0f, src.triggerRate / 1000.0f)));
         }
 
-        cfg.setAffectBuilding(base.affectBuilding);
-        cfg.setAffectHero(base.affectHero);
-        cfg.setAffectMonster(base.affectMonster);
-        cfg.setTargetType(parseEffectTargetType(base.targetTypeCode));
-        cfg.setTriggerDelay(Math.max(0, base.releaseDelayMs));
+        cfg.setAffectBuilding(src.ifAffectBuilding);
+        cfg.setAffectHero(src.ifAffectHero);
+        cfg.setAffectMonster(src.ifAffectMonster);
+        cfg.setTargetType(parseEffectTargetType(src.targetType));
+        cfg.setTriggerDelay(Math.max(0, src.releaseTimeDelay));
     }
 
 
 
-    private EffectConfig parseSkillModelLeadingCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelLeadingCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toLeadingEffectConfig(SSkillModelLeadingCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_LEADING_CFG_BYTES) {
-            log.warn("SkillModelLeadingCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_LEADING_CFG_BYTES);
-            return null;
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
+        int effectId = src.skillModelID;
 
         // Leading：成功结束触发 endModelList（复用 base.asSkillModelList）
-
-        NextListParsed endNext = parseNextList(buf, C_BASE_FIXED_BYTES);
-
-
-        int leadingTime = buf.getInt(C_BASE_CFG_BYTES);
-        boolean checkTargetState = bytes[C_BASE_CFG_BYTES + 4] != 0;
-
-        // 对齐 C++ SSkillEffectlBaseCfg：
-        // 0:id，4:type，8:bIsCoolDown(+pad)，12:triggerRate，16/17/18:影响标记，
-        // 19:bIsCanMove,20:bIsCanBreak,24:eTargetType,28:eBuffTarget,32:releaseDelay
-        boolean canMove = bytes[19] != 0;
-        boolean canBreak = bytes[20] != 0;
+        NextListParsed endNext = parseNextList(src.skillModelList);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLeading#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.LEADING);
-        cfg.setDuration(Math.max(0, leadingTime));
-        cfg.setLeadingCheckTargetState(checkTargetState);
-        cfg.setEffectCanMove(canMove);
-        cfg.setEffectCanBreak(canBreak);
+        cfg.setDuration(Math.max(0, src.leadingTime));
+        cfg.setLeadingCheckTargetState(src.isCheckTargetSta);
+        // 【待确认】C++ SSkillEffectlBaseCfg 的 bIsCanMove/bIsCanBreak 在旧的 struct 编码链路上恒为 0
+        // （CS 侧 putBase 未写 offset 19/20 这两个字节），改走 msgpack 后改以 POJO 字段为准，
+        // POJO 默认值为 true（对齐 C++“XML 无此键时取 1”的默认值）。
+        cfg.setEffectCanMove(src.isCanMove);
+        cfg.setEffectCanBreak(src.isCanBreak);
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
 
-        if (endNext != null && endNext.ids != null && !endNext.ids.isEmpty()) {
-
+        if (!endNext.ids.isEmpty()) {
             cfg.setEndNextEffectIds(endNext.ids);
         }
-        if (endNext != null && endNext.cfgs != null && !endNext.cfgs.isEmpty()) {
+        if (!endNext.cfgs.isEmpty()) {
             cfg.setEndNextEffects(endNext.cfgs);
         }
 
         return cfg;
     }
 
-    private EffectConfig parseSkillModelEmitCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelEmitCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toEmitEffectConfig(SSkillModelEmitCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_EMIT_CFG_BYTES) {
-            log.warn("SkillModelEmitCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_EMIT_CFG_BYTES);
-            return null;
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
+        int effectId = src.skillModelID;
 
         // Emit：命中触发 hitModelList（复用 base.asSkillModelList）
-
-        NextListParsed hitNext = parseNextList(buf, C_BASE_FIXED_BYTES);
-
-
-        int emitBase = C_BASE_CFG_BYTES;
-        int emitType = buf.getInt(emitBase + 12);
-        int projSpeed = buf.getInt(emitBase + 16);
-        int flyPar1 = buf.getInt(emitBase + 20);
-        int flyPar2 = buf.getInt(emitBase + 24);
-        int flyPar3 = buf.getInt(emitBase + 28);
-        boolean penetrate = bytes[emitBase + 32] != 0;
-        int projectileLifeTime = buf.getInt(emitBase + 36);
-        int collideRadius = buf.getInt(emitBase + 40);
-        int projectileNum = buf.getInt(emitBase + 44);
-        int projectileAngle = buf.getInt(emitBase + 48);
+        NextListParsed hitNext = parseNextList(src.skillModelList);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelEmit#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.FLY);
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
 
-        cfg.setProjectileSpeed(Math.max(0f, (float) projSpeed));
+        cfg.setProjectileSpeed(Math.max(0f, (float) src.projFlySpeed));
 
-        cfg.setFlyPar3(flyPar3);
-        cfg.setProjectilePenetrate(penetrate);
-        cfg.setDuration(Math.max(0, projectileLifeTime));
-        cfg.setProjectileCollideRadius(Math.max(0f, (float) collideRadius));
-        cfg.setProjectileNum(Math.max(1, projectileNum));
-        cfg.setProjectileAngleDeg(projectileAngle);
+        cfg.setFlyPar3(src.flyPar3);
+        cfg.setProjectilePenetrate(src.isPenetrate);
+        cfg.setDuration(Math.max(0, src.projectileLifeTime));
+        cfg.setProjectileCollideRadius(Math.max(0f, (float) src.projectileCollideRadius));
+        cfg.setProjectileNum(Math.max(1, src.projectileNum));
+        cfg.setProjectileAngleDeg(src.projectileAngle);
 
         // Bounce 语义：flyPar1/2
-        cfg.setBounceMaxCount(Math.max(0, flyPar1));
-        cfg.setBounceSearchRange(Math.max(0f, (float) flyPar2));
+        cfg.setBounceMaxCount(Math.max(0, src.flyPar1));
+        cfg.setBounceSearchRange(Math.max(0f, (float) src.flyPar2));
 
         // EmitType
-        switch (emitType) {
+        switch (src.emitType) {
             case 2:
                 cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
                 break;
@@ -1296,63 +1095,37 @@ public class SkillConfigManager {
                 break;
         }
 
-        if (hitNext != null && hitNext.ids != null && !hitNext.ids.isEmpty()) {
+        if (!hitNext.ids.isEmpty()) {
             cfg.setHitNextEffectIds(hitNext.ids);
         }
-        if (hitNext != null && hitNext.cfgs != null && !hitNext.cfgs.isEmpty()) {
+        if (!hitNext.cfgs.isEmpty()) {
             cfg.setHitNextEffects(hitNext.cfgs);
         }
 
         return cfg;
     }
 
-    private EffectConfig parseSkillModelRangeCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelRangeCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toRangeEffectConfig(SSkillModelRangeCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_RANGE_CFG_BYTES) {
-            log.warn("SkillModelRangeCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_RANGE_CFG_BYTES);
-            return null;
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
+        int effectId = src.skillModelID;
 
         // Range：按 interval 命中触发 intervalModelList（复用 base.asSkillModelList）
-
-        NextListParsed intervalNext = parseNextList(buf, C_BASE_FIXED_BYTES);
-
-
-        int rangeBase = C_BASE_CFG_BYTES;
-        int aoeCate = buf.getInt(rangeBase + 12);
-        int rangeInterval = buf.getInt(rangeBase + 16);
-        int rangeTimes = buf.getInt(rangeBase + 20);
-        int shapeType = buf.getInt(rangeBase + 24);
-        int rangePar1 = buf.getInt(rangeBase + 28);
-        int rangePar2 = buf.getInt(rangeBase + 32);
-        int maxEffectObj = buf.getInt(rangeBase + 36);
-        int lifeTime = buf.getInt(rangeBase + 40);
-        int releaseDist = buf.getInt(rangeBase + 76);
+        NextListParsed intervalNext = parseNextList(src.skillModelList);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelRange#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.RANGE);
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
 
         // AOE 中心
-
-        switch (aoeCate) {
+        switch (src.skillAOECate) {
             case 2:
                 cfg.setSkillAoeCate(EffectConfig.SkillAOECate.TARGET_CENTER);
                 break;
@@ -1366,7 +1139,7 @@ public class SkillConfigManager {
         }
 
         // 形状
-        switch (shapeType) {
+        switch (src.skillShapeType) {
             case 2:
                 cfg.setRangeShapeType(EffectConfig.RangeShapeType.RECTANGLE);
                 break;
@@ -1381,131 +1154,83 @@ public class SkillConfigManager {
                 break;
         }
 
-        cfg.setRangePar1((float) rangePar1);
-        cfg.setRangePar2((float) rangePar2);
-        cfg.setMaxTargets(maxEffectObj > 0 ? maxEffectObj : cfg.getMaxTargets());
-        cfg.setDuration(Math.max(0, lifeTime));
-        cfg.setIntervalTime(Math.max(0, rangeInterval));
-        cfg.setReleaseDist((float) releaseDist);
-        cfg.setRangeTimes(rangeTimes);
+        cfg.setRangePar1((float) src.rangePar1);
+        cfg.setRangePar2((float) src.rangePar2);
+        cfg.setMaxTargets(src.maxEffectObj > 0 ? src.maxEffectObj : cfg.getMaxTargets());
+        cfg.setDuration(Math.max(0, src.lifeTime));
+        cfg.setIntervalTime(Math.max(0, src.rangeInterval));
+        cfg.setReleaseDist((float) src.releaseDist);
+        cfg.setRangeTimes(src.rangeTimes);
 
         // 对齐 C++：bIfHasEffect 控制 Range 是否作为“有表现的场域效果”对外同步。
-        boolean hasEffect = false;
-        int flagOff = rangeBase + 80;
-        if (flagOff >= 0 && flagOff < bytes.length) {
-            hasEffect = bytes[flagOff] != 0;
-        }
-        cfg.setRangeHasEffect(hasEffect);
+        cfg.setRangeHasEffect(src.ifHasEffect);
 
-        if (intervalNext != null && intervalNext.ids != null && !intervalNext.ids.isEmpty()) {
+        if (!intervalNext.ids.isEmpty()) {
             cfg.setIntervalNextEffectIds(intervalNext.ids);
         }
-        if (intervalNext != null && intervalNext.cfgs != null && !intervalNext.cfgs.isEmpty()) {
+        if (!intervalNext.cfgs.isEmpty()) {
             cfg.setIntervalNextEffects(intervalNext.cfgs);
         }
 
         return cfg;
     }
 
-    private EffectConfig parseSkillModelSummonCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModuleSummonCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toSummonEffectConfig(SSkillModuleSummonCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_SUMMON_CFG_BYTES) {
-            log.warn("SkillModelSummonCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_SUMMON_CFG_BYTES);
-            return null;
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
-
-        int summonBase = C_BASE_CFG_BYTES;
-
-
-
-        int summonType = buf.getInt(summonBase + 12);
-        int summonWayType = buf.getInt(summonBase + 16);
+        int effectId = src.skillModelID;
 
         List<Integer> npcIds = new ArrayList<>();
         List<Integer> npcNums = new ArrayList<>();
 
         int totalNum = 0;
-        for (int i = 0; i < 5; i++) {
-            int npcId = buf.getInt(summonBase + 20 + i * 4);
-            int n = buf.getInt(summonBase + 40 + i * 4);
-            if (npcId > 0 && n > 0) {
-                npcIds.add(npcId);
+        for (int i = 0; i < src.npcId.length; i++) {
+            int npcType = src.npcId[i];
+            int n = src.summonNum[i];
+            if (npcType > 0 && n > 0) {
+                npcIds.add(npcType);
                 npcNums.add(n);
                 totalNum += n;
             }
         }
 
-        int distance = buf.getInt(summonBase + 60);
-        int lifeTime = buf.getInt(summonBase + 64);
-
         // 兼容旧实现：仍保留 baseValue/maxTargets 的粗粒度映射
-        int npcId0 = !npcIds.isEmpty() ? npcIds.get(0) : buf.getInt(summonBase + 20);
-
+        int npcId0 = !npcIds.isEmpty() ? npcIds.get(0) : src.npcId[0];
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelSummon#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.SUMMON);
 
-        applyBaseEffectCfg(base, cfg);
-
-
+        applyBaseEffectCfg(src, cfg);
 
         cfg.setBaseValue(Math.max(1, npcId0));
         cfg.setMaxTargets(Math.max(1, totalNum));
-        cfg.setDuration(Math.max(0, lifeTime));
+        cfg.setDuration(Math.max(0, src.lifeTime));
 
         // 对齐 C++ SSkillModuleSummonCfg：type/way/npcIds/nums/distance
-        cfg.setSummonType(summonType);
-        cfg.setSummonWayType(summonWayType);
+        cfg.setSummonType(src.summonType);
+        cfg.setSummonWayType(src.summonWayType);
         cfg.setSummonNpcTypeIds(npcIds);
         cfg.setSummonNums(npcNums);
-        cfg.setSummonDistance(distance);
+        cfg.setSummonDistance(src.distance);
 
         return cfg;
-
     }
 
-    private EffectConfig parseSkillModelSwitchCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelSwitchCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toSwitchEffectConfig(SSkillModelSwitchCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_SWITCH_CFG_BYTES) {
-            log.warn("SkillModelSwitchCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_SWITCH_CFG_BYTES);
-            return null;
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed baseCfg = parseBaseEffectCfg(buf, bytes);
-
-        int base = C_BASE_CFG_BYTES;
-
+        int effectId = src.skillModelID;
 
         List<Integer> passiveIds = new ArrayList<>();
-        int arrBase = base + 12;
-        for (int i = 0; i < C_MAX_NEXT; i++) {
-            int pid = buf.getInt(arrBase + i * 4);
+        for (int pid : src.passitiveEffectList) {
             if (pid > 0) {
                 passiveIds.add(pid);
             }
@@ -1516,194 +1241,114 @@ public class SkillConfigManager {
         cfg.setEffectName("SkillModelSwitch#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.SWITCH);
 
-        applyBaseEffectCfg(baseCfg, cfg);
-
+        applyBaseEffectCfg(src, cfg);
 
         cfg.setSwitchPassiveSkillIds(passiveIds);
-
 
         return cfg;
     }
 
-    private EffectConfig parseSkillModelPurificationCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelPurificationCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toPurificationEffectConfig(SSkillModelPurificationCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_PURIFICATION_CFG_BYTES) {
-            log.warn("SkillModelPurificationCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_PURIFICATION_CFG_BYTES);
-            return null;
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
-
-        int purBase = C_BASE_CFG_BYTES;
-
-
-        int purType = buf.getInt(purBase + 12);
+        int effectId = src.skillModelID;
+        int purType = src.purType;
 
         List<Integer> purParams = new ArrayList<>();
-        int paramBase = purBase + 16;
-        for (int i = 0; i < C_MAX_NEXT; i++) {
-            int p = buf.getInt(paramBase + i * 4);
+        for (int p : src.purParameters) {
             if (p != 0) {
                 purParams.add(p);
             }
         }
-
-        int maxNum = buf.getInt(purBase + 80);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelPurify#" + effectId + "#type" + purType);
         cfg.setEffectType(EffectConfig.EffectType.PURIFY);
 
-        applyBaseEffectCfg(base, cfg);
-
+        applyBaseEffectCfg(src, cfg);
 
         // 对齐 C++ SSkillModelPurificationCfg：ePurType + lPurParameters[] + n32MaxNum
-
         cfg.setPurificationType(EffectConfig.PurificationType.fromCode(purType));
         cfg.setPurificationParameters(purParams);
-        cfg.setPurificationMaxNum(Math.max(0, maxNum));
+        cfg.setPurificationMaxNum(Math.max(0, src.maxNum));
 
         return cfg;
     }
 
-    private EffectConfig parseSkillModelLinkCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelLinkCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toLinkEffectConfig(SSkillModelLinkCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_LINK_CFG_BYTES) {
-            log.warn("SkillModelLinkCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_LINK_CFG_BYTES);
-            return null;
-        }
+        int effectId = src.skillModelID;
 
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
-
-        int linkBase = C_BASE_CFG_BYTES;
-
-        boolean canBeBreak = bytes[linkBase + 12] != 0;
-
-        int startPointType = buf.getInt(linkBase + 16);
-        int farthestDistance = buf.getInt(linkBase + 24);
-        int lastTime = buf.getInt(linkBase + 28);
-
-        int breakListOff = linkBase + 32;
-        int finishListOff = breakListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
-
-        NextListParsed breakNext = parseNextList(buf, breakListOff);
-        NextListParsed finishNext = parseNextList(buf, finishListOff);
+        NextListParsed breakNext = parseNextList(src.breakModelList);
+        NextListParsed finishNext = parseNextList(src.finishModelList);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLink#" + effectId);
         cfg.setEffectType(EffectConfig.EffectType.LINK);
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
+        cfg.setLinkCanBeBreak(src.ifCanBeBreak);
+        cfg.setLinkUseCasterPosAsStartPoint(src.startPointType == 1);
+        cfg.setRange(Math.max(0f, (float) src.farthestDistance));
+        cfg.setDuration(Math.max(0, src.lastTime));
 
-        cfg.setLinkCanBeBreak(canBeBreak);
-
-        cfg.setLinkUseCasterPosAsStartPoint(startPointType == 1);
-        cfg.setRange(Math.max(0f, (float) farthestDistance));
-        cfg.setDuration(Math.max(0, lastTime));
-
-        if (breakNext != null && breakNext.ids != null && !breakNext.ids.isEmpty()) {
+        if (!breakNext.ids.isEmpty()) {
             cfg.setLinkBreakNextEffectIds(breakNext.ids);
         }
-        if (breakNext != null && breakNext.cfgs != null && !breakNext.cfgs.isEmpty()) {
+        if (!breakNext.cfgs.isEmpty()) {
             cfg.setLinkBreakNextEffects(breakNext.cfgs);
         }
 
-        if (finishNext != null && finishNext.ids != null && !finishNext.ids.isEmpty()) {
+        if (!finishNext.ids.isEmpty()) {
             cfg.setLinkFinishNextEffectIds(finishNext.ids);
         }
-        if (finishNext != null && finishNext.cfgs != null && !finishNext.cfgs.isEmpty()) {
+        if (!finishNext.cfgs.isEmpty()) {
             cfg.setLinkFinishNextEffects(finishNext.cfgs);
         }
 
         return cfg;
     }
 
-    private EffectConfig parseSkillModelBufCfg(ByteString raw) {
-        if (raw == null || raw.isEmpty()) {
+    /** SSkillModelBufCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
+    private static EffectConfig toBufEffectConfig(SSkillModelBufCfg src) {
+        if (src == null || src.skillModelID <= 0) {
             return null;
         }
 
-        byte[] bytes = raw.toByteArray();
-        if (bytes.length < C_BUF_CFG_BYTES) {
-            log.warn("SkillModelBufCfg bytes too short: len={} expected>={} (skip)", bytes.length, C_BUF_CFG_BYTES);
-            return null;
-        }
+        int effectId = src.skillModelID;
 
-        ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-
-        int effectId = buf.getInt(0);
-        if (effectId <= 0) {
-            return null;
-        }
-
-        BaseEffectCfgParsed base = parseBaseEffectCfg(buf, bytes);
-
-        int bbase = C_BASE_CFG_BYTES;
-
-
-
-        int buffType = buf.getInt(bbase + 12);
-        int lastTick = buf.getInt(bbase + 16);
-        int interval = buf.getInt(bbase + 20);
-        int replaceType = buf.getInt(bbase + 24);
-        int replaceTimes = buf.getInt(bbase + 28);
-        int rejectId = buf.getInt(bbase + 32);
-        int replaceId = buf.getInt(bbase + 36);
-        boolean clearAtDie = buf.get(bbase + 40) != 0;
-
-        int startListOff = bbase + 44;
-        int intervalListOff = startListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
-        int endListOff = intervalListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
-
-        NextListParsed startNext = parseNextList(buf, startListOff);
-        NextListParsed intervalNext = parseNextList(buf, intervalListOff);
-        NextListParsed endNext = parseNextList(buf, endListOff);
+        NextListParsed startNext = parseNextList(src.startModelList);
+        NextListParsed intervalNext = parseNextList(src.intervalModelList);
+        NextListParsed endNext = parseNextList(src.endModelList);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelBuff#" + effectId);
 
         // eBuffType：0=other，1=positive，2=negative
-        if (buffType == 2) {
+        if (src.buffType == 2) {
             cfg.setEffectType(EffectConfig.EffectType.DEBUFF);
         } else {
             cfg.setEffectType(EffectConfig.EffectType.BUFF);
         }
 
-        applyBaseEffectCfg(base, cfg);
+        applyBaseEffectCfg(src, cfg);
 
-
-
-        cfg.setDuration(Math.max(0, lastTick));
-        cfg.setIntervalTime(Math.max(0, interval));
+        cfg.setDuration(Math.max(0, src.effectLastTick));
+        cfg.setIntervalTime(Math.max(0, src.effectInterval));
 
         // ReplaceType 映射（对齐 C++ EReplaceType）
-        switch (replaceType) {
+        switch (src.replaceType) {
             case 1:
                 cfg.setReplaceType(EffectConfig.ReplaceType.FORBID);
                 break;
@@ -1718,39 +1363,37 @@ public class SkillConfigManager {
                 break;
         }
 
-        cfg.setReplaceTimes(Math.max(0, replaceTimes));
-        cfg.setRejectId(Math.max(0, rejectId));
-        cfg.setReplaceId(Math.max(0, replaceId));
-        cfg.setClearAtDie(clearAtDie);
+        cfg.setReplaceTimes(Math.max(0, src.replaceTimes));
+        cfg.setRejectId(Math.max(0, src.rejectId));
+        cfg.setReplaceId(Math.max(0, src.replaceId));
+        cfg.setClearAtDie(src.ifClearAtDie);
 
-        if (startNext != null && startNext.ids != null && !startNext.ids.isEmpty()) {
+        if (!startNext.ids.isEmpty()) {
             cfg.setStartNextEffectIds(startNext.ids);
         }
-        if (startNext != null && startNext.cfgs != null && !startNext.cfgs.isEmpty()) {
+        if (!startNext.cfgs.isEmpty()) {
             cfg.setStartNextEffects(startNext.cfgs);
         }
 
-        if (intervalNext != null && intervalNext.ids != null && !intervalNext.ids.isEmpty()) {
+        if (!intervalNext.ids.isEmpty()) {
             cfg.setIntervalNextEffectIds(intervalNext.ids);
         }
-        if (intervalNext != null && intervalNext.cfgs != null && !intervalNext.cfgs.isEmpty()) {
+        if (!intervalNext.cfgs.isEmpty()) {
             cfg.setIntervalNextEffects(intervalNext.cfgs);
         }
 
-        if (endNext != null && endNext.ids != null && !endNext.ids.isEmpty()) {
+        if (!endNext.ids.isEmpty()) {
             cfg.setEndNextEffectIds(endNext.ids);
         }
-        if (endNext != null && endNext.cfgs != null && !endNext.cfgs.isEmpty()) {
+        if (!endNext.cfgs.isEmpty()) {
             cfg.setEndNextEffects(endNext.cfgs);
         }
 
         // ---- SEffectInfo ----
         // 对齐 C++ SSkillModelBufCfg::sEffectInfo（用于 Purify(byEffect) 等按 EffectCate 策略）。
-        int effectInfoBase = endListOff + (C_NEXT_EFFECT_CFG_BYTES * C_MAX_NEXT);
-        int effectCate = buf.getInt(effectInfoBase);
-        int baseValue = buf.getInt(effectInfoBase + 4);
-        cfg.setEffectCateCode(effectCate);
-        cfg.setBaseValue(baseValue);
+        SEffectInfo effectInfo = src.effectInfo != null ? src.effectInfo : new SEffectInfo();
+        cfg.setEffectCateCode(effectInfo.effectCate);
+        cfg.setBaseValue(effectInfo.effectBaseValue);
 
         return cfg;
     }

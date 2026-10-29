@@ -18,9 +18,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
 import org.springframework.test.util.ReflectionTestUtils;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,7 +37,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         return mgr;
     }
 
-    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+    private static RobotAiConfigManager newRobotAiCfg() {
+        RobotAiConfigManager mgr = new RobotAiConfigManager();
+        ReflectionTestUtils.setField(mgr, "codec", CODEC);
+        return mgr;
+    }
+
+    private final RobotAiConfigManager aiCfg = newRobotAiCfg();
 
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
@@ -719,15 +724,15 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {
-        ByteBuffer bb = ByteBuffer.allocate(84).order(ByteOrder.LITTLE_ENDIAN);
-        bb.putInt(aiType);
-        bb.putInt(id);
-        bb.putInt(modelId);
-        bb.putInt(nodeType);
-        bb.putInt(parentId);
-        for (int i = 0; i < 16; i++) {
-            bb.putInt(params != null && i < params.length ? params[i] : 0);
+        SRobotAICfg cfg = new SRobotAICfg();
+        cfg.aiType = aiType;
+        cfg.id = id;
+        cfg.modelID = modelId;
+        cfg.nodeType = nodeType;
+        cfg.parentID = parentId;
+        for (int i = 0; i < cfg.parameters.length; i++) {
+            cfg.parameters[i] = (params != null && i < params.length) ? params[i] : 0;
         }
-        return ByteString.copyFrom(bb.array());
+        return ByteString.copyFrom(CODEC.encode(cfg));
     }
 }

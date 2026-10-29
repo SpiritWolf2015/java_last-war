@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -7,9 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,7 +18,16 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class RobotConfigDrivenModelIdMappingTest {
 
-    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+    /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
+    private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
+
+    private static RobotAiConfigManager newRobotAiCfg() {
+        RobotAiConfigManager mgr = new RobotAiConfigManager();
+        ReflectionTestUtils.setField(mgr, "codec", CODEC);
+        return mgr;
+    }
+
+    private final RobotAiConfigManager aiCfg = newRobotAiCfg();
 
     @Test
     @DisplayName("RobotAICfg 常见 modelId 映射：配置树可构建")
@@ -90,15 +99,15 @@ public class RobotConfigDrivenModelIdMappingTest {
     }
 
     private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {
-        ByteBuffer bb = ByteBuffer.allocate(84).order(ByteOrder.LITTLE_ENDIAN);
-        bb.putInt(aiType);
-        bb.putInt(id);
-        bb.putInt(modelId);
-        bb.putInt(nodeType);
-        bb.putInt(parentId);
-        for (int i = 0; i < 16; i++) {
-            bb.putInt(params != null && i < params.length ? params[i] : 0);
+        SRobotAICfg cfg = new SRobotAICfg();
+        cfg.aiType = aiType;
+        cfg.id = id;
+        cfg.modelID = modelId;
+        cfg.nodeType = nodeType;
+        cfg.parentID = parentId;
+        for (int i = 0; i < cfg.parameters.length; i++) {
+            cfg.parameters[i] = (params != null && i < params.length) ? params[i] : 0;
         }
-        return ByteString.copyFrom(bb.array());
+        return ByteString.copyFrom(CODEC.encode(cfg));
     }
 }

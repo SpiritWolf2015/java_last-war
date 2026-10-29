@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
@@ -16,9 +18,8 @@ import com.google.protobuf.ByteString;
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +28,16 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("RobotAi：技能决策链最小闭环")
 class RobotSkillSelectionTest {
 
-    private final RobotAiConfigManager aiCfg = new RobotAiConfigManager();
+    /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
+    private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
+
+    private static RobotAiConfigManager newRobotAiCfg() {
+        RobotAiConfigManager mgr = new RobotAiConfigManager();
+        ReflectionTestUtils.setField(mgr, "codec", CODEC);
+        return mgr;
+    }
+
+    private final RobotAiConfigManager aiCfg = newRobotAiCfg();
 
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
@@ -267,15 +277,15 @@ class RobotSkillSelectionTest {
     }
 
     private static ByteString pathBytes(int id, int mapId, int campId, int pathId, float x, float y, float z) {
-        ByteBuffer bb = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
-        bb.putInt(id);
-        bb.putInt(mapId);
-        bb.putInt(campId);
-        bb.putInt(pathId);
-        bb.putFloat(x);
-        bb.putFloat(y);
-        bb.putFloat(z);
-        return ByteString.copyFrom(bb.array());
+        SRobotAIPathCfg cfg = new SRobotAIPathCfg();
+        cfg.id = id;
+        cfg.mapID = mapId;
+        cfg.campID = campId;
+        cfg.pathID = pathId;
+        cfg.x = x;
+        cfg.y = y;
+        cfg.z = z;
+        return ByteString.copyFrom(CODEC.encode(cfg));
     }
 }
 
