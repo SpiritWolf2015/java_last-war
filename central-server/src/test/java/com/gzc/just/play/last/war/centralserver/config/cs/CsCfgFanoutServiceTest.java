@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.centralserver.config.cs;
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.Message;
 import com.google.protobuf.MessageLite;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -10,7 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,15 +32,33 @@ class CsCfgFanoutServiceTest {
         16413, 16414, 16415, 16416
     };
 
+    private static CsCfgManager cfgManager;
+    private static ConfigPayloadCodec codec;
     private static CsCfgFanoutService service;
 
     @BeforeAll
     static void loadAll() {
-        CsCfgManager cfgManager = new CsCfgManager();
+        cfgManager = new CsCfgManager();
         cfgManager.init();
         CsSkillCfgManager skillCfgManager = new CsSkillCfgManager();
         skillCfgManager.init();
-        service = new CsCfgFanoutService(cfgManager, skillCfgManager);
+        codec = new ConfigPayloadCodec();
+        service = new CsCfgFanoutService(cfgManager, skillCfgManager, codec);
+    }
+
+    @Test
+    @DisplayName("扇出的 cfg payload SHALL 携带格式版本前缀并可被 Codec 解码") 
+    void payloadCarriesFormatVersionAndIsDecodable() {
+        assertFalse(cfgManager.getNpcCfgMap().isEmpty(), "测试环境应有 NPC 配置");
+        SNPCCfg origin = cfgManager.getNpcCfgMap().values().iterator().next();
+
+        byte[] payload = codec.encode(origin);
+        assertEquals(ConfigPayloadCodec.FORMAT_VERSION_MSGPACK_MAP, payload[0], "payload 首字节为格式版本");
+
+        SNPCCfg decoded = codec.decode(payload, SNPCCfg.class);
+        assertEquals(origin.eOT, decoded.eOT);
+        assertEquals(origin.collideRadius, decoded.collideRadius);
+        assertArrayEquals(origin.skillList, decoded.skillList);
     }
 
     @Test

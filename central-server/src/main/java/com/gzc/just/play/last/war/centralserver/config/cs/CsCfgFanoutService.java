@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
@@ -36,8 +37,8 @@ import java.util.Map;
 /**
  * CS→SS 配置扇出（移植 C++ CCSBattleMgr::OnMsgFromSS_AskAllCfgList 的 22 条下发）。
  *
- * wire 层保持 C++ 原样：每条消息用 repeated string cfg，每个元素是 struct 的裸内存
- * （小端 + 对齐 padding，见 CsCfgCodecs）。
+ * wire 层保持 C++ 原样：每条消息用 repeated string cfg，消息 ID 与下发顺序不变；
+ * cfg 元素的内容由 struct 裸内存改为 msgpack 字节串（带 1 字节格式版本前缀，见 ConfigPayloadCodec）。
  *
  * 尚未实现 Codec 的表会记录 warn 并跳过，待 Codec 补齐后自动纳入（扇出顺序已按原件排好）。
  */
@@ -48,10 +49,13 @@ public class CsCfgFanoutService {
 
     private final CsCfgManager cfgManager;
     private final CsSkillCfgManager skillCfgManager;
+    private final ConfigPayloadCodec codec;
 
-    public CsCfgFanoutService(CsCfgManager cfgManager, CsSkillCfgManager skillCfgManager) {
+    public CsCfgFanoutService(CsCfgManager cfgManager, CsSkillCfgManager skillCfgManager,
+                              ConfigPayloadCodec codec) {
         this.cfgManager = cfgManager;
         this.skillCfgManager = skillCfgManager;
+        this.codec = codec;
     }
 
     /** 按 C++ 顺序下发全部配置表 */
@@ -76,7 +80,7 @@ public class CsCfgFanoutService {
     private void sendNpcCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SNPCCfg cfg : cfgManager.getNpcCfgMap().values()) {
-            payloads.add(CsCfgCodecs.encodeNpc(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, payloads, "NPC");
     }
@@ -84,7 +88,7 @@ public class CsCfgFanoutService {
     private void sendHeroCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SHeroCfg cfg : cfgManager.getHeroCfgMap().values()) {
-            payloads.add(CsCfgCodecs.encodeHero(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, payloads, "Hero");
     }
@@ -92,7 +96,7 @@ public class CsCfgFanoutService {
     private void sendShopCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SShopCfg cfg : cfgManager.getShopCfgMap().values()) {
-            payloads.add(CsCfgCodecs.encodeShop(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList_VALUE, payloads, "Shop");
     }
@@ -100,7 +104,7 @@ public class CsCfgFanoutService {
     private void sendGoodsCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SGoodsCfg cfg : cfgManager.getGoodsCfgMap().values()) {
-            payloads.add(CsCfgCodecs.encodeGoods(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList_VALUE, payloads, "Goods");
     }
@@ -108,7 +112,7 @@ public class CsCfgFanoutService {
     private void sendRobotAICfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SRobotAICfg cfg : cfgManager.getRobotAICfgs()) {
-            payloads.add(CsCfgCodecs.encodeRobotAI(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList_VALUE, payloads, "RobotAI");
     }
@@ -116,7 +120,7 @@ public class CsCfgFanoutService {
     private void sendRobotAIPathCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SRobotAIPathCfg cfg : cfgManager.getRobotAIPathCfgMap().values()) {
-            payloads.add(CsCfgCodecs.encodeRobotPath(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList_VALUE, payloads, "RobotPath");
     }
@@ -124,7 +128,7 @@ public class CsCfgFanoutService {
     private void sendNewSkillCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSNewSkillCfg cfg : skillCfgManager.getNewSkillCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeNewSkill(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyNewSkillCfgList_VALUE, payloads, "NewSkill");
     }
@@ -145,7 +149,7 @@ public class CsCfgFanoutService {
     private void sendPassitiveCfgs(ChannelHandlerContext ctx) {
         List<byte[]> passives = new ArrayList<>();
         for (SPassiveSkillCfg cfg : skillCfgManager.getPassiveSkillCfgMap().values()) {
-            passives.add(CsSkillCfgCodecs.encodePassiveSkill(cfg));
+            passives.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList_VALUE, passives, "PassitiveSkill");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getBloodSeekCfgMap(),
@@ -160,7 +164,7 @@ public class CsCfgFanoutService {
                                           int msgId, String name, boolean relive) {
         List<byte[]> payloads = new ArrayList<>();
         for (SPassiveEffectCfg cfg : source.values()) {
-            payloads.add(relive ? CsSkillCfgCodecs.encodePassiveRelive(cfg) : CsSkillCfgCodecs.encodePassiveEffect(cfg));
+            payloads.add(relive ? codec.encode(cfg) : codec.encode(cfg));
         }
         sendCfgList(ctx, msgId, payloads, name);
     }
@@ -168,7 +172,7 @@ public class CsCfgFanoutService {
     private void sendAccountCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelAccountCfg cfg : skillCfgManager.getAccountCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeAccount(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, payloads, "SkillModelAccount");
     }
@@ -176,7 +180,7 @@ public class CsCfgFanoutService {
     private void sendLeadingCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelLeadingCfg cfg : skillCfgManager.getLeadingCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeLeading(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList_VALUE, payloads, "SkillModelLeading");
     }
@@ -184,7 +188,7 @@ public class CsCfgFanoutService {
     private void sendEmitCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelEmitCfg cfg : skillCfgManager.getEmitCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeEmit(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList_VALUE, payloads, "SkillModelEmit");
     }
@@ -192,7 +196,7 @@ public class CsCfgFanoutService {
     private void sendRangeCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelRangeCfg cfg : skillCfgManager.getRangeCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeRange(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList_VALUE, payloads, "SkillModelRange");
     }
@@ -200,7 +204,7 @@ public class CsCfgFanoutService {
     private void sendBufCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelBufCfg cfg : skillCfgManager.getBufCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeBuf(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList_VALUE, payloads, "SkillModelBuf");
     }
@@ -208,7 +212,7 @@ public class CsCfgFanoutService {
     private void sendSummonCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModuleSummonCfg cfg : skillCfgManager.getSummonCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeSummon(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList_VALUE, payloads, "SkillModelSummon");
     }
@@ -216,7 +220,7 @@ public class CsCfgFanoutService {
     private void sendMoveCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelMoveCfg cfg : skillCfgManager.getMoveCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeMove(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList_VALUE, payloads, "SkillModelMove");
     }
@@ -224,7 +228,7 @@ public class CsCfgFanoutService {
     private void sendSwitchCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelSwitchCfg cfg : skillCfgManager.getSwitchCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeSwitch(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList_VALUE, payloads, "SkillModelSwitch");
     }
@@ -232,7 +236,7 @@ public class CsCfgFanoutService {
     private void sendPurificationCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelPurificationCfg cfg : skillCfgManager.getPurificationCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodePurification(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList_VALUE, payloads, "SkillModelPurification");
     }
@@ -240,7 +244,7 @@ public class CsCfgFanoutService {
     private void sendLinkCfg(ChannelHandlerContext ctx) {
         List<byte[]> payloads = new ArrayList<>();
         for (SSkillModelLinkCfg cfg : skillCfgManager.getLinkCfgMap().values()) {
-            payloads.add(CsSkillCfgCodecs.encodeLink(cfg));
+            payloads.add(codec.encode(cfg));
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList_VALUE, payloads, "SkillModelLink");
     }
