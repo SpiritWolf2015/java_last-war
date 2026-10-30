@@ -26,10 +26,10 @@ public class CxxDamageConsistencyTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0);
         }
 
-        public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                        BattleSession session) {
+        public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp, BattleSession session) {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, session);
         }
+
 
         @Override
         protected void checkDeadState() {
@@ -50,11 +50,12 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void physicalDefense_positive_def_truncationMatchesCxx() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 对齐 C++：正数 value++
         // base=100 => raw=101
         // def=100 => defFactor=2 => 101/2=50.5 => (int)50
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(100);
 
         EffectConfig cfg = basePhysicalEffect(100);
@@ -69,12 +70,13 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void physicalDefense_negative_defMatchesCxxCurve() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 对齐 C++：正数 value++
         // base=100 => raw=101
         // def=-50 => defFactor=(100-(-50))/(100-2(-50))=150/200=0.75
         // 101/0.75=134.666 => (int)134
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(-50);
 
         EffectConfig cfg = basePhysicalEffect(100);
@@ -87,12 +89,13 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void reduceNumAndPercent_truncationMatchesCxx() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 对齐 C++：正数 value++
         // base=100 => raw=101
         // (int)(101-10)=91
         // (int)(91*0.8)=72
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
         def.setPhysicalDamageReduceNum(10);
         def.setPhysicalDamageReduceRate(200); // 千分比：20%
@@ -107,12 +110,13 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void normalAttackCrit_usesUnitCritRate_andBase2xMultiplier() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 让普攻必暴：unitCritRate=10000 => /10 = 1000permille
         // multiplier = 2.0（effect 无额外暴伤，unitCritDamage=0）
         // 对齐 C++：正数 value++ => raw=101
         // afterCrit=202 => final=202
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
         atk.setCritRate(10000);
@@ -131,10 +135,11 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void skillCrit_usesEffectConfigBlastFieldsOnly() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 非普攻：只用 effectConfig 的暴击配置
         // 对齐 C++：正数 value++ => raw=101 => 暴击后 202
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
         atk.setCritRate(0);
@@ -154,10 +159,11 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void skillCrit_doesNotFallbackToUnitCritWhenBlastRateMissing() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 非普攻：即使单位自身暴击率=100%，没有 effectConfig.blastRatePermille 也不应暴击。
         // 对齐 C++：正数 value++ => base=100 => 101
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
         atk.setCritRate(10000);
@@ -176,12 +182,13 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void lifeSteal_permille_truncationMatchesCxx() {
+        BattleSession session = new BattleSession(1L, "unit-session");
         // 对齐 C++：heal = (int)(hurtValue * suckBloodPermille / 1000)
         // 例如：hurtValue=11, suckBlood=150(15%) => 11*0.15=1.65 => (int)1
         int healed = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateLifeSteal(11, 150);
         assertThat(healed).isEqualTo(1);
 
-        TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1);
+        TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         u.setMaxHealth(1000);
         u.setCurrentHealth(900);
         u.restoreHealth(healed, GSToGC.HPMPChangeReason.SkillConsume);
@@ -193,8 +200,8 @@ public class CxxDamageConsistencyTest {
     void checkObjCanBeHurt_blocksDamageAsMiss() {
         BattleSession session = new BattleSession(9998L, "test-check");
 
-        TestUnit atk = new TestUnit(910001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(910002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(910001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(910002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
         session.registerUnit(atk);
         session.registerUnit(def);
@@ -221,8 +228,8 @@ public class CxxDamageConsistencyTest {
         BattleSession session = new BattleSession(9999L, "test");
 
         // 避免污染其他测试：使用独立 objGuid，并在 finally 清理 unit->session 绑定
-        TestUnit atk = new TestUnit(900001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(900002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit atk = new TestUnit(900001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(900002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
         session.registerUnit(atk);
         session.registerUnit(def);
@@ -254,8 +261,9 @@ public class CxxDamageConsistencyTest {
 
     @Test
     void hpChangeReason_normalAttackCritical_isBloastHurt() {
-        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        BattleSession session = new BattleSession(1L, "unit-session");
+        TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
         int actual = def.takeFinalDamageWithPassive(10, atk, true, true, 10, System.currentTimeMillis());
         assertThat(actual).isEqualTo(10);
@@ -325,8 +333,8 @@ public class CxxDamageConsistencyTest {
         cfgMgr.registerEffectConfig(b);
         cfgMgr.registerEffectConfig(x);
 
-        TestUnit caster = new TestUnit(930001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit target = new TestUnit(930002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit caster = new TestUnit(930001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit target = new TestUnit(930002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         session.registerUnit(caster);
         session.registerUnit(target);
 
@@ -405,8 +413,8 @@ public class CxxDamageConsistencyTest {
         cfgMgr.registerEffectConfig(owner);
         cfgMgr.registerEffectConfig(dep);
 
-        TestUnit caster = new TestUnit(940001, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        TestUnit target = new TestUnit(940002, GameObjectType.HERO, GameObjectCamp.CAMP_2);
+        TestUnit caster = new TestUnit(940001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
+        TestUnit target = new TestUnit(940002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         session.registerUnit(caster);
         session.registerUnit(target);
 
