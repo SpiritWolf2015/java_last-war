@@ -71,8 +71,8 @@ public class UnitRegistry {
      *
      * <p>对齐 C++ AddNPC / EnterBattle 的查重（eEC_GameObjectAlreadyExist）：objguid 已被另一个
      * 单位占用时 SHALL NOT 覆盖，返回 false 由调用方跳过后续动作——C++ 是 delete 掉刚创建的对象后
-     * 返回 NULL（SSBattle.cpp:1440-1446），调用方据此 continue（兵线 SSBattle_Func.cpp:132-139、
-     * 野怪 SSBattle_Scene.cpp:295、祭坛兵 SSBattle_Scene.cpp:385-392）。
+     * 返回 NULL（SSBattle.cpp:1452-1458），调用方据此 continue（兵线 SSBattle_Func.cpp:132-139、
+     * 野怪 SSBattle_Scene.cpp:298、祭坛兵 SSBattle_Scene.cpp:385-392）。
      *
      * <p>例外：占用的就是同一个单位对象时视为幂等成功（C++ 不存在二次注册，Java 装配流程可能出现）。
      *

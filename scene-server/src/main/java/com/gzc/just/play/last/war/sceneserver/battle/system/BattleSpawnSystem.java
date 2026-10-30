@@ -843,13 +843,14 @@ public class BattleSpawnSystem {
 
         npc.setWmBornPos(spawnPos);
         npc.setBelongPoint(belongPoint);
-        registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
 
         if (!session.registerUnit(npc)) {
-            // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
+            // 对齐 C++：AddNPC 返回 NULL 时跳过后续装配（SSBattle_Scene.cpp:298）
             logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
+        registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
+
 
         var ai = npc.getAiController();
         if (ai != null) {

@@ -361,7 +361,12 @@ public class SkillEffectFactory {
                                 // 对齐 C++ SetObjTotalLife
                                 npc.setSummonTotalLife(lifeTimeMs, startTime);
 
-                                session.registerUnit(npc);
+                                if (!session.registerUnit(npc)) {
+                                    // 对齐 C++：召唤物创建失败时不再发 SummonEffect / SummonLife
+                                    // （否则客户端会出现「有表现、世界内没有」的幽灵召唤物）
+                                    log.warn("[SUMMON] register summon npc failed (duplicate objGuid): objGuid={}", objGuid);
+                                    continue;
+                                }
 
                                 // 对齐 C++ SendSummonMsg：SummonEffect + SummonLife
                                 // 直接调用 sendMsgToAllWatcher（对齐 C++ SendMsgToAllWatcher）
