@@ -9,6 +9,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
+import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 
 /**
  * SceneServer 与 CentralServer 的配置同步握手。
@@ -63,7 +65,7 @@ public class SceneCfgSyncService {
         VirtualExecutors.newVirtualScheduledExecutor("scene-cfg-sync");
 
     public SceneCfgSyncService(
-        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
+        @Qualifier(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
         SceneNettyServer sceneNettyServer,
         @Value("${scene.server.id:1}") int ssid,
         @Value("${scene.server.host:127.0.0.1}") String host,

@@ -115,6 +115,9 @@ class DamageTypeTest {
             case UNKNOWN:
                 assertFalse(damageType.canBeDefended());
                 break;
+            default:
+                break;
+
         }
     }
 
@@ -137,6 +140,9 @@ class DamageTypeTest {
             case UNKNOWN:
                 assertFalse(damageType.isDOT());
                 break;
+            default:
+                break;
+
         }
     }
 

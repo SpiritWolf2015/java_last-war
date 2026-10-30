@@ -16,7 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.config.ShopConfigManager;
  * 移植 C++ SSCfgMgr::OnMsgFromCS_NotifyShopCfgList → AddShopCfg。
  */
 @Component
-@MessageHandler(name = "NotifyShopCfgListHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "NotifyShopCfgListHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
+    peer = MessageHandler.MessagePeer.CS)
 public class NotifyShopCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyShopCfgListHandler.class);

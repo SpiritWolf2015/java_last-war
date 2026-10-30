@@ -1014,7 +1014,7 @@ public class BattleSession {
         sightSystem.sendMsgToOB(msg, msgId);
     }
 
-    // ==================== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====================
+    // ==== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====
 
     public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
         notifyService.notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
@@ -2015,7 +2015,6 @@ public class BattleSession {
 
     /**
      * 检查对象是否允许被攻击/扣血。
-
 
      * <p>
      * 默认为 true；当存在 checker 时以 checker 为准。

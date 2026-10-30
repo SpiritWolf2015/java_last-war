@@ -9,6 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -304,7 +305,6 @@ public abstract class GameUnit extends GameObject {
     /**
      * 默认碰撞类型：
 
-
      * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
      * - 其他：组碰撞
      */
@@ -462,11 +462,11 @@ public abstract class GameUnit extends GameObject {
      * <p>
      * 默认按 NormalHurt；在实际扣血/恢复/技能消耗等入口处会覆盖。
      */
-    private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastHpChangeReason =
+    private transient volatile GSToGC.HPMPChangeReason lastHpChangeReason =
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
 
     /** MP 最近一次变化原因（用于广播 reason）。 */
-    private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastMpChangeReason =
+    private transient volatile GSToGC.HPMPChangeReason lastMpChangeReason =
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
     // ==================== 技能态 SyncState（Prepare/Releasing/Using/Lasting） ====================
@@ -512,17 +512,17 @@ public abstract class GameUnit extends GameObject {
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
     // 说明：C++ `CSSHero::GetHurtMeList(windowMs, &map)` 用于 AI 条件判断；Java 侧用一个小 ring buffer 记录最近受击事件。
     // 注意：该记录只用于 AI 条件（不参与战斗数值计算）。
-    private transient final Object hurtRecordLock = new Object();
+    private final transient Object hurtRecordLock = new Object();
 
-    private transient final long[] hurtTimesMillis = new long[16];
+    private final transient long[] hurtTimesMillis = new long[16];
 
-    private transient final int[] hurtAmounts = new int[16];
+    private final transient int[] hurtAmounts = new int[16];
 
     /** 伤害来源类型：1 任意/未知, 2 兵, 3 英雄, 4 建筑（对齐 RobotAICfg 80013 参数语义） */
-    private transient final int[] hurtSourceTypes = new int[16];
+    private final transient int[] hurtSourceTypes = new int[16];
 
     /** 伤害来源 objGuid（用于 80020/80021 追溯“最近攻击友军的英雄”）。 */
-    private transient final long[] hurtAttackerObjGuids = new long[16];
+    private final transient long[] hurtAttackerObjGuids = new long[16];
 
     private transient int hurtRecordPos = 0;
 
@@ -3019,6 +3019,8 @@ public abstract class GameUnit extends GameObject {
                 // 这是一个占位符，实际的金币应该存储在其他地方
                 LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
                 break;
+            default:
+                break;
         }
     }
 
@@ -3120,8 +3122,9 @@ public abstract class GameUnit extends GameObject {
      * 检查是否为敌人
      */
     public boolean isEnemy(GameUnit other) {
-        if (other == null)
+        if (other == null) {
             return false;
+        }
         return GameObjectCamp.isEnemy(this.getCamp(), other.getCamp());
     }
 
@@ -3129,8 +3132,9 @@ public abstract class GameUnit extends GameObject {
      * 检查是否为友军
      */
     public boolean isAlly(GameUnit other) {
-        if (other == null)
+        if (other == null) {
             return false;
+        }
         return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
     }
 
@@ -3138,8 +3142,9 @@ public abstract class GameUnit extends GameObject {
      * 治疗
      */
     public void heal(int amount) {
-        if (amount <= 0 || isDead())
+        if (amount <= 0 || isDead()) {
             return;
+        }
 
         int oldHealth = currentHealth;
         currentHealth = Math.min(maxHealth, currentHealth + amount);
@@ -3679,8 +3684,9 @@ public abstract class GameUnit extends GameObject {
      * 获取当前血量百分比
      */
     public float getHpPercent() {
-        if (maxHealth <= 0)
+        if (maxHealth <= 0) {
             return 0.0f;
+        }
         return (float) currentHealth / maxHealth;
     }
 

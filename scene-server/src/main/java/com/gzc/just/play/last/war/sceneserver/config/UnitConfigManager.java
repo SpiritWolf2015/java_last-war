@@ -623,7 +623,6 @@ public class UnitConfigManager {
      * bIfCanBuyWhenDeath / bUniqueID / un32UniqueTypeID / n32OverlapTimes /
      * bUsedAfterBuyed / bDestroyAfterUsed / lun32PassiveSkillID[] / n32CombineCPCost / sGoodsCompose。
 
-
      */
 
     public void loadGoodsCfgList(CSToSS.NotifyGoodsCfgList msg) {

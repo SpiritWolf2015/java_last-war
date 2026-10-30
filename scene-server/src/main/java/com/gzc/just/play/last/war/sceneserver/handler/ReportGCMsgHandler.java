@@ -21,7 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
  * 处理 Gate 转发来的客户端战斗消息
  */
 @Component("sceneReportGCMsgHandler")
-@MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
+    peer = MessageHandler.MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 

@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -208,7 +209,8 @@ public class SkillEffectFactory {
                     currentTime);
 
             case PURIFY:
-                // Purify/净化：对齐 C++ `CSSSkillEffect_Purification`，按 PurificationCfg 的 ePurType/lPurParameters/n32MaxNum 驱散。
+                // Purify/净化：对齐 C++ `CSSSkillEffect_Purification`,
+                // 按 PurificationCfg 的 ePurType/lPurParameters/n32MaxNum 驱散。
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
@@ -374,13 +376,13 @@ public class SkillEffectFactory {
                                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect summonMsg =
                                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect.newBuilder()
                                         .setMsgid(
-                                            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
+                                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
                                         .setGuid(casterGuid)
                                         .setEffectid(config.getEffectId())
                                         .setNpcguid(objGuid)
                                         .build();
                                 session.sendMsgToAllWatcher(casterGuid, summonMsg,
-                                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
+                                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
 
                                 session.notifySummonLifeTime(
                                     caster.getObjectId(),

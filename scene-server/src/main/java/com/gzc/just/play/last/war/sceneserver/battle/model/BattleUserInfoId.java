@@ -41,10 +41,12 @@ public class BattleUserInfoId implements Serializable {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         BattleUserInfoId that = (BattleUserInfoId) o;
         return Objects.equals(battleId, that.battleId) &&
             Objects.equals(userId, that.userId);

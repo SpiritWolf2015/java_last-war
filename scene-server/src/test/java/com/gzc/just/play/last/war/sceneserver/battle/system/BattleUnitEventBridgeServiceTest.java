@@ -26,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
@@ -75,7 +76,6 @@ class BattleUnitEventBridgeServiceTest {
         verify(session).onGuideHeroDead(42001L);
         verify(notifyService).notifyHeroRebornTimes(1L, hero, 0, true);
         verify(notifyService).broadcastHpChange(42001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
-
 
         assertEquals(0, heroStats.getCurrentHealth());
         assertFalse(heroStats.isAlive());
@@ -199,11 +199,11 @@ class BattleUnitEventBridgeServiceTest {
 
         NPC laneSoldier = mock(NPC.class);
         when(laneSoldier.getObjectType()).thenReturn(GameObjectType.SOLDIER);
-        when(laneSoldier.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1);
+        when(laneSoldier.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
 
         NPC wildMonster = mock(NPC.class);
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
-        when(wildMonster.getCamp()).thenReturn(com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_3);
+        when(wildMonster.getCamp()).thenReturn(GameObjectCamp.CAMP_3);
 
         GameUnitListener listener = service.createListener(55011L);
         listener.onKillAchieved(killer, building);

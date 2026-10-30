@@ -15,7 +15,8 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * 与 C++ 一致：这是结构化消息（逐字段 set），不走 struct memcpy。
  */
 @Component
-@MessageHandler(name = "NotifySSGameSwitchHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "NotifySSGameSwitchHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
+    peer = MessageHandler.MessagePeer.CS)
 public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifySSGameSwitchHandler.class);

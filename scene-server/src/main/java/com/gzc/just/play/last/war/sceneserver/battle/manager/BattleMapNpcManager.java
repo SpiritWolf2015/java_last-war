@@ -421,7 +421,8 @@ public class BattleMapNpcManager {
         }
 
         // 5.3 野怪判断（对齐 C++ `!pNpc->IfWildNPC()`）
-        // 使用 GameObjectType.MONSTER 判断野怪（参见 BattleSpawnSystem.spawnWildMonsterNpc 中 setObjectType(GameObjectType.MONSTER)）
+        // 使用 GameObjectType.MONSTER 判断野怪
+        // （参见 BattleSpawnSystem.spawnWildMonsterNpc 中 setObjectType(GameObjectType.MONSTER)）
         if (npc.getObjectType() != GameObjectType.MONSTER) {
             return false;
         }

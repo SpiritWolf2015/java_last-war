@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionA
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -63,7 +64,7 @@ public class VirtualThreadBattleMessageHandler {
     private BattleService battleService;
 
     @Autowired
-    private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @Autowired
     private BattleGoodsService battleGoodsService;
@@ -90,7 +91,6 @@ public class VirtualThreadBattleMessageHandler {
     private BattlePhaseAppService battlePhaseAppService;
 
     /**
-
 
      * 处理玩家进入战斗请求（GCToSS.AskEnterBattle）
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskEnterBattle -> CSSBattle::PostMsgToGC_EnterBattleState
@@ -318,8 +318,6 @@ public class VirtualThreadBattleMessageHandler {
      * - nextstep/ecomptask：关闭玩家英雄无敌，并按 stepId 触发 closeborn 关停出兵（对齐 C++ `CheckStopBornSolder`）；
      * - ecomptask：按 stepId + mapId 命中配置，放开对应建筑类型受击（含 objType/atkType 约束）。
 
-
-
      */
     public void handleGuideStepComp(Long userId, GCToSS.AskSSGuideStepComp msg) {
         if (userId == null || userId <= 0 || msg == null) {
@@ -415,8 +413,6 @@ public class VirtualThreadBattleMessageHandler {
 
     /**
      * 正式开打后：处理玩家攻击/用技能。
-
-
 
      *
      * 现阶段实现目标：

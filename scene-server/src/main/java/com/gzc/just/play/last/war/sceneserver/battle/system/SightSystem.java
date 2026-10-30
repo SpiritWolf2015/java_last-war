@@ -495,7 +495,8 @@ public class SightSystem {
     }
 
     /**
-     * 对齐 C++ {@code CSSBattle::RemoveSightLight(ISSightLight* pLight, ISSightObject* pAsSightObj, EGameObjectCamp eCamp)}。
+     * 对齐 C++ {@code CSSBattle::RemoveSightLight(ISSightLight* pLight,
+     * ISSightObject* pAsSightObj, EGameObjectCamp eCamp)}。
      * <p>
      * 将视野光源从指定阵营的 sight 中移除（对齐 C++ {@code CSSightMgr::RemoveSightLight}）。
      *
@@ -1578,6 +1579,9 @@ public class SightSystem {
             case OB_ONLY:
                 // C++ 中 OB_ONLY 类型的消息不通过此方法发送
                 break;
+            default:
+                break;
+
         }
     }
 

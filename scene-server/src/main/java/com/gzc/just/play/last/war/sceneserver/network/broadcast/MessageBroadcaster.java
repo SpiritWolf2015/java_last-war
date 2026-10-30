@@ -176,6 +176,9 @@ public class MessageBroadcaster {
                 case BROADCAST_TO_ALL:
                     broadcastToAll(message);
                     break;
+                default:
+                    break;
+
             }
             totalBroadcasted++;
             notifyBroadcasted(message);

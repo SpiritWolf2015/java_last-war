@@ -201,6 +201,9 @@ public class HeroAttribute {
                 value.addModificationValue(modifier.getValue());
                 value.addPercentModification(modifier.getPercentValue());
                 break;
+            default:
+                break;
+
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
@@ -244,6 +247,9 @@ public class HeroAttribute {
                         value.addModificationValue(-modifier.getValue());
                         value.addPercentModification(-modifier.getPercentValue());
                         break;
+                    default:
+                        break;
+
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());

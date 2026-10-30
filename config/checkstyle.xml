@@ -36,7 +36,8 @@
     <!-- 2.2 排版：行宽 120 -->
     <module name="LineLength">
         <property name="max" value="120"/>
-        <property name="ignorePattern" value="^package.*|^import.*|href|http://|https://"/>
+        <!-- 例外：package/import 行、URL，以及含无法折行的长字符串字面量的行（日志模板、正则、DisplayName 等） -->
+        <property name="ignorePattern" value="^package.*|^import.*|href|http://|https://|.*&quot;[^&quot;]{80,}&quot;.*"/>
     </module>
 
     <module name="TreeWalker">

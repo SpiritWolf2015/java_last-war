@@ -496,8 +496,8 @@ public class BuffManager {
             maxCount = Integer.MAX_VALUE;
         }
 
-        final int EFFECT_CATE_MOVE_SPEED = 9;
-        final int EFFECT_CATE_ATTACK_SPEED = 10;
+        final int effectCateMoveSpeed = 9;
+        final int effectCateAttackSpeed = 10;
 
         List<BuffInstance> toRemove = new ArrayList<>();
 
@@ -544,7 +544,7 @@ public class BuffManager {
                     int effectCate = (params != null && !params.isEmpty()) ? params.get(0) : 0;
                     if (effectCate > 0 && bc.getEffectCateCode() == effectCate) {
                         // 对齐 C++：移速/攻速的正向 buff（baseValue>=0）不净化
-                        if (effectCate == EFFECT_CATE_MOVE_SPEED || effectCate == EFFECT_CATE_ATTACK_SPEED) {
+                        if (effectCate == effectCateMoveSpeed || effectCate == effectCateAttackSpeed) {
                             ifRemove = bc.getBaseValue() < 0;
                         } else {
                             ifRemove = true;

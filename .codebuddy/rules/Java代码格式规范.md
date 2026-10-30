@@ -142,8 +142,10 @@ SHALL NOT 保留「注释描述 A、代码做 B」的状态。
 ## 4. 例外
 
 - **生成产物**：`target/`、`generated-sources/` 下由 protobuf 生成的文件不改写、不检查。
-- **测试中的长字面量**：构造 pb 报文、SQL、JSON 的长字符串允许超过 120 字符（无法折行），
-  可用 `// CHECKSTYLE:OFF` / `// CHECKSTYLE:ON` 包裹单行例外。
+- **无法折行的长字符串字面量**：日志消息模板、SQL、JSON、正则、`@DisplayName` 等长字符串，
+  在不改变输出的前提下无法折行，允许超过 120 字符。该例外已在
+  `config/checkstyle.xml` 的 `LineLength.ignorePattern` 中以 `.*"[^"]{80,}".*` 实现，
+  **不需要**在代码里写 `// CHECKSTYLE:OFF`。
 - **Javadoc 内容不被自动重排**：Spotless 的 Eclipse formatter 关闭了注释格式化
   （`format_javadoc_comments=false` 等），避免中文注释被折行破坏；注释内容由人工与 review 负责。
 - **日志消息模板**仍按 `Java注释与日志语言规则.md` 用英文，不受本规范命名规则约束。
@@ -199,10 +201,16 @@ git diff --name-only origin/main -- '*.java' | tr '/' '\\' > /tmp/changed.txt
 mvn checkstyle:check 2>&1 | grep -aF -f /tmp/changed.txt
 ```
 
-**当前存量基线**（`scene-server` 单模块，2026-10-30 实测，共约 6900 条）：
-行尾空格 2493、import 顺序 2332、连续空行 787、超 120 字符 685、
-通配符 import 124、`log`/`logger` 未改 `LOGGER` 116、未使用 import 90。
-按模块分批清理，每批单独 commit。
+**存量清理进度**（openspec change `normalize-java-code-format`）：
+
+| 模块 | 状态 | Checkstyle warning |
+|---|---|---|
+| `scene-server` | 已清理（2026-10-30） | 0 |
+| `common` | 待清理 | 待统计 |
+| `gate-server` / `login-server` / `central-server` / `balance-server` / `robot-client` / `all-in-one` | 待清理 | 待统计 |
+
+`scene-server` 批次实测：起点约 6900 条 → 0 条，分 4 个 `format-only` commit 提交，
+全量测试 1012 个通过。其余模块按同一模板推进，每批单独 commit。
 
 ### 5.4 IDE 配置
 

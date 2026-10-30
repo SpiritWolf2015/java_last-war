@@ -180,7 +180,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosZ()).thenReturn(20.0);
         when(battleSession.getSightSystem()).thenReturn(null);
 
-
         handler.handleMoveToPosition(1L, 10.0, 20.0);
 
         verify(unit).stopMove(false);

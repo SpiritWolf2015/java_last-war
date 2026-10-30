@@ -119,7 +119,7 @@ public class SkillConfig {
 
     private boolean requiresTarget;         // 是否需要目标
 
-    private SkillTargetCate skillTargetCate;// C++ eSkillTargetCate
+    private SkillTargetCate skillTargetCate; // C++ eSkillTargetCate
 
     private ReleaseWay releaseWay;          // C++ eReleaseWay
 

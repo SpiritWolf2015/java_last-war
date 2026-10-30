@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 
 /**
@@ -33,7 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
  * </ul>
  *
  * @see PassiveSkillInstance#onAdd(long)
- * @see com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject#onAppearInSight(long, com.gzc.just.play.last.war.sceneserver.sight.api.SightContext)
+ * @see PassiveSightObject#onAppearInSight(long, SightContext)
  */
 
 @DisplayName("被动技能 ChildSight 视野快照补发")

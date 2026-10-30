@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
 /**
  * 战斗消息解析工具类
@@ -17,7 +18,7 @@ public class BattleMessageParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageParser.class);
 
     @Autowired
-    private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     /**
      * 从消息中提取用户ID

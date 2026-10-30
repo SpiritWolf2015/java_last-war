@@ -115,6 +115,9 @@
 <setting id="org.eclipse.jdt.core.formatter.alignment_for_binary_expression" value="16"/>
 <setting id="org.eclipse.jdt.core.formatter.alignment_for_conditional_expression" value="80"/>
 <setting id="org.eclipse.jdt.core.formatter.alignment_for_assignment" value="16"/>
+<setting id="org.eclipse.jdt.core.formatter.alignment_for_arguments_in_annotation" value="16"/>
+<setting id="org.eclipse.jdt.core.formatter.alignment_for_type_arguments" value="16"/>
+<setting id="org.eclipse.jdt.core.formatter.alignment_for_parameters_in_annotation_type_declaration" value="16"/>
 <setting id="org.eclipse.jdt.core.compiler.source" value="21"/>
 <setting id="org.eclipse.jdt.core.compiler.compliance" value="21"/>
 <setting id="org.eclipse.jdt.core.compiler.codegen.targetPlatform" value="21"/>

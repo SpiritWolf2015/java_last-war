@@ -19,8 +19,7 @@ public enum BattleState {
     SELECTING_RUNE(1),   // 选择符文阶段（对应 C++ eSSBS_SelectRune）
     LOADING(2),          // 加载阶段（对应 C++ eSSBS_Loading）
     IN_PROGRESS(3),      // 战斗进行中（对应 C++ eSSBS_Playing）
-    FINISHED(4)          // 战斗已结束（对应 C++ eSSBS_Finished）
-    ;
+    FINISHED(4);         // 战斗已结束（对应 C++ eSSBS_Finished）
 
     private final int code;
 

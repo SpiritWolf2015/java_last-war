@@ -7,11 +7,14 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 
 /**
  * SceneServer 的连接器，负责建立并维护 SceneServer 到其它服务器的连接
@@ -22,13 +25,13 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 public class SceneServerConnector extends NacosAwareConnector {
 
     public SceneServerConnector(
-        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME) com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+        @Qualifier(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 
     /** 战斗对账上报服务（非 test profile 下由容器注入） */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService battleSyncAllBattleInfoService;
+    private BattleSyncAllBattleInfoService battleSyncAllBattleInfoService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerConnector.class);
 

@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -579,14 +580,14 @@ public class FlyEffect extends SkillEffect {
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn msg =
                         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn.newBuilder()
                             .setMsgid(
-                                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
+                                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
                             .setGuid(guid)
                             .setEffectid(config.getEffectId())
                             .setProgectid(p.projectileId)
                             .build();
 
                     session.sendMsgToAllWatcher(guid, msg,
-                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
+                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
                 }
                 return;
             }
@@ -830,12 +831,12 @@ public class FlyEffect extends SkillEffect {
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect msg =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect.newBuilder()
                 .setMsgid(
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
                 .setUniqueid(p.projectileId)
                 .build();
 
         session.sendMsgToAllWatcher(anchorGuid, msg,
-            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
         p.destroyNotified = true;
     }
 

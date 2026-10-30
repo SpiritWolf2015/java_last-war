@@ -99,6 +99,9 @@ public class NPCBehavior {
             case RUNNING:
                 // 行为运行中，继续执行
                 break;
+            default:
+                break;
+
         }
     }
 

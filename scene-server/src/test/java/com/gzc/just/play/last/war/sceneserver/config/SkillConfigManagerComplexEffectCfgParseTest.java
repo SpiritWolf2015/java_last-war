@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 class SkillConfigManagerComplexEffectCfgParseTest {
 
     /** 该用例只验证解析方法本身，进程级单例在容器场景由 Spring 注入；这里显式 new 一份专供本用例。 */
-    private static final SkillConfigManager mgr = new SkillConfigManager();
+    private static final SkillConfigManager SKILL_CONFIG_MANAGER = new SkillConfigManager();
 
     @Test
     @DisplayName("toEmitEffectConfig：应解析 AUTO_FIND 与投射物关键字段")
@@ -236,7 +236,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         effect.setEffectId(99031);
         effect.setEffectName("root-effect");
         effect.setEffectType(EffectConfig.EffectType.BUFF);
-        mgr.registerEffectConfig(effect);
+        SKILL_CONFIG_MANAGER.registerEffectConfig(effect);
         invokeHydrate(cfg);
         assertEquals(1, cfg.getEffects().size());
         assertEquals(99031, cfg.getEffects().get(0).getEffectId());
@@ -251,12 +251,12 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     private static SkillConfig invokeSkillParse(String methodName, SSNewSkillCfg src) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod(methodName, SSNewSkillCfg.class);
         method.setAccessible(true);
-        return (SkillConfig) method.invoke(mgr, src);
+        return (SkillConfig) method.invoke(SKILL_CONFIG_MANAGER, src);
     }
 
     private static void invokeHydrate(SkillConfig cfg) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod("hydrateSkillConfigEffects", SkillConfig.class);
         method.setAccessible(true);
-        method.invoke(mgr, cfg);
+        method.invoke(SKILL_CONFIG_MANAGER, cfg);
     }
 }

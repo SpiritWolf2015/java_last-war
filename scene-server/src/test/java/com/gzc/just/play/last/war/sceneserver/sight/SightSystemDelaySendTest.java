@@ -200,7 +200,7 @@ class SightSystemDelaySendTest {
     }
 
     @Test
-    void testSendMsgToWatchersByType_DEFAULT_callsSendMsgToWatchers() {
+    void testSendMsgToWatchersByTypeDefaultCallsSendMsgToWatchers() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
 

@@ -85,8 +85,9 @@ public class DamageCalculatorBenchmark {
         // 护甲减伤计算
         int damage = baseDamage + (attackPower / 10);
         int reducedDamage = damage - defense;
-        if (reducedDamage < 0)
+        if (reducedDamage < 0) {
             reducedDamage = 1;
+        }
 
         // 应用护甲减免
         return (int) (reducedDamage * (1.0f - armorReduction));
@@ -104,8 +105,9 @@ public class DamageCalculatorBenchmark {
 
         // 护甲减伤
         int reducedDamage = damage - defense;
-        if (reducedDamage < 0)
+        if (reducedDamage < 0) {
             reducedDamage = 1;
+        }
         damage = (int) (reducedDamage * (1.0f - armorReduction));
 
         // 随机浮动

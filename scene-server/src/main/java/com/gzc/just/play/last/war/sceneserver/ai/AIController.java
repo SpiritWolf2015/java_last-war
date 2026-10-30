@@ -446,6 +446,9 @@ public class AIController {
             case STUNNED:
             case DEAD:
                 break;
+            default:
+                break;
+
         }
 
         if (newState != currentState) {
@@ -728,6 +731,9 @@ public class AIController {
             case DEAD:
                 // 死亡状态不执行任何行为
                 break;
+            default:
+                break;
+
         }
     }
 

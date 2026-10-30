@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
 /**
  * 将战斗消息路由到战斗虚拟线程内处理。
@@ -25,7 +26,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
 
-    private final com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     private final com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
@@ -372,14 +373,16 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
     }
 
     private void sendHeroList(long guid, GSToGC.HeroList heroList) {
-        if (heroList == null)
+        if (heroList == null) {
             return;
+        }
         sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList_VALUE, heroList.toByteArray());
     }
 
     private void sendBattleStateChange(long guid, GSToGC.BattleStateChange stateChange) {
-        if (stateChange == null)
+        if (stateChange == null) {
             return;
+        }
         sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE, stateChange.toByteArray());
     }
 

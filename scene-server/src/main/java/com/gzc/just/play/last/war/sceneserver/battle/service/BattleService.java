@@ -8,10 +8,13 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
@@ -23,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -80,7 +84,7 @@ public class BattleService {
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     @Autowired(required = false)
-    @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME)
+    @Qualifier(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
     @PostConstruct
@@ -398,8 +402,9 @@ public class BattleService {
         enhancedBattleSessionManager.onHeartbeat();
         long now = System.currentTimeMillis();
         for (BattleInfo battle : enhancedBattleSessionManager.getAllBattleInfos()) {
-            if (battle == null)
+            if (battle == null) {
                 continue;
+            }
             switch (battle.getStatus()) {
                 case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
                 case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
@@ -1170,8 +1175,9 @@ public class BattleService {
         LOGGER.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}",
             battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
 
-        if (battle == null || state == null)
+        if (battle == null || state == null) {
             return;
+        }
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
             .setState(state.getCode())
@@ -1220,8 +1226,9 @@ public class BattleService {
     }
 
     private int calcTimeLeftSeconds(Long deadline, long now) {
-        if (deadline == null)
+        if (deadline == null) {
             return 0;
+        }
         long left = deadline - now;
         return (int) Math.max(0, left / 1000);
     }
@@ -1247,19 +1254,21 @@ public class BattleService {
     }
 
     private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int otherMsgId) {
-        if (battle == null)
+        if (battle == null) {
             return;
+        }
 
         String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
 
         // 对齐 C++：回推只依赖 guid -> (gsid,gcnid) + GateServerManager(gsid->channel)
-        java.util.Map<Integer, java.util.List<com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo>> byGsid =
+        java.util.Map<Integer, java.util.List<SSToGS.OrderPostToGC.UserNetInfo>> byGsid =
             new java.util.HashMap<>();
         int missingNetInfo = 0;
 
         for (BattleUserInfo u : battle.getBattleUsers().values()) {
-            if (u == null)
+            if (u == null) {
                 continue;
+            }
             long guid = u.getUserId();
 
             var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
@@ -1284,8 +1293,9 @@ public class BattleService {
         for (var entry : byGsid.entrySet()) {
             int gsid = entry.getKey();
             var users = entry.getValue();
-            if (users == null || users.isEmpty())
+            if (users == null || users.isEmpty()) {
                 continue;
+            }
 
             var gsInfo = gateServerManager.getGateServer(gsid);
             if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
@@ -1306,9 +1316,9 @@ public class BattleService {
             sentGsUsers += users.size();
         }
 
-        if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE
-            || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
-            || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
+        if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE
+            || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
+            || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
             LOGGER.info(
                 "[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
                 battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers,

@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -44,7 +45,7 @@ public class EnhancedBattleSessionManager {
     private final UserNetRegistry userNetRegistry;
 
     /** 战斗ID生成器 */
-    private static final AtomicLong battleIdGenerator = new AtomicLong(1000);
+    private static final AtomicLong BATTLE_ID_GENERATOR = new AtomicLong(1000);
 
     /** 战斗消息处理器（运行在战斗虚拟线程） */
     private BattleMessageProcessor battleMessageProcessor;
@@ -67,7 +68,7 @@ public class EnhancedBattleSessionManager {
         Integer mapId,
         Integer maxPlayers) {
 
-        battleIdGenerator.updateAndGet(cur -> Math.max(cur, battleId));
+        BATTLE_ID_GENERATOR.updateAndGet(cur -> Math.max(cur, battleId));
 
         BattleInfo existingBattle = sessionRegistry.getBattleInfo(battleId);
         BattleSession existingSession = sessionRegistry.getBattleSession(battleId);
@@ -406,8 +407,8 @@ public class EnhancedBattleSessionManager {
             sentGsUsers += users.size();
         }
 
-        if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE
-            || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
+        if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE
+            || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
             LOGGER.debug(
                 "[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
                 battleId, otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);

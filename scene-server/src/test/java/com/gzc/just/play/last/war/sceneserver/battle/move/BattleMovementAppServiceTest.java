@@ -158,7 +158,8 @@ class BattleMovementAppServiceTest {
                 any(),
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
         );
-        verify(navigationService, never()).moveToPosition(any(), anyLong(), any(), anyDouble(), anyDouble(), anyDouble());
+        verify(navigationService, never())
+                .moveToPosition(any(), anyLong(), any(), anyDouble(), anyDouble(), anyDouble());
     }
 
     @Test
