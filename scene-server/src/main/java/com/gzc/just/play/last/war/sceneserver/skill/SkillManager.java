@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
@@ -31,7 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class SkillManager {
 
-    private static final Logger log = LoggerFactory.getLogger(SkillManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SkillManager.class);
 
     private final GameUnit owner;
 
@@ -83,18 +87,18 @@ public class SkillManager {
      */
     public void learnSkill(Skill skill) {
         if (skill == null) {
-            log.warn("Attempted to learn a null skill");
+            LOGGER.warn("Attempted to learn a null skill");
             return;
         }
 
         int skillId = skill.getSkillId();
         if (skills.containsKey(skillId)) {
-            log.warn("Skill already learned: skillId={}", skillId);
+            LOGGER.warn("Skill already learned: skillId={}", skillId);
             return;
         }
 
         skills.put(skillId, skill);
-        log.debug("Learned skill: skillId={}, name={}", skillId, skill.getName());
+        LOGGER.debug("Learned skill: skillId={}, name={}", skillId, skill.getName());
         notifySkillLearned(skill);
     }
 
@@ -106,7 +110,7 @@ public class SkillManager {
     public void forgetSkill(int skillId) {
         Skill skill = skills.remove(skillId);
         if (skill != null) {
-            log.debug("Forgot skill: skillId={}, name={}", skillId, skill.getName());
+            LOGGER.debug("Forgot skill: skillId={}, name={}", skillId, skill.getName());
             notifySkillForgotten(skill);
         }
     }
@@ -130,13 +134,13 @@ public class SkillManager {
     public void upgradeSkill(int skillId, int levelUp) {
         Skill skill = skills.get(skillId);
         if (skill == null) {
-            log.warn("Skill not found: skillId={}", skillId);
+            LOGGER.warn("Skill not found: skillId={}", skillId);
             return;
         }
 
         int oldLevel = skill.getSkillLevel();
         skill.upgradeSkill(levelUp);
-        log.debug("Upgraded skill skillId={} from level {} to {}", skillId, oldLevel, skill.getSkillLevel());
+        LOGGER.debug("Upgraded skill skillId={} from level {} to {}", skillId, oldLevel, skill.getSkillLevel());
         notifySkillUpgraded(skill, oldLevel);
     }
 
@@ -166,7 +170,7 @@ public class SkillManager {
     public boolean castSkill(int skillId) {
         Skill skill = skills.get(skillId);
         if (skill == null) {
-            log.warn("Skill not found: skillId={}", skillId);
+            LOGGER.warn("Skill not found: skillId={}", skillId);
             return false;
         }
 
@@ -174,7 +178,7 @@ public class SkillManager {
 
         if (!skill.canCast(currentTime, owner.getCurrentMana())) {
 
-            log.debug("Cannot cast skill skillId={} - conditions not met", skillId);
+            LOGGER.debug("Cannot cast skill skillId={} - conditions not met", skillId);
             return false;
         }
 
@@ -183,7 +187,7 @@ public class SkillManager {
 
         this.lastSkillCastTime = currentTime;
 
-        log.debug("Cast skill: skillId={}, name={}", skillId, skill.getName());
+        LOGGER.debug("Cast skill: skillId={}, name={}", skillId, skill.getName());
         notifySkillCasted(skill);
 
         return true;
@@ -196,7 +200,7 @@ public class SkillManager {
         for (Skill skill : skills.values()) {
             skill.resetCooldown();
         }
-        log.debug("Reset all skill cooldowns");
+        LOGGER.debug("Reset all skill cooldowns");
     }
 
     /**
@@ -208,7 +212,7 @@ public class SkillManager {
         Skill skill = skills.get(skillId);
         if (skill != null) {
             skill.resetCooldown();
-            log.debug("Reset skill cooldown: skillId={}", skillId);
+            LOGGER.debug("Reset skill cooldown: skillId={}", skillId);
         }
     }
 
@@ -261,7 +265,7 @@ public class SkillManager {
      */
     public void clearAllSkills() {
         skills.clear();
-        log.debug("Cleared all skills");
+        LOGGER.debug("Cleared all skills");
     }
 
     /**
@@ -688,7 +692,7 @@ public class SkillManager {
             try {
                 listener.onSkillLearned(skill);
             } catch (Exception e) {
-                log.error("Exception in skill-learn listener", e);
+                LOGGER.error("Exception in skill-learn listener", e);
             }
         }
     }
@@ -698,7 +702,7 @@ public class SkillManager {
             try {
                 listener.onSkillForgotten(skill);
             } catch (Exception e) {
-                log.error("Exception in skill-forget listener", e);
+                LOGGER.error("Exception in skill-forget listener", e);
             }
         }
     }
@@ -708,7 +712,7 @@ public class SkillManager {
             try {
                 listener.onSkillUpgraded(skill, oldLevel);
             } catch (Exception e) {
-                log.error("Exception in skill-upgrade listener", e);
+                LOGGER.error("Exception in skill-upgrade listener", e);
             }
         }
     }
@@ -719,7 +723,7 @@ public class SkillManager {
             try {
                 listener.onSkillCasted(skill);
             } catch (Exception e) {
-                log.error("Exception in skill-cast listener", e);
+                LOGGER.error("Exception in skill-cast listener", e);
             }
         }
     }

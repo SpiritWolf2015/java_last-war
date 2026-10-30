@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifySkillModelSwitchCfgListHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(NotifySkillModelSwitchCfgListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifySkillModelSwitchCfgListHandler.class);
 
     @Autowired
     private SkillConfigManager skillConfigManager;
@@ -33,7 +33,7 @@ public class NotifySkillModelSwitchCfgListHandler implements SimpleMessageHandle
         } else if (message instanceof CSToSS.NotifySkillModelSwitchCfgList m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -52,6 +52,6 @@ public class NotifySkillModelSwitchCfgListHandler implements SimpleMessageHandle
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

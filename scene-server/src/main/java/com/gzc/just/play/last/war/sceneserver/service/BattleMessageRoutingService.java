@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  */
 @Service
 public class BattleMessageRoutingService {
-    private static final Logger logger = LoggerFactory.getLogger(BattleMessageRoutingService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageRoutingService.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -39,7 +39,7 @@ public class BattleMessageRoutingService {
         // userId 主要用于日志，可为空；不应阻塞战斗创建
         boolean success = battleMessageService.handleCreateBattle(ctx, userId, messageId, messageData);
         if (!success) {
-            logger.error("Failed to handle create battle request{}", userId != null ? (" for user: " + userId) : "");
+            LOGGER.error("Failed to handle create battle request{}", userId != null ? (" for user: " + userId) : "");
         }
 
         return success;

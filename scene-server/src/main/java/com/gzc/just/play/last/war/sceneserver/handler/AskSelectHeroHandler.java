@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 public class AskSelectHeroHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(AskSelectHeroHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AskSelectHeroHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -30,7 +30,7 @@ public class AskSelectHeroHandler implements SimpleMessageHandler {
 
         Long userId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.USER_ID).get();
         if (userId == null) {
-            log.warn("UserId not found in channel context");
+            LOGGER.warn("UserId not found in channel context");
             return;
         }
 
@@ -42,8 +42,8 @@ public class AskSelectHeroHandler implements SimpleMessageHandler {
                 ctx
         );
 
-        if (!submitted && log.isDebugEnabled()) {
-            log.debug("SelectHero submit failed: userId={} heroId={}", userId, req.getHeroid());
+        if (!submitted && LOGGER.isDebugEnabled()) {
+            LOGGER.debug("SelectHero submit failed: userId={} heroId={}", userId, req.getHeroid());
         }
     }
 
@@ -59,6 +59,6 @@ public class AskSelectHeroHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

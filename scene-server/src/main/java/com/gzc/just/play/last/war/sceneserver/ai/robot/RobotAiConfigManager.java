@@ -36,7 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @Component
 public final class RobotAiConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(RobotAiConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotAiConfigManager.class);
 
     /** 对齐 C++ `ERobotAIType::eRobotAIType_Match`。 */
     public static final int AI_TYPE_MATCH = 2;
@@ -123,7 +123,7 @@ public final class RobotAiConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SRobotAICfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[RobotAiConfig] failed to decode RobotAICfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[RobotAiConfig] failed to decode RobotAICfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -140,7 +140,7 @@ public final class RobotAiConfigManager {
         cfgByAiType.clear();
         cfgByAiType.putAll(local);
 
-        log.info("Load RobotAICfg: ok={} bad={} total={} aiTypes={}", ok, bad, msg.getCfgCount(), cfgByAiType.keySet());
+        LOGGER.info("Load RobotAICfg: ok={} bad={} total={} aiTypes={}", ok, bad, msg.getCfgCount(), cfgByAiType.keySet());
     }
 
     public void loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList msg) {
@@ -158,7 +158,7 @@ public final class RobotAiConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SRobotAIPathCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[RobotAiConfig] failed to decode RobotAIPathCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[RobotAiConfig] failed to decode RobotAIPathCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -177,7 +177,7 @@ public final class RobotAiConfigManager {
         pathByMapIdAndCamp.clear();
         pathByMapIdAndCamp.putAll(local);
 
-        log.info("Load RobotAIPathCfg: ok={} bad={} total={} mapIds={}", ok, bad, msg.getCfgCount(), pathByMapIdAndCamp.keySet());
+        LOGGER.info("Load RobotAIPathCfg: ok={} bad={} total={} mapIds={}", ok, bad, msg.getCfgCount(), pathByMapIdAndCamp.keySet());
     }
 
     /**
@@ -217,7 +217,7 @@ public final class RobotAiConfigManager {
             }
             BehaviorNode node = createNodeFromCfg(c);
             if (node == null) {
-                log.warn("Robot BT cfg unsupported: aiType={} id={} parent={} nodeType={} modelId={}",
+                LOGGER.warn("Robot BT cfg unsupported: aiType={} id={} parent={} nodeType={} modelId={}",
                         c.aiType, c.id, c.parentId, c.nodeType, c.modelId);
                 return null;
             }

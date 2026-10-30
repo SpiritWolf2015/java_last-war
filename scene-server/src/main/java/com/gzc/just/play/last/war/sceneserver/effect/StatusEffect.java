@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public abstract class StatusEffect {
 
-    private static final Logger log = LoggerFactory.getLogger(StatusEffect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffect.class);
 
     protected final String id;
     protected final StatusType statusType;
@@ -135,14 +135,14 @@ public abstract class StatusEffect {
      */
     public void stack() {
         stackCount++;
-        log.debug("Effect {} stacked, current stackCount={}", statusType.getDisplayName(), stackCount);
+        LOGGER.debug("Effect {} stacked, current stackCount={}", statusType.getDisplayName(), stackCount);
     }
 
     /**
      * 效果初始化时调用
      */
     public void onApply() {
-        log.info("Applied effect {} to target {}", statusType.getDisplayName(), target.getObjectId());
+        LOGGER.info("Applied effect {} to target {}", statusType.getDisplayName(), target.getObjectId());
     }
 
     /**
@@ -159,14 +159,14 @@ public abstract class StatusEffect {
      * 效果移除时调用
      */
     public void onRemove() {
-        log.info("Removed effect {} from target {}", statusType.getDisplayName(), target.getObjectId());
+        LOGGER.info("Removed effect {} from target {}", statusType.getDisplayName(), target.getObjectId());
     }
 
     /**
      * 效果被刷新时调用（重新应用相同效果）
      */
     public void onRefresh() {
-        log.debug("Refreshed effect: {}", statusType.getDisplayName());
+        LOGGER.debug("Refreshed effect: {}", statusType.getDisplayName());
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }

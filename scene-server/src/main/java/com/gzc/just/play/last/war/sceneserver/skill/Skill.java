@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class Skill {
 
-    private static final Logger log = LoggerFactory.getLogger(Skill.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(Skill.class);
     private static final float RELEASE_RANGE_HEARTBEAT_BUFFER = 1000.0f;
 
     // 核心配置
@@ -318,7 +318,7 @@ public class Skill {
 
 
 
-        log.debug("Skill {} started casting: target={}, pos=({}, {}, {})",
+        LOGGER.debug("Skill {} started casting: target={}, pos=({}, {}, {})",
                 config.getSkillName(), target != null ? target.getObjectId() : "none",
                 targetX, targetY, targetZ);
 
@@ -367,7 +367,7 @@ public class Skill {
     public void interrupt() {
         if (running && config.isInterruptible() && state.canBeInterrupted()) {
             this.interrupted = true;
-            log.debug("Skill {} was interrupted", config.getSkillName());
+            LOGGER.debug("Skill {} was interrupted", config.getSkillName());
         }
     }
 
@@ -533,7 +533,7 @@ public class Skill {
                 caster.clearSkillSyncState();
             }
 
-            log.debug("Skill {} force ended", config.getSkillName());
+            LOGGER.debug("Skill {} force ended", config.getSkillName());
         }
     }
 
@@ -819,7 +819,7 @@ public class Skill {
         // 触发结束事件
         onEnd();
 
-        log.debug("Skill {} ended normally", config.getSkillName());
+        LOGGER.debug("Skill {} ended normally", config.getSkillName());
     }
 
 
@@ -833,7 +833,7 @@ public class Skill {
         resolveTargets();
         // 定位「技能起手但没效果」的埋点：效果链相关类原本没有任何日志，
         // 联调时靠这两条判断是配置里就没有效果、还是有效果但没建出来
-        log.info("[SKILL_EFFECT] create: skillId={} caster={} targetCount={} effectIds={}",
+        LOGGER.info("[SKILL_EFFECT] create: skillId={} caster={} targetCount={} effectIds={}",
                 config != null ? config.getSkillId() : -1,
                 caster != null ? caster.getObjectId() : 0L,
                 targets != null ? targets.size() : -1,
@@ -1001,7 +1001,7 @@ public class Skill {
             try {
                 resolved = targetResolver.resolve(this);
             } catch (Exception e) {
-                log.warn("resolveTargets failed for skillId={}", getSkillId(), e);
+                LOGGER.warn("resolveTargets failed for skillId={}", getSkillId(), e);
                 return;
             }
 
@@ -1373,7 +1373,7 @@ public class Skill {
         this.resourceConsumedForCurrentCast = false;
         this.normalAttackReleaseDurationMillis = 0;
 
-        log.debug("Skill {} cooldown reset", config.getSkillName());
+        LOGGER.debug("Skill {} cooldown reset", config.getSkillName());
 
     }
 
@@ -1384,7 +1384,7 @@ public class Skill {
      */
     public void upgrade() {
         currentLevel++;
-        log.info("Skill {} upgraded to level {}", config.getSkillName(), currentLevel);
+        LOGGER.info("Skill {} upgraded to level {}", config.getSkillName(), currentLevel);
     }
 
     /**

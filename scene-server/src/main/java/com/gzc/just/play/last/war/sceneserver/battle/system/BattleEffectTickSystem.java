@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
  */
 public class BattleEffectTickSystem {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleEffectTickSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectTickSystem.class);
 
     private final BattleSession session;
     private final BattleEffectManager effectManager;
@@ -33,7 +33,7 @@ public class BattleEffectTickSystem {
         try {
             action.run();
         } catch (Exception e) {
-            logger.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+            LOGGER.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
         }
     }
 }

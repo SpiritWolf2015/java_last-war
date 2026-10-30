@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;

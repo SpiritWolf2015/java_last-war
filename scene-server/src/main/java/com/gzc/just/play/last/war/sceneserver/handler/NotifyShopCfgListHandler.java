@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.ShopConfigManager;
         peer = MessageHandler.MessagePeer.CS)
 public class NotifyShopCfgListHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(NotifyShopCfgListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyShopCfgListHandler.class);
 
     private final ShopConfigManager shopConfigManager;
 
@@ -35,7 +35,7 @@ public class NotifyShopCfgListHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[] bytes) {
             shopConfigManager.loadShopCfgList(CSToSS.NotifyShopCfgList.parseFrom(bytes));
         } else {
-            logger.error("NotifyShopCfgListHandler received unsupported payload: {}",
+            LOGGER.error("NotifyShopCfgListHandler received unsupported payload: {}",
                     message == null ? "null" : message.getClass().getName());
         }
     }
@@ -52,6 +52,6 @@ public class NotifyShopCfgListHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

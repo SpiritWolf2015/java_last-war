@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class FinishBattleResponseHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(FinishBattleResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(FinishBattleResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -26,13 +26,13 @@ public class FinishBattleResponseHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.FinishBattleResponse msg) {
             response = msg;
         } else {
-            logger.warn("Unexpected message type for FinishBattleResponse: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for FinishBattleResponse: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long battleId = response.hasBattleid() ? response.getBattleid() : -1L;
         boolean ok = response.hasRst() && response.getRst();
-        logger.info("[BATTLE_FINISH] Received FinishBattleResponse from Central: battleId={}, ok={}, remote={}",
+        LOGGER.info("[BATTLE_FINISH] Received FinishBattleResponse from Central: battleId={}, ok={}, remote={}",
                 battleId,
                 ok,
                 ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
@@ -50,6 +50,6 @@ public class FinishBattleResponseHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

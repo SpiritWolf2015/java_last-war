@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  */
 @Service
 public class BattleMessageService {
-    private static final Logger logger = LoggerFactory.getLogger(BattleMessageService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -50,7 +50,7 @@ public class BattleMessageService {
 
             long battleId = createBattle.hasBattleid() ? createBattle.getBattleid() : -1;
             if (battleId <= 0) {
-                logger.error("CreateBattle missing battleId");
+                LOGGER.error("CreateBattle missing battleId");
                 sendCreateBattleResponse(ctx, -1, false, "Invalid battleId");
                 return false;
             }
@@ -115,7 +115,7 @@ public class BattleMessageService {
                 boolean added = enhancedBattleSessionManager.addPlayerToBattle(battle.getBattleId(), bu);
 
                 if (!added) {
-                    logger.warn("Failed to add user {} to battle {}", bu.getUserId(), battle.getBattleId());
+                    LOGGER.warn("Failed to add user {} to battle {}", bu.getUserId(), battle.getBattleId());
                 }
 
                 // 非 AI 发送 BattleBaseInfo 给对应 GC
@@ -125,10 +125,10 @@ public class BattleMessageService {
             }
 
             sendCreateBattleResponse(ctx, battle.getBattleId(), true, "Battle created successfully");
-            logger.info("Created battle {} (mapId={}, type={}, players={})", battle.getBattleId(), mapId, battleType, declaredPlayers);
+            LOGGER.info("Created battle {} (mapId={}, type={}, players={})", battle.getBattleId(), mapId, battleType, declaredPlayers);
             return true;
         } catch (Exception e) {
-            logger.error("Error handling create battle message for user: " + userId, e);
+            LOGGER.error("Error handling create battle message for user: " + userId, e);
             sendCreateBattleResponse(ctx, -1, false, "Error creating battle");
             return false;
         }
@@ -142,7 +142,7 @@ public class BattleMessageService {
                 .setBattleid(battleId)
                 .setRst(success)
                 .build();
-            logger.info("CreateBattleResponse,battleId={},success={},message={}", battleId, success, message);
+            LOGGER.info("CreateBattleResponse,battleId={},success={},message={}", battleId, success, message);
 
             // 注意：8300 是 SS->CS 协议（SSToCS.CreateBattleResponse），不应该发到 Gate。
             // all-in-one 下我们通过 Scene->Central 的 server-to-server 连接直接发送给 Central。
@@ -152,10 +152,10 @@ public class BattleMessageService {
                     rsp
             );
             if (!ok) {
-                logger.warn("CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}", battleId, success);
+                LOGGER.warn("CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}", battleId, success);
             }
         } catch (Exception e) {
-            logger.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success, message, e);
+            LOGGER.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success, message, e);
         }
     }
 
@@ -176,14 +176,14 @@ public class BattleMessageService {
         int gsId = netInfo.hasN32GSID() ? netInfo.getN32GSID() : -1;
         int gcNsId = netInfo.hasN32GCNSID() ? netInfo.getN32GCNSID() : -1;
         if (gcNsId < 0) {
-            logger.warn("Missing GCNSID for user guid={} while sending BattleBaseInfo", userInfo.getGuid());
+            LOGGER.warn("Missing GCNSID for user guid={} while sending BattleBaseInfo", userInfo.getGuid());
             return;
         }
 
         var gsInfo = gsId >= 0 ? gateServerManager.getGateServer(gsId) : null;
         boolean useBroadcast = (gsInfo == null || gsInfo.getChannel() == null);
         if (useBroadcast) {
-            logger.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo, fallback to broadcast", gsId);
+            LOGGER.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo, fallback to broadcast", gsId);
         }
 
         GSToGC.BattleBaseInfo baseInfo = GSToGC.BattleBaseInfo.newBuilder()

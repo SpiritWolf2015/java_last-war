@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GS)
 public class GateServerHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(GateServerHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateServerHandler.class);
 
     @Autowired
     private GateServerManager gateServerManager;
@@ -37,7 +37,7 @@ public class GateServerHandler implements SimpleMessageHandler {
         }
 
         if (reg == null) {
-            log.warn("Failed to parse GSToSS.AskRegiste from message type {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Failed to parse GSToSS.AskRegiste from message type {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -46,12 +46,12 @@ public class GateServerHandler implements SimpleMessageHandler {
 
         boolean ok = gateServerManager.registerGateServer(ctx.channel(), gsid, pwd);
         if (!ok) {
-            log.warn("GateServer register rejected: gsid={}, remote={}", gsid, ctx.channel().remoteAddress());
+            LOGGER.warn("GateServer register rejected: gsid={}, remote={}", gsid, ctx.channel().remoteAddress());
             ctx.channel().close();
             return;
         }
 
-        log.info("GateServer registered: gsid={}, remote={}", gsid, ctx.channel().remoteAddress());
+        LOGGER.info("GateServer registered: gsid={}, remote={}", gsid, ctx.channel().remoteAddress());
     }
 
     @Override
@@ -66,6 +66,6 @@ public class GateServerHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

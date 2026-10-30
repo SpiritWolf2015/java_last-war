@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.buff;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
@@ -22,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class BuffManager {
 
-    private static final Logger log = LoggerFactory.getLogger(BuffManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BuffManager.class);
 
     // 所属单位
     private final GameUnit owner;
@@ -209,7 +213,7 @@ public class BuffManager {
                     }
 
 
-                    log.debug("Refreshed Buff of unit {}: {} (effectId={}, stacks={})",
+                    LOGGER.debug("Refreshed Buff of unit {}: {} (effectId={}, stacks={})",
                             owner.getObjectId(), effectConfig.getEffectName(), modelId, newest.getCurrentStacks());
                 }
                 return true;
@@ -255,7 +259,7 @@ public class BuffManager {
         }
 
 
-        log.debug("Added Buff to unit {}: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
+        LOGGER.debug("Added Buff to unit {}: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
         return true;
     }
 
@@ -310,7 +314,7 @@ public class BuffManager {
         buff.remove(currentTime);
 
         if (config != null) {
-            log.debug("Removed Buff from unit {}: {} (effectId={})", owner.getObjectId(), config.getEffectName(), modelId);
+            LOGGER.debug("Removed Buff from unit {}: {} (effectId={})", owner.getObjectId(), config.getEffectName(), modelId);
         }
         return true;
     }

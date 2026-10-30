@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  */
 public class SkillEffectFactory {
 
-    private static final Logger log = LoggerFactory.getLogger(SkillEffectFactory.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
 
     /**
      * 创建技能效果
@@ -59,7 +59,7 @@ public class SkillEffectFactory {
 
 
         } catch (Exception e) {
-            log.error("Failed to create skill effect: effectId={}, effectName={}",
+            LOGGER.error("Failed to create skill effect: effectId={}, effectName={}",
                     config.getEffectId(), config.getEffectName(), e);
             return null;
         }
@@ -231,8 +231,8 @@ public class SkillEffectFactory {
                                 if (session != null) {
                                     session.notifySkillModelPurification(caster.getObjectId(), t.getObjectId(), config.getEffectId());
                                 }
-                                if (log.isDebugEnabled()) {
-                                    log.debug("PURIFY: caster={} target={} type={} removed={} effectId={} name={}",
+                                if (LOGGER.isDebugEnabled()) {
+                                    LOGGER.debug("PURIFY: caster={} target={} type={} removed={} effectId={} name={}",
                                             caster.getObjectId(), t.getObjectId(), config.getPurificationType(), removed,
                                             config.getEffectId(), config.getEffectName());
                                 }
@@ -258,7 +258,7 @@ public class SkillEffectFactory {
                     protected void onBegin() {
                         BattleSession session = caster.getSession();
                         if (session == null) {
-                            log.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
+                            LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
                                     caster.getObjectId(), config.getEffectId(), config.getEffectName());
                             return;
                         }
@@ -364,7 +364,7 @@ public class SkillEffectFactory {
                                 if (!session.registerUnit(npc)) {
                                     // 对齐 C++：召唤物创建失败时不再发 SummonEffect / SummonLife
                                     // （否则客户端会出现「有表现、世界内没有」的幽灵召唤物）
-                                    log.warn("[SUMMON] register summon npc failed (duplicate objGuid): objGuid={}", objGuid);
+                                    LOGGER.warn("[SUMMON] register summon npc failed (duplicate objGuid): objGuid={}", objGuid);
                                     continue;
                                 }
 
@@ -600,7 +600,7 @@ public class SkillEffectFactory {
 
 
                         } catch (Exception e) {
-                            log.error("MOVE effect begin failed: effectId={}, effectName={}, caster={} moved={}",
+                            LOGGER.error("MOVE effect begin failed: effectId={}, effectName={}, caster={} moved={}",
                                     config.getEffectId(), config.getEffectName(), caster.getObjectId(),
                                     movedUnit != null ? movedUnit.getObjectId() : 0, e);
                             suppressEndNextEffects = true;
@@ -888,7 +888,7 @@ public class SkillEffectFactory {
                             }
 
                         } catch (Exception e) {
-                            log.error("TELEPORT effect failed: effectId={}, effectName={}, caster={}",
+                            LOGGER.error("TELEPORT effect failed: effectId={}, effectName={}, caster={}",
                                     config.getEffectId(), config.getEffectName(), caster.getObjectId(), e);
                         }
                     }
@@ -1036,8 +1036,8 @@ public class SkillEffectFactory {
 
                             t.applyShield(shield, startTime, durationMs, stackable);
 
-                            if (log.isDebugEnabled()) {
-                                log.debug("SHIELD applied: caster={} target={} shield={} durationMs={} stackable={} effectId={} name={}",
+                            if (LOGGER.isDebugEnabled()) {
+                                LOGGER.debug("SHIELD applied: caster={} target={} shield={} durationMs={} stackable={} effectId={} name={}",
                                         caster.getObjectId(), t.getObjectId(), shield, durationMs, stackable,
                                         config.getEffectId(), config.getEffectName());
                             }
@@ -1058,7 +1058,7 @@ public class SkillEffectFactory {
 
 
             default:
-                log.warn("Unknown effect type: {}", config.getEffectType());
+                LOGGER.warn("Unknown effect type: {}", config.getEffectType());
                 return null;
         }
     }

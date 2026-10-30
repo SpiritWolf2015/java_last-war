@@ -34,7 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 @Component
 public class BattleFinishRulesService {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleFinishRulesService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
 
     private final MapBaseConfigManager mapBaseConfig;
     private final BattleFinishProtectConfig protectConfig;
@@ -72,20 +72,20 @@ public class BattleFinishRulesService {
         long objIdx = deadNpc.getObjectId();
         int pathId = mapBaseConfig.findBasePathId(mapId != null ? mapId : 0, objIdx);
         if (pathId <= 0) {
-            logger.warn("[BATTLE_FINISH] base building dead but not registered in SS_MapBaseConfig: "
+            LOGGER.warn("[BATTLE_FINISH] base building dead but not registered in SS_MapBaseConfig: "
                     + "battleId={}, mapId={}, objIdx={}, objGuid={}", session.getBattleId(), mapId, objIdx,
                     deadNpc.getObjectId());
             return 0;
         }
         if (killer == null) {
-            logger.warn("[BATTLE_FINISH] base building destroyed without killer: battleId={}, objIdx={}",
+            LOGGER.warn("[BATTLE_FINISH] base building destroyed without killer: battleId={}, objIdx={}",
                     session.getBattleId(), objIdx);
             return 0;
         }
 
         GameObjectCamp camp = killer.getCamp();
         int winnerCamp = camp != null ? camp.getCode() : 0;
-        logger.info("[BATTLE_FINISH] base destroyed: battleId={}, objIdx={}, pathId={}, winnerCamp={}",
+        LOGGER.info("[BATTLE_FINISH] base destroyed: battleId={}, objIdx={}, pathId={}, winnerCamp={}",
                 session.getBattleId(), objIdx, pathId, winnerCamp);
         return winnerCamp;
     }
@@ -146,7 +146,7 @@ public class BattleFinishRulesService {
                 k -> now + protectConfig.getFinishProtectMillis());
         boolean expired = now > deadline;
         if (expired) {
-            logger.info("[BATTLE_FINISH] all users offline beyond protect window: battleId={}, protectMs={}",
+            LOGGER.info("[BATTLE_FINISH] all users offline beyond protect window: battleId={}, protectMs={}",
                     battleId, protectConfig.getFinishProtectMillis());
         }
         return expired;

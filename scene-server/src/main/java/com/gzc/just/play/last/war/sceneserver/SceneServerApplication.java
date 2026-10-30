@@ -25,11 +25,11 @@ import org.springframework.context.annotation.FilterType;
     }
 )
 public class SceneServerApplication {
-    private static final Logger log = LoggerFactory.getLogger(SceneServerApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerApplication.class);
 
     public static void main(String[] args) {
-        log.info("Starting SceneServer Application with Virtual Thread Framework...");
+        LOGGER.info("Starting SceneServer Application with Virtual Thread Framework...");
         SpringApplication.run(SceneServerApplication.class, args);
-        log.info("SceneServer Application started successfully with Virtual Thread Framework");
+        LOGGER.info("SceneServer Application started successfully with Virtual Thread Framework");
     }
 }

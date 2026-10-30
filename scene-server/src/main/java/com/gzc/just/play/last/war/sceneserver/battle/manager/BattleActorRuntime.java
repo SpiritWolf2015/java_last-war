@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  */
 public class BattleActorRuntime {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleActorRuntime.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleActorRuntime.class);
 
     static final long TICK_INTERVAL_MS = 50L;
     static final int MAX_MESSAGES_PER_TICK = 256;
@@ -36,7 +36,7 @@ public class BattleActorRuntime {
         Objects.requireNonNull(tickConsumer, "tickConsumer");
 
         if (!started.compareAndSet(false, true)) {
-            logger.warn("Battle actor runtime already started: {} ({})", session.getBattleId(), session.getBattleName());
+            LOGGER.warn("Battle actor runtime already started: {} ({})", session.getBattleId(), session.getBattleName());
             return false;
         }
 
@@ -66,7 +66,7 @@ public class BattleActorRuntime {
 
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         if (!running.get()) {
-            logger.warn("Battle {} is not running, ignoring message: {} from player {}",
+            LOGGER.warn("Battle {} is not running, ignoring message: {} from player {}",
                     session.getBattleId(), messageId, playerId);
             return false;
         }
@@ -75,7 +75,7 @@ public class BattleActorRuntime {
 
     public boolean submitCommand(BattleCommand cmd) {
         if (!running.get()) {
-            logger.warn("Battle {} is not running, ignoring command", session.getBattleId());
+            LOGGER.warn("Battle {} is not running, ignoring command", session.getBattleId());
             return false;
         }
         return offerCommand(cmd);
@@ -147,7 +147,7 @@ public class BattleActorRuntime {
     }
 
     private void processBattleLogicLoop(Consumer<BattleInbox.NetMessage> messageConsumer, LongConsumer tickConsumer) {
-        logger.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
+        LOGGER.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
                 session.getBattleId(), session.getBattleName(), Thread.currentThread().getName());
 
         long nextTickAt = System.currentTimeMillis();
@@ -165,15 +165,15 @@ public class BattleActorRuntime {
                         nextTickAt = System.currentTimeMillis();
                     }
                 } catch (InterruptedException e) {
-                    logger.info("Battle {} processing thread interrupted", session.getBattleId());
+                    LOGGER.info("Battle {} processing thread interrupted", session.getBattleId());
                     break;
                 } catch (Exception e) {
-                    logger.error("Error in battle {} processing loop", session.getBattleId(), e);
+                    LOGGER.error("Error in battle {} processing loop", session.getBattleId(), e);
                 }
             }
         } finally {
             drainRemainingInputs(messageConsumer);
-            logger.info("Stopped battle logic processing loop for battle: {} ({})",
+            LOGGER.info("Stopped battle logic processing loop for battle: {} ({})",
                     session.getBattleId(), session.getBattleName());
         }
     }
@@ -198,7 +198,7 @@ public class BattleActorRuntime {
         try {
             command.execute(session);
         } catch (Exception e) {
-            logger.error(errorPattern, session.getBattleId(), e);
+            LOGGER.error(errorPattern, session.getBattleId(), e);
         }
     }
 
@@ -208,7 +208,7 @@ public class BattleActorRuntime {
         try {
             messageConsumer.accept(message);
         } catch (Exception e) {
-            logger.error(errorPattern, message.getMessageId(), message.getPlayerId(), session.getBattleId(), e);
+            LOGGER.error(errorPattern, message.getMessageId(), message.getPlayerId(), session.getBattleId(), e);
         }
     }
 
@@ -218,7 +218,7 @@ public class BattleActorRuntime {
             try {
                 t.join(2000);
             } catch (InterruptedException e) {
-                logger.warn("Interrupted while waiting for battle thread to stop: {}", session.getBattleId(), e);
+                LOGGER.warn("Interrupted while waiting for battle thread to stop: {}", session.getBattleId(), e);
                 Thread.currentThread().interrupt();
             }
         }

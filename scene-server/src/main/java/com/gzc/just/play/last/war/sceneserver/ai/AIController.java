@@ -1,6 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,7 +47,7 @@ public class AIController {
         BUILDING
     }
 
-    private static final Logger log = LoggerFactory.getLogger(AIController.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AIController.class);
     private static final float MIN_THREAT_EPSILON = 0.01f;
 
     /**
@@ -313,7 +321,7 @@ public class AIController {
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
             currentTarget = bestTarget;
-            log.debug("AI id={} selected new target: targetId={}", owner.getObjectId(), currentTarget.getObjectId());
+            LOGGER.debug("AI id={} selected new target: targetId={}", owner.getObjectId(), currentTarget.getObjectId());
         }
     }
 
@@ -613,7 +621,7 @@ public class AIController {
     private void changeState(AIState newState, long currentTime) {
         AIState oldState = currentState;
 
-        log.debug("AI id={} state changed: from={} to={}", owner.getObjectId(), oldState, newState);
+        LOGGER.debug("AI id={} state changed: from={} to={}", owner.getObjectId(), oldState, newState);
 
         // 退出当前状态
         onExitState(oldState);
@@ -929,9 +937,9 @@ public class AIController {
             }
 
             if (ok) {
-                if (log.isDebugEnabled()) {
+                if (LOGGER.isDebugEnabled()) {
                     long targetGuid = request.target != null ? request.target.getObjectId() : 0L;
-                    log.debug("AI {} cast skill={} target={} priorityBucket={}",
+                    LOGGER.debug("AI {} cast skill={} target={} priorityBucket={}",
                             owner.getObjectId(), skill.getSkillId(), targetGuid, resolveNpcSkillPriority(cfg));
                 }
                 return true;
@@ -1070,8 +1078,8 @@ public class AIController {
             return;
         }
 
-        if (log.isDebugEnabled()) {
-            log.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), normalAttackSkillId, target.getObjectId());
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), normalAttackSkillId, target.getObjectId());
         }
 
         // 增加威胁值（被攻击的目标威胁值增加）
@@ -1104,8 +1112,8 @@ public class AIController {
         double speed = Math.max(0.1, owner.getMoveSpeed());
         owner.moveToPosition(x, z, speed);
 
-        if (log.isDebugEnabled()) {
-            log.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);
         }
     }
 

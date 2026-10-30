@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component("battleFinishProtectConfig")
 public class BattleFinishProtectConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleFinishProtectConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishProtectConfig.class);
 
     /** C++ conf/SSKernel/SSKernelCfg.xml:17 的线上生效值 */
     public static final long DEFAULT_FINISH_PROTECT_MS = 6_000L;
@@ -59,7 +59,7 @@ public class BattleFinishProtectConfig {
 
     private static long positiveOr(long value, long fallback, String name) {
         if (value <= 0) {
-            logger.warn("Invalid lastwar.battle.{}={}, fallback to {}ms (C++ default)", name, value, fallback);
+            LOGGER.warn("Invalid lastwar.battle.{}={}, fallback to {}ms (C++ default)", name, value, fallback);
             return fallback;
         }
         return value;

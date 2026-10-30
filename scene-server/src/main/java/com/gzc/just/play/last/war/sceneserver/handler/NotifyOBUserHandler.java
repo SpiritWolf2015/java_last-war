@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyOBUserHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(NotifyOBUserHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyOBUserHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -38,19 +38,19 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.NotifyOBUser m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long battleId = msg.hasBattleid() ? msg.getBattleid() : 0L;
         if (battleId <= 0) {
-            log.warn("NotifyOBUser missing battleId");
+            LOGGER.warn("NotifyOBUser missing battleId");
             return;
         }
 
         var session = enhancedBattleSessionManager != null ? enhancedBattleSessionManager.getBattleSession(battleId) : null;
         if (session == null) {
-            log.warn("NotifyOBUser ignored: battle session not found, battleId={}", battleId);
+            LOGGER.warn("NotifyOBUser ignored: battle session not found, battleId={}", battleId);
             return;
         }
 
@@ -87,8 +87,8 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
             }
         });
 
-        if (log.isInfoEnabled()) {
-            log.info("NotifyOBUser applied: battleId={}, obCount={}", battleId, obPlayers.size());
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("NotifyOBUser applied: battleId={}, obCount={}", battleId, obPlayers.size());
         }
     }
 
@@ -104,6 +104,6 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

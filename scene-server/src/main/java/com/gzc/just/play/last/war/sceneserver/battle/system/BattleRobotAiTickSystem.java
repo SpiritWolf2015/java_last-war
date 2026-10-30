@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
  */
 public class BattleRobotAiTickSystem {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleRobotAiTickSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleRobotAiTickSystem.class);
 
     private final BattleSession session;
     private final RobotAiSystem robotAiSystem;
@@ -32,7 +32,7 @@ public class BattleRobotAiTickSystem {
         try {
             action.run();
         } catch (Exception e) {
-            logger.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+            LOGGER.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
         }
     }
 }

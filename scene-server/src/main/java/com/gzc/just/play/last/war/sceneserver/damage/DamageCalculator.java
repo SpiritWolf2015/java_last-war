@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class DamageCalculator {
 
-    private static final Logger log = LoggerFactory.getLogger(DamageCalculator.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DamageCalculator.class);
 
     /** 静态工具类：不持有实例状态，禁止实例化。 */
     private DamageCalculator() {
@@ -49,7 +49,7 @@ public class DamageCalculator {
     public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
                                              int baseDamage, DamageType damageType) {
         if (LEGACY_DAMAGE_API_WARNED.compareAndSet(false, true)) {
-            log.warn("DamageCalculator.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
+            LOGGER.warn("DamageCalculator.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
         }
 
         // 兼容：旧入口的 baseDamage 多数语义为“已计算出的基础伤害（未包含 C++ 统一的 value++ 细节）”。

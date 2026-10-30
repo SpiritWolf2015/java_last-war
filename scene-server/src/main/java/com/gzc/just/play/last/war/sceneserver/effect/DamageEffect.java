@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class DamageEffect extends SkillEffect {
 
-    private static final Logger log = LoggerFactory.getLogger(DamageEffect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DamageEffect.class);
 
     private long lastTriggerTime;
     private int triggerCount;
@@ -81,7 +81,7 @@ public class DamageEffect extends SkillEffect {
 
     @Override
     protected void onEnd() {
-        log.debug("Damage effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
+        LOGGER.debug("Damage effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
     }
 
     /**
@@ -124,8 +124,8 @@ public class DamageEffect extends SkillEffect {
             // 闪避：视为“未命中”，不扣血也不触发命中后效果链
             if (damageResult.isDodged()) {
                 triggerCount++;
-                if (log.isDebugEnabled()) {
-                    log.debug("Damage effect triggered (dodged): {} -> {} HP={}",
+                if (LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("Damage effect triggered (dodged): {} -> {} HP={}",
                             caster != null ? caster.getObjectId() : 0,
                             target.getObjectId(),
                             target.getCurrentHealth());
@@ -159,8 +159,8 @@ public class DamageEffect extends SkillEffect {
             triggerCount++;
 
             // 记录日志
-            if (log.isDebugEnabled()) {
-                log.debug("Damage effect triggered: {} -> {} damage={} actual={} HP {}->{}{}",
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Damage effect triggered: {} -> {} damage={} actual={} HP {}->{}{}",
                         caster != null ? caster.getObjectId() : 0,
                         target.getObjectId(),
                         damageResult.getFinalDamage(),

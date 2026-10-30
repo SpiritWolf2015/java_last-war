@@ -23,7 +23,7 @@ import org.w3c.dom.NodeList;
 @Component
 public class GuideHurtBuildConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
 
     public record GuideHurtBuildCfg(int objType, int objNpcTypeId, int atkType) {
     }
@@ -65,7 +65,7 @@ public class GuideHurtBuildConfigManager {
     private boolean loadFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Guide hurt build config not found on classpath: {}", path);
+                LOGGER.warn("Guide hurt build config not found on classpath: {}", path);
                 return false;
             }
 
@@ -83,10 +83,10 @@ public class GuideHurtBuildConfigManager {
                 register(mapId, stepId, objType, objNpcTypeId, atkType);
             }
 
-            log.info("Loaded guide hurt build config from classpath xml: mapCount={}", cfgByMapAndStep.size());
+            LOGGER.info("Loaded guide hurt build config from classpath xml: mapCount={}", cfgByMapAndStep.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load guide hurt build config from {}", path, e);
+            LOGGER.error("Failed to load guide hurt build config from {}", path, e);
             return false;
         }
     }
@@ -114,6 +114,6 @@ public class GuideHurtBuildConfigManager {
         register(1000, 90018, 1, 21019, 2);
         register(1000, 90021, 2, 21023, 3);
         register(1000, 90022, 3, 21021, 3);
-        log.warn("Guide hurt build config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
+        LOGGER.warn("Guide hurt build config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
     }
 }

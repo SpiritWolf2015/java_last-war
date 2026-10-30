@@ -52,7 +52,7 @@ public abstract class GameUnit extends GameObject {
         return battleSession;
     }
 
-    private static final Logger log = LoggerFactory.getLogger(GameUnit.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GameUnit.class);
     private static final long serialVersionUID = 1L;
 
     // 战斗属性
@@ -888,7 +888,7 @@ public abstract class GameUnit extends GameObject {
      */
     @Override
     public void initialize() {
-        log.info("Initialized GameUnit: {}", getObjectId());
+        LOGGER.info("Initialized GameUnit: {}", getObjectId());
         this.alive = true;
         this.dead = false;
         this.currentHealth = maxHealth;
@@ -901,7 +901,7 @@ public abstract class GameUnit extends GameObject {
      */
     @Override
     public void destroy() {
-        log.info("Destroyed GameUnit: {}", getObjectId());
+        LOGGER.info("Destroyed GameUnit: {}", getObjectId());
         this.alive = false;
         this.dead = true;
         this.listeners.clear();
@@ -1017,7 +1017,7 @@ public abstract class GameUnit extends GameObject {
 
         if (actualDamage <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
-            log.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage, absorbed, shieldValue);
+            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage, absorbed, shieldValue);
             return;
         }
 
@@ -1032,7 +1032,7 @@ public abstract class GameUnit extends GameObject {
             setCurrentEnemyObjGuid(attacker.getObjectId());
         }
 
-        log.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
+        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
 
         recordDamageTakenForRobotAi(actualDamage, attacker, now);
         notifyDamageTaken(actualDamage);
@@ -1042,7 +1042,7 @@ public abstract class GameUnit extends GameObject {
             die(attacker);
             died = true;
             if (attacker != null) {
-                log.info("Unit {} killed by {}", getObjectId(), attacker.getObjectId());
+                LOGGER.info("Unit {} killed by {}", getObjectId(), attacker.getObjectId());
             }
         }
 
@@ -1099,7 +1099,7 @@ public abstract class GameUnit extends GameObject {
 
         if (remaining <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
-            log.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage, absorbed, shieldValue);
+            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage, absorbed, shieldValue);
             return 0;
         }
 
@@ -1112,7 +1112,7 @@ public abstract class GameUnit extends GameObject {
             die(attacker);
             died = true;
             if (attacker != null) {
-                log.info("Unit {} killed by {}", getObjectId(), attacker.getObjectId());
+                LOGGER.info("Unit {} killed by {}", getObjectId(), attacker.getObjectId());
             }
         }
 
@@ -1159,7 +1159,7 @@ public abstract class GameUnit extends GameObject {
 
 
 
-        log.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
+        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
 
 
         if (actualDamage > 0) {
@@ -1467,7 +1467,7 @@ public abstract class GameUnit extends GameObject {
             lastHpChangeReason = (reason != null)
                     ? reason
                     : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-            log.debug("Unit {} restored {} HP, current HP {}", getObjectId(), actualRestore, currentHealth);
+            LOGGER.debug("Unit {} restored {} HP, current HP {}", getObjectId(), actualRestore, currentHealth);
             notifyHealthRestored(actualRestore);
         }
 
@@ -1541,7 +1541,7 @@ public abstract class GameUnit extends GameObject {
             lastMpChangeReason = (amount < 0)
                     ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume
                     : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-            log.debug("Unit {} mana changed by {}, current mana {}", getObjectId(), delta, currentMana);
+            LOGGER.debug("Unit {} mana changed by {}, current mana {}", getObjectId(), delta, currentMana);
             notifyManaRestored(delta);
         }
 
@@ -1564,7 +1564,7 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        log.info("Unit {} died", getObjectId());
+        LOGGER.info("Unit {} died", getObjectId());
 
         long now = System.currentTimeMillis();
 
@@ -1607,7 +1607,7 @@ public abstract class GameUnit extends GameObject {
         if (!dead) {
             return;
         }
-        log.info("Unit {} revived", getObjectId());
+        LOGGER.info("Unit {} revived", getObjectId());
         // 复活：对齐 C++ AskRebornHero / Relive 收口：清理死亡态残留并恢复为可行动状态。
         stopMove(false);
         setTarget(null);
@@ -1660,7 +1660,7 @@ public abstract class GameUnit extends GameObject {
             return;
         }
 
-        log.info("Unit {} revived (specified value)", getObjectId());
+        LOGGER.info("Unit {} revived (specified value)", getObjectId());
 
         stopMove(false);
         setTarget(null);
@@ -1771,7 +1771,7 @@ public abstract class GameUnit extends GameObject {
         Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
         this.setDirection(normalized);
 
-        log.debug("Unit {} started moving (DIR), dir: {}, speed: {}", getObjectId(), normalized, moveSpeed);
+        LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", getObjectId(), normalized, moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
         BattleSession session = getSession();
@@ -1827,7 +1827,7 @@ public abstract class GameUnit extends GameObject {
 
         this.moveSpeed = Math.min(speed, this.speed);
 
-        log.debug("Unit {} started moving (TARGET), target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
+        LOGGER.debug("Unit {} started moving (TARGET), target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
         BattleSession session = getSession();
@@ -1890,8 +1890,8 @@ public abstract class GameUnit extends GameObject {
 
         this.moveSpeed = Math.min(speed, this.speed);
 
-        if (log.isDebugEnabled()) {
-            log.debug("Unit {} started moving (TARGET+PATH), target=({},{}), speed={}, pathPoints={}",
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Unit {} started moving (TARGET+PATH), target=({},{}), speed={}, pathPoints={}",
                     getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
         }
 
@@ -2011,7 +2011,7 @@ public abstract class GameUnit extends GameObject {
 
         notifyMoved();
 
-        log.debug("Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
+        LOGGER.debug("Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
                 getObjectId(), effectId, dir, forceMoveSpeed, durationMillis, ifImpact);
         return true;
     }
@@ -2097,14 +2097,14 @@ public abstract class GameUnit extends GameObject {
             try {
                 holder.onForceMoveStopped(this, effectId, finished);
             } catch (Exception e) {
-                log.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}", getObjectId(), effectId, finished, e);
+                LOGGER.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}", getObjectId(), effectId, finished, e);
             }
         }
 
         this.forceMoveEffectId = 0;
         this.moveHolder = null;
 
-        log.debug("Unit {} stopped moving (prevMode={}, finished={})", getObjectId(), prevMode, finished);
+        LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", getObjectId(), prevMode, finished);
     }
 
 
@@ -2161,9 +2161,9 @@ public abstract class GameUnit extends GameObject {
     public void setTarget(GameUnit target) {
         this.currentTarget = target;
         if (target != null) {
-            log.debug("Unit {} set target to {}", getObjectId(), target.getObjectId());
+            LOGGER.debug("Unit {} set target to {}", getObjectId(), target.getObjectId());
         } else {
-            log.debug("Unit {} cleared target", getObjectId());
+            LOGGER.debug("Unit {} cleared target", getObjectId());
         }
     }
 
@@ -2233,7 +2233,7 @@ public abstract class GameUnit extends GameObject {
      */
     public void addKill(GameUnit victim) {
         this.killCount++;
-        log.debug("Unit {} killed {}, total kills: {}", getObjectId(), victim.getObjectId(), killCount);
+        LOGGER.debug("Unit {} killed {}, total kills: {}", getObjectId(), victim.getObjectId(), killCount);
         notifyKillAchieved(victim);
     }
 
@@ -3046,7 +3046,7 @@ public abstract class GameUnit extends GameObject {
                 break;
             case GOLD:
                 // 这是一个占位符，实际的金币应该存储在其他地方
-                log.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
+                LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
                 break;
         }
     }

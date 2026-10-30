@@ -43,7 +43,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @Component
 public class MapObjConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(MapObjConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);
 
     /**
      * 静态 NPC 配置记录（对齐 C++ {@code SMapObjCfg}）。
@@ -118,7 +118,7 @@ public class MapObjConfigManager {
     private void loadDefaults() {
         boolean loaded = loadFromClasspathXml("map/SS_MapObjConfig.xml");
         if (!loaded) {
-            log.info("MapObjConfig not found on classpath, static NPC loading will be skipped");
+            LOGGER.info("MapObjConfig not found on classpath, static NPC loading will be skipped");
         }
     }
 
@@ -126,7 +126,7 @@ public class MapObjConfigManager {
     private boolean loadFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.debug("MapObjConfig XML not found: {}", path);
+                LOGGER.debug("MapObjConfig XML not found: {}", path);
                 return false;
             }
             Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
@@ -142,17 +142,17 @@ public class MapObjConfigManager {
                 MapStaticNpcCfg cfg = parseInfoElement(elem);
                 if (cfg != null && cfg.mapId() > 0) {
                     if (!seenObjIdxByMap.computeIfAbsent(cfg.mapId(), k -> new HashSet<>()).add(cfg.objIdx())) {
-                        log.error("Duplicate static NPC objIdx={} in mapId={} ({}), "
+                        LOGGER.error("Duplicate static NPC objIdx={} in mapId={} ({}), "
                                 + "later one would overwrite the earlier unit", cfg.objIdx(), cfg.mapId(), path);
                         continue;
                     }
                     cfgByMap.computeIfAbsent(cfg.mapId(), k -> new ArrayList<>()).add(cfg);
                 }
             }
-            log.info("Loaded MapObjConfig: {} configs across {} maps", countTotal(), cfgByMap.size());
+            LOGGER.info("Loaded MapObjConfig: {} configs across {} maps", countTotal(), cfgByMap.size());
             return true;
         } catch (Exception e) {
-            log.warn("Failed to load MapObjConfig from {}", path, e);
+            LOGGER.warn("Failed to load MapObjConfig from {}", path, e);
             return false;
         }
     }
@@ -183,7 +183,7 @@ public class MapObjConfigManager {
                     attackMode
             );
         } catch (Exception e) {
-            log.debug("Failed to parse MapObjConfig element", e);
+            LOGGER.debug("Failed to parse MapObjConfig element", e);
             return null;
         }
     }

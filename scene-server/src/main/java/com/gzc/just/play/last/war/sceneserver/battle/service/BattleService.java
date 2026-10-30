@@ -34,7 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 @Service
 public class BattleService {
-    private static final Logger log = LoggerFactory.getLogger(BattleService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
 
     /**
      * 战前阶段（选英雄 / 选符文 / 加载）时长，默认值与 C++ 一致（60 / 10 / 10 秒）。
@@ -102,11 +102,11 @@ public class BattleService {
     public boolean joinBattle(Long battleId, Long userId, String nickname, Long characterId) {
         BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
         if (battle == null) {
-            log.warn("Battle not found: battleId={}", battleId);
+            LOGGER.warn("Battle not found: battleId={}", battleId);
             return false;
         }
         if (userId == null || userId <= 0) {
-            log.warn("Invalid player join battle params: battleId={}, userId={}", battleId, userId);
+            LOGGER.warn("Invalid player join battle params: battleId={}, userId={}", battleId, userId);
             return false;
         }
 
@@ -128,14 +128,14 @@ public class BattleService {
         }
 
         if (battle.isFull()) {
-            log.warn("Battle is full: battleId={}", battleId);
+            LOGGER.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
         BattleState status = battle.getStatus();
         // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
         if (status != BattleState.SELECTING_HERO) {
-            log.warn("Invalid battle status, cannot join: battleId={}, status={}", battleId, status);
+            LOGGER.warn("Invalid battle status, cannot join: battleId={}, status={}", battleId, status);
             return false;
         }
 
@@ -153,9 +153,9 @@ public class BattleService {
         boolean success = enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
 
         if (success) {
-            log.info("Player joined battle session: userId={}, battleId={}, status={}", userId, battleId, status);
+            LOGGER.info("Player joined battle session: userId={}, battleId={}, status={}", userId, battleId, status);
         } else {
-            log.warn("Failed to join battle: userId={}, battleId={}", userId, battleId);
+            LOGGER.warn("Failed to join battle: userId={}, battleId={}", userId, battleId);
         }
 
         return success;
@@ -196,7 +196,7 @@ public class BattleService {
             bu.setNickname("Player_" + userId);
             enhancedBattleSessionManager.addPlayerToBattle(battleId, bu);
         }
-        log.warn("CreateBattle miss detected, created placeholder battleId={} for user {}", battleId, userId);
+        LOGGER.warn("CreateBattle miss detected, created placeholder battleId={} for user {}", battleId, userId);
         return battle;
     }
 
@@ -244,7 +244,7 @@ public class BattleService {
             session.getSightSystem().onPlayerDisconnected(userId);
         }
 
-        log.info("Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
+        LOGGER.info("Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
                 userId, battle.getBattleId(), battle.getStatus());
 
     }
@@ -256,26 +256,26 @@ public class BattleService {
     public boolean trySelectHero(Long userId, int heroId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
-            log.warn("[BATTLE_FLOW] trySelectHero failed: userInfo is null for userId={} heroId={}", userId, heroId);
+            LOGGER.warn("[BATTLE_FLOW] trySelectHero failed: userInfo is null for userId={} heroId={}", userId, heroId);
             return false;
         }
 
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
-            log.warn("[BATTLE_FLOW] trySelectHero failed: battle is null for userId={} heroId={}", userId, heroId);
+            LOGGER.warn("[BATTLE_FLOW] trySelectHero failed: battle is null for userId={} heroId={}", userId, heroId);
             return false;
         }
 
         if (!canSelectHero(battle, userInfo, heroId, true)) {
-            log.warn("[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
+            LOGGER.warn("[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
                     battle.getBattleId(), battle.getStatus(), userId, heroId, userInfo.getHeroChoosed(), userInfo.getCharacterTypeId());
             return false;
         }
 
         userInfo.setCharacterTypeId(heroId);
 
-        if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_FLOW] trySelectHero ok: battleId={}, userId={}, pos={}, heroId={}",
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("[BATTLE_FLOW] trySelectHero ok: battleId={}, userId={}, pos={}, heroId={}",
                     battle.getBattleId(), userId, userInfo.getPosition(), heroId);
         }
 
@@ -305,19 +305,19 @@ public class BattleService {
     public boolean selectHero(Long userId, int heroId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
-            log.warn("selectHero failed: userInfo is null for userId={}", userId);
+            LOGGER.warn("selectHero failed: userInfo is null for userId={}", userId);
             return false;
         }
 
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
-            log.warn("selectHero failed: battle is null for userId={}", userId);
+            LOGGER.warn("selectHero failed: battle is null for userId={}", userId);
             return false;
         }
 
         if (!canSelectHero(battle, userInfo, heroId, false)) {
-            if (log.isDebugEnabled()) {
-                log.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId, battle.getStatus());
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId, battle.getStatus());
             }
             return false;
         }
@@ -350,8 +350,8 @@ public class BattleService {
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         } else {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
-            if (log.isDebugEnabled()) {
-                log.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
             }
         }
 
@@ -364,26 +364,26 @@ public class BattleService {
         // 仅在选人阶段允许
         if (battle.getStatus() != BattleState.SELECTING_HERO) {
             // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
-            if (log.isDebugEnabled()) {
-                log.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
             }
             return false;
         }
 
         if (Boolean.TRUE.equals(userInfo.getHeroChoosed())) {
-            log.warn("Cannot select hero: player {} already confirmed selection", userInfo.getUserId());
+            LOGGER.warn("Cannot select hero: player {} already confirmed selection", userInfo.getUserId());
             return false;
         }
 
         if (heroId <= 0) {
-            log.warn("Cannot select hero: invalid heroId {}", heroId);
+            LOGGER.warn("Cannot select hero: invalid heroId {}", heroId);
             return false;
         }
 
         // 允许同队重复英雄，避免因随机重复导致状态阻塞
         // 即使请求相同的英雄，也应允许通过（幂等性），以便触发广播回包
         if (checkChange && userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() == heroId) {
-            log.info("Player {} try select same hero {}, proceed to broadcast", userInfo.getUserId(), heroId);
+            LOGGER.info("Player {} try select same hero {}, proceed to broadcast", userInfo.getUserId(), heroId);
             return true;
         }
 
@@ -444,8 +444,8 @@ public class BattleService {
 
         userInfo.setRunePage(pageIndex);
 
-        if (log.isDebugEnabled()) {
-            log.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}", battle.getBattleId(), userId, pageIndex);
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}", battle.getBattleId(), userId, pageIndex);
         }
 
         // 若全员已选完，允许提前推进到 Loading（对齐 C++ 收敛逻辑）
@@ -542,7 +542,7 @@ public class BattleService {
         }
         BattleInfo battle = enhancedBattleSessionManager.getBattleInfo(battleId);
         if (battle == null) {
-            log.warn("[BATTLE_FINISH] battle not found: battleId={}, reason={}", battleId, reason);
+            LOGGER.warn("[BATTLE_FINISH] battle not found: battleId={}, reason={}", battleId, reason);
             return;
         }
         finishBattle(battle, System.currentTimeMillis(), winnerCamp, reason);
@@ -589,11 +589,11 @@ public class BattleService {
                         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
             }
 
-            log.info("[BATTLE_FINISH] broadcasted: battleId={}, winnerCamp={}, bulidguid={}, reason={}",
+            LOGGER.info("[BATTLE_FINISH] broadcasted: battleId={}, winnerCamp={}, bulidguid={}, reason={}",
                     battleId, winnerCamp, loserBaseObjGuid, reason);
 
         } catch (Exception e) {
-            log.error("[BATTLE_FINISH] broadcast failed: battleId={} reason={}", battleId, reason, e);
+            LOGGER.error("[BATTLE_FINISH] broadcast failed: battleId={} reason={}", battleId, reason, e);
         }
 
         reportFinishBattleToCentral(battle, now, reason);
@@ -606,7 +606,7 @@ public class BattleService {
         enhancedBattleSessionManager.endBattle(battleId);
 
         // 6) battle 对象会在 manager 内被移除；此处仅记日志
-        log.info("[BATTLE_FINISH] ended: battleId={}, winnerCamp={}, reason={}, now={}",
+        LOGGER.info("[BATTLE_FINISH] ended: battleId={}, winnerCamp={}, reason={}, now={}",
                 battleId, winnerCamp, reason, now);
     }
 
@@ -670,7 +670,7 @@ public class BattleService {
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult_VALUE);
         }
 
-        log.info("[BATTLE_FINISH] battle result broadcasted: battleId={}, winnerCamp={}, resinfo={}",
+        LOGGER.info("[BATTLE_FINISH] battle result broadcasted: battleId={}, winnerCamp={}, resinfo={}",
                 battle.getBattleId(), winnerCamp, builder.getResinfoCount());
     }
 
@@ -716,13 +716,13 @@ public class BattleService {
         );
 
         if (ok) {
-            log.info("[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
+            LOGGER.info("[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
                     battle.getBattleId(),
                     finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
                     finishBattle.getBattelUserDataListCount(),
                     reason);
         } else {
-            log.warn("[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
+            LOGGER.warn("[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
                     battle.getBattleId(),
                     finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
                     finishBattle.getBattelUserDataListCount(),
@@ -853,7 +853,7 @@ public class BattleService {
         if (session != null) {
             session.startBattle();
         } else {
-            log.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}", battle.getBattleId());
+            LOGGER.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}", battle.getBattleId());
         }
     }
 
@@ -876,7 +876,7 @@ public class BattleService {
         try {
             long battleId = battle.getBattleId();
             if (battleId <= 0) {
-                log.warn("[BATTLE_BOOTSTRAP] skip: invalid battleId, reason={}", reason);
+                LOGGER.warn("[BATTLE_BOOTSTRAP] skip: invalid battleId, reason={}", reason);
                 return;
             }
 
@@ -1044,12 +1044,12 @@ public class BattleService {
                     heroUnit.resetFuryOnEnterBattle();
 
                     if (!session.registerUnit(heroUnit)) {
-                        log.error("[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
+                        LOGGER.error("[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
                                 battleId, objGuid, playerGuid);
                         continue;
                     }
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
-                    log.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
+                    LOGGER.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
                             battleId, playerGuid, objGuid, camp, heroTypeId, x, y, z, angle);
                 }
             }
@@ -1066,11 +1066,11 @@ public class BattleService {
                         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
             }
 
-            log.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",
+            LOGGER.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",
                     battleId, reason, idx, battle.getBattleUsers() != null ? battle.getBattleUsers().size() : 0);
 
         } catch (Exception e) {
-            log.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
+            LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
         }
     }
 
@@ -1128,14 +1128,14 @@ public class BattleService {
     public void markPlayerLoadComplete(Long userId) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
-            log.warn("Failed to handle load complete: player info not found userId={}", userId);
+            LOGGER.warn("Failed to handle load complete: player info not found userId={}", userId);
             return;
         }
         userInfo.setLoadComplete(true);
 
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
-            log.warn("Failed to handle load complete: battle not found userId={}", userId);
+            LOGGER.warn("Failed to handle load complete: battle not found userId={}", userId);
             return;
         }
 
@@ -1159,7 +1159,7 @@ public class BattleService {
      * 命中，表现为加载进度条走完后停在加载界面、不进战斗场景。
      */
     private void broadcastBattleStateChange(BattleInfo battle, BattleState state, int timeLeftSec) {
-        log.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
+        LOGGER.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
 
         if (battle == null || state == null) return;
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
@@ -1292,7 +1292,7 @@ public class BattleService {
         if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE
                 || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
                 || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
-            log.info("[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
+            LOGGER.info("[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
                     battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);
         }
     }

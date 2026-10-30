@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  */
 public class UnitRegistry {
 
-    private static final Logger logger = LoggerFactory.getLogger(UnitRegistry.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnitRegistry.class);
 
     private final BattleSession session;
 
@@ -96,7 +96,7 @@ public class UnitRegistry {
             if (previous == unit) {
                 return true;
             }
-            logger.error("[UNIT_REGISTRY] duplicate objGuid={} rejected, previous unit kept "
+            LOGGER.error("[UNIT_REGISTRY] duplicate objGuid={} rejected, previous unit kept "
                     + "(check MapObjCfg objIdx uniqueness or guid generator)", objGuid);
             return false;
         }
@@ -114,7 +114,7 @@ public class UnitRegistry {
         try {
             unit.initialize();
         } catch (Exception e) {
-            logger.error("registerUnit initialize failed: battleId={} unitId={}", session.getBattleId(), objGuid, e);
+            LOGGER.error("registerUnit initialize failed: battleId={} unitId={}", session.getBattleId(), objGuid, e);
         }
         return true;
     }

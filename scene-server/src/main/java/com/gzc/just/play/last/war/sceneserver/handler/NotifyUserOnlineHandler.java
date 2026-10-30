@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserOnlineHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(NotifyUserOnlineHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserOnlineHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -30,24 +30,24 @@ public class NotifyUserOnlineHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.NotifyUserOnline m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long guid = msg.getUserguid();
         if (guid <= 0 || !msg.hasUsernetinfo()) {
-            log.warn("OneUserOnline missing guid/netinfo: guid={} hasNetInfo={}", guid, msg.hasUsernetinfo());
+            LOGGER.warn("OneUserOnline missing guid/netinfo: guid={} hasNetInfo={}", guid, msg.hasUsernetinfo());
             return;
         }
 
         var net = msg.getUsernetinfo();
         if (!net.hasN32GSID() || !net.hasN32GCNSID()) {
-            log.warn("OneUserOnline missing gsid/gcnid: guid={} netInfo={}", guid, net);
+            LOGGER.warn("OneUserOnline missing gsid/gcnid: guid={} netInfo={}", guid, net);
             return;
         }
 
         enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
-        log.info("[NETINFO] OneUserOnline: guid={} battleId={} netInfo=({}, {})",
+        LOGGER.info("[NETINFO] OneUserOnline: guid={} battleId={} netInfo=({}, {})",
                 guid,
                 msg.hasBattleid() ? msg.getBattleid() : -1,
                 net.getN32GSID(),
@@ -66,6 +66,6 @@ public class NotifyUserOnlineHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

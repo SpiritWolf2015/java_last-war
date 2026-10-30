@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
         peer = MessageHandler.MessagePeer.CS)
 public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(NotifySSGameSwitchHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifySSGameSwitchHandler.class);
 
     private volatile int logSwitch;
     private volatile int gmSwitch;
@@ -36,7 +36,7 @@ public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[] bytes) {
             msg = CSToSS.SSGameFuncSwitch.parseFrom(bytes);
         } else {
-            logger.error("NotifySSGameSwitchHandler received unsupported payload: {}",
+            LOGGER.error("NotifySSGameSwitchHandler received unsupported payload: {}",
                     message == null ? "null" : message.getClass().getName());
             return;
         }
@@ -46,7 +46,7 @@ public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
         monsterSwitch = msg.getMonsterwitch();
         altarSolderSwitch = msg.getAltarsolderwitch();
         logRefreshTime = msg.getLogrefshtime();
-        logger.info("[SSGameSwitch] log={} gm={} solder={} monster={} altarSolder={} refreshTime={}",
+        LOGGER.info("[SSGameSwitch] log={} gm={} solder={} monster={} altarSolder={} refreshTime={}",
                 logSwitch, gmSwitch, solderSwitch, monsterSwitch, altarSolderSwitch, logRefreshTime);
     }
 
@@ -70,6 +70,6 @@ public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

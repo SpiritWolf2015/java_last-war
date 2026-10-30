@@ -47,7 +47,7 @@ public class SkillConfigManager {
     @Autowired
     private ConfigPayloadCodec codec;
 
-    private static final Logger log = LoggerFactory.getLogger(SkillConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SkillConfigManager.class);
 
     // 技能配置缓存
     private final Map<Integer, SkillConfig> skillConfigs = new ConcurrentHashMap<>();
@@ -70,7 +70,7 @@ public class SkillConfigManager {
     private void initializeDefaultConfigs() {
         // 创建一些示例技能配置
         createDefaultSkillConfigs();
-        log.info("Initialized SkillConfigManager: loaded {} skill configs", skillConfigs.size());
+        LOGGER.info("Initialized SkillConfigManager: loaded {} skill configs", skillConfigs.size());
     }
 
     /**
@@ -280,7 +280,7 @@ public class SkillConfigManager {
         SkillType type = config.getSkillType();
         skillsByType.computeIfAbsent(type, k -> new ArrayList<>()).add(config);
 
-        log.debug("Added skill config: name={}, skillId={}", config.getSkillName(), config.getSkillId());
+        LOGGER.debug("Added skill config: name={}, skillId={}", config.getSkillName(), config.getSkillId());
     }
 
 
@@ -364,7 +364,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSNewSkillCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode NewSkillCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode NewSkillCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -377,7 +377,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load NewSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load NewSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /** SSNewSkillCfg → SkillConfig（字段名即契约，不再依赖 struct 字节 offset） */
@@ -486,7 +486,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelAccountCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelAccountCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelAccountCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -499,7 +499,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelAccountCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelAccountCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelMoveCfgList（msgpack 共享 POJO） ====================
@@ -524,7 +524,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelMoveCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelMoveCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelMoveCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -537,7 +537,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelMoveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelMoveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelEmitCfgList（msgpack 共享 POJO） ====================
@@ -558,7 +558,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelEmitCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelEmitCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelEmitCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -571,7 +571,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelEmitCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelEmitCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelRangeCfgList（msgpack 共享 POJO） ====================
@@ -592,7 +592,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelRangeCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelRangeCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelRangeCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -605,7 +605,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelRangeCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelRangeCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelLeadingCfgList（msgpack 共享 POJO） ====================
@@ -626,7 +626,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelLeadingCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelLeadingCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelLeadingCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -639,7 +639,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelLeadingCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelLeadingCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelBufCfgList（msgpack 共享 POJO） ====================
@@ -660,7 +660,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelBufCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelBufCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelBufCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -673,7 +673,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelBufCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelBufCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelSummonCfgList（msgpack 共享 POJO） ====================
@@ -694,7 +694,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModuleSummonCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelSummonCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelSummonCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -707,7 +707,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelSummonCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelSummonCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelSwitchCfgList（msgpack 共享 POJO） ====================
@@ -728,7 +728,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelSwitchCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelSwitchCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelSwitchCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -741,7 +741,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelSwitchCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelSwitchCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelPurificationCfgList（msgpack 共享 POJO） ====================
@@ -762,7 +762,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelPurificationCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelPurificationCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelPurificationCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -775,7 +775,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelPurificationCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelPurificationCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     // ==================== C++ 表配置加载：NotifySkillModelLinkCfgList（msgpack 共享 POJO） ====================
@@ -796,7 +796,7 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelLinkCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[SkillConfig] failed to decode SkillModelLinkCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelLinkCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -809,7 +809,7 @@ public class SkillConfigManager {
             ok++;
         }
 
-        log.info("Load SkillModelLinkCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load SkillModelLinkCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
 
@@ -1478,7 +1478,7 @@ public class SkillConfigManager {
         effectConfigs.clear();
         skillsByType.clear();
         initializeDefaultConfigs();
-        log.info("Reloaded skill configs");
+        LOGGER.info("Reloaded skill configs");
     }
 
     /**
@@ -1486,7 +1486,7 @@ public class SkillConfigManager {
      */
     public void loadFromFile(String configPath) {
         // TODO: 实现从配置文件加载技能配置
-        log.info("Loading skill configs from file: path={}", configPath);
+        LOGGER.info("Loading skill configs from file: path={}", configPath);
     }
 
     /**
@@ -1494,6 +1494,6 @@ public class SkillConfigManager {
      */
     public void saveToFile(String configPath) {
         // TODO: 实现保存技能配置到文件
-        log.info("Saving skill configs to file: path={}", configPath);
+        LOGGER.info("Saving skill configs to file: path={}", configPath);
     }
 }

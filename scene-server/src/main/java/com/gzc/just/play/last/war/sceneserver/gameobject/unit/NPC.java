@@ -35,7 +35,7 @@ public abstract class NPC extends GameUnit {
         BUILDING
     }
 
-    private static final Logger log = LoggerFactory.getLogger(NPC.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NPC.class);
 
     private static final long serialVersionUID = 1L;
 
@@ -289,7 +289,7 @@ public abstract class NPC extends GameUnit {
     @Override
     public void initialize() {
         super.initialize();
-        log.info("Initialized NPC: npcId={}, npcName={}, camp={}", npcTypeId, npcName, getCamp());
+        LOGGER.info("Initialized NPC: npcId={}, npcName={}, camp={}", npcTypeId, npcName, getCamp());
     }
 
     /**
@@ -297,7 +297,7 @@ public abstract class NPC extends GameUnit {
      */
     @Override
     public void destroy() {
-        log.info("Destroyed NPC: npcId={}, npcName={}", npcTypeId, npcName);
+        LOGGER.info("Destroyed NPC: npcId={}, npcName={}", npcTypeId, npcName);
         super.destroy();
     }
 
@@ -400,7 +400,7 @@ public abstract class NPC extends GameUnit {
                 int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(0, deltaTime);
                 ai.heartBeat(currentTime, tickSpan);
             } catch (Exception e) {
-                log.debug("NPC AIController heartbeat failed: unit={}", getObjectId(), e);
+                LOGGER.debug("NPC AIController heartbeat failed: unit={}", getObjectId(), e);
             }
         }
     }
@@ -420,7 +420,7 @@ public abstract class NPC extends GameUnit {
      * NPC死亡时的特殊处理
      */
     protected void onDeath() {
-        log.info("NPC {} died: npcId={}, npcName={}", getObjectId(), npcTypeId, npcName);
+        LOGGER.info("NPC {} died: npcId={}, npcName={}", getObjectId(), npcTypeId, npcName);
     }
 
     /**
@@ -527,7 +527,7 @@ public abstract class NPC extends GameUnit {
 
     public void enableAI() {
         this.hasAI = true;
-        log.info("NPC {} AI enabled", getObjectId());
+        LOGGER.info("NPC {} AI enabled", getObjectId());
     }
 
     /**
@@ -535,7 +535,7 @@ public abstract class NPC extends GameUnit {
      */
     public void disableAI() {
         this.hasAI = false;
-        log.info("NPC {} AI disabled", getObjectId());
+        LOGGER.info("NPC {} AI disabled", getObjectId());
     }
 
     @Override

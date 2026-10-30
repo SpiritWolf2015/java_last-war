@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
-import java.util.*;
+import java.util.List;
+import java.util.Random;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class AttributeCalculator {
 
-    private static final Logger log = LoggerFactory.getLogger(AttributeCalculator.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AttributeCalculator.class);
 
     /**
      * 计算最终属性值

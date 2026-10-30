@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
@@ -25,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class StatusEffectManager {
 
-    private static final Logger log = LoggerFactory.getLogger(StatusEffectManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
 
     private final GameUnit owner;
     private final List<StatusEffect> effects = new CopyOnWriteArrayList<>();
@@ -48,7 +51,7 @@ public class StatusEffectManager {
      */
     public void applyEffect(StatusEffect effect) {
         if (effect == null) {
-            log.warn("Cannot apply effect: effect is null");
+            LOGGER.warn("Cannot apply effect: effect is null");
             return;
         }
 
@@ -59,7 +62,7 @@ public class StatusEffectManager {
             // 根据效果类型决定是覆盖还是堆叠
             if (shouldStackEffect(effect.getStatusType())) {
                 existing.stack();
-                log.debug("Stacked effect: {}", effect.getStatusType().getDisplayName());
+                LOGGER.debug("Stacked effect: {}", effect.getStatusType().getDisplayName());
             } else {
                 // 覆盖旧效果
                 removeEffect(existing.getId());
@@ -77,7 +80,7 @@ public class StatusEffectManager {
         effects.add(effect);
         lastEffectMap.put(effect.getStatusType(), effect);
         effect.onApply();
-        log.debug("Applied new effect: {} (ID={})", effect.getStatusType().getDisplayName(), effect.getId());
+        LOGGER.debug("Applied new effect: {} (ID={})", effect.getStatusType().getDisplayName(), effect.getId());
     }
 
     /**
@@ -103,7 +106,7 @@ public class StatusEffectManager {
                 lastEffectMap.remove(effect.getStatusType());
             }
             effect.onRemove();
-            log.debug("Removed effect: {}", effect.getStatusType().getDisplayName());
+            LOGGER.debug("Removed effect: {}", effect.getStatusType().getDisplayName());
         }
     }
 
@@ -134,7 +137,7 @@ public class StatusEffectManager {
         StatusEffect effect = lastEffectMap.get(statusType);
         if (effect != null) {
             effect.onRefresh();
-            log.debug("Refreshed effect: {}", statusType.getDisplayName());
+            LOGGER.debug("Refreshed effect: {}", statusType.getDisplayName());
         }
     }
 

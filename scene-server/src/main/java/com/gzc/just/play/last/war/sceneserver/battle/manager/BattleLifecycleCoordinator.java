@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
  */
 public class BattleLifecycleCoordinator {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleLifecycleCoordinator.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleCoordinator.class);
 
     private final BattleSession session;
     private final BattleActorRuntime actorRuntime;
@@ -50,25 +50,25 @@ public class BattleLifecycleCoordinator {
     public void startBattle() {
         int playerCount = playerMembershipService.getPlayerCount();
         if (playerCount < 2) {
-            logger.warn("Cannot start battle {} with less than 2 players", session.getBattleId());
+            LOGGER.warn("Cannot start battle {} with less than 2 players", session.getBattleId());
             return;
         }
 
         battleState = SessionLifecycleState.IN_PROGRESS;
-        logger.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(), playerCount);
+        LOGGER.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(), playerCount);
     }
 
     public void pauseBattle() {
         if (battleState == SessionLifecycleState.IN_PROGRESS) {
             battleState = SessionLifecycleState.PAUSED;
-            logger.info("Battle {} ({}) paused", session.getBattleId(), session.getBattleName());
+            LOGGER.info("Battle {} ({}) paused", session.getBattleId(), session.getBattleName());
         }
     }
 
     public void resumeBattle() {
         if (battleState == SessionLifecycleState.PAUSED) {
             battleState = SessionLifecycleState.IN_PROGRESS;
-            logger.info("Battle {} ({}) resumed", session.getBattleId(), session.getBattleName());
+            LOGGER.info("Battle {} ({}) resumed", session.getBattleId(), session.getBattleName());
         }
     }
 
@@ -106,9 +106,9 @@ public class BattleLifecycleCoordinator {
         session.processSightTick(nowMillis);
 
 
-        if (logger.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
+        if (LOGGER.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;
-            logger.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
+            LOGGER.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
                     session.getBattleId(),
                     tickCount,
                     actorRuntime.getQueueSize(),

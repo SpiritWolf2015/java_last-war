@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
  */
 public class BattleWorldLifecycleService {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
     private static final long SUMMON_DESPAWN_DELAY_MS = 800;
 
     private final BattleSession session;
@@ -87,7 +87,7 @@ public class BattleWorldLifecycleService {
             try {
                 sightSystem.onSummonAdded(unit, visibleSeedSnapshot, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
             } catch (Exception e) {
-                logger.debug("onSummonAdded failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
+                LOGGER.debug("onSummonAdded failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
             }
         }
         return true;
@@ -101,7 +101,7 @@ public class BattleWorldLifecycleService {
         try {
             passiveSkillManager.removeAllForOwner(objGuid, System.currentTimeMillis());
         } catch (Exception e) {
-            logger.debug("removeAllForOwner failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
+            LOGGER.debug("removeAllForOwner failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
         }
 
         movementSyncSystem.onUnitRemoved(objGuid);
@@ -115,12 +115,12 @@ public class BattleWorldLifecycleService {
             try {
                 removed.destroy();
             } catch (Exception ex) {
-                logger.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", session.getBattleId(), objGuid, reason, ex);
+                LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", session.getBattleId(), objGuid, reason, ex);
             }
         }
 
-        if (logger.isDebugEnabled()) {
-            logger.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
                     session.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
         }
     }

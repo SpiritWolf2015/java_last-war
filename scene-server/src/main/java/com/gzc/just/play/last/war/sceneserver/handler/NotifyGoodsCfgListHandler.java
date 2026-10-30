@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyGoodsCfgListHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(NotifyGoodsCfgListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyGoodsCfgListHandler.class);
 
     @Autowired
     private UnitConfigManager unitConfigManager;
@@ -37,12 +37,12 @@ public class NotifyGoodsCfgListHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.NotifyGoodsCfgList m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         unitConfigManager.loadGoodsCfgList(msg);
-        log.info("Load GoodsCfg: total={}", msg.getCfgCount());
+        LOGGER.info("Load GoodsCfg: total={}", msg.getCfgCount());
     }
 
     @Override
@@ -57,6 +57,6 @@ public class NotifyGoodsCfgListHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

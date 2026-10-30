@@ -34,7 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  */
 public class BattleUnitTickSystem {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleUnitTickSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitTickSystem.class);
     private static final long WANT_USE_SKILL_MOVE_REFRESH_MS = 500L;
     private static final long STAND_ATTACK_COOLDOWN_TAIL_MS = 100L;
 
@@ -78,7 +78,7 @@ public class BattleUnitTickSystem {
         try {
             processUnitTick(unit, nowMillis, deltaMillis, autoRemoveObjGuids);
         } catch (Exception e) {
-            logger.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}",
+            LOGGER.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}",
                     session.getBattleId(),
                     unit != null ? unit.getObjectId() : 0,
                     e);

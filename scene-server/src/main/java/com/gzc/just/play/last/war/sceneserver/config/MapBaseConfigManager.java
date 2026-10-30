@@ -40,7 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @Component
 public class MapBaseConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(MapBaseConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MapBaseConfigManager.class);
 
     private static final String RESOURCE = "CSBattleMgr/MapConfig/SS_MapBaseConfig.xml";
 
@@ -202,7 +202,7 @@ public class MapBaseConfigManager {
     private void loadDefaults() {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(RESOURCE)) {
             if (in == null) {
-                log.warn("MapBaseConfig not found on classpath: {}", RESOURCE);
+                LOGGER.warn("MapBaseConfig not found on classpath: {}", RESOURCE);
                 return;
             }
             Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
@@ -237,10 +237,10 @@ public class MapBaseConfigManager {
                         parseInt(getTagValue(elem, "SuperBatmanWay")));
                 solderBornCfgByPathByMap.computeIfAbsent(mapId, k -> new TreeMap<>()).putIfAbsent(pathId, solderCfg);
             }
-            log.info("Loaded MapBaseConfig: {} maps, {} entries, solderWays={} ({})",
+            LOGGER.info("Loaded MapBaseConfig: {} maps, {} entries, solderWays={} ({})",
                     baseIdByPathByMap.size(), countTotal(), countSolderWays(), RESOURCE);
         } catch (Exception e) {
-            log.warn("Failed to load MapBaseConfig from {}", RESOURCE, e);
+            LOGGER.warn("Failed to load MapBaseConfig from {}", RESOURCE, e);
         }
     }
 

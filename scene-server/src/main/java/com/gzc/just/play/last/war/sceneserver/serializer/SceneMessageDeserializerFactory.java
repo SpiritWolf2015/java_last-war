@@ -12,10 +12,10 @@ import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFacto
  */
 @Component
 public class SceneMessageDeserializerFactory extends AutoMessageDeserializerFactory {
-    private static final Logger logger = LoggerFactory.getLogger(SceneMessageDeserializerFactory.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneMessageDeserializerFactory.class);
 
     public SceneMessageDeserializerFactory() {
         super("scene-server");
-        logger.info("Created Scene server message deserializer factory with auto-scanning");
+        LOGGER.info("Created Scene server message deserializer factory with auto-scanning");
     }
 }

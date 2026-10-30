@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  */
 public class BuffInstance {
 
-    private static final Logger log = LoggerFactory.getLogger(BuffInstance.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
     private static final int EFFECT_CATE_PASSIVE_SKILL = 26;
 
 
@@ -113,7 +113,7 @@ public class BuffInstance {
         }
 
         applied = true;
-        log.debug("Applied Buff effect {} to unit {}", effectConfig.getEffectName(), target.getObjectId());
+        LOGGER.debug("Applied Buff effect {} to unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
 
     /**
@@ -144,7 +144,7 @@ public class BuffInstance {
         }
 
         expired = true;
-        log.debug("Removed Buff effect {} from unit {}", effectConfig.getEffectName(), target.getObjectId());
+        LOGGER.debug("Removed Buff effect {} from unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
 
 
@@ -404,7 +404,7 @@ public class BuffInstance {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
                 target.heal(healAmount);
-                log.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
+                LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
             EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
@@ -415,7 +415,7 @@ public class BuffInstance {
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
                 target.takeDamage(damageAmount, caster);
-                log.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
+                LOGGER.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }
     }
@@ -536,7 +536,7 @@ public class BuffInstance {
             }
         }
 
-        log.debug("Refreshed Buff duration: {}", effectConfig != null ? effectConfig.getEffectName() : "null");
+        LOGGER.debug("Refreshed Buff duration: {}", effectConfig != null ? effectConfig.getEffectName() : "null");
     }
 
     /**

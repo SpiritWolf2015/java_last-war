@@ -33,7 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @Component("virtualThreadBattleMessageHandler")
 public class VirtualThreadBattleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
 
     private static final int ERR_OK = 0;
     private static final int ERR_INVALID_BATTLE = 2;
@@ -140,7 +140,7 @@ public class VirtualThreadBattleMessageHandler {
                     userInfo.setHeroChoosed(true);
                 }
             } catch (Exception e) {
-                log.error("Exception in select-role", e);
+                LOGGER.error("Exception in select-role", e);
             }
         });
     }
@@ -166,10 +166,10 @@ public class VirtualThreadBattleMessageHandler {
             try {
                 boolean success = battleService.trySelectHero(uid, hid);
                 if (!success) {
-                    log.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
+                    LOGGER.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
                 }
             } catch (Exception e) {
-                log.error("Exception in try-select-hero", e);
+                LOGGER.error("Exception in try-select-hero", e);
             }
         });
     }
@@ -209,12 +209,12 @@ public class VirtualThreadBattleMessageHandler {
                 boolean success = battleService.selectHero(uid, hid);
                 if (!success) {
                     // 常见原因：迟到包（状态已 LOADING）/重复选择/非法 heroId，避免刷 WARN
-                    if (log.isDebugEnabled()) {
-                        log.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
+                    if (LOGGER.isDebugEnabled()) {
+                        LOGGER.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
                     }
                 }
             } catch (Exception e) {
-                log.error("Exception in lock-hero", e);
+                LOGGER.error("Exception in lock-hero", e);
             }
         });
     }
@@ -240,7 +240,7 @@ public class VirtualThreadBattleMessageHandler {
             try {
                 battleService.selectRunePage(uid, page);
             } catch (Exception e) {
-                log.error("Exception in select-rune-page", e);
+                LOGGER.error("Exception in select-rune-page", e);
             }
         });
     }
@@ -280,7 +280,7 @@ public class VirtualThreadBattleMessageHandler {
                 }
 
             } catch (Exception e) {
-                log.error("Exception in load-complete", e);
+                LOGGER.error("Exception in load-complete", e);
             }
         });
     }
@@ -512,17 +512,17 @@ public class VirtualThreadBattleMessageHandler {
         }
         BattleInfo battle = battleService.getUserBattle(userId);
         if (battle == null || battle.getBattleId() <= 0) {
-            log.warn("[QUICK_END] battle not found: userId={}", userId);
+            LOGGER.warn("[QUICK_END] battle not found: userId={}", userId);
             return;
         }
 
         int winnerCamp = resolveHeroCamp(battle.getBattleId(), userId);
         if (winnerCamp <= 0) {
-            log.warn("[QUICK_END] hero camp unresolved: userId={}, battleId={}", userId, battle.getBattleId());
+            LOGGER.warn("[QUICK_END] hero camp unresolved: userId={}, battleId={}", userId, battle.getBattleId());
             return;
         }
 
-        log.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(), winnerCamp);
+        LOGGER.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(), winnerCamp);
         battleService.finishBattleById(battle.getBattleId(), winnerCamp, "quickBattleEnd:userId=" + userId);
     }
 

@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @Component
 public class AltarBornNpcConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
 
     public record AltarBornNpcCfg(
             int altarId,
@@ -192,7 +192,7 @@ public class AltarBornNpcConfigManager {
     private boolean loadPathFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Altar path config not found on classpath: {}", path);
+                LOGGER.warn("Altar path config not found on classpath: {}", path);
                 return false;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -208,10 +208,10 @@ public class AltarBornNpcConfigManager {
                 // 兵线阵营（C++ LoadSSMapPathPointCfg 里与 Coordinate 同级解析，SSCfgMgrExt.cpp:132-134）
                 registerPathCamp(mapId, wayId, parseInt(text(info, "Camp")));
             }
-            log.info("Loaded altar path config: mapCount={}", pathByMapAndWay.size());
+            LOGGER.info("Loaded altar path config: mapCount={}", pathByMapAndWay.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load altar path config from {}", path, e);
+            LOGGER.error("Failed to load altar path config from {}", path, e);
             return false;
         }
     }
@@ -219,7 +219,7 @@ public class AltarBornNpcConfigManager {
     private boolean loadConfigFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Altar born config not found on classpath: {}", path);
+                LOGGER.warn("Altar born config not found on classpath: {}", path);
                 return false;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -238,10 +238,10 @@ public class AltarBornNpcConfigManager {
                 Vector3 bornDir = parseVector(text(info, "BatmanOrientation"), new Vector3(1, 0, -0.1));
                 registerConfig(mapId, altarId, pathId, bornSpace, bornNum, maxBornNum, bornPos, bornDir);
             }
-            log.info("Loaded altar born config: mapCount={}", cfgByMapAndAltar.size());
+            LOGGER.info("Loaded altar born config: mapCount={}", cfgByMapAndAltar.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load altar born config from {}", path, e);
+            LOGGER.error("Failed to load altar born config from {}", path, e);
             return false;
         }
     }
@@ -249,7 +249,7 @@ public class AltarBornNpcConfigManager {
     private boolean loadDelayFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Altar delay config not found on classpath: {}", path);
+                LOGGER.warn("Altar delay config not found on classpath: {}", path);
                 return false;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -263,11 +263,11 @@ public class AltarBornNpcConfigManager {
                 // 兵线首兵延迟（C++ eDelay_Solder，SSBattle_Func.cpp:229-231）
                 registerSolderDelay(mapId, parseLong(text(info, "BatmanDelay")));
             }
-            log.info("Loaded altar delay config: mapCount={}, solderDelayMapCount={}",
+            LOGGER.info("Loaded altar delay config: mapCount={}, solderDelayMapCount={}",
                     delayCfgByMap.size(), solderDelayByMap.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load altar delay config from {}", path, e);
+            LOGGER.error("Failed to load altar delay config from {}", path, e);
             return false;
         }
     }
@@ -392,6 +392,6 @@ public class AltarBornNpcConfigManager {
         registerPathCamp(1000, 2, 2);
         registerDelay(1000, 3000);
         registerSolderDelay(1000, 0L);
-        log.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfgByMapAndAltar.size(), delayCfgByMap.size());
+        LOGGER.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfgByMapAndAltar.size(), delayCfgByMap.size());
     }
 }

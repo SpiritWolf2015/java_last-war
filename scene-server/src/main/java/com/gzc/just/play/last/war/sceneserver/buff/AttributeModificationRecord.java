@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 用于记录和恢复单位属性的修改
  */
 public class AttributeModificationRecord {
-    private static final Logger log = LoggerFactory.getLogger(AttributeModificationRecord.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
     // 记录的属性修改值
     private int physicalAttackModification = 0;
@@ -41,38 +41,38 @@ public class AttributeModificationRecord {
      */
     public void restore(GameUnit unit) {
         if (unit == null) {
-            log.warn("Failed to restore attributes: target unit is null");
+            LOGGER.warn("Failed to restore attributes: target unit is null");
             return;
         }
 
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
             unit.setPhysicalAttack(unit.getPhysicalAttack() - physicalAttackModification);
-            log.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
+            LOGGER.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
 
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
             unit.setPhysicalDefense(unit.getPhysicalDefense() - physicalDefenseModification);
-            log.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
+            LOGGER.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
             unit.setMoveSpeed(unit.getMoveSpeed() - moveSpeedModification);
-            log.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
+            LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
             unit.setAttackSpeed(unit.getAttackSpeed() - attackSpeedModification);
-            log.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
+            LOGGER.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
 
         // 恢复暴击率
         if (critRateModification != 0) {
             unit.setCritRate(unit.getCritRate() - critRateModification);
-            log.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
+            LOGGER.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }
 
@@ -81,7 +81,7 @@ public class AttributeModificationRecord {
      */
     public void recordPhysicalAttack(int modification) {
         this.physicalAttackModification += modification;
-        log.debug("Recorded physical attack modification: +{}, total: {}", modification, physicalAttackModification);
+        LOGGER.debug("Recorded physical attack modification: +{}, total: {}", modification, physicalAttackModification);
     }
 
     /**
@@ -89,7 +89,7 @@ public class AttributeModificationRecord {
      */
     public void recordPhysicalDefense(int modification) {
         this.physicalDefenseModification += modification;
-        log.debug("Recorded physical defense modification: +{}, total: {}", modification, physicalDefenseModification);
+        LOGGER.debug("Recorded physical defense modification: +{}, total: {}", modification, physicalDefenseModification);
     }
 
     /**
@@ -97,7 +97,7 @@ public class AttributeModificationRecord {
      */
     public void recordMoveSpeed(double modification) {
         this.moveSpeedModification += modification;
-        log.debug("Recorded move speed modification: +{}, total: {}", modification, moveSpeedModification);
+        LOGGER.debug("Recorded move speed modification: +{}, total: {}", modification, moveSpeedModification);
     }
 
     /**
@@ -105,7 +105,7 @@ public class AttributeModificationRecord {
      */
     public void recordAttackSpeed(int modification) {
         this.attackSpeedModification += modification;
-        log.debug("Recorded attack speed modification: +{}, total: {}", modification, attackSpeedModification);
+        LOGGER.debug("Recorded attack speed modification: +{}, total: {}", modification, attackSpeedModification);
     }
 
     /**
@@ -113,7 +113,7 @@ public class AttributeModificationRecord {
      */
     public void recordCritRate(int modification) {
         this.critRateModification += modification;
-        log.debug("Recorded crit rate modification: +{}, total: {}", modification, critRateModification);
+        LOGGER.debug("Recorded crit rate modification: +{}, total: {}", modification, critRateModification);
     }
 
     // Getter 方法

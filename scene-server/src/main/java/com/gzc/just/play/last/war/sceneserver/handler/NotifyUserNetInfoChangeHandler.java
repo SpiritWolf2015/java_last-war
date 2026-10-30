@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserNetInfoChangeHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(NotifyUserNetInfoChangeHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserNetInfoChangeHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -30,24 +30,24 @@ public class NotifyUserNetInfoChangeHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.NotifyUsetNetInfoChange m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long guid = msg.getGuid();
         if (guid <= 0 || !msg.hasNetinfo()) {
-            log.warn("NotifyUsetNetInfoChange missing guid/netinfo: guid={} hasNetInfo={}", guid, msg.hasNetinfo());
+            LOGGER.warn("NotifyUsetNetInfoChange missing guid/netinfo: guid={} hasNetInfo={}", guid, msg.hasNetinfo());
             return;
         }
 
         var net = msg.getNetinfo();
         if (!net.hasN32GSID() || !net.hasN32GCNSID()) {
-            log.warn("NotifyUsetNetInfoChange missing gsid/gcnid: guid={} netInfo={}", guid, net);
+            LOGGER.warn("NotifyUsetNetInfoChange missing gsid/gcnid: guid={} netInfo={}", guid, net);
             return;
         }
 
         enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
-        log.info("[NETINFO] NetInfoChange: guid={} netInfo=({}, {})", guid, net.getN32GSID(), net.getN32GCNSID());
+        LOGGER.info("[NETINFO] NetInfoChange: guid={} netInfo=({}, {})", guid, net.getN32GSID(), net.getN32GCNSID());
     }
 
     @Override
@@ -62,6 +62,6 @@ public class NotifyUserNetInfoChangeHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

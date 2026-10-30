@@ -47,7 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  */
 public class BattleMapNpcManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleMapNpcManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 
     private final BattleSession session;
     private final BattleWorldLifecycleService worldLifecycleService;
@@ -104,7 +104,7 @@ public class BattleMapNpcManager {
      */
     public boolean loadMapData(int mapId) {
         if (mapId <= 0) {
-            logger.error("loadMapData failed: invalid mapId={}", mapId);
+            LOGGER.error("loadMapData failed: invalid mapId={}", mapId);
             return false;
         }
 
@@ -113,7 +113,7 @@ public class BattleMapNpcManager {
         // 2.2 通过 ApplicationContextProvider 获取 NavMapManager（Spring Bean）
         NavMapManager navMapManager = ApplicationContextProvider.getBean(NavMapManager.class);
         if (navMapManager == null) {
-            logger.warn("NavMapManager not available, using default battle map for mapId={}", mapId);
+            LOGGER.warn("NavMapManager not available, using default battle map for mapId={}", mapId);
             this.navMap = GridNavMap.createDefaultBattleMap();
         } else {
             this.navMap = navMapManager.getNavMap(mapId);
@@ -125,7 +125,7 @@ public class BattleMapNpcManager {
         // 2.4 地图配置 `SMapCfg` 元信息（mapSize 等）已通过 GridNavMap.getWidth()/getHeight() 间接覆盖
         // 2.5 静态 NPC 配置 `SMapObjCfg` 由 `MapObjConfigManager` 独立管理，通过 `loadMapConfigNpc()` 消费
 
-        logger.info("loadMapData success: mapId={}, navMap={}", mapId,
+        LOGGER.info("loadMapData success: mapId={}, navMap={}", mapId,
                 navMap != null ? navMap.getWidth() + "x" + navMap.getHeight() : "null");
         return true;
     }
@@ -183,7 +183,7 @@ public class BattleMapNpcManager {
     public int loadMapConfigNpc() {
         int effectiveMapId = getEffectiveMapId();
         if (effectiveMapId <= 0) {
-            logger.error("loadMapConfigNpc failed: mapId not set");
+            LOGGER.error("loadMapConfigNpc failed: mapId not set");
             return 0;
         }
 
@@ -191,7 +191,7 @@ public class BattleMapNpcManager {
         MapObjConfigManager mgr = session.getMapObjConfig();
         List<MapObjConfigManager.MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
         if (cfgs.isEmpty()) {
-            logger.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)", effectiveMapId);
+            LOGGER.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)", effectiveMapId);
             return 0;
         }
 
@@ -201,7 +201,7 @@ public class BattleMapNpcManager {
             // 对齐 C++ AddNPC：静态建筑的 objGUID 就是配置的 un32ObjIdx
             long objGuid = session.nextStaticNpcObjGuid(cfg.objIdx());
             if (objGuid <= 0) {
-                logger.warn("loadMapConfigNpc: failed to generate objGuid for static NPC, objIdx={}", cfg.objIdx());
+                LOGGER.warn("loadMapConfigNpc: failed to generate objGuid for static NPC, objIdx={}", cfg.objIdx());
                 continue;
             }
 
@@ -218,7 +218,7 @@ public class BattleMapNpcManager {
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!session.registerUnit(npc)) {
-                logger.error("[MAP_NPC] register static npc failed (duplicate objGuid): mapId={}, objIdx={}, objGuid={}",
+                LOGGER.error("[MAP_NPC] register static npc failed (duplicate objGuid): mapId={}, objIdx={}, objGuid={}",
                         effectiveMapId, cfg.objIdx(), objGuid);
                 continue;
             }
@@ -229,13 +229,13 @@ public class BattleMapNpcManager {
             if (npc.isBaseBuilding()) {
                 int campCode = npc.getCamp() != null ? npc.getCamp().getCode() : 0;
                 baseBuildingCampByGuid.put(objGuid, campCode);
-                logger.info("[BASE] registered base building: mapId={}, objIdx={}, objGuid={}, camp={}",
+                LOGGER.info("[BASE] registered base building: mapId={}, objIdx={}, objGuid={}, camp={}",
                         effectiveMapId, cfg.objIdx(), objGuid, campCode);
             }
             created++;
         }
 
-        logger.info("loadMapConfigNpc success: mapId={} created={} static NPCs, baseBuildings={}",
+        LOGGER.info("loadMapConfigNpc success: mapId={} created={} static NPCs, baseBuildings={}",
                 effectiveMapId, created, baseBuildingCampByGuid.size());
         return created;
     }
@@ -371,10 +371,10 @@ public class BattleMapNpcManager {
                 // 对齐 C++: `m_SolderSev->SetAltarBrokenAboutSuperSolder(pathId, pNPC->GetObjGUID(), tAltarIdx)`
                 spawnSystem.setAltarBrokenAboutSuperSolder(pathId, altarId, altarIdx);
 
-                logger.info("altar destroyed: altarId={} pathId={} altarIdx={}, super soldier broadcast + spawn marked",
+                LOGGER.info("altar destroyed: altarId={} pathId={} altarIdx={}, super soldier broadcast + spawn marked",
                         altarId, pathId, altarIdx);
             } else {
-                logger.warn("altar destroyed but no config found: altarId={} mapId={}", altarId, mapId);
+                LOGGER.warn("altar destroyed but no config found: altarId={} mapId={}", altarId, mapId);
             }
         }
     }
@@ -428,7 +428,7 @@ public class BattleMapNpcManager {
             // 对齐 C++: `pcReasonGO->IfEnemy(pcMasterObj)`
             // Java 侧通过阵营判断：不同阵营即为敌人
             if (npc.getCamp() != null && npc.getCamp().equals(reasonGo.getCamp())) {
-                logger.debug("setWildNpcGroupCurEnemy: not enemy, skip. npc={} camp={}, reasonGo={} camp={}",
+                LOGGER.debug("setWildNpcGroupCurEnemy: not enemy, skip. npc={} camp={}, reasonGo={} camp={}",
                         npc.getObjectId(), npc.getCamp(), reasonGo.getObjectId(), reasonGo.getCamp());
                 return false;
             }
@@ -449,7 +449,7 @@ public class BattleMapNpcManager {
             npc.setCurrentEnemyObjGuid(0);
         }
 
-        logger.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",
+        LOGGER.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",
                 npc.getObjectId(), npc.getObjectType(),
                 reasonGo != null ? reasonGo.getObjectId() : 0);
         return true;
@@ -470,7 +470,7 @@ public class BattleMapNpcManager {
      */
     public void initBattleParamCfg() {
         if (mapId <= 0) {
-            logger.warn("initBattleParamCfg skipped: mapId not set");
+            LOGGER.warn("initBattleParamCfg skipped: mapId not set");
             return;
         }
 
@@ -478,7 +478,7 @@ public class BattleMapNpcManager {
         // 委托给 CommonWildMonsterConfigManager
         session.getCommonWildMonsterConfig().applyToSession(mapId, session);
 
-        logger.info("initBattleParamCfg success: mapId={}", mapId);
+        LOGGER.info("initBattleParamCfg success: mapId={}", mapId);
     }
 
     // ------------------------------------------------------------------------

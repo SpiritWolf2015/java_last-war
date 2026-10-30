@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 @Service
 public class BattlePhaseAppService {
 
-    private static final Logger log = LoggerFactory.getLogger(BattlePhaseAppService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
     @Autowired
     private BattleService battleService;
@@ -42,7 +42,7 @@ public class BattlePhaseAppService {
                     userInfo.setHeroChoosed(true);
                 }
             } catch (Exception e) {
-                log.error("Exception in select-role", e);
+                LOGGER.error("Exception in select-role", e);
             }
         });
     }
@@ -58,10 +58,10 @@ public class BattlePhaseAppService {
             try {
                 boolean success = battleService.trySelectHero(uid, hid);
                 if (!success) {
-                    log.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
+                    LOGGER.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
                 }
             } catch (Exception e) {
-                log.error("Exception in try-select-hero", e);
+                LOGGER.error("Exception in try-select-hero", e);
             }
         });
     }
@@ -76,11 +76,11 @@ public class BattlePhaseAppService {
         battleCommandExecutor.executeInBattle(uid, session -> {
             try {
                 boolean success = battleService.selectHero(uid, hid);
-                if (!success && log.isDebugEnabled()) {
-                    log.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
+                if (!success && LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
                 }
             } catch (Exception e) {
-                log.error("Exception in lock-hero", e);
+                LOGGER.error("Exception in lock-hero", e);
             }
         });
     }
@@ -96,7 +96,7 @@ public class BattlePhaseAppService {
             try {
                 battleService.selectRunePage(uid, page);
             } catch (Exception e) {
-                log.error("Exception in select-rune-page", e);
+                LOGGER.error("Exception in select-rune-page", e);
             }
         });
     }
@@ -124,7 +124,7 @@ public class BattlePhaseAppService {
                     }
                 }
             } catch (Exception e) {
-                log.error("Exception in load-complete", e);
+                LOGGER.error("Exception in load-complete", e);
             }
         });
     }

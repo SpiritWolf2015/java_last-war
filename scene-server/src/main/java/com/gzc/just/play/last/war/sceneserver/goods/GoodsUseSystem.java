@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
-import java.util.*;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class GoodsUseSystem {
 
-    private static final Logger log = LoggerFactory.getLogger(GoodsUseSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
 
     private final GameUnit owner;
     private final GoodsManager goodsManager;
@@ -46,7 +46,7 @@ public class GoodsUseSystem {
     public boolean buyGoods(int goodsId, int quantity) {
         GoodsConfig config = goodsManager.getGoods(goodsId);
         if (config == null) {
-            log.warn("Goods not found: goodsId={}", goodsId);
+            LOGGER.warn("Goods not found: goodsId={}", goodsId);
             return false;
         }
 
@@ -56,7 +56,7 @@ public class GoodsUseSystem {
         // 检查金币是否足够
         int currentGold = (int) owner.getAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD);
         if (currentGold < totalPrice) {
-            log.debug("Insufficient gold: required={}, owned={}", totalPrice, currentGold);
+            LOGGER.debug("Insufficient gold: required={}, owned={}", totalPrice, currentGold);
             notifyPurchaseFailed(goodsId, quantity, "金币不足");
             return false;
         }
@@ -64,7 +64,7 @@ public class GoodsUseSystem {
         // 扣除金币
         owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, -totalPrice);
 
-        log.info("Purchased goods: goodsId={}, quantity={}, totalPrice={}", goodsId, quantity, totalPrice);
+        LOGGER.info("Purchased goods: goodsId={}, quantity={}, totalPrice={}", goodsId, quantity, totalPrice);
         notifyGoodsPurchased(goodsId, quantity, totalPrice);
         return true;
     }
@@ -79,12 +79,12 @@ public class GoodsUseSystem {
     public boolean useConsumable(int goodsId, GameUnit target) {
         GoodsConfig config = goodsManager.getGoods(goodsId);
         if (config == null) {
-            log.warn("Goods not found: goodsId={}", goodsId);
+            LOGGER.warn("Goods not found: goodsId={}", goodsId);
             return false;
         }
 
         if (!config.isConsumable()) {
-            log.debug("Goods is not a consumable: goodsId={}", goodsId);
+            LOGGER.debug("Goods is not a consumable: goodsId={}", goodsId);
             return false;
         }
 
@@ -127,7 +127,7 @@ public class GoodsUseSystem {
         }
 
         if (success) {
-            log.info("Used consumable: goodsId={}", goodsId);
+            LOGGER.info("Used consumable: goodsId={}", goodsId);
             notifyGoodsUsed(goodsId, target);
         }
 
@@ -144,12 +144,12 @@ public class GoodsUseSystem {
     public int sellGoods(int goodsId, int quantity) {
         GoodsConfig config = goodsManager.getGoods(goodsId);
         if (config == null) {
-            log.warn("Goods not found: goodsId={}", goodsId);
+            LOGGER.warn("Goods not found: goodsId={}", goodsId);
             return 0;
         }
 
         if (!config.isSellable()) {
-            log.debug("Goods is not sellable: goodsId={}", goodsId);
+            LOGGER.debug("Goods is not sellable: goodsId={}", goodsId);
             return 0;
         }
 
@@ -159,7 +159,7 @@ public class GoodsUseSystem {
         // 增加金币
         owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, totalGold);
 
-        log.info("Sold goods: goodsId={}, quantity={}, gold={}", goodsId, quantity, totalGold);
+        LOGGER.info("Sold goods: goodsId={}, quantity={}, gold={}", goodsId, quantity, totalGold);
         notifyGoodsSold(goodsId, quantity, totalGold);
 
         return totalGold;
@@ -178,7 +178,7 @@ public class GoodsUseSystem {
         }
 
         if (!config.isEquipment()) {
-            log.debug("Goods is not equipment: goodsId={}", goodsId);
+            LOGGER.debug("Goods is not equipment: goodsId={}", goodsId);
             return false;
         }
 
@@ -203,7 +203,7 @@ public class GoodsUseSystem {
                 config.getManaBonus());
         }
 
-        log.info("Equipped goods: goodsId={}", goodsId);
+        LOGGER.info("Equipped goods: goodsId={}", goodsId);
         notifyGoodsEquipped(goodsId);
         return true;
     }
@@ -245,7 +245,7 @@ public class GoodsUseSystem {
                 -config.getManaBonus());
         }
 
-        log.info("Unequipped goods: goodsId={}", goodsId);
+        LOGGER.info("Unequipped goods: goodsId={}", goodsId);
         notifyGoodsUnequipped(goodsId);
         return true;
     }
@@ -274,7 +274,7 @@ public class GoodsUseSystem {
             try {
                 listener.onGoodsPurchased(goodsId, quantity, totalPrice);
             } catch (Exception e) {
-                log.error("Exception in goods-purchase listener", e);
+                LOGGER.error("Exception in goods-purchase listener", e);
             }
         }
     }
@@ -284,7 +284,7 @@ public class GoodsUseSystem {
             try {
                 listener.onGoodsUsed(goodsId, target);
             } catch (Exception e) {
-                log.error("Exception in goods-use listener", e);
+                LOGGER.error("Exception in goods-use listener", e);
             }
         }
     }
@@ -294,7 +294,7 @@ public class GoodsUseSystem {
             try {
                 listener.onGoodsSold(goodsId, quantity, totalGold);
             } catch (Exception e) {
-                log.error("Exception in goods-sell listener", e);
+                LOGGER.error("Exception in goods-sell listener", e);
             }
         }
     }
@@ -304,7 +304,7 @@ public class GoodsUseSystem {
             try {
                 listener.onGoodsEquipped(goodsId);
             } catch (Exception e) {
-                log.error("Exception in goods-equip listener", e);
+                LOGGER.error("Exception in goods-equip listener", e);
             }
         }
     }
@@ -314,7 +314,7 @@ public class GoodsUseSystem {
             try {
                 listener.onGoodsUnequipped(goodsId);
             } catch (Exception e) {
-                log.error("Exception in goods-unequip listener", e);
+                LOGGER.error("Exception in goods-unequip listener", e);
             }
         }
     }
@@ -324,7 +324,7 @@ public class GoodsUseSystem {
             try {
                 listener.onPurchaseFailed(goodsId, quantity, reason);
             } catch (Exception e) {
-                log.error("Exception in purchase-failed listener", e);
+                LOGGER.error("Exception in purchase-failed listener", e);
             }
         }
     }

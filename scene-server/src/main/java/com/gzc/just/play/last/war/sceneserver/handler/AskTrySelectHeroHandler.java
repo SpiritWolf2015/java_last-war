@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 public class AskTrySelectHeroHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(AskTrySelectHeroHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AskTrySelectHeroHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -24,7 +24,7 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToSS.TrySeleceHero)) {
-            log.warn("AskTrySelectHeroHandler received unexpected message type: {}",
+            LOGGER.warn("AskTrySelectHeroHandler received unexpected message type: {}",
                     message != null ? message.getClass() : "null");
             return;
         }
@@ -35,7 +35,7 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
         if (userId == null) {
             Integer gcNetId = NetUtils.resolveGcNetId(ctx);
             if (gcNetId == null) {
-                log.warn("UserId/gcNetId not found in channel context");
+                LOGGER.warn("UserId/gcNetId not found in channel context");
                 return;
             }
             userId = gcNetId.longValue();
@@ -50,7 +50,7 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
         );
 
         if (!submitted) {
-            log.warn("TrySelectHero submit failed: userId={} heroId={}", userId, req.getHeroid());
+            LOGGER.warn("TrySelectHero submit failed: userId={} heroId={}", userId, req.getHeroid());
         }
     }
 
@@ -66,6 +66,6 @@ public class AskTrySelectHeroHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 @Service
 public class NavigationService {
 
-    private static final Logger log = LoggerFactory.getLogger(NavigationService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NavigationService.class);
 
     /** 当前 Java 侧尚无单位碰撞半径数据，这里先用常量近似。 */
     private static final double DEFAULT_UNIT_RADIUS = 0.40;
@@ -101,7 +101,7 @@ public class NavigationService {
             }
             unit.moveToPosition(targetX, targetZ, speed);
             long battleId = session != null ? session.getBattleId() : 0L;
-            log.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
+            LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                     userId, battleId, targetX, targetZ, e);
         }
     }

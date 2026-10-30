@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @Component
 public class GuideBornNpcConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 
     public record GuideBornNpcCfg(
             Position bornPos,
@@ -73,7 +73,7 @@ public class GuideBornNpcConfigManager {
     private boolean loadFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Guide born npc config not found on classpath: {}", path);
+                LOGGER.warn("Guide born npc config not found on classpath: {}", path);
                 return false;
             }
 
@@ -111,10 +111,10 @@ public class GuideBornNpcConfigManager {
                 register(mapId, stepId, cfg);
             }
 
-            log.info("Loaded guide born npc config from classpath xml: mapCount={}", cfgByMapAndStep.size());
+            LOGGER.info("Loaded guide born npc config from classpath xml: mapCount={}", cfgByMapAndStep.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load guide born npc config from {}", path, e);
+            LOGGER.error("Failed to load guide born npc config from {}", path, e);
             return false;
         }
     }
@@ -213,6 +213,6 @@ public class GuideBornNpcConfigManager {
                 List.of(20012, 20012, 20012, 20012, 20013),
                 List.of()
         ));
-        log.warn("Guide born npc config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
+        LOGGER.warn("Guide born npc config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
     }
 }

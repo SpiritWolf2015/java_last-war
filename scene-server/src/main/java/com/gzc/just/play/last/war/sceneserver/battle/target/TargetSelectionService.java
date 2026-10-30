@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @Service
 public class TargetSelectionService {
 
-    private static final Logger log = LoggerFactory.getLogger(TargetSelectionService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(TargetSelectionService.class);
 
     private final HatePolicy hatePolicy;
 
@@ -116,10 +116,10 @@ public class TargetSelectionService {
                                    long playerGuid,
                                    String reason,
                                    long lockedTarget) {
-        if (!log.isDebugEnabled()) {
+        if (!LOGGER.isDebugEnabled()) {
             return;
         }
-        log.debug("[BATTLE_TARGET] no attack target: battleId={} userId={} attacker={} reason={} lockedTarget={}",
+        LOGGER.debug("[BATTLE_TARGET] no attack target: battleId={} userId={} attacker={} reason={} lockedTarget={}",
                 session.getBattleId(), playerGuid, attacker.getObjectId(), reason, lockedTarget);
     }
 }

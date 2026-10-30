@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 @lombok.EqualsAndHashCode(callSuper=false)
 public class Hero extends GameUnit {
 
-    private static final Logger log = LoggerFactory.getLogger(Hero.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(Hero.class);
     private static final long serialVersionUID = 1L;
 
     public static final int BASE_REBORN_TIMES = 3;
@@ -170,7 +170,7 @@ public class Hero extends GameUnit {
     @Override
     public void initialize() {
         super.initialize();
-        log.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
+        LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
                 userId, heroTypeId, heroName, nickname);
     }
 
@@ -184,7 +184,7 @@ public class Hero extends GameUnit {
      */
     @Override
     public void destroy() {
-        log.info("Destroyed Hero: userId={}, heroId={}", userId, heroTypeId);
+        LOGGER.info("Destroyed Hero: userId={}, heroId={}", userId, heroTypeId);
         super.destroy();
     }
 
@@ -219,7 +219,7 @@ public class Hero extends GameUnit {
         }
 
         experience += amount;
-        log.debug("Hero {} gained {} exp, current exp {}/{}",
+        LOGGER.debug("Hero {} gained {} exp, current exp {}/{}",
                 userId, amount, experience, nextLevelExp);
 
         // 检查升级
@@ -242,7 +242,7 @@ public class Hero extends GameUnit {
         setAttack(getAttack() * 1.05);
         setDefense(getDefense() * 1.05);
 
-        log.info("Hero {} leveled up to {}", userId, level);
+        LOGGER.info("Hero {} leveled up to {}", userId, level);
     }
 
     /**
@@ -254,7 +254,7 @@ public class Hero extends GameUnit {
         }
 
         gold += amount;
-        log.debug("Hero {} gained {} gold, current gold {}", userId, amount, gold);
+        LOGGER.debug("Hero {} gained {} gold, current gold {}", userId, amount, gold);
     }
 
     /**
@@ -266,13 +266,13 @@ public class Hero extends GameUnit {
         }
 
         if (gold < amount) {
-            log.warn("Hero {} gold insufficient: need {}, current {}", userId, amount, gold);
+            LOGGER.warn("Hero {} gold insufficient: need {}, current {}", userId, amount, gold);
             return false;
         }
 
         gold -= amount;
         goldSpent += amount;
-        log.debug("Hero {} spent {} gold, remaining {}", userId, amount, gold);
+        LOGGER.debug("Hero {} spent {} gold, remaining {}", userId, amount, gold);
         return true;
     }
 
@@ -324,7 +324,7 @@ public class Hero extends GameUnit {
         if (killStreak > maxKillStreak) {
             maxKillStreak = killStreak;
         }
-        log.debug("Hero {} kill streak: {}", userId, killStreak);
+        LOGGER.debug("Hero {} kill streak: {}", userId, killStreak);
     }
 
     /**
@@ -332,7 +332,7 @@ public class Hero extends GameUnit {
      */
     public void resetKillStreak() {
         if (killStreak > 0) {
-            log.debug("Hero {} kill streak reset, final streak: {}", userId, killStreak);
+            LOGGER.debug("Hero {} kill streak reset, final streak: {}", userId, killStreak);
         }
         killStreak = 0;
     }
@@ -764,7 +764,7 @@ public class Hero extends GameUnit {
     public void addAssist() {
 
         assistCount++;
-        log.debug("Hero {} assist count: {}", userId, assistCount);
+        LOGGER.debug("Hero {} assist count: {}", userId, assistCount);
     }
 
     /**
@@ -772,7 +772,7 @@ public class Hero extends GameUnit {
      */
     public void selectHero() {
         this.heroChoosed = true;
-        log.info("Hero {} selected", userId);
+        LOGGER.info("Hero {} selected", userId);
     }
 
     /**
@@ -780,7 +780,7 @@ public class Hero extends GameUnit {
      */
     public void completeLoading() {
         this.loadComplete = true;
-        log.info("Hero {} load complete", userId);
+        LOGGER.info("Hero {} load complete", userId);
     }
 
     /**
@@ -789,9 +789,9 @@ public class Hero extends GameUnit {
     public void setOffline(boolean offline) {
         this.offline = offline;
         if (offline) {
-            log.info("Hero {} offline", userId);
+            LOGGER.info("Hero {} offline", userId);
         } else {
-            log.info("Hero {} online", userId);
+            LOGGER.info("Hero {} online", userId);
         }
     }
 

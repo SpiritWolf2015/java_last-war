@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyPassitiveEffectReliveCfgListHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(NotifyPassitiveEffectReliveCfgListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyPassitiveEffectReliveCfgListHandler.class);
 
     @Autowired
     private SkillConfigManager skillConfigManager;
@@ -37,7 +37,7 @@ public class NotifyPassitiveEffectReliveCfgListHandler implements SimpleMessageH
         } else if (message instanceof CSToSS.NotifyPassitiveEffectReliveCfgList m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -56,6 +56,6 @@ public class NotifyPassitiveEffectReliveCfgListHandler implements SimpleMessageH
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

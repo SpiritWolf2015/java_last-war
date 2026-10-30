@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 @Component("sceneReportGCMsgHandler")
 @MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(ReportGCMsgHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
     private static final int MSG_ID_ASK_ENTER_BATTLE = 16386;
     private static final int MSG_ID_ASK_MOVE_DIR = 16387;
@@ -73,7 +73,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
 
         if (reportMsg == null) {
-            logger.error("Failed to parse ReportGCMsg");
+            LOGGER.error("Failed to parse ReportGCMsg");
             return;
         }
 
@@ -84,9 +84,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         byte[] otherMsgBytes = otherMsgStr != null ? otherMsgStr.getBytes(StandardCharsets.ISO_8859_1) : new byte[0];
 
         if (otherMsgId == MSG_ID_ASK_ENTER_BATTLE || otherMsgId == MSG_ID_ASK_TRY_SELECT_HERO || otherMsgId == MSG_ID_ASK_SELECT_HERO) {
-            logger.info("[BATTLE_FLOW] ReportGCMsg received: nsid={}, otherMsgId={}, payloadLen={}", nsid, otherMsgId, otherMsgBytes.length);
-        } else if (logger.isDebugEnabled()) {
-            logger.debug("Received forwarded battle message {} from Gate for nsid {} (payloadLen={})", otherMsgId, nsid, otherMsgBytes.length);
+            LOGGER.info("[BATTLE_FLOW] ReportGCMsg received: nsid={}, otherMsgId={}, payloadLen={}", nsid, otherMsgId, otherMsgBytes.length);
+        } else if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Received forwarded battle message {} from Gate for nsid {} (payloadLen={})", otherMsgId, nsid, otherMsgBytes.length);
         }
 
         switch (otherMsgId) {
@@ -160,7 +160,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
 
             default:
-                logger.debug("Received forwarded battle message {} from Gate for nsid {}", otherMsgId, nsid);
+                LOGGER.debug("Received forwarded battle message {} from Gate for nsid {}", otherMsgId, nsid);
                 break;
 
         }
@@ -174,12 +174,12 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             Integer gsid = resolveGsidFromGateChannel(ctx);
             Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid) : null;
             if (guid == null) {
-                logger.warn("[BATTLE_FLOW] EnterBattle ignored: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
+                LOGGER.warn("[BATTLE_FLOW] EnterBattle ignored: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
                 return;
             }
 
-            logger.info("Player guid {} (gsid={}, nsid={}) requesting enter battle {}", guid, gsid, nsid, battleId);
+            LOGGER.info("Player guid {} (gsid={}, nsid={}) requesting enter battle {}", guid, gsid, nsid, battleId);
             boolean accepted = enhancedBattleSessionManager.submitBattleMessage(
                 battleId,
                 guid,
@@ -191,12 +191,12 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
             if (!accepted) {
                 // 这里失败通常意味着 battle session 尚未建立或路由条件不满足
-                logger.warn("[BATTLE_FLOW] EnterBattle submit failed: nsid={}, battleId={}, battlesTotal={}",
+                LOGGER.warn("[BATTLE_FLOW] EnterBattle submit failed: nsid={}, battleId={}, battlesTotal={}",
                         nsid, battleId, enhancedBattleSessionManager.getTotalBattleCount());
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle AskEnterBattle", e);
+            LOGGER.error("Failed to handle AskEnterBattle", e);
         }
     }
 
@@ -207,7 +207,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.TrySeleceHero.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("[BATTLE_FLOW] TrySelectHero ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("[BATTLE_FLOW] TrySelectHero ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -219,17 +219,17 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             );
             if (!accepted) {
                 var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-                logger.warn("[BATTLE_FLOW] TrySelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
+                LOGGER.warn("[BATTLE_FLOW] TrySelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
                         guid,
                         nsid,
                         battle != null ? battle.getBattleId() : null,
                         enhancedBattleSessionManager.getTotalBattleCount());
             } else {
-                logger.info("[BATTLE_FLOW] TrySelectHero submitted: guid={}, nsid={}, payloadLen={}", guid, nsid, msgBytes != null ? msgBytes.length : -1);
+                LOGGER.info("[BATTLE_FLOW] TrySelectHero submitted: guid={}, nsid={}, payloadLen={}", guid, nsid, msgBytes != null ? msgBytes.length : -1);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle TrySelectHero", e);
+            LOGGER.error("Failed to handle TrySelectHero", e);
         }
     }
 
@@ -239,7 +239,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.SelectHero.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("[BATTLE_FLOW] SelectHero ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("[BATTLE_FLOW] SelectHero ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -251,17 +251,17 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             );
             if (!accepted) {
                 var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-                logger.warn("[BATTLE_FLOW] SelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
+                LOGGER.warn("[BATTLE_FLOW] SelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
                         guid,
                         nsid,
                         battle != null ? battle.getBattleId() : null,
                         enhancedBattleSessionManager.getTotalBattleCount());
-            } else if (logger.isDebugEnabled()) {
-                logger.debug("[BATTLE_FLOW] SelectHero submitted: guid={}, nsid={}", guid, nsid);
+            } else if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("[BATTLE_FLOW] SelectHero submitted: guid={}, nsid={}", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle SelectHero", e);
+            LOGGER.error("Failed to handle SelectHero", e);
         }
     }
 
@@ -270,7 +270,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.SelectRunePage.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("SelectRunePage ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("SelectRunePage ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -281,11 +281,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("SelectRunePage submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("SelectRunePage submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle SelectRunePage", e);
+            LOGGER.error("Failed to handle SelectRunePage", e);
         }
     }
 
@@ -293,10 +293,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleLoadComplete(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
 
         try {
-            logger.info("Player nsid {} reported load complete", nsid);
+            LOGGER.info("Player nsid {} reported load complete", nsid);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("LoadComplete ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("LoadComplete ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -307,11 +307,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("LoadComplete submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("LoadComplete submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle LoadComplete", e);
+            LOGGER.error("Failed to handle LoadComplete", e);
         }
     }
 
@@ -320,7 +320,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.MoveDir.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("MoveDir ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("MoveDir ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -331,11 +331,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("MoveDir submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("MoveDir submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle MoveDir", e);
+            LOGGER.error("Failed to handle MoveDir", e);
         }
     }
 
@@ -346,7 +346,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.MoveTar.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("MovePos ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("MovePos ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -357,12 +357,12 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("MovePos submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("MovePos submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
 
-            logger.error("Failed to handle MovePos", e);
+            LOGGER.error("Failed to handle MovePos", e);
         }
     }
 
@@ -371,7 +371,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.LockTar.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("LockTarget ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("LockTarget ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -382,11 +382,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("LockTarget submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("LockTarget submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle LockTarget", e);
+            LOGGER.error("Failed to handle LockTarget", e);
         }
     }
 
@@ -397,7 +397,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.UseSkill.parseFrom(msgBytes); // 验证
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("UseSkill ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("UseSkill ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -408,11 +408,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("UseSkill submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("UseSkill submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle UseSkill", e);
+            LOGGER.error("Failed to handle UseSkill", e);
         }
     }
 
@@ -421,7 +421,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("Attack ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("Attack ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -432,11 +432,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("Attack submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("Attack submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle Attack", e);
+            LOGGER.error("Failed to handle Attack", e);
         }
     }
 
@@ -449,7 +449,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("AutoAttack ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("AutoAttack ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -460,11 +460,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("AutoAttack submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("AutoAttack submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle AutoAttack", e);
+            LOGGER.error("Failed to handle AutoAttack", e);
         }
     }
 
@@ -473,7 +473,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("StopMove ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("StopMove ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -484,11 +484,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx
             );
             if (!accepted) {
-                logger.warn("StopMove submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("StopMove submit failed for guid={} (nsid={})", guid, nsid);
             }
 
         } catch (Exception e) {
-            logger.error("Failed to handle StopMove", e);
+            LOGGER.error("Failed to handle StopMove", e);
         }
     }
 
@@ -497,7 +497,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.BuyGoods.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("BuyGoods ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("BuyGoods ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -508,10 +508,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("BuyGoods submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("BuyGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle BuyGoods", e);
+            LOGGER.error("Failed to handle BuyGoods", e);
         }
     }
 
@@ -520,7 +520,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.UseGoods.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("UseGoods ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("UseGoods ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -531,10 +531,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("UseGoods submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("UseGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle UseGoods", e);
+            LOGGER.error("Failed to handle UseGoods", e);
         }
     }
 
@@ -543,7 +543,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.SellGoods.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("SellGoods ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("SellGoods ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -554,10 +554,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("SellGoods submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("SellGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle SellGoods", e);
+            LOGGER.error("Failed to handle SellGoods", e);
         }
     }
 
@@ -566,7 +566,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.MoveGoods.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("MoveGoods ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("MoveGoods ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -577,10 +577,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("MoveGoods submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("MoveGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle MoveGoods", e);
+            LOGGER.error("Failed to handle MoveGoods", e);
         }
     }
 
@@ -590,7 +590,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.Absorb.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("AbsorbMonster ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("AbsorbMonster ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -601,10 +601,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("AbsorbMonster submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("AbsorbMonster submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle AbsorbMonster", e);
+            LOGGER.error("Failed to handle AbsorbMonster", e);
         }
     }
 
@@ -613,7 +613,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.BuReborn.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("BuyRebornHero ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("BuyRebornHero ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -624,10 +624,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("BuyRebornHero submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("BuyRebornHero submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle BuyRebornHero", e);
+            LOGGER.error("Failed to handle BuyRebornHero", e);
         }
     }
 
@@ -638,7 +638,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.ReportAltarStrawSolder.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("ReportAltarStrawSolder ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("ReportAltarStrawSolder ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -649,10 +649,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("ReportAltarStrawSolder submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("ReportAltarStrawSolder submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle ReportAltarStrawSolder", e);
+            LOGGER.error("Failed to handle ReportAltarStrawSolder", e);
         }
     }
 
@@ -661,7 +661,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.GasExplosion.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("GasExplosion ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("GasExplosion ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -672,10 +672,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("GasExplosion submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("GasExplosion submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle GasExplosion", e);
+            LOGGER.error("Failed to handle GasExplosion", e);
         }
     }
 
@@ -685,7 +685,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToSS.AskSSGuideStepComp.parseFrom(msgBytes);
             Long guid = resolveGuidFromGateForward(nsid, ctx);
             if (guid == null) {
-                logger.warn("GuideStepComp ignored: cannot resolve guid for nsid={}", nsid);
+                LOGGER.warn("GuideStepComp ignored: cannot resolve guid for nsid={}", nsid);
                 return;
             }
 
@@ -696,10 +696,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                     ctx
             );
             if (!accepted) {
-                logger.warn("GuideStepComp submit failed for guid={} (nsid={})", guid, nsid);
+                LOGGER.warn("GuideStepComp submit failed for guid={} (nsid={})", guid, nsid);
             }
         } catch (Exception e) {
-            logger.error("Failed to handle GuideStepComp", e);
+            LOGGER.error("Failed to handle GuideStepComp", e);
         }
     }
 
@@ -719,7 +719,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             var info = gateServerManager.getGateServerByChannel(ctx.channel());
             return info != null ? info.getServerId() : null;
         } catch (Exception e) {
-            logger.warn("resolveGsidFromGateChannel failed", e);
+            LOGGER.warn("resolveGsidFromGateChannel failed", e);
             return null;
         }
     }
@@ -753,9 +753,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent HeroList to nsid {}", nsid);
+            LOGGER.debug("Sent HeroList to nsid {}", nsid);
         } catch (Exception e) {
-            logger.error("Failed to send HeroList", e);
+            LOGGER.error("Failed to send HeroList", e);
         }
     }
 
@@ -778,9 +778,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent BattleStateChange {} to nsid {}", stateChange.getState(), nsid);
+            LOGGER.debug("Sent BattleStateChange {} to nsid {}", stateChange.getState(), nsid);
         } catch (Exception e) {
-            logger.error("Failed to send BattleStateChange", e);
+            LOGGER.error("Failed to send BattleStateChange", e);
         }
     }
 
@@ -807,9 +807,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent AskRet askId={} errorCode={} to nsid {}", askId, errorCode, nsid);
+            LOGGER.debug("Sent AskRet askId={} errorCode={} to nsid {}", askId, errorCode, nsid);
         } catch (Exception e) {
-            logger.error("Failed to send AskRet", e);
+            LOGGER.error("Failed to send AskRet", e);
         }
     }
 
@@ -839,9 +839,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent TryChooseHero response to nsid {}", nsid);
+            LOGGER.debug("Sent TryChooseHero response to nsid {}", nsid);
         } catch (Exception e) {
-            logger.error("Failed to send TryChooseHero response", e);
+            LOGGER.error("Failed to send TryChooseHero response", e);
         }
     }
 
@@ -874,9 +874,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent HeroInfo to nsid {}", nsid);
+            LOGGER.debug("Sent HeroInfo to nsid {}", nsid);
         } catch (Exception e) {
-            logger.error("Failed to send HeroInfo", e);
+            LOGGER.error("Failed to send HeroInfo", e);
         }
     }
 
@@ -892,6 +892,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

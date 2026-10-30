@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.gs;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
@@ -20,7 +21,7 @@ import org.slf4j.LoggerFactory;
  * 测试场景服务器网关管理器的核心功能
  */
 public class GateServerManagerTest {
-    private static final Logger log = LoggerFactory.getLogger(GateServerManagerTest.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManagerTest.class);
 
     @Mock
     private ScheduledExecutorService scheduler;

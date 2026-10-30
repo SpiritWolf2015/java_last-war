@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 @Component
 public class PassiveSkillConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     @Autowired
@@ -62,7 +62,7 @@ public class PassiveSkillConfigManager {
             return;
         }
         configs.put(cfg.getPassiveSkillId(), cfg);
-        log.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(), cfg.getTriggerTypes());
+        LOGGER.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(), cfg.getTriggerTypes());
     }
 
     public void unregister(int passiveSkillId) {
@@ -91,7 +91,7 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveSkillCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[PassiveConfig] failed to decode PassiveSkillCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveSkillCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -104,7 +104,7 @@ public class PassiveSkillConfigManager {
             ok++;
         }
 
-        log.info("Load PassiveSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load PassiveSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     public void loadPassitiveEffectBloodSeekCfgList(CSToSS.NotifyPassitiveEffectBloodSeekCfgList msg) {
@@ -119,7 +119,7 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveEffectCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[PassiveConfig] failed to decode PassiveEffectBloodSeekCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectBloodSeekCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -132,7 +132,7 @@ public class PassiveSkillConfigManager {
             ok++;
         }
 
-        log.info("Load PassiveEffectBloodSeekCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load PassiveEffectBloodSeekCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     public void loadPassitiveEffectReboundCfgList(CSToSS.NotifyPassitiveEffectReboundCfgList msg) {
@@ -147,7 +147,7 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveEffectCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[PassiveConfig] failed to decode PassiveEffectReboundCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectReboundCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -160,7 +160,7 @@ public class PassiveSkillConfigManager {
             ok++;
         }
 
-        log.info("Load PassiveEffectReboundCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load PassiveEffectReboundCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     public void loadPassitiveEffectReliveCfgList(CSToSS.NotifyPassitiveEffectReliveCfgList msg) {
@@ -175,7 +175,7 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveEffectCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[PassiveConfig] failed to decode PassiveEffectReliveCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectReliveCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -188,7 +188,7 @@ public class PassiveSkillConfigManager {
             ok++;
         }
 
-        log.info("Load PassiveEffectReliveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load PassiveEffectReliveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /** SPassiveSkillCfg → PassiveSkillConfig（字段名即契约，不再依赖 struct 字节 offset） */

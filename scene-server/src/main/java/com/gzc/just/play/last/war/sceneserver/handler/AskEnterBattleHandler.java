@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
  */
 @Component
 public class AskEnterBattleHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(AskEnterBattleHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -41,13 +41,13 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToSS.AskEnterBattle msg)) {
-            logger.error("Unexpected message type for AskEnterBattle: {}", message != null ? message.getClass() : "null");
+            LOGGER.error("Unexpected message type for AskEnterBattle: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         Integer gcNetId = NetUtils.resolveGcNetId(ctx);
         if (gcNetId == null) {
-            logger.error("Cannot handle AskEnterBattle: gcNetId/nsid is missing on channel");
+            LOGGER.error("Cannot handle AskEnterBattle: gcNetId/nsid is missing on channel");
             return;
         }
 
@@ -59,7 +59,7 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
         }
         Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, gcNetId) : null;
         if (guid == null) {
-            logger.warn("Cannot handle AskEnterBattle: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, gcNetId);
+            LOGGER.warn("Cannot handle AskEnterBattle: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, gcNetId);
             sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             return;
         }
@@ -99,9 +99,9 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent HeroList to gcNetId {}", gcNetId);
+            LOGGER.debug("Sent HeroList to gcNetId {}", gcNetId);
         } catch (Exception e) {
-            logger.error("Failed to send HeroList", e);
+            LOGGER.error("Failed to send HeroList", e);
         }
     }
 
@@ -124,9 +124,9 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent BattleStateChange {} to gcNetId {}", stateChange.getState(), gcNetId);
+            LOGGER.debug("Sent BattleStateChange {} to gcNetId {}", stateChange.getState(), gcNetId);
         } catch (Exception e) {
-            logger.error("Failed to send BattleStateChange", e);
+            LOGGER.error("Failed to send BattleStateChange", e);
         }
     }
 
@@ -152,9 +152,9 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
                 .build();
 
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
-            logger.debug("Sent AskRet askId={} errorCode={} to gcNetId {}", askId, errorCode, gcNetId);
+            LOGGER.debug("Sent AskRet askId={} errorCode={} to gcNetId {}", askId, errorCode, gcNetId);
         } catch (Exception e) {
-            logger.error("Failed to send AskRet", e);
+            LOGGER.error("Failed to send AskRet", e);
         }
     }
 
@@ -170,6 +170,6 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
-import com.gzc.just.play.last.war.sceneserver.handler.*;
 
 /**
  * Scene Server的Netty服务器实现（重构版）
@@ -26,7 +25,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     public com.gzc.just.play.last.war.common.handler.MessageHandlerManager getHandlerManager() {
         return framework != null ? framework.getHandlerManager() : null;
     }
-    private static final Logger logger = LoggerFactory.getLogger(SceneNettyServer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneNettyServer.class);
 
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;
@@ -41,7 +40,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     private GateServerManager gateServerManager;
 
     public SceneNettyServer() {
-        logger.info("SceneNettyServer bean is being constructed");
+        LOGGER.info("SceneNettyServer bean is being constructed");
     }
 
     @Override
@@ -63,7 +62,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
         // Scene Server特有的连接处理逻辑
-        logger.debug("New scene connection from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("New scene connection from: {}", ctx.channel().remoteAddress());
     }
 
     @Override
@@ -75,6 +74,6 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
 
         super.onConnectionInactive(ctx);
         // Scene Server特有的连接关闭处理逻辑
-        logger.debug("Scene connection closed from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("Scene connection closed from: {}", ctx.channel().remoteAddress());
     }
 }

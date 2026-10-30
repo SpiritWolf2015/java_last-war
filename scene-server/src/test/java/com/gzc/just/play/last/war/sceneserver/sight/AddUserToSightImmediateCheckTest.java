@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.sight;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.mockito.Mockito.lenient;
 
 import java.util.concurrent.ConcurrentHashMap;
 

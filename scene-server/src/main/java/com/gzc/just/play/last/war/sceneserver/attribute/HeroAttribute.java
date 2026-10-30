@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
@@ -23,7 +26,7 @@ import org.slf4j.LoggerFactory;
  */
 public class HeroAttribute {
 
-    private static final Logger log = LoggerFactory.getLogger(HeroAttribute.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 
     private final long objectId;
     private final Map<AttributeType, AttributeValue> attributes = new HashMap<>();
@@ -117,7 +120,7 @@ public class HeroAttribute {
     public double getAttribute(AttributeType type) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            log.warn("Attribute not found: name={}", type.getDisplayName());
+            LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
             return 0;
         }
         return value.getFinalValue();
@@ -150,7 +153,7 @@ public class HeroAttribute {
     public void modifyAttribute(AttributeType type, double delta) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            log.warn("Attribute not found: name={}", type.getDisplayName());
+            LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
             return;
         }
 
@@ -166,14 +169,14 @@ public class HeroAttribute {
      */
     public void applyModifier(AttributeModifier modifier) {
         if (modifier == null) {
-            log.warn("Attempted to apply a null modifier");
+            LOGGER.warn("Attempted to apply a null modifier");
             return;
         }
 
         AttributeType type = modifier.getAttributeType();
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            log.warn("Attribute not found: name={}", type.getDisplayName());
+            LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
             return;
         }
 
@@ -196,7 +199,7 @@ public class HeroAttribute {
                 break;
         }
 
-        log.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
+        LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
         notifyModifierApplied(modifier, true);
         notifyAttributeChanged(type, oldValue, value.getFinalValue());
     }
@@ -239,7 +242,7 @@ public class HeroAttribute {
                         break;
                 }
 
-                log.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
+                LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
                 notifyModifierApplied(modifier, false);
                 notifyAttributeChanged(type, oldValue, value.getFinalValue());
             }
@@ -367,7 +370,7 @@ public class HeroAttribute {
             try {
                 listener.onAttributeChanged(type, oldValue, newValue);
             } catch (Exception e) {
-                log.error("Exception in attribute-changed listener", e);
+                LOGGER.error("Exception in attribute-changed listener", e);
             }
         }
     }
@@ -380,7 +383,7 @@ public class HeroAttribute {
             try {
                 listener.onModifierApplied(modifier, applied);
             } catch (Exception e) {
-                log.error("Exception in modifier-applied listener", e);
+                LOGGER.error("Exception in modifier-applied listener", e);
             }
         }
     }

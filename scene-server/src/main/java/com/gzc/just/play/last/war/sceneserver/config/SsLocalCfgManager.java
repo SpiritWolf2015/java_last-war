@@ -29,7 +29,7 @@ import org.w3c.dom.NodeList;
 @Component
 public class SsLocalCfgManager {
 
-    private static final Logger log = LoggerFactory.getLogger(SsLocalCfgManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SsLocalCfgManager.class);
 
     private static final String DIR = "CSBattleMgr/";
 
@@ -48,14 +48,14 @@ public class SsLocalCfgManager {
         load("SS_bornnpc", DIR + "SSGuideCfg/SS_bornnpc.xml");
         load("SS_userHero", DIR + "SSGuideCfg/SS_userHero.xml");
         load("SS_BuildBeHurt", DIR + "SSGuideCfg/SS_BuildBeHurt.xml");
-        log.info("[SsLocalCfg] loaded tables: {}", tables.size());
+        LOGGER.info("[SsLocalCfg] loaded tables: {}", tables.size());
     }
 
     /** 通用加载：根元素下的 info（或其它一级子元素）条目化为字段映射 */
     public void load(String tableName, String resourcePath) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resourcePath)) {
             if (in == null) {
-                log.warn("[SsLocalCfg] resource not found: {}", resourcePath);
+                LOGGER.warn("[SsLocalCfg] resource not found: {}", resourcePath);
                 return;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -90,9 +90,9 @@ public class SsLocalCfgManager {
                 rows.add(fields);
             }
             tables.put(tableName, rows);
-            log.info("[SsLocalCfg] {} loaded rows={} ({})", tableName, rows.size(), resourcePath);
+            LOGGER.info("[SsLocalCfg] {} loaded rows={} ({})", tableName, rows.size(), resourcePath);
         } catch (Exception e) {
-            log.error("[SsLocalCfg] failed to load " + resourcePath, e);
+            LOGGER.error("[SsLocalCfg] failed to load " + resourcePath, e);
         }
     }
 

@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class BattleHurtRuleService {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleHurtRuleService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleHurtRuleService.class);
 
     private final BattleSession session;
 
@@ -98,7 +98,7 @@ public class BattleHurtRuleService {
         try {
             return checker.test(beHurtObj, atkObj);
         } catch (Exception e) {
-            logger.warn("checkObjCanBeHurt checker threw exception, fallback to allow. battleId={}",
+            LOGGER.warn("checkObjCanBeHurt checker threw exception, fallback to allow. battleId={}",
                     session.getBattleId(),
                     e);
             return true;

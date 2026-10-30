@@ -31,13 +31,13 @@ public class SceneServerConnector extends NacosAwareConnector {
     private com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService
             battleSyncAllBattleInfoService;
 
-    private static final Logger log = LoggerFactory.getLogger(SceneServerConnector.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerConnector.class);
 
     @PostConstruct
     public void init() {
-        log.info("Initializing SceneServer connections...");
+        LOGGER.info("Initializing SceneServer connections...");
         initializeConnections();
-        log.info("SceneServer connections initialization completed");
+        LOGGER.info("SceneServer connections initialization completed");
     }
 
     /**
@@ -57,7 +57,7 @@ public class SceneServerConnector extends NacosAwareConnector {
         try {
             battleSyncAllBattleInfoService.reportToCentral();
         } catch (Exception e) {
-            log.error("Failed to report SyncAllBattleInfo to CentralServer", e);
+            LOGGER.error("Failed to report SyncAllBattleInfo to CentralServer", e);
         }
     }
 
@@ -71,8 +71,8 @@ public class SceneServerConnector extends NacosAwareConnector {
 
     @PreDestroy
     public void shutdown() {
-        log.info("Shutting down SceneServer connections...");
+        LOGGER.info("Shutting down SceneServer connections...");
         shutdownConnections();
-        log.info("SceneServer connections shut down");
+        LOGGER.info("SceneServer connections shut down");
     }
 }

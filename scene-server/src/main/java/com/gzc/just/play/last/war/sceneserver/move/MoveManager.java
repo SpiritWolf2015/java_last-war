@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.move;
 
-import java.util.*;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  */
 public class MoveManager {
 
-    private static final Logger log = LoggerFactory.getLogger(MoveManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MoveManager.class);
 
     // 地图边界：与导航地图兜底范围保持一致（C++ 地图是 cell=100、300x200 格）。
     // 早先写死成 [0,2000] 会把 SS_HeroBirthConfig 的泉水出生点判成界外并 clamp 回边界。
@@ -68,7 +68,7 @@ public class MoveManager {
 
         // 检查是否被控制
         if (isControlled()) {
-            log.debug("Unit is controlled, cannot move");
+            LOGGER.debug("Unit is controlled, cannot move");
             return;
         }
 
@@ -79,7 +79,7 @@ public class MoveManager {
         this.targetPosition = null;
         this.isMoving = true;
 
-        log.debug("Started moving: direction={}, speed={}", direction, speed);
+        LOGGER.debug("Started moving: direction={}, speed={}", direction, speed);
         notifyMoveStarted();
     }
 
@@ -96,7 +96,7 @@ public class MoveManager {
         }
 
         if (isControlled()) {
-            log.debug("Unit is controlled, cannot move");
+            LOGGER.debug("Unit is controlled, cannot move");
             return;
         }
 
@@ -123,7 +123,7 @@ public class MoveManager {
         this.targetUnit = null;
         this.isMoving = true;
 
-        log.debug("Started moving to position: target={}, speed={}", target, speed);
+        LOGGER.debug("Started moving to position: target={}, speed={}", target, speed);
         notifyMoveStarted();
     }
 
@@ -141,7 +141,7 @@ public class MoveManager {
         }
 
         if (isControlled()) {
-            log.debug("Unit is controlled, cannot move");
+            LOGGER.debug("Unit is controlled, cannot move");
             return;
         }
 
@@ -152,7 +152,7 @@ public class MoveManager {
         // 立即移动
         updateMovement(0);
 
-        log.debug("Started moving to unit: target={}, distance={}, speed={}", target.getObjectId(), distance, speed);
+        LOGGER.debug("Started moving to unit: target={}, distance={}, speed={}", target.getObjectId(), distance, speed);
     }
 
     /**
@@ -168,7 +168,7 @@ public class MoveManager {
         this.targetUnit = null;
         this.targetPosition = null;
 
-        log.debug("Stopped moving");
+        LOGGER.debug("Stopped moving");
         notifyMoveStopped();
     }
 
@@ -300,7 +300,7 @@ public class MoveManager {
             try {
                 listener.onMoveStarted(owner, moveDirection);
             } catch (Exception e) {
-                log.error("Exception in move-start listener", e);
+                LOGGER.error("Exception in move-start listener", e);
             }
         }
     }
@@ -313,7 +313,7 @@ public class MoveManager {
             try {
                 listener.onMoveStopped(owner);
             } catch (Exception e) {
-                log.error("Exception in move-stop listener", e);
+                LOGGER.error("Exception in move-stop listener", e);
             }
         }
     }
@@ -326,7 +326,7 @@ public class MoveManager {
             try {
                 listener.onPositionChanged(owner, newPosition);
             } catch (Exception e) {
-                log.error("Exception in position-change listener", e);
+                LOGGER.error("Exception in position-change listener", e);
             }
         }
     }

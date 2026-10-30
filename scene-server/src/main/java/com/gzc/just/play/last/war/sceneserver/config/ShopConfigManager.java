@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 @Component
 public class ShopConfigManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(ShopConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ShopConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     @Autowired
@@ -50,7 +50,7 @@ public class ShopConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SShopCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                logger.error("[ShopConfig] failed to decode ShopCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[ShopConfig] failed to decode ShopCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -62,7 +62,7 @@ public class ShopConfigManager {
             shopMap.put(cfg.eOT, cfg);
             ok++;
         }
-        logger.info("[ShopConfig] loaded shop cfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("[ShopConfig] loaded shop cfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /** SShopCfg → ShopCfg（字段名即契约，不再依赖 struct 字节 offset） */

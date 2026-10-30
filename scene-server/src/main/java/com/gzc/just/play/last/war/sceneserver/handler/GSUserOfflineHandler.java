@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.GS)
 public class GSUserOfflineHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(GSUserOfflineHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GSUserOfflineHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -36,7 +36,7 @@ public class GSUserOfflineHandler implements SimpleMessageHandler {
         } else if (message instanceof GSToSS.UserOffLine m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -48,19 +48,19 @@ public class GSUserOfflineHandler implements SimpleMessageHandler {
         }
 
         if (gsid == null || nsid <= 0) {
-            log.warn("GSUserOffline missing gsid/nsid: gsid={} nsid={}", gsid, nsid);
+            LOGGER.warn("GSUserOffline missing gsid/nsid: gsid={} nsid={}", gsid, nsid);
             return;
         }
 
         Long guid = enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid);
         if (guid == null) {
-            log.warn("GSUserOffline cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
+            LOGGER.warn("GSUserOffline cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
             return;
         }
 
         enhancedBattleSessionManager.clearUserNetInfo(guid);
         markBattleUserOffline(guid);
-        log.info("[NETINFO] GSUserOffline: guid={} netInfo=({}, {})", guid, gsid, nsid);
+        LOGGER.info("[NETINFO] GSUserOffline: guid={} netInfo=({}, {})", guid, gsid, nsid);
     }
 
     private void markBattleUserOffline(long guid) {
@@ -104,6 +104,6 @@ public class GSUserOfflineHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

@@ -32,7 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class BattleSpawnSystem {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSpawnSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSpawnSystem.class);
 
     private final BattleSession session;
 
@@ -259,7 +259,7 @@ public class BattleSpawnSystem {
         solderFirstBornDelayMillis = Math.max(0L, delayMillis);
         solderRushNpcArmed = false;
         solderNextBornCdMillis = System.currentTimeMillis() + solderFirstBornDelayMillis;
-        logger.info("initSolderBorn: battleId={} mapId={} firstDelayMillis={} nextBornAt={}",
+        LOGGER.info("initSolderBorn: battleId={} mapId={} firstDelayMillis={} nextBornAt={}",
                 session.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
     }
 
@@ -353,7 +353,7 @@ public class BattleSpawnSystem {
                 continue;
             }
             solderBornFailureLoggedPaths.remove(pathId);
-            logger.info("born-solder: battleId={} mapId={} pathId={} npcTypeId={} camp={} guid={} pos={} times={}",
+            LOGGER.info("born-solder: battleId={} mapId={} pathId={} npcTypeId={} camp={} guid={} pos={} times={}",
                     session.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
                     npc.getObjectId(), state.curtBornSolderPos, state.curtBornSolderTimes);
 
@@ -409,11 +409,11 @@ public class BattleSpawnSystem {
                 cfg == null ? 0L : cfg.everyTimeSpaceMillis());
         setSolderNextBornCdMillis(nowMillis, intervalMillis);
         if (solderBornFailureLoggedPaths.add(pathId)) {
-            logger.warn("born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
+            LOGGER.warn("born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
                             + " (no more logs for this solder path)",
                     reason, session.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
         } else {
-            logger.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(), pathId);
+            LOGGER.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(), pathId);
         }
     }
 
@@ -451,7 +451,7 @@ public class BattleSpawnSystem {
 
         if (!session.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
-            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
         npc.applyOccupyPathMoveIfNeeded();
@@ -635,7 +635,7 @@ public class BattleSpawnSystem {
             return old;
         });
 
-        logger.info("superSolderState registered: pathId={} altarObjGuid={} altarIdx={}", pathId, altarObjGuid, altarIdx);
+        LOGGER.info("superSolderState registered: pathId={} altarObjGuid={} altarIdx={}", pathId, altarObjGuid, altarIdx);
     }
 
     /**
@@ -680,7 +680,7 @@ public class BattleSpawnSystem {
         try {
             action.run();
         } catch (Exception e) {
-            logger.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+            LOGGER.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
         }
     }
 
@@ -763,7 +763,7 @@ public class BattleSpawnSystem {
 
         if (!session.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
-            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
         npc.applyOccupyPathMoveIfNeeded();
@@ -806,7 +806,7 @@ public class BattleSpawnSystem {
 
         if (!session.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
-            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
         npc.applyOccupyPathMoveIfNeeded();
@@ -845,7 +845,7 @@ public class BattleSpawnSystem {
 
         if (!session.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时跳过后续装配（SSBattle_Scene.cpp:298）
-            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
         registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);

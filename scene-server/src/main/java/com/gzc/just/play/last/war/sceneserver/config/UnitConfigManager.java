@@ -39,7 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 @Component
 public class UnitConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(UnitConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     @Autowired
@@ -513,7 +513,7 @@ public class UnitConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SHeroCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[UnitConfig] failed to decode HeroCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[UnitConfig] failed to decode HeroCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -531,7 +531,7 @@ public class UnitConfigManager {
             }
             ok++;
         }
-        log.info("Load HeroCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load HeroCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /**
@@ -553,7 +553,7 @@ public class UnitConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SNPCCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[UnitConfig] failed to decode NPCCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[UnitConfig] failed to decode NPCCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -566,7 +566,7 @@ public class UnitConfigManager {
             registerNpcConfig(parsed.npcTypeId, parsed.unitCfg);
             ok++;
         }
-        log.info("Load NPCCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load NPCCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /**
@@ -594,7 +594,7 @@ public class UnitConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SGoodsCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                log.error("[UnitConfig] failed to decode GoodsCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[UnitConfig] failed to decode GoodsCfg index={} reason={}", i, e.getMessage());
                 bad++;
                 continue;
             }
@@ -607,7 +607,7 @@ public class UnitConfigManager {
             registerGoodsBuyConfig(parsed.goodsTypeId, parsed.goodsCfg);
             ok++;
         }
-        log.info("Load GoodsCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
+        LOGGER.info("Load GoodsCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
     /** SHeroCfg → UnitConfig（字段名即契约，不再依赖 struct 字节 offset） */

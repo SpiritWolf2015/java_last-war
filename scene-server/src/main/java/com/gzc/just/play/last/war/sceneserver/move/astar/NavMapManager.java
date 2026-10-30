@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class NavMapManager {
 
-    private static final Logger log = LoggerFactory.getLogger(NavMapManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
 
     private final MapFileNavMapLoader loader = new MapFileNavMapLoader();
 
@@ -32,12 +32,12 @@ public class NavMapManager {
 
         GridNavMap m = loader.tryLoad(mapId);
         if (m != null) {
-            log.info("Loaded nav map: mapId={}, size={}x{}, cellSize={}", mapId, m.getWidth(), m.getHeight(), m.getCellSize());
+            LOGGER.info("Loaded nav map: mapId={}, size={}x{}, cellSize={}", mapId, m.getWidth(), m.getHeight(), m.getCellSize());
             return m;
         }
 
         if (missingLogged.add(mapId)) {
-            log.warn("Nav map file not found or failed to load for mapId={}, fallback to default empty map. " +
+            LOGGER.warn("Nav map file not found or failed to load for mapId={}, fallback to default empty map. " +
                     "Static blocking info is missing, movement will not be blocked by the map. " +
                     "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.", mapId);
         }

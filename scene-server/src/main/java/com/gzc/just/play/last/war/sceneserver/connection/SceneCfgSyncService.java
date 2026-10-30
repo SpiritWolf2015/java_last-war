@@ -35,7 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 @Profile("!test")
 public class SceneCfgSyncService {
 
-    private static final Logger logger = LoggerFactory.getLogger(SceneCfgSyncService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneCfgSyncService.class);
 
     private static final int MSG_ASK_REGISTE = SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE;
     private static final int MSG_ASK_ALL_CFG_LIST = SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE;
@@ -88,7 +88,7 @@ public class SceneCfgSyncService {
                       }
                   });
         scheduler.scheduleAtFixedRate(this::tryRegister, 0, 3, TimeUnit.SECONDS);
-        logger.info("[SceneCfgSync] started, ssid={}, host={}, port={}", ssid, host, port);
+        LOGGER.info("[SceneCfgSync] started, ssid={}, host={}, port={}", ssid, host, port);
     }
 
     @PreDestroy
@@ -114,9 +114,9 @@ public class SceneCfgSyncService {
                     .build();
             connectionManager.sendMsg(ServerConnectionManager.ServerType.CENTRAL_SERVER,
                     MSG_ASK_REGISTE, request);
-            logger.info("[SceneCfgSync] sent AskRegiste to CentralServer, ssid={}", ssid);
+            LOGGER.info("[SceneCfgSync] sent AskRegiste to CentralServer, ssid={}", ssid);
         } catch (Exception e) {
-            logger.warn("[SceneCfgSync] send AskRegiste failed, retry later", e);
+            LOGGER.warn("[SceneCfgSync] send AskRegiste failed, retry later", e);
         }
     }
 
@@ -142,13 +142,13 @@ public class SceneCfgSyncService {
           if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER
                   && messageId == MSG_ASK_REGISTE_RET) {
               registered.set(true);
-              logger.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
+              LOGGER.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
               requestAllCfgOnce();
               return;
           }
           MessageHandlerManager handlerManager = sceneNettyServer.getHandlerManager();
           if (handlerManager == null) {
-              logger.warn("[SceneCfgSync] handler manager unavailable, drop msgId={} from {}",
+              LOGGER.warn("[SceneCfgSync] handler manager unavailable, drop msgId={} from {}",
                       messageId, sourceType);
               return;
           }
@@ -166,9 +166,9 @@ public class SceneCfgSyncService {
                     .build();
             connectionManager.sendMsg(ServerConnectionManager.ServerType.CENTRAL_SERVER,
                     MSG_ASK_ALL_CFG_LIST, request);
-            logger.info("[SceneCfgSync] sent AskAllCfgList to CentralServer");
+            LOGGER.info("[SceneCfgSync] sent AskAllCfgList to CentralServer");
         } catch (Exception e) {
-            logger.error("[SceneCfgSync] send AskAllCfgList failed", e);
+            LOGGER.error("[SceneCfgSync] send AskAllCfgList failed", e);
             cfgRequested.set(false);
         }
     }

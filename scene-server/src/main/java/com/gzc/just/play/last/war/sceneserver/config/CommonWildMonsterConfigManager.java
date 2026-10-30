@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @Component
 public class CommonWildMonsterConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
 
     public record CommonWildMonsterSpawnCfg(
             int pointId,
@@ -138,7 +138,7 @@ public class CommonWildMonsterConfigManager {
     private boolean loadSpawnFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Common wild monster spawn config not found on classpath: {}", path);
+                LOGGER.warn("Common wild monster spawn config not found on classpath: {}", path);
                 return false;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -168,10 +168,10 @@ public class CommonWildMonsterConfigManager {
                         refreshTimeMillis
                 ));
             }
-            log.info("Loaded common wild monster spawn config: mapCount={}", spawnCfgByMap.size());
+            LOGGER.info("Loaded common wild monster spawn config: mapCount={}", spawnCfgByMap.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load common wild monster spawn config from {}", path, e);
+            LOGGER.error("Failed to load common wild monster spawn config from {}", path, e);
             return false;
         }
     }
@@ -179,7 +179,7 @@ public class CommonWildMonsterConfigManager {
     private boolean loadDelayFromClasspathXml(String path) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
-                log.warn("Common wild monster delay config not found on classpath: {}", path);
+                LOGGER.warn("Common wild monster delay config not found on classpath: {}", path);
                 return false;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -195,10 +195,10 @@ public class CommonWildMonsterConfigManager {
                 registerDelay(mapId, primaryDelay, highDelay, batmanDelay);
 
             }
-            log.info("Loaded common wild monster delay config: mapCount={}", delayCfgByMap.size());
+            LOGGER.info("Loaded common wild monster delay config: mapCount={}", delayCfgByMap.size());
             return true;
         } catch (Exception e) {
-            log.error("Failed to load common wild monster delay config from {}", path, e);
+            LOGGER.error("Failed to load common wild monster delay config from {}", path, e);
             return false;
         }
     }
@@ -304,6 +304,6 @@ public class CommonWildMonsterConfigManager {
         ));
         registerDelay(1000, 0, 60000, 0);
 
-        log.warn("Common wild monster fallback defaults loaded: spawnMapCount={}, delayMapCount={}", spawnCfgByMap.size(), delayCfgByMap.size());
+        LOGGER.warn("Common wild monster fallback defaults loaded: spawnMapCount={}, delayMapCount={}", spawnCfgByMap.size(), delayCfgByMap.size());
     }
 }

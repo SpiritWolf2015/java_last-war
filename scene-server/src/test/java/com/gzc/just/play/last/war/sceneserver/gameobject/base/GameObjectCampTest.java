@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 

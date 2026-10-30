@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  */
 @Component
 public class BattleMessageParser {
-    private static final Logger logger = LoggerFactory.getLogger(BattleMessageParser.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageParser.class);
 
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -45,7 +45,7 @@ public class BattleMessageParser {
             case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE:
                 return extractUserIdFromBattleMessage(messageData);
             default:
-                logger.error("Unknown message type for user ID extraction: {}", messageId);
+                LOGGER.error("Unknown message type for user ID extraction: {}", messageId);
                 return null;
         }
 
@@ -67,7 +67,7 @@ public class BattleMessageParser {
             case com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE:
                 return extractBattleIdFromBattleMessage(messageData, userId);
             default:
-                logger.error("Unknown message type for battle ID extraction: {}", messageId);
+                LOGGER.error("Unknown message type for battle ID extraction: {}", messageId);
                 return null;
         }
 
@@ -92,7 +92,7 @@ public class BattleMessageParser {
                 return msg.getUserinfoList().get(0).getGuid();
             }
         } catch (Exception e) {
-            logger.error("Failed to extract user ID from CREATE_BATTLE message", e);
+            LOGGER.error("Failed to extract user ID from CREATE_BATTLE message", e);
         }
         return null;
     }
@@ -112,7 +112,7 @@ public class BattleMessageParser {
                 return userId;
             }
         } catch (Exception e) {
-            logger.error("Failed to extract user ID from battle message", e);
+            LOGGER.error("Failed to extract user ID from battle message", e);
         }
         return null;
     }
@@ -127,7 +127,7 @@ public class BattleMessageParser {
                 return msg.getBattleid();
             }
         } catch (Exception e) {
-            logger.error("Failed to extract battle ID from CREATE_BATTLE message", e);
+            LOGGER.error("Failed to extract battle ID from CREATE_BATTLE message", e);
         }
         return null;
     }
@@ -157,7 +157,7 @@ public class BattleMessageParser {
                 return battleId;
             }
         } catch (Exception e) {
-            logger.error("Failed to extract battle ID from battle message", e);
+            LOGGER.error("Failed to extract battle ID from battle message", e);
         }
         return null;
     }

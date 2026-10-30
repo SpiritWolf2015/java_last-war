@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class RangeEffect extends SkillEffect {
 
-    private static final Logger log = LoggerFactory.getLogger(RangeEffect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 
     private transient BattleSession session;
 
@@ -339,7 +339,7 @@ public class RangeEffect extends SkillEffect {
 
 
             } catch (Exception e) {
-                log.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
+                LOGGER.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
                         session.getBattleId(),
                         caster.getObjectId(),
                         t != null ? t.getObjectId() : 0,

@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +25,7 @@ import org.slf4j.LoggerFactory;
  */
 public class GoodsManager {
 
-    private static final Logger log = LoggerFactory.getLogger(GoodsManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GoodsManager.class);
 
     private final Map<Integer, GoodsConfig> goodsMap = new HashMap<>();
 
@@ -32,18 +36,18 @@ public class GoodsManager {
      */
     public void registerGoods(GoodsConfig config) {
         if (config == null) {
-            log.warn("Failed to register goods: config is null");
+            LOGGER.warn("Failed to register goods: config is null");
             return;
         }
 
         int goodsId = config.getGoodsId();
         if (goodsMap.containsKey(goodsId)) {
-            log.warn("Goods already exists: goodsId={}", goodsId);
+            LOGGER.warn("Goods already exists: goodsId={}", goodsId);
             return;
         }
 
         goodsMap.put(goodsId, config);
-        log.debug("Registered goods: goodsId={}, name={}", goodsId, config.getName());
+        LOGGER.debug("Registered goods: goodsId={}, name={}", goodsId, config.getName());
     }
 
     /**
@@ -147,7 +151,7 @@ public class GoodsManager {
      */
     public void clearAllGoods() {
         goodsMap.clear();
-        log.debug("Cleared all goods configs");
+        LOGGER.debug("Cleared all goods configs");
     }
 
     /**

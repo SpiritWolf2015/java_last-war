@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingServic
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class CreateBattleHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(CreateBattleHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleHandler.class);
 
     @Autowired
     private BattleMessageRoutingService battleMessageRoutingService;
@@ -36,7 +36,7 @@ public class CreateBattleHandler implements SimpleMessageHandler {
             } else if (message instanceof com.google.protobuf.MessageLite msgLite) {
                 messageBytes = msgLite.toByteArray();
             } else {
-                logger.error("Unsupported message type for create battle: {}", message.getClass() != null ? message.getClass().getName() : "null");
+                LOGGER.error("Unsupported message type for create battle: {}", message.getClass() != null ? message.getClass().getName() : "null");
                 return;
             }
 
@@ -44,11 +44,11 @@ public class CreateBattleHandler implements SimpleMessageHandler {
             boolean success = battleMessageRoutingService.routeCreateBattleMessage(ctx, CREATE_BATTLE, messageBytes);
 
             if (!success) {
-                logger.error("Failed to handle create battle message");
+                LOGGER.error("Failed to handle create battle message");
             }
 
         } catch (Exception e) {
-            logger.error("Error handling create battle message", e);
+            LOGGER.error("Error handling create battle message", e);
         }
     }
 
@@ -65,6 +65,6 @@ public class CreateBattleHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

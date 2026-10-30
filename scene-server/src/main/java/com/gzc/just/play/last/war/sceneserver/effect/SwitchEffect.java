@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class SwitchEffect extends SkillEffect {
 
-    private static final Logger log = LoggerFactory.getLogger(SwitchEffect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SwitchEffect.class);
 
     public SwitchEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
@@ -87,8 +87,8 @@ public class SwitchEffect extends SkillEffect {
             runtime.passiveUniqueIds.clear();
         }
 
-        if (log.isDebugEnabled()) {
-            log.debug("SWITCH toggle: caster={} effectId={} open={} passiveCnt={}",
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("SWITCH toggle: caster={} effectId={} open={} passiveCnt={}",
                     caster.getObjectId(),
                     config.getEffectId(),
                     runtime.open,

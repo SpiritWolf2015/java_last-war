@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class HealEffect extends SkillEffect {
 
-    private static final Logger log = LoggerFactory.getLogger(HealEffect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HealEffect.class);
 
     private long lastTriggerTime;
     private int triggerCount;
@@ -76,7 +76,7 @@ public class HealEffect extends SkillEffect {
 
     @Override
     protected void onEnd() {
-        log.debug("Heal effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
+        LOGGER.debug("Heal effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
     }
 
     /**
@@ -115,8 +115,8 @@ public class HealEffect extends SkillEffect {
                 triggerCount++;
 
                 // 记录日志
-                if (log.isDebugEnabled()) {
-                    log.debug("Heal effect triggered: {} -> {} heal={} HP {}->{}",
+                if (LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("Heal effect triggered: {} -> {} heal={} HP {}->{}",
                             caster.getObjectId(), target.getObjectId(),
                             healAmount, beforeHp, afterHp);
                 }

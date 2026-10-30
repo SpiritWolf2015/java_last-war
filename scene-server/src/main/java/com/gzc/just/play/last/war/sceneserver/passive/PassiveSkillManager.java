@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class PassiveSkillManager {
 
-    private static final Logger log = LoggerFactory.getLogger(PassiveSkillManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
     private final BattleSession session;
     private final PassiveSkillConfigManager cfgMgr;
@@ -73,7 +73,7 @@ public class PassiveSkillManager {
         }
         PassiveSkillConfig cfg = cfgMgr.getConfig(passiveSkillId);
         if (cfg == null) {
-            log.debug("passiveSkillCfg not found: id={}", passiveSkillId);
+            LOGGER.debug("passiveSkillCfg not found: id={}", passiveSkillId);
             return 0;
         }
 
@@ -201,7 +201,7 @@ public class PassiveSkillManager {
                 try {
                     inst.onRemove(nowMillis);
                 } catch (Exception e) {
-                    log.debug("passive skill onRemove failed: uid={} now={}", uid, nowMillis, e);
+                    LOGGER.debug("passive skill onRemove failed: uid={} now={}", uid, nowMillis, e);
                 }
             }
         }
@@ -253,7 +253,7 @@ public class PassiveSkillManager {
                 inst.trigger(type, target, para1, para2, para3, nowMillis, rng());
 
             } catch (Exception ex) {
-                log.debug("passive trigger failed: uid={} type={} owner={} target={}", uid, type,
+                LOGGER.debug("passive trigger failed: uid={} type={} owner={} target={}", uid, type,
                         owner.getObjectId(), target != null ? target.getObjectId() : 0, ex);
             }
         }

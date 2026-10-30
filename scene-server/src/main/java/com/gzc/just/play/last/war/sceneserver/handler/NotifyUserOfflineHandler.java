@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserOfflineHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(NotifyUserOfflineHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserOfflineHandler.class);
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -31,20 +31,20 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.NotifyUserOffline m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long guid = msg.getUserguid();
         if (guid <= 0) {
-            log.warn("OneUserOffline missing guid: {}", guid);
+            LOGGER.warn("OneUserOffline missing guid: {}", guid);
             return;
         }
 
         enhancedBattleSessionManager.clearUserNetInfo(guid);
         markBattleUserOffline(guid);
 
-        log.info("[NETINFO] OneUserOffline: guid={} battleId={}",
+        LOGGER.info("[NETINFO] OneUserOffline: guid={} battleId={}",
                 guid,
                 msg.hasBattleid() ? msg.getBattleid() : -1);
     }
@@ -90,6 +90,6 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

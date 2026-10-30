@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class MapFileNavMapLoader {
 
-    private static final Logger log = LoggerFactory.getLogger(MapFileNavMapLoader.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MapFileNavMapLoader.class);
 
     /** 对齐 C++ c_n32CellSize=100。 */
     public static final double DEFAULT_CELL_SIZE = 100.0;
@@ -42,7 +42,7 @@ public final class MapFileNavMapLoader {
         try {
             return loadFromFile(mapId, p);
         } catch (Exception e) {
-            log.warn("Failed to load map file for mapId={}, file={}", mapId, p, e);
+            LOGGER.warn("Failed to load map file for mapId={}, file={}", mapId, p, e);
             return null;
         }
     }
@@ -69,7 +69,7 @@ public final class MapFileNavMapLoader {
 
         if (expectedMapId > 0 && mapId != expectedMapId) {
             // 允许不一致（比如文件名不是 mapId），但打日志便于排查。
-            log.info("MapId mismatch: expected={}, header={}, file={}", expectedMapId, mapId, file);
+            LOGGER.info("MapId mismatch: expected={}, header={}, file={}", expectedMapId, mapId, file);
         }
 
         boolean[] staticBlocked = new boolean[expectLen];

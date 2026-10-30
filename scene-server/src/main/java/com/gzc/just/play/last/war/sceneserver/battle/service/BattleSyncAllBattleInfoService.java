@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 @Service
 public class BattleSyncAllBattleInfoService {
 
-    private static final Logger log = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
 
     @Autowired(required = false)
     private ServerConnectionManager serverConnectionManager;
@@ -73,10 +73,10 @@ public class BattleSyncAllBattleInfoService {
         );
 
         if (ok) {
-            log.info("[BATTLE_SYNC] reported SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
+            LOGGER.info("[BATTLE_SYNC] reported SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
                     playing, maxBattleId);
         } else {
-            log.warn("[BATTLE_SYNC] failed to report SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
+            LOGGER.warn("[BATTLE_SYNC] failed to report SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
                     playing, maxBattleId);
         }
         return ok;

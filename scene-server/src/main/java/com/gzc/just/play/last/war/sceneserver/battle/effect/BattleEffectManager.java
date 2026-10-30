@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class BattleEffectManager {
 
-    private static final Logger log = LoggerFactory.getLogger(BattleEffectManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectManager.class);
 
     private final BattleSession session;
 
@@ -67,7 +67,7 @@ public class BattleEffectManager {
         if (session != null) {
             effect.bindBattleSession(session);
         }
-        log.info("[SKILL_EFFECT] add: battleId={} effect={} effectId={} uniqueId={}",
+        LOGGER.info("[SKILL_EFFECT] add: battleId={} effect={} effectId={} uniqueId={}",
                 session != null ? session.getBattleId() : 0L,
                 effect.getClass().getSimpleName(),
                 effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
@@ -147,7 +147,7 @@ public class BattleEffectManager {
                 remove = e.update(nowMillis, tickSpan);
             } catch (Exception ex) {
                 remove = true;
-                log.debug("[BATTLE_EFFECT] update failed: battleId={} effectId={} uniqueId={} caster={}",
+                LOGGER.debug("[BATTLE_EFFECT] update failed: battleId={} effectId={} uniqueId={} caster={}",
                         session != null ? session.getBattleId() : 0,
                         e.getConfig() != null ? e.getConfig().getEffectId() : 0,
                         e.getUniqueId(),
@@ -162,7 +162,7 @@ public class BattleEffectManager {
             try {
                 e.end();
             } catch (Exception ex) {
-                log.debug("[BATTLE_EFFECT] end failed: battleId={} effectId={} uniqueId={} caster={}",
+                LOGGER.debug("[BATTLE_EFFECT] end failed: battleId={} effectId={} uniqueId={} caster={}",
                         session != null ? session.getBattleId() : 0,
                         e.getConfig() != null ? e.getConfig().getEffectId() : 0,
                         e.getUniqueId(),
@@ -180,7 +180,7 @@ public class BattleEffectManager {
             activeEffects.add(effect);
             effect.checkAndApplyCooldown(effectTime);
         } catch (Exception e) {
-            log.debug("[BATTLE_EFFECT] begin failed: battleId={} effectId={} uniqueId={} caster={}",
+            LOGGER.debug("[BATTLE_EFFECT] begin failed: battleId={} effectId={} uniqueId={} caster={}",
                     session != null ? session.getBattleId() : 0,
                     effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
                     effect.getUniqueId(),

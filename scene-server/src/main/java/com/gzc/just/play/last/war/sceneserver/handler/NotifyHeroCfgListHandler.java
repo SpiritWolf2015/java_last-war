@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(NotifyHeroCfgListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyHeroCfgListHandler.class);
 
     @Autowired
     private UnitConfigManager unitConfigManager;
@@ -37,12 +37,12 @@ public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.NotifyHeroCfgList m) {
             msg = m;
         } else {
-            log.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         unitConfigManager.loadHeroCfgList(msg);
-        log.info("Load HeroCfg: total={}", msg.getCfgCount());
+        LOGGER.info("Load HeroCfg: total={}", msg.getCfgCount());
     }
 
     @Override
@@ -57,6 +57,6 @@ public class NotifyHeroCfgListHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

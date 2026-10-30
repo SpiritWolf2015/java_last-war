@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
  */
 public class BattlePlayerMembershipService {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
 
     private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
     private final BattlePlayerRuntimeService playerRuntimeService;
@@ -40,18 +40,18 @@ public class BattlePlayerMembershipService {
                              long playerId,
                              String playerName) {
         if (battleState != SessionLifecycleState.PREPARING) {
-            logger.warn("Cannot add player {} to battle {} that is not in PREPARING state", playerName, battleId);
+            LOGGER.warn("Cannot add player {} to battle {} that is not in PREPARING state", playerName, battleId);
             return false;
         }
 
         if (players.containsKey(playerId)) {
-            logger.warn("Player {} already exists in battle {}", playerName, battleId);
+            LOGGER.warn("Player {} already exists in battle {}", playerName, battleId);
             return false;
         }
 
         BattlePlayer player = new BattlePlayer(playerId, playerName);
         players.put(playerId, player);
-        logger.info("Added player {} to battle {}", playerName, battleId);
+        LOGGER.info("Added player {} to battle {}", playerName, battleId);
         return true;
     }
 
@@ -63,7 +63,7 @@ public class BattlePlayerMembershipService {
         robotAiSystem.onPlayerRemoved(playerId);
 
         if (player != null) {
-            logger.info("Removed player {} from battle {}", player.getPlayerName(), battleId);
+            LOGGER.info("Removed player {} from battle {}", player.getPlayerName(), battleId);
             return true;
         }
         return false;

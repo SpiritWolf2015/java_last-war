@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
  */
 public class BattleSightTickSystem {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSightTickSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSightTickSystem.class);
 
     private final BattleSession session;
     private final SightSystem sightSystem;
@@ -43,7 +43,7 @@ public class BattleSightTickSystem {
         try {
             action.run();
         } catch (Exception e) {
-            logger.debug("[{}] update failed: battleId={}", stageName, session.getBattleId(), e);
+            LOGGER.debug("[{}] update failed: battleId={}", stageName, session.getBattleId(), e);
         }
     }
 }

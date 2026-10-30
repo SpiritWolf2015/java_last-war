@@ -1,7 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.google.protobuf.Message;
@@ -29,7 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 @Component
 public class EnhancedBattleSessionManager {
 
-    private static final Logger log = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
     @Autowired(required = false)
     private GateServerManager gateServerManager;
@@ -80,7 +84,7 @@ public class EnhancedBattleSessionManager {
                     battleMessageProcessor,
                     this::broadcastToBattle,
                     this::sendToUser);
-            log.info("Refreshed existing battle runtime: battleId={}, type={}, mapId={}, thread={}",
+            LOGGER.info("Refreshed existing battle runtime: battleId={}, type={}, mapId={}, thread={}",
                     battleId,
                     battleType,
                     mapId,
@@ -88,7 +92,7 @@ public class EnhancedBattleSessionManager {
             return existingBattle;
         }
         if (existingBattle != null && existingSession != null) {
-            log.info("Recreating battle runtime due to specialization change: battleId={}, oldGuideSpecialized={}, requestedType={}",
+            LOGGER.info("Recreating battle runtime due to specialization change: battleId={}, oldGuideSpecialized={}, requestedType={}",
                     battleId,
                     existingSession.supportsGuideBattleSpecialization(),
                     battleType);
@@ -98,7 +102,7 @@ public class EnhancedBattleSessionManager {
             try {
                 existingSession.stop();
             } catch (Exception e) {
-                log.warn("Stop stale session before recreate failed: battleId={}", battleId, e);
+                LOGGER.warn("Stop stale session before recreate failed: battleId={}", battleId, e);
             }
         }
         if (existingBattle != null || existingSession != null) {
@@ -118,7 +122,7 @@ public class EnhancedBattleSessionManager {
         BattleSession battleSession = runtime.getBattleSession();
         sessionRegistry.registerBattle(battleId, battle, battleSession);
 
-        log.info("Created new battle session: battleId={}, type={}, mapId={}, seed={}, thread={}",
+        LOGGER.info("Created new battle session: battleId={}, type={}, mapId={}, seed={}, thread={}",
                 battleId, battleType, mapId, battleSession.getRandomSeed(), battleSession.getProcessingThread().getName());
 
         return battle;
@@ -184,12 +188,12 @@ public class EnhancedBattleSessionManager {
         BattleSession session = getBattleSession(battleId);
 
         if (battle == null || session == null) {
-            log.warn("Battle or session does not exist: battleId={}", battleId);
+            LOGGER.warn("Battle or session does not exist: battleId={}", battleId);
             return false;
         }
 
         if (battle.isFull()) {
-            log.warn("Battle is full: battleId={}", battleId);
+            LOGGER.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
@@ -201,7 +205,7 @@ public class EnhancedBattleSessionManager {
         session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
         session.setPlayerIsAi(userInfo.getUserId(), Boolean.TRUE.equals(userInfo.getIsAI()));
 
-        log.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
+        LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
                 userInfo.getUserId(), battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
 
         return true;
@@ -234,7 +238,7 @@ public class EnhancedBattleSessionManager {
             endBattle(battleId);
         }
 
-        log.info("Player left battle session: userId={}, battleId={}, playerCount={}",
+        LOGGER.info("Player left battle session: userId={}, battleId={}, playerCount={}",
                 userId, battleId, battle != null ? battle.getPlayerCount() : 0);
     }
 
@@ -256,7 +260,7 @@ public class EnhancedBattleSessionManager {
     /** 更新 guid -> (gsid,gcnid) 映射，并维护反向 netinfo -> guid 索引。 */
     public void updateUserNetInfo(long guid, int gateServerId, int gameClientNetId) {
         if (guid <= 0 || gateServerId <= 0 || gameClientNetId <= 0) {
-            log.warn("updateUserNetInfo ignored invalid args: guid={}, gateServerId={}, gameClientNetId={}", guid, gateServerId, gameClientNetId);
+            LOGGER.warn("updateUserNetInfo ignored invalid args: guid={}, gateServerId={}, gameClientNetId={}", guid, gateServerId, gameClientNetId);
             return;
         }
         userNetRegistry.updateUserNetInfo(guid, gateServerId, gameClientNetId);
@@ -410,7 +414,7 @@ public class EnhancedBattleSessionManager {
 
         if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE
                 || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
-            log.debug("[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
+            LOGGER.debug("[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
                     battleId, otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);
         }
     }
@@ -429,7 +433,7 @@ public class EnhancedBattleSessionManager {
 
         // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
         if (battle.getStatus() != BattleState.SELECTING_HERO) {
-            log.warn("Incorrect battle status: battleId={}, status={}",
+            LOGGER.warn("Incorrect battle status: battleId={}, status={}",
                     battleId, battle.getStatus());
             return false;
         }
@@ -446,7 +450,7 @@ public class EnhancedBattleSessionManager {
         // 启动BattleSession战斗循环
         session.startBattle();
 
-        log.info("Battle started: battleId={}, playerCount={}, thread={}",
+        LOGGER.info("Battle started: battleId={}, playerCount={}, thread={}",
                 battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
 
         return true;
@@ -490,7 +494,7 @@ public class EnhancedBattleSessionManager {
         // 移除映射
         sessionRegistry.unregisterBattle(battleId);
 
-        log.info("Battle ended: battleId={}, duration={}ms",
+        LOGGER.info("Battle ended: battleId={}, duration={}ms",
                 battleId, battle != null ? battle.getDuration() : 0);
     }
 
@@ -499,11 +503,11 @@ public class EnhancedBattleSessionManager {
      */
     public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         if (battleId == null || battleId <= 0) {
-            log.warn("submitBattleMessage invalid battleId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
+            LOGGER.warn("submitBattleMessage invalid battleId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
             return false;
         }
         if (messageId == null || messageId <= 0) {
-            log.warn("submitBattleMessage invalid messageId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
+            LOGGER.warn("submitBattleMessage invalid messageId: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
             return false;
         }
 
@@ -516,20 +520,20 @@ public class EnhancedBattleSessionManager {
         if (session == null) {
             if (isEnterBattle) {
                 // 兜底创建占位 battle session，让 EnterBattle 能进 battle 线程完成 join/映射建立
-                log.warn("EnterBattle received before CreateBattle, creating placeholder battle: battleId={}, userId={}", battleId, userId);
+                LOGGER.warn("EnterBattle received before CreateBattle, creating placeholder battle: battleId={}, userId={}", battleId, userId);
                 try {
                     createBattleWithId(battleId, BattleInfo.BattleType.MATCH, 1002, 10); // 默认匹配战斗
                 } catch (Exception e) {
-                    log.error("Failed to create placeholder battle for EnterBattle: battleId={}, userId={}", battleId, userId, e);
+                    LOGGER.error("Failed to create placeholder battle for EnterBattle: battleId={}, userId={}", battleId, userId, e);
                     return false;
                 }
                 session = getBattleSession(battleId);
                 if (session == null) {
-                    log.error("Placeholder battle session still missing after creation: battleId={}, userId={}", battleId, userId);
+                    LOGGER.error("Placeholder battle session still missing after creation: battleId={}, userId={}", battleId, userId);
                     return false;
                 }
             } else {
-                log.warn("Battle session does not exist: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
+                LOGGER.warn("Battle session does not exist: battleId={}, userId={}, msgId={}", battleId, userId, messageId);
                 return false;
             }
         }
@@ -538,7 +542,7 @@ public class EnhancedBattleSessionManager {
         if (!isEnterBattle) {
             Long trackedBattleId = sessionRegistry.getBattleIdByUser(userId);
             if (!Objects.equals(trackedBattleId, battleId)) {
-                log.warn("User {} is not in battle {} (msgId={})", userId, battleId, messageId);
+                LOGGER.warn("User {} is not in battle {} (msgId={})", userId, battleId, messageId);
                 return false;
             }
         }
@@ -559,7 +563,7 @@ public class EnhancedBattleSessionManager {
     public boolean submitPlayerMessageByUser(Long userId, Integer messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         Long battleId = sessionRegistry.getBattleIdByUser(userId);
         if (battleId == null) {
-            log.warn("User {} is not in any battle", userId);
+            LOGGER.warn("User {} is not in any battle", userId);
             return false;
         }
         return submitBattleMessage(battleId, userId, messageId, messageBytes, ctx);
@@ -628,7 +632,7 @@ public class EnhancedBattleSessionManager {
         }
 
         for (Long battleId : timeoutBattles) {
-            log.warn("Battle timeout, auto-end: battleId={}", battleId);
+            LOGGER.warn("Battle timeout, auto-end: battleId={}", battleId);
             endBattle(battleId);
         }
     }
@@ -671,7 +675,7 @@ public class EnhancedBattleSessionManager {
             try {
                 session.stop();
             } catch (Exception e) {
-                log.error("Error stopping battle session", e);
+                LOGGER.error("Error stopping battle session", e);
             }
         }
 
@@ -680,7 +684,7 @@ public class EnhancedBattleSessionManager {
         userNetRegistry.clear();
 
 
-        log.info("Cleared all battle data and sessions");
+        LOGGER.info("Cleared all battle data and sessions");
 
     }
 

@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 @Component
 public class BattleHeartbeatManager {
 
-    private static final Logger log = LoggerFactory.getLogger(BattleHeartbeatManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeartbeatManager.class);
 
     @Autowired
     private BattleService battleService;
@@ -81,7 +81,7 @@ public class BattleHeartbeatManager {
                 logHeartbeatStatus();
             }
         } catch (Exception e) {
-            log.error("Error processing battle heartbeat", e);
+            LOGGER.error("Error processing battle heartbeat", e);
         }
     }
 
@@ -91,7 +91,7 @@ public class BattleHeartbeatManager {
     private void logHeartbeatStatus() {
         int activeBattleCount = battleService.getActiveBattleCount();
 
-        log.debug("Battle heartbeat status - heartbeat count: {}, active battle count: {}, time: {}",
+        LOGGER.debug("Battle heartbeat status - heartbeat count: {}, active battle count: {}, time: {}",
                 heartbeatCount, activeBattleCount, new Date());
     }
 

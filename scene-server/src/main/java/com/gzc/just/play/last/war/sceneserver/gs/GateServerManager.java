@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 @Component
 public class GateServerManager {
-    private static final Logger log = LoggerFactory.getLogger(GateServerManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
 
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;
@@ -40,19 +40,19 @@ public class GateServerManager {
 
     @PostConstruct
     public void init() {
-        log.info("Initializing GateServer manager, listenPort={}, password=***", sceneServerPort);
+        LOGGER.info("Initializing GateServer manager, listenPort={}, password=***", sceneServerPort);
         scheduler.scheduleAtFixedRate(this::checkConnections, 30, 30, TimeUnit.SECONDS);
     }
 
     @PreDestroy
     public void destroy() {
-        log.info("Shutting down GateServer manager");
+        LOGGER.info("Shutting down GateServer manager");
         scheduler.shutdownNow();
     }
 
     public void addGateServer(Channel channel, GateServerInfo serverInfo) {
         if (channel == null || serverInfo == null) {
-            log.warn("Cannot add GateServer, channel or info is null");
+            LOGGER.warn("Cannot add GateServer, channel or info is null");
             return;
         }
 
@@ -74,7 +74,7 @@ public class GateServerManager {
 
         channelToServerMap.put(channel, serverInfo);
 
-        log.info("Added GateServer: id={}, remote={} ", serverInfo.getServerId(), serverInfo.getRemoteAddress());
+        LOGGER.info("Added GateServer: id={}, remote={} ", serverInfo.getServerId(), serverInfo.getRemoteAddress());
     }
 
     public void onGateServerDisconnected(GateServerInfo serverInfo) {
@@ -82,7 +82,7 @@ public class GateServerManager {
             return;
         }
 
-        log.warn("GateServer disconnected: id={}", serverInfo.getServerId());
+        LOGGER.warn("GateServer disconnected: id={}", serverInfo.getServerId());
         gateServers.remove(serverInfo.getServerId());
         if (serverInfo.getChannelId() != null) {
             channelIdToServerMap.remove(serverInfo.getChannelId());
@@ -94,11 +94,11 @@ public class GateServerManager {
 
     public void sendToGateServer(Channel channel, int messageId, byte[] payload) {
         if (channel == null || !channel.isActive()) {
-            log.warn("GateServer channel not active, cannot send message: {}", messageId);
+            LOGGER.warn("GateServer channel not active, cannot send message: {}", messageId);
             return;
         }
         if (payload == null || payload.length == 0) {
-            log.warn("Payload is empty for message: {}", messageId);
+            LOGGER.warn("Payload is empty for message: {}", messageId);
             return;
         }
 
@@ -158,20 +158,20 @@ public class GateServerManager {
             if (serverInfo.getChannelId() != null) {
                 channelIdToServerMap.remove(serverInfo.getChannelId());
             }
-            log.info("Removed GateServer: id={}", serverInfo.getServerId());
+            LOGGER.info("Removed GateServer: id={}", serverInfo.getServerId());
         }
     }
 
     private void checkConnections() {
-        log.debug("Checking connections for {} GateServers", gateServers.size());
+        LOGGER.debug("Checking connections for {} GateServers", gateServers.size());
         long timeoutMillis = 60_000L;
         for (GateServerInfo serverInfo : gateServers.values()) {
             Channel channel = serverInfo.getChannel();
             if (channel == null || !channel.isActive()) {
-                log.warn("GateServer {} connection lost", serverInfo.getServerId());
+                LOGGER.warn("GateServer {} connection lost", serverInfo.getServerId());
                 removeGateServer(channel);
             } else if (serverInfo.isTimeout(timeoutMillis)) {
-                log.warn("GateServer {} connection timeout, closing channel", serverInfo.getServerId());
+                LOGGER.warn("GateServer {} connection timeout, closing channel", serverInfo.getServerId());
                 channel.close();
                 onGateServerDisconnected(serverInfo);
             } else {
@@ -194,14 +194,14 @@ public class GateServerManager {
             return false;
         }
         if (gsid <= 0) {
-            log.warn("GateServer register rejected: invalid gsid={}, remote={}", gsid, channel.remoteAddress());
+            LOGGER.warn("GateServer register rejected: invalid gsid={}, remote={}", gsid, channel.remoteAddress());
             return false;
         }
 
         String expected = sceneServerPassword != null ? sceneServerPassword : "";
         String actual = pwd != null ? pwd : "";
         if (!expected.equals(actual)) {
-            log.warn("GateServer register rejected: bad password, gsid={}, remote={}", gsid, channel.remoteAddress());
+            LOGGER.warn("GateServer register rejected: bad password, gsid={}, remote={}", gsid, channel.remoteAddress());
             return false;
         }
 

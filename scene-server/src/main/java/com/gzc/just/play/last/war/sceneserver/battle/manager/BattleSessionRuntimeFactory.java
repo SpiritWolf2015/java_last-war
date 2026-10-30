@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 @Component
 public class BattleSessionRuntimeFactory {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
     /**
      * 动态单位 objguid 的起点（对齐 C++ SSKernelCfg.xml 的 MiniBattleObjNum）。
      * 必须大于所有地图配置里的静态 objIdx 最大值（当前三张图最大为 111）。
@@ -210,7 +210,7 @@ public class BattleSessionRuntimeFactory {
             try {
                 battleSession.initSolderBorn(effectiveMapId);
             } catch (Exception e) {
-                logger.warn("initSolderBorn failed, solder wave disabled: battleId={} mapId={}",
+                LOGGER.warn("initSolderBorn failed, solder wave disabled: battleId={} mapId={}",
                         battleSession.getBattleId(), effectiveMapId, e);
             }
         }

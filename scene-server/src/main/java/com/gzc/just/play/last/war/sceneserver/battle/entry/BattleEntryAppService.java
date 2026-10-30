@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 @Service
 public class BattleEntryAppService {
 
-    private static final Logger log = LoggerFactory.getLogger(BattleEntryAppService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
 
     private static final int ERR_OK = 0;
     private static final int ERR_INVALID_BATTLE = 2;
@@ -143,6 +143,6 @@ public class BattleEntryAppService {
         battle.setStateStartTime(now);
         battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
         battle.setSelectRuneDeadline(0L);
-        log.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());
+        LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());
     }
 }

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component("battlePhaseDurationConfig")
 public class BattlePhaseDurationConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattlePhaseDurationConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseDurationConfig.class);
 
     /** C++ c_tSelectHeroTime = 60000 */
     public static final long DEFAULT_SELECT_HERO_MS = 60_000L;
@@ -60,7 +60,7 @@ public class BattlePhaseDurationConfig {
 
     private static long toMillis(String name, int seconds, long defaultMillis) {
         if (seconds <= 0) {
-            logger.warn("Invalid lastwar.battle.phase.{}={}, fallback to {}ms (C++ default)",
+            LOGGER.warn("Invalid lastwar.battle.phase.{}={}, fallback to {}ms (C++ default)",
                     name, seconds, defaultMillis);
             return defaultMillis;
         }

@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
  */
 public class BattlePassiveTickSystem {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattlePassiveTickSystem.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattlePassiveTickSystem.class);
 
     private final BattleSession session;
     private final PassiveSkillManager passiveSkillManager;
@@ -52,7 +52,7 @@ public class BattlePassiveTickSystem {
         try {
             actionStateSyncSystem.syncIfNeeded(unit);
         } catch (Exception e) {
-            logger.debug("[BATTLE_STATE_SYNC] failed after passive tick: battleId={} unitId={}",
+            LOGGER.debug("[BATTLE_STATE_SYNC] failed after passive tick: battleId={} unitId={}",
                     session.getBattleId(),
                     unit.getObjectId(),
                     e);
@@ -63,7 +63,7 @@ public class BattlePassiveTickSystem {
         try {
             action.run();
         } catch (Exception e) {
-            logger.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+            LOGGER.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
         }
     }
 }

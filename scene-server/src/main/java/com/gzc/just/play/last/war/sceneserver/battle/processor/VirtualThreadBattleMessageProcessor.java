@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 public class VirtualThreadBattleMessageProcessor implements BattleMessageProcessor {
 
 
-    private static final Logger log = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
     private final com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -82,7 +82,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
 
 
-            default -> log.debug("Battle thread got unhandled msgId {} from player {}", messageId, playerId);
+            default -> LOGGER.debug("Battle thread got unhandled msgId {} from player {}", messageId, playerId);
         }
     }
 
@@ -109,7 +109,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             sendBattleStateChange(playerId, result.getBattleStateChange());
 
         } catch (Exception e) {
-            log.error("handleAskEnterBattle failed", e);
+            LOGGER.error("handleAskEnterBattle failed", e);
         }
     }
 
@@ -124,20 +124,20 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             double z = msg.getDir().getZ();
             var result = virtualThreadBattleMessageHandler.handlePlayerMove(playerId, x, z);
             if (!result.isSuccess()) {
-                log.warn("AskMoveDir failed userId {} err {}", playerId, result.getErrorCode());
+                LOGGER.warn("AskMoveDir failed userId {} err {}", playerId, result.getErrorCode());
             }
         } catch (Exception e) {
-            log.error("handleAskMoveDir failed", e);
+            LOGGER.error("handleAskMoveDir failed", e);
         }
     }
 
     private void handleTrySelectHero(long playerId, byte[] bytes, ChannelHandlerContext ctx) {
         try {
             GCToSS.TrySeleceHero msg = GCToSS.TrySeleceHero.parseFrom(bytes);
-            log.info("[BATTLE_FLOW] BattleThread got TrySelectHero: userId={}, heroId={}", playerId, msg.getHeroid());
+            LOGGER.info("[BATTLE_FLOW] BattleThread got TrySelectHero: userId={}, heroId={}", playerId, msg.getHeroid());
             virtualThreadBattleMessageHandler.handleTrySelectHero(playerId, msg.getHeroid());
         } catch (Exception e) {
-            log.error("handleTrySelectHero failed", e);
+            LOGGER.error("handleTrySelectHero failed", e);
         }
     }
 
@@ -147,7 +147,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             int heroId = msg.getHeroid();
             virtualThreadBattleMessageHandler.handleSelectHero(playerId, heroId);
         } catch (Exception e) {
-            log.error("handleSelectHero failed", e);
+            LOGGER.error("handleSelectHero failed", e);
         }
     }
 
@@ -156,7 +156,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.SelectRunePage msg = GCToSS.SelectRunePage.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleSelectRunePage(playerId, msg.getPageindex());
         } catch (Exception e) {
-            log.error("handleSelectRunePage failed", e);
+            LOGGER.error("handleSelectRunePage failed", e);
         }
     }
 
@@ -165,7 +165,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.BuyGoods msg = GCToSS.BuyGoods.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleBuyGoods(playerId, msg.getTypeid());
         } catch (Exception e) {
-            log.error("handleBuyGoods failed", e);
+            LOGGER.error("handleBuyGoods failed", e);
         }
     }
 
@@ -174,7 +174,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.UseGoods msg = GCToSS.UseGoods.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleUseGoods(playerId, msg.getGoodspos());
         } catch (Exception e) {
-            log.error("handleUseGoods failed", e);
+            LOGGER.error("handleUseGoods failed", e);
         }
     }
 
@@ -183,7 +183,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.SellGoods msg = GCToSS.SellGoods.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleSellGoods(playerId, msg.getGoodspos());
         } catch (Exception e) {
-            log.error("handleSellGoods failed", e);
+            LOGGER.error("handleSellGoods failed", e);
         }
     }
 
@@ -192,7 +192,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.MoveGoods msg = GCToSS.MoveGoods.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleMoveGoods(playerId, msg.getFrompos(), msg.getTopos());
         } catch (Exception e) {
-            log.error("handleMoveGoods failed", e);
+            LOGGER.error("handleMoveGoods failed", e);
         }
     }
 
@@ -202,7 +202,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.BuReborn.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleBuyRebornHero(playerId);
         } catch (Exception e) {
-            log.error("handleBuyRebornHero failed", e);
+            LOGGER.error("handleBuyRebornHero failed", e);
         }
     }
 
@@ -213,7 +213,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.LoadComplete.parseFrom(bytes); // 仅校验
             virtualThreadBattleMessageHandler.handleLoadBattleComplete(playerId);
         } catch (Exception e) {
-            log.error("handleLoadComplete failed", e);
+            LOGGER.error("handleLoadComplete failed", e);
         }
     }
 
@@ -227,7 +227,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
                 virtualThreadBattleMessageHandler.handleMoveToPosition(playerId, x, z);
             }
         } catch (Exception e) {
-            log.error("handleMovePos failed", e);
+            LOGGER.error("handleMovePos failed", e);
         }
     }
 
@@ -237,7 +237,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             int removeSlot = msg.hasRemoveid() ? msg.getRemoveid() : 0;
             virtualThreadBattleMessageHandler.handleAbsorbMonster(playerId, removeSlot);
         } catch (Exception e) {
-            log.error("handleAbsorbMonster failed", e);
+            LOGGER.error("handleAbsorbMonster failed", e);
         }
     }
 
@@ -248,7 +248,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             long guid = msg.hasGuid() ? msg.getGuid() : 0L;
             virtualThreadBattleMessageHandler.handleLockTarget(playerId, guid);
         } catch (Exception e) {
-            log.error("handleLockTarget failed", e);
+            LOGGER.error("handleLockTarget failed", e);
         }
     }
 
@@ -257,7 +257,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.UseSkill msg = GCToSS.UseSkill.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handlePlayerAttack(playerId, 0L, msg.getSkillid());
         } catch (Exception e) {
-            log.error("handleUseSkill failed", e);
+            LOGGER.error("handleUseSkill failed", e);
         }
     }
 
@@ -266,7 +266,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleReportAltarStrawSolder(playerId, msg);
         } catch (Exception e) {
-            log.error("handleReportAltarStrawSolder failed", e);
+            LOGGER.error("handleReportAltarStrawSolder failed", e);
         }
     }
 
@@ -275,7 +275,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.GasExplosion.parseFrom(bytes); // 仅校验
             virtualThreadBattleMessageHandler.handleGasExplosion(playerId);
         } catch (Exception e) {
-            log.error("handleGasExplosion failed", e);
+            LOGGER.error("handleGasExplosion failed", e);
         }
     }
 
@@ -285,7 +285,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.parseFrom(bytes);
             virtualThreadBattleMessageHandler.handleGuideStepComp(playerId, msg);
         } catch (Exception e) {
-            log.error("handleGuideStepComp failed", e);
+            LOGGER.error("handleGuideStepComp failed", e);
         }
     }
 
@@ -330,7 +330,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
             );
 
         } catch (Exception e) {
-            log.error("broadcastHeroFreeStateSnapshot failed", e);
+            LOGGER.error("broadcastHeroFreeStateSnapshot failed", e);
         }
     }
 
@@ -343,13 +343,13 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
         var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
         if (netInfo == null || !netInfo.isValid()) {
-            log.warn("sendToUser failed: missing netInfo for guid={} otherMsgId={}", guid, otherMsgId);
+            LOGGER.warn("sendToUser failed: missing netInfo for guid={} otherMsgId={}", guid, otherMsgId);
             return false;
         }
 
         var gsInfo = gateServerManager.getGateServer(netInfo.getGateServerId());
         if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
-            log.warn("sendToUser failed: gate channel not active for guid={} gateServerId={} otherMsgId={}", guid, netInfo.getGateServerId(), otherMsgId);
+            LOGGER.warn("sendToUser failed: gate channel not active for guid={} gateServerId={} otherMsgId={}", guid, netInfo.getGateServerId(), otherMsgId);
             return false;
         }
 
@@ -395,7 +395,7 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
                     .build();
             sendToUser(guid, GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE, askRet.toByteArray());
         } catch (Exception e) {
-            log.error("Failed to build/send AskRet", e);
+            LOGGER.error("Failed to build/send AskRet", e);
         }
     }
 }

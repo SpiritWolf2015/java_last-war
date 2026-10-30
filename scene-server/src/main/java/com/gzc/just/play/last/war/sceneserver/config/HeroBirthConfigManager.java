@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @Component
 public class HeroBirthConfigManager {
 
-    private static final Logger log = LoggerFactory.getLogger(HeroBirthConfigManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HeroBirthConfigManager.class);
 
     private static final String RESOURCE = "CSBattleMgr/MapConfig/SS_HeroBirthConfig.xml";
 
@@ -73,7 +73,7 @@ public class HeroBirthConfigManager {
         if (fallback == null) {
             fallback = BUILTIN_FALLBACK;
         }
-        log.warn("[HeroBirthCfg] missing born pos for mapId={}, camp={}, fallback to mapId={}, camp={}",
+        LOGGER.warn("[HeroBirthCfg] missing born pos for mapId={}, camp={}, fallback to mapId={}, camp={}",
                 mapId, camp, fallback.mapId(), fallback.camp());
         return fallback;
     }
@@ -81,7 +81,7 @@ public class HeroBirthConfigManager {
     private void load() {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(RESOURCE)) {
             if (in == null) {
-                log.warn("[HeroBirthCfg] resource not found: {}", RESOURCE);
+                LOGGER.warn("[HeroBirthCfg] resource not found: {}", RESOURCE);
                 return;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -98,15 +98,15 @@ public class HeroBirthConfigManager {
                 Vector3 pos = parseVector3(textOf(info, "HeroBirthCoordinates"));
                 Vector3 dir = parseVector3(textOf(info, "Orientation"));
                 if (mapId <= 0 || camp <= 0 || pos == null || dir == null) {
-                    log.warn("[HeroBirthCfg] skip invalid row: mapId={}, camp={}", mapId, camp);
+                    LOGGER.warn("[HeroBirthCfg] skip invalid row: mapId={}, camp={}", mapId, camp);
                     continue;
                 }
                 byMapAndCamp.computeIfAbsent(mapId, k -> new LinkedHashMap<>())
                         .put(camp, new HeroBornPos(mapId, camp, pos, dir));
             }
-            log.info("[HeroBirthCfg] loaded mapCount={} ({})", byMapAndCamp.size(), RESOURCE);
+            LOGGER.info("[HeroBirthCfg] loaded mapCount={} ({})", byMapAndCamp.size(), RESOURCE);
         } catch (Exception e) {
-            log.error("[HeroBirthCfg] failed to load " + RESOURCE, e);
+            LOGGER.error("[HeroBirthCfg] failed to load " + RESOURCE, e);
         }
     }
 

@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class BuffEffect extends SkillEffect {
 
-    private static final Logger log = LoggerFactory.getLogger(BuffEffect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BuffEffect.class);
 
     private Map<GameUnit, AttributeModifierSet> appliedModifiers;
     private long lastIntervalTrigger;
@@ -81,7 +81,7 @@ public class BuffEffect extends SkillEffect {
         }
 
         appliedModifiers.clear();
-        log.debug("Buff effect ended: {}", config.getEffectName());
+        LOGGER.debug("Buff effect ended: {}", config.getEffectName());
     }
 
     /**
@@ -106,7 +106,7 @@ public class BuffEffect extends SkillEffect {
 
         appliedModifiers.put(target, modifiers);
 
-        log.debug("Buff applied to target: {} -> {} ({})",
+        LOGGER.debug("Buff applied to target: {} -> {} ({})",
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
 
@@ -118,7 +118,7 @@ public class BuffEffect extends SkillEffect {
             removeAttributeModifier(target, modifier.attributeType, modifier.value, modifier.isMultiplicative);
         }
 
-        log.debug("Buff removed from target: {} -> {} ({})",
+        LOGGER.debug("Buff removed from target: {} -> {} ({})",
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
 
@@ -238,7 +238,7 @@ public class BuffEffect extends SkillEffect {
                 break;
             // 其他属性类型...
             default:
-                log.warn("Unsupported attribute type: {}", attributeType);
+                LOGGER.warn("Unsupported attribute type: {}", attributeType);
                 break;
 
         }
@@ -354,7 +354,7 @@ public class BuffEffect extends SkillEffect {
     private void triggerIntervalEffect(long currentTime) {
         // 间隔效果通常是治疗或伤害
         // 这里可以根据配置触发相应的效果
-        log.debug("Buff interval effect triggered: {}", config.getEffectName());
+        LOGGER.debug("Buff interval effect triggered: {}", config.getEffectName());
     }
 
     /**

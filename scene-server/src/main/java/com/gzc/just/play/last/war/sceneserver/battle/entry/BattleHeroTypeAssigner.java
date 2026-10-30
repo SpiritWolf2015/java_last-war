@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 @Component
 public class BattleHeroTypeAssigner {
 
-    private static final Logger log = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 
     /** 地图默认英雄：池不可用时保持现状行为（对齐 C++ 回退默认英雄）。 */
     public static final int DEFAULT_HERO_TYPE_ID = 10001;
@@ -66,7 +66,7 @@ public class BattleHeroTypeAssigner {
 
         boolean poolEmpty = pool.isEmpty();
         if (poolEmpty) {
-            log.warn("[BATTLE_HERO_ASSIGN] Robot hero pool is empty (NotifyHeroCfgList not received?), "
+            LOGGER.warn("[BATTLE_HERO_ASSIGN] Robot hero pool is empty (NotifyHeroCfgList not received?), "
                     + "fall back to default hero {} for all, seats={}", DEFAULT_HERO_TYPE_ID, users.size());
         }
 
@@ -120,7 +120,7 @@ public class BattleHeroTypeAssigner {
         }
 
         if (duplicated) {
-            log.warn("[BATTLE_HERO_ASSIGN] Hero pool insufficient (pool={}, seats={}), some seats reuse the same hero",
+            LOGGER.warn("[BATTLE_HERO_ASSIGN] Hero pool insufficient (pool={}, seats={}), some seats reuse the same hero",
                     pool.size(), users.size());
         }
         return result;
