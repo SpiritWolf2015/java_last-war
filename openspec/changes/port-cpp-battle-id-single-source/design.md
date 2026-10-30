@@ -135,10 +135,12 @@ SS→CS 走服务器间 `ServerMessage(msgId, payload)`（`sendServerMessage`）
 
 ## Open Questions
 
-1. **引导建战入口**：`central-server` 未检索到 `GUIDE1` 相关建战代码，`scene-server` 只在
-   `BattleSessionRuntimeFactory:153` 按 `GUIDE1` 选 runtime。C++ 引导战由 CS 发号并下发
-   `CreateBattle`（`CSUserMgr_GCGuideMsg.cpp:87`）。若 Java 的引导战当前不走 CS，本轮是否要一并
-   补上这条入口？（建议：本轮先把发号器开放给引导入口，若确认无该入口则记为后续 change。）
+1. **引导建战入口**（2026-10-30 已决策：**不在本 change 范围，记为后续 change**）：
+   `central-server` 未检索到 `GUIDE1` 相关建战代码，`scene-server` 只在
+   `BattleSessionRuntimeFactory:153` 按 `GUIDE1` 选 runtime；而 C++ 引导战由 CS 发号并下发
+   `CreateBattle`（`CSUserMgr_GCGuideMsg.cpp:87`）。
+   本 change 只把发号器开放成唯一来源（引导入口一旦补上即走同一个 `BattleIdGenerator`），
+   「补 CS 侧引导建战入口」另开 change 处理。
 2. **孤儿清理是否可复用既有 finish 路径**：需复核 `openspec/specs/battle-finish-rules/spec.md`；
    本设计暂按「只清理、不结算」实施。
 3. **是否需要对账重发**：若联调发现 SS 重连事件在 all-in-one 起步阶段早于 CS handler 就绪，
