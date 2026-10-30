@@ -37,7 +37,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 
 /**
@@ -65,8 +64,9 @@ public class MatchmakingService implements BattleMatchedHandler {
     // nsid -> Gate ChannelHandlerContext 映射
     private final Map<Integer, ChannelHandlerContext> nsidToGateCtx = new ConcurrentHashMap<>();
     
-    // 战斗 ID 生成器
-    private final AtomicLong battleIdGenerator = new AtomicLong(System.currentTimeMillis());
+    // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator battleIdGenerator;
     /** AI 机器人的 guid 基数与昵称前缀（CreateBattle 中 ifAiRobot=true 的座位） */
     private static final long AI_ROBOT_GUID_BASE = 900_000_000L;
     private static final String AI_ROBOT_NAME_PREFIX = "AI-";
@@ -539,7 +539,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             return false;
         }
 
-        long battleId = battleIdGenerator.incrementAndGet();
+        long battleId = battleIdGenerator.next();
 
         logger.info("createBattle: battleId={}, mapId={}, players={}",
                 battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());

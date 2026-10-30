@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +47,7 @@ class MatchmakingServiceCreateBattleTest {
     void singlePlayerWithAiRobotsCreatesBattle() throws Exception {
         MatchmakingService service = new MatchmakingService();
         inject(service, "centralServerConnector", connector);
+        inject(service, "battleIdGenerator", new BattleIdGenerator());
         when(connector.getConnectionManager()).thenReturn(connectionManager);
         when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.SCENE_SERVER)).thenReturn(true);
         when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))

@@ -26,6 +26,11 @@ public class SceneServerConnector extends NacosAwareConnector {
         super(connectionManager);
     }
 
+    /** 战斗对账上报服务（非 test profile 下由容器注入） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService
+            battleSyncAllBattleInfoService;
+
     private static final Logger log = LoggerFactory.getLogger(SceneServerConnector.class);
 
     @PostConstruct
@@ -33,6 +38,27 @@ public class SceneServerConnector extends NacosAwareConnector {
         log.info("Initializing SceneServer connections...");
         initializeConnections();
         log.info("SceneServer connections initialization completed");
+    }
+
+    /**
+     * 与 CentralServer 建链/重连成功后上报战斗对账信息
+     * （对齐 C++ {@code EVT_SS2CS_SyncAllGameInfo} -> {@code PostMsgToCS_SyncAllBattleInfo}，
+     * {@code SSBattleMgr.cpp:121-122}）。
+     */
+    @Override
+    protected void onConnected(String serviceName,
+                               ServerConnectionManager.ServerType serverType,
+                               com.gzc.just.play.last.war.common.distributed.ServiceInstance instance,
+                               io.netty.channel.Channel channel) {
+        if (serverType != ServerConnectionManager.ServerType.CENTRAL_SERVER
+                || battleSyncAllBattleInfoService == null) {
+            return;
+        }
+        try {
+            battleSyncAllBattleInfoService.reportToCentral();
+        } catch (Exception e) {
+            log.error("Failed to report SyncAllBattleInfo to CentralServer", e);
+        }
     }
 
     @Override

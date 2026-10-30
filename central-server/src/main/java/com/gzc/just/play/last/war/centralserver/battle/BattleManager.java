@@ -49,8 +49,10 @@ public class BattleManager {
     
     private final ConcurrentHashMap<Long, Long> userToRoomId = new ConcurrentHashMap<>();
     
-    private final AtomicLong battleIdGenerator = new AtomicLong(1000);
-    
+    /** battleId 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器 */
+    @Autowired(required = false)
+    private BattleIdGenerator battleIdGenerator;
+
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
     private ScheduledExecutorService scheduler;
@@ -89,7 +91,7 @@ public class BattleManager {
 
     
     public CompletableFuture<Battle> createBattle(long creatorId, String battleName, int mapId, int maxPlayers) {
-        long battleId = battleIdGenerator.incrementAndGet();
+        long battleId = battleIdGenerator.next();
         
         logger.info("Creating battle: creatorId={}, battleName={}, mapId={}, maxPlayers={}, battleId={}", 
                    creatorId, battleName, mapId, maxPlayers, battleId);
@@ -279,6 +281,38 @@ public class BattleManager {
 
 
     
+    /**
+     * 当前持有的全部 battleId（供 SS 对账取差集使用）。
+     *
+     * @return battleId 快照
+     */
+    public Set<Long> getBattleIds() {
+        return Collections.unmodifiableSet(new HashSet<>(battleMap.keySet()));
+    }
+
+    /**
+     * 清除对账差集里的孤儿战斗：只从本进程战斗表移除并解除玩家归属，
+     * SHALL NOT 触发结算、SHALL NOT 通知 SceneServer。
+     *
+     * <p>对齐 C++ {@code CCSBattleMgr::OnMsgFromSS_AllBattleInfo} 里的
+     * {@code OnFinish(NULL)} + erase + delete（{@code CSBattleMgr_SSMsg.cpp:35-40}）：
+     * 该动作是清理而非结算，SS 上已没有这场战斗。</p>
+     *
+     * @param battleId 待清除的战斗
+     * @return 是否真的清除了一场战斗
+     */
+    public boolean removeOrphanBattle(long battleId) {
+        Battle battle = battleMap.remove(battleId);
+        if (battle == null) {
+            return false;
+        }
+        for (Long playerId : battle.getPlayers()) {
+            userToBattleId.remove(playerId);
+        }
+        logger.warn("Orphan battle {} removed by SS reconciliation", battleId);
+        return true;
+    }
+
     public void destroyBattle(long battleId) {
         Battle battle = battleMap.remove(battleId);
         if (battle != null) {
