@@ -159,9 +159,15 @@
 移植收尾必须回写 `docs/cppToJava/battle/SceneServerAnalysis/`。
 细则：`.codebuddy/rules/移植文档沉淀规则.md`
 
-**A7 · 对外下发的实体 GUID 与内部索引分离**
-对外下发的建筑/单位 GUID 必须剥掉 `battleId` 高位（GUID 即 objIdx），
-否则客户端会出现双模型或丢失表现。内部索引与对外标识不得混用同一个 long。
+**A7 · 对外下发的实体 GUID 必须与客户端实体标识一致（对齐 C++）**
+battle 内 ID 一律对齐 C++ `CSSBattle`：静态建筑的 objguid 就是地图配置的 `objIdx`，
+动态单位是 battle 内递增序号（起点 `MiniBattleObjNum`，必须大于静态 objIdx 最大值），
+效果实例 ID 是另一个独立的 battle 内 INT32 序号。
+
+因此**内部值与对外下发值相同**，不再需要「剥离高位」的转换层：任何把 `battleId`
+或其它跨战斗前缀编码进 objguid 的做法都 SHALL NOT——既会撞 long 符号位（曾导致整个
+世界 units=0），也会让客户端按 `objIdx` 建好的建筑实体再建一份（双模型 / 丢表现）。
+依据：`openspec/specs/battle-object-id-allocation/spec.md`
 
 **A8 · 协议与序列化格式按既有契约，不自行升级**
 CS↔SS 配置下发走 msgpack 且锁 0.9.8；客户端↔服务器与服务器↔服务器两种线格式不得混用
@@ -211,6 +217,6 @@ CS↔SS 配置下发走 msgpack 且锁 0.9.8；客户端↔服务器与服务器
 | 11 | 是否为服务发现/配置缺失加了静态兜底或静默降级？ | A4 |
 | 12 | 共享连接的路由是否按 `(namespace, msgId)` 判唯一归属，歧义是否报错？ | A5 |
 | 13 | 移植是否完整复刻语义，且没有照抄无调用点的死代码？ | A6 |
-| 14 | 对外下发的 GUID 是否已剥离 `battleId` 高位？ | A7 |
+| 14 | battle 内 ID 是否对齐 C++（建筑=配置 `objIdx`、动态=战斗内序号、effectId=独立 INT32），且对外下发值与内部值一致、不含 `battleId` 前缀？ | A7 |
 | 15 | 序列化格式/线格式是否与既有契约一致（msgpack 0.9.8、两种线格式不混用）？ | A8 |
 | 16 | 是否触碰了 `cpp_lastwar` / `unity_lastwar` 以外的只读源码？ | A9 |

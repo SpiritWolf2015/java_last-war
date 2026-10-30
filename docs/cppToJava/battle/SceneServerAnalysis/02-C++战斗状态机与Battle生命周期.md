@@ -274,3 +274,23 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 
 
 
+
+## 11. 补充（2026-10-30）：战斗内 ID 方案变更 —— §10.2 / §10.3 的双轨口径已作废
+
+- **C++ 事实不变**（只是行号订正）：`AddNPC` 里 `un64ObjIdx >= 1` 时 `sObjGUID = un64ObjIdx`
+  （`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp:1430-1433`，
+  本文 §10.2 旧写 `:1428-1432` 偏两行）；动态单位走 `GenerateObjGUID() = ++m_n64ObjectID`
+  （`.../SSBattle.h:455`），起点 = 配置 `MiniBattleObjNum`（`.../SSBattle.cpp:45` ←
+  `.../SSWorkThreadMgr.cpp:77` ← `C:/lastWar/Server_2015021/cpp_lastwar/conf/SSKernel/SSKernelCfg.xml:16`，现网 60）；
+  效果实例 ID 是另一个独立 per-battle INT32（`.../SSBattle.cpp:866-870`，初值 0 见 `:61`）。
+- **Java 已删除双轨**（openspec change `remove-unit-to-session-global-registry`，已实施未归档）：
+  `UNIT_TO_SESSION` / `getSessionByUnitId` / `composeObjGuid` / `staticObjIdxOf` / `clientVisibleObjGuid`
+  全部删除；单位改由构造注入 `BattleSession`（`GameUnit#getSession()`），对外下发一律 `getObjectId()`。
+  于是 C++ 的「配置 objIdx = 单位表 key = 对外 objGUID」在 Java 也成立，
+  §10.3 的三域表收敛为**单域**。
+- **起点 112 是刻意偏离 C++ 的 60**：1000 图 objIdx 100~111 与从 61 起的动态计数段相交，
+  C++ 在开战约 1~2 分钟后会持续丢兵（兵线 `AddNPC` 返回 NULL → `SSBattle_Func.cpp:132-141`
+  ELOG + `continue`，且不推进 `SetNPCNextBornCDMisec` `:150/159/166`）；Java 取 112 规避。
+- 完整口径见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`；
+  `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md` §5.1/5.1.1 同批作废。
+

@@ -1598,3 +1598,33 @@
      属「Java 侧从未实现」，是否补实现待定。
 - 细节沉淀：`details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`；
   只读 offset 参考：`docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`。
+
+## 13. 战斗内 ID 分配与单位所属战斗绑定（2026-10-30，change `remove-unit-to-session-global-registry`）
+
+> change 已实施、未归档。本节为最新口径；本节之前涉及 `clientVisibleObjGuid` / `battleId` 高位 /
+> `UNIT_TO_SESSION` 的旧表述（如 `:89-90`、`:248-257`、`:267`、`:939`）**已过期，保留备查**。
+> 细节见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`。
+
+| 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 单位持有战斗 | `CSSGameObject` 构造注入 `CSSBattle* m_pcBattle` + `GetCurBattle()`（`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameObject.h:46/59/86`） | `GameUnit#battleSession`（final，`:48`）+ `getSession()`（`:55`），构造 `:846`；`NPC`/`Hero` 透传；5 处 NPC 创建点显式传 session（`BattleMapNpcManager:276`、`BattleSpawnSystem:434/741/781/813`、`SkillEffectFactory:324`） | ✅ 已对齐（原为全局反查表 `UNIT_TO_SESSION`，52 处调用已改 `unit.getSession()`） |
+| 单位表 | per-battle `m_cGameObjectMap`（`SSBattle.h:48/206`）；`GetGameObjectByGUIDIdx`（`SSBattle.cpp:741-753`，`guidIdx<1` → NULL） | `UnitRegistry` 只维护本 session 内 `units / unitSkillManagers / unitStatusEffectManagers`；`UNIT_TO_SESSION`、`getSessionByUnitId`、`clearUnitToSessionBindings` 已删除 | ✅ 已对齐 |
+| 动态单位 objguid | `++m_n64ObjectID`（`SSBattle.h:455`），起点 = `MiniBattleObjNum`（`SSBattle.cpp:45` ← `SSWorkThreadMgr.cpp:77` ← `conf/SSKernel/SSKernelCfg.xml:16`，现网 **60**） | `BattleRuntimeContext#nextSummonObjGuid`（`:80`），起点 = `lastwar.battle.mini-battle-obj-num`（默认 **112**，`application.yml:54`、`BattleSessionRuntimeFactory:37`），首个值 113 | ⚠️ **刻意偏离 C++ 值 60**：1000 图 objIdx 100~111 与动态段相交会持续丢兵（C++ 既有缺陷） |
+| 静态建筑 objguid | `sObjGUID = un64ObjIdx`（`SSBattle.cpp:1430-1433`，`<1` 才 `GenerateObjGUID()`） | `BattleRuntimeContext#nextStaticNpcObjGuid`（`:89`，`objIdx<=0` → 0）；`BattleMapNpcManager:202/276` | ✅ 已对齐，对外原值下发 |
+| 效果实例 ID | `GetUniqueEffectID()`（`SSBattle.cpp:866-870`，初值 0 见 `:61`，INT_MAX 归零）；调用点 `SSEffectMgr.cpp:207/473`、`SSPassiveSkill.cpp:251`、`SSSkillEffect_Fly.cpp:90/355` | `BattleRuntimeContext#nextUniqueEffectId`（`:97`）；`BattleEffectManager:75`、`BuffManager:234`、`PassiveSkillManager:79`、`FlyEffect:845` | ✅ 已对齐，出口 `& 0x7fffffff` 截断与 `nanoTime` 兜底已删 |
+| 对外下发 GUID | 内部值即对外值（客户端按 objIdx 建建筑实体，`unity_lastwar/Assets/Scripts/JxBlGame.cs:286-289`） | `SightNotifyService` / `ActionStateSyncSystem` / `BattleUnitEventBridgeService` / `BattleService` / `BattleFinishRulesService` 一律 `getObjectId()`；`clientVisibleObjGuid` 已删 | ✅ 已对齐（A7「剥离 battleId 高位」检查项自然满足） |
+| 撞号语义 | `EnterBattle` → `eEC_GameObjectAlreadyExist`（`SSBattle_Scene.cpp:36/40`），`AddNPC` 返回 NULL；兵线 ELOG + `continue` 且不推进 CD（`SSBattle_Func.cpp:132-141` vs `:150/159/166`） | `UnitRegistry#registerUnit` 保持「覆盖 + `[UNIT_REGISTRY] duplicate objGuid` error 日志」 | ⚠️ **未对齐**：Java 是静默顶掉，C++ 是丢弃新单位；是否移植硬失败语义另开 change |
+
+- **为什么 112 而不是 60**：C++ 的机制（进程级配置常量保证「起点 > 所有静态 objIdx」）是对的，
+  错的是取值——`MapObjCfg.xml` 里 1000 图 objIdx = 100~111，与从 61 起的动态计数段相交。
+  新增地图若出现 objIdx > 111，必须同步调大该配置。
+- **跨战斗 objguid 会重复**：与 C++ 同款代价，日志与断言须自带 `battleId`。
+- **客户端契约（下发值不可改）**：`GOAppear` 命中已有 GUID 就跳过新建
+  （`unity_lastwar/Assets/Scripts/GameLogic/CGLCtrl_GameLogic_MsgHandler.cs:3139-3148`）、
+  `BroadcastBuildingDestory` 查不到实体即丢弃（`:2605-2610`）、
+  `BattleFinish.bulidguid` 按 GUID 取实体播基地爆炸（`.../GameState/PlayState.cs:203-227`）。
+- **回归测试**：`BattleRuntimeContextObjGuidTest`（三个 ID 的起点与独立性）、
+  `BattleObjectGuidExportTest`（GOAppear 出口取值契约）。
+- **【待确认】**：客户端冒烟未做（下发值由大整数变为 113/114…）；`src/main` 无 `new Hero(` 生产路径，
+  英雄侧「构造注入已验证」不成立。
+

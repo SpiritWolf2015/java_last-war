@@ -516,3 +516,25 @@ if (eNormal == m_pAttackSkill->IfSkillUsable()) {
   `SS_SoldierWaypoints.xml` / `SS_DelayConfig.xml`，不是祭坛专属）；
 - 兵种与波次配置走 `MapBaseConfigManager.SolderBornCfg`，键是 `pathId`
   （`SS_MapBaseConfig.xml` 的 `WayID`），**不是 altarId**，不要与祭坛口径混淆。
+
+## 12. 2026-10-30 补充：双轨 GUID 已废弃，ID 域收敛为单域
+
+- 本文 §5.1 / §5.1.1 记录的「内部 `(battleId << 32) | objIdx`、对外 `clientVisibleObjGuid` 还原」
+  双轨方案，已由 openspec change `remove-unit-to-session-global-registry`
+  （commits `5394f969` / `611dd2de` / `c11591ef` / `8a1ba882` / `1ba5ec43`，已实施未归档）删除。
+  判定依据：该双轨是 **Java 自造机制**——C++ 里单位由 `CSSGameObject` 构造注入 `CSSBattle*`
+  （`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameObject.h:46/59/86`），
+  单位表是 per-battle 的 `m_cGameObjectMap`（`.../SSBattle.h:48/206`），
+  既没有进程级全局反查表，也不需要 `battleId` 高位。
+- **现状口径**：静态建筑 objguid = 配置 `objIdx`（与本文 §4.2 的 C++ 结论完全一致）；
+  动态单位 objguid = battle 内递增序号（起点 `lastwar.battle.mini-battle-obj-num`，默认 112）；
+  效果实例 ID = 另一个独立 per-battle INT32；对外下发一律取 `getObjectId()`。
+  祭坛兵查表（`BattleSpawnSystem#reportAltarStrawSolder:173` 按 `nextStaticNpcObjGuid(altarId)`）
+  不再需要任何跨域转换——本文 §4.4 描述的「跨域转换责任落到每处查表代码」问题随之消失。
+- **作废范围**：本文 §2 结论 5/6 中「只有单位表 key 带 `battleId` 高位」与 §5.1.1 的 `0x80000000` 分段
+  不再成立；§11.2 / §11.3（祭坛兵必须玩家上报、「没有小兵」缺的是兵线那一支）继续有效。
+- 起点取 112 而非 C++ 现网的 60，是**刻意偏离**：C++ 的 60 只覆盖 objIdx ≤ 26，
+  1000 图 objIdx 100~111 会与动态计数段相交并持续丢兵。
+- 完整口径、C++ 三个 ID 的语义与行号、客户端契约，统一下沉到
+  `02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`（本文不重复展开）。
+

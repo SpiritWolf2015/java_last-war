@@ -14,7 +14,10 @@ import java.util.HashSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 战斗世界对象注册表：集中管理 unit 与其关联的技能/状态管理器，并提供 unit->session 反查。
+ * 战斗世界对象注册表：集中管理 unit 与其关联的技能/状态管理器。
+ *
+ * <p>本注册表只维护「本场战斗内」的索引，不提供任何进程级反查——单位所属战斗由构造注入
+ * （对齐 C++ CSSGameObject::m_pcBattle / GetCurBattle()），见 BattleSession / GameUnit#getSession()。
  * <p>
  * 说明：本类内部使用 ConcurrentHashMap，但业务语义上仍推荐“所有写入发生在 battle 虚拟线程”。
  */

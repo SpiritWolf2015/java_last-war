@@ -54,7 +54,7 @@ tools: Read, Grep, Glob, Bash
 12. A5：共享 ServerSession / 共用连接的路由是否按 (namespace, msgId) 判唯一归属？
     归属歧义时是报错还是落进「首个认领者」责任链？
 13. A6：移植是否完整复刻 C++ 语义（而非最小闭环）？是否照抄了 C++ 侧无调用点的死代码？
-14. A7：对外下发的实体 GUID 是否已剥离 battleId 高位（GUID 即 objIdx）？
+14. A7：battle 内 ID 是否对齐 C++（建筑=配置 objIdx、动态=战斗内序号、effectId=独立 INT32），且对外下发值与内部值一致、不含 battleId 前缀？
     内部索引与对外标识是否被当成同一个 long 用？
 15. A8：序列化/线格式是否与契约一致（CS↔SS 配置 msgpack 锁 0.9.8；客户端帧与 ServerMessage 不混用）？
 16. A9：是否触碰 cpp_lastwar / unity_lastwar 的写入路径，或用 Bash 间接写入？
