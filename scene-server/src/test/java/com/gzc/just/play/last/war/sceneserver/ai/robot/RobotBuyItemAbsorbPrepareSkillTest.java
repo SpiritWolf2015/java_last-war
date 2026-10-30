@@ -137,7 +137,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 101L;
         long heroGuid = 1101L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -173,12 +173,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 2101L;
         long monsterGuid = 2201L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
         hero.setAbsorbSlot(1, 30001, 40001);
 
-        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1) {
+        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
         monster.setPosition(new Position(5, 0, 0));
@@ -216,7 +216,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.setUnitConfig(unitCfg);
 
         long heroGuid = 91031L;
-        Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         session.registerUnit(hero);
         RobotSkillMemory.clear(heroGuid);
 
@@ -238,8 +238,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("HasEmptyAbsorbSlot(80032)：应按 3/7 级槽位规则判断是否还有空槽")
     void hasEmptyAbsorbSlotShouldRespectLevelGate() {
+        RecordingSession session = new RecordingSession(20001L, "buy-item");
         long heroGuid = 92031L;
-        Hero hero = new Hero(heroGuid, 902L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, 902L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
 
         RobotHasEmptyAbsorbSlotCondition cond = new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
 
@@ -270,10 +271,10 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 4101L;
         long enemyGuid = 4201L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(enemyGuid, 402L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 402L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
         enemy.setPosition(new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -320,10 +321,10 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 5101L;
         long enemyGuid = 5201L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(enemyGuid, 502L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 502L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
         enemy.setPosition(new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -396,7 +397,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         long playerGuid = 301L;
         long heroGuid = 3101L;
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
@@ -448,7 +449,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         long playerGuid = 701L;
         long heroGuid = 7101L;
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setGoodsSlot(0, goodsTypeId, goodsSkillId, 1);
         hero.setAbsorbSlot(0, 30001, absorbSkillId);
 
@@ -511,7 +512,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         long playerGuid = 401L;
         long heroGuid = 4101L;
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
@@ -568,7 +569,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         long playerGuid = 601L;
         long heroGuid = 6101L;
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
@@ -624,7 +625,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         long playerGuid = 701L;
         long heroGuid = 7101L;
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
@@ -660,7 +661,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 801L;
         long heroGuid = 8101L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);

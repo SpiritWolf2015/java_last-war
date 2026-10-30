@@ -85,10 +85,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         long heroGuid = 1101L;
         long enemyGuid = 2201L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
         enemy.setPosition(new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -151,7 +151,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         long playerGuid = 111L;
         long heroGuid = 1111L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -203,10 +203,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         long heroGuid = 1221L;
         long enemyGuid = 2201L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         hero.setPosition(new Position(0, 0, 0));
 
-        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0);
+        Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
         enemy.setPosition(new Position(enemyDistance, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
