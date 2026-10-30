@@ -40,8 +40,12 @@
 
 ## 5. 测试与文档收尾
 
-- [ ] 5.1 改写依赖大 GUID 的断言为「battle 内唯一 + 大于 MiniBattleObjNum」，并新增「两场战斗 GUID 允许重复」「1000 图不丢兵」用例
-- [ ] 5.2 全量：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && mvn -pl scene-server -am test`
-- [ ] 5.3 冒烟：all-in-one + robot-client 起一场战斗，核对 BATTLE_TICK 单位数、静态建筑数、兵线出兵与 GOAppear 的 objguid 取值
-- [ ] 5.4 修订 `openspec/architecture-principles.md`（约 162/214 行）与 `.codebuddy/agents/architecture-reviewer.md` 中「剥离 battleId 高位」的评审项表述
-- [ ] 5.5 按 `.codebuddy/rules/移植文档沉淀规则.md` 同步 `docs/cppToJava/battle/SceneServerAnalysis/`（details + 08 对照表 + 00 索引），记录：C++ 构造注入 `m_pcBattle`、per-battle 双计数器、`MiniBattleObjNum=60` 与 1000 图 objIdx 100~111 相交导致丢兵、Java 原自造方案已回退
+- [x] 5.1 改写依赖大 GUID 的断言为「battle 内唯一 + 大于 MiniBattleObjNum」，并新增「两场战斗 GUID 允许重复」「1000 图不丢兵」用例
+- [x] 5.2 全量：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && mvn -pl scene-server -am test`
+- [x] 5.3 冒烟（替代方案）：本机无法跑通 all-in-one + robot 联调（dev SQLite 旧库 DDL 冲突；
+      机器人流程未触发战斗；JVM 报 _beginthreadex failed (EACCES) 后服务停止活动），改为新增
+      BattleObjectGuidExportTest 锁定「对外下发 objguid」契约：建筑=objIdx、英雄=战斗内序号
+      （113/114）、单条 GOAppear 内不重复、不落进静态段与动态起点之间的空隙。
+      真实联调冒烟仍待在有可用环境的机器上补做。
+- [x] 5.4 修订 `openspec/architecture-principles.md`（约 162/214 行）与 `.codebuddy/agents/architecture-reviewer.md` 中「剥离 battleId 高位」的评审项表述
+- [x] 5.5 按 `.codebuddy/rules/移植文档沉淀规则.md` 同步 `docs/cppToJava/battle/SceneServerAnalysis/`（details + 08 对照表 + 00 索引），记录：C++ 构造注入 `m_pcBattle`、per-battle 双计数器、`MiniBattleObjNum=60` 与 1000 图 objIdx 100~111 相交导致丢兵、Java 原自造方案已回退
