@@ -1,111 +1,82 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.BiPredicate;
+import java.util.function.LongFunction;
+
+import com.google.protobuf.Message;
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
-
+import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-
-
-
-
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-
-import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
-
-
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-
-
-
-
-
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-
-
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-
-import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
-import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
-import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
-
-
-
-
-
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
-
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroStandAttackRuntime;
-
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
-
-
-
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
-import com.google.protobuf.Message;
-import io.netty.channel.ChannelHandlerContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-
-
-import java.util.List;
-import java.util.Random;
-import java.util.Set;
-
-import java.util.function.BiPredicate;
-import java.util.function.LongFunction;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 
 
@@ -142,10 +113,10 @@ public class BattleSession {
     }
 
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSession.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
     private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
-    
+
 
     private final long battleId;
     private final String battleName;
@@ -214,7 +185,7 @@ public class BattleSession {
     private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
 
 
-    
+
 
 
     // 消息处理器
@@ -370,21 +341,17 @@ public class BattleSession {
             this::enqueueWriteIfNeeded,
             this::enqueueWriteIfNeededWithResult);
 
-
-    // 战斗创建时间
-
-
-
+    /** 战斗创建时间（毫秒），用于超时判定与生命周期统计。 */
     private final long creationTime = System.currentTimeMillis();
 
     /** 当前 battle actor tick 的权威时间；供机器人节点在同一 battle 时钟下做节流/时间窗判断。 */
     private volatile long currentBattleTimeMillis = 0L;
-    
+
     // 战斗最大玩家数
     private final int maxPlayers = 10; // 默认最大玩家数为10
-    
 
-    
+
+
 
 
     /**
@@ -454,7 +421,7 @@ public class BattleSession {
         if (battleFinishSink != null) {
             battleFinishSink.requestFinish(battleId, winnerCamp, reason);
         } else {
-            logger.warn("[BATTLE_FINISH] finish sink not registered: battleId={}, winnerCamp={}, reason={}",
+            LOGGER.warn("[BATTLE_FINISH] finish sink not registered: battleId={}, winnerCamp={}, reason={}",
                     battleId, winnerCamp, reason);
         }
     }
@@ -560,12 +527,12 @@ public class BattleSession {
         }
 
         lifecycleCoordinator.onSessionStarted();
-        logger.info("Started battle session: {} ({}) in thread: {}",
+        LOGGER.info("Started battle session: {} ({}) in thread: {}",
                 battleId, battleName, Thread.currentThread().getName());
     }
 
 
-    
+
     /**
      * 停止战斗会话。
      * <p>
@@ -573,11 +540,11 @@ public class BattleSession {
      */
     public void stop() {
         actorRuntime.stop(s -> lifecycleCoordinator.stopInBattleThread());
-        logger.info("Stopped battle session: {} ({})", battleId, battleName);
+        LOGGER.info("Stopped battle session: {} ({})", battleId, battleName);
     }
 
 
-    
+
     /**
      * 添加玩家到战斗
      * @param playerId 玩家ID
@@ -594,7 +561,7 @@ public class BattleSession {
         return playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName);
     }
 
-    
+
     /**
      * 从战斗中移除玩家
      * @param playerId 玩家ID
@@ -612,7 +579,7 @@ public class BattleSession {
 
 
 
-    
+
     /**
      * 提交战斗消息到处理队列
      * @param playerId 玩家ID
@@ -627,8 +594,8 @@ public class BattleSession {
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         // 强 A 形态：玩家入场可能通过 command 异步生效（避免外线程直接写 membership service）。
         // 因此这里不再以 containsPlayer 作为“拒收条件”，仅作为诊断信息。
-        if (!playerMembershipService.containsPlayer(playerId) && logger.isDebugEnabled()) {
-            logger.debug("Player {} not yet in battle {} players membership, but message accepted: {}",
+        if (!playerMembershipService.containsPlayer(playerId) && LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Player {} not yet in battle {} players membership, but message accepted: {}",
                     playerId, battleId, messageId);
         }
 
@@ -638,8 +605,8 @@ public class BattleSession {
         }
 
         boolean accepted = actorRuntime.submitMessage(playerId, messageId, messageBytes, ctx);
-        if (accepted && logger.isDebugEnabled()) {
-            logger.debug("Submitted message {} from player {} to battle {} queue size: {}",
+        if (accepted && LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Submitted message {} from player {} to battle {} queue size: {}",
                     messageId, playerId, battleId, actorRuntime.getMessageQueueSize());
         }
         return accepted;
@@ -658,7 +625,7 @@ public class BattleSession {
                 cmd.execute(this);
                 return true;
             } catch (Exception e) {
-                logger.error("Error executing inline battle command: battleId={}", battleId, e);
+                LOGGER.error("Error executing inline battle command: battleId={}", battleId, e);
                 return false;
             }
         }
@@ -682,8 +649,8 @@ public class BattleSession {
         if (!shouldEnqueueToBattleThread()) {
             return false;
         }
-        if (!submitCommand(command) && logger.isWarnEnabled()) {
-            logger.warn("battle command rejected while enqueueing write: battleId={}", battleId);
+        if (!submitCommand(command) && LOGGER.isWarnEnabled()) {
+            LOGGER.warn("battle command rejected while enqueueing write: battleId={}", battleId);
         }
         return true;
     }
@@ -717,7 +684,7 @@ public class BattleSession {
 
         boolean enteringInProgress = this.battleState != BattleState.IN_PROGRESS;
         lifecycleCoordinator.startBattle();
-        
+
         // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
         if (enteringInProgress && lifecycleCoordinator.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
             this.battleState = BattleState.IN_PROGRESS;
@@ -791,14 +758,14 @@ public class BattleSession {
         sightSystem.addUserToSight(playerGuid, camp, false);
     }
 
-    
+
     /**
      * 暂停战斗
      */
     public void pauseBattle() {
         lifecycleCoordinator.pauseBattle();
     }
-    
+
     /**
      * 恢复战斗
      */
@@ -822,11 +789,11 @@ public class BattleSession {
             if (battleMessageProcessor != null) {
                 battleMessageProcessor.process(playerId, messageId, messageBytes, ctx);
             } else {
-                logger.error("No battleMessageProcessor set, dropping message {} from player {} in battle {}",
+                LOGGER.error("No battleMessageProcessor set, dropping message {} from player {} in battle {}",
                         messageId, playerId, battleId);
             }
         } catch (Exception e) {
-            logger.error("Error processing message {} from player {} in battle {}",
+            LOGGER.error("Error processing message {} from player {} in battle {}",
                         messageId, playerId, battleId, e);
         }
     }
@@ -835,7 +802,7 @@ public class BattleSession {
 
 
 
-    
+
     // ==================== AI 机器人（Hero 行为树） ====================
 
     public void setPlayerIsAi(long playerGuid, boolean isAi) {
@@ -881,11 +848,11 @@ public class BattleSession {
     public boolean supportsGuideBattleSpecialization() {
         return false;
     }
-    
+
     public String getBattleName() {
         return battleName;
     }
-    
+
     public BattleState getBattleState() {
         return this.battleState;
     }
@@ -1658,13 +1625,13 @@ public class BattleSession {
 
 
 
-    
+
     public long getCreationTime() {
 
         return creationTime;
     }
 
-    
+
     public long getCreateTime() {
         return creationTime;
     }
@@ -1676,7 +1643,7 @@ public class BattleSession {
     void setCurrentBattleTimeMillis(long currentBattleTimeMillis) {
         this.currentBattleTimeMillis = Math.max(0L, currentBattleTimeMillis);
     }
-    
+
     public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
         if (gateHelper.guardVoid(playerId == 0, s -> s.bindPlayerHeroObjGuid(playerId, heroObjGuid))) {
             return;
@@ -1966,7 +1933,7 @@ public class BattleSession {
         BattleInfo info = getBattleInfo();
         BattleInfo.BattleType battleType = info == null ? BattleInfo.BattleType.FREE : info.getBattleType();
         if (!supportsGuideBattleSpecialization() || battleType != BattleInfo.BattleType.GUIDE1) {
-            logger.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
+            LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
                     battleId,
                     playerId,
                     battleType,
@@ -2400,16 +2367,16 @@ public class BattleSession {
     }
 
 
-    
+
     public int getMaxPlayers() {
         return maxPlayers;
     }
-    
+
     public List<BattlePlayer> getPlayers() {
         return playerMembershipService.getPlayers();
     }
 
-    
+
     public int getQueueSize() {
         return actorRuntime.getQueueSize();
     }
@@ -2423,5 +2390,3 @@ public class BattleSession {
     }
 
 }
-
-  
