@@ -29,9 +29,9 @@ class BattleFinishRulesServiceTest {
 
     private static final int MAP_ID = 1001;
     private static final long BATTLE_ID = 4242L;
-    /** 静态建筑 objguid = (battleId << 32) | objIdx，见 BattleRuntimeContext#nextStaticNpcObjGuid */
-    private static final long BASE_OBJ_GUID = (BATTLE_ID << 32) | 1L;
-    private static final long TOWER_OBJ_GUID = (BATTLE_ID << 32) | 4L;
+    /** 静态建筑 objguid 就是配置的 objIdx，见 BattleRuntimeContext#nextStaticNpcObjGuid */
+    private static final long BASE_OBJ_GUID = 1L;
+    private static final long TOWER_OBJ_GUID = 4L;
 
     private BattleFinishRulesService rules;
     private BattleSession session;
@@ -72,7 +72,7 @@ class BattleFinishRulesServiceTest {
     void baseNotRegisteredInMapBaseConfig_shouldNotFinish() {
         NPC unknownBase = mock(NPC.class);
         when(unknownBase.isBaseBuilding()).thenReturn(true);
-        when(unknownBase.getObjectId()).thenReturn((BATTLE_ID << 32) | 999L);
+        when(unknownBase.getObjectId()).thenReturn(999L);
         Hero killer = mock(Hero.class);
         lenient().when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 

@@ -120,7 +120,7 @@ class BattleServiceFinishRulesTest {
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
         when(session.getMapNpcManager()).thenReturn(mapNpcManager);
         // 内部 GUID 带 battleId 高位；对外下发剥成裸 objIdx（客户端建筑实体以 objIdx 为键）
-        when(mapNpcManager.findLoserBaseObjGuid(2)).thenReturn((1L << 32) | 6L);
+        when(mapNpcManager.findLoserBaseObjGuid(2)).thenReturn(6L);
 
         svc.finishBattleById(BATTLE_ID, 2, "baseDestroyed:camp=2");
 

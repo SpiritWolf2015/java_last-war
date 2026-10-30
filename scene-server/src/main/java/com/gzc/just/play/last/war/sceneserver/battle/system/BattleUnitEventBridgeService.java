@@ -146,7 +146,7 @@ public class BattleUnitEventBridgeService {
             // 对齐 C++ SSGUParameterMgr::SynHP：构建 HPChange 后调用 SendMsgToAllWatcher
             GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
-                    .setGuid(BattleRuntimeContext.clientVisibleObjGuid(unit))
+                    .setGuid(unit.getObjectId())
                     .setHp(hp)
                     .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
                     .build();
@@ -157,7 +157,7 @@ public class BattleUnitEventBridgeService {
             // 对齐 C++ SSGUParameterMgr::SynMP：构建 MpChange 后调用 SendMsgToAllWatcher
             GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
-                    .setGuid(BattleRuntimeContext.clientVisibleObjGuid(unit))
+                    .setGuid(unit.getObjectId())
                     .setMp(mp)
                     .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
                     .build();

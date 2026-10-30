@@ -19,7 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,7 +29,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class BattleSessionRuntimeFactory {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
+    private static final Logger logger = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
+    /**
+     * 动态单位 objguid 的起点（对齐 C++ SSKernelCfg.xml 的 MiniBattleObjNum）。
+     * 必须大于所有地图配置里的静态 objIdx 最大值（当前三张图最大为 111）。
+     */
+    @Value("${lastwar.battle.mini-battle-obj-num:112}")
+    private long miniBattleObjNum;
+
 
     private final NavMapManager navMapManager;
     private final GuideHurtBuildConfigManager guideHurtBuildConfig;
@@ -136,9 +144,9 @@ public class BattleSessionRuntimeFactory {
 
     private BattleSession createBattleSession(long battleId, String battleName, BattleInfo.BattleType battleType) {
         if (isGuideBattleRuntimeType(battleType)) {
-            return new GuideBattleSession(battleId, battleName);
+            return new GuideBattleSession(battleId, battleName, miniBattleObjNum);
         }
-        return new BattleSession(battleId, battleName);
+        return new BattleSession(battleId, battleName, miniBattleObjNum);
     }
 
     private boolean isGuideBattleRuntimeType(BattleInfo.BattleType battleType) {

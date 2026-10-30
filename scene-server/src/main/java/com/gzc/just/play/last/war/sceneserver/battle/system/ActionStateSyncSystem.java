@@ -93,7 +93,7 @@ public class ActionStateSyncSystem {
             return;
         }
         // 对外下发用 objIdx（客户端建筑实体以 objIdx 为键）；objGuid 保留内部值用于路由
-        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
+        long clientGuid = unit.getObjectId();
 
         // 构造通用 pos/dir
         int x = (int) Math.round(unit.getPosX());
@@ -163,7 +163,7 @@ public class ActionStateSyncSystem {
 
     private void sendDeadStateToVisibleWatchers(GameUnit unit) {
         long objGuid = unit.getObjectId();
-        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
+        long clientGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
@@ -182,7 +182,7 @@ public class ActionStateSyncSystem {
 
     private void sendReliveStateToVisibleWatchers(GameUnit unit) {
         long objGuid = unit.getObjectId();
-        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
+        long clientGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
@@ -200,7 +200,7 @@ public class ActionStateSyncSystem {
 
     private void sendFreeStateToVisibleWatchers(GameUnit unit) {
         long objGuid = unit.getObjectId();
-        long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
+        long clientGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());

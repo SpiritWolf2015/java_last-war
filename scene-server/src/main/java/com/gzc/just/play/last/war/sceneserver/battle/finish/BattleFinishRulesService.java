@@ -69,7 +69,7 @@ public class BattleFinishRulesService {
         }
 
         Integer mapId = session.getMapId();
-        long objIdx = BattleRuntimeContext.staticObjIdxOf(deadNpc.getObjectId());
+        long objIdx = deadNpc.getObjectId();
         int pathId = mapBaseConfig.findBasePathId(mapId != null ? mapId : 0, objIdx);
         if (pathId <= 0) {
             logger.warn("[BATTLE_FINISH] base building dead but not registered in SS_MapBaseConfig: "

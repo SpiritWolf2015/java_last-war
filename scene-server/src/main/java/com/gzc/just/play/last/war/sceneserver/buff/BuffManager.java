@@ -231,12 +231,7 @@ public class BuffManager {
         // ==================== 创建新 Buff 实例 ====================
 
         // 生成实例 uniqueId（uint32，客户端用它作为 buff 实例 id）
-        int instId = (session != null)
-                ? (int) (session.nextUniqueEffectId() & 0xffffffffL)
-                : nextBuffId++;
-        if (instId == 0) {
-            instId = nextBuffId++;
-        }
+        int instId = (session != null) ? session.nextUniqueEffectId() : nextBuffId++;
 
         // 创建 Buff 实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
         BuffInstance buffInstance = new BuffInstance(instId, effectConfig, caster, owner, currentTime, startSkillUnit, sourceSkill);

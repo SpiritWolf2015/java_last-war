@@ -15,7 +15,11 @@ public class GuideBattleSession extends BattleSession {
     private volatile boolean guideFinishHookInvoked;
 
     public GuideBattleSession(long battleId, String battleName) {
-        super(battleId, battleName);
+        this(battleId, battleName, DEFAULT_MINI_BATTLE_OBJ_NUM);
+    }
+
+    public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum) {
+        super(battleId, battleName, miniBattleObjNum);
         enableGuideBattleEventRule();
     }
 

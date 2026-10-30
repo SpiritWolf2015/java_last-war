@@ -388,16 +388,26 @@ public class BattleSession {
 
 
     /**
+     * 动态单位 objguid 起点的默认值，与配置项
+     * {@code lastwar.battle.mini-battle-obj-num} 的默认值保持一致；仅测试走两参构造时使用。
+     * 取值必须大于所有地图配置里的静态 objIdx 最大值（当前为 111）。
+     */
+    public static final long DEFAULT_MINI_BATTLE_OBJ_NUM = 112L;
+    /**
      * 构造函数
      * @param battleId 战斗ID
      * @param battleName 战斗名称
      */
     public BattleSession(long battleId, String battleName) {
+        this(battleId, battleName, DEFAULT_MINI_BATTLE_OBJ_NUM);
+    }
+
+    public BattleSession(long battleId, String battleName, long miniBattleObjNum) {
         this.battleId = battleId;
         this.battleName = battleName;
         this.actorRuntime = new BattleActorRuntime(this);
         this.lifecycleCoordinator = new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
-        this.runtimeContext = new BattleRuntimeContext(battleId);
+        this.runtimeContext = new BattleRuntimeContext(battleId, miniBattleObjNum);
         this.mapNpcManager = new BattleMapNpcManager(this, worldLifecycleService, spawnSystem);
     }
 
@@ -2179,9 +2189,9 @@ public class BattleSession {
 
 
     /**
-     * 生成战斗内唯一的效果实例 ID。
+     * 生成战斗内唯一的效果实例 ID（对齐 C++ GetUniqueEffectID：战斗内 INT32 序号）。
      */
-    public long nextUniqueEffectId() {
+    public int nextUniqueEffectId() {
         return runtimeContext.nextUniqueEffectId();
     }
 

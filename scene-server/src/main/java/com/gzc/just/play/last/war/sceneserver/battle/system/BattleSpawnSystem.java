@@ -169,7 +169,7 @@ public class BattleSpawnSystem {
         }
 
         // altarId 来自协议，是配置域的裸 objIdx（MapObjCfg.un32ObjIdx）；
-        // 静态建筑在单位表里的 key 是 (battleId << 32) | objIdx，须按创建端同源规则组装后再查
+        // 静态建筑在单位表里的 key 就是配置的 objIdx，须按创建端同源规则组装后再查
         GameUnit altarUnit = unitRegistry.getUnit(session.nextStaticNpcObjGuid(altarId));
         if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
             return false;

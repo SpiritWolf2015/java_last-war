@@ -181,7 +181,7 @@ public final class SightNotifyService {
                 continue;
             }
             validUnits.add(unit);
-            objGuids.add(BattleRuntimeContext.clientVisibleObjGuid(unit));
+            objGuids.add(unit.getObjectId());
         }
         if (objGuids.isEmpty()) {
             return;
@@ -215,7 +215,7 @@ public final class SightNotifyService {
                 continue;
             }
             validUnits.add(unit);
-            objGuids.add(BattleRuntimeContext.clientVisibleObjGuid(unit));
+            objGuids.add(unit.getObjectId());
         }
         if (objGuids.isEmpty()) {
             return;
@@ -547,7 +547,7 @@ public final class SightNotifyService {
             if (unit == null) {
                 continue;
             }
-            long clientGuid = BattleRuntimeContext.clientVisibleObjGuid(unit);
+            long clientGuid = unit.getObjectId();
             hpBuilder.addHpinfo(GSToGC.NotifyHPInfo.HPInfo.newBuilder()
                     .setGuid(clientGuid)
                     .setCurhp(Math.max(0, unit.getCurrentHealth()))
@@ -588,7 +588,7 @@ public final class SightNotifyService {
 
         return GSToGC.GOAppear.AppearInfo.newBuilder()
                 .setMasterguid(unit.getMasterGuid())
-                .setObjguid(BattleRuntimeContext.clientVisibleObjGuid(unit))
+                .setObjguid(unit.getObjectId())
                 .setCamp(unit.getCamp() != null ? unit.getCamp().getCode() : 0)
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())

@@ -278,21 +278,22 @@ class BattleServiceHeroVarietyBootstrapTest {
     }
 
     @Test
-    @DisplayName("session 为 null 时：传给 assign 的 seed 是 battleId")
-    void bootstrap_sessionNull_usesBattleIdAsSeed() {
+    @DisplayName("传给 assign 的 seed 来自 session 的随机种子")
+    void bootstrap_usesSessionRandomSeedAsSeed() {
         BattleInfo battle = buildBattle();
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
         RecordingAssigner assigner = new RecordingAssigner(new StubUnitConfigManager(poolOf(22)));
-        BattleService svc = buildService(battle, mgr, gateServerManager, assigner, null);
+        BattleSession session = mockSession();
+        BattleService svc = buildService(battle, mgr, gateServerManager, assigner, session);
 
         invokeBootstrap(svc, battle);
 
-        assertEquals(BATTLE_ID, assigner.capturedSeed,
-                "session 缺失时 seed SHALL 取 battleId，否则同场战斗不可复现");
+        assertEquals(SESSION_SEED, assigner.capturedSeed,
+                "seed SHALL 取 session 的随机种子，否则同场战斗不可复现");
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
-        assertNotNull(appear, "session 缺失时 SHALL 仍然下发 GOAppear");
+        assertNotNull(appear, "SHALL 下发 GOAppear");
         assertEquals(6, appear.getInfoCount());
         assertDistinctInPool(objTypeIdsOf(appear));
     }

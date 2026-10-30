@@ -200,11 +200,7 @@ public class LeadingEffect extends SkillEffect {
     }
 
     private int calcModelUniqueId() {
-        int id = (int) (getUniqueId() & 0x7fffffffL);
-        if (id <= 0) {
-            id = (int) (System.nanoTime() & 0x7fffffffL);
-        }
-        return id;
+        return (int) getUniqueId();
     }
 
 

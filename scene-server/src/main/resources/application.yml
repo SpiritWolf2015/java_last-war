@@ -50,7 +50,8 @@ lastwar:
   battle:
     max-duration: 1800      # 最大战斗时长(秒)
     tick-interval: 50       # 战斗tick间隔(ms)
-    max-participants: 20    # 最大参与者数量
+    max-participants: 20    # 最大参与者数量
+    mini-battle-obj-num: 112  # 动态单位 objguid 起点（对齐 C++ MiniBattleObjNum），须大于静态 objIdx 最大值 111
 
   # NPC配置
   npc:

@@ -842,14 +842,7 @@ public class FlyEffect extends SkillEffect {
     }
 
     private int allocProjectileId() {
-        if (session != null) {
-            long uid = session.nextUniqueEffectId();
-            int id = (int) (uid & 0x7fffffffL);
-            if (id > 0) {
-                return id;
-            }
-        }
-        return (int) (System.nanoTime() & 0x7fffffffL);
+        return session != null ? session.nextUniqueEffectId() : 0;
     }
 
     private GameUnit selectPrimaryTarget() {

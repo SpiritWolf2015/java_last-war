@@ -31,12 +31,12 @@
 
 ## 4. battle 内 ID 改为 per-battle 序号
 
-- [ ] 4.1 新增配置项 `MiniBattleObjNum`（默认 112，取值来源与 C++ `SSKernelCfg.xml:16` 对齐），随 `BattleRuntimeContext` 注入并在启动日志打印
-- [ ] 4.2 `nextSummonObjGuid()` 改为 `++objectIdSeq`（起点 = MiniBattleObjNum，首个值 113），删除 `0x80000000` 标记
-- [ ] 4.3 `nextUniqueEffectId()` 改为独立 INT32 计数器（起点 0，到 Integer.MAX_VALUE 归零），与 objguid 计数器分离
-- [ ] 4.4 删除 `composeObjGuid` / `staticObjIdxOf` / `clientVisibleObjGuid`，出口（SightNotifyService.java:184/218/550/591、ActionStateSyncSystem.java:96/166/185/203、BattleUnitEventBridgeService.java:149/160、BattleService.java:627）直接取 `getObjectId()`
-- [ ] 4.5 删除 effectId 出口截断兜底：FlyEffect.java:844-852、LeadingEffect.java:202-208、BuffManager.java:236
-- [ ] 4.6 回归：`mvn -pl scene-server -am test -Dtest=BattleActorRuntimeTest,StaticBuildingSpawnTest,AltarBornSoldierSpawnTest,SolderWaveSpawnTest,BattleMapNpcManagerTest,BattleFinishRulesServiceTest,BattleRuntimeContextObjGuidTest`
+- [x] 4.1 新增配置项 `MiniBattleObjNum`（默认 112，取值来源与 C++ `SSKernelCfg.xml:16` 对齐），随 `BattleRuntimeContext` 注入并在启动日志打印
+- [x] 4.2 `nextSummonObjGuid()` 改为 `++objectIdSeq`（起点 = MiniBattleObjNum，首个值 113），删除 `0x80000000` 标记
+- [x] 4.3 `nextUniqueEffectId()` 改为独立 INT32 计数器（起点 0，到 Integer.MAX_VALUE 归零），与 objguid 计数器分离
+- [x] 4.4 删除 `composeObjGuid` / `staticObjIdxOf` / `clientVisibleObjGuid`，出口（SightNotifyService.java:184/218/550/591、ActionStateSyncSystem.java:96/166/185/203、BattleUnitEventBridgeService.java:149/160、BattleService.java:627）直接取 `getObjectId()`
+- [x] 4.5 删除 effectId 出口截断兜底：FlyEffect.java:844-852、LeadingEffect.java:202-208、BuffManager.java:236
+- [x] 4.6 回归：`mvn -pl scene-server -am test -Dtest=BattleActorRuntimeTest,StaticBuildingSpawnTest,AltarBornSoldierSpawnTest,SolderWaveSpawnTest,BattleMapNpcManagerTest,BattleFinishRulesServiceTest,BattleRuntimeContextObjGuidTest`
 
 ## 5. 测试与文档收尾
 
