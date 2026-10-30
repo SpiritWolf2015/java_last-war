@@ -49,8 +49,11 @@ import org.openjdk.jmh.annotations.Warmup;
 public class MessageBroadcasterBenchmark {
 
     private MessageBroadcaster broadcaster;
+
     private List<Client> clients;
+
     private ExecutorService executorService;
+
     private BlockingQueue<Message> messageQueue;
 
     @BeforeEach
@@ -65,7 +68,8 @@ public class MessageBroadcasterBenchmark {
             broadcaster.addClient(client);
         }
 
-        executorService = com.gzc.just.play.last.war.common.thread.VirtualExecutors.newVirtualFixedExecutor(4, "scene-bench");
+        executorService =
+            com.gzc.just.play.last.war.common.thread.VirtualExecutors.newVirtualFixedExecutor(4, "scene-bench");
 
         messageQueue = new LinkedBlockingQueue<>();
     }
@@ -85,8 +89,7 @@ public class MessageBroadcasterBenchmark {
             1001,
             "unicast",
             "Test unicast message",
-            System.currentTimeMillis()
-        );
+            System.currentTimeMillis());
 
         return broadcaster.sendToClient(targetClient.id, message);
     }
@@ -98,8 +101,7 @@ public class MessageBroadcasterBenchmark {
             1002,
             "broadcast",
             "Test broadcast message",
-            System.currentTimeMillis()
-        );
+            System.currentTimeMillis());
 
         return broadcaster.broadcast(message);
     }
@@ -122,8 +124,7 @@ public class MessageBroadcasterBenchmark {
             1003,
             "multicast",
             "Test multicast message",
-            System.currentTimeMillis()
-        );
+            System.currentTimeMillis());
 
         return broadcaster.sendToClients(targetClients, message);
     }
@@ -139,8 +140,7 @@ public class MessageBroadcasterBenchmark {
                 1010 + i,
                 "batch_" + i,
                 "Batch message " + i,
-                System.currentTimeMillis()
-            ));
+                System.currentTimeMillis()));
         }
 
         return broadcaster.broadcastBatch(messages);
@@ -153,8 +153,7 @@ public class MessageBroadcasterBenchmark {
             1004,
             "compression_test",
             generateLargeMessageContent(), // 生成较大的消息内容用于测试压缩
-            System.currentTimeMillis()
-        );
+            System.currentTimeMillis());
 
         return compressMessage(message);
     }
@@ -194,8 +193,7 @@ public class MessageBroadcasterBenchmark {
             1005,
             "async_broadcast",
             "Async broadcast message",
-            System.currentTimeMillis()
-        );
+            System.currentTimeMillis());
 
         executorService.submit(() -> {
             broadcaster.broadcast(message);
@@ -211,8 +209,7 @@ public class MessageBroadcasterBenchmark {
             "priority_message",
             "Priority message",
             System.currentTimeMillis(),
-            priority
-        );
+            priority);
 
         return broadcaster.broadcastWithPriority(message);
     }
@@ -224,8 +221,7 @@ public class MessageBroadcasterBenchmark {
             1007,
             "queue_test",
             "Queue test message",
-            System.currentTimeMillis()
-        );
+            System.currentTimeMillis());
 
         return messageQueue.offer(message);
     }
@@ -244,8 +240,7 @@ public class MessageBroadcasterBenchmark {
                     1010 + index,
                     "concurrent_" + index,
                     "Concurrent message " + index,
-                    System.currentTimeMillis()
-                );
+                    System.currentTimeMillis());
                 results[index] = broadcaster.broadcast(message);
                 latch.countDown();
             });
@@ -313,7 +308,9 @@ public class MessageBroadcasterBenchmark {
 
     private static class Client {
         int id;
+
         String name;
+
         private List<Message> receivedMessages = new ArrayList<>();
 
         public Client(int id, String name) {
@@ -333,9 +330,13 @@ public class MessageBroadcasterBenchmark {
 
     private static class Message {
         int id;
+
         String type;
+
         String content;
+
         long timestamp;
+
         Priority priority;
 
         public Message(int id, String type, String content, long timestamp) {

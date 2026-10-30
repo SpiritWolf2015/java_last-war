@@ -22,9 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+
 @DisplayName("Skill 主链父英雄重映射回归测试")
 class SkillMasterRemapTest {
-
 
     private static final class RecordingSession extends BattleSession {
         private final List<SkillEffect> recordedEffects = new ArrayList<>();
@@ -74,7 +74,8 @@ class SkillMasterRemapTest {
         session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, 900L);
 
         int mainEffectId = 98112;
-        Skill skill = new Skill(instantSelfSkill(98131, "summon-cast-skill", List.of(healEffect(mainEffectId, "main-heal"))), summon);
+        Skill skill = new Skill(
+            instantSelfSkill(98131, "summon-cast-skill", List.of(healEffect(mainEffectId, "main-heal"))), summon);
 
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
@@ -158,7 +159,8 @@ class SkillMasterRemapTest {
         session.registerUnit(caster);
 
         int effectId = 98311;
-        Skill skill = new Skill(instantSelfSkill(98321, "silenced-skill", List.of(healEffect(effectId, "silenced-heal"))), caster);
+        Skill skill = new Skill(
+            instantSelfSkill(98321, "silenced-skill", List.of(healEffect(effectId, "silenced-heal"))), caster);
 
         try {
             assertFalse(skill.startCast(3000L, null, 0, 0, 0), "活跃沉默应阻止非普攻技能起手");
@@ -167,7 +169,6 @@ class SkillMasterRemapTest {
             session.unregisterUnit(caster.getObjectId(), "test-end");
         }
     }
-
 
     private static SkillConfig instantSelfSkill(int skillId, String skillName, List<EffectConfig> effects) {
 

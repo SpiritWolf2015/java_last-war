@@ -21,6 +21,7 @@ class BattleGuideEventServiceTest {
 
     @Mock
     private BattleSession session;
+
     private BattleGuideEventService service;
 
     @BeforeEach
@@ -30,16 +31,15 @@ class BattleGuideEventServiceTest {
         when(session.getMapId()).thenReturn(1000);
     }
 
-
     @Test
     @DisplayName("ebornhero 应开启玩家英雄无敌")
     void bornHeroShouldEnableHeroInvincible() {
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
-                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
-                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
-                        .setStepid(1001)
-                        .build())
-                .build();
+            .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
+                .setStepid(1001)
+                .build())
+            .build();
 
         service.handleGuideStepComp(1L, msg);
 
@@ -52,11 +52,11 @@ class BattleGuideEventServiceTest {
     @DisplayName("ebornsolder 应按 mapId+stepId 开启可配置出兵")
     void bornSolderShouldEnableGuideSpawnByConfig() {
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
-                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
-                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornsolder)
-                        .setStepid(15002)
-                        .build())
-                .build();
+            .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornsolder)
+                .setStepid(15002)
+                .build())
+            .build();
 
         service.handleGuideStepComp(1L, msg);
 

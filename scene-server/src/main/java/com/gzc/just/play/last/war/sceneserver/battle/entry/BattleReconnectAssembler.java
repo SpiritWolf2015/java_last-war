@@ -22,8 +22,8 @@ public class BattleReconnectAssembler {
      */
     public GSToGC.HeroList buildHeroList(BattleInfo battle, long timeDiff, BattleUserInfo currentUserInfo) {
         GSToGC.HeroList.Builder builder = GSToGC.HeroList.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
-                .setTimeDiff(Math.max(0L, timeDiff));
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
+            .setTimeDiff(Math.max(0L, timeDiff));
 
         if (currentUserInfo != null && !currentUserInfo.getCanUseHeroList().isEmpty()) {
             for (int heroId : currentUserInfo.getCanUseHeroList()) {
@@ -38,8 +38,8 @@ public class BattleReconnectAssembler {
 
         for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
             int heroId = userInfo != null && userInfo.getCharacterTypeId() != null
-                    ? userInfo.getCharacterTypeId()
-                    : 0;
+                ? userInfo.getCharacterTypeId()
+                : 0;
             builder.addHeroid(heroId);
         }
         return builder.build();
@@ -52,18 +52,18 @@ public class BattleReconnectAssembler {
 
     public GSToGC.BattleStateChange buildBattleStateChange(BattleInfo battle) {
         return GSToGC.BattleStateChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-                .setState(mapBattleState(battle != null ? battle.getStatus() : null))
-                .setStatetimeleft(estimateStateTimeLeft(battle))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
+            .setState(mapBattleState(battle != null ? battle.getStatus() : null))
+            .setStatetimeleft(estimateStateTimeLeft(battle))
+            .build();
     }
 
     public GSToGC.NotifyReconnectInfo buildReconnectInfo(BattleInfo battle, BattleUserInfo currentUserInfo) {
         GSToGC.NotifyReconnectInfo.Builder builder = GSToGC.NotifyReconnectInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo)
-                .setBattlestate(mapBattleState(battle != null ? battle.getStatus() : null))
-                .setRemainTimes(estimateStateTimeLeft(battle))
-                .setIfob(currentUserInfo != null && Boolean.TRUE.equals(currentUserInfo.getIsObserver()));
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo)
+            .setBattlestate(mapBattleState(battle != null ? battle.getStatus() : null))
+            .setRemainTimes(estimateStateTimeLeft(battle))
+            .setIfob(currentUserInfo != null && Boolean.TRUE.equals(currentUserInfo.getIsObserver()));
 
         if (battle == null || battle.getBattleUsers() == null) {
             return builder.build();
@@ -76,16 +76,16 @@ public class BattleReconnectAssembler {
             }
             int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
             boolean heroSelected = info.getHeroChoosed()
-                    || (battle.getStatus() == BattleState.IN_PROGRESS
+                || (battle.getStatus() == BattleState.IN_PROGRESS
                     && info.getCharacterTypeId() != null
                     && info.getCharacterTypeId() > 0);
             builder.addReconnectinfo(GSToGC.NotifyReconnectInfo.ReconnectInfo.newBuilder()
-                    .setPos(seat)
-                    .setGuid(info.getUserId())
-                    .setNickname(info.getNickname() != null ? info.getNickname() : "")
-                    .setHeroid(info.getCharacterTypeId() != null ? Math.max(0, info.getCharacterTypeId()) : 0)
-                    .setIfselected(heroSelected)
-                    .build());
+                .setPos(seat)
+                .setGuid(info.getUserId())
+                .setNickname(info.getNickname() != null ? info.getNickname() : "")
+                .setHeroid(info.getCharacterTypeId() != null ? Math.max(0, info.getCharacterTypeId()) : 0)
+                .setIfselected(heroSelected)
+                .build());
             fallbackSeat++;
         }
 

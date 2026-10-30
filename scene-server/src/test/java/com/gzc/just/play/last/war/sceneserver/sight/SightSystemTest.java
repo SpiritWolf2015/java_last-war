@@ -173,14 +173,14 @@ public class SightSystemTest {
         java.lang.reflect.Field field = SightSystem.class.getDeclaredField("watcherSightOverrides");
         field.setAccessible(true);
         java.util.concurrent.ConcurrentHashMap<Long, CssSight> overrides =
-                (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
+            (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
         assertEquals(sight, overrides.get(playerGuid));
 
         // 验证玩家被添加为观察者（通过 CssSight.watchers）
         java.lang.reflect.Field watchersField = CssSight.class.getDeclaredField("watchers");
         watchersField.setAccessible(true);
         java.util.Map<Long, Set<Long>> watchers =
-                (java.util.Map<Long, Set<Long>>) watchersField.get(sight);
+            (java.util.Map<Long, Set<Long>>) watchersField.get(sight);
         assertTrue(watchers.containsKey(playerGuid));
     }
 
@@ -204,7 +204,7 @@ public class SightSystemTest {
         java.lang.reflect.Field field = SightSystem.class.getDeclaredField("watcherSightOverrides");
         field.setAccessible(true);
         java.util.concurrent.ConcurrentHashMap<Long, CssSight> overrides =
-                (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
+            (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
         assertEquals(createdSight, overrides.get(playerGuid));
     }
 
@@ -249,7 +249,8 @@ public class SightSystemTest {
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
 
         // 设置 PlayerRegistry 返回混合的玩家列表（OB 和非 OB）
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
+            new java.util.concurrent.ConcurrentHashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         playerToHeroMap.put(200L, 2000L);  // OB 观众
         playerToHeroMap.put(300L, 3000L);  // OB 观众
@@ -281,7 +282,8 @@ public class SightSystemTest {
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
 
         // 设置 PlayerRegistry 返回只有非 OB 观众的列表
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
+            new java.util.concurrent.ConcurrentHashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
@@ -305,7 +307,8 @@ public class SightSystemTest {
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
         // 设置 PlayerRegistry 返回混合的玩家列表
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
+            new java.util.concurrent.ConcurrentHashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         playerToHeroMap.put(200L, 2000L);  // OB 观众
         playerToHeroMap.put(300L, 3000L);  // OB 观众
@@ -321,16 +324,18 @@ public class SightSystemTest {
 
         // 创建测试消息
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                .setBulidguid(12345L)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+            .setBulidguid(12345L)
+            .build();
 
         // 调用 sendMsgToOB()
         testSightSystem.sendMsgToOB(testMsg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
         // 验证只发送给 OB 观众（200 和 300）
-        verify(mockOutbound, times(1)).sendToUser(eq(200L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE), any(byte[].class));
-        verify(mockOutbound, times(1)).sendToUser(eq(300L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE), any(byte[].class));
+        verify(mockOutbound, times(1)).sendToUser(eq(200L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE),
+            any(byte[].class));
+        verify(mockOutbound, times(1)).sendToUser(eq(300L), eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE),
+            any(byte[].class));
         verify(mockOutbound, never()).sendToUser(eq(100L), anyInt(), any(byte[].class));
     }
 
@@ -342,7 +347,8 @@ public class SightSystemTest {
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
         // 设置 PlayerRegistry 返回只有非 OB 观众的列表
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
+            new java.util.concurrent.ConcurrentHashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
@@ -353,9 +359,9 @@ public class SightSystemTest {
         SightSystem testSightSystem = new SightSystem(mockSession);
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                .setBulidguid(12345L)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+            .setBulidguid(12345L)
+            .build();
 
         testSightSystem.sendMsgToOB(testMsg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
@@ -378,9 +384,9 @@ public class SightSystemTest {
         SightSystem testSightSystem = new SightSystem(mockSession);
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                .setBulidguid(12345L)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+            .setBulidguid(12345L)
+            .build();
 
         testSightSystem.sendMsgToOB(testMsg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 

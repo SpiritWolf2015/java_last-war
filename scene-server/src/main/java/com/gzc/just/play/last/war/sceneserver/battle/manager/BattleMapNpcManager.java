@@ -50,7 +50,9 @@ public class BattleMapNpcManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 
     private final BattleSession session;
+
     private final BattleWorldLifecycleService worldLifecycleService;
+
     private final BattleSpawnSystem spawnSystem;
 
     /** 地图 ID */
@@ -72,8 +74,8 @@ public class BattleMapNpcManager {
     private final Map<Long, Integer> baseBuildingCampByGuid = new ConcurrentHashMap<>();
 
     public BattleMapNpcManager(BattleSession session,
-                               BattleWorldLifecycleService worldLifecycleService,
-                               BattleSpawnSystem spawnSystem) {
+        BattleWorldLifecycleService worldLifecycleService,
+        BattleSpawnSystem spawnSystem) {
         this.session = session;
         this.worldLifecycleService = worldLifecycleService;
         this.spawnSystem = spawnSystem;
@@ -126,7 +128,7 @@ public class BattleMapNpcManager {
         // 2.5 静态 NPC 配置 `SMapObjCfg` 由 `MapObjConfigManager` 独立管理，通过 `loadMapConfigNpc()` 消费
 
         LOGGER.info("loadMapData success: mapId={}, navMap={}", mapId,
-                navMap != null ? navMap.getWidth() + "x" + navMap.getHeight() : "null");
+            navMap != null ? navMap.getWidth() + "x" + navMap.getHeight() : "null");
         return true;
     }
 
@@ -191,7 +193,8 @@ public class BattleMapNpcManager {
         MapObjConfigManager mgr = session.getMapObjConfig();
         List<MapObjConfigManager.MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
         if (cfgs.isEmpty()) {
-            LOGGER.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)", effectiveMapId);
+            LOGGER.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)",
+                effectiveMapId);
             return 0;
         }
 
@@ -218,25 +221,26 @@ public class BattleMapNpcManager {
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!session.registerUnit(npc)) {
-                LOGGER.error("[MAP_NPC] register static npc failed (duplicate objGuid): mapId={}, objIdx={}, objGuid={}",
-                        effectiveMapId, cfg.objIdx(), objGuid);
+                LOGGER.error(
+                    "[MAP_NPC] register static npc failed (duplicate objGuid): mapId={}, objIdx={}, objGuid={}",
+                    effectiveMapId, cfg.objIdx(), objGuid);
                 continue;
             }
 
             // 对齐 C++ AddNPC 末尾：基地进 m_BuildingBaseSet（依赖 npcCateChild，须在注册后判定）
             staticNpcCfgMap.put(cfg.objIdx(), new StaticNpcCfg(cfg.objTypeId(), cfg.objIdx(),
-                    cfg.bornPos(), cfg.bornDir(), cfg.campId()));
+                cfg.bornPos(), cfg.bornDir(), cfg.campId()));
             if (npc.isBaseBuilding()) {
                 int campCode = npc.getCamp() != null ? npc.getCamp().getCode() : 0;
                 baseBuildingCampByGuid.put(objGuid, campCode);
                 LOGGER.info("[BASE] registered base building: mapId={}, objIdx={}, objGuid={}, camp={}",
-                        effectiveMapId, cfg.objIdx(), objGuid, campCode);
+                    effectiveMapId, cfg.objIdx(), objGuid, campCode);
             }
             created++;
         }
 
         LOGGER.info("loadMapConfigNpc success: mapId={} created={} static NPCs, baseBuildings={}",
-                effectiveMapId, created, baseBuildingCampByGuid.size());
+            effectiveMapId, created, baseBuildingCampByGuid.size());
         return created;
     }
 
@@ -278,16 +282,15 @@ public class BattleMapNpcManager {
             return null;
         }
         return new NPC(
-                objGuid,
-                cfg.objTypeId(),
-                "static-npc-" + cfg.objIdx(),
-                com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.fromCode(cfg.campId()),
-                5000,   // 默认血量（会由 UnitConfigManager.applyTo 覆盖）
-                0,
-                30,
-                10,
-                4
-        , session) {
+            objGuid,
+            cfg.objTypeId(),
+            "static-npc-" + cfg.objIdx(),
+            com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.fromCode(cfg.campId()),
+            5000,   // 默认血量（会由 UnitConfigManager.applyTo 覆盖）
+            0,
+            30,
+            10,
+            4, session) {
         };
     }
 
@@ -372,7 +375,7 @@ public class BattleMapNpcManager {
                 spawnSystem.setAltarBrokenAboutSuperSolder(pathId, altarId, altarIdx);
 
                 LOGGER.info("altar destroyed: altarId={} pathId={} altarIdx={}, super soldier broadcast + spawn marked",
-                        altarId, pathId, altarIdx);
+                    altarId, pathId, altarIdx);
             } else {
                 LOGGER.warn("altar destroyed but no config found: altarId={} mapId={}", altarId, mapId);
             }
@@ -429,7 +432,7 @@ public class BattleMapNpcManager {
             // Java 侧通过阵营判断：不同阵营即为敌人
             if (npc.getCamp() != null && npc.getCamp().equals(reasonGo.getCamp())) {
                 LOGGER.debug("setWildNpcGroupCurEnemy: not enemy, skip. npc={} camp={}, reasonGo={} camp={}",
-                        npc.getObjectId(), npc.getCamp(), reasonGo.getObjectId(), reasonGo.getCamp());
+                    npc.getObjectId(), npc.getCamp(), reasonGo.getObjectId(), reasonGo.getCamp());
                 return false;
             }
 
@@ -450,8 +453,8 @@ public class BattleMapNpcManager {
         }
 
         LOGGER.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",
-                npc.getObjectId(), npc.getObjectType(),
-                reasonGo != null ? reasonGo.getObjectId() : 0);
+            npc.getObjectId(), npc.getObjectType(),
+            reasonGo != null ? reasonGo.getObjectId() : 0);
         return true;
     }
 
@@ -509,10 +512,10 @@ public class BattleMapNpcManager {
      * @param campId    阵营 ID
      */
     private record StaticNpcCfg(int objTypeId,
-                                int objIdx,
-                                Position bornPos,
-                                Vector3 bornDir,
-                                int campId) {
+        int objIdx,
+        Position bornPos,
+        Vector3 bornDir,
+        int campId) {
     }
 
     // ------------------------------------------------------------------------
@@ -570,7 +573,7 @@ public class BattleMapNpcManager {
      * @param nextBornTimeCfgMillis 下次刷新时间配置（毫秒）
      */
     public void startBornWildMonster(String npcName, Position bornPos, Vector3 bornDir,
-                                     int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
+        int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
         // 对齐 C++ CSSBattle::StartBornWildMonster()
         spawnSystem.spawnWildMonsterNpc(npcName, bornPos, bornDir, npcTypeId, belongPoint, nextBornTimeCfgMillis);
     }

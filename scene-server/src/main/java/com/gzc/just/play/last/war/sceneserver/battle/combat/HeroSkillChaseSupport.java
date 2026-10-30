@@ -15,7 +15,8 @@ public final class HeroSkillChaseSupport {
     private HeroSkillChaseSupport() {
     }
 
-    public static boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager, long nowMillis) {
+    public static boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
+        long nowMillis) {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;
         }

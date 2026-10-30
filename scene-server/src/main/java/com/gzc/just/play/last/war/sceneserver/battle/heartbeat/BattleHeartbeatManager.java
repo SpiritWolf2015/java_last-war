@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
-
 /**
  * 战斗心跳管理器
  * 定期处理战斗相关的心跳事件
@@ -39,13 +38,14 @@ public class BattleHeartbeatManager {
     private long heartbeatCount = 0;
 
     private ScheduledExecutorService scheduler;
-    private ScheduledFuture<?> heartbeatTask;
 
+    private ScheduledFuture<?> heartbeatTask;
 
     @PostConstruct
     public void init() {
         scheduler = VirtualExecutors.newVirtualScheduledExecutor("scene-battle-heartbeat");
-        heartbeatTask = scheduler.scheduleAtFixedRate(this::processHeartbeat, 0, HEARTBEAT_INTERVAL, TimeUnit.MILLISECONDS);
+        heartbeatTask =
+            scheduler.scheduleAtFixedRate(this::processHeartbeat, 0, HEARTBEAT_INTERVAL, TimeUnit.MILLISECONDS);
     }
 
     @PreDestroy
@@ -92,7 +92,7 @@ public class BattleHeartbeatManager {
         int activeBattleCount = battleService.getActiveBattleCount();
 
         LOGGER.debug("Battle heartbeat status - heartbeat count: {}, active battle count: {}, time: {}",
-                heartbeatCount, activeBattleCount, new Date());
+            heartbeatCount, activeBattleCount, new Date());
     }
 
     /**

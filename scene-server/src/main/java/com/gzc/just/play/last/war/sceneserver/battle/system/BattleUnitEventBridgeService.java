@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
-
 /**
  * 战斗单位事件桥：承接 GameUnitListener 事件与 battle 内副作用编排。
  * <p>
@@ -29,18 +28,22 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 public class BattleUnitEventBridgeService {
 
     private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER = ignored -> null;
+
     private static final long ASSIST_WINDOW_MILLIS = 10_000L;
 
     private final BattleSession session;
 
     private final BattleNotifyService notifyService;
+
     private final BattleSpawnSystem spawnSystem;
+
     private final BattleMapNpcManager mapNpcManager;
+
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
 
     public BattleUnitEventBridgeService(BattleSession session,
-                                        BattleNotifyService notifyService,
-                                        BattleSpawnSystem spawnSystem) {
+        BattleNotifyService notifyService,
+        BattleSpawnSystem spawnSystem) {
         this.session = session;
         this.notifyService = notifyService;
         this.spawnSystem = spawnSystem;
@@ -49,8 +52,8 @@ public class BattleUnitEventBridgeService {
 
     public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
         this.playerBattleStatsProvider = playerBattleStatsProvider != null
-                ? playerBattleStatsProvider
-                : EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
+            ? playerBattleStatsProvider
+            : EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
     }
 
     public GameUnitListener createListener(long objGuid) {
@@ -136,29 +139,25 @@ public class BattleUnitEventBridgeService {
             syncPlayerAssist(attacker, victim);
         }
 
-
-
-
-
         private void sendHpChangeViaAllWatcher(GameUnit unit, int hp, GSToGC.HPMPChangeReason reason) {
             // 对齐 C++ SSGUParameterMgr::SynHP：构建 HPChange 后调用 SendMsgToAllWatcher
             GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
-                    .setGuid(unit.getObjectId())
-                    .setHp(hp)
-                    .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+                .setGuid(unit.getObjectId())
+                .setHp(hp)
+                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
+                .build();
             session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
         }
 
         private void sendMpChangeViaAllWatcher(GameUnit unit, int mp, GSToGC.HPMPChangeReason reason) {
             // 对齐 C++ SSGUParameterMgr::SynMP：构建 MpChange 后调用 SendMsgToAllWatcher
             GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
-                    .setGuid(unit.getObjectId())
-                    .setMp(mp)
-                    .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+                .setGuid(unit.getObjectId())
+                .setMp(mp)
+                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
+                .build();
             session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
         }
 
@@ -266,11 +265,12 @@ public class BattleUnitEventBridgeService {
 
             long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
             Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
-            for (Long attackerObjGuid : victim.getRecentAttackerObjGuidsForAssist(ASSIST_WINDOW_MILLIS, System.currentTimeMillis())) {
+            for (Long attackerObjGuid : victim.getRecentAttackerObjGuidsForAssist(ASSIST_WINDOW_MILLIS,
+                System.currentTimeMillis())) {
                 long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
                 if (assistHeroObjGuid <= 0L
-                        || assistHeroObjGuid == killerHeroObjGuid
-                        || assistHeroObjGuid == victim.getObjectId()) {
+                    || assistHeroObjGuid == killerHeroObjGuid
+                    || assistHeroObjGuid == victim.getObjectId()) {
                     continue;
                 }
                 assistHeroObjGuids.add(assistHeroObjGuid);

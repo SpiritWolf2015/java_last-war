@@ -32,24 +32,23 @@ public class CommonWildMonsterConfigManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
 
     public record CommonWildMonsterSpawnCfg(
-            int pointId,
-            int level,
-            List<Integer> npcTypeIds,
-            int num,
-            boolean random,
-            Position bornPos,
-            Vector3 bornDir,
-            long refreshTimeMillis
-    ) {
+        int pointId,
+        int level,
+        List<Integer> npcTypeIds,
+        int num,
+        boolean random,
+        Position bornPos,
+        Vector3 bornDir,
+        long refreshTimeMillis) {
     }
 
     public record WildMonsterDelayCfg(long primaryMonsterDelayMillis,
-                                      long highMonsterDelayMillis,
-                                      long batmanDelayMillis) {
+        long highMonsterDelayMillis,
+        long batmanDelayMillis) {
     }
 
-
     private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new ConcurrentHashMap<>();
+
     private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
 
     public CommonWildMonsterConfigManager() {
@@ -65,15 +64,14 @@ public class CommonWildMonsterConfigManager {
         }
         for (CommonWildMonsterSpawnCfg cfg : getSpawnConfigs(mapId)) {
             session.registerCommonWildMonsterSpawnPoint(
-                    cfg.pointId(),
-                    cfg.level(),
-                    cfg.npcTypeIds(),
-                    cfg.num(),
-                    cfg.random(),
-                    cfg.bornPos(),
-                    cfg.bornDir(),
-                    cfg.refreshTimeMillis()
-            );
+                cfg.pointId(),
+                cfg.level(),
+                cfg.npcTypeIds(),
+                cfg.num(),
+                cfg.random(),
+                cfg.bornPos(),
+                cfg.bornDir(),
+                cfg.refreshTimeMillis());
         }
 
         WildMonsterDelayCfg delayCfg = getDelayConfig(mapId);
@@ -104,7 +102,8 @@ public class CommonWildMonsterConfigManager {
         if (mapId <= 0 || cfg == null || cfg.pointId() <= 0 || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        Map<Integer, CommonWildMonsterSpawnCfg> pointMap = spawnCfgByMap.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
+        Map<Integer, CommonWildMonsterSpawnCfg> pointMap =
+            spawnCfgByMap.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
         pointMap.put(cfg.pointId(), cfg);
     }
 
@@ -113,19 +112,17 @@ public class CommonWildMonsterConfigManager {
     }
 
     public void registerDelay(int mapId,
-                              long primaryMonsterDelayMillis,
-                              long highMonsterDelayMillis,
-                              long batmanDelayMillis) {
+        long primaryMonsterDelayMillis,
+        long highMonsterDelayMillis,
+        long batmanDelayMillis) {
         if (mapId <= 0) {
             return;
         }
         delayCfgByMap.put(mapId, new WildMonsterDelayCfg(
-                Math.max(0, primaryMonsterDelayMillis),
-                Math.max(0, highMonsterDelayMillis),
-                Math.max(0, batmanDelayMillis)
-        ));
+            Math.max(0, primaryMonsterDelayMillis),
+            Math.max(0, highMonsterDelayMillis),
+            Math.max(0, batmanDelayMillis)));
     }
-
 
     private void loadDefaults() {
         boolean spawnLoaded = loadSpawnFromClasspathXml("map/SS_CreepsConfig.xml");
@@ -158,15 +155,14 @@ public class CommonWildMonsterConfigManager {
                 Vector3 bornDir = parseVector(text(info, "Orientation"), new Vector3(1, 0, 0));
 
                 registerSpawn(mapId, new CommonWildMonsterSpawnCfg(
-                        pointId,
-                        Math.max(1, level),
-                        Collections.unmodifiableList(npcTypeIds),
-                        num,
-                        random,
-                        bornPos,
-                        bornDir,
-                        refreshTimeMillis
-                ));
+                    pointId,
+                    Math.max(1, level),
+                    Collections.unmodifiableList(npcTypeIds),
+                    num,
+                    random,
+                    bornPos,
+                    bornDir,
+                    refreshTimeMillis));
             }
             LOGGER.info("Loaded common wild monster spawn config: mapCount={}", spawnCfgByMap.size());
             return true;
@@ -283,27 +279,26 @@ public class CommonWildMonsterConfigManager {
 
     private void loadFallbackDefaults() {
         registerSpawn(1000, new CommonWildMonsterSpawnCfg(
-                100,
-                1,
-                List.of(20001, 20002, 20003, 20004, 20005, 20006),
-                1,
-                true,
-                new Position(9109, 6006, 7355),
-                new Vector3(0.6, 0, 0.8),
-                30000
-        ));
+            100,
+            1,
+            List.of(20001, 20002, 20003, 20004, 20005, 20006),
+            1,
+            true,
+            new Position(9109, 6006, 7355),
+            new Vector3(0.6, 0, 0.8),
+            30000));
         registerSpawn(1000, new CommonWildMonsterSpawnCfg(
-                105,
-                2,
-                List.of(20007, 20008, 20009),
-                1,
-                true,
-                new Position(10860, 6006, 15323),
-                new Vector3(0.4, 0, -0.9),
-                60000
-        ));
+            105,
+            2,
+            List.of(20007, 20008, 20009),
+            1,
+            true,
+            new Position(10860, 6006, 15323),
+            new Vector3(0.4, 0, -0.9),
+            60000));
         registerDelay(1000, 0, 60000, 0);
 
-        LOGGER.warn("Common wild monster fallback defaults loaded: spawnMapCount={}, delayMapCount={}", spawnCfgByMap.size(), delayCfgByMap.size());
+        LOGGER.warn("Common wild monster fallback defaults loaded: spawnMapCount={}, delayMapCount={}",
+            spawnCfgByMap.size(), delayCfgByMap.size());
     }
 }

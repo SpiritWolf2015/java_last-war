@@ -41,9 +41,9 @@ class UnitCollisionConfigFromCsCfgTest {
         heroCfg.collideRadius = 50;
 
         CSToSS.NotifyHeroCfgList heroMsg = CSToSS.NotifyHeroCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList)
-                .addCfgBytes(ByteString.copyFrom(codec.encode(heroCfg)))
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList)
+            .addCfgBytes(ByteString.copyFrom(codec.encode(heroCfg)))
+            .build();
         mgr.loadHeroCfgList(heroMsg);
 
         Hero hero = new Hero(90001L, 1L, heroTypeId, "h", "n", GameObjectCamp.CAMP_1, 100, 0);
@@ -62,9 +62,9 @@ class UnitCollisionConfigFromCsCfgTest {
         npcCfg.skillList[1] = 70002;    // aun32SkillList[1]
 
         CSToSS.NotifyNPCCfgList npcMsg = CSToSS.NotifyNPCCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
-                .addCfgBytes(ByteString.copyFrom(codec.encode(npcCfg)))
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
+            .addCfgBytes(ByteString.copyFrom(codec.encode(npcCfg)))
+            .build();
         mgr.loadNpcCfgList(npcMsg);
 
         TestNpc npc = new TestNpc(91001L, npcTypeId);
@@ -99,9 +99,9 @@ class UnitCollisionConfigFromCsCfgTest {
         goodsCfg.ifCanBuyWhenDeath = true;
 
         CSToSS.NotifyGoodsCfgList goodsMsg = CSToSS.NotifyGoodsCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList)
-                .addCfgBytes(ByteString.copyFrom(codec.encode(goodsCfg)))
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList)
+            .addCfgBytes(ByteString.copyFrom(codec.encode(goodsCfg)))
+            .build();
         mgr.loadGoodsCfgList(goodsMsg);
 
         assertEquals(1200, mgr.getGoodsBuyCost(goodsTypeId));

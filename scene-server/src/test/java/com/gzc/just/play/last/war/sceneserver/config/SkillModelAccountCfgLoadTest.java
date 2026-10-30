@@ -49,8 +49,8 @@ class SkillModelAccountCfgLoadTest {
 
         ConfigPayloadCodec codec = new ConfigPayloadCodec();
         CSToSS.NotifySkillModelAccountCfgCfgList msg = CSToSS.NotifySkillModelAccountCfgCfgList.newBuilder()
-                .addCfgBytes(ByteString.copyFrom(codec.encode(src)))
-                .build();
+            .addCfgBytes(ByteString.copyFrom(codec.encode(src)))
+            .build();
 
         SkillConfigManager mgr = new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager();
         ReflectionTestUtils.setField(mgr, "codec", codec);
@@ -66,11 +66,13 @@ class SkillModelAccountCfgLoadTest {
 
         assertTrue(ec.hasCaculateModifiers());
         assertEquals(1, ec.getAdditiveCaculateModifiers().size());
-        assertEquals(EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK, ec.getAdditiveCaculateModifiers().get(0).getCate());
+        assertEquals(EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK,
+            ec.getAdditiveCaculateModifiers().get(0).getCate());
         assertEquals(1000, ec.getAdditiveCaculateModifiers().get(0).getPermille());
 
         assertEquals(1, ec.getMultiplicativeCaculateModifiers().size());
-        assertEquals(EffectConfig.EffectCaculateCate.TAR_LEVEL, ec.getMultiplicativeCaculateModifiers().get(0).getCate());
+        assertEquals(EffectConfig.EffectCaculateCate.TAR_LEVEL,
+            ec.getMultiplicativeCaculateModifiers().get(0).getCate());
         assertEquals(10, ec.getMultiplicativeCaculateModifiers().get(0).getPermille());
 
         assertEquals(1, ec.getHitNextEffectIds().size());

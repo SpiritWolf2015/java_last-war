@@ -17,9 +17,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 @DisplayName("LeadingEffect最小闭环测试")
 class LeadingEffectTest {
-
 
     private static final class RecordingSession extends BattleSession {
         private final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
@@ -29,7 +29,8 @@ class LeadingEffectTest {
         }
 
         @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
+            long nowMillis) {
             triggeredEffectIds.add(effectIds);
         }
     }

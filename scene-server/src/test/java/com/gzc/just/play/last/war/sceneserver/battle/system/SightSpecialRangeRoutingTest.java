@@ -22,7 +22,7 @@ class SightSpecialRangeRoutingTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -31,8 +31,6 @@ class SightSpecialRangeRoutingTest {
             // 测试实现
         }
     }
-
-
 
     @Test
     @DisplayName("SPECIAL Range：RangeEffect/Leading 广播都应按专用 sightKey 路由")
@@ -87,25 +85,24 @@ class SightSpecialRangeRoutingTest {
         session.getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
 
         long rangeObjGuid = session.notifySkillModelRangeInSpecialSight(
-                specialGroup,
-                h2,
-                effectId,
-                uniqueId,
-                new Vector3(1, 0, 0),
-                new Position(10_000, 0, 0));
+            specialGroup,
+            h2,
+            effectId,
+            uniqueId,
+            new Vector3(1, 0, 0),
+            new Position(10_000, 0, 0));
 
         assertTrue(rangeObjGuid > 0);
         assertTrue(rangeReceivers.contains(p1), "SPECIAL 分组 watcher 应收到 RangeEffect");
         assertFalse(rangeReceivers.contains(p2), "未绑定 SPECIAL 分组 watcher 不应收到 RangeEffect");
 
         session.notifySkillModelLeadingByAnchor(
-                rangeObjGuid,
-                rangeObjGuid,
-                1,
-                1,
-                0,
-                0);
-
+            rangeObjGuid,
+            rangeObjGuid,
+            1,
+            1,
+            0,
+            0);
 
         assertTrue(leadingReceivers.contains(p1), "SPECIAL 分组 watcher 应收到锚定在 Range 上的 Leading 广播");
         assertFalse(leadingReceivers.contains(p2), "未绑定 SPECIAL 分组 watcher 不应收到锚定在 Range 上的 Leading 广播");
@@ -117,31 +114,28 @@ class SightSpecialRangeRoutingTest {
 
         int uniqueId2 = uniqueId + 1;
         long rangeObjGuid2 = session.notifySkillModelRangeInSpecialSight(
-                specialGroup,
-                h2,
-                effectId,
-                uniqueId2,
-                new Vector3(1, 0, 0),
-                new Position(10_000, 0, 0));
+            specialGroup,
+            h2,
+            effectId,
+            uniqueId2,
+            new Vector3(1, 0, 0),
+            new Position(10_000, 0, 0));
 
         assertTrue(rangeObjGuid2 > 0);
         assertTrue(rangeReceivers.contains(p2), "新绑定到 SPECIAL 分组的 watcher 应收到新 RangeEffect");
 
         session.notifySkillModelLeadingByAnchor(
-                rangeObjGuid2,
-                rangeObjGuid2,
-                1,
-                1,
-                0,
-                0);
-
+            rangeObjGuid2,
+            rangeObjGuid2,
+            1,
+            1,
+            0,
+            0);
 
         assertTrue(leadingReceivers.contains(p2), "新绑定到 SPECIAL 分组的 watcher 应收到锚定在 Range 上的 Leading 广播");
 
         session.notifySkillModelRangeEndInSpecialSight(specialGroup, h2, uniqueId2);
         assertTrue(rangeEndReceivers.contains(p2), "SPECIAL 分组 watcher 应收到 RangeEnd");
-
-
 
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");

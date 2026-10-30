@@ -15,14 +15,17 @@ public class BattleSightTickSystem {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSightTickSystem.class);
 
     private final BattleSession session;
+
     private final SightSystem sightSystem;
+
     private final BattlePlayerRuntimeService playerRuntimeService;
+
     private final UnitRegistry unitRegistry;
 
     public BattleSightTickSystem(BattleSession session,
-                                 SightSystem sightSystem,
-                                 BattlePlayerRuntimeService playerRuntimeService,
-                                 UnitRegistry unitRegistry) {
+        SightSystem sightSystem,
+        BattlePlayerRuntimeService playerRuntimeService,
+        UnitRegistry unitRegistry) {
         this.session = session;
         this.sightSystem = sightSystem;
         this.playerRuntimeService = playerRuntimeService;
@@ -35,8 +38,8 @@ public class BattleSightTickSystem {
 
     protected void processSightTick(long nowMillis) {
         sightSystem.tick(nowMillis,
-                playerRuntimeService.getPlayerToHeroObjGuidMap(),
-                unitRegistry.getUnitsMap());
+            playerRuntimeService.getPlayerToHeroObjGuidMap(),
+            unitRegistry.getUnitsMap());
     }
 
     private void runTickStage(String stageName, long nowMillis, Runnable action) {

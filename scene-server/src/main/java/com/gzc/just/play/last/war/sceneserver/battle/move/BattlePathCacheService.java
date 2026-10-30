@@ -19,11 +19,11 @@ public class BattlePathCacheService {
     private final ConcurrentHashMap<GridNavMap, LruPathCache> pathCaches = new ConcurrentHashMap<>();
 
     public List<AStarPathResult.Cell> getPath(GridNavMap navMap,
-                                              int startX,
-                                              int startY,
-                                              int targetX,
-                                              int targetY,
-                                              boolean ifToTarget) {
+        int startX,
+        int startY,
+        int targetX,
+        int targetY,
+        boolean ifToTarget) {
         if (navMap == null) {
             return null;
         }
@@ -35,12 +35,12 @@ public class BattlePathCacheService {
     }
 
     public void cachePath(GridNavMap navMap,
-                          int startX,
-                          int startY,
-                          int targetX,
-                          int targetY,
-                          boolean ifToTarget,
-                          List<AStarPathResult.Cell> path) {
+        int startX,
+        int startY,
+        int targetX,
+        int targetY,
+        boolean ifToTarget,
+        List<AStarPathResult.Cell> path) {
         if (navMap == null || path == null || path.isEmpty()) {
             return;
         }
@@ -69,6 +69,7 @@ public class BattlePathCacheService {
 
     private static final class LruPathCache {
         private final int maxEntries;
+
         private final java.util.LinkedHashMap<Long, List<AStarPathResult.Cell>> map;
 
         private LruPathCache(int maxEntries) {

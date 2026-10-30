@@ -23,8 +23,8 @@ public class CreateBattleHandler implements SimpleMessageHandler {
     @Autowired
     private BattleMessageRoutingService battleMessageRoutingService;
 
-    private static final int CREATE_BATTLE = com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE;
-
+    private static final int CREATE_BATTLE =
+        com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -36,7 +36,8 @@ public class CreateBattleHandler implements SimpleMessageHandler {
             } else if (message instanceof com.google.protobuf.MessageLite msgLite) {
                 messageBytes = msgLite.toByteArray();
             } else {
-                LOGGER.error("Unsupported message type for create battle: {}", message.getClass() != null ? message.getClass().getName() : "null");
+                LOGGER.error("Unsupported message type for create battle: {}",
+                    message.getClass() != null ? message.getClass().getName() : "null");
                 return;
             }
 

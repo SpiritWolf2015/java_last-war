@@ -26,17 +26,17 @@ class ForceMoveNotifyFallbackTest {
 
         session.setBattleOutbound((battleId, msg, otherMsgId) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE
-                    && msg instanceof GSToGC.NotifySkillModelStartForceMove m) {
+                && msg instanceof GSToGC.NotifySkillModelStartForceMove m) {
                 startMsgs.add(m);
                 return;
             }
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE
-                    && msg instanceof GSToGC.NotifySkillModelStartForceMoveStop m) {
+                && msg instanceof GSToGC.NotifySkillModelStartForceMoveStop m) {
                 stopMsgs.add(m);
                 return;
             }
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE
-                    && msg instanceof GSToGC.NotifySkillModelStartForceMoveTeleport m) {
+                && msg instanceof GSToGC.NotifySkillModelStartForceMoveTeleport m) {
                 tpMsgs.add(m);
             }
         });

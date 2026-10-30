@@ -7,27 +7,39 @@ public class BattleUserInfo {
     private Long battleId;
 
     private long userId;
+
     private long heroId;
 
     private String userName;
+
     private String nickname;
 
     private Integer teamId;
+
     private int characterId;
+
     private Integer characterTypeId;
 
     private int kills;
+
     private int deaths;
+
     private int assists;
+
     private int destroyBuildingCount;
+
     private int lastHitCount;
 
-
     private boolean isAlive;
+
     private boolean isOffline;
+
     private boolean isReconnected;
+
     private boolean isObserver;
+
     private boolean isGM;
+
     private boolean isAI;
 
     private boolean heroChoosed;
@@ -46,13 +58,14 @@ public class BattleUserInfo {
     public boolean canUseHero(int heroId) {
         return canUseHeroList.isEmpty() || canUseHeroList.contains(heroId);
     }
+
     private boolean loadComplete;
 
     /** 选符文页（对齐 GCToSS.SelectRunePage.pageindex）。null 表示尚未选择。 */
     private Integer runePage;
 
-
     private int currentHealth;
+
     private int maxHealth;
 
     /**
@@ -64,10 +77,13 @@ public class BattleUserInfo {
      * 运行时战斗属性（用于简化胜负判定/同步）
      */
     private Integer attack;
+
     private Integer defense;
+
     private Integer speed;
 
     private long joinTime;
+
     private Long offlineTime;
 
     public BattleUserInfo() {
@@ -84,7 +100,6 @@ public class BattleUserInfo {
         this.assists = 0;
         this.destroyBuildingCount = 0;
         this.lastHitCount = 0;
-
 
         this.isAlive = true;
         this.isOffline = false;
@@ -291,7 +306,6 @@ public class BattleUserInfo {
     public void setRunePage(Integer runePage) {
         this.runePage = runePage;
     }
-
 
     public int getCurrentHealth() {
         return currentHealth;

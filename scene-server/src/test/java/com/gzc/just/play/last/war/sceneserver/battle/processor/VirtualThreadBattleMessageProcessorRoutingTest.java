@@ -23,17 +23,18 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
 
     @Mock
     private VirtualThreadBattleMessageHandler battleMessageHandler;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private GateServerManager gateServerManager;
 
     private VirtualThreadBattleMessageProcessor newProcessor() {
         return new VirtualThreadBattleMessageProcessor(
-                battleMessageHandler,
-                enhancedBattleSessionManager,
-                gateServerManager
-        );
+            battleMessageHandler,
+            enhancedBattleSessionManager,
+            gateServerManager);
     }
 
     @Test
@@ -43,15 +44,14 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
         when(battleMessageHandler.handlePlayerMove(eq(1001L), eq(3.0), eq(4.0))).thenReturn(ok);
 
         GCToSS.MoveDir moveDir = GCToSS.MoveDir.newBuilder()
-                .setDir(GCToSS.Dir.newBuilder().setX(3.0f).setZ(4.0f).build())
-                .build();
+            .setDir(GCToSS.Dir.newBuilder().setX(3.0f).setZ(4.0f).build())
+            .build();
 
         newProcessor().process(
-                1001L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
-                moveDir.toByteArray(),
-                null
-        );
+            1001L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+            moveDir.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handlePlayerMove(1001L, 3.0, 4.0);
     }
@@ -60,15 +60,14 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskMovePos 应路由到 handler.handleMoveToPosition")
     void shouldRouteMovePosToHandler() throws Exception {
         GCToSS.MoveTar moveTar = GCToSS.MoveTar.newBuilder()
-                .setPos(GCToSS.Pos.newBuilder().setX(101.0f).setZ(202.0f).build())
-                .build();
+            .setPos(GCToSS.Pos.newBuilder().setX(101.0f).setZ(202.0f).build())
+            .build();
 
         newProcessor().process(
-                1002L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
-                moveTar.toByteArray(),
-                null
-        );
+            1002L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
+            moveTar.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleMoveToPosition(1002L, 101.0, 202.0);
     }
@@ -77,15 +76,14 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskLockTarget 应路由到 handler.handleLockTarget")
     void shouldRouteLockTargetToHandler() throws Exception {
         GCToSS.LockTar lockTar = GCToSS.LockTar.newBuilder()
-                .setGuid(90001L)
-                .build();
+            .setGuid(90001L)
+            .build();
 
         newProcessor().process(
-                1003L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
-                lockTar.toByteArray(),
-                null
-        );
+            1003L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+            lockTar.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleLockTarget(1003L, 90001L);
     }
@@ -94,15 +92,14 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskUseSkill 应路由到 handler.handlePlayerAttack 并透传 skillId")
     void shouldRouteUseSkillToPlayerAttack() throws Exception {
         GCToSS.UseSkill useSkill = GCToSS.UseSkill.newBuilder()
-                .setSkillid(7777)
-                .build();
+            .setSkillid(7777)
+            .build();
 
         newProcessor().process(
-                1004L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
-                useSkill.toByteArray(),
-                null
-        );
+            1004L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
+            useSkill.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handlePlayerAttack(1004L, 0L, 7777);
     }
@@ -111,11 +108,10 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskAttack 应以 skillId=0 走普攻入口（普攻技能按单位配置表解析，不是固定 1001）")
     void shouldRouteAskAttackToNormalAttackSkill() throws Exception {
         newProcessor().process(
-                1005L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
-                new byte[0],
-                null
-        );
+            1005L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
+            new byte[0],
+            null);
 
         verify(battleMessageHandler).handlePlayerAttack(1005L, 0L, 0);
     }
@@ -124,11 +120,10 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskAutoAttack(16406) 应以 skillId=0 走普攻入口，对齐 C++ AskStartAutoAttack")
     void shouldRouteAskAutoAttackToNormalAttackEntry() throws Exception {
         newProcessor().process(
-                1009L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
-                new byte[0],
-                null
-        );
+            1009L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
+            new byte[0],
+            null);
 
         verify(battleMessageHandler).handlePlayerAttack(1009L, 0L, 0);
     }
@@ -137,15 +132,14 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskSelectRunePage 应路由到 handler.handleSelectRunePage")
     void shouldRouteSelectRunePageToHandler() throws Exception {
         GCToSS.SelectRunePage msg = GCToSS.SelectRunePage.newBuilder()
-                .setPageindex(2)
-                .build();
+            .setPageindex(2)
+            .build();
 
         newProcessor().process(
-                1006L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1006L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleSelectRunePage(1006L, 2);
     }
@@ -156,50 +150,45 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
         GCToSS.LoadComplete msg = GCToSS.LoadComplete.newBuilder().build();
 
         newProcessor().process(
-                1007L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1007L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleLoadBattleComplete(1007L);
     }
-
 
     @Test
     @DisplayName("ReportAltarStrawSolder 应路由到 handler.handleReportAltarStrawSolder")
     void shouldRouteReportAltarStrawSolderToHandler() throws Exception {
         GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
-                .setIndex(305)
-                .setType(22001)
-                .build();
+            .setIndex(305)
+            .setType(22001)
+            .build();
 
         newProcessor().process(
-                1006L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1006L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+            msg.toByteArray(),
+            null);
 
-        verify(battleMessageHandler).handleReportAltarStrawSolder(eq(1006L), argThat(x ->
-                x != null
-                        && x.getIndex() == 305
-                        && x.getType() == 22001));
+        verify(battleMessageHandler).handleReportAltarStrawSolder(eq(1006L), argThat(x -> x != null
+            && x.getIndex() == 305
+            && x.getType() == 22001));
     }
 
     @Test
     @DisplayName("AskBuyGoods 应路由到 handler.handleBuyGoods")
     void shouldRouteBuyGoodsToHandler() throws Exception {
         GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder()
-                .setTypeid(5566)
-                .build();
+            .setTypeid(5566)
+            .build();
 
         newProcessor().process(
-                1007L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1007L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleBuyGoods(1007L, 5566);
     }
@@ -208,15 +197,14 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskSellGoods 应路由到 handler.handleSellGoods")
     void shouldRouteSellGoodsToHandler() throws Exception {
         GCToSS.SellGoods msg = GCToSS.SellGoods.newBuilder()
-                .setGoodspos(4)
-                .build();
+            .setGoodspos(4)
+            .build();
 
         newProcessor().process(
-                1008L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1008L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleSellGoods(1008L, 4);
     }
@@ -225,16 +213,15 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskMoveGoods 应路由到 handler.handleMoveGoods")
     void shouldRouteMoveGoodsToHandler() throws Exception {
         GCToSS.MoveGoods msg = GCToSS.MoveGoods.newBuilder()
-                .setFrompos(1)
-                .setTopos(5)
-                .build();
+            .setFrompos(1)
+            .setTopos(5)
+            .build();
 
         newProcessor().process(
-                1009L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1009L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleMoveGoods(1009L, 1, 5);
     }
@@ -243,33 +230,30 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     @DisplayName("AskUseGoods 应路由到 handler.handleUseGoods")
     void shouldRouteUseGoodsToHandler() throws Exception {
         GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder()
-                .setGoodspos(3)
-                .build();
+            .setGoodspos(3)
+            .build();
 
         newProcessor().process(
-                1010L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1010L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleUseGoods(1010L, 3);
     }
-
 
     @Test
     @DisplayName("AskAbsorbMonster 应路由到 handler.handleAbsorbMonster")
     void shouldRouteAbsorbMonsterToHandler() throws Exception {
         GCToSS.Absorb msg = GCToSS.Absorb.newBuilder()
-                .setRemoveid(1)
-                .build();
+            .setRemoveid(1)
+            .build();
 
         newProcessor().process(
-                1009L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1009L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleAbsorbMonster(1009L, 1);
     }
@@ -280,11 +264,10 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
         GCToSS.BuReborn msg = GCToSS.BuReborn.newBuilder().build();
 
         newProcessor().process(
-                1010L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1010L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleBuyRebornHero(1010L);
     }
@@ -295,11 +278,10 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
         GCToSS.GasExplosion msg = GCToSS.GasExplosion.newBuilder().build();
 
         newProcessor().process(
-                1011L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
-                msg.toByteArray(),
-                null
-        );
+            1011L,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+            msg.toByteArray(),
+            null);
 
         verify(battleMessageHandler).handleGasExplosion(1011L);
     }

@@ -53,7 +53,8 @@ class MoveEffectInstantPathLandingTest {
             cfg.setMoveToTargetType(2); // MOVE_TO_TARGET
             cfg.setMoveSpeed(0);
 
-            SkillEffect effect = SkillEffectFactory.createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
+            SkillEffect effect =
+                SkillEffectFactory.createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
             assertNotNull(effect);
             effect.begin();
 

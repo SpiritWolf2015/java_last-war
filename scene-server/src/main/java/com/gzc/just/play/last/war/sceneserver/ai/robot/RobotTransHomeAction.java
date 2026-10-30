@@ -30,10 +30,10 @@ public class RobotTransHomeAction extends ActionNode {
         session.clearMoveByPath(playerGuid);
 
         GCToSS.UseSkill msg = GCToSS.UseSkill.newBuilder()
-                .setSkillid(RobotAiConstants.TRANS_HOME_SKILL_ID)
-                .build();
+            .setSkillid(RobotAiConstants.TRANS_HOME_SKILL_ID)
+            .build();
         return session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray())
-                ? Result.SUCCESS
-                : Result.FAILURE;
+            ? Result.SUCCESS
+            : Result.FAILURE;
     }
 }

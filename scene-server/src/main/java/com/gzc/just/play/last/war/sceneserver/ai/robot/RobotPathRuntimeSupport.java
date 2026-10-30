@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public final class RobotPathRuntimeSupport {
 
     private static final double HOME_RANGE2 = 500.0 * 500.0;
+
     private static final double PATH_NODE_REACH_DIST2 = 300.0 * 300.0;
 
     private RobotPathRuntimeSupport() {
@@ -46,10 +47,10 @@ public final class RobotPathRuntimeSupport {
     }
 
     public static Integer resolveNextNodeIndex(BattleSession session,
-                                               GameUnit unit,
-                                               int pathIndex,
-                                               int currentNodeIndex,
-                                               boolean forward) {
+        GameUnit unit,
+        int pathIndex,
+        int currentNodeIndex,
+        boolean forward) {
         List<Position> path = resolvePath(session, unit, pathIndex);
         if (path == null || path.isEmpty()) {
             return null;
@@ -70,8 +71,8 @@ public final class RobotPathRuntimeSupport {
     }
 
     private static PathSelection selectForwardTarget(BattleSession session,
-                                                     GameUnit unit,
-                                                     List<List<Position>> paths) {
+        GameUnit unit,
+        List<List<Position>> paths) {
         int pathIndex;
         int nodeIndex;
         if (isAtHome(session, unit)) {
@@ -190,8 +191,11 @@ public final class RobotPathRuntimeSupport {
 
     public static final class PathSelection {
         private final int pathIndex;
+
         private final int nodeIndex;
+
         private final boolean forward;
+
         private final Position target;
 
         private PathSelection(int pathIndex, int nodeIndex, boolean forward, Position target) {
@@ -220,6 +224,7 @@ public final class RobotPathRuntimeSupport {
 
     private static final class NearestNode {
         private final int pathIndex;
+
         private final int nodeIndex;
 
         private NearestNode(int pathIndex, int nodeIndex) {

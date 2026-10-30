@@ -8,7 +8,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
-
 /**
  * 对齐 C++ `SSBTreeAct_UseSkill(90003)`：根据 PrepareSkill 选择的技能发起输入 Ask。
  * <p>
@@ -24,7 +23,6 @@ public class RobotUseSkillAction extends ActionNode {
 
     /** 对齐 C++ `m_parameters[0]`：目标语义。 */
     private final int targetMode;
-
 
     public RobotUseSkillAction(String name) {
         this(name, 2);
@@ -59,7 +57,6 @@ public class RobotUseSkillAction extends ActionNode {
 
         Long oldLocked = session.getLockedTarget(playerGuid);
 
-
         SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(skillId);
         if (cfg == null) {
             return Result.FAILURE;
@@ -86,17 +83,16 @@ public class RobotUseSkillAction extends ActionNode {
                 Long locked = session.getLockedTarget(playerGuid);
                 GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
                 okToUse = (t != null && !t.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
-                        && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
+                    && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
             }
             case 3 -> {
                 Long locked = session.getLockedTarget(playerGuid);
                 GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
                 okToUse = (t != null && !t.isDead() && !GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
-                        && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
+                    && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
             }
             default -> okToUse = false;
         }
-
 
         if (!okToUse) {
             return Result.FAILURE;
@@ -120,7 +116,6 @@ public class RobotUseSkillAction extends ActionNode {
         }
 
         return Result.RUNNING;
-
 
     }
 

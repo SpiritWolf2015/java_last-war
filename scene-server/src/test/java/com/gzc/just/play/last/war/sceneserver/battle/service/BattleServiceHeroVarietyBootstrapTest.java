@@ -54,13 +54,18 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 class BattleServiceHeroVarietyBootstrapTest {
 
     private static final long BATTLE_ID = 1792915673104L;
+
     private static final int MAP_ID = 1001;
+
     private static final long REAL_USER_ID = 1L;
+
     private static final long AI_GUID_BASE = 900_000_000L;
+
     private static final long SESSION_SEED = 20261026L;
 
     /** 机器人可选英雄池区间（C++ GetRobotUseHeroVec 等价物：eOT 10000~15000）。 */
     private static final int POOL_EOT_MIN = 10000;
+
     private static final int POOL_EOT_MAX = 15000;
 
     /** 测试用替身：只改英雄池口径，其余沿用真实 UnitConfigManager（禁止静态 getInstance 调用）。 */
@@ -82,6 +87,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static final class RecordingAssigner extends BattleHeroTypeAssigner {
 
         private long capturedSeed = Long.MIN_VALUE;
+
         private int[] lastResult;
 
         private RecordingAssigner(UnitConfigManager unitConfigManager) {
@@ -121,7 +127,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static void invokeBootstrap(BattleService svc, BattleInfo battle) {
         try {
             Method m = BattleService.class.getDeclaredMethod("bootstrapBattleWorldIfNeeded",
-                    BattleInfo.class, String.class);
+                BattleInfo.class, String.class);
             m.setAccessible(true);
             m.invoke(svc, battle, "test");
         } catch (Exception e) {
@@ -172,8 +178,8 @@ class BattleServiceHeroVarietyBootstrapTest {
      * @param session  null 表示模拟该战斗还没有 BattleSession
      */
     private static BattleService buildService(BattleInfo battle, EnhancedBattleSessionManager mgr,
-                                              GateServerManager gateServerManager,
-                                              BattleHeroTypeAssigner assigner, BattleSession session) {
+        GateServerManager gateServerManager,
+        BattleHeroTypeAssigner assigner, BattleSession session) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
@@ -237,10 +243,10 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static void assertDistinctInPool(List<Integer> ids) {
         for (int id : ids) {
             assertTrue(id >= POOL_EOT_MIN && id <= POOL_EOT_MAX,
-                    "obj_type_id SHALL 落在机器人可选英雄池区间，实际=" + id);
+                "obj_type_id SHALL 落在机器人可选英雄池区间，实际=" + id);
         }
         assertEquals(ids.size(), new HashSet<>(ids).size(),
-                "接入点 SHALL 把分配结果落到 GOAppear：obj_type_id 应两两不同，实际=" + ids);
+            "接入点 SHALL 把分配结果落到 GOAppear：obj_type_id 应两两不同，实际=" + ids);
     }
 
     @Test
@@ -274,7 +280,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         assertEquals(6, appear.getInfoCount());
         for (GSToGC.GOAppear.AppearInfo info : appear.getInfoList()) {
             assertEquals(BattleHeroTypeAssigner.DEFAULT_HERO_TYPE_ID, info.getObjTypeId(),
-                    "assigner 未装配时 SHALL 回退地图默认英雄 10001");
+                "assigner 未装配时 SHALL 回退地图默认英雄 10001");
         }
     }
 
@@ -291,7 +297,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         invokeBootstrap(svc, battle);
 
         assertEquals(SESSION_SEED, assigner.capturedSeed,
-                "seed SHALL 取 session 的随机种子，否则同场战斗不可复现");
+            "seed SHALL 取 session 的随机种子，否则同场战斗不可复现");
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear, "SHALL 下发 GOAppear");
@@ -314,7 +320,7 @@ class BattleServiceHeroVarietyBootstrapTest {
 
         // sortedUsers 按座位号升序，OB 在最后一个下标；分配器 SHALL 给它填 0（调用方 continue 跳过）
         assertEquals(0, assigner.lastResult[observerSeat - 1],
-                "OB 位 SHALL 在分配结果里填 0，实际=" + Arrays.toString(assigner.lastResult));
+            "OB 位 SHALL 在分配结果里填 0，实际=" + Arrays.toString(assigner.lastResult));
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear);

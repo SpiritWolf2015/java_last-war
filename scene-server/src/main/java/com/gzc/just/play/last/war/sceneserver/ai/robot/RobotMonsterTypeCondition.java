@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 public class RobotMonsterTypeCondition extends ConditionNode {
 
     private static final int NPC_CHILD_PER_SMALL = 3;
+
     private static final int NPC_CHILD_PER_BIG = 4;
 
     private final int monsterType;
@@ -60,7 +61,7 @@ public class RobotMonsterTypeCondition extends ConditionNode {
 
         int child = cfg.npcCateChild;
         boolean matched = (monsterType == 1 && child == NPC_CHILD_PER_SMALL)
-                || (monsterType == 2 && child == NPC_CHILD_PER_BIG);
+            || (monsterType == 2 && child == NPC_CHILD_PER_BIG);
         return matched ? Result.SUCCESS : Result.FAILURE;
     }
 }

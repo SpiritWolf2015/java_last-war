@@ -45,8 +45,8 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
         markBattleUserOffline(guid);
 
         LOGGER.info("[NETINFO] OneUserOffline: guid={} battleId={}",
-                guid,
-                msg.hasBattleid() ? msg.getBattleid() : -1);
+            guid,
+            msg.hasBattleid() ? msg.getBattleid() : -1);
     }
 
     private void markBattleUserOffline(long guid) {

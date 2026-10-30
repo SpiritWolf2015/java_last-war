@@ -16,14 +16,17 @@ public class BattlePassiveTickSystem {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePassiveTickSystem.class);
 
     private final BattleSession session;
+
     private final PassiveSkillManager passiveSkillManager;
+
     private final UnitRegistry unitRegistry;
+
     private final ActionStateSyncSystem actionStateSyncSystem;
 
     public BattlePassiveTickSystem(BattleSession session,
-                                   PassiveSkillManager passiveSkillManager,
-                                   UnitRegistry unitRegistry,
-                                   ActionStateSyncSystem actionStateSyncSystem) {
+        PassiveSkillManager passiveSkillManager,
+        UnitRegistry unitRegistry,
+        ActionStateSyncSystem actionStateSyncSystem) {
         this.session = session;
         this.passiveSkillManager = passiveSkillManager;
         this.unitRegistry = unitRegistry;
@@ -53,9 +56,9 @@ public class BattlePassiveTickSystem {
             actionStateSyncSystem.syncIfNeeded(unit);
         } catch (Exception e) {
             LOGGER.debug("[BATTLE_STATE_SYNC] failed after passive tick: battleId={} unitId={}",
-                    session.getBattleId(),
-                    unit.getObjectId(),
-                    e);
+                session.getBattleId(),
+                unit.getObjectId(),
+                e);
         }
     }
 

@@ -37,7 +37,6 @@ public class PassiveEffectBloodSeek implements PassiveEffect {
         // + selfHPPercent*selfMaxHP/1000（对齐 C++：float->int 截断）
         value += (int) (cfg.getSelfMaxHpPercentPermille() * (owner.getMaxHealth() / 1000.0f));
 
-
         if (value <= 0) {
             return;
         }

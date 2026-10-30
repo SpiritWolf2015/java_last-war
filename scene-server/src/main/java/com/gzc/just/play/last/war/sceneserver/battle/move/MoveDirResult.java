@@ -11,8 +11,11 @@ public class MoveDirResult {
     private static final int ERR_OK = 0;
 
     private int errorCode;
+
     private double normalizedDirX;
+
     private double normalizedDirZ;
+
     private double speed;
 
     public int getErrorCode() {

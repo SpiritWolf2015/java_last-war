@@ -6,7 +6,6 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-
 /**
  * 效果配置类
  *
@@ -20,8 +19,11 @@ public class EffectConfig {
 
     // 基础信息
     private int effectId;                   // 效果ID
+
     private String effectName;              // 效果名称
+
     private EffectType effectType;          // 效果类型
+
     private EffectCategory effectCategory;  // 效果分类
 
     /**
@@ -33,7 +35,9 @@ public class EffectConfig {
 
     // 数值配置
     private float baseValue;                // 基础数值
+
     private float coefficient;              // 系数
+
     private boolean isPercentage;           // 是否为百分比
 
     // 属性加成配置（加法）
@@ -50,18 +54,21 @@ public class EffectConfig {
     /** 乘法加成：对齐 C++ `eEffectMultCacuCate[] + eEffectMultCacuValue[]`（value 为千分比）。 */
     private List<EffectCaculateModifier> multiplicativeCaculateModifiers;
 
-
     // 目标和范围
     private TargetType targetType;          // 目标类型
+
     /** 是否允许影响建筑（对齐 C++ `SSkillEffectlBaseCfg.bIfAffectBuilding`）。 */
     private boolean affectBuilding;
+
     /** 是否允许影响英雄（对齐 C++ `SSkillEffectlBaseCfg.bIfAffectHero`）。 */
     private boolean affectHero;
+
     /** 是否允许影响怪物/NPC（对齐 C++ `SSkillEffectlBaseCfg.bIfAffectMonster`）。 */
     private boolean affectMonster;
-    private float range;                    // 作用范围
-    private int maxTargets;                 // 最大目标数
 
+    private float range;                    // 作用范围
+
+    private int maxTargets;                 // 最大目标数
 
     // 范围/场域（对齐 C++ SSSkillEffect_Range）
 
@@ -122,9 +129,6 @@ public class EffectConfig {
      */
     private int flyPar3;
 
-
-
-
     // ==================== 位移/强制移动效果（对齐 C++ SSSkillEffect_Move） ====================
 
     /** n32UseMP */
@@ -171,10 +175,8 @@ public class EffectConfig {
     /** n32Distance：DistDir 方式的前向距离。 */
     private int summonDistance;
 
-
     // Switch效果（对齐 C++ SSSkillEffect_Switch）：开关挂载的被动技能ID列表
     private List<Integer> switchPassiveSkillIds;
-
 
     // Purify/净化配置（对齐 C++ SSkillModelPurificationCfg）
     private PurificationType purificationType;
@@ -190,17 +192,21 @@ public class EffectConfig {
     /** 最大净化数量（0 表示不限制）。 */
     private int purificationMaxNum;
 
-
     // 时间配置
 
     private int duration;                   // 持续时间
+
     private int intervalTime;               // 间隔时间
+
     private int triggerDelay;               // 触发延迟
 
     // 伤害配置
     private DamageType damageType;          // 伤害类型
+
     private boolean canCrit;                // 是否可暴击
+
     private boolean canDodge;               // 是否可闪避
+
     private boolean canBlock;               // 是否可格挡
 
     /**
@@ -218,15 +224,18 @@ public class EffectConfig {
      */
     private int blastDamageRatePermille;
 
-
     // Buff/Debuff配置
     private BuffType buffType;              // Buff类型
+
     private DebuffType debuffType;          // Debuff类型
 
     // 特殊属性
     private boolean stackable;              // 是否可叠加
+
     private int maxStacks;                  // 最大叠加层数
+
     private boolean unique;                 // 是否唯一
+
     private boolean dispellable;            // 是否可驱散
 
     /** 互斥组（对齐 C++ `n32RejectId`；0 表示无互斥组）。 */
@@ -247,7 +256,9 @@ public class EffectConfig {
     // 触发条件
 
     private TriggerCondition triggerCondition; // 触发条件
+
     private float triggerChance;            // 触发概率
+
     /** 是否在 effect Begin/失败时触发技能冷却（对齐 C++ `SSkillEffectlBaseCfg.bIsCoolDown`）。 */
     private boolean cooldownEnabled;
 
@@ -260,8 +271,10 @@ public class EffectConfig {
      */
     public static final class NextEffectCfg {
         private int effectId;
+
         /** 该效果在本次链路中的延迟（ms）。 */
         private int delayMs;
+
         /**
          * 对齐 C++ `n32DependedArr`：本效果是“被依赖者”，列表里是“依赖者 effectId”。
          * <p>
@@ -323,7 +336,6 @@ public class EffectConfig {
     /** Begin 链路的结构化配置（包含 delay/dependedArr）。 */
     private List<NextEffectCfg> startNextEffects;
 
-
     /**
      * 效果链展开：Interval 时触发的下一段效果列表（对齐 C++ asSkillIntervalModelList）。
      */
@@ -348,7 +360,6 @@ public class EffectConfig {
     /** Hit 链路的结构化配置（包含 delay/dependedArr）。 */
     private List<NextEffectCfg> hitNextEffects;
 
-
     // ==================== Leading效果（对齐 C++ SSSkillEffect_Leading） ====================
 
     /** 是否检查目标状态（对齐 C++ bIsCheckTargetSta）。 */
@@ -362,10 +373,8 @@ public class EffectConfig {
 
     // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
 
-
     /** 是否允许被眩晕/沉默等打断（对齐 C++ bIfCanBeBreak）。 */
     private boolean linkCanBeBreak;
-
 
     /** true=以施法者当前坐标作为起点；false=以 begin 时记录的起点作为起点（对齐 eStartPointType）。 */
     private boolean linkUseCasterPosAsStartPoint;
@@ -381,8 +390,6 @@ public class EffectConfig {
 
     /** Link自然结束(Finish)时触发的结构化链路（包含 delay/dependedArr）。 */
     private List<NextEffectCfg> linkFinishNextEffects;
-
-
 
     public EffectConfig() {
         this.additiveModifiers = new ArrayList<>();
@@ -427,7 +434,6 @@ public class EffectConfig {
         this.bounceSearchRange = 0.0f;
         this.flyPar3 = 0;
 
-
         this.canCrit = true;
         this.canDodge = true;
         this.canBlock = true;
@@ -461,9 +467,6 @@ public class EffectConfig {
         this.endNextEffects = new ArrayList<>();
         this.hitNextEffects = new ArrayList<>();
 
-
-
-
         // Move 默认配置：0 表示“未配置”（仅当 effectType=MOVE 时才会使用）。
         this.moveUseMp = 0;
         this.moveUseHp = 0;
@@ -484,15 +487,12 @@ public class EffectConfig {
 
         this.switchPassiveSkillIds = new ArrayList<>();
 
-
         this.purificationType = PurificationType.NONE;
         this.purificationParameters = new ArrayList<>();
         this.purificationMaxNum = 0;
 
-
         this.leadingCheckTargetState = false;
         this.linkCanBeBreak = true;
-
 
         this.linkUseCasterPosAsStartPoint = true;
         this.linkBreakNextEffectIds = new ArrayList<>();
@@ -559,7 +559,7 @@ public class EffectConfig {
 
     public boolean hasCaculateModifiers() {
         return (additiveCaculateModifiers != null && !additiveCaculateModifiers.isEmpty())
-                || (multiplicativeCaculateModifiers != null && !multiplicativeCaculateModifiers.isEmpty());
+            || (multiplicativeCaculateModifiers != null && !multiplicativeCaculateModifiers.isEmpty());
     }
 
     /**
@@ -592,7 +592,6 @@ public class EffectConfig {
     public boolean isDebuffEffect() {
         return effectType == EffectType.DEBUFF || effectType == EffectType.CONTROL;
     }
-
 
     /**
      * 是否为持续效果
@@ -631,9 +630,9 @@ public class EffectConfig {
     @Override
     public String toString() {
         return String.format("EffectConfig{id=%d, name='%s', type=%s, category=%s, " +
-                "baseValue=%.2f, duration=%d, range=%.1f}",
-                effectId, effectName, effectType, effectCategory,
-                baseValue, duration, range);
+            "baseValue=%.2f, duration=%d, range=%.1f}",
+            effectId, effectName, effectType, effectCategory,
+            baseValue, duration, range);
     }
 
     // ==================== 内部枚举类 ====================
@@ -741,10 +740,7 @@ public class EffectConfig {
      * 净化类型（对齐 C++ `EPurificationType`）。
      */
     public enum PurificationType {
-        NONE(0),
-        BY_TYPE(1),
-        BY_ID(2),
-        BY_EFFECT(3);
+        NONE(0), BY_TYPE(1), BY_ID(2), BY_EFFECT(3);
 
         private final int code;
 
@@ -814,7 +810,6 @@ public class EffectConfig {
         SINGLE_CALCULATE
     }
 
-
     /**
      * 属性类型
      */
@@ -851,32 +846,14 @@ public class EffectConfig {
         NONE(0),
 
         // 1-12 自身
-        SELF_PHY_ATTACK(1),
-        SELF_MAGIC_ATTACK(2),
-        SELF_PHY_DEFENCE(3),
-        SELF_MAGIC_DEFENCE(4),
-        SELF_NOW_HP(5),
-        SELF_MAX_HP(6),
-        SELF_LOST_HP_PERCENT(7),
-        SELF_NOW_MP(8),
-        SELF_MAX_MP(9),
-        SELF_LOST_MP_PERCENT(10),
-        SELF_LEVEL(11),
-        SELF_MOVE_SPEED(12),
+        SELF_PHY_ATTACK(1), SELF_MAGIC_ATTACK(2), SELF_PHY_DEFENCE(3), SELF_MAGIC_DEFENCE(4), SELF_NOW_HP(
+            5), SELF_MAX_HP(6), SELF_LOST_HP_PERCENT(
+                7), SELF_NOW_MP(8), SELF_MAX_MP(9), SELF_LOST_MP_PERCENT(10), SELF_LEVEL(11), SELF_MOVE_SPEED(12),
 
         // 21-32 目标
-        TAR_PHY_ATTACK(21),
-        TAR_MAGIC_ATTACK(22),
-        TAR_PHY_DEFENCE(23),
-        TAR_MAGIC_DEFENCE(24),
-        TAR_NOW_HP(25),
-        TAR_MAX_HP(26),
-        TAR_LOST_HP_PERCENT(27),
-        TAR_NOW_MP(28),
-        TAR_MAX_MP(29),
-        TAR_LOST_MP_PERCENT(30),
-        TAR_LEVEL(31),
-        TAR_MOVE_SPEED(32);
+        TAR_PHY_ATTACK(21), TAR_MAGIC_ATTACK(22), TAR_PHY_DEFENCE(23), TAR_MAGIC_DEFENCE(24), TAR_NOW_HP(
+            25), TAR_MAX_HP(26), TAR_LOST_HP_PERCENT(
+                27), TAR_NOW_MP(28), TAR_MAX_MP(29), TAR_LOST_MP_PERCENT(30), TAR_LEVEL(31), TAR_MOVE_SPEED(32);
 
         private final int code;
 
@@ -938,7 +915,9 @@ public class EffectConfig {
 
     public static class AttributeModifier {
         private AttributeType attributeType;
+
         private float coefficient;
+
         private boolean isMultiplicative;
 
         public AttributeModifier(AttributeType attributeType, float coefficient, boolean isMultiplicative) {
@@ -948,14 +927,30 @@ public class EffectConfig {
         }
 
         // Getter 方法
-        public AttributeType getAttributeType() { return attributeType; }
-        public float getCoefficient() { return coefficient; }
-        public boolean isMultiplicative() { return isMultiplicative; }
+        public AttributeType getAttributeType() {
+            return attributeType;
+        }
+
+        public float getCoefficient() {
+            return coefficient;
+        }
+
+        public boolean isMultiplicative() {
+            return isMultiplicative;
+        }
 
         // Setter 方法
-        public void setAttributeType(AttributeType attributeType) { this.attributeType = attributeType; }
-        public void setCoefficient(float coefficient) { this.coefficient = coefficient; }
-        public void setMultiplicative(boolean multiplicative) { isMultiplicative = multiplicative; }
+        public void setAttributeType(AttributeType attributeType) {
+            this.attributeType = attributeType;
+        }
+
+        public void setCoefficient(float coefficient) {
+            this.coefficient = coefficient;
+        }
+
+        public void setMultiplicative(boolean multiplicative) {
+            isMultiplicative = multiplicative;
+        }
     }
 
     // ==================== Getter和Setter方法 ====================
@@ -1045,7 +1040,8 @@ public class EffectConfig {
     }
 
     public void setAdditiveCaculateModifiers(List<EffectCaculateModifier> additiveCaculateModifiers) {
-        this.additiveCaculateModifiers = additiveCaculateModifiers != null ? additiveCaculateModifiers : new ArrayList<>();
+        this.additiveCaculateModifiers =
+            additiveCaculateModifiers != null ? additiveCaculateModifiers : new ArrayList<>();
     }
 
     public List<EffectCaculateModifier> getMultiplicativeCaculateModifiers() {
@@ -1053,7 +1049,8 @@ public class EffectConfig {
     }
 
     public void setMultiplicativeCaculateModifiers(List<EffectCaculateModifier> multiplicativeCaculateModifiers) {
-        this.multiplicativeCaculateModifiers = multiplicativeCaculateModifiers != null ? multiplicativeCaculateModifiers : new ArrayList<>();
+        this.multiplicativeCaculateModifiers =
+            multiplicativeCaculateModifiers != null ? multiplicativeCaculateModifiers : new ArrayList<>();
     }
 
     public TargetType getTargetType() {
@@ -1104,9 +1101,9 @@ public class EffectConfig {
         }
 
         boolean monsterLike = target.isNPC()
-                || type == GameObjectType.MONSTER
-                || type == GameObjectType.SOLDIER
-                || type == GameObjectType.NPC;
+            || type == GameObjectType.MONSTER
+            || type == GameObjectType.SOLDIER
+            || type == GameObjectType.NPC;
         if (monsterLike) {
             return affectMonster;
         }
@@ -1143,7 +1140,6 @@ public class EffectConfig {
     public float getRange() {
         return range;
     }
-
 
     public void setRange(float range) {
         this.range = range;
@@ -1212,7 +1208,6 @@ public class EffectConfig {
     public void setReleaseTimeDelay(int releaseTimeDelay) {
         this.releaseTimeDelay = Math.max(0, releaseTimeDelay);
     }
-
 
     public float getProjectileSpeed() {
         return projectileSpeed;
@@ -1285,7 +1280,6 @@ public class EffectConfig {
     public void setFlyPar3(int flyPar3) {
         this.flyPar3 = flyPar3;
     }
-
 
     // ==================== MoveCfg（对齐 C++ SSkillModelMoveCfg） ====================
 
@@ -1361,7 +1355,6 @@ public class EffectConfig {
         this.moveSpeed = moveSpeed;
     }
 
-
     // ==================== SummonCfg（对齐 C++ SSkillModuleSummonCfg） ====================
 
     public int getSummonType() {
@@ -1404,11 +1397,9 @@ public class EffectConfig {
         this.summonDistance = summonDistance;
     }
 
-
     public List<Integer> getSwitchPassiveSkillIds() {
         return switchPassiveSkillIds;
     }
-
 
     public void setSwitchPassiveSkillIds(List<Integer> switchPassiveSkillIds) {
         this.switchPassiveSkillIds = switchPassiveSkillIds != null ? switchPassiveSkillIds : new ArrayList<>();
@@ -1691,7 +1682,6 @@ public class EffectConfig {
         return intervalNextEffectIds;
     }
 
-
     public void setIntervalNextEffectIds(List<Integer> intervalNextEffectIds) {
         this.intervalNextEffectIds = intervalNextEffectIds != null ? intervalNextEffectIds : new ArrayList<>();
     }
@@ -1719,7 +1709,6 @@ public class EffectConfig {
     public List<Integer> getEndNextEffectIds() {
         return endNextEffectIds;
     }
-
 
     public void setEndNextEffectIds(List<Integer> endNextEffectIds) {
         this.endNextEffectIds = endNextEffectIds != null ? endNextEffectIds : new ArrayList<>();
@@ -1749,7 +1738,6 @@ public class EffectConfig {
         return hitNextEffectIds;
     }
 
-
     public void setHitNextEffectIds(List<Integer> hitNextEffectIds) {
         this.hitNextEffectIds = hitNextEffectIds != null ? hitNextEffectIds : new ArrayList<>();
     }
@@ -1776,7 +1764,6 @@ public class EffectConfig {
 
     // ==================== Leading效果（对齐 C++ SSSkillEffect_Leading） ====================
 
-
     public boolean isLeadingCheckTargetState() {
         return leadingCheckTargetState;
     }
@@ -1802,8 +1789,6 @@ public class EffectConfig {
     }
 
     // ==================== Link效果（对齐 C++ SSSkillEffect_Link） ====================
-
-
 
     public boolean isLinkCanBeBreak() {
         return linkCanBeBreak;

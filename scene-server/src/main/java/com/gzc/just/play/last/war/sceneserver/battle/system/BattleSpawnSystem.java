@@ -37,18 +37,21 @@ public class BattleSpawnSystem {
     private final BattleSession session;
 
     private final UnitRegistry unitRegistry;
+
     private final PlayerRegistry playerRegistry;
 
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
 
     private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Integer, AltarBornSoldierState> altarBornSoldierStates = new ConcurrentHashMap<>();
 
     /** 通用野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。 */
     private final ConcurrentHashMap<Integer, WildMonsterBornInfo> wildMonsterBornInfos = new ConcurrentHashMap<>();
 
     /** 通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行态）。key=pointId。 */
-    private final ConcurrentHashMap<Integer, CommonWildMonsterSpawnPoint> commonWildMonsterSpawnPoints = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, CommonWildMonsterSpawnPoint> commonWildMonsterSpawnPoints =
+        new ConcurrentHashMap<>();
 
     /** 野怪等级刷新延迟（对齐 C++ `m_WMLevelDelayTimeCfg`）。key=level。 */
     private final ConcurrentHashMap<Integer, Long> commonWildMonsterLevelDelayUntilMillis = new ConcurrentHashMap<>();
@@ -88,7 +91,6 @@ public class BattleSpawnSystem {
         this.playerRegistry = session.getPlayerRegistry();
     }
 
-
     public void tick(long nowMillis) {
         runTickStage("WILD_BORN", nowMillis, () -> processCommonWildMonsterBorn(nowMillis));
         runTickStage("GUIDE_BORN", nowMillis, () -> processGuideBornSoldier(nowMillis));
@@ -98,8 +100,8 @@ public class BattleSpawnSystem {
 
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
 
-                                                    int num, boolean random, Position bornPos, Vector3 bornDir,
-                                                    long refreshTimeMillis) {
+        int num, boolean random, Position bornPos, Vector3 bornDir,
+        long refreshTimeMillis) {
         if (pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty()) {
             return;
         }
@@ -113,18 +115,19 @@ public class BattleSpawnSystem {
         if (ids.isEmpty()) {
             return;
         }
-        Position pos = bornPos != null ? new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()) : new Position(0, 0, 0);
-        Vector3 dir = bornDir != null ? new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()) : new Vector3(1, 0, 0);
+        Position pos =
+            bornPos != null ? new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()) : new Position(0, 0, 0);
+        Vector3 dir =
+            bornDir != null ? new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()) : new Vector3(1, 0, 0);
         CommonWildMonsterSpawnPoint point = new CommonWildMonsterSpawnPoint(
-                pointId,
-                Math.max(0, level),
-                ids,
-                Math.max(1, num),
-                random,
-                pos,
-                dir,
-                Math.max(0, refreshTimeMillis)
-        );
+            pointId,
+            Math.max(0, level),
+            ids,
+            Math.max(1, num),
+            random,
+            pos,
+            dir,
+            Math.max(0, refreshTimeMillis));
         commonWildMonsterSpawnPoints.put(pointId, point);
     }
 
@@ -132,7 +135,8 @@ public class BattleSpawnSystem {
         if (level <= 0) {
             return;
         }
-        commonWildMonsterLevelDelayUntilMillis.computeIfAbsent(level, k -> System.currentTimeMillis() + Math.max(0, delayMillis));
+        commonWildMonsterLevelDelayUntilMillis.computeIfAbsent(level,
+            k -> System.currentTimeMillis() + Math.max(0, delayMillis));
     }
 
     public void processCommonWildMonsterBorn(long nowMillis) {
@@ -191,7 +195,8 @@ public class BattleSpawnSystem {
         }
 
         long nowMillis = System.currentTimeMillis();
-        long firstBornTime = nowMillis + Math.max(0L, session.getAltarBornNpcConfig().getFirstBornDelayMillis(battleMapId));
+        long firstBornTime =
+            nowMillis + Math.max(0L, session.getAltarBornNpcConfig().getFirstBornDelayMillis(battleMapId));
         altarBornSoldierStates.compute(altarId, (id, old) -> {
             if (old == null || old.cfg == null) {
                 return new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime);
@@ -232,7 +237,8 @@ public class BattleSpawnSystem {
                 if (npc == null) {
                     continue;
                 }
-                Position effectPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
+                Position effectPos = state.cfg.bornPos() != null ? state.cfg.bornPos()
+                    : new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
                 session.notifyBornSoler(npc.getObjectId(), state.monsterTypeId, state.campId, effectPos);
                 state.nextBornTimeMillis = nowMillis + Math.max(0L, state.cfg.bornSpaceTimeMillis());
                 state.aliveBornNum += 1;
@@ -260,7 +266,7 @@ public class BattleSpawnSystem {
         solderRushNpcArmed = false;
         solderNextBornCdMillis = System.currentTimeMillis() + solderFirstBornDelayMillis;
         LOGGER.info("initSolderBorn: battleId={} mapId={} firstDelayMillis={} nextBornAt={}",
-                session.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
+            session.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
     }
 
     /**
@@ -324,8 +330,8 @@ public class BattleSpawnSystem {
             SolderBornState state = solderBornStates.computeIfAbsent(pathId, k -> new SolderBornState(pathId));
 
             boolean chariot = state.curtBornSolderTimes > 0
-                    && cfg.chariotSolderBornTimes() > 0
-                    && state.curtBornSolderTimes % cfg.chariotSolderBornTimes() == 0;
+                && cfg.chariotSolderBornTimes() > 0
+                && state.curtBornSolderTimes % cfg.chariotSolderBornTimes() == 0;
             int npcTypeId;
             if (chariot) {
                 npcTypeId = cfg.chariotSolderIdx();
@@ -336,7 +342,7 @@ public class BattleSpawnSystem {
             }
             if (npcTypeId <= 0) {
                 skipSolderBorn(nowMillis, cfg, mapId, pathId, npcTypeId,
-                        "invalid npcTypeId, pos=" + state.curtBornSolderPos);
+                    "invalid npcTypeId, pos=" + state.curtBornSolderPos);
                 continue;
             }
 
@@ -354,8 +360,8 @@ public class BattleSpawnSystem {
             }
             solderBornFailureLoggedPaths.remove(pathId);
             LOGGER.info("born-solder: battleId={} mapId={} pathId={} npcTypeId={} camp={} guid={} pos={} times={}",
-                    session.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
-                    npc.getObjectId(), state.curtBornSolderPos, state.curtBornSolderTimes);
+                session.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
+                npc.getObjectId(), state.curtBornSolderPos, state.curtBornSolderTimes);
 
             if (chariot) {
                 // C++ 工程车分支：轮次归零、游标不动、CD 走单只间隔（SSBattle_Func.cpp:139-145）
@@ -404,16 +410,18 @@ public class BattleSpawnSystem {
      * @param reason 失败原因，直接进日志（便于定位 objguid / 配置问题）
      */
     private void skipSolderBorn(long nowMillis, MapBaseConfigManager.SolderBornCfg cfg,
-                                int mapId, int pathId, int npcTypeId, String reason) {
+        int mapId, int pathId, int npcTypeId, String reason) {
         long intervalMillis = Math.max(SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS,
-                cfg == null ? 0L : cfg.everyTimeSpaceMillis());
+            cfg == null ? 0L : cfg.everyTimeSpaceMillis());
         setSolderNextBornCdMillis(nowMillis, intervalMillis);
         if (solderBornFailureLoggedPaths.add(pathId)) {
-            LOGGER.warn("born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
-                            + " (no more logs for this solder path)",
-                    reason, session.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
+            LOGGER.warn(
+                "born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
+                    + " (no more logs for this solder path)",
+                reason, session.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
         } else {
-            LOGGER.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(), pathId);
+            LOGGER.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(),
+                pathId);
         }
     }
 
@@ -422,7 +430,7 @@ public class BattleSpawnSystem {
      * （nextSummonObjGuid → new NPC(阵营取兵线 Camp) → setOccupyPath → resetPos → registerUnit → 巡线）。
      */
     private NPC spawnSolderNpc(long objGuid, int mapId, int pathId, int npcTypeId,
-                               MapBaseConfigManager.SolderBornCfg cfg, List<Position> pathPoints) {
+        MapBaseConfigManager.SolderBornCfg cfg, List<Position> pathPoints) {
         if (objGuid <= 0 || npcTypeId <= 0) {
             return null;
         }
@@ -431,20 +439,20 @@ public class BattleSpawnSystem {
         Vector3 bornDir = cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, -0.1);
 
         NPC npc = new NPC(
-                objGuid,
-                npcTypeId,
-                "solder-born-" + npcTypeId,
-                GameObjectCamp.fromCode(campCode),
-                1000,
-                0,
-                30,
-                10,
-                4
-        , session) {
+            objGuid,
+            npcTypeId,
+            "solder-born-" + npcTypeId,
+            GameObjectCamp.fromCode(campCode),
+            1000,
+            0,
+            30,
+            10,
+            4, session) {
         };
         npc.setOccupyPath(pathPoints);
 
-        Position fixed = session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+        Position fixed =
+            session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
@@ -502,8 +510,10 @@ public class BattleSpawnSystem {
     /** 兵线出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。 */
     private static final class SolderBornState {
         final int pathId;
+
         /** 本轮已出第几只（对齐 C++ `curtBornSolderPos`）。 */
         int curtBornSolderPos;
+
         /** 已出满几轮（对齐 C++ `curtBornSolderTimes`）。 */
         int curtBornSolderTimes;
 
@@ -519,11 +529,13 @@ public class BattleSpawnSystem {
         if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        guideBornSoldierStates.computeIfAbsent(stepId, sid -> new GuideBornSoldierState(cfg, System.currentTimeMillis()));
+        guideBornSoldierStates.computeIfAbsent(stepId,
+            sid -> new GuideBornSoldierState(cfg, System.currentTimeMillis()));
     }
 
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
-        guideBornSoldierStates.entrySet().removeIf(e -> e.getValue() != null && e.getValue().cfg != null && e.getValue().cfg.closeTaskId() == closeStepId);
+        guideBornSoldierStates.entrySet().removeIf(
+            e -> e.getValue() != null && e.getValue().cfg != null && e.getValue().cfg.closeTaskId() == closeStepId);
     }
 
     public void processGuideBornSoldier(long nowMillis) {
@@ -635,7 +647,8 @@ public class BattleSpawnSystem {
             return old;
         });
 
-        LOGGER.info("superSolderState registered: pathId={} altarObjGuid={} altarIdx={}", pathId, altarObjGuid, altarIdx);
+        LOGGER.info("superSolderState registered: pathId={} altarObjGuid={} altarIdx={}", pathId, altarObjGuid,
+            altarIdx);
     }
 
     /**
@@ -704,11 +717,10 @@ public class BattleSpawnSystem {
                 npcTypeId = point.npcTypeIds.get(session.getRandom().nextInt(point.npcTypeIds.size()));
             } else {
 
-
-
                 npcTypeId = point.npcTypeIds.get(0);
             }
-            spawnWildMonsterNpc("wild-monster-" + npcTypeId, point.bornPos, point.bornDir, npcTypeId, point.pointId, point.refreshTimeMillis);
+            spawnWildMonsterNpc("wild-monster-" + npcTypeId, point.bornPos, point.bornDir, npcTypeId, point.pointId,
+                point.refreshTimeMillis);
         }
     }
 
@@ -722,7 +734,7 @@ public class BattleSpawnSystem {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
                 UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
                 BattleSpecialActionAppService.applyAbsorbFpChanges(hero,
-                        npcCfg != null ? npcCfg.absorbFpEntries : null, false);
+                    npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 hero.setAbsorbSlot(slot, 0, 0);
                 removed = true;
             }
@@ -742,21 +754,21 @@ public class BattleSpawnSystem {
         Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
         Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
         NPC npc = new NPC(
-                objGuid,
-                state.monsterTypeId,
-                "altar-born-" + state.monsterTypeId,
-                GameObjectCamp.fromCode(state.campId),
-                1000,
-                0,
-                30,
-                10,
-                4
-        , session) {
+            objGuid,
+            state.monsterTypeId,
+            "altar-born-" + state.monsterTypeId,
+            GameObjectCamp.fromCode(state.campId),
+            1000,
+            0,
+            30,
+            10,
+            4, session) {
         };
         npc.setBelongAltar(state.altarId);
         npc.setOccupyPath(state.cfg.pathPoints());
 
-        Position fixed = session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+        Position fixed =
+            session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
@@ -776,7 +788,8 @@ public class BattleSpawnSystem {
 
         boolean isWildMonster = state.cfg.campId() == -1;
         if (isWildMonster) {
-            spawnWildMonsterNpc("guide-born-" + npcTypeId, bornPos, bornDir, npcTypeId, npcTypeId, Math.max(0, state.cfg.bornSpaceTimeMs()));
+            spawnWildMonsterNpc("guide-born-" + npcTypeId, bornPos, bornDir, npcTypeId, npcTypeId,
+                Math.max(0, state.cfg.bornSpaceTimeMs()));
             return;
         }
 
@@ -786,20 +799,20 @@ public class BattleSpawnSystem {
         }
 
         NPC npc = new NPC(
-                objGuid,
-                npcTypeId,
-                "guide-born-" + npcTypeId,
-                toGuideCamp(state.cfg.campId()),
-                1000,
-                0,
-                30,
-                10,
-                4
-        , session) {
+            objGuid,
+            npcTypeId,
+            "guide-born-" + npcTypeId,
+            toGuideCamp(state.cfg.campId()),
+            1000,
+            0,
+            30,
+            10,
+            4, session) {
         };
         npc.setOccupyPath(state.cfg.pathPoints());
 
-        Position fixed = session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+        Position fixed =
+            session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
@@ -813,7 +826,7 @@ public class BattleSpawnSystem {
     }
 
     public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
-                                     int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
+        int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
         long objGuid = session.nextSummonObjGuid();
         if (objGuid <= 0 || npcTypeId <= 0 || belongPoint <= 0) {
             return;
@@ -822,20 +835,20 @@ public class BattleSpawnSystem {
         Vector3 spawnBornDir = bornDir != null ? bornDir : new Vector3(1, 0, -0.1);
 
         NPC npc = new NPC(
-                objGuid,
-                npcTypeId,
-                npcName,
-                GameObjectCamp.CAMP_3,  // 对齐 C++ 的 eGOCamp_3
-                1000,
-                0,
-                30,
-                10,
-                4
-        , session) {
+            objGuid,
+            npcTypeId,
+            npcName,
+            GameObjectCamp.CAMP_3,  // 对齐 C++ 的 eGOCamp_3
+            1000,
+            0,
+            30,
+            10,
+            4, session) {
         };
         npc.setObjectType(GameObjectType.MONSTER);
 
-        Position fixed = session.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()), objGuid, true, true, 8);
+        Position fixed = session.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
+            objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : spawnBornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(spawnBornDir);
@@ -849,7 +862,6 @@ public class BattleSpawnSystem {
             return;
         }
         registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
-
 
         var ai = npc.getAiController();
         if (ai != null) {
@@ -895,7 +907,9 @@ public class BattleSpawnSystem {
 
     private static final class GuideBornSoldierState {
         private final GuideBornNpcConfigManager.GuideBornNpcCfg cfg;
+
         private int cursor;
+
         private long nextBornTimeMillis;
 
         private GuideBornSoldierState(GuideBornNpcConfigManager.GuideBornNpcCfg cfg, long nowMillis) {
@@ -907,18 +921,22 @@ public class BattleSpawnSystem {
 
     private static final class AltarBornSoldierState {
         private final int altarId;
+
         private final AltarBornNpcConfigManager.AltarBornNpcCfg cfg;
+
         private int monsterTypeId;
+
         private int campId;
+
         private long nextBornTimeMillis;
 
         private int aliveBornNum;
 
         private AltarBornSoldierState(int altarId,
-                                      AltarBornNpcConfigManager.AltarBornNpcCfg cfg,
-                                      int monsterTypeId,
-                                      int campId,
-                                      long nextBornTimeMillis) {
+            AltarBornNpcConfigManager.AltarBornNpcCfg cfg,
+            int monsterTypeId,
+            int campId,
+            long nextBornTimeMillis) {
             this.altarId = altarId;
             this.cfg = cfg;
             this.monsterTypeId = monsterTypeId;
@@ -930,22 +948,31 @@ public class BattleSpawnSystem {
 
     private static final class WildMonsterBornInfo {
         private long nextBornTimeCfgMillis;
+
         private long nextBornTimeMillis;
+
         private final Set<Integer> aliveMonsterTypeIds = new HashSet<>();
     }
 
     public static final class CommonWildMonsterSpawnPoint {
         private final int pointId;
+
         private final int level;
+
         private final List<Integer> npcTypeIds;
+
         private final int num;
+
         private final boolean random;
+
         private final Position bornPos;
+
         private final Vector3 bornDir;
+
         private final long refreshTimeMillis;
 
         private CommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds, int num, boolean random,
-                                            Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
+            Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
             this.pointId = pointId;
             this.level = level;
             this.npcTypeIds = npcTypeIds;
@@ -963,12 +990,16 @@ public class BattleSpawnSystem {
      */
     private static final class SuperSolderState {
         final int pathId;
+
         /** 已摧毁的祭坛 objGuid 列表。 */
         final Set<Integer> brokenAltarObjGuids = new HashSet<>();
+
         /** 已摧毁的祭坛索引列表（对齐 C++ `tAltarIdx`）。 */
         final Set<Integer> brokenAltarIdx = new HashSet<>();
+
         /** 标记时间。 */
         final long markTimeMillis;
+
         /** 是否已解锁超级兵（对齐 C++ `SMapCurtBornSolderInfo::bSuperState`）。 */
         boolean superUnlocked;
 

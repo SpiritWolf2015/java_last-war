@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,11 +37,13 @@ class SummonEffectNotifyTest {
         List<GSToGC.NotifySummonLifeTime> lifeMsgs = new ArrayList<>();
 
         session.setBattleOutbound((battleId, msg, otherMsgId) -> {
-            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE && msg instanceof GSToGC.SummonEffect se) {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE
+                && msg instanceof GSToGC.SummonEffect se) {
                 summonEffects.add(se);
                 return;
             }
-            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE && msg instanceof GSToGC.NotifySummonLifeTime lm) {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE
+                && msg instanceof GSToGC.NotifySummonLifeTime lm) {
                 lifeMsgs.add(lm);
             }
         });

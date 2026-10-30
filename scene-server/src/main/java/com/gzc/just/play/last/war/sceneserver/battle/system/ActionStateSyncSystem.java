@@ -18,9 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class ActionStateSyncSystem {
 
     private enum State {
-        NONE,
-        DEAD,
-        RELIVING
+        NONE, DEAD, RELIVING
     }
 
     private final BattleSession session;
@@ -102,51 +100,55 @@ public class ActionStateSyncSystem {
         // 仅补齐当前"缺口最大"的几个状态：Reliving/Dead/Free/Run
         if (unit.isReliving()) {
             GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
-                    .setGuid(clientGuid)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
+                .setGuid(clientGuid)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .build();
             // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
-            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE, java.util.Collections.singleton(watcherGuid));
+            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE,
+                java.util.Collections.singleton(watcherGuid));
             return;
         }
 
         if (unit.isDead()) {
             GSToGC.DeadState msg = GSToGC.DeadState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
-                    .setObjguid(clientGuid)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setSpot(false)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
+                .setObjguid(clientGuid)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setSpot(false)
+                .build();
             // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
-            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE, java.util.Collections.singleton(watcherGuid));
+            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE,
+                java.util.Collections.singleton(watcherGuid));
             return;
         }
 
         if (unit.isMoving()) {
             int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
             GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
-                    .setObjguid(clientGuid)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setMovespeed(moveSpeed)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
+                .setObjguid(clientGuid)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setMovespeed(moveSpeed)
+                .build();
             // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
-            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE, java.util.Collections.singleton(watcherGuid));
+            session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE,
+                java.util.Collections.singleton(watcherGuid));
             return;
         }
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                .setObjguid(clientGuid)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+            .setObjguid(clientGuid)
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .build();
         // 对齐 C++ CSSBattle::SyncState -> SendMsgToWatchers（单播给指定watcher）
-        session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, java.util.Collections.singleton(watcherGuid));
+        session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE,
+            java.util.Collections.singleton(watcherGuid));
     }
 
     private State resolveState(GameUnit unit) {
@@ -168,12 +170,12 @@ public class ActionStateSyncSystem {
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.DeadState msg = GSToGC.DeadState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
-                .setObjguid(clientGuid)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setSpot(false)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
+            .setObjguid(clientGuid)
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .setSpot(false)
+            .build();
 
         // 对齐 C++ CSSBattle::SyncState -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState_VALUE);
@@ -187,11 +189,11 @@ public class ActionStateSyncSystem {
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
-                .setGuid(clientGuid)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
+            .setGuid(clientGuid)
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .build();
 
         // 对齐 C++ CSSBattle::SyncState -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState_VALUE);
@@ -205,11 +207,11 @@ public class ActionStateSyncSystem {
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                .setObjguid(clientGuid)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+            .setObjguid(clientGuid)
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .build();
 
         // 对齐 C++ CSSBattle::SyncState -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);

@@ -22,8 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppS
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-
-
 /**
 
  * 战斗消息处理器
@@ -36,13 +34,17 @@ public class VirtualThreadBattleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
 
     private static final int ERR_OK = 0;
+
     private static final int ERR_INVALID_BATTLE = 2;
 
     private static final int ERR_JOIN_FAILED = 3;
+
     private static final int ERR_NOT_IN_BATTLE = 4;
+
     private static final int ERR_INVALID_DIR = 5;
 
     private static final double EPS = 1e-6;
+
     /**
      * 英雄移动速度：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}。
      * <p>
@@ -59,8 +61,6 @@ public class VirtualThreadBattleMessageHandler {
 
     @Autowired
     private BattleService battleService;
-
-
 
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -96,13 +96,12 @@ public class VirtualThreadBattleMessageHandler {
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskEnterBattle -> CSSBattle::PostMsgToGC_EnterBattleState
      */
     public EnterBattleResult handleAskEnterBattle(Long userId,
-                                                  Long battleId,
-                                                  String nickname,
-                                                  Long characterId,
-                                                  Long clientTimeMillis) {
+        Long battleId,
+        String nickname,
+        Long characterId,
+        Long clientTimeMillis) {
         return battleEntryAppService.enterBattle(userId, battleId, nickname, characterId, clientTimeMillis);
     }
-
 
     /**
      * 处理玩家移动方向（GCToSS.AskMoveDir）
@@ -111,7 +110,6 @@ public class VirtualThreadBattleMessageHandler {
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
         return battleMovementAppService.handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
     }
-
 
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
         if (userId == null || userId <= 0) {
@@ -166,7 +164,9 @@ public class VirtualThreadBattleMessageHandler {
             try {
                 boolean success = battleService.trySelectHero(uid, hid);
                 if (!success) {
-                    LOGGER.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
+                    LOGGER.warn(
+                        "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,
+                        hid);
                 }
             } catch (Exception e) {
                 LOGGER.error("Exception in try-select-hero", e);
@@ -245,7 +245,6 @@ public class VirtualThreadBattleMessageHandler {
         });
     }
 
-
     public void handleLoadBattleComplete(Long userId) {
         if (userId == null || userId <= 0) {
             return;
@@ -271,7 +270,7 @@ public class VirtualThreadBattleMessageHandler {
 
                 BattleInfo currentBattle = battleService.getUserBattle(uid);
                 boolean battleAlreadyPlaying = s.getBattleState() == BattleState.IN_PROGRESS
-                        || (currentBattle != null && currentBattle.getStatus() == BattleState.IN_PROGRESS);
+                    || (currentBattle != null && currentBattle.getStatus() == BattleState.IN_PROGRESS);
                 if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                     s.sendReconnectWorldSnapshots(uid);
                     if (userInfo != null) {
@@ -284,7 +283,6 @@ public class VirtualThreadBattleMessageHandler {
             }
         });
     }
-
 
     /**
      * 祭坛业务触发入口：对齐 C++ `ReportAltarStrawSolder -> ReportStrawSolder/StrawSolder`。
@@ -353,8 +351,6 @@ public class VirtualThreadBattleMessageHandler {
         battleGoodsService.buyGoods(userId, typeId);
     }
 
-
-
     /**
      * AskUseGoods：入口层仅保留参数校验，并通过 goods 子域服务 + combat bridge 复用技能释放链路。
      */
@@ -364,8 +360,6 @@ public class VirtualThreadBattleMessageHandler {
         }
         battleGoodsService.useGoods(userId, goodsPos, battleCombatAppService::attack);
     }
-
-
 
     /**
      * AskSellGoods：对齐 C++ `AskSelGoods`，入口层仅保留参数校验并委托给 goods 子域服务。
@@ -377,7 +371,6 @@ public class VirtualThreadBattleMessageHandler {
         battleGoodsService.sellGoods(userId, goodsPos);
     }
 
-
     /**
      * AskMoveGoods：对齐 C++ `AskMoveGoods`，入口层仅保留参数校验并委托给 goods 子域服务。
      */
@@ -387,9 +380,6 @@ public class VirtualThreadBattleMessageHandler {
         }
         battleGoodsService.moveGoods(userId, fromPos, toPos);
     }
-
-
-
 
     /**
      * AskBuyRebornHero：入口层仅保留参数校验，并委托给 recovery 子域服务。
@@ -413,7 +403,6 @@ public class VirtualThreadBattleMessageHandler {
         battleSpecialActionAppService.absorbMonster(userId, slot);
     }
 
-
     /**
      * AskGasExplosion：最小闭环对齐 C++ 爆气入口。
      */
@@ -423,7 +412,6 @@ public class VirtualThreadBattleMessageHandler {
         }
         battleSpecialActionAppService.gasExplosion(userId);
     }
-
 
     /**
      * 正式开打后：处理玩家攻击/用技能。
@@ -442,7 +430,6 @@ public class VirtualThreadBattleMessageHandler {
         battleCombatAppService.attack(userId, skillId != null ? skillId : 0);
     }
 
-
     /**
      * GCToSS.LockTar：锁定目标。
      */
@@ -452,7 +439,6 @@ public class VirtualThreadBattleMessageHandler {
         }
         battleCombatAppService.lockTarget(userId, targetObjGuid != null ? targetObjGuid : 0L);
     }
-
 
     /**
      * MoveTar：目标点移动。
@@ -464,20 +450,12 @@ public class VirtualThreadBattleMessageHandler {
         battleMovementAppService.moveTo(userId, x, z, DEFAULT_MOVE_SPEED);
     }
 
-
-
-
-
-
     public void handleStopMove(Long userId) {
         if (userId == null || userId <= 0) {
             return;
         }
         battleMovementAppService.stopMove(userId);
     }
-
-
-
 
     public void handlePlayerDisconnect(Long userId) {
         if (userId == null || userId <= 0) {
@@ -500,7 +478,6 @@ public class VirtualThreadBattleMessageHandler {
         battleService.handlePlayerDisconnection(userId);
     }
 
-
     /**
      * GM / 客户端快速结束（对齐 C++ OnMsgFromGC_AskQuickBattleEnd，SSBattleMgr_GCMsg.cpp:285-295）。
      *
@@ -522,7 +499,8 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
-        LOGGER.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(), winnerCamp);
+        LOGGER.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(),
+            winnerCamp);
         battleService.finishBattleById(battle.getBattleId(), winnerCamp, "quickBattleEnd:userId=" + userId);
     }
 
@@ -546,11 +524,14 @@ public class VirtualThreadBattleMessageHandler {
 
     public static class EnterBattleResult {
         private int errorCode;
-        private boolean reconnect;
-        private GSToGC.NotifyReconnectInfo reconnectInfo;
-        private GSToGC.HeroList heroList;
-        private GSToGC.BattleStateChange battleStateChange;
 
+        private boolean reconnect;
+
+        private GSToGC.NotifyReconnectInfo reconnectInfo;
+
+        private GSToGC.HeroList heroList;
+
+        private GSToGC.BattleStateChange battleStateChange;
 
         public int getErrorCode() {
             return errorCode;
@@ -584,7 +565,6 @@ public class VirtualThreadBattleMessageHandler {
             this.heroList = heroList;
         }
 
-
         public GSToGC.BattleStateChange getBattleStateChange() {
             return battleStateChange;
         }
@@ -597,10 +577,5 @@ public class VirtualThreadBattleMessageHandler {
             return errorCode == ERR_OK;
         }
     }
-
-
-
-
-
 
 }

@@ -32,25 +32,28 @@ public class AltarBornNpcConfigManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
 
     public record AltarBornNpcCfg(
-            int altarId,
-            int pathId,
-            long bornSpaceTimeMillis,
-            int bornNum,
-            int maxBornNum,
-            Position bornPos,
-            Vector3 bornDir,
-            List<Position> pathPoints
-    ) {
+        int altarId,
+        int pathId,
+        long bornSpaceTimeMillis,
+        int bornNum,
+        int maxBornNum,
+        Position bornPos,
+        Vector3 bornDir,
+        List<Position> pathPoints) {
     }
 
     public record AltarDelayCfg(long firstBornDelayMillis) {
     }
 
     private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar = new ConcurrentHashMap<>();
+
     private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay = new ConcurrentHashMap<>();
+
     /** (mapId, wayId) -> 兵线阵营（对齐 C++ SSolderGoWayPointCfg::camp，源 SS_SoldierWaypoints.xml 的 Camp）。 */
     private final Map<Integer, Map<Integer, Integer>> campByMapAndWay = new ConcurrentHashMap<>();
+
     private final Map<Integer, AltarDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
+
     /** mapId -> 兵线首兵延迟（对齐 C++ eDelay_Solder，源 SS_DelayConfig.xml 的 BatmanDelay）。 */
     private final Map<Integer, Long> solderDelayByMap = new ConcurrentHashMap<>();
 
@@ -147,12 +150,12 @@ public class AltarBornNpcConfigManager {
             return;
         }
         pathByMapAndWay
-                .computeIfAbsent(mapId, k -> new ConcurrentHashMap<>())
-                .put(wayId, Collections.unmodifiableList(copy));
+            .computeIfAbsent(mapId, k -> new ConcurrentHashMap<>())
+            .put(wayId, Collections.unmodifiableList(copy));
     }
 
     public void registerConfig(int mapId, int altarId, int pathId, long bornSpaceTimeMillis, int bornNum,
-                               int maxBornNum, Position bornPos, Vector3 bornDir) {
+        int maxBornNum, Position bornPos, Vector3 bornDir) {
         if (mapId <= 0 || altarId <= 0 || pathId <= 0 || bornPos == null || bornDir == null) {
             return;
         }
@@ -161,15 +164,14 @@ public class AltarBornNpcConfigManager {
             pathPoints = List.of();
         }
         AltarBornNpcCfg cfg = new AltarBornNpcCfg(
-                altarId,
-                pathId,
-                Math.max(0L, bornSpaceTimeMillis),
-                Math.max(1, bornNum),
-                maxBornNum,
-                new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
-                new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()),
-                Collections.unmodifiableList(new ArrayList<>(pathPoints))
-        );
+            altarId,
+            pathId,
+            Math.max(0L, bornSpaceTimeMillis),
+            Math.max(1, bornNum),
+            maxBornNum,
+            new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
+            new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()),
+            Collections.unmodifiableList(new ArrayList<>(pathPoints)));
         cfgByMapAndAltar.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>()).put(altarId, cfg);
     }
 
@@ -264,7 +266,7 @@ public class AltarBornNpcConfigManager {
                 registerSolderDelay(mapId, parseLong(text(info, "BatmanDelay")));
             }
             LOGGER.info("Loaded altar delay config: mapCount={}, solderDelayMapCount={}",
-                    delayCfgByMap.size(), solderDelayByMap.size());
+                delayCfgByMap.size(), solderDelayByMap.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load altar delay config from {}", path, e);
@@ -352,46 +354,45 @@ public class AltarBornNpcConfigManager {
 
     private void loadFallbackDefaults() {
         registerPath(1000, 1, List.of(
-                new Position(10000, 6006, 10083),
-                new Position(11184, 6006, 10383),
-                new Position(12363, 6006, 10083),
-                new Position(13468, 6006, 10083),
-                new Position(14591, 6006, 10009),
-                new Position(15759, 6006, 10009),
-                new Position(16759, 6006, 10009),
-                new Position(17859, 6006, 10009),
-                new Position(19159, 6006, 10009),
-                new Position(20359, 6006, 10009),
-                new Position(21759, 6006, 10009),
-                new Position(22759, 6006, 10009)
-        ));
+            new Position(10000, 6006, 10083),
+            new Position(11184, 6006, 10383),
+            new Position(12363, 6006, 10083),
+            new Position(13468, 6006, 10083),
+            new Position(14591, 6006, 10009),
+            new Position(15759, 6006, 10009),
+            new Position(16759, 6006, 10009),
+            new Position(17859, 6006, 10009),
+            new Position(19159, 6006, 10009),
+            new Position(20359, 6006, 10009),
+            new Position(21759, 6006, 10009),
+            new Position(22759, 6006, 10009)));
         registerPath(1000, 2, List.of(
-                new Position(21759, 6006, 10009),
-                new Position(20359, 6006, 10009),
-                new Position(19159, 6006, 10009),
-                new Position(17859, 6006, 10009),
-                new Position(16759, 6006, 10009),
-                new Position(15759, 6006, 10009),
-                new Position(14591, 6006, 10083),
-                new Position(13468, 6006, 10083),
-                new Position(12363, 6006, 10083),
-                new Position(11184, 6006, 10383),
-                new Position(10000, 6006, 10083),
-                new Position(8500, 6006, 10083),
-                new Position(7200, 6006, 10083)
-        ));
+            new Position(21759, 6006, 10009),
+            new Position(20359, 6006, 10009),
+            new Position(19159, 6006, 10009),
+            new Position(17859, 6006, 10009),
+            new Position(16759, 6006, 10009),
+            new Position(15759, 6006, 10009),
+            new Position(14591, 6006, 10083),
+            new Position(13468, 6006, 10083),
+            new Position(12363, 6006, 10083),
+            new Position(11184, 6006, 10383),
+            new Position(10000, 6006, 10083),
+            new Position(8500, 6006, 10083),
+            new Position(7200, 6006, 10083)));
         registerConfig(1000, 102, 1, 30000, 1, -1,
-                new Position(8334, 6006, 9182), new Vector3(1, 0, -0.1));
+            new Position(8334, 6006, 9182), new Vector3(1, 0, -0.1));
         registerConfig(1000, 103, 1, 30000, 1, -1,
-                new Position(8334, 6006, 10955), new Vector3(1, 0, -0.1));
+            new Position(8334, 6006, 10955), new Vector3(1, 0, -0.1));
         registerConfig(1000, 107, 2, 30000, 1, -1,
-                new Position(21549, 6006, 11000), new Vector3(-1, 0, -0.1));
+            new Position(21549, 6006, 11000), new Vector3(-1, 0, -0.1));
         registerConfig(1000, 108, 2, 30000, 1, -1,
-                new Position(21519, 6006, 9147), new Vector3(-1, 0, -0.1));
+            new Position(21519, 6006, 9147), new Vector3(-1, 0, -0.1));
         registerPathCamp(1000, 1, 1);
         registerPathCamp(1000, 2, 2);
         registerDelay(1000, 3000);
         registerSolderDelay(1000, 0L);
-        LOGGER.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfgByMapAndAltar.size(), delayCfgByMap.size());
+        LOGGER.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfgByMapAndAltar.size(),
+            delayCfgByMap.size());
     }
 }

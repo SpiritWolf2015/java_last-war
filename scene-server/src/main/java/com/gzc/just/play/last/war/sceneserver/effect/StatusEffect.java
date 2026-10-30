@@ -25,17 +25,26 @@ public abstract class StatusEffect {
     private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffect.class);
 
     protected final String id;
+
     protected final StatusType statusType;
+
     protected final GameUnit target;
+
     protected final GameUnit source; // 施加者，可为null
+
     protected final long duration; // 效果持续时间（毫秒）
+
     protected long startTime;
+
     protected long endTime;
+
     protected int stackCount; // 堆叠次数
+
     protected boolean active;
 
     // 效果参数
     protected int level; // 效果等级
+
     protected double power; // 效果强度
 
     /**
@@ -50,7 +59,7 @@ public abstract class StatusEffect {
      * @param power 效果强度
      */
     public StatusEffect(String id, StatusType statusType, GameUnit target,
-                       long duration, GameUnit source, int level, double power) {
+        long duration, GameUnit source, int level, double power) {
         this.id = id;
         this.statusType = statusType;
         this.target = target;

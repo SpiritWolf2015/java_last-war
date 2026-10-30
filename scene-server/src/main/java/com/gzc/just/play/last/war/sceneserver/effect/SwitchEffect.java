@@ -53,7 +53,8 @@ public class SwitchEffect extends SkillEffect {
             return;
         }
 
-        PassiveSkillManager.SwitchRuntime runtime = mgr.getOrCreateSwitchRuntime(caster.getObjectId(), config.getEffectId());
+        PassiveSkillManager.SwitchRuntime runtime =
+            mgr.getOrCreateSwitchRuntime(caster.getObjectId(), config.getEffectId());
         if (runtime == null) {
             return;
         }
@@ -89,10 +90,10 @@ public class SwitchEffect extends SkillEffect {
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("SWITCH toggle: caster={} effectId={} open={} passiveCnt={}",
-                    caster.getObjectId(),
-                    config.getEffectId(),
-                    runtime.open,
-                    runtime.passiveUniqueIds.size());
+                caster.getObjectId(),
+                config.getEffectId(),
+                runtime.open,
+                runtime.passiveUniqueIds.size());
         }
     }
 

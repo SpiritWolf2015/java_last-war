@@ -46,7 +46,6 @@ public class PassiveEffectRebound implements PassiveEffect {
         // 对齐 C++ ChangeCurHP(-value)：直接扣最终血量（不再额外触发 Hurted/SkillHurt 被动链，避免反伤链路递归）。
         target.takeFinalDamage(value, owner);
 
-
     }
 
     @Override

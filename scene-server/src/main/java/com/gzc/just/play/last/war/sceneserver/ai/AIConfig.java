@@ -9,28 +9,39 @@ public class AIConfig {
 
     // 检测和攻击范围
     private float detectionRange = 300.0f;      // 检测范围
+
     private float attackRange = 150.0f;         // 攻击范围
+
     private float chaseRange = 500.0f;          // 追击范围
+
     private float patrolRadius = 200.0f;        // 巡逻半径
 
     // 行为间隔（毫秒）
     private long attackInterval = 1000;         // 攻击间隔
+
     private long skillInterval = 3000;          // 技能使用间隔
+
     private long moveInterval = 500;            // 移动间隔
 
     // 威胁系统
     private float threatDecayRate = 0.95f;      // 威胁值衰减率（每次心跳）
+
     private float attackThreatIncrease = 2.0f;  // 攻击时威胁值增加
+
     private float forcedTargetThreat = 10.0f;   // 强制目标的威胁值
 
     // 行为概率
     private float skillUseProbability = 0.3f;   // 技能使用概率
+
     private float fleeHealthThreshold = 0.2f;   // 逃跑血量阈值
 
     // 行为开关
     private boolean canPatrol = true;           // 是否可以巡逻
+
     private boolean canChase = true;            // 是否可以追击
+
     private boolean canFlee = false;            // 是否可以逃跑
+
     private boolean canUseSkills = true;        // 是否可以使用技能
 
     // AI类型
@@ -90,7 +101,6 @@ public class AIConfig {
         config.skillUseProbability = 0.2f;
         return config;
     }
-
 
     /**
      * 创建被动型AI配置
@@ -167,10 +177,10 @@ public class AIConfig {
      */
     public boolean isValid() {
         return detectionRange > 0 && attackRange > 0 && chaseRange >= attackRange
-                && attackInterval > 0 && skillInterval > 0 && moveInterval > 0
-                && threatDecayRate > 0 && threatDecayRate <= 1.0f
-                && skillUseProbability >= 0 && skillUseProbability <= 1.0f
-                && fleeHealthThreshold >= 0 && fleeHealthThreshold <= 1.0f;
+            && attackInterval > 0 && skillInterval > 0 && moveInterval > 0
+            && threatDecayRate > 0 && threatDecayRate <= 1.0f
+            && skillUseProbability >= 0 && skillUseProbability <= 1.0f
+            && fleeHealthThreshold >= 0 && fleeHealthThreshold <= 1.0f;
     }
 
     // ==================== Getter和Setter方法 ====================
@@ -314,6 +324,6 @@ public class AIConfig {
     @Override
     public String toString() {
         return String.format("AIConfig{type=%s, detection=%.1f, attack=%.1f, chase=%.1f}",
-                aiType, detectionRange, attackRange, chaseRange);
+            aiType, detectionRange, attackRange, chaseRange);
     }
 }

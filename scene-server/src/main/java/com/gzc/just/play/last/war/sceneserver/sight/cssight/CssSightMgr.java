@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 
-
 /**
  * Java 版的 CSSightMgr（对齐 C++ SceneServer/SSBattleMgr/SSightMgr.* 的结构）。
  *
@@ -121,13 +120,10 @@ public final class CssSightMgr {
             return false;
         }
 
-
         /** 是否敏感对象（对齐 C++ ESSSightObjectType_Sensitive）。 */
         boolean isSensitive(long objGuid);
 
     }
-
-
 
     public interface EventSink {
         void onAppear(long watcherGuid, List<Long> objGuids);
@@ -163,7 +159,6 @@ public final class CssSightMgr {
 
     /** parentObjGuid -> childObjGuid 集合（对齐 C++ SSightMgr::childSet）。 */
     private final Map<Long, Set<Long>> parentToChildren = new HashMap<>();
-
 
     /** childObjGuid -> parentObjGuid（便于解绑/清理）。 */
     private final Map<Long, Long> childToParent = new HashMap<>();
@@ -287,7 +282,6 @@ public final class CssSightMgr {
         return (p != null && p > 0) ? p : null;
     }
 
-
     public Set<Long> getChildrenSnapshot(long parentObjGuid) {
         Set<Long> s = parentToChildren.get(parentObjGuid);
         if (s == null || s.isEmpty()) {
@@ -356,7 +350,8 @@ public final class CssSightMgr {
      * @param fullUpdate  true=全量 diff；false=仅更新敏感对象（insensitive 的 diff 延迟到下一次 fullUpdate）
      * @param ctx         视野上下文（对齐 C++ `CSSight::IsInSight` 需要的上下文）
      */
-    public void tick(long nowMillis, boolean fullUpdate, WatcherSource watcherSource, ObjectSource objectSource, EventSink sink, SightContext ctx) {
+    public void tick(long nowMillis, boolean fullUpdate, WatcherSource watcherSource, ObjectSource objectSource,
+        EventSink sink, SightContext ctx) {
         if (watcherSource == null || objectSource == null || sink == null) {
             return;
         }
@@ -401,14 +396,14 @@ public final class CssSightMgr {
     }
 
     private void doSightDiff(long nowMillis,
-                            boolean fullUpdate,
-                            CssSight sight,
-                            List<Long> watcherGuids,
-                            WatcherSource watcherSource,
-                            ObjectSource objectSource,
-                            Collection<Long> objectsAll,
-                            EventSink sink,
-                            SightContext ctx) {
+        boolean fullUpdate,
+        CssSight sight,
+        List<Long> watcherGuids,
+        WatcherSource watcherSource,
+        ObjectSource objectSource,
+        Collection<Long> objectsAll,
+        EventSink sink,
+        SightContext ctx) {
 
         // 简化：每 tick 用 watcherGuids 作为"当前存在 watcher 集合"，清理离开的 watcher。
         // battle 线程内调用，不考虑并发。
@@ -489,7 +484,6 @@ public final class CssSightMgr {
                 }
             }
 
-
             boolean ob = watcherSource.isObWatcher(watcherGuid) || sight.getSightType() == SightType.OB;
 
             long observerObjGuid = watcherSource.getObserverObjGuid(watcherGuid);
@@ -521,7 +515,6 @@ public final class CssSightMgr {
                 campLights = new java.util.ArrayList<>(tmp);
             }
 
-
             double ox = 0.0;
             double oz = 0.0;
             double range = 0.0;
@@ -536,8 +529,6 @@ public final class CssSightMgr {
                 range = watcherSource.getSightRange(watcherGuid);
                 r2 = range * range;
             }
-
-
 
             // 预清理：ChildSightObject 不允许"父不可见、子仍可见"的孤儿状态。
             // 这通常来自：外部强行 add 可见集合、或历史逻辑遗留。
@@ -592,14 +583,14 @@ public final class CssSightMgr {
                     continue;
                 }
 
-
                 boolean shouldBeVisible;
                 if (!objectSource.isVisible(objGuid)) {
                     shouldBeVisible = false;
                 } else if (ob) {
                     // OB/上帝视角：默认全图可见（包括隐身目标，便于观战/调试）。
                     shouldBeVisible = true;
-                } else if (objectSource.isInSightContainer(sight, objGuid) || objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
+                } else if (objectSource.isInSightContainer(sight, objGuid)
+                    || objectSource.isAlwaysVisibleToWatcher(watcherGuid, objGuid)) {
                     // 对齐 C++ owner/sight：同 sight 的对象强制可见（不受距离/隐身影响）。
                     shouldBeVisible = true;
                 } else if (objectSource.isInvisible(watcherGuid, objGuid)) {
@@ -629,7 +620,8 @@ public final class CssSightMgr {
                         shouldBeVisible = ok;
                     } else {
                         // 对齐 C++ CSSight::IsInSight()：使用 ISSightLight.isInSight() 判定
-                        ISSightObject pObject = sightObjectRegistry != null ? sightObjectRegistry.getObject(objGuid) : null;
+                        ISSightObject pObject =
+                            sightObjectRegistry != null ? sightObjectRegistry.getObject(objGuid) : null;
                         if (pObject != null && !sight.getLightSet().isEmpty()) {
                             shouldBeVisible = sight.isInSight(ctx, pObject);
                         } else {
@@ -640,9 +632,6 @@ public final class CssSightMgr {
                         }
                     }
                 }
-
-
-
 
                 boolean currentlyVisible = st.contains(objGuid);
                 if (shouldBeVisible && !currentlyVisible) {
@@ -759,8 +748,6 @@ public final class CssSightMgr {
         }
     }
 
-
-
     /**
      * 对齐 C++ {@code SSightObjectInfo::sightArray}：返回对象当前所属的所有 CssSight 实例。
      */
@@ -859,8 +846,8 @@ public final class CssSightMgr {
                 if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
                     // 诊断日志
                     System.err.println("[CssSightMgr] REJECTED: objGuid=" + objGuid +
-                            ", sight.hash=" + System.identityHashCode(sight) +
-                            ", sighted.size()=" + sighted.size() + " (max=" + MAX_SIGHTS_PER_OBJECT + ")");
+                        ", sight.hash=" + System.identityHashCode(sight) +
+                        ", sighted.size()=" + sighted.size() + " (max=" + MAX_SIGHTS_PER_OBJECT + ")");
                     return false; // 达到上限，拒绝加入
                 }
                 sighted.add(sight);

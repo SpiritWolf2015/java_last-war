@@ -34,15 +34,15 @@ class HeroWantUseSkillChaseTest {
         Hero enemy = new Hero(enemyGuid, enemyPlayerGuid, 2, "E", "p2", GameObjectCamp.CAMP_2, 1000, 1000);
 
         SkillConfig cfg = session.getSkillConfig().getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)
-                .filter(c -> c.getSkillId() != 100001)
-                .filter(SkillConfig::isCanTargetEnemy)
-                .filter(SkillConfig::isRequiresTarget)
-                .filter(c -> c.getCastRange() > 0f)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("未找到可用于 Hero 追击施法链回归的对敌技能配置"));
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)
+            .filter(c -> c.getSkillId() != 100001)
+            .filter(SkillConfig::isCanTargetEnemy)
+            .filter(SkillConfig::isRequiresTarget)
+            .filter(c -> c.getCastRange() > 0f)
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("未找到可用于 Hero 追击施法链回归的对敌技能配置"));
 
         float castRange = cfg.getCastRange();
         hero.setPosition(new Position(0, 0, 0));

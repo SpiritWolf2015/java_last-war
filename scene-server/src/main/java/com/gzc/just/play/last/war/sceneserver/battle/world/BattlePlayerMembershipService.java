@@ -23,22 +23,25 @@ public class BattlePlayerMembershipService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
 
     private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
+
     private final BattlePlayerRuntimeService playerRuntimeService;
+
     private final SightSystem sightSystem;
+
     private final RobotAiSystem robotAiSystem;
 
     public BattlePlayerMembershipService(BattlePlayerRuntimeService playerRuntimeService,
-                                         SightSystem sightSystem,
-                                         RobotAiSystem robotAiSystem) {
+        SightSystem sightSystem,
+        RobotAiSystem robotAiSystem) {
         this.playerRuntimeService = playerRuntimeService;
         this.sightSystem = sightSystem;
         this.robotAiSystem = robotAiSystem;
     }
 
     public boolean addPlayer(long battleId,
-                             SessionLifecycleState battleState,
-                             long playerId,
-                             String playerName) {
+        SessionLifecycleState battleState,
+        long playerId,
+        String playerName) {
         if (battleState != SessionLifecycleState.PREPARING) {
             LOGGER.warn("Cannot add player {} to battle {} that is not in PREPARING state", playerName, battleId);
             return false;

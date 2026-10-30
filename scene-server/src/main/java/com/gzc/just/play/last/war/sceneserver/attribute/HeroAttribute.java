@@ -29,9 +29,13 @@ public class HeroAttribute {
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 
     private final long objectId;
+
     private final Map<AttributeType, AttributeValue> attributes = new HashMap<>();
+
     private final List<AttributeModifier> modifiers = new CopyOnWriteArrayList<>();
+
     private final List<AttributeListener> listeners = new CopyOnWriteArrayList<>();
+
     private long lastUpdateTime;
 
     /**

@@ -52,15 +52,15 @@ class BattleSyncAllBattleInfoServiceTest {
         BattleInfo selecting = battle(9L, BattleState.SELECTING_HERO);
         when(enhancedBattleSessionManager.getAllBattleInfos()).thenReturn(List.of(playing, finished, selecting));
         when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER), anyInt(), any()))
-                .thenReturn(true);
+            .thenReturn(true);
 
         assertTrue(service.reportToCentral());
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager).trySendMsg(
-                eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
-                eq(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE),
-                captor.capture());
+            eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+            eq(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE),
+            captor.capture());
 
         SSToCS.SyncAllBattleInfo msg = (SSToCS.SyncAllBattleInfo) captor.getValue();
         assertEquals(List.of(7L), msg.getPlaybattleList(), "只上报进行中的战斗");

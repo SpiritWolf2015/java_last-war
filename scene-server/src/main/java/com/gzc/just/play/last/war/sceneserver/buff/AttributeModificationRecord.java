@@ -14,9 +14,13 @@ public class AttributeModificationRecord {
 
     // 记录的属性修改值
     private int physicalAttackModification = 0;
+
     private int physicalDefenseModification = 0;
+
     private double moveSpeedModification = 0.0;
+
     private int attackSpeedModification = 0;
+
     private int critRateModification = 0;
 
     // 记录目标单位
@@ -89,7 +93,8 @@ public class AttributeModificationRecord {
      */
     public void recordPhysicalDefense(int modification) {
         this.physicalDefenseModification += modification;
-        LOGGER.debug("Recorded physical defense modification: +{}, total: {}", modification, physicalDefenseModification);
+        LOGGER.debug("Recorded physical defense modification: +{}, total: {}", modification,
+            physicalDefenseModification);
     }
 
     /**

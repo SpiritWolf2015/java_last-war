@@ -28,16 +28,18 @@ class TargetSelectionServiceTest {
     private static final class TestUnit extends GameUnit {
 
         private final boolean hero;
+
         private final boolean soldier;
+
         private final boolean npc;
 
         private TestUnit(long objectId,
-                         GameObjectType type,
-                         GameObjectCamp camp,
-                         int maxHealth,
-                         boolean hero,
-                         boolean soldier,
-                         boolean npc) {
+            GameObjectType type,
+            GameObjectCamp camp,
+            int maxHealth,
+            boolean hero,
+            boolean soldier,
+            boolean npc) {
             super(objectId, type, camp, maxHealth, 0, 0, 0, 0);
             this.hero = hero;
             this.soldier = soldier;
@@ -76,7 +78,8 @@ class TargetSelectionServiceTest {
         attacker.setPosition(new Position(0, 0, 0));
         Hero lockedHero = new Hero(2701L, 9001L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         lockedHero.setPosition(new Position(30, 0, 0));
-        TestUnit nearSoldier = new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
+        TestUnit nearSoldier =
+            new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
         nearSoldier.setPosition(new Position(5, 0, 0));
 
         session.registerUnit(attacker);
@@ -100,7 +103,8 @@ class TargetSelectionServiceTest {
         engagedEnemyHero.setPosition(new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
-        TestUnit nearBuilding = new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
+        TestUnit nearBuilding =
+            new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         nearBuilding.setPosition(new Position(5, 0, 0));
 
         session.registerUnit(attacker);
@@ -175,7 +179,8 @@ class TargetSelectionServiceTest {
         engagedEnemyHero.setPosition(new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
-        TestUnit nearBuilding = new TestUnit(2806L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
+        TestUnit nearBuilding =
+            new TestUnit(2806L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         nearBuilding.setPosition(new Position(5, 0, 0));
 
         session.registerUnit(attacker);

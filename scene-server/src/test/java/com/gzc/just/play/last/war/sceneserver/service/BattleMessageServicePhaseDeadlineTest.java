@@ -51,16 +51,16 @@ class BattleMessageServicePhaseDeadlineTest {
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
 
         CSToSS.CreateBattle request = CSToSS.CreateBattle.newBuilder()
-                .setBattleid(777L)
-                .setMapid(1001)
-                .build();
+            .setBattleid(777L)
+            .setMapid(1001)
+            .build();
 
         assertTrue(svc.handleCreateBattle(null, null, 0, request.toByteArray()), "建战应成功");
 
         assertEquals(BattleState.SELECTING_HERO, battle.getStatus());
         assertEquals(2_000L, battle.getSelectHeroDeadline() - battle.getStartTime(),
-                "选英雄 deadline = now + 选英雄时长");
+            "选英雄 deadline = now + 选英雄时长");
         assertEquals(5_000L, battle.getSelectRuneDeadline() - battle.getStartTime(),
-                "选符文 deadline = now + 选英雄时长 + 选符文时长");
+            "选符文 deadline = now + 选英雄时长 + 选符文时长");
     }
 }

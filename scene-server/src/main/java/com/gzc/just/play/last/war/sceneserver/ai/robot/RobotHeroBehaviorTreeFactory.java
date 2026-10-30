@@ -18,7 +18,9 @@ public final class RobotHeroBehaviorTreeFactory {
      * 的 8 处 n32Value，全部为 20,<类型>（即 20 米 = 2000 世界单位），无一处为 1。
      */
     private static final int DEFAULT_SCAN_RADIUS_FACTOR = 20;
+
     private static final int ENEMY_HERO_TARGET_TYPE = 2;
+
     private static final int RETREAT_HP_THRESHOLD = 30;
 
     private RobotHeroBehaviorTreeFactory() {
@@ -121,7 +123,8 @@ public final class RobotHeroBehaviorTreeFactory {
         useSkill.addChild(new RobotPrepareSkillCondition("PrepareSkillRetarget"));
         useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCDRetarget"));
         useSkill.addChild(new RobotSkillHasCostCondition("SkillHasCostRetarget"));
-        useSkill.addChild(new RobotHasTargetCondition("HasTargetForSkill", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+        useSkill.addChild(
+            new RobotHasTargetCondition("HasTargetForSkill", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
         useSkill.addChild(new RobotSkillInDistCondition("SkillInDistRetarget"));
         useSkill.addChild(new RobotUseSkillAction("UseSkillRetarget", 2));
         return useSkill;
@@ -132,7 +135,8 @@ public final class RobotHeroBehaviorTreeFactory {
         chase.addChild(new RobotPrepareSkillCondition("PrepareSkillForChase"));
         chase.addChild(new RobotSkillNotCdCondition("SkillNotCDForChase"));
         chase.addChild(new RobotSkillHasCostCondition("SkillHasCostForChase"));
-        chase.addChild(new RobotHasTargetCondition("HasTargetForSkillChase", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+        chase.addChild(
+            new RobotHasTargetCondition("HasTargetForSkillChase", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
         chase.addChild(new RobotSkillOutDistCondition("SkillOutDist", 0));
         chase.addChild(new RobotMoveToLockedTargetAction("MoveToSkillTarget"));
         return chase;
@@ -158,7 +162,8 @@ public final class RobotHeroBehaviorTreeFactory {
 
     private static SequenceNode createRetargetNormalAttackBranch() {
         SequenceNode attack = new SequenceNode("RetargetNormalAttack");
-        attack.addChild(new RobotHasTargetCondition("HasTargetForAttack", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+        attack.addChild(
+            new RobotHasTargetCondition("HasTargetForAttack", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
         attack.addChild(new RobotInAttackRangeCondition("InAttackRangeRetarget"));
         attack.addChild(new RobotAutoAttackAction("NormalAttackRetarget"));
         return attack;
@@ -166,7 +171,8 @@ public final class RobotHeroBehaviorTreeFactory {
 
     private static SequenceNode createRetargetNormalAttackChaseBranch() {
         SequenceNode chase = new SequenceNode("RetargetNormalAttackChase");
-        chase.addChild(new RobotHasTargetCondition("HasTargetForAttackChase", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+        chase.addChild(
+            new RobotHasTargetCondition("HasTargetForAttackChase", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
         chase.addChild(new RobotSkillOutDistCondition("NormalAttackOutDistRetarget", 1));
         chase.addChild(new RobotMoveToLockedTargetAction("MoveToNormalAttackTarget"));
         return chase;

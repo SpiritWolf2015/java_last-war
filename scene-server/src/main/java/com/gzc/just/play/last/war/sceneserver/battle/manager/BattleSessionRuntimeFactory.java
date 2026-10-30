@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 public class BattleSessionRuntimeFactory {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
+
     /**
      * 动态单位 objguid 的起点（对齐 C++ SSKernelCfg.xml 的 MiniBattleObjNum）。
      * 必须大于所有地图配置里的静态 objIdx 最大值（当前三张图最大为 111）。
@@ -38,16 +39,24 @@ public class BattleSessionRuntimeFactory {
     @Value("${lastwar.battle.mini-battle-obj-num:112}")
     private long miniBattleObjNum;
 
-
     private final NavMapManager navMapManager;
+
     private final GuideHurtBuildConfigManager guideHurtBuildConfig;
+
     private final MapObjConfigManager mapObjConfig;
+
     private final AltarBornNpcConfigManager altarBornNpcConfig;
+
     private final CommonWildMonsterConfigManager commonWildMonsterConfig;
+
     private final GuideBornNpcConfigManager guideBornNpcConfig;
+
     private final RobotAiConfigManager robotAiConfig;
+
     private final PassiveSkillConfigManager passiveSkillConfig;
+
     private final SkillConfigManager skillConfig;
+
     private final UnitConfigManager unitConfig;
 
     /**
@@ -57,15 +66,15 @@ public class BattleSessionRuntimeFactory {
     private BattleFinishRulesService finishRules;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
-                                       GuideHurtBuildConfigManager guideHurtBuildConfig,
-                                       MapObjConfigManager mapObjConfig,
-                                       AltarBornNpcConfigManager altarBornNpcConfig,
-                                       CommonWildMonsterConfigManager commonWildMonsterConfig,
-                                       GuideBornNpcConfigManager guideBornNpcConfig,
-                                       RobotAiConfigManager robotAiConfig,
-                                       PassiveSkillConfigManager passiveSkillConfig,
-                                       SkillConfigManager skillConfig,
-                                       UnitConfigManager unitConfig) {
+        GuideHurtBuildConfigManager guideHurtBuildConfig,
+        MapObjConfigManager mapObjConfig,
+        AltarBornNpcConfigManager altarBornNpcConfig,
+        CommonWildMonsterConfigManager commonWildMonsterConfig,
+        GuideBornNpcConfigManager guideBornNpcConfig,
+        RobotAiConfigManager robotAiConfig,
+        PassiveSkillConfigManager passiveSkillConfig,
+        SkillConfigManager skillConfig,
+        UnitConfigManager unitConfig) {
         this.navMapManager = navMapManager;
         this.guideHurtBuildConfig = guideHurtBuildConfig;
         this.mapObjConfig = mapObjConfig;
@@ -95,12 +104,12 @@ public class BattleSessionRuntimeFactory {
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
-                                              BattleInfo.BattleType battleType,
-                                              Integer mapId,
-                                              Integer maxPlayers,
-                                              BattleMessageProcessor battleMessageProcessor,
-                                              BattleOutbound battleOutbound,
-                                              BattleUnicastOutbound battleUnicastOutbound) {
+        BattleInfo.BattleType battleType,
+        Integer mapId,
+        Integer maxPlayers,
+        BattleMessageProcessor battleMessageProcessor,
+        BattleOutbound battleOutbound,
+        BattleUnicastOutbound battleUnicastOutbound) {
         BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSession battleSession = createBattleSession(battleId, battleName, battleType);
@@ -118,22 +127,24 @@ public class BattleSessionRuntimeFactory {
         battleSession.setUnitConfig(unitConfig);
         battleSession.setMapBaseConfig(mapBaseConfig);
         battleSession.setFinishRules(finishRules);
-        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, true);
+        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
+            battleUnicastOutbound, true);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
     }
 
     public void refreshExistingRuntime(BattleInfo battleInfo,
-                                       BattleSession battleSession,
-                                       BattleInfo.BattleType battleType,
-                                       Integer mapId,
-                                       Integer maxPlayers,
-                                       BattleMessageProcessor battleMessageProcessor,
-                                       BattleOutbound battleOutbound,
-                                       BattleUnicastOutbound battleUnicastOutbound) {
+        BattleSession battleSession,
+        BattleInfo.BattleType battleType,
+        Integer mapId,
+        Integer maxPlayers,
+        BattleMessageProcessor battleMessageProcessor,
+        BattleOutbound battleOutbound,
+        BattleUnicastOutbound battleUnicastOutbound) {
         refreshBattleInfo(battleInfo, battleType, mapId, maxPlayers);
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
-        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound, battleUnicastOutbound, false);
+        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
+            battleUnicastOutbound, false);
     }
 
     public boolean requiresRuntimeReplacement(BattleSession existingSession, BattleInfo.BattleType requestedType) {
@@ -155,9 +166,9 @@ public class BattleSessionRuntimeFactory {
     }
 
     private BattleInfo createBattleInfo(long battleId,
-                                        BattleInfo.BattleType battleType,
-                                        Integer mapId,
-                                        Integer maxPlayers) {
+        BattleInfo.BattleType battleType,
+        Integer mapId,
+        Integer maxPlayers) {
         BattleInfo battle = new BattleInfo();
         refreshBattleInfo(battle, battleType, mapId, maxPlayers);
         battle.setBattleId(battleId);
@@ -165,9 +176,9 @@ public class BattleSessionRuntimeFactory {
     }
 
     private void refreshBattleInfo(BattleInfo battle,
-                                   BattleInfo.BattleType battleType,
-                                   Integer mapId,
-                                   Integer maxPlayers) {
+        BattleInfo.BattleType battleType,
+        Integer mapId,
+        Integer maxPlayers) {
         long now = System.currentTimeMillis();
         battle.setStatus(BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
@@ -178,12 +189,12 @@ public class BattleSessionRuntimeFactory {
     }
 
     private void configureSession(BattleInfo battleInfo,
-                                  BattleSession battleSession,
-                                  Integer mapId,
-                                  BattleMessageProcessor battleMessageProcessor,
-                                  BattleOutbound battleOutbound,
-                                  BattleUnicastOutbound battleUnicastOutbound,
-                                  boolean resetSeed) {
+        BattleSession battleSession,
+        Integer mapId,
+        BattleMessageProcessor battleMessageProcessor,
+        BattleOutbound battleOutbound,
+        BattleUnicastOutbound battleUnicastOutbound,
+        boolean resetSeed) {
         battleSession.setMapId(mapId);
         if (resetSeed) {
             long seed = System.currentTimeMillis() / 1000L;
@@ -211,7 +222,7 @@ public class BattleSessionRuntimeFactory {
                 battleSession.initSolderBorn(effectiveMapId);
             } catch (Exception e) {
                 LOGGER.warn("initSolderBorn failed, solder wave disabled: battleId={} mapId={}",
-                        battleSession.getBattleId(), effectiveMapId, e);
+                    battleSession.getBattleId(), effectiveMapId, e);
             }
         }
 
@@ -229,6 +240,7 @@ public class BattleSessionRuntimeFactory {
 
     public static final class BattleRuntime {
         private final BattleInfo battleInfo;
+
         private final BattleSession battleSession;
 
         public BattleRuntime(BattleInfo battleInfo, BattleSession battleSession) {

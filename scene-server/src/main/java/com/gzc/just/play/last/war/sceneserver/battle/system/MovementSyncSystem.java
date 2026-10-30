@@ -44,8 +44,6 @@ public class MovementSyncSystem {
             return;
         }
 
-
-
         // 需要有发送能力
         if (session.getBattleOutboundInternal() == null && session.getBattleUnicastOutboundInternal() == null) {
             return;
@@ -63,16 +61,17 @@ public class MovementSyncSystem {
         boolean shouldSend;
 
         if (moving) {
-            shouldSend = (!st.sentInitialized) || (!st.sentMoving) || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
+            shouldSend = (!st.sentInitialized) || (!st.sentMoving)
+                || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
             if (shouldSend) {
                 int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
                 GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
-                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
-                        .setObjguid(objGuid)
-                        .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                        .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                        .setMovespeed(moveSpeed)
-                        .build();
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
+                    .setObjguid(objGuid)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .setMovespeed(moveSpeed)
+                    .build();
                 // 对齐 C++ SSSkillEffect_Move.cpp: NotifyMoveToGC -> GetBattle()->SendMsgToAllWatcher
                 session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE);
 
@@ -91,11 +90,11 @@ public class MovementSyncSystem {
             shouldSend = (!st.sentInitialized) || (st.sentMoving) || posChanged;
             if (shouldSend) {
                 GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
-                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                        .setObjguid(objGuid)
-                        .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                        .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                        .build();
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+                    .setObjguid(objGuid)
+                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                    .build();
                 // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStopMoveToGC -> GetBattle()->SendMsgToAllWatcher
                 session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
 
@@ -114,10 +113,15 @@ public class MovementSyncSystem {
 
     private static final class UnitMoveSyncState {
         private boolean sentInitialized;
+
         private boolean sentMoving;
+
         private int sentX;
+
         private int sentZ;
+
         private int sentAngle;
+
         private long lastSentAt;
     }
 }

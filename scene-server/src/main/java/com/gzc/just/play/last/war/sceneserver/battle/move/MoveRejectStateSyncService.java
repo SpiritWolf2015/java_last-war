@@ -30,9 +30,9 @@ public class MoveRejectStateSyncService {
      * 输入被拒绝后，显式做一次状态回显（USING/RELEASING/... 或 Free）并节流，压低客户端表现抖动。
      */
     public void syncRejectedMoveStateIfNeeded(BattleSession session,
-                                              long playerGuid,
-                                              long objGuid,
-                                              GameUnit unit) {
+        long playerGuid,
+        long objGuid,
+        GameUnit unit) {
         if (session == null || unit == null || objGuid <= 0 || playerGuid <= 0) {
             return;
         }
@@ -63,13 +63,14 @@ public class MoveRejectStateSyncService {
         int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
 
         GSToGC.FreeState free = GSToGC.FreeState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
-                .setObjguid(objGuid)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
+            .setObjguid(objGuid)
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .build();
 
-        sendToVisibleWatchersOrBroadcast(session, objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE, free);
+        sendToVisibleWatchersOrBroadcast(session, objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE,
+            free);
     }
 
     private String buildMoveRejectStateThrottleKey(long playerGuid, GameUnit unit) {
@@ -108,44 +109,44 @@ public class MoveRejectStateSyncService {
         int msgId;
         if (state == SkillState.PREPARING) {
             msg = GSToGC.PrepareSkillState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState)
-                    .setObjguid(objGuid)
-                    .setSkillid(skillId)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setTarguid(tarGuid)
-                    .setSpeed((int) Math.max(0, Math.round(unit.getMoveSpeed())))
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState)
+                .setObjguid(objGuid)
+                .setSkillid(skillId)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setTarguid(tarGuid)
+                .setSpeed((int) Math.max(0, Math.round(unit.getMoveSpeed())))
+                .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE;
         } else if (state == SkillState.RELEASING) {
             msg = GSToGC.ReleasingSkillState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState)
-                    .setObjguid(objGuid)
-                    .setSkillid(skillId)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setTarguid(tarGuid)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState)
+                .setObjguid(objGuid)
+                .setSkillid(skillId)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setTarguid(tarGuid)
+                .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState_VALUE;
         } else if (state == SkillState.USING) {
             msg = GSToGC.UsingSkillState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState)
-                    .setObjguid(objGuid)
-                    .setSkillid(skillId)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setTarguid(tarGuid)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState)
+                .setObjguid(objGuid)
+                .setSkillid(skillId)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setTarguid(tarGuid)
+                .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE;
         } else if (state == SkillState.LASTING) {
             msg = GSToGC.LastingSkillState.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState)
-                    .setObjguid(objGuid)
-                    .setSkillid(skillId)
-                    .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                    .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                    .setTarguid(tarGuid)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState)
+                .setObjguid(objGuid)
+                .setSkillid(skillId)
+                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+                .setTarguid(tarGuid)
+                .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState_VALUE;
         } else {
             sendFreeStateSnapshotNow(session, objGuid, unit);

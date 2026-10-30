@@ -17,10 +17,15 @@ import org.junit.jupiter.api.Test;
 class DamageResultTest {
 
     private DamageResult damageResult;
+
     private long attackerId;
+
     private long defenderId;
+
     private int baseDamage;
+
     private int finalDamage;
+
     private DamageType damageType;
 
     @BeforeEach
@@ -60,11 +65,10 @@ class DamageResultTest {
         String damageReason = "普通攻击";
 
         DamageResult fullResult = new DamageResult(
-                attackerId, defenderId, baseDamage, damageAfterBonus,
-                damageAfterDefense, finalDamage, damageType, isCritical,
-                criticalMultiplier, isLethal, isDodged, isResisted,
-                System.currentTimeMillis(), damageReason
-        );
+            attackerId, defenderId, baseDamage, damageAfterBonus,
+            damageAfterDefense, finalDamage, damageType, isCritical,
+            criticalMultiplier, isLethal, isDodged, isResisted,
+            System.currentTimeMillis(), damageReason);
 
         assertEquals(attackerId, fullResult.getAttackerId());
         assertEquals(defenderId, fullResult.getDefenderId());
@@ -110,10 +114,9 @@ class DamageResultTest {
     void testCriticalDamageResult() {
         // 创建暴击伤害结果
         DamageResult criticalResult = new DamageResult(
-                attackerId, defenderId, baseDamage, 120, 110, 220,
-                DamageType.PHYSICAL, true, 2.0f, false, false, false,
-                System.currentTimeMillis(), "暴击攻击"
-        );
+            attackerId, defenderId, baseDamage, 120, 110, 220,
+            DamageType.PHYSICAL, true, 2.0f, false, false, false,
+            System.currentTimeMillis(), "暴击攻击");
 
         assertTrue(criticalResult.isCritical());
         assertEquals(2.0f, criticalResult.getCriticalMultiplier(), 0.01f);
@@ -125,10 +128,9 @@ class DamageResultTest {
     void testNonCriticalDamageResult() {
         // 创建非暴击伤害结果
         DamageResult nonCriticalResult = new DamageResult(
-                attackerId, defenderId, baseDamage, baseDamage, baseDamage, finalDamage,
-                DamageType.PHYSICAL, false, 1.0f, false, false, false,
-                System.currentTimeMillis(), "普通攻击"
-        );
+            attackerId, defenderId, baseDamage, baseDamage, baseDamage, finalDamage,
+            DamageType.PHYSICAL, false, 1.0f, false, false, false,
+            System.currentTimeMillis(), "普通攻击");
 
         assertFalse(nonCriticalResult.isCritical());
         assertEquals(1.0f, nonCriticalResult.getCriticalMultiplier(), 0.01f);
@@ -141,10 +143,9 @@ class DamageResultTest {
     void testDodgedDamageResult() {
         // 创建躲避伤害结果
         DamageResult dodgedResult = new DamageResult(
-                attackerId, defenderId, baseDamage, 0, 0, 0,
-                DamageType.PHYSICAL, false, 1.0f, false, true, false,
-                System.currentTimeMillis(), "躲避"
-        );
+            attackerId, defenderId, baseDamage, 0, 0, 0,
+            DamageType.PHYSICAL, false, 1.0f, false, true, false,
+            System.currentTimeMillis(), "躲避");
 
         assertTrue(dodgedResult.isDodged());
         assertEquals(0, dodgedResult.getFinalDamage());
@@ -156,10 +157,9 @@ class DamageResultTest {
     void testResistedDamageResult() {
         // 创建抵抗伤害结果
         DamageResult resistedResult = new DamageResult(
-                attackerId, defenderId, baseDamage, 50, 25, 25,
-                DamageType.MAGICAL, false, 1.0f, false, false, true,
-                System.currentTimeMillis(), "魔法抵抗"
-        );
+            attackerId, defenderId, baseDamage, 50, 25, 25,
+            DamageType.MAGICAL, false, 1.0f, false, false, true,
+            System.currentTimeMillis(), "魔法抵抗");
 
         assertTrue(resistedResult.isResisted());
         assertEquals(25, resistedResult.getFinalDamage());
@@ -173,10 +173,9 @@ class DamageResultTest {
     void testLethalDamageResult() {
         // 创建致命一击伤害结果
         DamageResult lethalResult = new DamageResult(
-                attackerId, defenderId, baseDamage, baseDamage, baseDamage, finalDamage,
-                DamageType.PHYSICAL, false, 1.0f, true, false, false,
-                System.currentTimeMillis(), "致命一击"
-        );
+            attackerId, defenderId, baseDamage, baseDamage, baseDamage, finalDamage,
+            DamageType.PHYSICAL, false, 1.0f, true, false, false,
+            System.currentTimeMillis(), "致命一击");
 
         assertTrue(lethalResult.isLethal());
         assertEquals("致命一击", lethalResult.getDamageReason());
@@ -194,10 +193,9 @@ class DamageResultTest {
         int finalDamage = 84;
 
         DamageResult calculatedResult = new DamageResult(
-                attackerId, defenderId, baseDamage, damageAfterBonus,
-                damageAfterDefense, finalDamage, DamageType.PHYSICAL, false, 1.0f,
-                false, false, false, System.currentTimeMillis(), "伤害计算测试"
-        );
+            attackerId, defenderId, baseDamage, damageAfterBonus,
+            damageAfterDefense, finalDamage, DamageType.PHYSICAL, false, 1.0f,
+            false, false, false, System.currentTimeMillis(), "伤害计算测试");
 
         assertEquals(baseDamage, calculatedResult.getBaseDamage());
         assertEquals(damageAfterBonus, calculatedResult.getDamageAfterBonus());
@@ -233,10 +231,9 @@ class DamageResultTest {
         String skillName = "火球术";
 
         DamageResult skillDamageResult = new DamageResult(
-                attackerId, defenderId, 80, 80, 80, 80,
-                DamageType.MAGICAL, false, 1.0f, false, false, false,
-                System.currentTimeMillis(), skillName
-        );
+            attackerId, defenderId, 80, 80, 80, 80,
+            DamageType.MAGICAL, false, 1.0f, false, false, false,
+            System.currentTimeMillis(), skillName);
 
         assertEquals(skillName, skillDamageResult.getDamageReason());
 
@@ -286,10 +283,9 @@ class DamageResultTest {
     void testDamageResultSerialization() {
         // 创建一个完整的伤害结果
         DamageResult fullResult = new DamageResult(
-                attackerId, defenderId, baseDamage, 120, 100, finalDamage,
-                DamageType.PHYSICAL, true, 1.5f, false, false, false,
-                System.currentTimeMillis(), "测试攻击"
-        );
+            attackerId, defenderId, baseDamage, 120, 100, finalDamage,
+            DamageType.PHYSICAL, true, 1.5f, false, false, false,
+            System.currentTimeMillis(), "测试攻击");
 
         // 转换为字符串（模拟序列化）
         String resultString = fullResult.toString();

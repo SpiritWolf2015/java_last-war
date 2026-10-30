@@ -38,7 +38,7 @@ class HeroAutoAttackSupportTest {
     void legacyHardcodedIdIsNotNormalAttack() {
         SkillConfigManager cfgMgr = new SkillConfigManager();
         assertEquals(0, HeroAutoAttackSupport.pickNormalAttackSkillId(
-                new int[]{HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID}, cfgMgr));
+            new int[]{HeroAutoAttackSupport.NORMAL_ATTACK_SKILL_ID}, cfgMgr));
     }
 
     @Test

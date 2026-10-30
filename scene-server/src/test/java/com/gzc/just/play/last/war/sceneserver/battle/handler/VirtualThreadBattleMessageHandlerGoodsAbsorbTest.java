@@ -44,10 +44,13 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleSession battleSession;
 
@@ -64,7 +67,8 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
 
         BattleGoodsService battleGoodsService = new BattleGoodsService();
         ReflectionTestUtils.setField(battleGoodsService, "battleCommandExecutor", battleCommandExecutor);
@@ -74,24 +78,20 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
 
-        ReflectionTestUtils.setField(handler, "battleCombatAppService", org.mockito.Mockito.mock(BattleCombatAppService.class));
+        ReflectionTestUtils.setField(handler, "battleCombatAppService",
+            org.mockito.Mockito.mock(BattleCombatAppService.class));
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
         lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
         lenient().when(battleSession.getUnitConfig()).thenReturn(unitCfg);
 
-
         battleSession.getPassiveSkillConfig().clearAll();
-
-
 
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getGoodsRuleService()).thenReturn(new BattleGoodsRuleService(battleSession));
     }
-
-
 
     @Test
     @DisplayName("AskBuyGoods：应按 GoodsCfg 扣真实 CP、写入物品槽并同步 CurCP")
@@ -105,7 +105,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 2;
         unitCfg.registerGoodsBuyConfig(5566, goodsCfg);
-
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -129,7 +128,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         verify(battleSession).notifyHeroInfoChanged(1001L);
 
     }
-
 
     @Test
     @DisplayName("AskBuyGoods：应同步物品属性效果并挂上 goods passive")
@@ -179,7 +177,8 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertEquals(115, hero.getPhysicalAttack(), "物品 `sGoodsEffect[PhyAttack]` 应在买入时生效");
         assertEquals(1120, hero.getMaxHealth(), "物品 `sGoodsEffect[MaxHP]` 应在买入时抬高最大生命值");
         assertTrue(hero.getGoodsPassiveUniqueId(passiveSkillId) > 0, "goods passive uniqueId 应写入 Hero 运行态");
-        assertEquals(1, realPassiveManager.snapshotInstances().size(), "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
+        assertEquals(1, realPassiveManager.snapshotInstances().size(),
+            "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
 
         handler.handleSellGoods(1L, 0);
         commandCaptor.getAllValues().get(1).execute(battleSession);
@@ -191,14 +190,12 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后 goods passive 应从管理器卸载");
     }
 
-
     @Test
     @DisplayName("AskBuyGoods：rate 类物品效果应让 value 与 percent 同时生效")
     void buyGoodsShouldApplyRateValueAndPercentTogether() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
         hero.setCritRate(0);
-
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.skillId = 9590;
@@ -309,7 +306,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         brotherCfg.cpCost = 1;
         unitCfg.registerGoodsBuyConfig(5102, brotherCfg);
 
-
         UnitConfigManager.GoodsBuyConfig originCfg = new UnitConfigManager.GoodsBuyConfig();
         originCfg.skillId = 96101;
         originCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
@@ -328,7 +324,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         parentCfg.cpCost = 5;
         parentCfg.combineCpCost = 0;
         unitCfg.registerGoodsBuyConfig(7101, parentCfg);
-
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -361,7 +356,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         hero.setPersonalCp(5);
         hero.setGoodsSlot(0, 8201, 98201, 1);
 
-
         UnitConfigManager.GoodsBuyConfig ownedCfg = new UnitConfigManager.GoodsBuyConfig();
         ownedCfg.skillId = 98201;
         ownedCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
@@ -375,7 +369,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         buyCfg.cpCost = 2;
         buyCfg.uniqueTypeId = 9;
         unitCfg.registerGoodsBuyConfig(8202, buyCfg);
-
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -403,10 +396,8 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @DisplayName("AskUseGoods：应在 battle command 执行时触发技能链路，避免外层异步竞态")
     void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
 
-
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGoodsSlot(2, 9901, 9001, 2);
-
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -416,14 +407,15 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         handler.handleUseGoods(1L, 2);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never()).attack(1L, 9001);
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never())
+            .attack(1L, 9001);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L, 9001);
-
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L,
+            9001);
 
         assertEquals(1, hero.getGoodsCountAt(2));
         verify(battleSession).notifyGoodsInfoChanged(1001L);
@@ -445,18 +437,14 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-
-
-
         handler.handleUseGoods(1L, 2);
-
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L, 9002);
-
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L,
+            9002);
 
         assertEquals(1, hero.getGoodsCountAt(2));
         assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, hero.getGoodsSpecialFlagAt(2));
@@ -472,7 +460,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGoodsSlot(2, 9903, 9003, 1, false, Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
-
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
 
@@ -485,8 +472,8 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never()).attack(1L, 9003);
-
+        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never())
+            .attack(1L, 9003);
 
         assertEquals(1, hero.getGoodsCountAt(2));
         assertEquals(Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, hero.getGoodsSpecialFlagAt(2));
@@ -508,7 +495,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 5;
         unitCfg.registerGoodsBuyConfig(9931, goodsCfg);
-
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -539,7 +525,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         hero.setGoodsStateAt(1, SkillState.USING.getValue(), 1111L);
         hero.setGoodsSlot(4, 9942, 9402, 2);
         hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), 2222L);
-
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -572,12 +557,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
     }
 
-
     @Test
     @DisplayName("AskAbsorbMonster：应扣真实 CP、写吸附技能并消费锁定野怪")
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
-
-
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
@@ -698,7 +680,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         verify(battleSession, never()).notifyFuryValueChanged(1001L);
         verify(battleSession, never()).notifySkillInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
-
 
     }
 

@@ -26,12 +26,14 @@ public class NavigationService {
 
     /** 当前 Java 侧尚无单位碰撞半径数据，这里先用常量近似。 */
     private static final double DEFAULT_UNIT_RADIUS = 0.40;
+
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
     private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
 
     private final BattlePathCacheService battlePathCacheService;
+
     private final AStarPathFinder pathFinder;
 
     @Autowired
@@ -39,18 +41,17 @@ public class NavigationService {
         this(battlePathCacheService, new AStarPathFinder());
     }
 
-
     NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
     }
 
     public void moveToPosition(BattleSession session,
-                               long userId,
-                               GameUnit unit,
-                               double targetX,
-                               double targetZ,
-                               double speed) {
+        long userId,
+        GameUnit unit,
+        double targetX,
+        double targetZ,
+        double speed) {
         if (unit == null) {
             return;
         }
@@ -77,8 +78,10 @@ public class NavigationService {
             }
 
             if (path == null) {
-                AStarPathFinder.DynamicBlockProvider dyn = new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
-                AStarPathResult result = pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, A_STAR_OPTIONS);
+                AStarPathFinder.DynamicBlockProvider dyn =
+                    new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
+                AStarPathResult result =
+                    pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, A_STAR_OPTIONS);
                 if (result.isSuccess() && result.getPath() != null && result.getPath().size() > 1) {
                     path = result.getPath();
                     if (!hasDynamicBlock) {
@@ -102,7 +105,7 @@ public class NavigationService {
             unit.moveToPosition(targetX, targetZ, speed);
             long battleId = session != null ? session.getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
-                    userId, battleId, targetX, targetZ, e);
+                userId, battleId, targetX, targetZ, e);
         }
     }
 

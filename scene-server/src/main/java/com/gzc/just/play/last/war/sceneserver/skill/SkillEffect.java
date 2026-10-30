@@ -11,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
-
 /**
  * 技能效果基类
  *
@@ -24,9 +23,13 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 public abstract class SkillEffect implements GameUnit.MoveHolder {
 
     protected EffectConfig config;          // 效果配置
+
     protected GameUnit caster;              // 施法者
+
     protected List<GameUnit> targets;       // 目标列表
+
     protected long startTime;               // 开始时间
+
     protected boolean active;               // 是否活跃
 
     /**
@@ -50,6 +53,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
      * 即使该效果有 delay（waiting 队列），也应在 Begin 时使用“当时的 pos/dir”，而不是 Begin 时刻的单位当前位置。
      */
     protected transient Position chainPos;
+
     protected transient Vector3 chainDir;
 
     /** 显式绑定的 battle session：优先于 `unitId -> session` 静态反查。 */
@@ -58,7 +62,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
 
     protected long uniqueId;
-
 
     /** 对齐 C++ IsForceStop：被依赖者结束时，依赖者会被强制停止。 */
     protected boolean forceStop;
@@ -74,7 +77,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
     /** 对齐 C++ m_lDependEffect：本效果“被依赖者”要停止的依赖者列表。 */
     protected final List<SkillEffect> dependentEffects = new ArrayList<>();
-
 
     public SkillEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         this.config = config;
@@ -106,7 +108,8 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             if (config != null && config.getStartNextEffects() != null && !config.getStartNextEffects().isEmpty()) {
                 triggerNextEffectCfgs(config.getStartNextEffects(), targets, startTime, startSkillUnit);
             } else {
-                triggerNextEffects(config != null ? config.getStartNextEffectIds() : null, targets, startTime, startSkillUnit);
+                triggerNextEffects(config != null ? config.getStartNextEffectIds() : null, targets, startTime,
+                    startSkillUnit);
             }
 
             if (sourceSkill != null && isUsingSkillEffect()) {
@@ -114,7 +117,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             }
         }
     }
-
 
     /**
      * 更新效果
@@ -148,7 +150,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         return caster.getSession();
     }
 
-
     /**
      * 结束效果
      */
@@ -165,16 +166,15 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             }
             onEnd();
 
-
             // 被依赖强停/主动抑制：不触发 endModelList，避免“被动中断仍链式触发”。
             if (!forceStop && !suppressEndNextEffects) {
                 // 对齐 C++ AddEffectsFromCfg：End 时触发 endModelList。
                 if (config != null && config.getEndNextEffects() != null && !config.getEndNextEffects().isEmpty()) {
                     triggerNextEffectCfgs(config.getEndNextEffects(), targets, nowMillis, startSkillUnit);
                 } else {
-                    triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis, startSkillUnit);
+                    triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis,
+                        startSkillUnit);
                 }
-
 
             }
 
@@ -183,7 +183,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             }
         }
     }
-
 
     /**
      * 触发“命中链”效果（用于 Damage/Heal 等结算型效果）。
@@ -207,7 +206,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-
         // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
         Position hp = hitTarget.getPosition();
         Position hitPosSnap = (hp != null) ? new Position(hp.getX(), hp.getY(), hp.getZ()) : null;
@@ -227,7 +225,8 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         List<GameUnit> singleton = java.util.Collections.singletonList(hitTarget);
 
         if (config != null && config.getHitNextEffects() != null && !config.getHitNextEffects().isEmpty()) {
-            session.addEffectsFromNextCfgs(config.getHitNextEffects(), caster, singleton, nowMillis, hitTarget, sourceSkill, hitPosSnap, hitDirSnap);
+            session.addEffectsFromNextCfgs(config.getHitNextEffects(), caster, singleton, nowMillis, hitTarget,
+                sourceSkill, hitPosSnap, hitDirSnap);
             return;
         }
 
@@ -271,13 +270,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         }
     }
 
-
-
     protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis) {
         triggerNextEffects(effectIds, nextTargets, nowMillis, null);
     }
 
-    protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis, GameUnit nextStartSkillUnit) {
+    protected void triggerNextEffects(List<Integer> effectIds, List<GameUnit> nextTargets, long nowMillis,
+        GameUnit nextStartSkillUnit) {
         if (effectIds == null || effectIds.isEmpty()) {
             return;
         }
@@ -285,17 +283,18 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
         BattleSession session =
-                caster.getSession();
+            caster.getSession();
         if (session == null) {
             return;
         }
-        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill, chainPos, chainDir);
+        session.addEffectsFromCfg(effectIds, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill, chainPos,
+            chainDir);
     }
 
     protected void triggerNextEffectCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                         List<GameUnit> nextTargets,
-                                         long nowMillis,
-                                         GameUnit nextStartSkillUnit) {
+        List<GameUnit> nextTargets,
+        long nowMillis,
+        GameUnit nextStartSkillUnit) {
 
         if (nextCfgs == null || nextCfgs.isEmpty()) {
             return;
@@ -308,11 +307,10 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (session == null) {
             return;
         }
-        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill, chainPos, chainDir);
-
+        session.addEffectsFromNextCfgs(nextCfgs, caster, nextTargets, nowMillis, nextStartSkillUnit, sourceSkill,
+            chainPos, chainDir);
 
     }
-
 
     /**
      * 子类实现：开始时的逻辑
@@ -345,7 +343,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         this.suppressEndNextEffects = true;
         // 对齐 C++：ForceStop 后 uniqueId 置 0，用于标记实例已失效。
         this.uniqueId = 0;
-
 
         // 若已处于 active，则立刻执行 end()（end() 会因 forceStop=true 自动跳过 endNext 链）。
         if (active) {
@@ -401,11 +398,21 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
     // Getter和Setter方法
 
+    public EffectConfig getConfig() {
+        return config;
+    }
 
-    public EffectConfig getConfig() { return config; }
-    public GameUnit getCaster() { return caster; }
-    public List<GameUnit> getTargets() { return targets; }
-    public long getStartTime() { return startTime; }
+    public GameUnit getCaster() {
+        return caster;
+    }
+
+    public List<GameUnit> getTargets() {
+        return targets;
+    }
+
+    public long getStartTime() {
+        return startTime;
+    }
 
     /**
      * 调整 startTime（主要用于 EffectMgr 的延迟触发：真正 begin 时刻才应作为 startTime 起点）。
@@ -424,12 +431,21 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         // default no-op
     }
 
-    public boolean isActive() { return active; }
+    public boolean isActive() {
+        return active;
+    }
 
-    public long getUniqueId() { return uniqueId; }
-    public void setUniqueId(long uniqueId) { this.uniqueId = uniqueId; }
+    public long getUniqueId() {
+        return uniqueId;
+    }
 
-    public boolean isForceStop() { return forceStop; }
+    public void setUniqueId(long uniqueId) {
+        this.uniqueId = uniqueId;
+    }
+
+    public boolean isForceStop() {
+        return forceStop;
+    }
 
     public Skill getSourceSkill() {
         return sourceSkill;

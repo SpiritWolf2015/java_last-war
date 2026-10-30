@@ -10,17 +10,11 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
  * @since 2025-11-22
  */
 public enum GameObjectType {
-    HERO(1, "英雄"),
-    SOLDIER(2, "士兵"),
-    MONSTER(3, "野怪"),
-    NPC(4, "NPC"),
-    BUILDING(5, "建筑"),
-    EFFECT(6, "效果"),
-    ITEM(7, "物品"),
-    AREA(8, "区域"),
-    UNKNOWN(0, "未知");
+    HERO(1, "英雄"), SOLDIER(2, "士兵"), MONSTER(3, "野怪"), NPC(4, "NPC"), BUILDING(5, "建筑"), EFFECT(6, "效果"), ITEM(7,
+        "物品"), AREA(8, "区域"), UNKNOWN(0, "未知");
 
     private final int code;      // 类型编码
+
     private final String name;   // 类型名称
 
     GameObjectType(int code, String name) {

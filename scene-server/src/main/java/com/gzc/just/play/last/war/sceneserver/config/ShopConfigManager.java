@@ -34,8 +34,11 @@ public class ShopConfigManager {
 
     public static class ShopCfg {
         public int eOT;
+
         public final int[] goodsId = new int[MAX_GOODS_CHILD_NUM];
+
         public final int[] cpType = new int[MAX_GOODS_CHILD_NUM];
+
         public final int[] cpCost = new int[MAX_GOODS_CHILD_NUM];
     }
 

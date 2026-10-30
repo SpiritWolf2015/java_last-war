@@ -12,7 +12,9 @@ package com.gzc.just.play.last.war.sceneserver.damage;
 public class CombatResult {
 
     private final DamageResult damageResult;    // 伤害结果
+
     private final int lifeSteal;                // 生命偷取量
+
     private final boolean targetKilled;         // 是否击杀目标
 
     public CombatResult(DamageResult damageResult, int lifeSteal, boolean targetKilled) {
@@ -36,7 +38,7 @@ public class CombatResult {
     @Override
     public String toString() {
         return String.format("CombatResult{damage=%d, lifeSteal=%d, killed=%b, critical=%b, dodged=%b}",
-                damageResult.getFinalDamage(), lifeSteal, targetKilled,
-                damageResult.isCritical(), damageResult.isDodged());
+            damageResult.getFinalDamage(), lifeSteal, targetKilled,
+            damageResult.isCritical(), damageResult.isDodged());
     }
 }

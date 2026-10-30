@@ -16,10 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
-
-
-
-
 /**
  * 战斗协议通知服务。
  * <p>
@@ -29,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 public class BattleNotifyService {
 
     private final BattleSession session;
+
     private final SightSystem sightSystem;
 
     public BattleNotifyService(BattleSession session, SightSystem sightSystem) {
@@ -46,13 +43,13 @@ public class BattleNotifyService {
         int angle = BattleMath.calcAngleRadTimes10000(dir);
 
         GSToGC.NotifySkillModelStartForceMove msg = GSToGC.NotifySkillModelStartForceMove.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setPod(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setSpeed(speed)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .setPod(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setSpeed(speed)
+            .build();
 
         // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStartMoveToGC -> GetBattle()->SendMsgToAllWatcher
         session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove_VALUE);
@@ -67,21 +64,21 @@ public class BattleNotifyService {
         int z = (int) Math.round(pos.getZ());
 
         GSToGC.NotifySkillModelStartForceMoveStop msg = GSToGC.NotifySkillModelStartForceMoveStop.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .build();
 
         // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStopMoveToGC -> GetBattle()->SendMsgToAllWatcher
         session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveStop_VALUE);
     }
 
     public void notifySkillModelStartForceMoveTeleport(long guid,
-                                                       int effectId,
-                                                       Position beginPos,
-                                                       Vector3 beginDir,
-                                                       Position tarPos) {
+        int effectId,
+        Position beginPos,
+        Vector3 beginDir,
+        Position tarPos) {
         if (guid <= 0 || effectId <= 0 || beginPos == null || tarPos == null) {
             return;
         }
@@ -93,46 +90,47 @@ public class BattleNotifyService {
         int angle = BattleMath.calcAngleRadTimes10000(beginDir);
 
         GSToGC.NotifySkillModelStartForceMoveTeleport msg = GSToGC.NotifySkillModelStartForceMoveTeleport.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setBeginpos(GSToGC.Pos.newBuilder().setX(bx).setZ(bz).build())
-                .setBegindir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setBeginpos(GSToGC.Pos.newBuilder().setX(bx).setZ(bz).build())
+            .setBegindir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .setTarpos(GSToGC.Pos.newBuilder().setX(tx).setZ(tz).build())
+            .build();
 
         // 对齐 C++ SSSkillEffect_Move.cpp: NotifyMoveToGC -> GetBattle()->SendMsgToAllWatcher
-        session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE);
+        session.sendMsgToAllWatcher(guid, msg,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport_VALUE);
     }
 
     public void notifySkillModelEmit(long guid,
-                                     int effectId,
-                                     int uniqueId,
-                                     Vector3 dir,
-                                     long targetGuid,
-                                     Position targetPos,
-                                     boolean ifAbsorbSkill) {
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        long targetGuid,
+        Position targetPos,
+        boolean ifAbsorbSkill) {
         if (guid <= 0 || effectId <= 0 || uniqueId <= 0 || dir == null) {
             return;
         }
 
         int angle = BattleMath.calcAngleRadTimes10000(dir);
         GSToGC.EmitSkill.Builder b = GSToGC.EmitSkill.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .setIfAbsorbSkill(ifAbsorbSkill);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setUniqueid(uniqueId)
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .setIfAbsorbSkill(ifAbsorbSkill);
 
         if (targetGuid > 0) {
             b.setTarguid(targetGuid);
         }
         if (targetPos != null) {
             b.setTarpos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(targetPos.getX()))
-                    .setZ((int) Math.round(targetPos.getZ()))
-                    .build());
+                .setX((int) Math.round(targetPos.getX()))
+                .setZ((int) Math.round(targetPos.getZ()))
+                .build());
         }
 
         // 对齐 C++ SSSkillEffect_Fly.cpp: NotifyNewEmitObjectToGC -> GetBattle()->SendMsgToAllWatcher
@@ -145,9 +143,9 @@ public class BattleNotifyService {
         }
 
         GSToGC.DestroyEmitEffect msg = GSToGC.DestroyEmitEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
-                .setUniqueid(uniqueId)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
+            .setUniqueid(uniqueId)
+            .build();
 
         // 对齐 C++ SSSkillEffect_Fly.cpp: NotifyDestroyIfNeeded -> GetBattle()->SendMsgToAllWatcher
         session.sendMsgToAllWatcher(anchorGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
@@ -159,11 +157,11 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifySkillModelEmitTurn msg = GSToGC.NotifySkillModelEmitTurn.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setProgectid(projectileId)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setProgectid(projectileId)
+            .build();
 
         // 对齐 C++ SSSkillEffect_Fly.cpp: NotifyTurnEmitObjectToGC -> GetBattle()->SendMsgToAllWatcher
         session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
@@ -174,13 +172,12 @@ public class BattleNotifyService {
             return;
         }
 
-
         GSToGC.HitTar msg = GSToGC.HitTar.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setTarguid(targetGuid)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget)
+            .setGuid(casterGuid)
+            .setEffectid(effectId)
+            .setTarguid(targetGuid)
+            .build();
 
         // 对齐 C++ SendMsgToAllWatcher（按目标对象的可见watcher发送）
         session.sendMsgToAllWatcher(targetGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelHitTarget_VALUE);
@@ -197,10 +194,10 @@ public class BattleNotifyService {
         }
 
         GSToGC.RangeEffect.Builder b = GSToGC.RangeEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setUniqueid(uniqueId);
 
         if (dir != null) {
             int angle = BattleMath.calcAngleRadTimes10000(dir);
@@ -208,9 +205,9 @@ public class BattleNotifyService {
         }
         if (pos != null) {
             b.setPos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(pos.getX()))
-                    .setZ((int) Math.round(pos.getZ()))
-                    .build());
+                .setX((int) Math.round(pos.getX()))
+                .setZ((int) Math.round(pos.getZ()))
+                .build());
         }
 
         GSToGC.RangeEffect msg = b.build();
@@ -223,9 +220,9 @@ public class BattleNotifyService {
                         continue;
                     }
                     session.getBattleUnicastOutboundInternal().sendToUser(
-                            watcher,
-                            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
-                            payload);
+                        watcher,
+                        GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE,
+                        payload);
                 }
                 return;
             }
@@ -236,11 +233,11 @@ public class BattleNotifyService {
     }
 
     public long notifySkillModelRangeInSpecialSight(int specialGroup,
-                                                    long guid,
-                                                    int effectId,
-                                                    int uniqueId,
-                                                    Vector3 dir,
-                                                    Position pos) {
+        long guid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos) {
         if (specialGroup <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null || sightSystem == null) {
             return 0L;
         }
@@ -267,10 +264,10 @@ public class BattleNotifyService {
         }
 
         GSToGC.RangeEffectEnd msg = GSToGC.RangeEffectEnd.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
-                .setGuid(guid)
-                .setUniqueid(uniqueId)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd)
+            .setGuid(guid)
+            .setUniqueid(uniqueId)
+            .build();
 
         // 对齐 C++ SendMsgToAllWatcher（按对象的可见watcher发送）
         session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE);
@@ -281,21 +278,21 @@ public class BattleNotifyService {
     }
 
     public void notifySkillModelLeadingByAnchor(long anchorGuid,
-                                                long guid,
-                                                int effectId,
-                                                int uniqueId,
-                                                long targetGuid,
-                                                int state) {
+        long guid,
+        int effectId,
+        int uniqueId,
+        long targetGuid,
+        int state) {
         if (anchorGuid <= 0 || guid <= 0 || effectId <= 0 || uniqueId <= 0) {
             return;
         }
 
         GSToGC.NotifySkillModelLeading.Builder b = GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setState(state);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setUniqueid(uniqueId)
+            .setState(state);
         if (targetGuid > 0) {
             b.setTarguid(targetGuid);
         }
@@ -310,22 +307,22 @@ public class BattleNotifyService {
         }
 
         GSToGC.SummonEffect msg = GSToGC.SummonEffect.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
-                .setGuid(casterGuid)
-                .setEffectid(effectId)
-                .setNpcguid(npcGuid)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
+            .setGuid(casterGuid)
+            .setEffectid(effectId)
+            .setNpcguid(npcGuid)
+            .build();
 
         // 对齐 C++ SSSkillEffect_Summon.cpp: NotifySummonEffectToGC -> GetBattle()->SendMsgToAllWatcher
         session.sendMsgToAllWatcher(casterGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
     }
 
     public void notifySummonLifeTime(long anchorGuid,
-                                     long npcGuid,
-                                     int lifeTimeMs,
-                                     int restTimeMs,
-                                     Position pos,
-                                     Vector3 dir) {
+        long npcGuid,
+        int lifeTimeMs,
+        int restTimeMs,
+        Position pos,
+        Vector3 dir) {
         if (npcGuid <= 0 || lifeTimeMs <= 0 || pos == null) {
             return;
         }
@@ -335,13 +332,13 @@ public class BattleNotifyService {
         int angle = dir != null ? BattleMath.calcAngleRadTimes10000(dir) : 0;
 
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
-                .setGuid(npcGuid)
-                .setLifetime(lifeTimeMs)
-                .setResttime(Math.max(0, restTimeMs))
-                .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
+            .setGuid(npcGuid)
+            .setLifetime(lifeTimeMs)
+            .setResttime(Math.max(0, restTimeMs))
+            .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .build();
 
         // 对齐 C++ SendMsgToAllWatcher（按召唤物对象的可见watcher发送）
         session.sendMsgToAllWatcher(npcGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE);
@@ -353,11 +350,11 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
-                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, altarGuid)))
-                .setObjtype(Math.max(0, objType))
-                .setOptype(Math.max(0, opType))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
+            .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, altarGuid)))
+            .setObjtype(Math.max(0, objType))
+            .setOptype(Math.max(0, opType))
+            .build();
 
         // 对齐 C++ SSBattle_Func.cpp: SendAltarIco -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(altarGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE);
@@ -394,38 +391,36 @@ public class BattleNotifyService {
         }
     }
 
-
-
     public long notifySkillModelStartLink(long guid,
-                                          Position beginPos,
-                                          long targetGuid,
-                                          int effectId,
-                                          int uniqueId,
-                                          boolean useCasterPosAsStartPoint) {
+        Position beginPos,
+        long targetGuid,
+        int effectId,
+        int uniqueId,
+        boolean useCasterPosAsStartPoint) {
         if (guid <= 0 || targetGuid <= 0 || effectId <= 0 || uniqueId <= 0) {
             return 0L;
         }
 
         if (sightSystem != null) {
             return sightSystem.registerOrUpdateLinkModel(guid,
-                    beginPos,
-                    targetGuid,
-                    effectId,
-                    uniqueId,
-                    useCasterPosAsStartPoint);
+                beginPos,
+                targetGuid,
+                effectId,
+                uniqueId,
+                useCasterPosAsStartPoint);
         }
 
         GSToGC.NotifySkillModelStartLink.Builder b = GSToGC.NotifySkillModelStartLink.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
-                .setGuid(guid)
-                .setEffectid(effectId)
-                .setUniqueid(uniqueId)
-                .setTargetguid(targetGuid);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink)
+            .setGuid(guid)
+            .setEffectid(effectId)
+            .setUniqueid(uniqueId)
+            .setTargetguid(targetGuid);
         if (!useCasterPosAsStartPoint && beginPos != null) {
             b.setBeginpos(GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(beginPos.getX()))
-                    .setZ((int) Math.round(beginPos.getZ()))
-                    .build());
+                .setX((int) Math.round(beginPos.getX()))
+                .setZ((int) Math.round(beginPos.getZ()))
+                .build());
         }
 
         // 对齐 C++ SendMsgToAllWatcher（广播给所有watcher）
@@ -446,9 +441,9 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifySkillModelStopLink msg = GSToGC.NotifySkillModelStopLink.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
-                .setUniqueid(uniqueId)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink)
+            .setUniqueid(uniqueId)
+            .build();
 
         // 对齐 C++ SendMsgToAllWatcher（按锚点对象的可见watcher发送）
         session.sendMsgToAllWatcher(anchorGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE);
@@ -460,9 +455,9 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifySkillModelPurification.Builder b = GSToGC.NotifySkillModelPurification.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification)
-                .setGuid(guid)
-                .setEffectid(effectId);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelPurification)
+            .setGuid(guid)
+            .setEffectid(effectId);
         if (targetGuid > 0) {
             b.setTargetguid(targetGuid);
         }
@@ -477,17 +472,15 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifyPassitiveSkillRelease msg = GSToGC.NotifyPassitiveSkillRelease.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease)
-                .setGuid(guid)
-                .setSkillid(passiveSkillId)
-                .setTimeLeft(Math.max(0, timeLeftMillis))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease)
+            .setGuid(guid)
+            .setSkillid(passiveSkillId)
+            .setTimeLeft(Math.max(0, timeLeftMillis))
+            .build();
 
         // 对齐 C++ SSPassiveSkill.cpp: NotifyPassitiveSkillReleaseToGC -> GetCurBattle()->SendMsgToAllWatcher
         session.sendMsgToAllWatcher(guid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillRelease_VALUE);
     }
-
-
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         if (targetGuid <= 0) {
@@ -495,11 +488,11 @@ public class BattleNotifyService {
         }
 
         GSToGC.CurCP msg = GSToGC.CurCP.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP)
-                .setTargetguid(targetGuid)
-                .setPersonCp(Math.max(0, personCp))
-                .setTeamCp(Math.max(0, teamCp))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP)
+            .setTargetguid(targetGuid)
+            .setPersonCp(Math.max(0, personCp))
+            .setTeamCp(Math.max(0, teamCp))
+            .build();
 
         // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
@@ -517,9 +510,9 @@ public class BattleNotifyService {
 
         // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(
-                heroObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
-                buildFuryValueMessage(hero));
+            heroObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
+            buildFuryValueMessage(hero));
     }
 
     /**
@@ -538,9 +531,9 @@ public class BattleNotifyService {
 
         // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(
-                heroObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo_VALUE,
-                buildExpMessage(hero));
+            heroObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo_VALUE,
+            buildExpMessage(hero));
     }
 
     /**
@@ -548,10 +541,10 @@ public class BattleNotifyService {
      */
     private GSToGC.Exp buildExpMessage(Hero hero) {
         return GSToGC.Exp.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo)
-                .setGuid(hero.getObjectId())
-                .setExp(Math.max(0, (int) hero.getExperience()))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo)
+            .setGuid(hero.getObjectId())
+            .setExp(Math.max(0, (int) hero.getExperience()))
+            .build();
     }
 
     /**
@@ -570,9 +563,9 @@ public class BattleNotifyService {
 
         // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(
-                heroObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE,
-                buildKillNPCMessage(hero));
+            heroObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE,
+            buildKillNPCMessage(hero));
     }
 
     /**
@@ -580,10 +573,10 @@ public class BattleNotifyService {
      */
     private GSToGC.NotifyKillNPC buildKillNPCMessage(Hero hero) {
         return GSToGC.NotifyKillNPC.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC)
-                .setGuid(hero.getObjectId())
-                .setKillnum((int) Math.max(0, hero.getKillNPC()))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC)
+            .setGuid(hero.getObjectId())
+            .setKillnum((int) Math.max(0, hero.getKillNPC()))
+            .build();
     }
 
     /**
@@ -596,8 +589,8 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifyHeroReborn msg = GSToGC.NotifyHeroReborn.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn)
+            .build();
 
         // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(heroObjGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE, msg);
@@ -613,9 +606,9 @@ public class BattleNotifyService {
         }
 
         GSToGC.RebornSuccess msg = GSToGC.RebornSuccess.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess)
-                .setGuid(heroObjGuid)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess)
+            .setGuid(heroObjGuid)
+            .build();
 
         // 对齐 C++ SendMsgToSelfAndOB（发给英雄主人和OB watcher）
         sendToHeroOwnerAndObservers(heroObjGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE, msg);
@@ -633,8 +626,8 @@ public class BattleNotifyService {
 
         // 对齐 C++ SendMsgToAllWatcher（按英雄对象的可见watcher发送）
         session.sendMsgToAllWatcher(heroObjGuid,
-                buildFuryStateMessage(hero),
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE);
+            buildFuryStateMessage(hero),
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE);
     }
 
     public void sendFuryValueSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -644,9 +637,9 @@ public class BattleNotifyService {
 
         GSToGC.FuryVal msg = buildFuryValueMessage(hero);
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE,
+            msg.toByteArray());
     }
 
     public void sendFuryStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -656,9 +649,9 @@ public class BattleNotifyService {
 
         GSToGC.FuryState msg = buildFuryStateMessage(hero);
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE,
+            msg.toByteArray());
     }
 
     public void sendSkillInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -668,9 +661,9 @@ public class BattleNotifyService {
 
         for (GSToGC.NotifySkillInfo msg : buildSkillInfoMessages(hero)) {
             session.getBattleUnicastOutboundInternal().sendToUser(
-                    watcherGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE,
-                    msg.toByteArray());
+                watcherGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE,
+                msg.toByteArray());
         }
     }
 
@@ -686,9 +679,9 @@ public class BattleNotifyService {
 
         for (GSToGC.NotifySkillInfo msg : buildSkillInfoMessages(hero)) {
             sendToHeroOwnerAndObservers(
-                    heroObjGuid,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE,
-                    msg);
+                heroObjGuid,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE,
+                msg);
         }
     }
 
@@ -700,9 +693,9 @@ public class BattleNotifyService {
 
         GSToGC.NotifyGoodsInfo msg = buildGoodsInfoMessage(hero);
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
+            msg.toByteArray());
     }
 
     public void sendAbsorbInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -712,13 +705,12 @@ public class BattleNotifyService {
 
         GSToGC.AbsorbRes msg = buildAbsorbInfoMessage(hero);
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE,
+            msg.toByteArray());
     }
 
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-
 
         if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || !(unit instanceof Hero hero)) {
             return;
@@ -726,11 +718,10 @@ public class BattleNotifyService {
 
         GSToGC.NotifyHeroInfo msg = buildHeroInfoMessage(hero);
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE,
+            msg.toByteArray());
     }
-
 
     public void notifyHeroInfoChanged(long heroObjGuid) {
         if (heroObjGuid <= 0) {
@@ -744,8 +735,8 @@ public class BattleNotifyService {
 
         // 对齐 C++ SendMsgToAllWatcher（按英雄对象的可见watcher发送）
         session.sendMsgToAllWatcher(heroObjGuid,
-                buildHeroInfoMessage(hero),
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
+            buildHeroInfoMessage(hero),
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
     }
 
     public void notifyGoodsInfoChanged(long heroObjGuid) {
@@ -759,12 +750,11 @@ public class BattleNotifyService {
         }
 
         sendToHeroOwnerAndObservers(
-                heroObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
-                buildGoodsInfoMessage(hero));
+            heroObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE,
+            buildGoodsInfoMessage(hero));
 
     }
-
 
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
         if (watcherGuid <= 0 || session.getBattleUnicastOutboundInternal() == null || unit == null) {
@@ -787,21 +777,21 @@ public class BattleNotifyService {
         long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
         int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
-                .setGuid(unit.getObjectId())
-                .setLifetime(lifeTimeMs)
-                .setResttime(unit.getSummonRestLifeTimeMs(snapshotNowMillis))
-                .setPos(GSToGC.Pos.newBuilder()
-                        .setX((int) Math.round(pos.getX()))
-                        .setZ((int) Math.round(pos.getZ()))
-                        .build())
-                .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
+            .setGuid(unit.getObjectId())
+            .setLifetime(lifeTimeMs)
+            .setResttime(unit.getSummonRestLifeTimeMs(snapshotNowMillis))
+            .setPos(GSToGC.Pos.newBuilder()
+                .setX((int) Math.round(pos.getX()))
+                .setZ((int) Math.round(pos.getZ()))
+                .build())
+            .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
+            .build();
 
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime_VALUE,
+            msg.toByteArray());
     }
 
     public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
@@ -815,23 +805,17 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifyAltarBSIco msg = GSToGC.NotifyAltarBSIco.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
-                .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, npc.getObjectId())))
-                .setObjtype(Math.max(0, npc.getHoldNpcObjectType()))
-                .setOptype(BattleSession.ALTAR_ICON_OP_ADD)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco)
+            .setAltarid((int) Math.max(0L, Math.min(Integer.MAX_VALUE, npc.getObjectId())))
+            .setObjtype(Math.max(0, npc.getHoldNpcObjectType()))
+            .setOptype(BattleSession.ALTAR_ICON_OP_ADD)
+            .build();
 
         session.getBattleUnicastOutboundInternal().sendToUser(
-                watcherGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
-                msg.toByteArray());
+            watcherGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE,
+            msg.toByteArray());
     }
-
-
-
-
-
-
 
     public void broadcastHpChange(long objGuid, int hp, GSToGC.HPMPChangeReason reason) {
         if (objGuid <= 0) {
@@ -839,11 +823,11 @@ public class BattleNotifyService {
         }
 
         GSToGC.HPChange msg = GSToGC.HPChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
-                .setGuid(objGuid)
-                .setHp(hp)
-                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+            .setGuid(objGuid)
+            .setHp(hp)
+            .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
+            .build();
 
         // 对齐 C++ SSGUParameterMgr::SynHP -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
@@ -855,11 +839,11 @@ public class BattleNotifyService {
         }
 
         GSToGC.MpChange msg = GSToGC.MpChange.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
-                .setGuid(objGuid)
-                .setMp(mp)
-                .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+            .setGuid(objGuid)
+            .setMp(mp)
+            .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
+            .build();
 
         // 对齐 C++ SSGUParameterMgr::SynMP -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
@@ -871,10 +855,10 @@ public class BattleNotifyService {
         }
 
         GSToGC.NotifyBlastHurt msg = GSToGC.NotifyBlastHurt.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt)
-                .setGuid(objGuid)
-                .setBlasthp(blastHp)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt)
+            .setGuid(objGuid)
+            .setBlasthp(blastHp)
+            .build();
 
         // 对齐 C++ SendMsgToAllWatcher（按对象的可见watcher发送）
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE);
@@ -886,19 +870,19 @@ public class BattleNotifyService {
         }
 
         GSToGC.RebornTimes.Builder builder = GSToGC.RebornTimes.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes)
-                .setMasterguid(hero.getObjectId())
-                .setSendtimes(Math.max(0L, hero.getDeathTime()))
-                .setRemainTimes(Math.max(0, remainTimes))
-                .setRebornTime(Math.max(0, hero.getHeroRebornTimes()));
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes)
+            .setMasterguid(hero.getObjectId())
+            .setSendtimes(Math.max(0L, hero.getDeathTime()))
+            .setRemainTimes(Math.max(0, remainTimes))
+            .setRebornTime(Math.max(0, hero.getHeroRebornTimes()));
         if (includeGold) {
             builder.setGold(Math.max(0, hero.getBuyRebornCost()));
         }
 
         session.getBattleUnicastOutboundInternal().sendToUser(
-                userId,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes_VALUE,
-                builder.build().toByteArray());
+            userId,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes_VALUE,
+            builder.build().toByteArray());
     }
 
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
@@ -908,15 +892,15 @@ public class BattleNotifyService {
         }
 
         GSToGC.BornSoler msg = GSToGC.BornSoler.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder)
-                .setType(objType)
-                .setCamp(campId)
-                .setPos(GSToGC.Pos.newBuilder()
-                        .setX((int) Math.round(bornPos.getX()))
-                        .setZ((int) Math.round(bornPos.getZ()))
-                        .build())
-                .setGuid(objGuid)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder)
+            .setType(objType)
+            .setCamp(campId)
+            .setPos(GSToGC.Pos.newBuilder()
+                .setX((int) Math.round(bornPos.getX()))
+                .setZ((int) Math.round(bornPos.getZ()))
+                .build())
+            .setGuid(objGuid)
+            .build();
 
         // 对齐 C++ SSBattle_Func.cpp: SendMsgWhenAltarBornSolder -> SendMsgToAllWatcher
         session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBornSolder_VALUE);
@@ -925,31 +909,31 @@ public class BattleNotifyService {
     private GSToGC.NotifyHeroInfo buildHeroInfoMessage(Hero hero) {
         int exp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, hero.getExperience()));
         return GSToGC.NotifyHeroInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
-                .setGuid(hero.getObjectId())
-                .setLevel(Math.max(0, hero.getLevel()))
-                .setExp(exp)
-                .setFury(hero.getHeroInfoFuryFlag())
-                .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
+            .setGuid(hero.getObjectId())
+            .setLevel(Math.max(0, hero.getLevel()))
+            .setExp(exp)
+            .setFury(hero.getHeroInfoFuryFlag())
+            .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
 
-                .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
-                .build();
+            .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
+            .build();
     }
 
     private GSToGC.FuryVal buildFuryValueMessage(Hero hero) {
         return GSToGC.FuryVal.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue)
-                .setGuid(hero.getObjectId())
-                .setFury(hero.getCurrentFuryValue())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue)
+            .setGuid(hero.getObjectId())
+            .setFury(hero.getCurrentFuryValue())
+            .build();
     }
 
     private GSToGC.FuryState buildFuryStateMessage(Hero hero) {
         return GSToGC.FuryState.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState)
-                .setGuid(hero.getObjectId())
-                .setState(hero.getFuryState())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState)
+            .setGuid(hero.getObjectId())
+            .setState(hero.getFuryState())
+            .build();
     }
 
     private List<GSToGC.NotifySkillInfo> buildSkillInfoMessages(Hero hero) {
@@ -967,12 +951,12 @@ public class BattleNotifyService {
             }
 
             messages.add(GSToGC.NotifySkillInfo.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo)
-                    .setGuid(hero.getObjectId())
-                    .setSkillslot(slot)
-                    .setSkillid(displaySkillId)
-                    .setTime(getSkillCooldownMillis(hero.getObjectId(), sourceSkillId))
-                    .build());
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo)
+                .setGuid(hero.getObjectId())
+                .setSkillslot(slot)
+                .setSkillid(displaySkillId)
+                .setTime(getSkillCooldownMillis(hero.getObjectId(), sourceSkillId))
+                .build());
         }
         return messages;
     }
@@ -992,8 +976,8 @@ public class BattleNotifyService {
 
     private GSToGC.NotifyGoodsInfo buildGoodsInfoMessage(Hero hero) {
         GSToGC.NotifyGoodsInfo.Builder builder = GSToGC.NotifyGoodsInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf)
-                .setGuid(hero.getObjectId());
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf)
+            .setGuid(hero.getObjectId());
 
         for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
             int goodsTypeId = hero.getGoodsTypeIdAt(pos);
@@ -1003,27 +987,26 @@ public class BattleNotifyService {
 
             int goodsSkillId = hero.getGoodsSkillIdAt(pos);
             builder.addInfo(GSToGC.NotifyGoodsInfo.GoodsInfo.newBuilder()
-                    .setPos(pos)
-                    .setTyepid(goodsTypeId)
-                    .setNum(hero.getGoodsNotifyCountAt(pos))
-                    .setIfComposed(hero.isGoodsComposedAt(pos))
-                    .setState(hero.getGoodsStateAt(pos))
-                    .setStatetime(getSkillCooldownMillis(hero.getObjectId(), goodsSkillId))
-                    .build());
+                .setPos(pos)
+                .setTyepid(goodsTypeId)
+                .setNum(hero.getGoodsNotifyCountAt(pos))
+                .setIfComposed(hero.isGoodsComposedAt(pos))
+                .setState(hero.getGoodsStateAt(pos))
+                .setStatetime(getSkillCooldownMillis(hero.getObjectId(), goodsSkillId))
+                .build());
         }
 
         return builder.build();
     }
 
-
     private GSToGC.AbsorbRes buildAbsorbInfoMessage(Hero hero) {
         return GSToGC.AbsorbRes.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult)
-                .setGuid(hero.getObjectId())
-                .setRes(true)
-                .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
-                .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult)
+            .setGuid(hero.getObjectId())
+            .setRes(true)
+            .setAbsorb1(Math.max(0, hero.getAbsorbMonsterTypeId(0)))
+            .setAbsorb2(Math.max(0, hero.getAbsorbMonsterTypeId(1)))
+            .build();
     }
 
     private int getSkillCooldownMillis(long objGuid, int skillId) {
@@ -1084,17 +1067,19 @@ public class BattleNotifyService {
     public void broadcastGameTips(int tipsType) {
         // 对齐 C++ `CSSBattle::BroadTipsByType()`（SSBattle_Func.cpp:208-242）
         GSToGC.GameTips msg = GSToGC.GameTips.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips)
-                .setCampid(0)
-                .setErrocode(tipsType)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips)
+            .setCampid(0)
+            .setErrocode(tipsType)
+            .build();
         session.sendMsgToAllWatcher(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips_VALUE);
     }
 
     /** 对齐 C++ `eTips_SuperNPCBorn` = 3。 */
     public static final int TIPS_SUPER_NPC_BORN = 3;
+
     /** 对齐 C++ `eTips_NPCBorn` = 2。 */
     public static final int TIPS_NPC_BORN = 2;
+
     /** 对齐 C++ `eTips_ObjAppear` = 1。 */
     public static final int TIPS_OBJ_APPEAR = 1;
 

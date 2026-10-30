@@ -16,19 +16,25 @@ public class BattleLifecycleCoordinator {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleCoordinator.class);
 
     private final BattleSession session;
+
     private final BattleActorRuntime actorRuntime;
+
     private final BattlePlayerMembershipService playerMembershipService;
+
     private final UnitRegistry unitRegistry;
 
     private volatile SessionLifecycleState battleState = SessionLifecycleState.PREPARING;
+
     private volatile long tickCount = 0;
+
     private volatile long lastDebugLogMillis = 0;
+
     private volatile long lastTickMillis = 0;
 
     public BattleLifecycleCoordinator(BattleSession session,
-                                      BattleActorRuntime actorRuntime,
-                                      BattlePlayerMembershipService playerMembershipService,
-                                      UnitRegistry unitRegistry) {
+        BattleActorRuntime actorRuntime,
+        BattlePlayerMembershipService playerMembershipService,
+        UnitRegistry unitRegistry) {
         this.session = Objects.requireNonNull(session, "session");
         this.actorRuntime = Objects.requireNonNull(actorRuntime, "actorRuntime");
         this.playerMembershipService = Objects.requireNonNull(playerMembershipService, "playerMembershipService");
@@ -55,7 +61,8 @@ public class BattleLifecycleCoordinator {
         }
 
         battleState = SessionLifecycleState.IN_PROGRESS;
-        LOGGER.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(), playerCount);
+        LOGGER.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(),
+            playerCount);
     }
 
     public void pauseBattle() {
@@ -105,15 +112,14 @@ public class BattleLifecycleCoordinator {
         session.processSpawnTick(nowMillis);
         session.processSightTick(nowMillis);
 
-
         if (LOGGER.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
             lastDebugLogMillis = nowMillis;
             LOGGER.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
-                    session.getBattleId(),
-                    tickCount,
-                    actorRuntime.getQueueSize(),
-                    playerMembershipService.getPlayerCount(),
-                    unitRegistry.getUnitCount());
+                session.getBattleId(),
+                tickCount,
+                actorRuntime.getQueueSize(),
+                playerMembershipService.getPlayerCount(),
+                unitRegistry.getUnitCount());
         }
     }
 }

@@ -46,6 +46,7 @@ public class SkillManager {
     private final SkillConfigManager skillConfig;
 
     private final Map<Integer, Skill> skills = new HashMap<>(); // skillId -> Skill
+
     private final List<SkillListener> listeners = new CopyOnWriteArrayList<>();
 
     /**
@@ -73,8 +74,8 @@ public class SkillManager {
      * @param worldUnitsSupplier 提供 battle 内单位集合（可为 null）
      */
     public SkillManager(GameUnit owner,
-                        java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
-                        SkillConfigManager skillConfig) {
+        java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
+        SkillConfigManager skillConfig) {
         this.owner = owner;
         this.worldUnitsSupplier = worldUnitsSupplier;
         this.skillConfig = skillConfig != null ? skillConfig : new SkillConfigManager();
@@ -312,7 +313,6 @@ public class SkillManager {
         }
     }
 
-
     /**
      * 确保技能已加载（如果未学习则按配置表创建）。
      */
@@ -340,11 +340,11 @@ public class SkillManager {
      * 开始释放技能（使用 Skill 状态机与效果系统）。
      */
     public boolean startCastSkill(int skillId,
-                                 GameUnit target,
-                                 float targetX,
-                                 float targetY,
-                                 float targetZ,
-                                 long currentTime) {
+        GameUnit target,
+        float targetX,
+        float targetY,
+        float targetZ,
+        long currentTime) {
         Skill skill = ensureSkill(skillId);
         if (skill == null || owner == null || owner.isDead()) {
             return false;
@@ -363,7 +363,6 @@ public class SkillManager {
         if (owner.isDisarmed() && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
-
 
         // 同时只允许一个技能处于 running（对齐 C++：读条/释放互斥）
         if (isAnySkillRunning() && !skill.isRunning()) {
@@ -417,7 +416,6 @@ public class SkillManager {
         long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }
-
 
     public Skill getRunningSkill() {
         for (Skill s : skills.values()) {
@@ -484,7 +482,6 @@ public class SkillManager {
             shapeType = EffectConfig.RangeShapeType.CIRCLE;
         }
 
-
         int max = Math.max(1, Math.max(cfg.getMaxTargets(), extraMaxTargets));
         if (max <= 1) {
             // 非 AOE：交给 Skill 默认逻辑即可（primary target 已由 Skill 自己处理）
@@ -528,7 +525,6 @@ public class SkillManager {
             shapeDir = new Vector3(1, 0, 0);
         }
 
-
         java.util.ArrayList<TargetWithDist> tmp = new java.util.ArrayList<>();
         for (GameUnit u : all) {
             if (u == null || u.isDead()) {
@@ -558,7 +554,8 @@ public class SkillManager {
                         fullAngle = Math.toRadians(fullAngle);
                     }
                     double halfTheta = fullAngle * 0.5;
-                    in = BattleMath.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r, shapeDir);
+                    in = BattleMath.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
+                        shapeDir);
                     break;
                 }
                 case CIRCLE:
@@ -600,17 +597,17 @@ public class SkillManager {
     }
 
     private static boolean isTargetAllowedByConfig(com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg,
-                                                   GameUnit caster,
-                                                   GameUnit target) {
+        GameUnit caster,
+        GameUnit target) {
         if (cfg == null) {
             return false;
         }
         return cfg.isTargetAllowed(caster, target);
     }
 
-
     private static final class TargetWithDist {
         private final GameUnit unit;
+
         private final double dist2;
 
         private TargetWithDist(GameUnit unit, double dist2) {
@@ -647,7 +644,6 @@ public class SkillManager {
     public Skill getLastCastedSkill() {
         Skill lastSkill = null;
         long lastTime = 0;
-
 
         for (Skill skill : skills.values()) {
             if (skill.getLastCastTime() > lastTime) {

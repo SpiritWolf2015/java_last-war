@@ -28,10 +28,13 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleSession battleSession;
 

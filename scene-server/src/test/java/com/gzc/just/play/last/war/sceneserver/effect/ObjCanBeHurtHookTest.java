@@ -54,7 +54,8 @@ class ObjCanBeHurtHookTest {
 
         int before = defender.getCurrentHealth();
 
-        DamageEffect dmg = new DamageEffect(directPhysicalDamage(93001, 200), attacker, Collections.singletonList(defender), 1000);
+        DamageEffect dmg =
+            new DamageEffect(directPhysicalDamage(93001, 200), attacker, Collections.singletonList(defender), 1000);
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);
 

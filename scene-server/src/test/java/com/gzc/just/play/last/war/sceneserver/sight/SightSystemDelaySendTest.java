@@ -77,7 +77,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchers_withDelay_queuesMessage() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {1, 2, 3};
+        byte[] payload = new byte[]{1, 2, 3};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         Set<Long> watcherGuids = new HashSet<>();
@@ -94,8 +94,8 @@ class SightSystemDelaySendTest {
         // 注意：delayedSendMsgQueue 是私有字段，需要通过 tick 来验证
         // 这里我们通过调用 tick 并传入当前时间来验证消息还未到期
         sightSystem.tick(System.currentTimeMillis(),
-                        new java.util.concurrent.ConcurrentHashMap<>(),
-                        new java.util.concurrent.ConcurrentHashMap<>());
+            new java.util.concurrent.ConcurrentHashMap<>(),
+            new java.util.concurrent.ConcurrentHashMap<>());
         verify(mockUnicastOutbound, never()).sendToUser(anyLong(), anyInt(), any());
     }
 
@@ -103,7 +103,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchers_withDelay_processesWhenReady() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {1, 2, 3};
+        byte[] payload = new byte[]{1, 2, 3};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         Set<Long> watcherGuids = new HashSet<>();
@@ -134,7 +134,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchers_noDelay_sendsImmediately() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {1, 2, 3};
+        byte[] payload = new byte[]{1, 2, 3};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         Set<Long> watcherGuids = new HashSet<>();

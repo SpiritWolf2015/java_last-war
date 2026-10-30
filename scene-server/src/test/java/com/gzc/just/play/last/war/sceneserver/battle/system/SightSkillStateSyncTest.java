@@ -22,7 +22,7 @@ class SightSkillStateSyncTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -57,7 +57,8 @@ class SightSkillStateSyncTest {
         });
 
         // 观察者英雄
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero =
+            new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -65,7 +66,8 @@ class SightSkillStateSyncTest {
         hero.setPosZ(0);
 
         // 施法单位
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit caster =
+            new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -81,13 +83,15 @@ class SightSkillStateSyncTest {
 
         long t0 = 1_000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.PrepareSkillState> msgs = received.get(playerGuid);
         assertNotNull(msgs);
-        assertTrue(msgs.stream().anyMatch(m -> m.getObjguid() == casterGuid && m.getSkillid() == 123 && m.getTarguid() == tarGuid),
-                "Expect PrepareSkillState sent on appear");
+        assertTrue(
+            msgs.stream()
+                .anyMatch(m -> m.getObjguid() == casterGuid && m.getSkillid() == 123 && m.getTarguid() == tarGuid),
+            "Expect PrepareSkillState sent on appear");
     }
 
     @Test
@@ -108,7 +112,8 @@ class SightSkillStateSyncTest {
             return true;
         });
 
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit caster =
+            new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);

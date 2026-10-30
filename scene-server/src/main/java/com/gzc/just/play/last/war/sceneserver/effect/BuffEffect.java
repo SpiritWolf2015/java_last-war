@@ -25,6 +25,7 @@ public class BuffEffect extends SkillEffect {
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffEffect.class);
 
     private Map<GameUnit, AttributeModifierSet> appliedModifiers;
+
     private long lastIntervalTrigger;
 
     public BuffEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
@@ -107,7 +108,7 @@ public class BuffEffect extends SkillEffect {
         appliedModifiers.put(target, modifiers);
 
         LOGGER.debug("Buff applied to target: {} -> {} ({})",
-                caster.getObjectId(), target.getObjectId(), config.getEffectName());
+            caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
 
     /**
@@ -119,7 +120,7 @@ public class BuffEffect extends SkillEffect {
         }
 
         LOGGER.debug("Buff removed from target: {} -> {} ({})",
-                caster.getObjectId(), target.getObjectId(), config.getEffectName());
+            caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
 
     /**
@@ -142,7 +143,7 @@ public class BuffEffect extends SkillEffect {
      * 应用属性修改
      */
     private void applyAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
-                                      float value, boolean isMultiplicative) {
+        float value, boolean isMultiplicative) {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
                 if (isMultiplicative) {
@@ -248,7 +249,7 @@ public class BuffEffect extends SkillEffect {
      * 移除属性修改
      */
     private void removeAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
-                                       float value, boolean isMultiplicative) {
+        float value, boolean isMultiplicative) {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
                 if (isMultiplicative) {
@@ -387,11 +388,12 @@ public class BuffEffect extends SkillEffect {
         return config != null && config.isTargetAllowed(caster, target);
     }
 
-
     // 内部类：属性修改器
     private static class AttributeModifier {
         EffectConfig.AttributeType attributeType;
+
         float value;
+
         boolean isMultiplicative;
 
         AttributeModifier(EffectConfig.AttributeType attributeType, float value, boolean isMultiplicative) {

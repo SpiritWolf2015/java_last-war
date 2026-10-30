@@ -42,6 +42,7 @@ public enum SkillState {
     END("结束", 5);
 
     private final String name;
+
     private final int value;
 
     SkillState(String name, int value) {

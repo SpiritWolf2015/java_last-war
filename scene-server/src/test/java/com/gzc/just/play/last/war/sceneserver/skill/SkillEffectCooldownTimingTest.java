@@ -54,7 +54,7 @@ class SkillEffectCooldownTimingTest {
             session.getEffectManager().tick(1500L, 1);
             assertEquals(1000L, skill.getRemainingCooldown(1500L), "effect begin 时应按当前时刻开始技能冷却");
             assertEquals(List.of(hero.getObjectId()), session.notifySkillInfoHeroGuids,
-                    "effect begin 时应补发一次实时 NotifySkillInfo");
+                "effect begin 时应补发一次实时 NotifySkillInfo");
         } finally {
             session.unregisterUnit(hero.getObjectId(), "test-end");
         }
@@ -82,9 +82,9 @@ class SkillEffectCooldownTimingTest {
         try {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));
             assertEquals(0L, skill.getRemainingCooldown(2000L),
-                    "Switch Begin 会先关闭 bIfCanCooldown，不应因为 bIsCoolDown=true 而进入 CD");
+                "Switch Begin 会先关闭 bIfCanCooldown，不应因为 bIsCoolDown=true 而进入 CD");
             assertTrue(session.notifySkillInfoHeroGuids.isEmpty(),
-                    "Switch effect 不应触发冷却型 NotifySkillInfo");
+                "Switch effect 不应触发冷却型 NotifySkillInfo");
         } finally {
             session.unregisterUnit(hero.getObjectId(), "test-end");
         }
@@ -121,7 +121,8 @@ class SkillEffectCooldownTimingTest {
     }
 
     private static Hero createHero(long heroGuid, long playerGuid, BattleSession session) {
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero =
+            new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);

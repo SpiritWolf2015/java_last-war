@@ -17,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
-
 @DisplayName("Guide ebornsolder 出兵链路")
 class GuideBornSoldierSpawnTest {
 
@@ -43,7 +42,6 @@ class GuideBornSoldierSpawnTest {
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 2001);
         assertEquals(2, session.getAllUnits().size());
     }
-
 
     @Test
     @DisplayName("野怪出兵应设置 WMBornPos/BelongPoint")
@@ -81,12 +79,7 @@ class GuideBornSoldierSpawnTest {
         }
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
-
     }
-
-
-
-
 
     @Test
     @DisplayName("通用野怪刷新应复用同一统计与调度闭环")
@@ -94,15 +87,14 @@ class GuideBornSoldierSpawnTest {
         BattleSession session = new BattleSession(7704L, "common-wild");
         session.setMapId(1000);
         session.registerCommonWildMonsterSpawnPoint(
-                31001,
-                1,
-                List.of(21027),
-                1,
-                false,
-                new Position(2000, 0, 2000),
-                new Vector3(1, 0, 0),
-                2000
-        );
+            31001,
+            1,
+            List.of(21027),
+            1,
+            false,
+            new Position(2000, 0, 2000),
+            new Vector3(1, 0, 0),
+            2000);
         session.setCommonWildMonsterLevelDelay(1, 0);
 
         long t0 = System.currentTimeMillis();
@@ -129,11 +121,9 @@ class GuideBornSoldierSpawnTest {
         assertEquals(1, session.getGuideWildMonsterAliveCount(31001));
     }
 
-
     @Test
     @DisplayName("nextstep/ecomptask 触发 closeborn 后应停止对应 step 出兵")
     void shouldStopSpawnWhenCloseStepTriggered() {
-
 
         BattleSession session = new BattleSession(7702L, "guide-born-stop");
         session.setMapId(1000);

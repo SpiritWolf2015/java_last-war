@@ -17,29 +17,41 @@ public abstract class GameObject implements Serializable {
 
     // 基础属性
     private long objectId;              // 对象唯一ID
+
     private String objectUUID;          // 对象UUID
+
     private GameObjectType objectType;  // 对象类型
+
     private GameObjectCamp camp;        // 所属阵营
+
     private long masterGuid;            // 主人GUID（如宠物的主人）
 
     // 位置信息
     private double posX;                // X坐标
+
     private double posY;                // Y坐标
+
     private double posZ;                // Z坐标
 
     // 方向
     private float directionX;           // 方向向量X
+
     private float directionY;           // 方向向量Y
+
     private float directionZ;           // 方向向量Z
 
     // 生命周期
     private boolean active;             // 是否激活
+
     private boolean destroyed;          // 是否销毁
+
     private long createTime;            // 创建时间
+
     private long lastUpdateTime;        // 最后更新时间
 
     // 可见性
     private boolean visible;            // 是否可见
+
     private long visibilityRange;       // 可见范围
 
     /**
@@ -263,7 +275,7 @@ public abstract class GameObject implements Serializable {
      */
     public String getDebugString() {
         return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
-                objectId, objectType, camp, posX, posY, posZ, active, destroyed);
+            objectId, objectType, camp, posX, posY, posZ, active, destroyed);
     }
 
     /**

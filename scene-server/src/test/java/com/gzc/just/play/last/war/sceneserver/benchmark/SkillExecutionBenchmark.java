@@ -42,9 +42,13 @@ import org.openjdk.jmh.annotations.Warmup;
 public class SkillExecutionBenchmark {
 
     private Random random = new Random();
+
     private Map<Integer, Long> skillCooldowns = new ConcurrentHashMap<>();
+
     private Map<Integer, Skill> availableSkills = new HashMap<>();
+
     private Player player;
+
     private Target target;
 
     @BeforeEach
@@ -207,11 +211,17 @@ public class SkillExecutionBenchmark {
     // 简化的内部类
     private static class Player {
         int id;
+
         String name;
+
         int level;
+
         int maxHealth;
+
         int currentHealth;
+
         int maxMana;
+
         int currentMana;
 
         public Player(int id, String name, int level, int maxHealth, int maxMana) {
@@ -227,8 +237,11 @@ public class SkillExecutionBenchmark {
 
     private static class Target {
         int id;
+
         String name;
+
         int level;
+
         int currentHealth;
 
         public Target(int id, String name, int level, int currentHealth) {
@@ -241,10 +254,15 @@ public class SkillExecutionBenchmark {
 
     private static class Skill {
         int id;
+
         String name;
+
         int baseDamage;
+
         long cooldownTime;
+
         int manaCost;
+
         int castRange;
 
         public Skill(int id, String name, int baseDamage, long cooldownTime, int manaCost, int castRange) {

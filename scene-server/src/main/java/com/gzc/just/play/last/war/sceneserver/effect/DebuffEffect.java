@@ -49,7 +49,7 @@ public class DebuffEffect extends BuffEffect {
         // 这里复用BuffEffect的逻辑，但是数值为负
 
         LOGGER.debug("Debuff applied to target: {} -> {} ({})",
-                caster.getObjectId(), target.getObjectId(), config.getEffectName());
+            caster.getObjectId(), target.getObjectId(), config.getEffectName());
 
         // 可以在这里添加特殊的Debuff逻辑
         // 例如：眩晕、沉默、减速等控制效果

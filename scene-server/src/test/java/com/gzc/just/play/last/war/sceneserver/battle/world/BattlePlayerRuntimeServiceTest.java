@@ -80,8 +80,6 @@ class BattlePlayerRuntimeServiceTest {
 
         service.setPlayerObserver(playerGuid, true);
 
-
-
         assertTrue(service.isPlayerObserver(playerGuid));
         service.setPlayerObserver(playerGuid, false);
         assertFalse(service.isPlayerObserver(playerGuid));

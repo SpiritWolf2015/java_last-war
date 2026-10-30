@@ -26,8 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
-
-
 /**
  * 单位配置管理器（迁移中间态）：承载单位体型/碰撞/视野等“非技能类”配置。
  * <p>
@@ -63,7 +61,9 @@ public class UnitConfigManager {
      * attackDist/maxHP/maxMP/hpRecover/...
      */
     private static final int FP_INDEX_MOVE_SPEED = 4;
+
     private static final int FP_INDEX_MAX_HP = 7;
+
     private static final int FP_INDEX_MAX_MP = 8;
 
     /**
@@ -81,20 +81,28 @@ public class UnitConfigManager {
      */
     public static final class AbsorbFpEntry {
         public int effectCate;   // EEffectCate 索引
+
         public int changeNum;    // 固定值加减（n32AbsorbAttriChange）
+
         public int percent;      // 百分比千分比（n32ConsumePer）
     }
 
     public static final class UnitConfig {
         public double collisionRadius;
+
         public GameUnit.ImpactType impactType;
+
         public GameUnit.ImpactGroup impactGroup;
+
         public long visibilityRange;
 
         // NPC 分类（对齐 C++ SNPCCfg）
         public int npcCate;
+
         public int npcCateChild;
+
         public int absorbConsumeCp;
+
         public int absorbSkillId;
 
         /** 对齐 C++ ChangeFPInAbsorb：吸附时的属性加成列表（n32AbsorbAttriChange + n32ConsumePer）。 */
@@ -108,37 +116,58 @@ public class UnitConfigManager {
 
         // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
 
-
-
         // 对齐 C++ `SHeroCfg`：仅解析“机器人需要的子集”。
         // - heroSkillList：aun32SkillList[c_n32MaxHeroSkillNum]（C++ 为 7）
         // - buyItemList：aun32BuyItemList[32]
         public int[] heroSkillList;
+
         public int[] buyItemList;
 
         // 3.3：SHeroCfg / SNPCCfg 完整字段
         public int magicCate;
+
         public int attackWay;
+
         public int baseExp;
+
         public int expGrowth;
+
         public int[] baseFp = new int[20];
+
         public int[] growthFp = new int[20];
+
         public int cpRecover;
+
         public int[] heroPassiveSkillList;
+
         public int race;
+
         public int aiCate;
+
         public int aiTarId;
+
         public int pursueDist;
+
         public int guardDist;
+
         public int attMode;
+
         public int gotExp;
+
         public int killGotCp;
+
         public boolean canControl;
+
         public int campId;
+
         public int shopId;
+
         public int wmGroupCate;
+
         public boolean locked;
+
         public int[] npcSkillList;
+
         public int[] npcPassiveSkillIds;
 
         /**
@@ -168,7 +197,8 @@ public class UnitConfigManager {
         public UnitConfig() {
         }
 
-        public UnitConfig(double collisionRadius, GameUnit.ImpactType impactType, GameUnit.ImpactGroup impactGroup, long visibilityRange) {
+        public UnitConfig(double collisionRadius, GameUnit.ImpactType impactType, GameUnit.ImpactGroup impactGroup,
+            long visibilityRange) {
             this.collisionRadius = collisionRadius;
             this.impactType = impactType;
             this.impactGroup = impactGroup;
@@ -177,9 +207,7 @@ public class UnitConfigManager {
     }
 
     public enum GoodsCostType {
-        INVALID(0),
-        PERSONAL(1),
-        TEAM(2);
+        INVALID(0), PERSONAL(1), TEAM(2);
 
         private final int code;
 
@@ -202,53 +230,75 @@ public class UnitConfigManager {
 
     public static final class GoodsComposeUpConfig {
         public int parentTypeId;
+
         public int brotherTypeId;
     }
 
     public static final class GoodsEffectConfig {
         public int attrType;
+
         public int value;
+
         public int percent;
     }
 
     public static final class GoodsBuyConfig {
         public int goodsTypeId;
+
         public int skillId;
+
         public int useTimes;
+
         public int cpCostType;
+
         public int cpCost;
+
         public boolean canBuyWhenDead;
+
         public boolean usedDestroy;
+
         public boolean usedAfterBuyed;
+
         public boolean uniqueId;
+
         public int overlapTimes;
+
         public int uniqueTypeId;
+
         public int combineCpCost;
+
         public int downChild1Type;
+
         public int downChild2Type;
+
         public List<GoodsEffectConfig> effects = new ArrayList<>();
+
         public List<Integer> passiveSkillIds = new ArrayList<>();
+
         public List<GoodsComposeUpConfig> upComposeList = new ArrayList<>();
     }
 
-
     public static final class GoodsBuyPlan {
         public GoodsBuyConfig originalGoods;
+
         public GoodsBuyConfig finalGoods;
+
         public int consumeCp;
+
         public int cpCostType;
+
         public boolean composed;
+
         public List<Integer> consumeSlots = new ArrayList<>();
     }
 
-
-
-
     private final Map<Integer, UnitConfig> heroCfgByTypeId = new ConcurrentHashMap<>();
-    private final Map<Integer, UnitConfig> npcCfgByTypeId = new ConcurrentHashMap<>();
-    private final Map<Integer, GoodsBuyConfig> goodsCfgByTypeId = new ConcurrentHashMap<>();
-    private final Map<GameObjectType, UnitConfig> defaultCfgByObjType = new ConcurrentHashMap<>();
 
+    private final Map<Integer, UnitConfig> npcCfgByTypeId = new ConcurrentHashMap<>();
+
+    private final Map<Integer, GoodsBuyConfig> goodsCfgByTypeId = new ConcurrentHashMap<>();
+
+    private final Map<GameObjectType, UnitConfig> defaultCfgByObjType = new ConcurrentHashMap<>();
 
     public UnitConfigManager() {
     }
@@ -392,13 +442,9 @@ public class UnitConfigManager {
 
     }
 
-
-
     /**
      * 获取英雄购买序列（对齐 C++ SHeroCfg::aun32BuyItemList[32]）。
      */
-
-
 
     public int[] getHeroBuyItemList(int heroTypeId) {
         UnitConfig cfg = heroCfgByTypeId.get(heroTypeId);
@@ -480,9 +526,9 @@ public class UnitConfigManager {
 
     // ==================== CS->SS 表下发：HeroCfg/NPCCfg（proto string 里装 struct bytes） ====================
 
-
     /** 机器人可选英雄池的 eOT 区间（C++ AddHeroCfg：eOT >= 10000 && eOT < 15000） */
     private static final int ROBOT_HERO_EOT_MIN = 10000;
+
     private static final int ROBOT_HERO_EOT_MAX = 15000;
 
     /** GetRobotUseHeroVec 的等价物：AI 选英雄时从这个池里取 */
@@ -635,6 +681,7 @@ public class UnitConfigManager {
 
     private static final class ParsedGoodsCfg {
         final int goodsTypeId;
+
         final GoodsBuyConfig goodsCfg;
 
         private ParsedGoodsCfg(int goodsTypeId, GoodsBuyConfig goodsCfg) {
@@ -698,6 +745,7 @@ public class UnitConfigManager {
 
     private static final class ParsedNpcCfg {
         final int npcTypeId;
+
         final UnitConfig unitCfg;
 
         private ParsedNpcCfg(int npcTypeId, UnitConfig unitCfg) {
@@ -778,11 +826,10 @@ public class UnitConfigManager {
         return new ParsedNpcCfg(src.eOT, cfg);
     }
 
-
     private boolean collectDownComposeSlots(Hero hero,
-                                            GoodsBuyConfig cfg,
-                                            Set<Integer> consumeSlots,
-                                            Set<Integer> visitingTypeIds) {
+        GoodsBuyConfig cfg,
+        Set<Integer> consumeSlots,
+        Set<Integer> visitingTypeIds) {
         if (hero == null || cfg == null || !visitingTypeIds.add(cfg.goodsTypeId)) {
             return false;
         }
@@ -799,9 +846,9 @@ public class UnitConfigManager {
     }
 
     private boolean collectDownComposeChild(Hero hero,
-                                            int childTypeId,
-                                            Set<Integer> consumeSlots,
-                                            Set<Integer> visitingTypeIds) {
+        int childTypeId,
+        Set<Integer> consumeSlots,
+        Set<Integer> visitingTypeIds) {
         if (hero == null || childTypeId <= 0) {
             return false;
         }
@@ -817,14 +864,14 @@ public class UnitConfigManager {
     }
 
     private GoodsBuyConfig tryUpCompose(Hero hero,
-                                        GoodsBuyConfig cfg,
-                                        Set<Integer> consumeSlots,
-                                        Set<Integer> visitingTypeIds) {
+        GoodsBuyConfig cfg,
+        Set<Integer> consumeSlots,
+        Set<Integer> visitingTypeIds) {
         if (hero == null
-                || cfg == null
-                || cfg.upComposeList == null
-                || cfg.upComposeList.isEmpty()
-                || !visitingTypeIds.add(cfg.goodsTypeId)) {
+            || cfg == null
+            || cfg.upComposeList == null
+            || cfg.upComposeList.isEmpty()
+            || !visitingTypeIds.add(cfg.goodsTypeId)) {
             return null;
         }
 

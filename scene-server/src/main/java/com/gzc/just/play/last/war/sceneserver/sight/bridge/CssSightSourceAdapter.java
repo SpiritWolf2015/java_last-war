@@ -25,21 +25,30 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
  * - 对未迁移对象继续回落到旧 `SightSystem` 逻辑
  * - 在不改 `CssSightMgr` diff 算法的前提下，把对象建模入口先收口起来
  */
-public final class CssSightSourceAdapter implements CssSightMgr.WatcherSource, CssSightMgr.ObjectSource, CssSightMgr.EventSink {
+public final class CssSightSourceAdapter
+    implements
+        CssSightMgr.WatcherSource,
+        CssSightMgr.ObjectSource,
+        CssSightMgr.EventSink {
 
     private final SightContext ctx;
+
     private final SightObjectRegistry objectRegistry;
+
     private final SightLightRegistry lightRegistry;
+
     private final CssSightMgr.WatcherSource watcherSourceDelegate;
+
     private final CssSightMgr.ObjectSource legacyObjectSource;
+
     private final CssSightMgr.EventSink legacyEventSink;
 
     public CssSightSourceAdapter(SightContext ctx,
-                                 SightObjectRegistry objectRegistry,
-                                 SightLightRegistry lightRegistry,
-                                 CssSightMgr.WatcherSource watcherSourceDelegate,
-                                 CssSightMgr.ObjectSource legacyObjectSource,
-                                 CssSightMgr.EventSink legacyEventSink) {
+        SightObjectRegistry objectRegistry,
+        SightLightRegistry lightRegistry,
+        CssSightMgr.WatcherSource watcherSourceDelegate,
+        CssSightMgr.ObjectSource legacyObjectSource,
+        CssSightMgr.EventSink legacyEventSink) {
         this.ctx = Objects.requireNonNull(ctx, "ctx");
         this.objectRegistry = Objects.requireNonNull(objectRegistry, "objectRegistry");
         this.lightRegistry = Objects.requireNonNull(lightRegistry, "lightRegistry");

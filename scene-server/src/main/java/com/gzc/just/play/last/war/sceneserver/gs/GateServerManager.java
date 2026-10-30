@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
-
 @Component
 public class GateServerManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
@@ -29,10 +28,13 @@ public class GateServerManager {
     private String sceneServerPassword;
 
     private final Map<Integer, GateServerInfo> gateServers = new ConcurrentHashMap<>();
-    private final Map<String, GateServerInfo> channelIdToServerMap = new ConcurrentHashMap<>();
-    private final Map<Channel, GateServerInfo> channelToServerMap = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("scene-gate-server-manager");
 
+    private final Map<String, GateServerInfo> channelIdToServerMap = new ConcurrentHashMap<>();
+
+    private final Map<Channel, GateServerInfo> channelToServerMap = new ConcurrentHashMap<>();
+
+    private final ScheduledExecutorService scheduler =
+        VirtualExecutors.newVirtualScheduledExecutor("scene-gate-server-manager");
 
     protected ScheduledExecutorService createScheduler() {
         return scheduler;
@@ -201,7 +203,8 @@ public class GateServerManager {
         String expected = sceneServerPassword != null ? sceneServerPassword : "";
         String actual = pwd != null ? pwd : "";
         if (!expected.equals(actual)) {
-            LOGGER.warn("GateServer register rejected: bad password, gsid={}, remote={}", gsid, channel.remoteAddress());
+            LOGGER.warn("GateServer register rejected: bad password, gsid={}, remote={}", gsid,
+                channel.remoteAddress());
             return false;
         }
 

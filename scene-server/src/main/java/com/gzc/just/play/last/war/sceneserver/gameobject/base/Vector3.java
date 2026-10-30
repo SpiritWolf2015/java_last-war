@@ -5,17 +5,25 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
  */
 public class Vector3 {
     public static final Vector3 ZERO = new Vector3(0.0, 0.0, 0.0);
+
     public static final Vector3 ONE = new Vector3(1.0, 1.0, 1.0);
 
     public static final Vector3 UP = new Vector3(0.0, 1.0, 0.0);
+
     public static final Vector3 DOWN = new Vector3(0.0, -1.0, 0.0);
+
     public static final Vector3 RIGHT = new Vector3(1.0, 0.0, 0.0);
+
     public static final Vector3 LEFT = new Vector3(-1.0, 0.0, 0.0);
+
     public static final Vector3 FORWARD = new Vector3(0.0, 0.0, 1.0);
+
     public static final Vector3 BACKWARD = new Vector3(0.0, 0.0, -1.0);
 
     public double x;
+
     public double y;
+
     public double z;
 
     public Vector3() {
@@ -75,10 +83,9 @@ public class Vector3 {
             return new Vector3(0.0, 0.0, 0.0);
         }
         return new Vector3(
-                this.y * other.z - this.z * other.y,
-                this.z * other.x - this.x * other.z,
-                this.x * other.y - this.y * other.x
-        );
+            this.y * other.z - this.z * other.y,
+            this.z * other.x - this.x * other.z,
+            this.x * other.y - this.y * other.x);
     }
 
     /**
@@ -172,8 +179,8 @@ public class Vector3 {
             return false;
         }
         return Double.compare(this.x, other.x) == 0
-                && Double.compare(this.y, other.y) == 0
-                && Double.compare(this.z, other.z) == 0;
+            && Double.compare(this.y, other.y) == 0
+            && Double.compare(this.z, other.z) == 0;
     }
 
     @Override

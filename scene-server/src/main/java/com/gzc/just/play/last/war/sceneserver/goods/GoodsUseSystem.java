@@ -22,7 +22,9 @@ public class GoodsUseSystem {
     private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
 
     private final GameUnit owner;
+
     private final GoodsManager goodsManager;
+
     private final List<GoodsUseListener> listeners = new CopyOnWriteArrayList<>();
 
     /**

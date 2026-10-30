@@ -128,10 +128,10 @@ class BattleHeroTypeAssignerTest {
         assertEquals(6, result.length);
         for (int heroTypeId : result) {
             assertTrue(heroTypeId >= 10001 && heroTypeId <= 15000,
-                    "分配的英雄应落在机器人可选池 eOT 区间，实际=" + heroTypeId);
+                "分配的英雄应落在机器人可选池 eOT 区间，实际=" + heroTypeId);
         }
         assertEquals(6, distinctOf(result).size(),
-                "固定 seed 下 6 个座位应互不相同，实际=" + Arrays.toString(result));
+            "固定 seed 下 6 个座位应互不相同，实际=" + Arrays.toString(result));
     }
 
     @Test
@@ -151,7 +151,7 @@ class BattleHeroTypeAssignerTest {
             assertTrue(result[i] != 12345, "随机座位不应复用真人已占坑的英雄，seat=" + i);
         }
         assertEquals(6, distinctOf(result).size(),
-                "真人占坑后其余座位仍应互不相同，实际=" + Arrays.toString(result));
+            "真人占坑后其余座位仍应互不相同，实际=" + Arrays.toString(result));
     }
 
     @Test
@@ -170,7 +170,7 @@ class BattleHeroTypeAssignerTest {
     @DisplayName("池为空：全部回退 10001、不抛异常且有 warn")
     void assign_emptyPool_fallbackToDefaultWithWarn() {
         BattleHeroTypeAssigner assigner =
-                new BattleHeroTypeAssigner(new StubUnitConfigManager(Collections.emptyList()));
+            new BattleHeroTypeAssigner(new StubUnitConfigManager(Collections.emptyList()));
         WarnCapture appender = attachWarnCapture();
         try {
             int[] result = assertDoesNotThrow(() -> assigner.assign(FIXED_SEED, seats(6)));
@@ -196,10 +196,10 @@ class BattleHeroTypeAssignerTest {
             assertEquals(6, result.length);
             for (int heroTypeId : result) {
                 assertTrue(heroTypeId >= 10001 && heroTypeId <= 10003,
-                        "降级时也应只取池内英雄，实际=" + heroTypeId);
+                    "降级时也应只取池内英雄，实际=" + heroTypeId);
             }
             assertEquals(3, distinctOf(result).size(),
-                    "池只有 3 个时应先把 3 个不重复取完，实际=" + Arrays.toString(result));
+                "池只有 3 个时应先把 3 个不重复取完，实际=" + Arrays.toString(result));
             assertTrue(appender.hasWarn(), "池不足时应 warn");
         } finally {
             detachWarnCapture(appender);

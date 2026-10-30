@@ -29,7 +29,7 @@ class SightRangeLightLifecycleTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -71,7 +71,6 @@ class SightRangeLightLifecycleTest {
         }
         return false;
     }
-
 
     @Test
     @DisplayName("Range：作为 camp sight 的 Light，能让同阵营看到远处敌人；RangeEnd 后敌人应消失")
@@ -117,7 +116,6 @@ class SightRangeLightLifecycleTest {
             return true;
         });
 
-
         // 注册一个带范围参数的 effectId，供 Range 作为 Light 取 radius。
         int effectId = 99001;
         EffectConfig cfg = new EffectConfig(effectId, "test-range-light", EffectConfig.EffectType.RANGE);
@@ -130,25 +128,25 @@ class SightRangeLightLifecycleTest {
         assertNotNull(loaded, "测试前置：effectId 必须能从 SkillConfigManager 查到");
         assertTrue(loaded.getRangePar1() > 0f || loaded.getRange() > 0f, "测试前置：range 半径必须>0");
 
-
-        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 =
+            new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 =
+            new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(50);
 
-
-
         // 敌人放到非常远：正常情况下两个英雄都看不到。
-        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit enemy =
+            new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -164,15 +162,14 @@ class SightRangeLightLifecycleTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         assertTrue(containsAppear(appears.get(p1), hero2Guid), "前置：CAMP sight 生效时 p1 应看到远处友军 p2");
         assertTrue(containsAppear(appears.get(p2), hero1Guid), "前置：CAMP sight 生效时 p2 应看到远处友军 p1");
 
         assertFalse(containsAppear(appears.get(p1), enemyGuid), "未加 Light 前：p1 不应看到远处敌人");
         assertFalse(containsAppear(appears.get(p2), enemyGuid), "未加 Light 前：p2 不应看到远处敌人");
-
 
         appears.clear();
         disappears.clear();
@@ -184,17 +181,13 @@ class SightRangeLightLifecycleTest {
         session.notifySkillModelRange(hero1Guid, effectId, uniqueId, new Vector3(1, 0, 0), new Position(10_000, 0, 0));
 
         assertTrue(containsRangeEffect(ranges.get(p2), hero1Guid, uniqueId),
-                "Range 自身加入 CAMP sight 后，应通过 extra light 语义立即 seed 给远端同阵营 watcher");
+            "Range 自身加入 CAMP sight 后，应通过 extra light 语义立即 seed 给远端同阵营 watcher");
 
         long t1 = 1200;
 
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
-
-
-
-
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         assertTrue(containsAppear(appears.get(p1), enemyGuid), "Range Light：p1 应看到远处敌人");
         assertTrue(containsAppear(appears.get(p2), enemyGuid), "Range Light：p2 应看到远处敌人");
@@ -204,18 +197,16 @@ class SightRangeLightLifecycleTest {
         assertTrue(containsRangeEffect(ranges.get(p1), hero1Guid, uniqueId), "Range 对同阵营 watcher p1 应可见");
         assertTrue(containsRangeEffect(ranges.get(p2), hero1Guid, uniqueId), "Range 对同阵营 watcher p2 应可见");
 
-
         appears.clear();
         disappears.clear();
-
 
         // RangeEnd：回收 Light 后，敌人应对该阵营 watcher 消失。
         session.notifySkillModelRangeEnd(hero1Guid, uniqueId, new Position(10_000, 0, 0));
 
         long t2 = 1400;
         session.getSightSystem().tick(t2,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         assertTrue(containsDisappear(disappears.get(p1), enemyGuid), "RangeEnd：p1 应收到敌人 Disappear");
         assertTrue(containsDisappear(disappears.get(p2), enemyGuid), "RangeEnd：p2 应收到敌人 Disappear");
@@ -255,28 +246,32 @@ class SightRangeLightLifecycleTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed =
+            new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue =
+            new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        TestGameUnit heroDefault = new TestGameUnit(hDefault, GameObjectType.HERO, GameObjectCamp.ALL_PEACE, 1000, 200, 10, 10, 10);
+        TestGameUnit heroDefault =
+            new TestGameUnit(hDefault, GameObjectType.HERO, GameObjectCamp.ALL_PEACE, 1000, 200, 10, 10, 10);
         heroDefault.initialize();
         heroDefault.setVisible(true);
         heroDefault.setActive(true);
         heroDefault.setPosX(0);
         heroDefault.setPosZ(0);
 
-        TestGameUnit heroSpecial = new TestGameUnit(hSpecial, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit heroSpecial =
+            new TestGameUnit(hSpecial, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroSpecial.initialize();
         heroSpecial.setVisible(true);
         heroSpecial.setActive(true);
@@ -297,6 +292,6 @@ class SightRangeLightLifecycleTest {
         session.notifySkillModelRange(hRed, effectId, 778, new Vector3(1, 0, 0), new Position(10, 0, 0));
 
         assertEquals(CssSightMgr.MAX_SIGHTS_PER_OBJECT, rangeReceivers.size(),
-                "普通 Range 的即时 seed 最多只能进入 3 个不同 sight 容器");
+            "普通 Range 的即时 seed 最多只能进入 3 个不同 sight 容器");
     }
 }

@@ -31,8 +31,8 @@ final class RobotHasLockedTargetCondition extends ConditionNode {
         Long locked = session.getLockedTarget(playerGuid);
         GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
         lastResult = (lockedUnit != null
-                && !lockedUnit.isDead()
-                && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
+            && !lockedUnit.isDead()
+            && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
                 ? Result.SUCCESS
                 : Result.FAILURE;
         return lastResult;

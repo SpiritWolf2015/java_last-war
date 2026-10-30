@@ -43,18 +43,25 @@ class BattleMovementAppServiceTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleUserInfo battleUserInfo;
+
     @Mock
     private BattleSession battleSession;
+
     @Mock
     private GameUnit unit;
+
     @Mock
     private SkillManager skillManager;
+
     @Mock
     private NavigationService navigationService;
 
@@ -64,7 +71,8 @@ class BattleMovementAppServiceTest {
     void setUp() {
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
 
         battleMovementAppService = new BattleMovementAppService();
         ReflectionTestUtils.setField(battleMovementAppService, "battleService", battleService);
@@ -72,8 +80,10 @@ class BattleMovementAppServiceTest {
         ReflectionTestUtils.setField(battleMovementAppService, "navigationService", navigationService);
 
         MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
-        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
-        ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService", moveRejectStateSyncService);
+        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService",
+            moveRejectStateSyncService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);

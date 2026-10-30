@@ -18,27 +18,27 @@ class BattleStateIntegrationTest {
 
         // 验证初始状态：SELECTING_HERO
         assertEquals(BattleState.SELECTING_HERO, session.getBattleState(),
-                "初始状态应为 SELECTING_HERO");
+            "初始状态应为 SELECTING_HERO");
 
         // 验证状态转换：SELECTING_HERO -> SELECTING_RUNE
         session.setBattleState(BattleState.SELECTING_RUNE);
         assertEquals(BattleState.SELECTING_RUNE, session.getBattleState(),
-                "状态转换到 SELECTING_RUNE 失败");
+            "状态转换到 SELECTING_RUNE 失败");
 
         // 验证状态转换：SELECTING_RUNE -> LOADING
         session.setBattleState(BattleState.LOADING);
         assertEquals(BattleState.LOADING, session.getBattleState(),
-                "状态转换到 LOADING 失败");
+            "状态转换到 LOADING 失败");
 
         // 验证状态转换：LOADING -> IN_PROGRESS
         session.setBattleState(BattleState.IN_PROGRESS);
         assertEquals(BattleState.IN_PROGRESS, session.getBattleState(),
-                "状态转换到 IN_PROGRESS 失败");
+            "状态转换到 IN_PROGRESS 失败");
 
         // 验证状态转换：IN_PROGRESS -> FINISHED
         session.setBattleState(BattleState.FINISHED);
         assertEquals(BattleState.FINISHED, session.getBattleState(),
-                "状态转换到 FINISHED 失败");
+            "状态转换到 FINISHED 失败");
     }
 
     @Test
@@ -54,7 +54,7 @@ class BattleStateIntegrationTest {
 
         // 验证状态已转换为 IN_PROGRESS
         assertEquals(BattleState.IN_PROGRESS, session.getBattleState(),
-                "startBattle() 后状态应为 IN_PROGRESS");
+            "startBattle() 后状态应为 IN_PROGRESS");
     }
 
     @Test
@@ -62,14 +62,14 @@ class BattleStateIntegrationTest {
     void battleStateEnumValuesShouldAlignWithCpp() {
         // 验证枚举值与 C++ ESSBattleState 完全对应
         assertEquals(0, BattleState.SELECTING_HERO.ordinal(),
-                "SELECTING_HERO 应对应 C++ eSSBS_SelectHero=0");
+            "SELECTING_HERO 应对应 C++ eSSBS_SelectHero=0");
         assertEquals(1, BattleState.SELECTING_RUNE.ordinal(),
-                "SELECTING_RUNE 应对应 C++ eSSBS_SelectRune=1");
+            "SELECTING_RUNE 应对应 C++ eSSBS_SelectRune=1");
         assertEquals(2, BattleState.LOADING.ordinal(),
-                "LOADING 应对应 C++ eSSBS_Loading=2");
+            "LOADING 应对应 C++ eSSBS_Loading=2");
         assertEquals(3, BattleState.IN_PROGRESS.ordinal(),
-                "IN_PROGRESS 应对应 C++ eSSBS_Playing=3");
+            "IN_PROGRESS 应对应 C++ eSSBS_Playing=3");
         assertEquals(4, BattleState.FINISHED.ordinal(),
-                "FINISHED 应对应 C++ eSSBS_Finished=4");
+            "FINISHED 应对应 C++ eSSBS_Finished=4");
     }
 }

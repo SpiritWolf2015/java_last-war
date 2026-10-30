@@ -33,31 +33,35 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
-
-
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Move 输入门禁：USING 且不可停时拒绝移动并停止当前位移")
 class VirtualThreadBattleMessageHandlerMoveGateTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleUserInfo battleUserInfo;
+
     @Mock
     private BattleSession battleSession;
+
     @Mock
     private GameUnit unit;
+
     @Mock
     private SkillManager skillManager;
+
     @Mock
     private NavigationService navigationService;
 
     private VirtualThreadBattleMessageHandler handler;
-
 
     @BeforeEach
     void setUp() throws Exception {
@@ -66,35 +70,33 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
 
         MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
-        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
 
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService();
         ReflectionTestUtils.setField(battleMovementAppService, "battleService", battleService);
         ReflectionTestUtils.setField(battleMovementAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(battleMovementAppService, "navigationService", navigationService);
-        ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService", moveRejectStateSyncService);
+        ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService",
+            moveRejectStateSyncService);
         ReflectionTestUtils.setField(handler, "battleMovementAppService", battleMovementAppService);
-
-
 
         when(battleInfo.getBattleId()).thenReturn(101L);
 
-
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
-
 
         lenient().when(battleSession.getBattleId()).thenReturn(101L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(unit);
         lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
-
 
         lenient().when(unit.isUnderControl()).thenReturn(false);
         lenient().when(unit.isStunned()).thenReturn(false);
@@ -130,8 +132,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectUsingSkillState_VALUE)
         );
     }
-
-
 
     @Test
     @DisplayName("MoveTar：取消失败时应 stopMove(false)，且回显 FreeState（非技能态）")
@@ -252,6 +252,5 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0,
                 VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
     }
-
 
 }

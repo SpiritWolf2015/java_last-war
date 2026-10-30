@@ -21,7 +21,7 @@ class SightReliveStateSyncTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -55,7 +55,8 @@ class SightReliveStateSyncTest {
         });
 
         // 观察者英雄
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero =
+            new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -63,7 +64,8 @@ class SightReliveStateSyncTest {
         hero.setPosZ(0);
 
         // 目标 NPC
-        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit target =
+            new TestGameUnit(targetGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -80,8 +82,8 @@ class SightReliveStateSyncTest {
 
         long t0 = 1_000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.NotifyGameObjectReliveState> msgs = received.get(playerGuid);
         assertNotNull(msgs);

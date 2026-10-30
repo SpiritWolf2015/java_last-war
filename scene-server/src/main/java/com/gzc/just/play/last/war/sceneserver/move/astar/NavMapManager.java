@@ -18,6 +18,7 @@ public class NavMapManager {
     private final MapFileNavMapLoader loader = new MapFileNavMapLoader();
 
     private final ConcurrentHashMap<Integer, GridNavMap> cache = new ConcurrentHashMap<>();
+
     private final Set<Integer> missingLogged = ConcurrentHashMap.newKeySet();
 
     public GridNavMap getNavMap(Integer mapId) {
@@ -32,14 +33,15 @@ public class NavMapManager {
 
         GridNavMap m = loader.tryLoad(mapId);
         if (m != null) {
-            LOGGER.info("Loaded nav map: mapId={}, size={}x{}, cellSize={}", mapId, m.getWidth(), m.getHeight(), m.getCellSize());
+            LOGGER.info("Loaded nav map: mapId={}, size={}x{}, cellSize={}", mapId, m.getWidth(), m.getHeight(),
+                m.getCellSize());
             return m;
         }
 
         if (missingLogged.add(mapId)) {
             LOGGER.warn("Nav map file not found or failed to load for mapId={}, fallback to default empty map. " +
-                    "Static blocking info is missing, movement will not be blocked by the map. " +
-                    "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.", mapId);
+                "Static blocking info is missing, movement will not be blocked by the map. " +
+                "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.", mapId);
         }
         return GridNavMap.createDefaultBattleMap();
     }

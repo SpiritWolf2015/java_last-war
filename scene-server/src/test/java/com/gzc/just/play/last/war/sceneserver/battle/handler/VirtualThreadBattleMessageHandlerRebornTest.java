@@ -37,10 +37,13 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleSession battleSession;
 
@@ -54,19 +57,19 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
 
         BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
 
-
         MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
-        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
         ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
-
 
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
@@ -90,7 +93,8 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
-        when(battleSession.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, GameObjectCamp.CAMP_1.getCode(), 13001, 10, 20, 45));
+        when(battleSession.getHeroRuntime(1001L))
+            .thenReturn(new HeroRuntime(1001L, GameObjectCamp.CAMP_1.getCode(), 13001, 10, 20, 45));
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);

@@ -46,7 +46,7 @@ class BattleUnitRegistrationConflictTest {
 
     private static NPC newNpc(BattleSession session, long objGuid, int npcTypeId) {
         return new NPC(objGuid, npcTypeId, "npc-" + objGuid, GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4,
-                session) {
+            session) {
             // NPC 是抽象类，与 BattleMapNpcManager#createStaticNpc 一致用匿名实现
         };
     }

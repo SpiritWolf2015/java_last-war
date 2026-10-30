@@ -10,6 +10,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 public class HeroStandAttackRuntime {
 
     private final long playerGuid;
+
     private long startedAtMillis;
 
     public HeroStandAttackRuntime(long playerGuid, long startedAtMillis) {

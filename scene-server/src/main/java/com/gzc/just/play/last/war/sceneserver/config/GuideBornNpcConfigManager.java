@@ -29,16 +29,15 @@ public class GuideBornNpcConfigManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 
     public record GuideBornNpcCfg(
-            Position bornPos,
-            Vector3 bornDir,
-            int bornSpaceTimeMs,
-            int bornAheadTimeMs,
-            int campId,
-            int closeTaskId,
-            String altarIds,
-            List<Integer> npcTypeIds,
-            List<Position> pathPoints
-    ) {
+        Position bornPos,
+        Vector3 bornDir,
+        int bornSpaceTimeMs,
+        int bornAheadTimeMs,
+        int campId,
+        int closeTaskId,
+        String altarIds,
+        List<Integer> npcTypeIds,
+        List<Position> pathPoints) {
     }
 
     private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new ConcurrentHashMap<>();
@@ -98,16 +97,15 @@ public class GuideBornNpcConfigManager {
                 List<Position> pathPoints = parsePositions(text(info, "way"));
 
                 GuideBornNpcCfg cfg = new GuideBornNpcCfg(
-                        bornPos,
-                        bornDir,
-                        Math.max(0, bornSpace),
-                        Math.max(0, bornAhead),
-                        campId,
-                        closeTaskId,
-                        altarIds,
-                        Collections.unmodifiableList(npcTypeIds),
-                        Collections.unmodifiableList(pathPoints)
-                );
+                    bornPos,
+                    bornDir,
+                    Math.max(0, bornSpace),
+                    Math.max(0, bornAhead),
+                    campId,
+                    closeTaskId,
+                    altarIds,
+                    Collections.unmodifiableList(npcTypeIds),
+                    Collections.unmodifiableList(pathPoints));
                 register(mapId, stepId, cfg);
             }
 
@@ -203,16 +201,15 @@ public class GuideBornNpcConfigManager {
 
     private void loadFallbackDefaults() {
         register(1000, 15002, new GuideBornNpcCfg(
-                new Position(7026, 6006, 10083),
-                new Vector3(1, 0, -0.1),
-                2000,
-                25000,
-                1,
-                0,
-                "102,103",
-                List.of(20012, 20012, 20012, 20012, 20013),
-                List.of()
-        ));
+            new Position(7026, 6006, 10083),
+            new Vector3(1, 0, -0.1),
+            2000,
+            25000,
+            1,
+            0,
+            "102,103",
+            List.of(20012, 20012, 20012, 20012, 20013),
+            List.of()));
         LOGGER.warn("Guide born npc config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
     }
 }

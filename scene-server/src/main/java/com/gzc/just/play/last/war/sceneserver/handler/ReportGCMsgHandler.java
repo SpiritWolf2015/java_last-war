@@ -26,42 +26,52 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
     private static final int MSG_ID_ASK_ENTER_BATTLE = 16386;
+
     private static final int MSG_ID_ASK_MOVE_DIR = 16387;
+
     private static final int MSG_ID_ASK_TRY_SELECT_HERO = 16505;
+
     private static final int MSG_ID_ASK_SELECT_HERO = 16506;
+
     private static final int MSG_ID_ASK_SELECT_RUNE_PAGE = 16507;
+
     private static final int MSG_ID_LOAD_COMPLETE = 16520;
+
     private static final int MSG_ID_ASK_MOVE_POS = 16409;
+
     private static final int MSG_ID_ASK_BUY_REBORN = 16401;
 
-
     private static final int MSG_ID_ASK_LOCK_TARGET = 16396;
+
     private static final int MSG_ID_ASK_USE_SKILL = 16395;
+
     private static final int MSG_ID_ASK_ATTACK = 16394;
+
     private static final int MSG_ID_ASK_AUTO_ATTACK = 16406;
+
     private static final int MSG_ID_ASK_STOP_MOVE = 16388;
+
     private static final int MSG_ID_ASK_BUY_GOODS = 16389;
+
     private static final int MSG_ID_ASK_USE_GOODS = 16390;
+
     private static final int MSG_ID_ASK_SELL_GOODS = 16391;
+
     private static final int MSG_ID_ASK_MOVE_GOODS = 16392;
+
     private static final int MSG_ID_REPORT_ALTAR_STRAW_SOLDER = 16397;
 
     private static final int MSG_ID_ASK_ABSORB_MONSTER = 16398;
+
     private static final int MSG_ID_ASK_GAS_EXPLOSION = 16400;
+
     private static final int MSG_ID_ASK_GUIDE_STEP_COMP = 16540;
-
-
-
-
 
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
-
-
-
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -83,10 +93,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         // proto 中 othermsg 是 string，使用 ISO_8859_1 保持字节不变
         byte[] otherMsgBytes = otherMsgStr != null ? otherMsgStr.getBytes(StandardCharsets.ISO_8859_1) : new byte[0];
 
-        if (otherMsgId == MSG_ID_ASK_ENTER_BATTLE || otherMsgId == MSG_ID_ASK_TRY_SELECT_HERO || otherMsgId == MSG_ID_ASK_SELECT_HERO) {
-            LOGGER.info("[BATTLE_FLOW] ReportGCMsg received: nsid={}, otherMsgId={}, payloadLen={}", nsid, otherMsgId, otherMsgBytes.length);
+        if (otherMsgId == MSG_ID_ASK_ENTER_BATTLE || otherMsgId == MSG_ID_ASK_TRY_SELECT_HERO
+            || otherMsgId == MSG_ID_ASK_SELECT_HERO) {
+            LOGGER.info("[BATTLE_FLOW] ReportGCMsg received: nsid={}, otherMsgId={}, payloadLen={}", nsid, otherMsgId,
+                otherMsgBytes.length);
         } else if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Received forwarded battle message {} from Gate for nsid {} (payloadLen={})", otherMsgId, nsid, otherMsgBytes.length);
+            LOGGER.debug("Received forwarded battle message {} from Gate for nsid {} (payloadLen={})", otherMsgId, nsid,
+                otherMsgBytes.length);
         }
 
         switch (otherMsgId) {
@@ -157,8 +170,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 handleGuideStepComp(nsid, otherMsgBytes, ctx);
                 break;
 
-
-
             default:
                 LOGGER.debug("Received forwarded battle message {} from Gate for nsid {}", otherMsgId, nsid);
                 break;
@@ -174,7 +185,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             Integer gsid = resolveGsidFromGateChannel(ctx);
             Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid) : null;
             if (guid == null) {
-                LOGGER.warn("[BATTLE_FLOW] EnterBattle ignored: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
+                LOGGER.warn("[BATTLE_FLOW] EnterBattle ignored: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid,
+                    nsid);
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
                 return;
             }
@@ -185,22 +197,18 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
                 msg.toByteArray(),
-                ctx
-            );
-
+                ctx);
 
             if (!accepted) {
                 // 这里失败通常意味着 battle session 尚未建立或路由条件不满足
                 LOGGER.warn("[BATTLE_FLOW] EnterBattle submit failed: nsid={}, battleId={}, battlesTotal={}",
-                        nsid, battleId, enhancedBattleSessionManager.getTotalBattleCount());
+                    nsid, battleId, enhancedBattleSessionManager.getTotalBattleCount());
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             }
         } catch (Exception e) {
             LOGGER.error("Failed to handle AskEnterBattle", e);
         }
     }
-
-
 
     private void handleTrySelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
@@ -215,24 +223,24 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-                LOGGER.warn("[BATTLE_FLOW] TrySelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
-                        guid,
-                        nsid,
-                        battle != null ? battle.getBattleId() : null,
-                        enhancedBattleSessionManager.getTotalBattleCount());
+                LOGGER.warn(
+                    "[BATTLE_FLOW] TrySelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
+                    guid,
+                    nsid,
+                    battle != null ? battle.getBattleId() : null,
+                    enhancedBattleSessionManager.getTotalBattleCount());
             } else {
-                LOGGER.info("[BATTLE_FLOW] TrySelectHero submitted: guid={}, nsid={}, payloadLen={}", guid, nsid, msgBytes != null ? msgBytes.length : -1);
+                LOGGER.info("[BATTLE_FLOW] TrySelectHero submitted: guid={}, nsid={}, payloadLen={}", guid, nsid,
+                    msgBytes != null ? msgBytes.length : -1);
             }
 
         } catch (Exception e) {
             LOGGER.error("Failed to handle TrySelectHero", e);
         }
     }
-
 
     private void handleSelectHero(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
@@ -247,15 +255,14 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
                 LOGGER.warn("[BATTLE_FLOW] SelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
-                        guid,
-                        nsid,
-                        battle != null ? battle.getBattleId() : null,
-                        enhancedBattleSessionManager.getTotalBattleCount());
+                    guid,
+                    nsid,
+                    battle != null ? battle.getBattleId() : null,
+                    enhancedBattleSessionManager.getTotalBattleCount());
             } else if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_FLOW] SelectHero submitted: guid={}, nsid={}", guid, nsid);
             }
@@ -278,8 +285,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("SelectRunePage submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -288,7 +294,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle SelectRunePage", e);
         }
     }
-
 
     private void handleLoadComplete(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
 
@@ -304,8 +309,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("LoadComplete submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -328,8 +332,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("MoveDir submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -338,7 +341,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle MoveDir", e);
         }
     }
-
 
     private void handleMovePos(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
 
@@ -354,8 +356,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("MovePos submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -379,8 +380,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("LockTarget submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -389,7 +389,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle LockTarget", e);
         }
     }
-
 
     private void handleUseSkill(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
 
@@ -405,8 +404,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("UseSkill submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -415,7 +413,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle UseSkill", e);
         }
     }
-
 
     private void handleAttack(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
@@ -429,8 +426,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("Attack submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -439,7 +435,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle Attack", e);
         }
     }
-
 
     /**
      * eMsgToGSToSSFromGC_AskAutoAttack(16406)：对齐 C++ AskStartAutoAttack，客户端点击/持续普攻的入口。
@@ -457,8 +452,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("AutoAttack submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -467,7 +461,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle AutoAttack", e);
         }
     }
-
 
     private void handleStopMove(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
         try {
@@ -481,8 +474,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 guid,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
                 msgBytes,
-                ctx
-            );
+                ctx);
             if (!accepted) {
                 LOGGER.warn("StopMove submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -502,11 +494,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("BuyGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -525,11 +516,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("UseGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -548,11 +538,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("SellGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -571,11 +560,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("MoveGoods submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -595,11 +583,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("AbsorbMonster submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -618,11 +605,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("BuyRebornHero submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -630,7 +616,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle BuyRebornHero", e);
         }
     }
-
 
     private void handleReportAltarStrawSolder(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
 
@@ -643,11 +628,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("ReportAltarStrawSolder submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -666,11 +650,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("GasExplosion submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -690,11 +673,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
 
             boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
-                    guid,
-                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE,
-                    msgBytes,
-                    ctx
-            );
+                guid,
+                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE,
+                msgBytes,
+                ctx);
             if (!accepted) {
                 LOGGER.warn("GuideStepComp submit failed for guid={} (nsid={})", guid, nsid);
             }
@@ -702,14 +684,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to handle GuideStepComp", e);
         }
     }
-
-
-
-
-
-
-
-
 
     private Integer resolveGsidFromGateChannel(ChannelHandlerContext ctx) {
         if (ctx == null || ctx.channel() == null || gateServerManager == null) {
@@ -728,7 +702,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         Integer gsid = resolveGsidFromGateChannel(ctx);
         return gsid != null ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid) : null;
     }
-
 
     /**
      * 发送战斗状态变更通知 (通过 GSToGC)
@@ -784,7 +757,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
     }
 
-
     private void sendAskRet(ChannelHandlerContext ctx, int nsid, int askId, int errorCode) {
         try {
             GSToGC.AskRet askRet = GSToGC.AskRet.newBuilder()
@@ -812,7 +784,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             LOGGER.error("Failed to send AskRet", e);
         }
     }
-
 
     /**
      * 发送尝试选择英雄响应

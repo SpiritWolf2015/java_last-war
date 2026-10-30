@@ -22,13 +22,13 @@ class PassiveSkillSystemTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                           int maxHealth, int maxMana, double attack, double defense, double speed,
-                           BattleSession session) {
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
@@ -54,11 +54,13 @@ class PassiveSkillSystemTest {
         }
     }
 
-
     static class RecordingSession extends BattleSession {
         private final java.util.List<Integer> triggeredEffectIds = new java.util.ArrayList<>();
+
         private final java.util.List<Integer> releasedPassiveSkillIds = new java.util.ArrayList<>();
+
         private final java.util.List<Integer> releasedPassiveTimeLeft = new java.util.ArrayList<>();
+
         private final java.util.List<Integer> cpSnapshots = new java.util.ArrayList<>();
 
         public RecordingSession(long battleId, String battleName) {
@@ -66,7 +68,8 @@ class PassiveSkillSystemTest {
         }
 
         @Override
-        public void addEffectsFromCfg(java.util.List<Integer> effectIds, GameUnit caster, java.util.List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(java.util.List<Integer> effectIds, GameUnit caster,
+            java.util.List<GameUnit> targets, long nowMillis) {
             if (effectIds != null) {
                 triggeredEffectIds.addAll(effectIds);
             }
@@ -84,12 +87,14 @@ class PassiveSkillSystemTest {
         }
     }
 
-
     private RecordingSession session;
+
     private PassiveSkillManager pm;
+
     private PassiveSkillConfigManager cfgMgr;
 
     private TestGameUnit owner;
+
     private TestGameUnit target;
 
     @BeforeEach
@@ -312,7 +317,8 @@ class PassiveSkillSystemTest {
         long now = 1000;
 
         // 非 Hero：即使配置了高额资源消耗，也不应拦截触发（对齐 C++）
-        TestGameUnit soldier = new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80, session);
+        TestGameUnit soldier =
+            new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80, session);
         soldier.initialize();
 
         int soldierPassiveId = 9022;

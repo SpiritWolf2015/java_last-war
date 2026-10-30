@@ -26,7 +26,7 @@ class GameUnitMoveBoundaryTest {
 
     private static Hero newHero() {
         return new Hero(8243732942015168513L, 1L, 10001, "Hero_10001", "Player_1",
-                GameObjectCamp.CAMP_1, 1000, 100);
+            GameObjectCamp.CAMP_1, 1000, 100);
     }
 
     private static void invokeUpdateMove(GameUnit unit, long now, long deltaMs) {
@@ -55,7 +55,7 @@ class GameUnitMoveBoundaryTest {
         double movedX = hero.getPosX() - 7269;
         assertTrue(movedX > 0, "SHALL 朝摇杆方向推进");
         assertTrue(movedX < 1.0,
-                "单 tick 位移 SHALL 是 speed*dt 量级（约 0.3），实际=" + movedX + "，被 clamp 会是上千");
+            "单 tick 位移 SHALL 是 speed*dt 量级（约 0.3），实际=" + movedX + "，被 clamp 会是上千");
     }
 
     @Test
@@ -91,7 +91,7 @@ class GameUnitMoveBoundaryTest {
 
         double moved = hero.getPosX() - startX;
         assertEquals(720.0, moved, 72.0,
-                "1 秒 SHALL 推进约 720 世界单位（客户端 /100 后约 7.2 米），实际=" + moved);
+            "1 秒 SHALL 推进约 720 世界单位（客户端 /100 后约 7.2 米），实际=" + moved);
     }
 
     @Test

@@ -61,9 +61,9 @@ class SkillModelAndPassiveCfgParseTest {
         src.effectInfo.effectCate = 1;
         src.effectInfo.effectBaseValue = 100;
         return CSToSS.NotifySkillModelAccountCfgCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList)
-                .addCfgBytes(payload(src))
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList)
+            .addCfgBytes(payload(src))
+            .build();
     }
 
     @Test
@@ -74,32 +74,32 @@ class SkillModelAndPassiveCfgParseTest {
 
         manager.loadSkillModelAccountCfgList(accountMsg(61001));
         manager.loadSkillModelEmitCfgList(msg(CSToSS.NotifySkillModelEmitCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList),
-                newCfg(new SSkillModelEmitCfg(), 61002)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList),
+            newCfg(new SSkillModelEmitCfg(), 61002)));
         manager.loadSkillModelRangeCfgList(msg(CSToSS.NotifySkillModelRangeCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList),
-                newCfg(new SSkillModelRangeCfg(), 61003)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList),
+            newCfg(new SSkillModelRangeCfg(), 61003)));
         manager.loadSkillModelLeadingCfgList(msg(CSToSS.NotifySkillModelLeadingCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList),
-                newCfg(new SSkillModelLeadingCfg(), 61004)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList),
+            newCfg(new SSkillModelLeadingCfg(), 61004)));
         manager.loadSkillModelBufCfgList(msg(CSToSS.NotifySkillModelBufCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList),
-                newCfg(new SSkillModelBufCfg(), 61005)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList),
+            newCfg(new SSkillModelBufCfg(), 61005)));
         manager.loadSkillModelSummonCfgList(msg(CSToSS.NotifySkillModelSummonCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList),
-                newCfg(new SSkillModuleSummonCfg(), 61006)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList),
+            newCfg(new SSkillModuleSummonCfg(), 61006)));
         manager.loadSkillModelMoveCfgList(msg(CSToSS.NotifySkillModelMoveCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList),
-                newCfg(new SSkillModelMoveCfg(), 61007)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList),
+            newCfg(new SSkillModelMoveCfg(), 61007)));
         manager.loadSkillModelSwitchCfgList(msg(CSToSS.NotifySkillModelSwitchCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList),
-                newCfg(new SSkillModelSwitchCfg(), 61008)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList),
+            newCfg(new SSkillModelSwitchCfg(), 61008)));
         manager.loadSkillModelPurificationCfgList(msg(CSToSS.NotifySkillModelPurificationCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList),
-                newCfg(new SSkillModelPurificationCfg(), 61009)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList),
+            newCfg(new SSkillModelPurificationCfg(), 61009)));
         manager.loadSkillModelLinkCfgList(msg(CSToSS.NotifySkillModelLinkCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList),
-                newCfg(new SSkillModelLinkCfg(), 61010)));
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList),
+            newCfg(new SSkillModelLinkCfg(), 61010)));
 
         for (int id = 61001; id <= 61010; id++) {
             assertNotNull(manager.getEffectConfig(id), "技能模型 " + id + " 应被注册");
@@ -127,19 +127,22 @@ class SkillModelAndPassiveCfgParseTest {
         skill.ifEffectOnDis = false;
         skill.startSkillModelList[0].skillEffectID = 99001;
         passive.loadPassitiveSkillCfgList(CSToSS.NotifyPassitiveSkillCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList)
-                .addCfgBytes(payload(skill))
-                .build());
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList)
+            .addCfgBytes(payload(skill))
+            .build());
 
         passive.loadPassitiveEffectBloodSeekCfgList(effectMsg(
-                CSToSS.NotifyPassitiveEffectBloodSeekCfgList.newBuilder()
-                        .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList), 82001, 50, 300));
+            CSToSS.NotifyPassitiveEffectBloodSeekCfgList.newBuilder()
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList),
+            82001, 50, 300));
         passive.loadPassitiveEffectReboundCfgList(effectMsg(
-                CSToSS.NotifyPassitiveEffectReboundCfgList.newBuilder()
-                        .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList), 82002, 60, 200));
+            CSToSS.NotifyPassitiveEffectReboundCfgList.newBuilder()
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList),
+            82002, 60, 200));
         passive.loadPassitiveEffectReliveCfgList(effectMsg(
-                CSToSS.NotifyPassitiveEffectReliveCfgList.newBuilder()
-                        .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList), 82003, 5000, 100));
+            CSToSS.NotifyPassitiveEffectReliveCfgList.newBuilder()
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList),
+            82003, 5000, 100));
 
         assertNotNull(passive.getConfig(81001), "被动技能 81001 应被注册");
         assertNotNull(passive.getPassiveEffectConfig(82001), "bloodseek 效果应被注册");
@@ -165,55 +168,63 @@ class SkillModelAndPassiveCfgParseTest {
         return src;
     }
 
-    private static CSToSS.NotifySkillModelEmitCfgList msg(CSToSS.NotifySkillModelEmitCfgList.Builder b, SSkillModelEmitCfg cfg) {
+    private static CSToSS.NotifySkillModelEmitCfgList msg(CSToSS.NotifySkillModelEmitCfgList.Builder b,
+        SSkillModelEmitCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelRangeCfgList msg(CSToSS.NotifySkillModelRangeCfgList.Builder b, SSkillModelRangeCfg cfg) {
+    private static CSToSS.NotifySkillModelRangeCfgList msg(CSToSS.NotifySkillModelRangeCfgList.Builder b,
+        SSkillModelRangeCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelLeadingCfgList msg(CSToSS.NotifySkillModelLeadingCfgList.Builder b, SSkillModelLeadingCfg cfg) {
+    private static CSToSS.NotifySkillModelLeadingCfgList msg(CSToSS.NotifySkillModelLeadingCfgList.Builder b,
+        SSkillModelLeadingCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelBufCfgList msg(CSToSS.NotifySkillModelBufCfgList.Builder b, SSkillModelBufCfg cfg) {
+    private static CSToSS.NotifySkillModelBufCfgList msg(CSToSS.NotifySkillModelBufCfgList.Builder b,
+        SSkillModelBufCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelSummonCfgList msg(CSToSS.NotifySkillModelSummonCfgList.Builder b, SSkillModuleSummonCfg cfg) {
+    private static CSToSS.NotifySkillModelSummonCfgList msg(CSToSS.NotifySkillModelSummonCfgList.Builder b,
+        SSkillModuleSummonCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelMoveCfgList msg(CSToSS.NotifySkillModelMoveCfgList.Builder b, SSkillModelMoveCfg cfg) {
+    private static CSToSS.NotifySkillModelMoveCfgList msg(CSToSS.NotifySkillModelMoveCfgList.Builder b,
+        SSkillModelMoveCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelSwitchCfgList msg(CSToSS.NotifySkillModelSwitchCfgList.Builder b, SSkillModelSwitchCfg cfg) {
+    private static CSToSS.NotifySkillModelSwitchCfgList msg(CSToSS.NotifySkillModelSwitchCfgList.Builder b,
+        SSkillModelSwitchCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
     private static CSToSS.NotifySkillModelPurificationCfgList msg(CSToSS.NotifySkillModelPurificationCfgList.Builder b,
-                                                                 SSkillModelPurificationCfg cfg) {
+        SSkillModelPurificationCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
-    private static CSToSS.NotifySkillModelLinkCfgList msg(CSToSS.NotifySkillModelLinkCfgList.Builder b, SSkillModelLinkCfg cfg) {
+    private static CSToSS.NotifySkillModelLinkCfgList msg(CSToSS.NotifySkillModelLinkCfgList.Builder b,
+        SSkillModelLinkCfg cfg) {
         return b.addCfgBytes(payload(cfg)).build();
     }
 
     private static CSToSS.NotifyPassitiveEffectBloodSeekCfgList effectMsg(
-            CSToSS.NotifyPassitiveEffectBloodSeekCfgList.Builder b, int id, int baseValue, int percent) {
+        CSToSS.NotifyPassitiveEffectBloodSeekCfgList.Builder b, int id, int baseValue, int percent) {
         return b.addCfgBytes(payload(harmEffect(id, baseValue, percent))).build();
     }
 
     private static CSToSS.NotifyPassitiveEffectReboundCfgList effectMsg(
-            CSToSS.NotifyPassitiveEffectReboundCfgList.Builder b, int id, int baseValue, int percent) {
+        CSToSS.NotifyPassitiveEffectReboundCfgList.Builder b, int id, int baseValue, int percent) {
         return b.addCfgBytes(payload(harmEffect(id, baseValue, percent))).build();
     }
 
     private static CSToSS.NotifyPassitiveEffectReliveCfgList effectMsg(
-            CSToSS.NotifyPassitiveEffectReliveCfgList.Builder b, int id, int waitMilSec, int baseHp) {
+        CSToSS.NotifyPassitiveEffectReliveCfgList.Builder b, int id, int waitMilSec, int baseHp) {
         return b.addCfgBytes(payload(reliveEffect(id, waitMilSec, baseHp))).build();
     }
 }

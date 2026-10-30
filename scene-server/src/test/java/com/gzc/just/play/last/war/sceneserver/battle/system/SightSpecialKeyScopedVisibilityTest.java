@@ -21,7 +21,7 @@ class SightSpecialKeyScopedVisibilityTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -33,12 +33,12 @@ class SightSpecialKeyScopedVisibilityTest {
 
     private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
         return GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(1)
-                .setUniqueid(1)
-                .setState(0)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            .setGuid(guid)
+            .setEffectid(1)
+            .setUniqueid(1)
+            .setState(0)
+            .build();
     }
 
     @Test
@@ -87,21 +87,21 @@ class SightSpecialKeyScopedVisibilityTest {
         session.getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
 
         long specialObjGuid = session.getSightSystem().registerOrUpdateSpecialLevelObjectModel(
-                specialGroup,
-                /*objectId=*/70001,
-                uniqueId,
-                new Position(10_000, 0, 0));
+            specialGroup,
+            /*objectId=*/70001,
+            uniqueId,
+            new Position(10_000, 0, 0));
         assertTrue(specialObjGuid > 0);
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
 
         assertTrue(received.contains(p1), "SPECIAL 分组 watcher 应可见");
         assertFalse(received.contains(p2), "未绑定 SPECIAL 分组 watcher 不可见");
@@ -112,13 +112,13 @@ class SightSpecialKeyScopedVisibilityTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
 
         assertTrue(received.contains(p1));
         assertTrue(received.contains(p2));
@@ -131,16 +131,15 @@ class SightSpecialKeyScopedVisibilityTest {
         long t2 = 1400;
 
         session.getSightSystem().tick(t2,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
 
         assertFalse(received.contains(p1), "解绑后 watcher 不应继续可见");
-
 
         session.getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
         session.unregisterUnit(h1, "end");
@@ -191,10 +190,10 @@ class SightSpecialKeyScopedVisibilityTest {
 
         // 创建绑定到 SPECIAL 分组的 LEVEL_OBJECT
         long specialObjGuid = session.getSightSystem().registerOrUpdateSpecialLevelObjectModel(
-                specialGroup,
-                /*objectId=*/71001,
-                uniqueId,
-                new Position(10_000, 0, 0));
+            specialGroup,
+            /*objectId=*/71001,
+            uniqueId,
+            new Position(10_000, 0, 0));
         assertTrue(specialObjGuid > 0);
 
         // 仅 p1 绑定到 SPECIAL 分组
@@ -202,13 +201,13 @@ class SightSpecialKeyScopedVisibilityTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
 
         assertTrue(received.contains(p1), "绑定 SPECIAL 分组的 watcher 应可见");
         assertFalse(received.contains(p2), "未绑定的 watcher 不可见");
@@ -219,13 +218,13 @@ class SightSpecialKeyScopedVisibilityTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
 
         assertTrue(received.contains(p1));
         assertTrue(received.contains(p2));

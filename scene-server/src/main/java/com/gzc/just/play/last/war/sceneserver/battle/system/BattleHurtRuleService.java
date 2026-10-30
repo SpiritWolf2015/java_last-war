@@ -99,8 +99,8 @@ public class BattleHurtRuleService {
             return checker.test(beHurtObj, atkObj);
         } catch (Exception e) {
             LOGGER.warn("checkObjCanBeHurt checker threw exception, fallback to allow. battleId={}",
-                    session.getBattleId(),
-                    e);
+                session.getBattleId(),
+                e);
             return true;
         }
     }

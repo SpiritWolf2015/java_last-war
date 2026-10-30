@@ -17,10 +17,13 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 public final class GridNavMap {
 
     private final double originX;
+
     private final double originZ;
+
     private final double cellSize;
 
     private final int width;
+
     private final int height;
 
     /** 静态阻挡：true 表示该格不可走。下标 = y * width + x。 */
@@ -33,12 +36,12 @@ public final class GridNavMap {
     private final boolean[] triCenterBlocked;
 
     public GridNavMap(double originX,
-                      double originZ,
-                      double cellSize,
-                      int width,
-                      int height,
-                      boolean[] staticBlocked,
-                      TriBlockDir[] staticTriBlocks) {
+        double originZ,
+        double cellSize,
+        int width,
+        int height,
+        boolean[] staticBlocked,
+        TriBlockDir[] staticTriBlocks) {
         if (cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be > 0");
         }
@@ -88,12 +91,16 @@ public final class GridNavMap {
      * 即世界范围 {@code [0, 30000) x [0, 20000)}。
      */
     public static final int FALLBACK_CELL_NUM_X = 300;
+
     public static final int FALLBACK_CELL_NUM_Z = 200;
 
     /** 兜底网格的原点与世界范围（{@code origin + cellNum * cellSize}）。 */
     public static final double FALLBACK_ORIGIN_X = 0.0;
+
     public static final double FALLBACK_ORIGIN_Z = 0.0;
+
     public static final double FALLBACK_WORLD_MAX_X = FALLBACK_ORIGIN_X + FALLBACK_CELL_NUM_X * FALLBACK_CELL_SIZE;
+
     public static final double FALLBACK_WORLD_MAX_Z = FALLBACK_ORIGIN_Z + FALLBACK_CELL_NUM_Z * FALLBACK_CELL_SIZE;
 
     /**
@@ -213,7 +220,6 @@ public final class GridNavMap {
         TriBlockDir d = staticTriBlocks[y * width + x];
         return d == null ? TriBlockDir.NONE : d;
     }
-
 
     public int toCellX(double worldX) {
         int x = (int) Math.floor((worldX - originX) / cellSize);

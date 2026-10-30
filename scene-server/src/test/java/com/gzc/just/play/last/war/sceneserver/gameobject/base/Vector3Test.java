@@ -18,10 +18,15 @@ import org.junit.jupiter.api.Test;
 class Vector3Test {
 
     private Vector3 zero;
+
     private Vector3 unitX;
+
     private Vector3 unitY;
+
     private Vector3 unitZ;
+
     private Vector3 vector1;
+
     private Vector3 vector2;
 
     @BeforeEach
@@ -107,7 +112,7 @@ class Vector3Test {
 
         // 立方体对角线向量
         Vector3 diagonal = new Vector3(1.0f, 1.0f, 1.0f);
-        assertEquals((float)Math.sqrt(3.0), diagonal.length(), 0.001f);
+        assertEquals((float) Math.sqrt(3.0), diagonal.length(), 0.001f);
     }
 
     @Test
@@ -270,12 +275,12 @@ class Vector3Test {
         assertEquals(0.0f, unitX.angleTo(unitX), 0.001f);
 
         // 正交向量夹角为90度
-        assertEquals((float)(Math.PI / 2), unitX.angleTo(unitY), 0.001f);
-        assertEquals((float)(Math.PI / 2), unitY.angleTo(unitZ), 0.001f);
-        assertEquals((float)(Math.PI / 2), unitZ.angleTo(unitX), 0.001f);
+        assertEquals((float) (Math.PI / 2), unitX.angleTo(unitY), 0.001f);
+        assertEquals((float) (Math.PI / 2), unitY.angleTo(unitZ), 0.001f);
+        assertEquals((float) (Math.PI / 2), unitZ.angleTo(unitX), 0.001f);
 
         // 相反向量夹角为180度
-        assertEquals((float)Math.PI, unitX.angleTo(new Vector3(-1.0f, 0.0f, 0.0f)), 0.001f);
+        assertEquals((float) Math.PI, unitX.angleTo(new Vector3(-1.0f, 0.0f, 0.0f)), 0.001f);
 
         // 与零向量夹角为0
         assertEquals(0.0f, unitX.angleTo(zero), 0.001f);
@@ -287,7 +292,7 @@ class Vector3Test {
         // 复杂夹角测试
         Vector3 v1 = new Vector3(1.0f, 0.0f, 0.0f);
         Vector3 v2 = new Vector3(1.0f, 1.0f, 0.0f).normalized();
-        assertEquals((float)(Math.PI / 4), v1.angleTo(v2), 0.001f); // 45度
+        assertEquals((float) (Math.PI / 4), v1.angleTo(v2), 0.001f); // 45度
     }
 
     @Test
@@ -317,10 +322,10 @@ class Vector3Test {
 
         // 计算立方体的对角线
         Vector3 diagonal1 = cubeVertices[6].subtract(cubeVertices[0]); // (1,1,1) - (0,0,0) = (1,1,1)
-        assertEquals((float)Math.sqrt(3.0), diagonal1.length(), 0.001f);
+        assertEquals((float) Math.sqrt(3.0), diagonal1.length(), 0.001f);
 
         Vector3 diagonal2 = cubeVertices[5].subtract(cubeVertices[2]); // (1,0,1) - (1,1,0) = (0,-1,1)
-        assertEquals((float)Math.sqrt(2.0), diagonal2.length(), 0.001f);
+        assertEquals((float) Math.sqrt(2.0), diagonal2.length(), 0.001f);
 
         // 验证立方体的面是正交的
         Vector3 face1 = cubeVertices[1].subtract(cubeVertices[0]); // 沿X轴

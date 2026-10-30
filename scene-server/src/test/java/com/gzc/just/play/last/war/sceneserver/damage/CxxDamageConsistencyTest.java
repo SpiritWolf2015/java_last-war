@@ -29,7 +29,6 @@ public class CxxDamageConsistencyTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, session);
         }
 
-
         @Override
         protected void checkDeadState() {
             // 测试用：不需要死亡状态机
@@ -66,7 +65,6 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getFinalDamage()).isEqualTo(50);
     }
 
-
     @Test
     void physicalDefense_negative_defMatchesCxxCurve() {
         BattleSession session = new BattleSession(1L, "unit-session");
@@ -84,7 +82,6 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(134);
     }
-
 
     @Test
     void reduceNumAndPercent_truncationMatchesCxx() {
@@ -105,7 +102,6 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(72);
     }
-
 
     @Test
     void normalAttackCrit_usesUnitCritRate_andBase2xMultiplier() {
@@ -130,8 +126,6 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getFinalDamage()).isEqualTo(202);
     }
 
-
-
     @Test
     void skillCrit_usesEffectConfigBlastFieldsOnly() {
         BattleSession session = new BattleSession(1L, "unit-session");
@@ -154,7 +148,6 @@ public class CxxDamageConsistencyTest {
         assertThat(r.getBaseDamage()).isEqualTo(202);
         assertThat(r.getFinalDamage()).isEqualTo(202);
     }
-
 
     @Test
     void skillCrit_doesNotFallbackToUnitCritWhenBlastRateMissing() {
@@ -220,7 +213,6 @@ public class CxxDamageConsistencyTest {
         }
     }
 
-
     @Test
     void battleRng_seedReset_makesDodgeAndCritDeterministic() {
 
@@ -273,7 +265,8 @@ public class CxxDamageConsistencyTest {
     void notifyBlastHurt_broadcastsToBattleWhenCriticalDamageApplied() {
         BattleSession session = new BattleSession(9997L, "test-blast");
 
-        java.util.concurrent.atomic.AtomicReference<GSToGC.NotifyBlastHurt> ref = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<GSToGC.NotifyBlastHurt> ref =
+            new java.util.concurrent.atomic.AtomicReference<>();
         session.setBattleOutbound((battleId, msg, otherMsgId) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBlastHurt_VALUE) {
                 ref.set((GSToGC.NotifyBlastHurt) msg);
@@ -339,19 +332,19 @@ public class CxxDamageConsistencyTest {
 
         try {
             java.util.List<EffectConfig.NextEffectCfg> list = java.util.Arrays.asList(
-                    new EffectConfig.NextEffectCfg(71001, 0, java.util.Arrays.asList(71003)),
-                    new EffectConfig.NextEffectCfg(71002, 0, java.util.Arrays.asList(71003)),
-                    new EffectConfig.NextEffectCfg(71003, 0, java.util.Collections.emptyList())
-            );
+                new EffectConfig.NextEffectCfg(71001, 0, java.util.Arrays.asList(71003)),
+                new EffectConfig.NextEffectCfg(71002, 0, java.util.Arrays.asList(71003)),
+                new EffectConfig.NextEffectCfg(71003, 0, java.util.Collections.emptyList()));
 
-            session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target), System.currentTimeMillis(), null, null);
+            session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target),
+                System.currentTimeMillis(), null, null);
 
             com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager em = session.getEffectManager();
             java.lang.reflect.Field f = em.getClass().getDeclaredField("activeEffects");
             f.setAccessible(true);
             @SuppressWarnings("unchecked")
             java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> active =
-                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) f.get(em);
+                (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) f.get(em);
 
             com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effA = null;
             com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effB = null;
@@ -370,15 +363,16 @@ public class CxxDamageConsistencyTest {
             assertThat(effA).isNotNull();
             assertThat(effB).isNotNull();
 
-            java.lang.reflect.Field depF = com.gzc.just.play.last.war.sceneserver.skill.SkillEffect.class.getDeclaredField("dependentEffects");
+            java.lang.reflect.Field depF =
+                com.gzc.just.play.last.war.sceneserver.skill.SkillEffect.class.getDeclaredField("dependentEffects");
             depF.setAccessible(true);
 
             @SuppressWarnings("unchecked")
             java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> depsA =
-                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effA);
+                (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effA);
             @SuppressWarnings("unchecked")
             java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> depsB =
-                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effB);
+                (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effB);
 
             assertThat(depsA).isEmpty();
             assertThat(depsB).hasSize(1);
@@ -419,18 +413,18 @@ public class CxxDamageConsistencyTest {
 
         try {
             java.util.List<EffectConfig.NextEffectCfg> list = java.util.Arrays.asList(
-                    new EffectConfig.NextEffectCfg(71012, 0, java.util.Collections.emptyList()),
-                    new EffectConfig.NextEffectCfg(71011, 0, java.util.Arrays.asList(71012))
-            );
+                new EffectConfig.NextEffectCfg(71012, 0, java.util.Collections.emptyList()),
+                new EffectConfig.NextEffectCfg(71011, 0, java.util.Arrays.asList(71012)));
 
-            session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target), System.currentTimeMillis(), null, null);
+            session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target),
+                System.currentTimeMillis(), null, null);
 
             com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager em = session.getEffectManager();
             java.lang.reflect.Field f = em.getClass().getDeclaredField("activeEffects");
             f.setAccessible(true);
             @SuppressWarnings("unchecked")
             java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> active =
-                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) f.get(em);
+                (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) f.get(em);
 
             com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effOwner = null;
             for (com.gzc.just.play.last.war.sceneserver.skill.SkillEffect e : active) {
@@ -445,11 +439,12 @@ public class CxxDamageConsistencyTest {
 
             assertThat(effOwner).isNotNull();
 
-            java.lang.reflect.Field depF = com.gzc.just.play.last.war.sceneserver.skill.SkillEffect.class.getDeclaredField("dependentEffects");
+            java.lang.reflect.Field depF =
+                com.gzc.just.play.last.war.sceneserver.skill.SkillEffect.class.getDeclaredField("dependentEffects");
             depF.setAccessible(true);
             @SuppressWarnings("unchecked")
             java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect> deps =
-                    (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effOwner);
+                (java.util.List<com.gzc.just.play.last.war.sceneserver.skill.SkillEffect>) depF.get(effOwner);
 
             assertThat(deps).isEmpty();
         } finally {
@@ -457,6 +452,5 @@ public class CxxDamageConsistencyTest {
             session.unregisterUnit(target.getObjectId(), "test-cleanup");
         }
     }
-
 
 }

@@ -135,12 +135,12 @@ class CssSightSourceAdapterTest {
         };
 
         CssSightSourceAdapter adapter = new CssSightSourceAdapter(
-                ctx,
-                registryCenter,
-                registryCenter,
-                watcherSource,
-                legacyObjectSource,
-                legacySink);
+            ctx,
+            registryCenter,
+            registryCenter,
+            watcherSource,
+            legacyObjectSource,
+            legacySink);
 
         assertTrue(adapter.getObjectGuids().contains(1001L));
         assertTrue(adapter.getObjectGuids().contains(2001L));
@@ -168,10 +168,15 @@ class CssSightSourceAdapterTest {
 
     private static final class RecordingSightObject implements ISSightObject {
         private final long guid;
+
         private final double x;
+
         private final double z;
+
         private final List<Long> appearWatchers = new ArrayList<>();
+
         private final List<Long> disappearWatchers = new ArrayList<>();
+
         private long lastNowMillis;
 
         private RecordingSightObject(long guid, double x, double z) {
@@ -225,8 +230,11 @@ class CssSightSourceAdapterTest {
 
     private static final class RecordingSightLight implements ISSightLight {
         private final long guid;
+
         private final double x;
+
         private final double z;
+
         private final double range;
 
         private RecordingSightLight(long guid, double x, double z, double range) {

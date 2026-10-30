@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
-
 /**
  * 处理 GC->SS 进入战斗请求 (16386)。
  * 对应 C++ CSSBattleMgr::OnMsgFromGC_AskEnterBattle。
@@ -25,23 +24,23 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 
     private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
+
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
-
     public AskEnterBattleHandler(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
-                                 EnhancedBattleSessionManager enhancedBattleSessionManager) {
+        EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
     }
 
-
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToSS.AskEnterBattle msg)) {
-            LOGGER.error("Unexpected message type for AskEnterBattle: {}", message != null ? message.getClass() : "null");
+            LOGGER.error("Unexpected message type for AskEnterBattle: {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 
@@ -59,7 +58,8 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
         }
         Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, gcNetId) : null;
         if (guid == null) {
-            LOGGER.warn("Cannot handle AskEnterBattle: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, gcNetId);
+            LOGGER.warn("Cannot handle AskEnterBattle: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid,
+                gcNetId);
             sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             return;
         }
@@ -69,16 +69,13 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
             guid,
             GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
             msg.toByteArray(),
-            ctx
-        );
-
+            ctx);
 
         if (!accepted) {
             // battle 不存在或用户不在 battle 中，直接回 AskRet
             sendAskRet(ctx, gcNetId, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
         }
     }
-
 
     private void sendHeroList(ChannelHandlerContext ctx, int gcNetId, GSToGC.HeroList heroList) {
         if (heroList == null) {

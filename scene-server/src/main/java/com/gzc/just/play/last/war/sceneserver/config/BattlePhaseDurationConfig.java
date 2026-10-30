@@ -20,13 +20,17 @@ public class BattlePhaseDurationConfig {
 
     /** C++ c_tSelectHeroTime = 60000 */
     public static final long DEFAULT_SELECT_HERO_MS = 60_000L;
+
     /** C++ c_tSelectRuneTime = 10000 */
     public static final long DEFAULT_SELECT_RUNE_MS = 10_000L;
+
     /** C++ c_tLoadTime = 10000 */
     public static final long DEFAULT_LOADING_MS = 10_000L;
 
     private final long selectHeroMillis;
+
     private final long selectRuneMillis;
+
     private final long loadingMillis;
 
     /** 缺省构造：三档均取 C++ 默认值（单测与未装配场景使用） */
@@ -38,9 +42,9 @@ public class BattlePhaseDurationConfig {
 
     @Autowired
     public BattlePhaseDurationConfig(
-            @Value("${lastwar.battle.phase.select-hero-seconds:60}") int selectHeroSeconds,
-            @Value("${lastwar.battle.phase.select-rune-seconds:10}") int selectRuneSeconds,
-            @Value("${lastwar.battle.phase.loading-seconds:10}") int loadingSeconds) {
+        @Value("${lastwar.battle.phase.select-hero-seconds:60}") int selectHeroSeconds,
+        @Value("${lastwar.battle.phase.select-rune-seconds:10}") int selectRuneSeconds,
+        @Value("${lastwar.battle.phase.loading-seconds:10}") int loadingSeconds) {
         this.selectHeroMillis = toMillis("select-hero-seconds", selectHeroSeconds, DEFAULT_SELECT_HERO_MS);
         this.selectRuneMillis = toMillis("select-rune-seconds", selectRuneSeconds, DEFAULT_SELECT_RUNE_MS);
         this.loadingMillis = toMillis("loading-seconds", loadingSeconds, DEFAULT_LOADING_MS);
@@ -61,7 +65,7 @@ public class BattlePhaseDurationConfig {
     private static long toMillis(String name, int seconds, long defaultMillis) {
         if (seconds <= 0) {
             LOGGER.warn("Invalid lastwar.battle.phase.{}={}, fallback to {}ms (C++ default)",
-                    name, seconds, defaultMillis);
+                name, seconds, defaultMillis);
             return defaultMillis;
         }
         return seconds * 1000L;

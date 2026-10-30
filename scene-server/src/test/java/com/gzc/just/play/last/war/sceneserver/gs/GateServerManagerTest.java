@@ -241,5 +241,4 @@ public class GateServerManagerTest {
         assertThat(gateServerManager.getGateServerCount()).isEqualTo(1);
     }
 
-
 }

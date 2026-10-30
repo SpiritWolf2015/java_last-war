@@ -34,15 +34,23 @@ public class MoveManager {
     // 地图边界：与导航地图兜底范围保持一致（C++ 地图是 cell=100、300x200 格）。
     // 早先写死成 [0,2000] 会把 SS_HeroBirthConfig 的泉水出生点判成界外并 clamp 回边界。
     private static final float MAP_MIN_X = (float) GridNavMap.FALLBACK_ORIGIN_X;
+
     private static final float MAP_MAX_X = (float) GridNavMap.FALLBACK_WORLD_MAX_X;
+
     private static final float MAP_MIN_Z = (float) GridNavMap.FALLBACK_ORIGIN_Z;
+
     private static final float MAP_MAX_Z = (float) GridNavMap.FALLBACK_WORLD_MAX_Z;
 
     private final GameUnit owner;
+
     private Vector3 moveDirection = Vector3.ZERO;
+
     private GameUnit targetUnit = null;
+
     private Position targetPosition = null;
+
     private boolean isMoving = false;
+
     private final List<MoveListener> listeners = new CopyOnWriteArrayList<>();
 
     /**
@@ -117,8 +125,8 @@ public class MoveManager {
         }
 
         // 创建移动方向
-        Vector3 direction = new Vector3((float)(dx / distance), 0, (float)(dz / distance));
-        this.moveDirection = direction.multiply((float)speed);
+        Vector3 direction = new Vector3((float) (dx / distance), 0, (float) (dz / distance));
+        this.moveDirection = direction.multiply((float) speed);
         this.targetPosition = target;
         this.targetUnit = null;
         this.isMoving = true;
@@ -212,7 +220,7 @@ public class MoveManager {
 
         // 计算移动距离
         double deltaSeconds = deltaTime / 1000.0;
-        Vector3 movement = moveDirection.multiply((float)deltaSeconds);
+        Vector3 movement = moveDirection.multiply((float) deltaSeconds);
 
         // 计算新位置
         double newX = currentPos.getX() + movement.getX();

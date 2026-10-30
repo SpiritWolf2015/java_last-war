@@ -21,15 +21,14 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 @Component
 public class SceneServerConnector extends NacosAwareConnector {
 
-    public SceneServerConnector(@org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME)
-                     com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+    public SceneServerConnector(
+        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.BEAN_NAME) com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 
     /** 战斗对账上报服务（非 test profile 下由容器注入） */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService
-            battleSyncAllBattleInfoService;
+    private com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService battleSyncAllBattleInfoService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerConnector.class);
 
@@ -47,11 +46,11 @@ public class SceneServerConnector extends NacosAwareConnector {
      */
     @Override
     protected void onConnected(String serviceName,
-                               ServerConnectionManager.ServerType serverType,
-                               com.gzc.just.play.last.war.common.distributed.ServiceInstance instance,
-                               io.netty.channel.Channel channel) {
+        ServerConnectionManager.ServerType serverType,
+        com.gzc.just.play.last.war.common.distributed.ServiceInstance instance,
+        io.netty.channel.Channel channel) {
         if (serverType != ServerConnectionManager.ServerType.CENTRAL_SERVER
-                || battleSyncAllBattleInfoService == null) {
+            || battleSyncAllBattleInfoService == null) {
             return;
         }
         try {

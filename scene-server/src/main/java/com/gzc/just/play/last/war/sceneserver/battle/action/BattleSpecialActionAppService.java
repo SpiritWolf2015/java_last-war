@@ -137,9 +137,11 @@ public class BattleSpecialActionAppService {
                 case 23 -> hero.setCritRate(hero.getCritRate() + percentDelta);
                 case 24 -> hero.setCritDamage(hero.getCritDamage() + percentDelta);
                 case 30 -> hero.setArmorPenetration(hero.getArmorPenetration() + delta);
-                case 31 -> hero.setArmorPenetrationPercentPermille(hero.getArmorPenetrationPercentPermille() + percentDelta);
+                case 31 ->
+                    hero.setArmorPenetrationPercentPermille(hero.getArmorPenetrationPercentPermille() + percentDelta);
                 case 32 -> hero.setMagicPenetration(hero.getMagicPenetration() + delta);
-                case 33 -> hero.setMagicPenetrationPercentPermille(hero.getMagicPenetrationPercentPermille() + percentDelta);
+                case 33 ->
+                    hero.setMagicPenetrationPercentPermille(hero.getMagicPenetrationPercentPermille() + percentDelta);
                 case 34 -> hero.setCooldownReducePermille(hero.getCooldownReducePermille() + percentDelta);
                 case 35 -> hero.setPhysicalDamageReduceRate(hero.getPhysicalDamageReduceRate() + percentDelta);
                 case 36 -> hero.setMagicDamageReduceRate(hero.getMagicDamageReduceRate() + percentDelta);
@@ -148,7 +150,8 @@ public class BattleSpecialActionAppService {
                 case 39 -> hero.setMagicDamageReduceNum(hero.getMagicDamageReduceNum() + delta);
                 case 40 -> hero.setTrueDamageReduceNum(hero.getTrueDamageReduceNum() + delta);
                 case 41 -> hero.setSpellVamp(hero.getSpellVampPermilleInt() + percentDelta);
-                default -> { }
+                default -> {
+                }
             }
         }
     }

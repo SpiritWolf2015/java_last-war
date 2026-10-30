@@ -85,7 +85,8 @@ public class SsLocalCfgManager {
                     if (fieldNode.getNodeType() != Node.ELEMENT_NODE) {
                         continue;
                     }
-                    fields.put(fieldNode.getNodeName(), fieldNode.getTextContent() == null ? "" : fieldNode.getTextContent().trim());
+                    fields.put(fieldNode.getNodeName(),
+                        fieldNode.getTextContent() == null ? "" : fieldNode.getTextContent().trim());
                 }
                 rows.add(fields);
             }

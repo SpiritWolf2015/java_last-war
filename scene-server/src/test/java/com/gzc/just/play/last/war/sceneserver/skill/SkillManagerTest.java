@@ -46,8 +46,11 @@ class SkillManagerTest {
     private SkillListener mockListener;
 
     private SkillManager skillManager;
+
     private Skill testSkill1;
+
     private Skill testSkill2;
+
     private Skill testSkill3;
 
     @BeforeEach
@@ -90,7 +93,8 @@ class SkillManagerTest {
     }
 
     private static Hero createBattleHero(long heroGuid, long playerGuid, BattleSession session) {
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero =
+            new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -100,6 +104,7 @@ class SkillManagerTest {
 
     private static final class RecordingSession extends BattleSession {
         private final java.util.List<String> curCpNotifications = new java.util.ArrayList<>();
+
         private final java.util.List<Long> notifySkillInfoHeroGuids = new java.util.ArrayList<>();
 
         private RecordingSession(long battleId, String battleName) {
@@ -119,12 +124,12 @@ class SkillManagerTest {
 
     private static SkillConfig buildSelfSkillWithTimings(int skillId,
 
-                                                         int cooldownMs,
-                                                         int prepareMs,
-                                                         int releaseMs,
-                                                         int usingMs,
-                                                         int lastingMs,
-                                                         List<EffectConfig> effects) {
+        int cooldownMs,
+        int prepareMs,
+        int releaseMs,
+        int usingMs,
+        int lastingMs,
+        List<EffectConfig> effects) {
         SkillConfig cfg = new SkillConfig(skillId, "skill-" + skillId);
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
@@ -168,8 +173,6 @@ class SkillManagerTest {
         cfg.setTriggerChance(1.0f);
         return cfg;
     }
-
-
 
     @Test
     @DisplayName("测试技能学习")
@@ -342,8 +345,6 @@ class SkillManagerTest {
         assertEquals(0, s.getRemainingCooldown(1649), "第二次 release 完成前同样不应提前进 CD");
         s.heartBeat(1849, 200);
         assertEquals(351, s.getRemainingCooldown(1849));
-
-
 
         // 第三次：如果离上一次 cdEnd 太久，则 release 完成后按 begin+standCooldown 重新计算，cdEnd=3100
         assertTrue(s.startCast(2500, null, 0, 0, 0));
@@ -819,10 +820,6 @@ class SkillManagerTest {
     void testCastStateCancelsWhenTargetMovesOutOfRange() {
         BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
 
-
-
-
-
         SkillConfig cfg = new SkillConfig(206, "距离约束技能");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
@@ -906,14 +903,13 @@ class SkillManagerTest {
         session.registerUnit(hero);
 
         Skill skill = new Skill(buildSelfSkillWithTimings(
-                98011,
-                1000,
-                0,
-                500,
-                0,
-                0,
-                List.of(buildSelfHealEffect(98021, true))
-        ), hero);
+            98011,
+            1000,
+            0,
+            500,
+            0,
+            0,
+            List.of(buildSelfHealEffect(98021, true))), hero);
 
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
@@ -927,7 +923,8 @@ class SkillManagerTest {
             assertEquals(0L, skill.getRemainingCooldown(1499L));
 
             skill.heartBeat(1500L, 1);
-            assertEquals(1, session.getEffectManager().getActiveEffectCount(), "release 完成后才应把 effect 交给 EffectMgr begin");
+            assertEquals(1, session.getEffectManager().getActiveEffectCount(),
+                "release 完成后才应把 effect 交给 EffectMgr begin");
             assertEquals(1000L, skill.getRemainingCooldown(1500L), "effect begin 后才应进入冷却");
         } finally {
             session.unregisterUnit(hero.getObjectId(), "test-end");
@@ -951,7 +948,6 @@ class SkillManagerTest {
         target.setCurrentMana(100);
         hero.setPosition(new Position(0, 0, 0));
         target.setPosition(new Position(10, 0, 0));
-
 
         session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.registerUnit(hero);
@@ -990,7 +986,8 @@ class SkillManagerTest {
 
             assertEquals(SkillState.END, skill.getState(), "Leading 目标死亡后技能应直接结束");
             assertFalse(hero.isInSkillSyncState(), "Leading 中断后应退出技能同步态");
-            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16), "技能同步态退出后 RobotUsingSkillCondition 应失败");
+            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16),
+                "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
             session.unregisterUnit(target.getObjectId(), "test-end");
             session.unregisterUnit(hero.getObjectId(), "test-end");
@@ -1012,7 +1009,8 @@ class SkillManagerTest {
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
-        Hero otherTarget = new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100, session);
+        Hero otherTarget =
+            new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100, session);
         otherTarget.initialize();
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
@@ -1020,7 +1018,6 @@ class SkillManagerTest {
         hero.setPosition(new Position(0, 0, 0));
         target.setPosition(new Position(10, 0, 0));
         otherTarget.setPosition(new Position(12, 0, 0));
-
 
         session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.registerUnit(hero);
@@ -1060,7 +1057,8 @@ class SkillManagerTest {
 
             assertEquals(SkillState.END, skill.getState(), "锁定目标切换后技能应直接结束");
             assertFalse(hero.isInSkillSyncState(), "锁定目标变化后应退出技能同步态");
-            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16), "技能同步态退出后 RobotUsingSkillCondition 应失败");
+            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16),
+                "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
             session.unregisterUnit(otherTarget.getObjectId(), "test-end");
             session.unregisterUnit(target.getObjectId(), "test-end");
@@ -1177,7 +1175,7 @@ class SkillManagerTest {
             manager.heartBeat(1200L, 1);
             assertEquals(5, hero.getPersonalCp(), "release 完成时应统一扣除个人 CP");
             assertEquals(List.of(hero.getObjectId() + ":5:8"), session.curCpNotifications,
-                    "release 完成后应补发一次 NotifyCurCp");
+                "release 完成后应补发一次 NotifyCurCp");
             assertEquals(SkillState.END, skill.getState());
         } finally {
             session.unregisterUnit(hero.getObjectId(), "test-end");
@@ -1247,7 +1245,7 @@ class SkillManagerTest {
         skill.heartBeat(1300L, 1);
         assertEquals(SkillState.END, skill.getState());
         assertEquals(2200L, skill.getRemainingCooldown(1300L),
-                "对齐 C++：release 中攻速变化后，后续 CD 也应基于回写后的 begin/release 口径计算");
+            "对齐 C++：release 中攻速变化后，后续 CD 也应基于回写后的 begin/release 口径计算");
     }
 
     @Test
@@ -1275,7 +1273,7 @@ class SkillManagerTest {
         skillManager.onOwnerAttackSpeedChanged(100, 50, 1200L);
 
         assertEquals(450L, skill.getRemainingCooldown(1200L),
-                "对齐 C++：冷却中的普攻剩余时间应按旧/新攻速比例实时重算");
+            "对齐 C++：冷却中的普攻剩余时间应按旧/新攻速比例实时重算");
     }
 
     @Test
@@ -1283,20 +1281,18 @@ class SkillManagerTest {
 
     void testUsingStateIsDrivenByActiveUsingEffect() {
 
-
         BattleSession session = new BattleSession(98101L, "skill-using-effect-driven");
         Hero hero = createBattleHero(98102L, 18102L, session);
         session.registerUnit(hero);
 
         Skill skill = new Skill(buildSelfSkillWithTimings(
-                98111,
-                0,
-                0,
-                0,
-                100,
-                300,
-                List.of(buildLeadingEffect(98121, 1000))
-        ), hero);
+            98111,
+            0,
+            0,
+            0,
+            100,
+            300,
+            List.of(buildLeadingEffect(98121, 1000))), hero);
 
         try {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));

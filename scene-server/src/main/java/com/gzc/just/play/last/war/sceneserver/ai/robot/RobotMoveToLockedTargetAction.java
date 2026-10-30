@@ -39,8 +39,8 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
 
         GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
 
-                .setPos(GCToSS.Pos.newBuilder().setX((float) target.getPosX()).setZ((float) target.getPosZ()).build())
-                .build();
+            .setPos(GCToSS.Pos.newBuilder().setX((float) target.getPosX()).setZ((float) target.getPosZ()).build())
+            .build();
 
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
         return Result.RUNNING;

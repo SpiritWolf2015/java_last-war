@@ -99,16 +99,14 @@ class BattleServiceFinishBattleReportTest {
         when(session.getPlayerHeroObjGuid(userId)).thenReturn(heroObjGuid);
         when(session.getUnit(heroObjGuid)).thenReturn(hero);
 
-
         ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
         when(serverConnectionManager.trySendMsg(
-                eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
-                eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
-                payloadCaptor.capture()
-        )).thenReturn(true);
+            eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+            eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
+            payloadCaptor.capture())).thenReturn(true);
 
         invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, int.class, String.class},
-                battle, now, 2, "unitTest");
+            battle, now, 2, "unitTest");
 
         verify(mgr).endBattle(battleId);
         Object payload = payloadCaptor.getValue();

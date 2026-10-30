@@ -50,8 +50,10 @@ public class GuideHurtBuildConfigManager {
         if (mapId <= 0 || stepId <= 0 || objNpcTypeId <= 0) {
             return;
         }
-        Map<Integer, List<GuideHurtBuildCfg>> stepMap = cfgByMapAndStep.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
-        List<GuideHurtBuildCfg> list = stepMap.computeIfAbsent(stepId, k -> Collections.synchronizedList(new ArrayList<>()));
+        Map<Integer, List<GuideHurtBuildCfg>> stepMap =
+            cfgByMapAndStep.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
+        List<GuideHurtBuildCfg> list =
+            stepMap.computeIfAbsent(stepId, k -> Collections.synchronizedList(new ArrayList<>()));
         list.add(new GuideHurtBuildCfg(objType, objNpcTypeId, atkType));
     }
 

@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
 class CssSightMgrDoSightDiffIntegrationTest {
 
     private CssSightMgr mgr;
+
     private TestSightObjectRegistry registry;
 
     @BeforeEach
@@ -57,14 +58,14 @@ class CssSightMgrDoSightDiffIntegrationTest {
         // tick：对象应进入视野（距离 sqrt(10²+10²) ≈ 14.14 < 35）
         RecordingEventSink sink = new RecordingEventSink();
         mgr.tick(1000L, true,
-                new SingleWatcherSource(watcherGuid),
-                new SingleObjectSource(objGuid, 10.0, 10.0),
-                sink,
-                createTestContext());
+            new SingleWatcherSource(watcherGuid),
+            new SingleObjectSource(objGuid, 10.0, 10.0),
+            sink,
+            createTestContext());
 
         // 验证：应该触发 appear 事件
         assertTrue(sink.hasAppear(watcherGuid, objGuid),
-                "对象进入视野时应触发 appear 事件");
+            "对象进入视野时应触发 appear 事件");
     }
 
     @Test
@@ -85,25 +86,25 @@ class CssSightMgrDoSightDiffIntegrationTest {
 
         // 第一次 tick：对象在视野内（距离 sqrt(5²+5²) ≈ 7.07 < 35）
         mgr.tick(1000L, true,
-                new SingleWatcherSource(watcherGuid),
-                new SingleObjectSource(objGuid, 5.0, 5.0),
-                sink,
-                createTestContext());
+            new SingleWatcherSource(watcherGuid),
+            new SingleObjectSource(objGuid, 5.0, 5.0),
+            sink,
+            createTestContext());
 
         // 验证：第一次 tick 应触发 appear 事件
         assertTrue(sink.hasAppear(watcherGuid, objGuid),
-                "对象进入视野时应触发 appear 事件");
+            "对象进入视野时应触发 appear 事件");
 
         // 第二次 tick：对象移动到视野范围外（距离 sqrt(100²+100²) ≈ 141.42 > 35）
         mgr.tick(2000L, true,
-                new SingleWatcherSource(watcherGuid),
-                new SingleObjectSource(objGuid, 100.0, 100.0),
-                sink,
-                createTestContext());
+            new SingleWatcherSource(watcherGuid),
+            new SingleObjectSource(objGuid, 100.0, 100.0),
+            sink,
+            createTestContext());
 
         // 验证：应该触发 disappear 事件
         assertTrue(sink.hasDisappear(watcherGuid, objGuid),
-                "对象离开视野时应触发 disappear 事件");
+            "对象离开视野时应触发 disappear 事件");
     }
 
     @Test
@@ -123,14 +124,14 @@ class CssSightMgrDoSightDiffIntegrationTest {
         // tick：应该使用 fallback 坐标计算
         RecordingEventSink sink = new RecordingEventSink();
         mgr.tick(1000L, true,
-                new SingleWatcherSource(watcherGuid),
-                new SingleObjectSource(objGuid, 10.0, 10.0),
-                sink,
-                createTestContext());
+            new SingleWatcherSource(watcherGuid),
+            new SingleObjectSource(objGuid, 10.0, 10.0),
+            sink,
+            createTestContext());
 
         // 验证：fallback 坐标计算应该能正确判定可见性
         assertTrue(sink.hasAppear(watcherGuid, objGuid),
-                "lightSet 为空时应使用 fallback 坐标计算，对象在范围内应可见");
+            "lightSet 为空时应使用 fallback 坐标计算，对象在范围内应可见");
     }
 
     @Test
@@ -159,14 +160,14 @@ class CssSightMgrDoSightDiffIntegrationTest {
 
         RecordingEventSink sink = new RecordingEventSink();
         mgr.tick(1000L, true,
-                new SingleWatcherSource(watcherGuid),
-                new SingleObjectSource(objGuid, 10.0, 10.0),
-                sink,
-                createTestContext());
+            new SingleWatcherSource(watcherGuid),
+            new SingleObjectSource(objGuid, 10.0, 10.0),
+            sink,
+            createTestContext());
 
         // 验证：lightSet 为空，应使用 fallback
         assertTrue(sink.hasAppear(watcherGuid, objGuid),
-                "移除光源后应使用 fallback 坐标计算");
+            "移除光源后应使用 fallback 坐标计算");
     }
 
     // ==================== 测试辅助类 ====================
@@ -176,8 +177,11 @@ class CssSightMgrDoSightDiffIntegrationTest {
      */
     private static class TestSightObject implements ISSightObject {
         private final long objGuid;
+
         private final double x;
+
         private final double z;
+
         private final boolean visible;
 
         TestSightObject(long objGuid, double x, double z, boolean visible) {
@@ -233,8 +237,11 @@ class CssSightMgrDoSightDiffIntegrationTest {
      */
     private static class TestSightLight implements ISSightLight {
         private final long objGuid;
+
         private final double x;
+
         private final double z;
+
         private final double lightDistance;
 
         TestSightLight(long objGuid, double x, double z, double lightDistance) {
@@ -275,6 +282,7 @@ class CssSightMgrDoSightDiffIntegrationTest {
      */
     private static class TestSightObjectRegistry implements SightObjectRegistry {
         private final Map<Long, ISSightObject> objects = new HashMap<>();
+
         private final Map<Long, ISSightLight> lights = new HashMap<>();
 
         void addObject(ISSightObject obj) {
@@ -350,7 +358,9 @@ class CssSightMgrDoSightDiffIntegrationTest {
      */
     private static class SingleObjectSource implements CssSightMgr.ObjectSource {
         private final long objGuid;
+
         private final double x;
+
         private final double z;
 
         SingleObjectSource(long objGuid, double x, double z) {
@@ -395,6 +405,7 @@ class CssSightMgrDoSightDiffIntegrationTest {
      */
     private static class RecordingEventSink implements CssSightMgr.EventSink {
         private final Set<String> appears = new HashSet<>();
+
         private final Set<String> disappears = new HashSet<>();
 
         boolean hasAppear(long watcherGuid, long objGuid) {

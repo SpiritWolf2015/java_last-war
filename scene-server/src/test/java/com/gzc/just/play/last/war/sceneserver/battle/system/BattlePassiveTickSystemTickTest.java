@@ -58,10 +58,10 @@ class BattlePassiveTickSystemTickTest {
 
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
-                session,
-                session.getPassiveSkillManager(),
-                session.getUnitRegistry(),
-                actionStateSyncSystem);
+            session,
+            session.getPassiveSkillManager(),
+            session.getUnitRegistry(),
+            actionStateSyncSystem);
 
         TestGameUnit owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         owner.initialize();
@@ -71,7 +71,8 @@ class BattlePassiveTickSystemTickTest {
         owner.setPosZ(0);
         session.registerUnit(owner);
 
-        TestGameUnit attacker = new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit attacker =
+            new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         attacker.initialize();
 
         int passiveId = 9003;
@@ -93,7 +94,7 @@ class BattlePassiveTickSystemTickTest {
         assertFalse(owner.isDead());
         assertFalse(owner.isReliving());
         assertTrue(freeStates.stream().anyMatch(msg -> msg.getObjguid() == owner.getObjectId()),
-                "Expect FreeState synced in the same passive tick when relive ends");
+            "Expect FreeState synced in the same passive tick when relive ends");
     }
 
     private void registerRelivePassive(BattleSession session, int passiveId) {
@@ -117,6 +118,7 @@ class BattlePassiveTickSystemTickTest {
 
     private static final class RecordingBattlePassiveTickSystem extends BattlePassiveTickSystem {
         private final List<String> calls = new ArrayList<>();
+
         private final boolean failPassiveStage;
 
         private RecordingBattlePassiveTickSystem(boolean failPassiveStage) {
@@ -144,7 +146,7 @@ class BattlePassiveTickSystemTickTest {
 
     private static class TestGameUnit extends GameUnit {
         protected TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                               int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 

@@ -34,8 +34,8 @@ public class BattleGoodsRuleService {
         }
 
         Set<Integer> consumeSlots = buyPlan.consumeSlots == null
-                ? new HashSet<>()
-                : new HashSet<>(buyPlan.consumeSlots);
+            ? new HashSet<>()
+            : new HashSet<>(buyPlan.consumeSlots);
         if (hasGoodsUniqueConflict(hero, buyPlan.finalGoods, consumeSlots)) {
             return GoodsMutationResult.noop();
         }
@@ -102,11 +102,11 @@ public class BattleGoodsRuleService {
 
     public GoodsMutationResult moveGoods(Hero hero, int fromPos, int toPos) {
         if (hero == null
-                || fromPos < 0
-                || toPos < 0
-                || fromPos >= hero.getGoodsSlotSize()
-                || toPos >= hero.getGoodsSlotSize()
-                || fromPos == toPos) {
+            || fromPos < 0
+            || toPos < 0
+            || fromPos >= hero.getGoodsSlotSize()
+            || toPos >= hero.getGoodsSlotSize()
+            || fromPos == toPos) {
             return GoodsMutationResult.noop();
         }
         if (!hero.hasGoodsAt(fromPos)) {
@@ -132,45 +132,42 @@ public class BattleGoodsRuleService {
     }
 
     public record GoodsMutationResult(
-            boolean success,
-            boolean cpChanged,
-            boolean goodsChanged,
-            boolean heroChanged) {
-
+        boolean success,
+        boolean cpChanged,
+        boolean goodsChanged,
+        boolean heroChanged) {
 
         public static GoodsMutationResult noop() {
             return new GoodsMutationResult(false, false, false, false);
         }
 
         public static GoodsMutationResult changed(boolean cpChanged,
-                                                  boolean goodsChanged,
-                                                  boolean heroChanged) {
+            boolean goodsChanged,
+            boolean heroChanged) {
             return new GoodsMutationResult(true, cpChanged, goodsChanged, heroChanged);
         }
     }
 
     public record GoodsUseResult(
-            boolean success,
-            int skillId,
-            boolean goodsChanged,
-            boolean heroChanged) {
+        boolean success,
+        int skillId,
+        boolean goodsChanged,
+        boolean heroChanged) {
 
         public static GoodsUseResult noop() {
             return new GoodsUseResult(false, 0, false, false);
         }
 
         public static GoodsUseResult changed(int skillId,
-                                             boolean goodsChanged,
-                                             boolean heroChanged) {
+            boolean goodsChanged,
+            boolean heroChanged) {
             return new GoodsUseResult(true, skillId, goodsChanged, heroChanged);
         }
     }
 
     private enum GoodsDecreaseReason {
 
-        USE,
-        SELL,
-        COMPOSE
+        USE, SELL, COMPOSE
     }
 
     private boolean consumeBuyGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int cost) {
@@ -204,8 +201,8 @@ public class BattleGoodsRuleService {
     }
 
     private boolean hasGoodsUniqueConflict(Hero hero,
-                                           UnitConfigManager.GoodsBuyConfig finalGoods,
-                                           Set<Integer> consumeSlots) {
+        UnitConfigManager.GoodsBuyConfig finalGoods,
+        Set<Integer> consumeSlots) {
         if (hero == null || finalGoods == null) {
             return true;
         }
@@ -233,8 +230,8 @@ public class BattleGoodsRuleService {
     }
 
     private int resolveBuyGoodsInsertSlot(Hero hero,
-                                          UnitConfigManager.GoodsBuyConfig finalGoods,
-                                          Set<Integer> consumeSlots) {
+        UnitConfigManager.GoodsBuyConfig finalGoods,
+        Set<Integer> consumeSlots) {
         if (hero == null || finalGoods == null) {
             return -1;
         }
@@ -247,9 +244,9 @@ public class BattleGoodsRuleService {
                 continue;
             }
             if (hero.getGoodsTypeIdAt(i) == finalGoods.goodsTypeId
-                    && hero.getGoodsSpecialFlagAt(i) == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
-                    && finalSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
-                    && projectedCount < maxOverlap) {
+                && hero.getGoodsSpecialFlagAt(i) == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+                && finalSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+                && projectedCount < maxOverlap) {
                 return i;
             }
         }
@@ -315,26 +312,26 @@ public class BattleGoodsRuleService {
         int newSkillId = resolveGoodsSkillId(goodsCfg);
         int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
         if (currentCount > 0
-                && currentTypeId == goodsCfg.goodsTypeId
-                && currentSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
-                && newSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
+            && currentTypeId == goodsCfg.goodsTypeId
+            && currentSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+            && newSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
             hero.setGoodsSlot(
-                    slot,
-                    goodsCfg.goodsTypeId,
-                    newSkillId,
-                    Math.min(maxOverlap, currentCount + 1),
-                    composed,
-                    Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+                slot,
+                goodsCfg.goodsTypeId,
+                newSkillId,
+                Math.min(maxOverlap, currentCount + 1),
+                composed,
+                Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
             hero.resetGoodsStateAt(slot);
             applyGoodsRuntimeOnInsert(hero, goodsCfg);
             return;
         }
         hero.setGoodsSlot(slot,
-                goodsCfg.goodsTypeId,
-                newSkillId,
-                resolveBoughtGoodsCount(goodsCfg),
-                composed,
-                newSpecialFlag);
+            goodsCfg.goodsTypeId,
+            newSkillId,
+            resolveBoughtGoodsCount(goodsCfg),
+            composed,
+            newSpecialFlag);
         hero.resetGoodsStateAt(slot);
         applyGoodsRuntimeOnInsert(hero, goodsCfg);
     }
@@ -345,14 +342,16 @@ public class BattleGoodsRuleService {
     }
 
     private void mountGoodsPassiveSkills(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
-        if (hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null || goodsCfg.passiveSkillIds.isEmpty()) {
+        if (hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null
+            || goodsCfg.passiveSkillIds.isEmpty()) {
             return;
         }
         for (Integer passiveSkillId : goodsCfg.passiveSkillIds) {
             if (passiveSkillId == null || passiveSkillId <= 0 || hero.getGoodsPassiveUniqueId(passiveSkillId) > 0) {
                 continue;
             }
-            long uniqueId = session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
+            long uniqueId =
+                session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
             if (uniqueId > 0) {
                 hero.bindGoodsPassiveUniqueId(passiveSkillId, uniqueId);
             }
@@ -360,7 +359,8 @@ public class BattleGoodsRuleService {
     }
 
     private void unmountGoodsPassiveSkills(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
-        if (hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null || goodsCfg.passiveSkillIds.isEmpty()) {
+        if (hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null
+            || goodsCfg.passiveSkillIds.isEmpty()) {
             return;
         }
         for (Integer passiveSkillId : goodsCfg.passiveSkillIds) {
@@ -382,8 +382,10 @@ public class BattleGoodsRuleService {
             if (!hero.hasGoodsAt(i)) {
                 continue;
             }
-            UnitConfigManager.GoodsBuyConfig slotCfg = session.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
-            if (slotCfg != null && slotCfg.passiveSkillIds != null && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
+            UnitConfigManager.GoodsBuyConfig slotCfg =
+                session.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
+            if (slotCfg != null && slotCfg.passiveSkillIds != null
+                && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
                 return true;
             }
         }
@@ -399,33 +401,52 @@ public class BattleGoodsRuleService {
                 continue;
             }
             switch (effectCfg.attrType) {
-                case 5 -> hero.setPhysicalAttack(hero.getPhysicalAttack() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 5 ->
+                    hero.setPhysicalAttack(hero.getPhysicalAttack() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 6 -> hero.setMagicAttack(hero.getMagicAttack() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 7 -> hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 7 ->
+                    hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 8 -> hero.setMagicDefense(hero.getMagicDefense() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 9 -> hero.addMoveSpeed(signedGoodsEffectDelta(effectCfg.value, add));
                 case 10 -> hero.addAttackSpeed(signedGoodsEffectDelta(effectCfg.value, add));
                 case 11 -> hero.modifyAttribute(AttributeType.MAX_HEALTH, signedGoodsEffectDelta(effectCfg.value, add));
                 case 12 -> hero.modifyAttribute(AttributeType.MAX_MANA, signedGoodsEffectDelta(effectCfg.value, add));
-                case 13 -> hero.modifyAttribute(AttributeType.HEALTH_RECOVER_RATE, signedGoodsEffectDelta(effectCfg.value, add));
-                case 14 -> hero.modifyAttribute(AttributeType.MANA_RECOVER_RATE, signedGoodsEffectDelta(effectCfg.value, add));
-                case 20 -> hero.setLifeSteal(hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 23 -> hero.setCritRate(hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 24 -> hero.setCritDamage(hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 30 -> hero.setArmorPenetration(hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 13 -> hero.modifyAttribute(AttributeType.HEALTH_RECOVER_RATE,
+                    signedGoodsEffectDelta(effectCfg.value, add));
+                case 14 ->
+                    hero.modifyAttribute(AttributeType.MANA_RECOVER_RATE, signedGoodsEffectDelta(effectCfg.value, add));
+                case 20 -> hero.setLifeSteal(
+                    hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 23 -> hero
+                    .setCritRate(hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 24 -> hero.setCritDamage(
+                    hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 30 ->
+                    hero.setArmorPenetration(hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 31 -> hero.setArmorPenetrationPercentPermille(
-                        hero.getArmorPenetrationPercentPermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 32 -> hero.setMagicPenetration(hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+                    hero.getArmorPenetrationPercentPermille()
+                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 32 ->
+                    hero.setMagicPenetration(hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 33 -> hero.setMagicPenetrationPercentPermille(
-                        hero.getMagicPenetrationPercentPermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 34 -> hero.setCooldownReducePermille(hero.getCooldownReducePermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 35 -> hero.setPhysicalDamageReduceRate(hero.getPhysicalDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 36 -> hero.setMagicDamageReduceRate(hero.getMagicDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 37 -> hero.setTrueDamageReduceRate(hero.getTrueDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 38 -> hero.setPhysicalDamageReduceNum(hero.getPhysicalDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 39 -> hero.setMagicDamageReduceNum(hero.getMagicDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 40 -> hero.setTrueDamageReduceNum(hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 41 -> hero.setSpellVamp(hero.getSpellVampPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                    hero.getMagicPenetrationPercentPermille()
+                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 34 -> hero.setCooldownReducePermille(
+                    hero.getCooldownReducePermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 35 -> hero.setPhysicalDamageReduceRate(
+                    hero.getPhysicalDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 36 -> hero.setMagicDamageReduceRate(
+                    hero.getMagicDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 37 -> hero.setTrueDamageReduceRate(
+                    hero.getTrueDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 38 -> hero.setPhysicalDamageReduceNum(
+                    hero.getPhysicalDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 39 -> hero.setMagicDamageReduceNum(
+                    hero.getMagicDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 40 -> hero.setTrueDamageReduceNum(
+                    hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 41 -> hero.setSpellVamp(
+                    hero.getSpellVampPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 default -> {
                 }
             }
@@ -440,7 +461,6 @@ public class BattleGoodsRuleService {
         // Java 这里对 rate 类属性统一累加后再按 add/remove 取符号。
         return effectCfg.value + effectCfg.percent;
     }
-
 
     private int signedGoodsEffectDelta(int delta, boolean add) {
         return add ? delta : -delta;
@@ -480,11 +500,11 @@ public class BattleGoodsRuleService {
         }
 
         hero.setGoodsSlot(slot,
-                currentTypeId,
-                currentSkillId,
-                currentCount - 1,
-                false,
-                Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+            currentTypeId,
+            currentSkillId,
+            currentCount - 1,
+            false,
+            Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
         hero.resetGoodsStateAt(slot);
     }
 
@@ -495,11 +515,11 @@ public class BattleGoodsRuleService {
 
         var skillManager = session.getSkillManager(hero.getObjectId());
         return skillManager != null && skillManager.startCastSkill(
-                goodsCfg.skillId,
-                hero,
-                (float) hero.getPosX(),
-                (float) hero.getPosY(),
-                (float) hero.getPosZ(),
-                System.currentTimeMillis());
+            goodsCfg.skillId,
+            hero,
+            (float) hero.getPosX(),
+            (float) hero.getPosY(),
+            (float) hero.getPosZ(),
+            System.currentTimeMillis());
     }
 }

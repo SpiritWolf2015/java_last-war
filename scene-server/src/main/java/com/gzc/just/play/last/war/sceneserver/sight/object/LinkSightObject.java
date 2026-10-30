@@ -11,20 +11,26 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 public final class LinkSightObject implements ISSightObject {
 
     private final long linkObjGuid;
+
     private final long casterGuid;
+
     private final long targetGuid;
+
     private final int effectId;
+
     private final int uniqueId;
+
     private final Position beginPos;
+
     private final boolean useCasterPosAsStartPoint;
 
     public LinkSightObject(long linkObjGuid,
-                           long casterGuid,
-                           long targetGuid,
-                           int effectId,
-                           int uniqueId,
-                           Position beginPos,
-                           boolean useCasterPosAsStartPoint) {
+        long casterGuid,
+        long targetGuid,
+        int effectId,
+        int uniqueId,
+        Position beginPos,
+        boolean useCasterPosAsStartPoint) {
         this.linkObjGuid = linkObjGuid;
         this.casterGuid = casterGuid;
         this.targetGuid = targetGuid;

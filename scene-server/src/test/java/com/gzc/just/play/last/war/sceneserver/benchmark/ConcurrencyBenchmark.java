@@ -47,10 +47,15 @@ import org.openjdk.jmh.annotations.Warmup;
 public class ConcurrencyBenchmark {
 
     private Random random = new Random();
+
     private List<Player> players;
+
     private Map<String, Player> playerMap;
+
     private ExecutorService executorService;
+
     private AtomicInteger messageCounter = new AtomicInteger(0);
+
     private ReentrantLock lock = new ReentrantLock();
 
     @BeforeEach
@@ -64,14 +69,14 @@ public class ConcurrencyBenchmark {
                 1000 + i,
                 "Player" + i,
                 20 + (i % 60), // 等级范围 20-79
-                1000 + i * 10
-            );
+                1000 + i * 10);
             players.add(player);
             playerMap.put(player.name, player);
         }
 
         // 初始化线程池（虚拟线程固定并发度版本）
-        executorService = com.gzc.just.play.last.war.common.thread.VirtualExecutors.newVirtualFixedExecutor(10, "scene-bench");
+        executorService =
+            com.gzc.just.play.last.war.common.thread.VirtualExecutors.newVirtualFixedExecutor(10, "scene-bench");
 
     }
 
@@ -234,8 +239,7 @@ public class ConcurrencyBenchmark {
                     playerId,
                     "Player" + playerId,
                     20 + (playerId % 60),
-                    1000
-                );
+                    1000);
                 playerMap.put(player.name, player);
                 return true;
             }
@@ -323,12 +327,19 @@ public class ConcurrencyBenchmark {
     // 简化的内部类
     private static class Player {
         int id;
+
         String name;
+
         int level;
+
         int health;
+
         int maxHealth = 1000;
+
         int exp;
+
         long lastActive = System.currentTimeMillis();
+
         int resourceLock = 0;
 
         public Player(int id, String name, int level, int health) {

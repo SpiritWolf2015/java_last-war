@@ -57,7 +57,8 @@ public final class RobotAiConfigManager {
      * <p>
      * 返回：paths[pathIndex][nodeIndex]。
      */
-    public List<List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> getPathVec(int mapId, int campId) {
+    public List<List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> getPathVec(int mapId,
+        int campId) {
         Map<Integer, List<RobotAIPathCfg>> byCamp = pathByMapIdAndCamp.get(mapId);
         if (byCamp == null) {
             return java.util.Collections.emptyList();
@@ -79,7 +80,8 @@ public final class RobotAiConfigManager {
         java.util.ArrayList<Integer> pathIds = new java.util.ArrayList<>(byPath.keySet());
         java.util.Collections.sort(pathIds);
 
-        java.util.ArrayList<java.util.List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> out = new java.util.ArrayList<>();
+        java.util.ArrayList<java.util.List<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position>> out =
+            new java.util.ArrayList<>();
         for (Integer pidObj : pathIds) {
             int pid = pidObj != null ? pidObj : 0;
             java.util.List<RobotAIPathCfg> list = byPath.get(pid);
@@ -88,7 +90,8 @@ public final class RobotAiConfigManager {
             }
             list.sort(java.util.Comparator.comparingInt(a -> a != null ? a.id : 0));
 
-            java.util.ArrayList<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position> path = new java.util.ArrayList<>();
+            java.util.ArrayList<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position> path =
+                new java.util.ArrayList<>();
             for (RobotAIPathCfg p : list) {
                 if (p == null) {
                     continue;
@@ -101,7 +104,6 @@ public final class RobotAiConfigManager {
         }
         return out;
     }
-
 
     public void clear() {
         cfgByAiType.clear();
@@ -140,7 +142,8 @@ public final class RobotAiConfigManager {
         cfgByAiType.clear();
         cfgByAiType.putAll(local);
 
-        LOGGER.info("Load RobotAICfg: ok={} bad={} total={} aiTypes={}", ok, bad, msg.getCfgCount(), cfgByAiType.keySet());
+        LOGGER.info("Load RobotAICfg: ok={} bad={} total={} aiTypes={}", ok, bad, msg.getCfgCount(),
+            cfgByAiType.keySet());
     }
 
     public void loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList msg) {
@@ -168,16 +171,17 @@ public final class RobotAiConfigManager {
             }
             RobotAIPathCfg parsed = toRobotAiPathConfig(src);
             local
-                    .computeIfAbsent(parsed.mapId, k -> new HashMap<>())
-                    .computeIfAbsent(parsed.campId, k -> new ArrayList<>())
-                    .add(parsed);
+                .computeIfAbsent(parsed.mapId, k -> new HashMap<>())
+                .computeIfAbsent(parsed.campId, k -> new ArrayList<>())
+                .add(parsed);
             ok++;
         }
 
         pathByMapIdAndCamp.clear();
         pathByMapIdAndCamp.putAll(local);
 
-        LOGGER.info("Load RobotAIPathCfg: ok={} bad={} total={} mapIds={}", ok, bad, msg.getCfgCount(), pathByMapIdAndCamp.keySet());
+        LOGGER.info("Load RobotAIPathCfg: ok={} bad={} total={} mapIds={}", ok, bad, msg.getCfgCount(),
+            pathByMapIdAndCamp.keySet());
     }
 
     /**
@@ -202,9 +206,9 @@ public final class RobotAiConfigManager {
 
         // 1) 找 root
         RobotAICfg rootCfg = cfgs.stream()
-                .filter(c -> c != null && c.parentId == 0)
-                .min(Comparator.comparingInt(c -> c.id))
-                .orElse(null);
+            .filter(c -> c != null && c.parentId == 0)
+            .min(Comparator.comparingInt(c -> c.id))
+            .orElse(null);
         if (rootCfg == null) {
             return null;
         }
@@ -218,7 +222,7 @@ public final class RobotAiConfigManager {
             BehaviorNode node = createNodeFromCfg(c);
             if (node == null) {
                 LOGGER.warn("Robot BT cfg unsupported: aiType={} id={} parent={} nodeType={} modelId={}",
-                        c.aiType, c.id, c.parentId, c.nodeType, c.modelId);
+                    c.aiType, c.id, c.parentId, c.nodeType, c.modelId);
                 return null;
             }
             idToNode.put(c.id, node);
@@ -231,26 +235,26 @@ public final class RobotAiConfigManager {
 
         // 3) 建立父子关系（按 id 排序，保证树结构稳定）
         cfgs.stream()
-                .filter(c -> c != null)
-                .sorted(Comparator.comparingInt(c -> c.id))
-                .forEach(c -> {
-                    if (c.parentId == 0) {
-                        return;
-                    }
-                    BehaviorNode parent = idToNode.get(c.parentId);
-                    BehaviorNode child = idToNode.get(c.id);
-                    if (parent == null || child == null) {
-                        return;
-                    }
+            .filter(c -> c != null)
+            .sorted(Comparator.comparingInt(c -> c.id))
+            .forEach(c -> {
+                if (c.parentId == 0) {
+                    return;
+                }
+                BehaviorNode parent = idToNode.get(c.parentId);
+                BehaviorNode child = idToNode.get(c.id);
+                if (parent == null || child == null) {
+                    return;
+                }
 
-                    if (parent instanceof SelectorNode s) {
-                        s.addChild(child);
-                    } else if (parent instanceof SequenceNode s) {
-                        s.addChild(child);
-                    } else {
-                        // leaf 节点不应有子节点，忽略。
-                    }
-                });
+                if (parent instanceof SelectorNode s) {
+                    s.addChild(child);
+                } else if (parent instanceof SequenceNode s) {
+                    s.addChild(child);
+                } else {
+                    // leaf 节点不应有子节点，忽略。
+                }
+            });
 
         BehaviorTree tree = new BehaviorTree("HeroRobotBT-Cfg", heroUnit, root);
         tree.initialize();
@@ -327,12 +331,10 @@ public final class RobotAiConfigManager {
             case 80014 -> new RobotHaveSkillByTypeCondition("HaveSkillByType", p);
             case 80017 -> new RobotNotSilenceCondition("NotSilence");
 
-
             // 买装/吸附守门条件
             case 80003 -> new RobotHasItemToBuyCondition("HasItemToBuy");
             case 80004 -> new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
             case 80032 -> new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
-
 
             // 受击/攻击状态
             case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
@@ -341,13 +343,13 @@ public final class RobotAiConfigManager {
             // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist
             case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
             case 80015 -> new RobotSkillNotCdCondition("SkillNotCD");
-            case 80016 -> new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
+            case 80016 ->
+                new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
 
             case 80018 -> (p0 == 1)
 
-
-                    ? new RobotInAttackRangeCondition("InAttackRange")
-                    : new RobotSkillInDistCondition("SkillInDist");
+                ? new RobotInAttackRangeCondition("InAttackRange")
+                : new RobotSkillInDistCondition("SkillInDist");
             case 80022 -> new RobotSkillOutDistCondition("SkillOutDist", p0);
 
             // 目标相关
@@ -374,11 +376,7 @@ public final class RobotAiConfigManager {
             case 80043 -> new RobotCheckAttackTargetCondition("CheckAttackTarget");
             case 80044 -> new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
 
-
-
             // 行为阶段（近似）
-
-
 
             case 80037 -> new RobotAutoAttackingCondition("AutoAttacking");
             case 80038 -> new RobotUsingSkillCondition("UsingSkill");
@@ -419,23 +417,33 @@ public final class RobotAiConfigManager {
 
     }
 
-
     static final class RobotAICfg {
         int aiType;
+
         int id;
+
         int modelId;
+
         int nodeType;
+
         int parentId;
+
         int[] params;
     }
 
     static final class RobotAIPathCfg {
         int id;
+
         int mapId;
+
         int campId;
+
         int pathId;
+
         float x;
+
         float y;
+
         float z;
     }
 }

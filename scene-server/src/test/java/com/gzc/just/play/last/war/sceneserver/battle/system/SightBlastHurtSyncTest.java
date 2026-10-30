@@ -21,13 +21,13 @@ class SightBlastHurtSyncTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed,
-                            BattleSession session) {
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
@@ -61,7 +61,8 @@ class SightBlastHurtSyncTest {
         });
 
         // 观察者英雄
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero =
+            new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -69,7 +70,8 @@ class SightBlastHurtSyncTest {
         hero.setPosZ(0);
 
         // 目标英雄
-        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
+        TestGameUnit target =
+            new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -83,8 +85,8 @@ class SightBlastHurtSyncTest {
         // tick 建立可见性
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         received.clear();
 
@@ -102,8 +104,8 @@ class SightBlastHurtSyncTest {
 
         long t1 = 1600;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 再触发一次暴击扣血：不应发送给该 player
         target.takeFinalDamageWithPassive(10, hero, true, true, 10, t1);

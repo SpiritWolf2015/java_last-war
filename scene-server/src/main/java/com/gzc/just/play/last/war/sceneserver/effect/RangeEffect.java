@@ -30,11 +30,11 @@ public class RangeEffect extends SkillEffect {
     private transient BattleSession session;
 
     private double centerX;
+
     private double centerZ;
 
     /** 扇形/矩形用的朝向（对齐 C++ m_cDir）。 */
     private transient Vector3 shapeDir;
-
 
     private long nextIntervalAt;
 
@@ -43,7 +43,6 @@ public class RangeEffect extends SkillEffect {
 
     /** RangeEffect 下行用的 uniqueId（必须在 Begin/End 保持一致）。 */
     private int rangeUniqueId;
-
 
     public RangeEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
@@ -129,7 +128,6 @@ public class RangeEffect extends SkillEffect {
             session.notifySkillModelRange(caster.getObjectId(), config.getEffectId(), this.rangeUniqueId, shapeDir, cp);
         }
 
-
         long intervalMs = Math.max(0L, (long) config.getIntervalTime());
         boolean delayedByReleaseTime = config.getReleaseTimeDelay() > 0;
 
@@ -145,10 +143,7 @@ public class RangeEffect extends SkillEffect {
         // - 若被 releaseTimeDelay 挡住，则保持 startTime，让 delay 结束后的首个 Update 立即触发。
         this.nextIntervalAt = delayedByReleaseTime ? startTime : (startTime + intervalMs);
 
-
     }
-
-
 
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
@@ -168,7 +163,7 @@ public class RangeEffect extends SkillEffect {
         // 2) 次数用完 + lifeTime 超时 → eEC_EffectEnd（次数用完但 lifeTime 未到时 Range 继续存活作为视野对象）
         // 注意：C++ 两个分支都检查 lifeTime，因此统一合并为 "lifeTime 到期即结束"。
         if ((durationMs > 0 && (currentTime - startTime) > durationMs)
-                || (durationMs <= 0 && currentTime > startTime)) {
+            || (durationMs <= 0 && currentTime > startTime)) {
             return true;
         }
 
@@ -188,7 +183,6 @@ public class RangeEffect extends SkillEffect {
         return false;
     }
 
-
     @Override
     protected void onEnd() {
         // end 链由 SkillEffect 基类统一触发
@@ -205,7 +199,6 @@ public class RangeEffect extends SkillEffect {
         }
 
     }
-
 
     private void tryTriggerInterval(long nowMillis) {
         if (session == null || caster == null || config == null) {
@@ -224,8 +217,6 @@ public class RangeEffect extends SkillEffect {
         List<Integer> nextIds = config.getIntervalNextEffectIds();
         boolean useStructured = nextCfgs != null && !nextCfgs.isEmpty();
         boolean hasNext = useStructured || (nextIds != null && !nextIds.isEmpty());
-
-
 
         EffectConfig.RangeShapeType shape = config.getRangeShapeType();
         if (shape == null) {
@@ -279,7 +270,8 @@ public class RangeEffect extends SkillEffect {
                             fullAngle = Math.toRadians(fullAngle);
                         }
                         double halfTheta = fullAngle * 0.5;
-                        in = BattleMath.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r, shapeDir);
+                        in = BattleMath.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
+                            shapeDir);
                     }
                     break;
                 }
@@ -301,7 +293,6 @@ public class RangeEffect extends SkillEffect {
                 break;
             }
         }
-
 
         if (selected.isEmpty()) {
             return;
@@ -331,23 +322,23 @@ public class RangeEffect extends SkillEffect {
                 if (hasNext) {
                     Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;
                     if (useStructured) {
-                        session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                        session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t,
+                            sourceSkill, chainPos, tarDir);
                     } else {
-                        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t, sourceSkill, chainPos, tarDir);
+                        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t,
+                            sourceSkill, chainPos, tarDir);
                     }
                 }
 
-
             } catch (Exception e) {
                 LOGGER.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
-                        session.getBattleId(),
-                        caster.getObjectId(),
-                        t != null ? t.getObjectId() : 0,
-                        config.getEffectId(),
-                        e);
+                    session.getBattleId(),
+                    caster.getObjectId(),
+                    t != null ? t.getObjectId() : 0,
+                    config.getEffectId(),
+                    e);
             }
         }
-
 
     }
 

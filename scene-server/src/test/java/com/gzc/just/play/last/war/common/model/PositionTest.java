@@ -21,8 +21,11 @@ import org.junit.jupiter.api.Test;
 class PositionTest {
 
     private Position position1;
+
     private Position position2;
+
     private Position position3;
+
     private Position origin;
 
     @BeforeEach

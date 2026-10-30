@@ -15,7 +15,9 @@ public class PassiveEffectRelive implements PassiveEffect {
     private final GameUnit ownerRef;
 
     private boolean triggered;
+
     private boolean finished;
+
     private long reliveAtMillis;
 
     public PassiveEffectRelive(PassiveEffectConfig cfg, GameUnit ownerRef) {

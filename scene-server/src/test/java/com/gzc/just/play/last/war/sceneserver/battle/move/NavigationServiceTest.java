@@ -31,12 +31,15 @@ class NavigationServiceTest {
 
     @Mock
     private BattleSession session;
+
     @Mock
     private GameUnit unit;
+
     @Mock
     private GameUnit obstacle;
 
     private BattlePathCacheService battlePathCacheService;
+
     private NavigationService navigationService;
 
     @BeforeEach
@@ -55,10 +58,9 @@ class NavigationServiceTest {
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
 
-
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<WorldPoint>> pathCaptor = (ArgumentCaptor<List<WorldPoint>>) (ArgumentCaptor<?>) ArgumentCaptor.forClass(List.class);
-
+        ArgumentCaptor<List<WorldPoint>> pathCaptor =
+            (ArgumentCaptor<List<WorldPoint>>) (ArgumentCaptor<?>) ArgumentCaptor.forClass(List.class);
 
         navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
         navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
@@ -107,7 +109,6 @@ class NavigationServiceTest {
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
-
 
         navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
 

@@ -43,11 +43,11 @@ public class BattleSyncAllBattleInfoService {
      */
     public boolean reportToCentral() {
         List<BattleInfo> battles = enhancedBattleSessionManager == null
-                ? List.of()
-                : enhancedBattleSessionManager.getAllBattleInfos();
+            ? List.of()
+            : enhancedBattleSessionManager.getAllBattleInfos();
 
         SSToCS.SyncAllBattleInfo.Builder builder = SSToCS.SyncAllBattleInfo.newBuilder()
-                .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo);
+            .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo);
 
         long maxBattleId = 0L;
         int playing = 0;
@@ -67,17 +67,16 @@ public class BattleSyncAllBattleInfoService {
         builder.setMaxbattleid(maxBattleId);
 
         boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-                ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE,
-                builder.build()
-        );
+            ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE,
+            builder.build());
 
         if (ok) {
             LOGGER.info("[BATTLE_SYNC] reported SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
-                    playing, maxBattleId);
+                playing, maxBattleId);
         } else {
             LOGGER.warn("[BATTLE_SYNC] failed to report SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
-                    playing, maxBattleId);
+                playing, maxBattleId);
         }
         return ok;
     }

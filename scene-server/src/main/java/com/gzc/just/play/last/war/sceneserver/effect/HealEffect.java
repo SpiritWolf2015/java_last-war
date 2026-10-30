@@ -24,6 +24,7 @@ public class HealEffect extends SkillEffect {
     private static final Logger LOGGER = LoggerFactory.getLogger(HealEffect.class);
 
     private long lastTriggerTime;
+
     private int triggerCount;
 
     public HealEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
@@ -87,7 +88,7 @@ public class HealEffect extends SkillEffect {
             return;
         }
         BattleSession session =
-                caster != null ? caster.getSession() : null;
+            caster != null ? caster.getSession() : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;
@@ -117,8 +118,8 @@ public class HealEffect extends SkillEffect {
                 // 记录日志
                 if (LOGGER.isDebugEnabled()) {
                     LOGGER.debug("Heal effect triggered: {} -> {} heal={} HP {}->{}",
-                            caster.getObjectId(), target.getObjectId(),
-                            healAmount, beforeHp, afterHp);
+                        caster.getObjectId(), target.getObjectId(),
+                        healAmount, beforeHp, afterHp);
                 }
 
                 // 触发治疗事件
@@ -159,7 +160,6 @@ public class HealEffect extends SkillEffect {
             healAmount *= multiplier;
         }
 
-
         // 如果是百分比治疗
         if (config.isPercentage()) {
             int maxHp = target.getMaxHealth();
@@ -197,7 +197,6 @@ public class HealEffect extends SkillEffect {
     private boolean canHealTarget(GameUnit target) {
         return config != null && config.isTargetAllowed(caster, target);
     }
-
 
     /**
      * 治疗完成后的回调
@@ -264,18 +263,18 @@ public class HealEffect extends SkillEffect {
                 return master != null ? master.getMaxHealth() : 0;
             case SELF_LOST_HP_PERCENT:
                 return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
-                        master != null ? master.getMaxHealth() : 0);
+                    master != null ? master.getMaxHealth() : 0);
             case SELF_NOW_MP:
                 return master != null ? master.getCurrentMana() : 0;
             case SELF_MAX_MP:
                 return master != null ? master.getMaxMana() : 0;
             case SELF_LOST_MP_PERCENT:
                 return calculateLostPercent(master != null ? master.getCurrentMana() : 0,
-                        master != null ? master.getMaxMana() : 0);
+                    master != null ? master.getMaxMana() : 0);
             case SELF_LEVEL:
                 return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
-                        ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
-                        : 0;
+                    ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
+                    : 0;
             case SELF_MOVE_SPEED:
                 return master != null ? (float) master.getMoveSpeed() : 0;
 
@@ -294,18 +293,18 @@ public class HealEffect extends SkillEffect {
                 return target != null ? target.getMaxHealth() : 0;
             case TAR_LOST_HP_PERCENT:
                 return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
-                        target != null ? target.getMaxHealth() : 0);
+                    target != null ? target.getMaxHealth() : 0);
             case TAR_NOW_MP:
                 return target != null ? target.getCurrentMana() : 0;
             case TAR_MAX_MP:
                 return target != null ? target.getMaxMana() : 0;
             case TAR_LOST_MP_PERCENT:
                 return calculateLostPercent(target != null ? target.getCurrentMana() : 0,
-                        target != null ? target.getMaxMana() : 0);
+                    target != null ? target.getMaxMana() : 0);
             case TAR_LEVEL:
                 return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
-                        ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
-                        : 0;
+                    ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
+                    : 0;
             case TAR_MOVE_SPEED:
                 return target != null ? (float) target.getMoveSpeed() : 0;
 

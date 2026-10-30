@@ -25,6 +25,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
 
     private static final class FixedCondition extends ConditionNode {
         private final Result fixedResult;
+
         private int tickCount;
 
         private FixedCondition(String name, Result fixedResult) {
@@ -46,7 +47,9 @@ class RobotBehaviorTreeCompositeSemanticTest {
 
     private static final class RecordingAction extends ActionNode {
         private final Result fixedResult;
+
         private final List<String> executionLog;
+
         private int tickCount;
 
         private RecordingAction(String name, Result fixedResult, List<String> executionLog) {
@@ -81,8 +84,8 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(sequence);
 
         List<String> names = root.getChildren().stream()
-                .map(BehaviorNode::getName)
-                .collect(Collectors.toList());
+            .map(BehaviorNode::getName)
+            .collect(Collectors.toList());
         assertIterableEquals(List.of("Condition", "Sequence", "Action"), names);
     }
 

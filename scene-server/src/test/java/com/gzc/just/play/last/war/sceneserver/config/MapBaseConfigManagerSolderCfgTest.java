@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 class MapBaseConfigManagerSolderCfgTest {
 
     private final MapBaseConfigManager cfgManager = new MapBaseConfigManager();
+
     private final AltarBornNpcConfigManager altarCfgManager = new AltarBornNpcConfigManager();
 
     @Test

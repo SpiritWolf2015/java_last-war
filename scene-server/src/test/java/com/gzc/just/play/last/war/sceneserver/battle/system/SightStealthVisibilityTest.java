@@ -23,7 +23,7 @@ class SightStealthVisibilityTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -71,21 +71,24 @@ class SightStealthVisibilityTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed =
+            new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue =
+            new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        TestGameUnit stealthUnit = new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit stealthUnit =
+            new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         stealthUnit.initialize();
         stealthUnit.setVisible(true);
         stealthUnit.setActive(true);
@@ -104,8 +107,8 @@ class SightStealthVisibilityTest {
         assertTrue(stealthUnit.getBuffManager().addBuff(stealthCfg, heroBlue, t0));
 
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToRed = flattenAppearedObjGuids(appears.get(pRed));
         HashSet<Long> appearedToBlue = flattenAppearedObjGuids(appears.get(pBlue));
@@ -119,8 +122,8 @@ class SightStealthVisibilityTest {
 
         long t1 = 1600;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToRedOb = flattenAppearedObjGuids(appears.get(pRed));
         assertTrue(appearedToRedOb.contains(stealthGuid), "OB watcher 应能看到 STEALTH 单位");
@@ -165,21 +168,24 @@ class SightStealthVisibilityTest {
             return true;
         });
 
-        TestGameUnit heroRed = new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit heroRed =
+            new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroRed.initialize();
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
         heroRed.setPosZ(0);
 
-        TestGameUnit heroBlue = new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit heroBlue =
+            new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroBlue.initialize();
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        TestGameUnit hiddenUnit = new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit hiddenUnit =
+            new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         hiddenUnit.initialize();
         hiddenUnit.setVisible(true);
         hiddenUnit.setActive(true);
@@ -196,8 +202,8 @@ class SightStealthVisibilityTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToRed = flattenAppearedObjGuids(appears.get(pRed));
         HashSet<Long> appearedToBlue = flattenAppearedObjGuids(appears.get(pBlue));
@@ -210,8 +216,8 @@ class SightStealthVisibilityTest {
 
         long t1 = 1600;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> revealedToRed = flattenAppearedObjGuids(appears.get(pRed));
         assertTrue(revealedToRed.contains(hiddenGuid), "开启反隐后，敌方 watcher 应恢复看到隐身单位");
@@ -222,8 +228,8 @@ class SightStealthVisibilityTest {
 
         long t2 = 2200;
         session.getSightSystem().tick(t2,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> disappearedFromRed = flattenDisappearedObjGuids(disappears.get(pRed));
         assertTrue(disappearedFromRed.contains(hiddenGuid), "关闭反隐后，敌方 watcher 应再次收到隐身单位消失");

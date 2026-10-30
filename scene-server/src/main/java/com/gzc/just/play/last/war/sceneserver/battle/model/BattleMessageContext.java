@@ -7,9 +7,13 @@ import io.netty.channel.ChannelHandlerContext;
  */
 public class BattleMessageContext {
     private final long playerId;
+
     private final int messageId;
+
     private final byte[] messageBytes;
+
     private final long timestamp;
+
     private final ChannelHandlerContext ctx;
 
     public BattleMessageContext(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {

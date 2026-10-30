@@ -28,10 +28,13 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleSession battleSession;
 
@@ -58,24 +61,23 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
     @DisplayName("GuideStep 消息应投递到 BattleSession guide facade")
     void shouldDelegateGuideStepCompToBattleSessionFacade() {
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
-                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
-                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
-                        .setStepid(1001)
-                        .build())
-                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
-                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ecomptask)
-                        .setStepid(90018)
-                        .build())
-                .build();
+            .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
+                .setStepid(1001)
+                .build())
+            .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                .setDtype(GCToSS.AskSSGuideStepComp.edotype.ecomptask)
+                .setStepid(90018)
+                .build())
+            .build();
 
         handler.handleGuideStepComp(1L, msg);
 
-        verify(battleSession).handleGuideStepComp(eq(1L), argThat(x ->
-                x != null
-                        && x.getInfoCount() == 2
-                        && x.getInfo(0).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ebornhero
-                        && x.getInfo(0).getStepid() == 1001
-                        && x.getInfo(1).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ecomptask
-                        && x.getInfo(1).getStepid() == 90018));
+        verify(battleSession).handleGuideStepComp(eq(1L), argThat(x -> x != null
+            && x.getInfoCount() == 2
+            && x.getInfo(0).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ebornhero
+            && x.getInfo(0).getStepid() == 1001
+            && x.getInfo(1).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ecomptask
+            && x.getInfo(1).getStepid() == 90018));
     }
 }

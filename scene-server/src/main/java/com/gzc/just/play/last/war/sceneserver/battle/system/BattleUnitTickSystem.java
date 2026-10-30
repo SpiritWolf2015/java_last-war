@@ -35,26 +35,32 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 public class BattleUnitTickSystem {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitTickSystem.class);
+
     private static final long WANT_USE_SKILL_MOVE_REFRESH_MS = 500L;
+
     private static final long STAND_ATTACK_COOLDOWN_TAIL_MS = 100L;
 
-
     private final BattleSession session;
+
     private final UnitRegistry unitRegistry;
+
     private final BattleWorldLifecycleService worldLifecycleService;
+
     private final SkillStateSyncSystem skillStateSyncSystem;
+
     private final ActionStateSyncSystem actionStateSyncSystem;
+
     private final MovementSyncSystem movementSyncSystem;
 
     /** 上一 tick 仍处于冷却中的技能：objGuid -> skillId 集合，用于检测「剩余 CD 由 >0 变为 0」的边沿。 */
     private final Map<Long, Set<Integer>> coolingSkillIdsByUnit = new HashMap<>();
 
     public BattleUnitTickSystem(BattleSession session,
-                                UnitRegistry unitRegistry,
-                                BattleWorldLifecycleService worldLifecycleService,
-                                SkillStateSyncSystem skillStateSyncSystem,
-                                ActionStateSyncSystem actionStateSyncSystem,
-                                MovementSyncSystem movementSyncSystem) {
+        UnitRegistry unitRegistry,
+        BattleWorldLifecycleService worldLifecycleService,
+        SkillStateSyncSystem skillStateSyncSystem,
+        ActionStateSyncSystem actionStateSyncSystem,
+        MovementSyncSystem movementSyncSystem) {
         this.session = session;
         this.unitRegistry = unitRegistry;
         this.worldLifecycleService = worldLifecycleService;
@@ -72,23 +78,23 @@ public class BattleUnitTickSystem {
     }
 
     protected void processUnitSafely(GameUnit unit,
-                                     long nowMillis,
-                                     long deltaMillis,
-                                     List<Long> autoRemoveObjGuids) {
+        long nowMillis,
+        long deltaMillis,
+        List<Long> autoRemoveObjGuids) {
         try {
             processUnitTick(unit, nowMillis, deltaMillis, autoRemoveObjGuids);
         } catch (Exception e) {
             LOGGER.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}",
-                    session.getBattleId(),
-                    unit != null ? unit.getObjectId() : 0,
-                    e);
+                session.getBattleId(),
+                unit != null ? unit.getObjectId() : 0,
+                e);
         }
     }
 
     protected void processUnitTick(GameUnit unit,
-                                   long nowMillis,
-                                   long deltaMillis,
-                                   List<Long> autoRemoveObjGuids) {
+        long nowMillis,
+        long deltaMillis,
+        List<Long> autoRemoveObjGuids) {
         if (unit == null) {
             return;
         }
@@ -119,7 +125,6 @@ public class BattleUnitTickSystem {
         }
     }
 
-
     protected void processHeroWantUseSkill(GameUnit unit, long nowMillis) {
         if (!(unit instanceof Hero hero) || hero.isDead() || hero.isDestroyed() || !hero.isActive()) {
             return;
@@ -146,7 +151,6 @@ public class BattleUnitTickSystem {
             return;
         }
 
-
         GameUnit target = session.getUnit(chase.getTargetObjGuid());
         if (target == null || target.isDead() || target.isReliving()) {
             session.clearWantUseSkill(playerGuid);
@@ -158,13 +162,12 @@ public class BattleUnitTickSystem {
                 hero.stopMove(false);
             }
             boolean started = skillManager.startCastSkill(
-                    chase.getSkillId(),
-                    target,
-                    (float) target.getPosX(),
-                    (float) target.getPosY(),
-                    (float) target.getPosZ(),
-                    nowMillis
-            );
+                chase.getSkillId(),
+                target,
+                (float) target.getPosX(),
+                (float) target.getPosY(),
+                (float) target.getPosZ(),
+                nowMillis);
             if (started) {
                 session.clearWantUseSkill(playerGuid);
                 return;
@@ -183,9 +186,9 @@ public class BattleUnitTickSystem {
     }
 
     private static boolean shouldRefreshWantUseSkillMove(Hero hero,
-                                                         HeroSkillChaseRuntime chase,
-                                                         GameUnit target,
-                                                         long nowMillis) {
+        HeroSkillChaseRuntime chase,
+        GameUnit target,
+        long nowMillis) {
         if (!hero.isMoving()) {
             return true;
         }
@@ -193,7 +196,7 @@ public class BattleUnitTickSystem {
             return false;
         }
         return Double.compare(target.getPosX(), chase.getTargetX()) != 0
-                || Double.compare(target.getPosZ(), chase.getTargetZ()) != 0;
+            || Double.compare(target.getPosZ(), chase.getTargetZ()) != 0;
     }
 
     protected void processHeroAutoAttack(GameUnit unit, long nowMillis) {
@@ -233,8 +236,8 @@ public class BattleUnitTickSystem {
         SkillManager skillManager = session.getSkillManager(hero.getObjectId());
         int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(session, hero);
         Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
-                ? skillManager.ensureSkill(normalAttackSkillId)
-                : null;
+            ? skillManager.ensureSkill(normalAttackSkillId)
+            : null;
         if (skillManager == null || normalAttackSkill == null) {
             session.clearStandAttack(playerGuid);
             return;
@@ -251,10 +254,10 @@ public class BattleUnitTickSystem {
 
         Long lockedTargetObjGuid = session.getLockedTarget(playerGuid);
         GameUnit target = (lockedTargetObjGuid != null && lockedTargetObjGuid > 0L)
-                ? session.getUnit(lockedTargetObjGuid)
-                : null;
+            ? session.getUnit(lockedTargetObjGuid)
+            : null;
         if (target == null || target.isDead() || target.isReliving()
-                || !GameObjectCamp.isEnemy(hero.getCamp(), target.getCamp())) {
+            || !GameObjectCamp.isEnemy(hero.getCamp(), target.getCamp())) {
             clearStandAttackOnCooldownTail(playerGuid, normalAttackSkill, nowMillis);
             return;
         }
@@ -268,13 +271,12 @@ public class BattleUnitTickSystem {
         }
 
         boolean started = skillManager.startCastSkill(
-                normalAttackSkill.getSkillId(),
-                target,
-                (float) target.getPosX(),
-                (float) target.getPosY(),
-                (float) target.getPosZ(),
-                nowMillis
-        );
+            normalAttackSkill.getSkillId(),
+            target,
+            (float) target.getPosX(),
+            (float) target.getPosY(),
+            (float) target.getPosZ(),
+            nowMillis);
         if (started) {
             session.setStandAttack(playerGuid, nowMillis);
             return;
@@ -316,7 +318,8 @@ public class BattleUnitTickSystem {
             return;
         }
 
-        Position nodePos = RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), runtime.getNodeIndex());
+        Position nodePos =
+            RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), runtime.getNodeIndex());
         if (nodePos == null) {
             session.clearMoveByPath(playerGuid);
             return;
@@ -325,11 +328,11 @@ public class BattleUnitTickSystem {
         if (!hero.isMoving()) {
             if (RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
                 Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
-                        session,
-                        hero,
-                        runtime.getPathIndex(),
-                        runtime.getNodeIndex(),
-                        runtime.isForward());
+                    session,
+                    hero,
+                    runtime.getPathIndex(),
+                    runtime.getNodeIndex(),
+                    runtime.isForward());
                 if (nextNodeIndex == null) {
                     session.clearMoveByPath(playerGuid);
                     return;
@@ -346,11 +349,11 @@ public class BattleUnitTickSystem {
         }
 
         Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
-                session,
-                hero,
-                runtime.getPathIndex(),
-                runtime.getNodeIndex(),
-                runtime.isForward());
+            session,
+            hero,
+            runtime.getPathIndex(),
+            runtime.getNodeIndex(),
+            runtime.isForward());
         if (nextNodeIndex != null) {
             issueMoveByPath(playerGuid, runtime, nextNodeIndex, nowMillis, hero);
             return;
@@ -361,15 +364,16 @@ public class BattleUnitTickSystem {
     }
 
     private void issueMoveByPath(long playerGuid,
-                                 HeroMoveByPathRuntime runtime,
-                                 int nodeIndex,
-                                 long nowMillis,
-                                 Hero hero) {
+        HeroMoveByPathRuntime runtime,
+        int nodeIndex,
+        long nowMillis,
+        Hero hero) {
         if (runtime == null || playerGuid <= 0 || hero == null) {
             return;
         }
 
-        Position nextNode = RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), nodeIndex);
+        Position nextNode =
+            RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), nodeIndex);
         if (nextNode == null) {
             session.clearMoveByPath(playerGuid);
             return;
@@ -397,7 +401,6 @@ public class BattleUnitTickSystem {
         if (unit instanceof Hero && hasSkillCooldownJustExpired(unit.getObjectId(), skillManager, nowMillis)) {
             session.notifySkillInfoChanged(unit.getObjectId());
         }
-
 
         skillStateSyncSystem.syncIfNeeded(unit);
     }

@@ -23,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
-
 @DisplayName("RangeEffect最小闭环测试")
 class RangeEffectTest {
 
@@ -32,18 +31,22 @@ class RangeEffectTest {
     private static final class RecordingSession extends BattleSession {
 
         private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
-        private final List<Long> triggeredTargetsByStructuredNext = new CopyOnWriteArrayList<>();
-        private final List<Integer> triggeredEffectIds = new CopyOnWriteArrayList<>();
-        private final List<Integer> rangeModelEmits = new CopyOnWriteArrayList<>();
-        private final List<Integer> rangeModelEnds = new CopyOnWriteArrayList<>();
 
+        private final List<Long> triggeredTargetsByStructuredNext = new CopyOnWriteArrayList<>();
+
+        private final List<Integer> triggeredEffectIds = new CopyOnWriteArrayList<>();
+
+        private final List<Integer> rangeModelEmits = new CopyOnWriteArrayList<>();
+
+        private final List<Integer> rangeModelEnds = new CopyOnWriteArrayList<>();
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
         }
 
         @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
+            long nowMillis) {
             if (effectIds != null) {
                 triggeredEffectIds.addAll(effectIds);
             }
@@ -58,27 +61,25 @@ class RangeEffectTest {
 
         @Override
         public void addEffectsFromCfg(List<Integer> effectIds,
-                                      GameUnit caster,
-                                      List<GameUnit> targets,
-                                      long nowMillis,
-                                      GameUnit startSkillUnit,
-                                      Skill sourceSkill,
-                                      Position chainPos,
-                                      Vector3 chainDir) {
+            GameUnit caster,
+            List<GameUnit> targets,
+            long nowMillis,
+            GameUnit startSkillUnit,
+            Skill sourceSkill,
+            Position chainPos,
+            Vector3 chainDir) {
             addEffectsFromCfg(effectIds, caster, targets, nowMillis);
         }
 
-
-
         @Override
         public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                           GameUnit caster,
-                                           List<GameUnit> targets,
-                                           long nowMillis,
-                                           GameUnit startSkillUnit,
-                                           Skill sourceSkill,
-                                           Position chainPos,
-                                           Vector3 chainDir) {
+            GameUnit caster,
+            List<GameUnit> targets,
+            long nowMillis,
+            GameUnit startSkillUnit,
+            Skill sourceSkill,
+            Position chainPos,
+            Vector3 chainDir) {
             if (targets != null) {
                 for (GameUnit t : targets) {
                     if (t != null) {
@@ -90,11 +91,10 @@ class RangeEffectTest {
 
         @Override
         public void notifySkillModelRange(long guid, int effectId, int uniqueId,
-                                         Vector3 dir,
-                                         Position pos) {
+            Vector3 dir,
+            Position pos) {
             rangeModelEmits.add(uniqueId);
         }
-
 
         @Override
         public void notifySkillModelRangeEnd(long guid, int uniqueId) {
@@ -469,7 +469,7 @@ class RangeEffectTest {
 
         // 目标在中心应直接命中
         assertEquals(List.of(80002L), session.triggeredTargets,
-                "Target at AOE center should be hit in SECTOR shape (C++ center-overlap special case)");
+            "Target at AOE center should be hit in SECTOR shape (C++ center-overlap special case)");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(targetAtCenter.getObjectId(), "end");
@@ -519,27 +519,26 @@ class RangeEffectTest {
         // 对齐 C++：Begin 末尾虽然会调用一次 Update，但 releaseTimeDelay 检查在前，
         // 因此前摇期间连 Begin 同拍都不应提前触发命中扫描。
         assertEquals(List.of(), session.triggeredTargets,
-                "Begin 同拍不应绕过 releaseTimeDelay 提前触发 interval");
+            "Begin 同拍不应绕过 releaseTimeDelay 提前触发 interval");
 
         // t0+500=1500：仍在 releaseTimeDelay(2000) 范围内，不应触发
         session.getEffectManager().tick(t0 + 500, 500);
         assertEquals(List.of(), session.triggeredTargets,
-                "Should NOT trigger interval during releaseTimeDelay period (500ms into delay)");
+            "Should NOT trigger interval during releaseTimeDelay period (500ms into delay)");
 
         // t0+1500=2500：仍在 releaseTimeDelay(2000) 范围内
         session.getEffectManager().tick(t0 + 1500, 1000);
         assertEquals(List.of(), session.triggeredTargets,
-                "Should NOT trigger interval during releaseTimeDelay period (1500ms into delay)");
+            "Should NOT trigger interval during releaseTimeDelay period (1500ms into delay)");
 
         // t0+2500=3500：已过 releaseTimeDelay(2000)，此时首个 Update 应立即触发一次
         session.getEffectManager().tick(t0 + 2500, 1000);
         assertEquals(List.of(90002L), session.triggeredTargets,
-                "Should trigger first interval immediately after releaseTimeDelay expires");
+            "Should trigger first interval immediately after releaseTimeDelay expires");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
     }
-
 
     @Test
     @DisplayName("次数用完后仍保持lifeTime存活（对齐 C++ m_RangeTimes >= n32RangeTimes 但 lifeTime 未到）")
@@ -590,7 +589,7 @@ class RangeEffectTest {
         assertTrue(range.isActive(), "Range should still be active when times exhausted but lifeTime not expired");
         // 不应再触发更多命中
         assertEquals(List.of(100002L), session.triggeredTargets,
-                "No more interval triggers after rangeTimes exhausted");
+            "No more interval triggers after rangeTimes exhausted");
 
         // t0+3000=4000：lifeTime 仍未到（5000ms），Range 应继续存活
         session.getEffectManager().tick(t0 + 3000, 2000);
@@ -602,7 +601,7 @@ class RangeEffectTest {
 
         // 有视野表现时，结束应下行 RangeEffectEnd
         assertTrue(session.rangeModelEnds.size() > 0,
-                "Should emit RangeEffectEnd when rangeHasEffect=true and lifeTime expires");
+            "Should emit RangeEffectEnd when rangeHasEffect=true and lifeTime expires");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
@@ -665,7 +664,7 @@ class RangeEffectTest {
         session.addEffect(range, 1000);
 
         assertEquals(List.of(110003L), session.triggeredTargets,
-                "Range 应跳过建筑目标，只命中仍被允许的怪物/NPC 目标");
+            "Range 应跳过建筑目标，只命中仍被允许的怪物/NPC 目标");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(building.getObjectId(), "end");

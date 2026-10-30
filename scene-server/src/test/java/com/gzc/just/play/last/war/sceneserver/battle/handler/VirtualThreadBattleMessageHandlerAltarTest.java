@@ -26,10 +26,13 @@ class VirtualThreadBattleMessageHandlerAltarTest {
 
     @Mock
     private BattleService battleService;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private BattleInfo battleInfo;
+
     @Mock
     private BattleSession battleSession;
 
@@ -56,9 +59,9 @@ class VirtualThreadBattleMessageHandlerAltarTest {
     @DisplayName("16397 应路由到 BattleSession.reportAltarStrawSolder")
     void reportAltarStrawSolderShouldRouteToBattleSession() {
         GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
-                .setIndex(102)
-                .setType(22001)
-                .build();
+            .setIndex(102)
+            .setType(22001)
+            .build();
 
         handler.handleReportAltarStrawSolder(1L, msg);
 

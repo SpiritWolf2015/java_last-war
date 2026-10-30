@@ -252,7 +252,6 @@ class GameUnitMovementStabilityTest {
         assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "结束落点不应在静态阻挡格");
     }
 
-
     @Test
     @DisplayName("A*：终点在阻挡格时回退到邻近可走格继续寻路")
     void testAStarTargetBlockedFallbackToNearestFree() {
@@ -266,11 +265,11 @@ class GameUnitMovementStabilityTest {
         AStarPathFinder.Options opt = new AStarPathFinder.Options();
 
         AStarPathResult r = finder.findPath(map,
-                2, 2,
-                5, 5,
-                true,
-                (x, y) -> false,
-                opt);
+            2, 2,
+            5, 5,
+            true,
+            (x, y) -> false,
+            opt);
 
         assertTrue(r.isSuccess(), "目标格阻挡时应尝试邻近可走格");
         assertNotNull(r.getPath());
@@ -360,7 +359,6 @@ class GameUnitMovementStabilityTest {
 
         assertTrue(mover.getPosX() > 4.5, "不同碰撞组不应导致 mover 在 soldier 前停住");
     }
-
 
     private static class DummyUnit extends GameUnit {
         DummyUnit(long objectId, GameObjectType type, GameObjectCamp camp) {

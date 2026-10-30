@@ -18,6 +18,7 @@ public class BattleSpaceService {
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
     private final BattleSession session;
+
     private final UnitRegistry unitRegistry;
 
     public BattleSpaceService(BattleSession session) {
@@ -84,7 +85,8 @@ public class BattleSpaceService {
         return false;
     }
 
-    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
+    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic,
+        boolean checkDynamic) {
         if (checkStatic && isStaticBlockedAt(worldX, worldZ)) {
             return true;
         }
@@ -95,10 +97,10 @@ public class BattleSpaceService {
     }
 
     public Position resetPos(Position desired,
-                             long ignoreObjGuid,
-                             boolean checkStatic,
-                             boolean checkDynamic,
-                             int maxRadiusCells) {
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic,
+        int maxRadiusCells) {
         if (desired == null) {
             return null;
         }
@@ -115,13 +117,13 @@ public class BattleSpaceService {
     }
 
     public double[] resetPosByPath(long moverObjGuid,
-                                   double startX,
-                                   double startZ,
-                                   double endX,
-                                   double endZ,
-                                   boolean checkStatic,
-                                   boolean checkDynamic) {
-        double[] cur = new double[] {endX, endZ};
+        double startX,
+        double startZ,
+        double endX,
+        double endZ,
+        boolean checkStatic,
+        boolean checkDynamic) {
+        double[] cur = new double[]{endX, endZ};
         if (checkStatic) {
             cur = adjustMoveByStaticCollision(startX, startZ, cur[0], cur[1]);
         }
@@ -132,28 +134,28 @@ public class BattleSpaceService {
     }
 
     public Position getLastFreePosByPath(Position start,
-                                         Position end,
-                                         long ignoreObjGuid,
-                                         boolean checkStatic,
-                                         boolean checkDynamic) {
+        Position end,
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic) {
         if (start == null || end == null) {
             return null;
         }
         double[] fixed = resetPosByPath(ignoreObjGuid,
-                start.getX(),
-                start.getZ(),
-                end.getX(),
-                end.getZ(),
-                checkStatic,
-                checkDynamic);
+            start.getX(),
+            start.getZ(),
+            end.getX(),
+            end.getZ(),
+            checkStatic,
+            checkDynamic);
         return new Position(fixed[0], end.getY(), fixed[1]);
     }
 
     public Position getFirstFreePosByPath(Position start,
-                                          Position end,
-                                          long ignoreObjGuid,
-                                          boolean checkStatic,
-                                          boolean checkDynamic) {
+        Position end,
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic) {
         if (start == null || end == null) {
             return null;
         }
@@ -185,7 +187,8 @@ public class BattleSpaceService {
             double x = startX + dx * t;
             double z = startZ + dz * t;
             if (!ifPosImpact(x, z, ignoreObjGuid, checkStatic, checkDynamic)) {
-                double[] fixed = refineFirstFreePoint(blockedX, blockedZ, x, z, ignoreObjGuid, checkStatic, checkDynamic);
+                double[] fixed =
+                    refineFirstFreePoint(blockedX, blockedZ, x, z, ignoreObjGuid, checkStatic, checkDynamic);
                 return new Position(fixed[0], start.getY(), fixed[1]);
             }
             blockedX = x;
@@ -265,14 +268,14 @@ public class BattleSpaceService {
 
     private double[] adjustMoveByStaticCollision(double startX, double startZ, double endX, double endZ) {
         if (isStaticBlockedAt(startX, startZ)) {
-            return new double[] {startX, startZ};
+            return new double[]{startX, startZ};
         }
 
         double dx = endX - startX;
         double dz = endZ - startZ;
         double dist2 = dx * dx + dz * dz;
         if (dist2 <= 1e-12) {
-            return new double[] {endX, endZ};
+            return new double[]{endX, endZ};
         }
 
         double dist = Math.sqrt(dist2);
@@ -307,22 +310,23 @@ public class BattleSpaceService {
                 }
                 double fx = lastFreeX + (x - lastFreeX) * lo;
                 double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[] {fx, fz};
+                return new double[]{fx, fz};
             }
 
             lastFreeX = x;
             lastFreeZ = z;
         }
 
-        return new double[] {endX, endZ};
+        return new double[]{endX, endZ};
     }
 
-    private double[] adjustMoveByDynamicCollision(double startX, double startZ, double endX, double endZ, long moverObjGuid) {
+    private double[] adjustMoveByDynamicCollision(double startX, double startZ, double endX, double endZ,
+        long moverObjGuid) {
         double dx = endX - startX;
         double dz = endZ - startZ;
         double dist2 = dx * dx + dz * dz;
         if (dist2 <= 1e-12) {
-            return new double[] {endX, endZ};
+            return new double[]{endX, endZ};
         }
 
         double dist = Math.sqrt(dist2);
@@ -358,23 +362,23 @@ public class BattleSpaceService {
                 }
                 double fx = lastFreeX + (x - lastFreeX) * lo;
                 double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[] {fx, fz};
+                return new double[]{fx, fz};
             }
 
             lastFreeX = x;
             lastFreeZ = z;
         }
 
-        return new double[] {endX, endZ};
+        return new double[]{endX, endZ};
     }
 
     private double[] refineFirstFreePoint(double blockedX,
-                                          double blockedZ,
-                                          double freeX,
-                                          double freeZ,
-                                          long ignoreObjGuid,
-                                          boolean checkStatic,
-                                          boolean checkDynamic) {
+        double blockedZ,
+        double freeX,
+        double freeZ,
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic) {
         double lo = 0.0;
         double hi = 1.0;
         for (int k = 0; k < 18; k++) {
@@ -389,16 +393,16 @@ public class BattleSpaceService {
         }
         double fx = blockedX + (freeX - blockedX) * hi;
         double fz = blockedZ + (freeZ - blockedZ) * hi;
-        return new double[] {fx, fz};
+        return new double[]{fx, fz};
     }
 
     private Position pickFreePosInCell(GridNavMap map,
 
-                                       int cellX,
-                                       int cellY,
-                                       Position desired,
-                                       long ignoreObjGuid,
-                                       boolean checkDynamic) {
+        int cellX,
+        int cellY,
+        Position desired,
+        long ignoreObjGuid,
+        boolean checkDynamic) {
         if (map == null || desired == null) {
             return null;
         }
@@ -419,7 +423,7 @@ public class BattleSpaceService {
         double projX = clamp(desiredX, left + eps, left + cellSize - eps);
         double projZ = clamp(desiredZ, bottom + eps, bottom + cellSize - eps);
 
-        double[] sampleRatios = new double[] {0.5, 0.25, 0.75};
+        double[] sampleRatios = new double[]{0.5, 0.25, 0.75};
 
         Position best = null;
         double bestD2 = Double.MAX_VALUE;
@@ -455,12 +459,12 @@ public class BattleSpaceService {
     }
 
     private Position tryPickCandidate(double wx,
-                                      double wz,
-                                      Position desired,
-                                      long ignoreObjGuid,
-                                      boolean checkDynamic,
-                                      Position currentBest,
-                                      double currentBestD2) {
+        double wz,
+        Position desired,
+        long ignoreObjGuid,
+        boolean checkDynamic,
+        Position currentBest,
+        double currentBestD2) {
         if (ifPosImpact(wx, wz, ignoreObjGuid, true, checkDynamic)) {
             return null;
         }

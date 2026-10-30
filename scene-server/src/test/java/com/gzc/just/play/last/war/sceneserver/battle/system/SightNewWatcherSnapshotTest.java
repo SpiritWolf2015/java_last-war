@@ -21,19 +21,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
-
 @DisplayName("视野 AOI：新 watcher 快照补发")
 class SightNewWatcherSnapshotTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed,
-                            BattleSession session) {
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
@@ -52,7 +51,6 @@ class SightNewWatcherSnapshotTest {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, session);
         }
     }
-
 
     @Test
     @DisplayName("非 fullUpdate tick：新 watcher 也应立即做一次全量检查并收到非敏感对象 Appear")
@@ -81,14 +79,16 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero1 =
+            new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero2 =
+            new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -96,7 +96,8 @@ class SightNewWatcherSnapshotTest {
         hero2.setPosZ(0);
 
         // 非敏感对象：静止 NPC（isSensitive=false）
-        TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
+        TestGameUnit npc =
+            new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         npc.initialize();
         npc.setVisible(true);
         npc.setActive(true);
@@ -110,8 +111,8 @@ class SightNewWatcherSnapshotTest {
         // 第一次 tick：一定是 fullUpdate=true
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 加入新 watcher（p2），并在 <500ms 内再 tick：fullUpdate=false
         session.bindPlayerHeroObjGuid(p2, h2);
@@ -121,8 +122,8 @@ class SightNewWatcherSnapshotTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToP2 = new HashSet<>();
         List<GSToGC.GOAppear> msgs = appears.get(p2);
@@ -194,8 +195,8 @@ class SightNewWatcherSnapshotTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.bindPlayerHeroObjGuid(p2, h2);
         session.registerUnit(hero2);
@@ -204,8 +205,8 @@ class SightNewWatcherSnapshotTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToP2 = new HashSet<>();
         List<GSToGC.GOAppear> appearMsgs = appears.get(p2);
@@ -300,8 +301,8 @@ class SightNewWatcherSnapshotTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.bindPlayerHeroObjGuid(p2, h2);
         session.registerUnit(hero2);
@@ -310,8 +311,8 @@ class SightNewWatcherSnapshotTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToP2 = new HashSet<>();
         List<GSToGC.GOAppear> appearMsgs = appears.get(p2);
@@ -355,7 +356,6 @@ class SightNewWatcherSnapshotTest {
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
         session.getUnitConfig().registerNpcConfig(21023, altarCfg);
-
 
         long p1 = 401L;
         long h1 = 6001L;
@@ -409,8 +409,8 @@ class SightNewWatcherSnapshotTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.updateAltarHeldNpcIcon(altarGuid, 22001, h1, true);
 
@@ -421,8 +421,8 @@ class SightNewWatcherSnapshotTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToP2 = new HashSet<>();
         List<GSToGC.GOAppear> appearMsgs = appears.get(p2);

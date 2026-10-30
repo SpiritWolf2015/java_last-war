@@ -21,7 +21,7 @@ class SightCategoryPolicyTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -33,12 +33,12 @@ class SightCategoryPolicyTest {
 
     private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
         return GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(1)
-                .setUniqueid(1)
-                .setState(0)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            .setGuid(guid)
+            .setEffectid(1)
+            .setUniqueid(1)
+            .setState(0)
+            .build();
     }
 
     @Test
@@ -55,14 +55,16 @@ class SightCategoryPolicyTest {
         session.bindPlayerHeroObjGuid(pOwner, hOwner);
         session.bindPlayerHeroObjGuid(pOther, hOther);
 
-        TestGameUnit heroOwner = new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit heroOwner =
+            new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroOwner.initialize();
         heroOwner.setVisible(true);
         heroOwner.setActive(true);
         heroOwner.setPosX(0);
         heroOwner.setPosZ(0);
 
-        TestGameUnit heroOther = new TestGameUnit(hOther, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit heroOther =
+            new TestGameUnit(hOther, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroOther.initialize();
         heroOther.setVisible(true);
         heroOther.setActive(true);
@@ -82,18 +84,19 @@ class SightCategoryPolicyTest {
 
         // trap 放到非常远：按距离任何人都不该看到；但 owner-sight 要求 owner 仍可见。
         Position far = new Position(10_000, 0, 0);
-        long trapObjGuid = session.getSightSystem().registerOrUpdateTrapModel(hOwner, /*trapId=*/30001, /*uniqueId=*/5001, far);
+        long trapObjGuid =
+            session.getSightSystem().registerOrUpdateTrapModel(hOwner, /*trapId=*/30001, /*uniqueId=*/5001, far);
         assertTrue(trapObjGuid > 0);
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 先验证：owner 可见 -> 能收到 aoi 定向发送
         session.getSightSystem().aoiSendToVisibleWatchers(trapObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(trapObjGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(trapObjGuid));
 
         assertTrue(received.contains(pOwner), "owner watcher 应能收到 trap 相关定向消息");
         assertFalse(received.contains(pOther), "非 owner watcher 不应收到 trap 相关定向消息");
@@ -105,12 +108,12 @@ class SightCategoryPolicyTest {
 
         long t1 = 1600;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(trapObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(trapObjGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(trapObjGuid));
 
         assertTrue(received.contains(pOwner));
         assertFalse(received.contains(pOther));
@@ -134,14 +137,16 @@ class SightCategoryPolicyTest {
         session.bindPlayerHeroObjGuid(pOwner, hOwner);
         session.bindPlayerHeroObjGuid(pOther, hOther);
 
-        TestGameUnit heroOwner = new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit heroOwner =
+            new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         heroOwner.initialize();
         heroOwner.setVisible(true);
         heroOwner.setActive(true);
         heroOwner.setPosX(0);
         heroOwner.setPosZ(0);
 
-        TestGameUnit heroOther = new TestGameUnit(hOther, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit heroOther =
+            new TestGameUnit(hOther, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         heroOther.initialize();
         heroOther.setVisible(true);
         heroOther.setActive(true);
@@ -161,17 +166,18 @@ class SightCategoryPolicyTest {
 
         // private effect 放在敌方附近：敌方在距离内但仍不可见；owner 即使远也可见。
         Position nearOther = new Position(0, 0, 0);
-        long objGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(hOwner, /*effectId=*/31001, /*uniqueId=*/6001, nearOther);
+        long objGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(hOwner, /*effectId=*/31001,
+            /*uniqueId=*/6001, nearOther);
         assertTrue(objGuid > 0);
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(objGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(objGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(objGuid));
 
         assertTrue(received.contains(pOwner));
         assertFalse(received.contains(pOther));
@@ -221,17 +227,18 @@ class SightCategoryPolicyTest {
         });
 
         Position far = new Position(10_000, 0, 0);
-        long objGuid = session.getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/40001, /*uniqueId=*/7001, far);
+        long objGuid =
+            session.getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/40001, /*uniqueId=*/7001, far);
         assertTrue(objGuid > 0);
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(objGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(objGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(objGuid));
 
         assertTrue(received.contains(p1));
         assertTrue(received.contains(p2));

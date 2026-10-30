@@ -32,15 +32,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
-
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleUnitEventBridgeService 统一收口单位事件副作用")
 class BattleUnitEventBridgeServiceTest {
 
     @Mock
     private BattleSession session;
+
     @Mock
     private BattleNotifyService notifyService;
+
     @Mock
     private BattleSpawnSystem spawnSystem;
 
@@ -183,7 +184,6 @@ class BattleUnitEventBridgeServiceTest {
         verify(notifyService, never()).broadcastHpChange(55001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
     }
 
-
     @Test
     @DisplayName("击杀 NPC 时应区分英雄击杀、拆塔和补刀统计")
     void killAchievedShouldTrackDestroyBuildingAndLastHitSeparately() {
@@ -244,7 +244,7 @@ class BattleUnitEventBridgeServiceTest {
         Hero victim = mock(Hero.class);
         when(victim.getObjectId()).thenReturn(victimObjGuid);
         when(victim.getRecentAttackerObjGuidsForAssist(eq(10_000L), anyLong()))
-                .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));
+            .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));
 
         when(session.getUnit(killerHeroObjGuid)).thenReturn(killer);
         when(session.getUnit(assistHeroObjGuid)).thenReturn(assistHero);
@@ -260,7 +260,6 @@ class BattleUnitEventBridgeServiceTest {
         verify(session, never()).addHeroAssist(killerHeroObjGuid);
         verify(victim).clearRecentDamageTakenRecords();
     }
-
 
     private BattleUserInfo createStats(long userId) {
 

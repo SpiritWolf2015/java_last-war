@@ -27,14 +27,23 @@ public class AttributeModifier {
     }
 
     private final String id;
+
     private final String name;
+
     private final AttributeType attributeType;
+
     private final ModifierType modifierType;
+
     private final double value;
+
     private final double percentValue;
+
     private final long duration; // 持续时间（毫秒），-1表示永久
+
     private long startTime;
+
     private long endTime;
+
     private boolean active;
 
     /**
@@ -47,7 +56,7 @@ public class AttributeModifier {
      * @param duration 持续时间（毫秒），-1表示永久
      */
     public AttributeModifier(String id, String name, AttributeType attributeType,
-                            double value, long duration) {
+        double value, long duration) {
         this.id = id;
         this.name = name;
         this.attributeType = attributeType;
@@ -70,7 +79,7 @@ public class AttributeModifier {
      * @param duration 持续时间（毫秒），-1表示永久
      */
     public AttributeModifier(String id, String name, AttributeType attributeType,
-                            double percentValue, long duration, boolean isPercent) {
+        double percentValue, long duration, boolean isPercent) {
         this.id = id;
         this.name = name;
         this.attributeType = attributeType;
@@ -94,7 +103,7 @@ public class AttributeModifier {
      * @param duration 持续时间（毫秒）
      */
     public AttributeModifier(String id, String name, AttributeType attributeType,
-                            double value, double percentValue, long duration) {
+        double value, double percentValue, long duration) {
         this.id = id;
         this.name = name;
         this.attributeType = attributeType;
@@ -198,7 +207,8 @@ public class AttributeModifier {
 
     @Override
     public String toString() {
-        return String.format("AttributeModifier{name='%s', type=%s, value=%.1f, percent=%.1f%%, duration=%dms, active=%b}",
+        return String.format(
+            "AttributeModifier{name='%s', type=%s, value=%.1f, percent=%.1f%%, duration=%dms, active=%b}",
             name, attributeType.getDisplayName(), value, percentValue * 100,
             getRemainingDuration(), active);
     }

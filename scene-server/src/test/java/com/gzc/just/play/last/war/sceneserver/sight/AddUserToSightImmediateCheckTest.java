@@ -44,6 +44,7 @@ class AddUserToSightImmediateCheckTest {
     private SightSystem sightSystem;
 
     private final long playerGuid = 12345L;
+
     private final long heroObjGuid = 1001L;
 
     /**

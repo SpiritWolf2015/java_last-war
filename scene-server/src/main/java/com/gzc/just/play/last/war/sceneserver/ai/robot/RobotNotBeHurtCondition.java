@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class RobotNotBeHurtCondition extends ConditionNode {
 
     private final int windowSeconds;
+
     private final int sourceFilter;
 
     public RobotNotBeHurtCondition(String name, int windowSeconds, int sourceFilter) {

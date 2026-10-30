@@ -25,6 +25,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     public com.gzc.just.play.last.war.common.handler.MessageHandlerManager getHandlerManager() {
         return framework != null ? framework.getHandlerManager() : null;
     }
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneNettyServer.class);
 
     @Value("${scene.server.port:50001}")

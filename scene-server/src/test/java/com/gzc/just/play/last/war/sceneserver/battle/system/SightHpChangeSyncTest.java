@@ -21,7 +21,7 @@ class SightHpChangeSyncTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -54,9 +54,9 @@ class SightHpChangeSyncTest {
             return true;
         });
 
-
         // 观察者英雄
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero =
+            new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -64,7 +64,8 @@ class SightHpChangeSyncTest {
         hero.setPosZ(0);
 
         // 目标英雄
-        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit target =
+            new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -78,14 +79,13 @@ class SightHpChangeSyncTest {
         // 跑一次视野 tick：建立可见性
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         received.clear();
 
         // 造成一次伤害：应只发给当前能看见 target 的 watcher
         target.takeFinalDamageWithPassive(100, hero, false, false, 100, t0);
-
 
         List<GSToGC.HPChange> msgs = received.get(playerGuid);
         assertNotNull(msgs);
@@ -98,12 +98,11 @@ class SightHpChangeSyncTest {
 
         long t1 = 1600;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 再造成一次伤害：不应发送给该 player
         target.takeFinalDamageWithPassive(10, hero, false, false, 10, t1);
-
 
         List<GSToGC.HPChange> msgs2 = received.get(playerGuid);
         assertTrue(msgs2 == null || msgs2.isEmpty(), "Expect no HPChange when target is not visible");
@@ -136,7 +135,8 @@ class SightHpChangeSyncTest {
             return true;
         });
 
-        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 =
+            new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
@@ -144,7 +144,8 @@ class SightHpChangeSyncTest {
         hero1.setPosX(10000);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 =
+            new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -152,7 +153,8 @@ class SightHpChangeSyncTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit enemy =
+            new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -169,13 +171,12 @@ class SightHpChangeSyncTest {
         // tick 建立可见性：按阵营 sight 共享视野，player1 应也能“看见” enemy
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         received.clear();
 
         enemy.takeFinalDamageWithPassive(10, hero2, false, false, 10, t0);
-
 
         List<GSToGC.HPChange> p1 = received.get(player1);
         List<GSToGC.HPChange> p2 = received.get(player2);
@@ -213,14 +214,16 @@ class SightHpChangeSyncTest {
         });
 
         // 注册一个攻击者与目标（位置很远也无所谓，OB 应全图可见）
-        TestGameUnit attacker = new TestGameUnit(attackerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit attacker =
+            new TestGameUnit(attackerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         attacker.initialize();
         attacker.setVisible(true);
         attacker.setActive(true);
         attacker.setPosX(0);
         attacker.setPosZ(0);
 
-        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit target =
+            new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -237,14 +240,13 @@ class SightHpChangeSyncTest {
         // 跑一次视野 tick：建立 OB 可见关系（无 hero 也应生效）
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         received.clear();
 
         // 造成一次伤害：OB watcher 应收到
         target.takeFinalDamageWithPassive(10, attacker, false, false, 10, t0);
-
 
         List<GSToGC.HPChange> msgs = received.get(obPlayerGuid);
         assertNotNull(msgs);

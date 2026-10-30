@@ -28,6 +28,7 @@ class BattleEffectChainServiceTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<SkillEffect> recordedEffects = new ArrayList<>();
+
         private final List<Integer> recordedDelayOverrides = new ArrayList<>();
 
         private RecordingSession(long battleId, String battleName) {
@@ -73,14 +74,14 @@ class BattleEffectChainServiceTest {
 
         try {
             session.addEffectsFromCfg(
-                    List.of(98021),
-                    summon,
-                    Collections.singletonList(hero),
-                    1000L,
-                    summon,
-                    sourceSkill,
-                    chainPos,
-                    chainDir);
+                List.of(98021),
+                summon,
+                Collections.singletonList(hero),
+                1000L,
+                summon,
+                sourceSkill,
+                chainPos,
+                chainDir);
 
             assertEquals(1, session.recordedEffects.size());
             SkillEffect effect = session.recordedEffects.get(0);
@@ -127,9 +128,8 @@ class BattleEffectChainServiceTest {
         session.getSkillConfig().registerEffectConfig(dependentCfg);
 
         List<EffectConfig.NextEffectCfg> nextCfgs = List.of(
-                new EffectConfig.NextEffectCfg(98041, 120, List.of(98042)),
-                new EffectConfig.NextEffectCfg(98042, 230, List.of())
-        );
+            new EffectConfig.NextEffectCfg(98041, 120, List.of(98042)),
+            new EffectConfig.NextEffectCfg(98042, 230, List.of()));
 
         try {
             session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(caster), 2000L, caster, null);
@@ -140,7 +140,8 @@ class BattleEffectChainServiceTest {
             Field dependentEffectsField = SkillEffect.class.getDeclaredField("dependentEffects");
             dependentEffectsField.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<SkillEffect> dependentEffects = (List<SkillEffect>) dependentEffectsField.get(session.recordedEffects.get(0));
+            List<SkillEffect> dependentEffects =
+                (List<SkillEffect>) dependentEffectsField.get(session.recordedEffects.get(0));
             assertEquals(1, dependentEffects.size());
             assertSame(session.recordedEffects.get(1), dependentEffects.get(0));
         } finally {

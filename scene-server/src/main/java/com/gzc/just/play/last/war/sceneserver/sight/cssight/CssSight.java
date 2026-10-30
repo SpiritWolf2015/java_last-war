@@ -26,10 +26,15 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 public class CssSight {
 
     private final Map<Long, Set<Long>> watchers = new HashMap<>();
+
     private final Set<ISSightLight> lightSet = new HashSet<>();
+
     private SightType sightType = SightType.DEFAULT;
+
     private boolean campSight = false;
+
     private int specialGroup = 0;  // 0 表示非专用 sight，>0 表示专用 sight 的分组 ID
+
     private GameObjectCamp camp = null;  // 阵营信息（仅当 campSight = true 时有效）
 
     /**
@@ -158,7 +163,7 @@ public class CssSight {
         this.campSight = campSight;
     }
 
-    public     int getSpecialGroup() {
+    public int getSpecialGroup() {
         return specialGroup;
     }
 

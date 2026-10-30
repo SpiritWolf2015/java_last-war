@@ -34,8 +34,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 class SolderBornHpAndMoveTest {
 
     private static final int MAP_ID = 1001;
+
     /** C++ NPCCfg.xml：小兵 n32MoveSpeed=590，20010/20012 的 n32MaxHP=340。 */
     private static final int NPC_MOVE_SPEED = 590;
+
     private static final int NPC_MAX_HP = 340;
 
     private static BattleSession newSession(long battleId) {
@@ -131,7 +133,7 @@ class SolderBornHpAndMoveTest {
         });
 
         session.getSightSystem().getSightNotifyService()
-                .sendUnitAppear(1L, npc, System.currentTimeMillis(), false);
+            .sendUnitAppear(1L, npc, System.currentTimeMillis(), false);
 
         assertEquals(1, appears.size(), "应下发一条 GOAppear");
         GSToGC.GOAppear.AppearInfo info = appears.get(0).getInfo(0);
@@ -152,9 +154,9 @@ class SolderBornHpAndMoveTest {
         List<NPC> born = spawnFirstWave(session);
 
         NPC npc = born.stream()
-                .filter(n -> n.getNpcTypeId() == 20010)
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("应有 20010 小兵"));
+            .filter(n -> n.getNpcTypeId() == 20010)
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("应有 20010 小兵"));
         List<Position> path = npc.getOccupyPath();
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
@@ -170,13 +172,13 @@ class SolderBornHpAndMoveTest {
             now += 50;
             npc.onHeartBeat(now, 50);
             minDistToThird = Math.min(minDistToThird,
-                    Math.hypot(third.getX() - npc.getPosX(), third.getZ() - npc.getPosZ()));
+                Math.hypot(third.getX() - npc.getPosX(), third.getZ() - npc.getPosZ()));
         }
 
         double moved = Math.hypot(npc.getPosX() - startPos.getX(), npc.getPosZ() - startPos.getZ());
         assertTrue(moved > 1000.0,
-                "10 秒内应沿兵线显著前进，实际只移动了 " + moved);
+            "10 秒内应沿兵线显著前进，实际只移动了 " + moved);
         assertTrue(minDistToThird < 100.0,
-                "10 秒内应至少走到兵线第 3 个路径点（约 3.7k 单位），实际最近距离 " + minDistToThird);
+            "10 秒内应至少走到兵线第 3 个路径点（约 3.7k 单位），实际最近距离 " + minDistToThird);
     }
 }

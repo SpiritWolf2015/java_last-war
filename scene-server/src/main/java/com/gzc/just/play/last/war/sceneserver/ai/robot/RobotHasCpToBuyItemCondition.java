@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotHasCpToBuyItemCondition extends ConditionNode {
 
-
     public RobotHasCpToBuyItemCondition(String name) {
         super(name);
     }
@@ -47,7 +46,6 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
         }
 
         return hero.getPersonalCp() >= needCp ? Result.SUCCESS : Result.FAILURE;
-
 
     }
 }

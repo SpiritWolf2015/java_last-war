@@ -34,7 +34,6 @@ public class RobotSkillInDistCondition extends ConditionNode {
         GameUnit target = (locked != null && locked > 0) ? session.getUnit(locked) : null;
         boolean hasValidTarget = target != null && !target.isDead();
 
-
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
         if (mem == null) {
             return Result.FAILURE;
@@ -82,7 +81,6 @@ public class RobotSkillInDistCondition extends ConditionNode {
                 ok.add(id);
             }
         }
-
 
         mem.setCandidates(ok, mem.getLastPrepareAtMillis());
         mem.setSelectedSkillId(ok.isEmpty() ? 0 : ok.get(0));

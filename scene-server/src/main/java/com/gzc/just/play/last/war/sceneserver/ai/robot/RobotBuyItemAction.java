@@ -62,7 +62,6 @@ public class RobotBuyItemAction extends ActionNode {
             return Result.FAILURE;
         }
 
-
         // 对齐 C++：推进 index 不依赖购买是否成功
         mem.advanceBuyItemIndex();
         mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(session, unit));

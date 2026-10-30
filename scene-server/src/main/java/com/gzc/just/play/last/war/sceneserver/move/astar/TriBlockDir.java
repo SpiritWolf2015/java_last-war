@@ -7,9 +7,5 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
  * Java 侧当前阶段会将其用于网格可走性近似（避免寻路生成必撞路径）。
  */
 public enum TriBlockDir {
-    NONE,
-    LEFT_UP,
-    RIGHT_UP,
-    RIGHT_BELOW,
-    LEFT_BELOW
+    NONE, LEFT_UP, RIGHT_UP, RIGHT_BELOW, LEFT_BELOW
 }

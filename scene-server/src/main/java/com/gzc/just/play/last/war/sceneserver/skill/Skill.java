@@ -25,32 +25,41 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 public class Skill {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Skill.class);
+
     private static final float RELEASE_RANGE_HEARTBEAT_BUFFER = 1000.0f;
 
     // 核心配置
     private SkillConfig config;         // 技能配置
+
     private GameUnit caster;            // 施法者
+
     private GameUnit target;            // 目标单位
+
     private List<GameUnit> targets;     // 目标列表（AOE技能）
 
     // 状态机
     private SkillState state;           // 当前状态
+
     private long stateStartTime;        // 状态开始时间
+
     private boolean running;            // 是否正在运行
 
     // 运行时数据
     private long lastCastTime;              // 最后一次起手时间（对齐 C++ tBeginMilsec）
+
     private long currentCastBeginTimeMillis; // 当前这次释放的起手时间（对齐 C++ tBeginMilsec）
+
     private long cooldownEndTimeMillis;     // 冷却结束时间（对齐 C++ DoCoolDown 的时间戳语义）
+
     private int currentLevel;               // 当前等级
+
     private boolean interrupted;            // 是否被中断
+
     private boolean cooldownAllowed;        // 当前技能运行时是否允许进入冷却（对齐 C++ bIfCanCooldown）
+
     private boolean resourceConsumedForCurrentCast; // 当前这次释放是否已完成资源扣费（对齐 C++ CostConsume）
+
     private long normalAttackReleaseDurationMillis; // 普攻当前前摇总时长（对齐 C++ m_normalAttackReleaseTime）
-
-
-
-
 
     // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
     private long lastIntervalTrigger;   // 最后间隔触发时间
@@ -116,8 +125,6 @@ public class Skill {
 
         this.lastIntervalTrigger = 0;
 
-
-
         this.targets = new ArrayList<>();
 
     }
@@ -173,9 +180,7 @@ public class Skill {
                 break;
         }
 
-
     }
-
 
     /**
      * 开始释放技能
@@ -213,8 +218,8 @@ public class Skill {
 
         // 对齐 C++：自目标技能允许在无显式 target 时自动落到 self（NO_TARGET 除外）。
         if (target == null
-                && releaseWay != SkillConfig.ReleaseWay.NO_TARGET
-                && targetCate == SkillConfig.SkillTargetCate.SELF) {
+            && releaseWay != SkillConfig.ReleaseWay.NO_TARGET
+            && targetCate == SkillConfig.SkillTargetCate.SELF) {
             target = caster;
         }
 
@@ -224,7 +229,7 @@ public class Skill {
         // - LEGACY：沿用 Java 旧 requiresTarget 规则
         if (target == null) {
             if (releaseWay == SkillConfig.ReleaseWay.NEED_TARGET
-                    || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET_NO_TURN) {
+                || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET_NO_TURN) {
                 return false;
             }
             if (releaseWay == SkillConfig.ReleaseWay.LEGACY && config.isRequiresTarget()) {
@@ -291,9 +296,6 @@ public class Skill {
         this.resourceConsumedForCurrentCast = false;
         this.normalAttackReleaseDurationMillis = 0;
 
-
-
-
         // 开始状态机
 
         this.running = true;
@@ -316,11 +318,9 @@ public class Skill {
 
         advanceImmediateStateTransitions(currentTime);
 
-
-
         LOGGER.debug("Skill {} started casting: target={}, pos=({}, {}, {})",
-                config.getSkillName(), target != null ? target.getObjectId() : "none",
-                targetX, targetY, targetZ);
+            config.getSkillName(), target != null ? target.getObjectId() : "none",
+            targetX, targetY, targetZ);
 
         return true;
     }
@@ -357,7 +357,7 @@ public class Skill {
         }
 
         return (heroSkills[2] > 0 && heroSkills[2] == skillId)
-                || (heroSkills[3] > 0 && heroSkills[3] == skillId);
+            || (heroSkills[3] > 0 && heroSkills[3] == skillId);
     }
 
     /**
@@ -465,7 +465,6 @@ public class Skill {
             return true;
         }
 
-
         // 致盲/缴械：普攻不可持续
         if ((caster.isBlinded() || caster.isDisarmed()) && getSkillType() == SkillType.NORMAL_ATTACK) {
             return true;
@@ -508,11 +507,9 @@ public class Skill {
         return dist2 > allowed * allowed;
     }
 
-
     /**
      * 强制结束技能
      */
-
 
     public void forceEnd() {
         if (running) {
@@ -526,8 +523,6 @@ public class Skill {
             this.resourceConsumedForCurrentCast = false;
             this.normalAttackReleaseDurationMillis = 0;
             this.usingEffects.clear();
-
-
 
             if (caster != null) {
                 caster.clearSkillSyncState();
@@ -589,9 +584,9 @@ public class Skill {
 
     private void pruneUsingEffects() {
         usingEffects.removeIf(effect -> effect == null
-                || !effect.isActive()
-                || effect.isForceStop()
-                || !effect.isUsingSkillEffect());
+            || !effect.isActive()
+            || effect.isForceStop()
+            || !effect.isUsingSkillEffect());
     }
 
     private boolean shouldUseConfiguredUsingDurationFallback() {
@@ -618,7 +613,6 @@ public class Skill {
         return false;
     }
 
-
     private void completeReleasing(long currentTime) {
         normalAttackReleaseDurationMillis = 0;
         if (!consumeResourcesForCurrentCast()) {
@@ -638,7 +632,6 @@ public class Skill {
         }
     }
 
-
     private void finishUsingState(long currentTime) {
         if (config.getLastingDuration() > 0) {
             enterLasting(currentTime);
@@ -647,9 +640,7 @@ public class Skill {
         }
     }
 
-
     // ==================== 状态机处理方法 ====================
-
 
     /**
      * 进入准备阶段
@@ -667,7 +658,6 @@ public class Skill {
         // 触发准备阶段事件
         onEnterPreparing();
     }
-
 
     /**
      * 处理准备阶段
@@ -698,8 +688,6 @@ public class Skill {
         onEnterReleasing();
     }
 
-
-
     /**
      * 处理释放阶段
      */
@@ -710,8 +698,6 @@ public class Skill {
             completeReleasing(currentTime);
         }
     }
-
-
 
     /**
      * 进入使用阶段
@@ -732,7 +718,6 @@ public class Skill {
         // 触发使用阶段事件
         onEnterUsing();
     }
-
 
     /**
      * 处理使用阶段
@@ -759,7 +744,6 @@ public class Skill {
         finishUsingState(currentTime);
     }
 
-
     /**
      * 进入持续阶段
      */
@@ -777,7 +761,6 @@ public class Skill {
         // 触发持续阶段事件
         onEnterLasting();
     }
-
 
     /**
      * 处理持续阶段
@@ -809,19 +792,16 @@ public class Skill {
         this.normalAttackReleaseDurationMillis = 0;
         this.usingEffects.clear();
 
-
         if (caster != null) {
 
             caster.clearSkillSyncState();
         }
-
 
         // 触发结束事件
         onEnd();
 
         LOGGER.debug("Skill {} ended normally", config.getSkillName());
     }
-
 
     // ==================== 效果处理方法 ====================
 
@@ -834,15 +814,15 @@ public class Skill {
         // 定位「技能起手但没效果」的埋点：效果链相关类原本没有任何日志，
         // 联调时靠这两条判断是配置里就没有效果、还是有效果但没建出来
         LOGGER.info("[SKILL_EFFECT] create: skillId={} caster={} targetCount={} effectIds={}",
-                config != null ? config.getSkillId() : -1,
-                caster != null ? caster.getObjectId() : 0L,
-                targets != null ? targets.size() : -1,
-                config != null && config.getEffects() != null ? config.getEffects().size() : -1,
-                config != null && config.getEffects() != null
-                        ? config.getEffects().stream()
-                                .map(e -> String.valueOf(e.getEffectId()))
-                                .collect(java.util.stream.Collectors.joining(","))
-                        : "null");
+            config != null ? config.getSkillId() : -1,
+            caster != null ? caster.getObjectId() : 0L,
+            targets != null ? targets.size() : -1,
+            config != null && config.getEffects() != null ? config.getEffects().size() : -1,
+            config != null && config.getEffects() != null
+                ? config.getEffects().stream()
+                    .map(e -> String.valueOf(e.getEffectId()))
+                    .collect(java.util.stream.Collectors.joining(","))
+                : "null");
         BattleSession session = caster != null ? caster.getSession() : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
         GameUnit masterForEffects = caster;
@@ -860,9 +840,9 @@ public class Skill {
             com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager pm = session.getPassiveSkillManager();
             if (pm != null) {
                 com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType triggerType =
-                        (getSkillType() == SkillType.NORMAL_ATTACK)
-                                ? com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.ATTACK
-                                : com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.USE_SKILL;
+                    (getSkillType() == SkillType.NORMAL_ATTACK)
+                        ? com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.ATTACK
+                        : com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType.USE_SKILL;
 
                 pm.trigger(masterForEffects, triggerType, target, 0, 0, 0, currentTime);
             }
@@ -878,7 +858,6 @@ public class Skill {
             // 绑定“源技能上下文”（对齐 C++：被动触发链需要知道普攻/技能等语义）
             effect.setSourceSkill(this);
             createdThisCast.add(effect);
-
 
         }
 
@@ -898,7 +877,8 @@ public class Skill {
                     continue;
                 }
 
-                if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty() && dependedArr.contains(effectId)) {
+                if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty()
+                    && dependedArr.contains(effectId)) {
                     dependedOwner.addDependentEffect(e);
                 }
 
@@ -909,7 +889,6 @@ public class Skill {
                 }
             }
         }
-
 
         // 交由 battle 级 EffectMgr 统一调度（技能结束后效果仍可继续）。
         for (SkillEffect effect : createdThisCast) {
@@ -956,8 +935,6 @@ public class Skill {
         }
     }
 
-
-
     /**
      * 解析目标列表
      */
@@ -973,11 +950,10 @@ public class Skill {
         }
 
         if (targets.isEmpty()
-                && caster != null
-                && config.getEffectiveSkillTargetCate() == SkillConfig.SkillTargetCate.SELF) {
+            && caster != null
+            && config.getEffectiveSkillTargetCate() == SkillConfig.SkillTargetCate.SELF) {
             targets.add(caster);
         }
-
 
         // Range：允许 effectConfig 自带 maxTargets 触发 AOE，不强依赖 SkillConfig.isAOE()
         int extraMaxTargets = 1;
@@ -1108,7 +1084,6 @@ public class Skill {
             return false;
         }
 
-
         // 检查冷却
         if (isInCooldown(currentTime)) {
             return false;
@@ -1191,7 +1166,6 @@ public class Skill {
         }
     }
 
-
     /**
      * 兼容：把 Java 历史的“百分比攻速（100=基准）”统一成“千分比攻速（1000=基准）”。
      */
@@ -1256,7 +1230,8 @@ public class Skill {
             long elapsed = Math.max(0L, currentTime - stateStartTime);
             long remainingOld = normalAttackReleaseDurationMillis - elapsed;
             if (remainingOld > 0L) {
-                long totalNew = rescaleRemainingDuration(normalAttackReleaseDurationMillis, oldAttackSpeed, newAttackSpeed);
+                long totalNew =
+                    rescaleRemainingDuration(normalAttackReleaseDurationMillis, oldAttackSpeed, newAttackSpeed);
                 long remainingNew = rescaleRemainingDuration(remainingOld, oldAttackSpeed, newAttackSpeed);
                 normalAttackReleaseDurationMillis += (remainingNew - remainingOld);
                 currentCastBeginTimeMillis += (totalNew - normalAttackReleaseDurationMillis);
@@ -1285,7 +1260,7 @@ public class Skill {
     private boolean hasRuntimeEffectConfigs() {
 
         return (config.getEffects() != null && !config.getEffects().isEmpty())
-                || (config.getIntervalEffects() != null && !config.getIntervalEffects().isEmpty());
+            || (config.getIntervalEffects() != null && !config.getIntervalEffects().isEmpty());
     }
 
     private boolean consumeResourcesForCurrentCast() {
@@ -1314,7 +1289,7 @@ public class Skill {
         }
         if (healthCost > 0) {
             if (!caster.consumeHealth(healthCost,
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)) {
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)) {
                 return false;
             }
         }
@@ -1354,7 +1329,6 @@ public class Skill {
         return Math.max(0, remain);
     }
 
-
     /**
      * 是否在冷却中
      */
@@ -1376,8 +1350,6 @@ public class Skill {
         LOGGER.debug("Skill {} cooldown reset", config.getSkillName());
 
     }
-
-
 
     /**
      * 升级技能
@@ -1406,15 +1378,13 @@ public class Skill {
         applyCooldownAt(currentTime);
     }
 
-
-
     /**
      * 获取技能信息字符串
      */
     public String getInfoString() {
         return String.format("技能{id=%d, 名称=%s, 等级=%d, 状态=%s, 冷却=%dms, 法力消耗=%d}",
-                config.getSkillId(), config.getSkillName(), currentLevel, state.getName(),
-                config.getCooldownTime(), config.getManaCost());
+            config.getSkillId(), config.getSkillName(), currentLevel, state.getName(),
+            config.getCooldownTime(), config.getManaCost());
     }
 
     @Override
@@ -1467,8 +1437,6 @@ public class Skill {
     public long getStateStartTime() {
         return stateStartTime;
     }
-
-
 
     // 兼容性方法（保持与旧版本的兼容）
     public int getSkillId() {

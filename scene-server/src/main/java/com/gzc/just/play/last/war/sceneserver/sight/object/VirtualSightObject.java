@@ -11,35 +11,39 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 public final class VirtualSightObject implements ISSightObject {
 
     public enum Category {
-        TRAP,
-        PRIVATE_EFFECT,
-        LEVEL_OBJECT
+        TRAP, PRIVATE_EFFECT, LEVEL_OBJECT
     }
 
     private final long objGuid;
+
     private final Category category;
+
     private final long ownerObjGuid;
+
     private final int typeId;
+
     private final int uniqueId;
+
     private final Position pos;
+
     private final int specialGroup;  // 0 表示非专用 sight，>0 表示专用 sight 的分组 ID
 
     public VirtualSightObject(long objGuid,
-                              Category category,
-                              long ownerObjGuid,
-                              int typeId,
-                              int uniqueId,
-                              Position pos) {
+        Category category,
+        long ownerObjGuid,
+        int typeId,
+        int uniqueId,
+        Position pos) {
         this(objGuid, category, ownerObjGuid, typeId, uniqueId, pos, 0);
     }
 
     public VirtualSightObject(long objGuid,
-                              Category category,
-                              long ownerObjGuid,
-                              int typeId,
-                              int uniqueId,
-                              Position pos,
-                              int specialGroup) {
+        Category category,
+        long ownerObjGuid,
+        int typeId,
+        int uniqueId,
+        Position pos,
+        int specialGroup) {
         this.objGuid = objGuid;
         this.category = category;
         this.ownerObjGuid = ownerObjGuid;

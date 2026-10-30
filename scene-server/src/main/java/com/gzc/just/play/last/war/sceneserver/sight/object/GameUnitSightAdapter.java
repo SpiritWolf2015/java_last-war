@@ -21,6 +21,7 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
      * 格子化视野，全库无调用点）。map1001 的世界尺寸是 30000 x 20000，200 连一个建筑都罩不住。
      */
     private static final double DEFAULT_SIGHT_RANGE = 3000.0;
+
     private static final double MAX_SIGHT_RANGE = 3000.0;
 
     private final long objGuid;
@@ -71,8 +72,8 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
         Long heroObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);
         GameUnit observer = (heroObjGuid != null && heroObjGuid > 0)
-                ? ctx.getUnitRegistry().getUnitsMap().get(heroObjGuid)
-                : null;
+            ? ctx.getUnitRegistry().getUnitsMap().get(heroObjGuid)
+            : null;
         if (observer == null) {
             return true;
         }
@@ -171,8 +172,10 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
      */
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
         GameUnitSightAdapter that = (GameUnitSightAdapter) o;
         return objGuid == that.objGuid;
     }

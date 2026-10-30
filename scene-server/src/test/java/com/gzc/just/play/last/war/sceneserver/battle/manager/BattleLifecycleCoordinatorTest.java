@@ -28,7 +28,8 @@ class BattleLifecycleCoordinatorTest {
         when(session.getBattleId()).thenReturn(9201L);
         when(session.getBattleName()).thenReturn("lifecycle-start");
 
-        BattleLifecycleCoordinator coordinator = new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
+        BattleLifecycleCoordinator coordinator =
+            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
 
         when(membershipService.getPlayerCount()).thenReturn(1);
         coordinator.startBattle();
@@ -52,7 +53,6 @@ class BattleLifecycleCoordinatorTest {
         session.startBattle();
         session.getLifecycleCoordinator().processActorTick(1050L);
         assertEquals(List.of("robot", "unit", "effect", "passive", "spawn", "sight"), session.events);
-
 
         session.events.clear();
         session.pauseBattle();
@@ -83,7 +83,8 @@ class BattleLifecycleCoordinatorTest {
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         UnitRegistry unitRegistry = mock(UnitRegistry.class);
 
-        BattleLifecycleCoordinator coordinator = new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
+        BattleLifecycleCoordinator coordinator =
+            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
         coordinator.stopInBattleThread();
 
         assertEquals(SessionLifecycleState.FINISHED, coordinator.getBattleState());
@@ -92,7 +93,9 @@ class BattleLifecycleCoordinatorTest {
 
     private static class RecordingBattleSession extends BattleSession {
         private final List<String> events = new ArrayList<>();
+
         private long sameTickRobotInputAt = -1L;
+
         private boolean unitSawSameTickRobotInput;
 
         private RecordingBattleSession(long battleId, String battleName) {

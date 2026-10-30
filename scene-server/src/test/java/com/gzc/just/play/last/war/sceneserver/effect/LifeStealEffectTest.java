@@ -51,14 +51,13 @@ class LifeStealEffectTest {
         // 给目标加足够护盾完全吸收 => actualDamage=0
         defender.applyShield(999, 1000, 10_000, true);
 
-
         try {
             int attackerBefore = attacker.getCurrentHealth();
 
             DamageEffect dmg = new DamageEffect(directDamage(94001, EffectConfig.DamageType.PHYSICAL, 8),
-                    attacker,
-                    Collections.singletonList(defender),
-                    1000);
+                attacker,
+                Collections.singletonList(defender),
+                1000);
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 
@@ -95,15 +94,13 @@ class LifeStealEffectTest {
         // heal=(int)(7*150/1000)=1
         defender.applyShield(2, 1000, 10_000, true);
 
-
-
         try {
             int attackerBefore = attacker.getCurrentHealth();
 
             DamageEffect dmg = new DamageEffect(directDamage(94002, EffectConfig.DamageType.PHYSICAL, 8),
-                    attacker,
-                    Collections.singletonList(defender),
-                    1000);
+                attacker,
+                Collections.singletonList(defender),
+                1000);
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 
@@ -131,14 +128,13 @@ class LifeStealEffectTest {
         attacker.setSpellVamp(200);
         attacker.setCurrentHealth(500);
 
-
         try {
             int attackerBefore = attacker.getCurrentHealth();
 
             DamageEffect dmg = new DamageEffect(directDamage(94003, EffectConfig.DamageType.MAGIC, 8),
-                    attacker,
-                    Collections.singletonList(defender),
-                    1000);
+                attacker,
+                Collections.singletonList(defender),
+                1000);
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 

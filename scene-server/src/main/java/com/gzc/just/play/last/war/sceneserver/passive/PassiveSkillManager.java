@@ -27,6 +27,7 @@ public class PassiveSkillManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
     private final BattleSession session;
+
     private final PassiveSkillConfigManager cfgMgr;
 
     /** uniqueId -> 实例 */
@@ -45,7 +46,6 @@ public class PassiveSkillManager {
         return session != null ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
-
     public PassiveSkillManager(BattleSession session) {
         this.session = session;
         // 进程级单例由 BattleSessionRuntimeFactory 注入到 session（PassiveSkillManager 是每战斗一份，
@@ -56,6 +56,7 @@ public class PassiveSkillManager {
 
     public static final class SwitchRuntime {
         public boolean open;
+
         public final List<Long> passiveUniqueIds = new ArrayList<>();
     }
 
@@ -88,9 +89,9 @@ public class PassiveSkillManager {
                 continue;
             }
             ownerTriggerIndex
-                    .computeIfAbsent(owner.getObjectId(), k -> new EnumMap<>(PassiveSkillTriggerType.class))
-                    .computeIfAbsent(t, k -> new ArrayList<>())
-                    .add(uid);
+                .computeIfAbsent(owner.getObjectId(), k -> new EnumMap<>(PassiveSkillTriggerType.class))
+                .computeIfAbsent(t, k -> new ArrayList<>())
+                .add(uid);
         }
 
         instances.put(uid, inst);
@@ -102,7 +103,6 @@ public class PassiveSkillManager {
         long nowMillis = resolveBattleTime(owner, System.currentTimeMillis());
         return addPassiveSkill(owner, passiveSkillId, nowMillis);
     }
-
 
     public void removePassiveSkill(long passiveSkillUniqueId) {
         if (passiveSkillUniqueId <= 0) {
@@ -217,14 +217,13 @@ public class PassiveSkillManager {
         }
     }
 
-
     public void trigger(GameUnit owner,
-                        PassiveSkillTriggerType type,
-                        GameUnit target,
-                        int para1,
-                        int para2,
-                        int para3,
-                        long nowMillis) {
+        PassiveSkillTriggerType type,
+        GameUnit target,
+        int para1,
+        int para2,
+        int para3,
+        long nowMillis) {
         if (owner == null || owner.getObjectId() <= 0) {
             return;
         }
@@ -254,7 +253,7 @@ public class PassiveSkillManager {
 
             } catch (Exception ex) {
                 LOGGER.debug("passive trigger failed: uid={} type={} owner={} target={}", uid, type,
-                        owner.getObjectId(), target != null ? target.getObjectId() : 0, ex);
+                    owner.getObjectId(), target != null ? target.getObjectId() : 0, ex);
             }
         }
     }
@@ -273,10 +272,8 @@ public class PassiveSkillManager {
         return battleNow > 0L ? battleNow : fallbackMillis;
     }
 
-
     public Map<Long, PassiveSkillInstance> snapshotInstances() {
         return Collections.unmodifiableMap(instances);
     }
-
 
 }

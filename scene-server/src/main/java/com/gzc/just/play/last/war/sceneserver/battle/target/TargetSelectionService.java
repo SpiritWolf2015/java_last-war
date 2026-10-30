@@ -112,14 +112,14 @@ public class TargetSelectionService {
     }
 
     private void logNoAttackTarget(BattleSession session,
-                                   GameUnit attacker,
-                                   long playerGuid,
-                                   String reason,
-                                   long lockedTarget) {
+        GameUnit attacker,
+        long playerGuid,
+        String reason,
+        long lockedTarget) {
         if (!LOGGER.isDebugEnabled()) {
             return;
         }
         LOGGER.debug("[BATTLE_TARGET] no attack target: battleId={} userId={} attacker={} reason={} lockedTarget={}",
-                session.getBattleId(), playerGuid, attacker.getObjectId(), reason, lockedTarget);
+            session.getBattleId(), playerGuid, attacker.getObjectId(), reason, lockedTarget);
     }
 }

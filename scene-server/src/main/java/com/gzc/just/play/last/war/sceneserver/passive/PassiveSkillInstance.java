@@ -14,19 +14,21 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
 
-
 /**
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
  */
 public class PassiveSkillInstance {
 
     private final PassiveSkillConfig cfg;
+
     private final BattleSession session;
 
     private long uniqueId;
+
     private GameUnit owner;
 
     private long lastEffectTimeMillis;
+
     private int triggerTimesCounter;
 
     private volatile boolean expired;
@@ -36,7 +38,6 @@ public class PassiveSkillInstance {
 
     /** keeped long-time effects（对齐 C++ m_lKeepedEffects[]）。 */
     private final List<PassiveEffect> keepedEffects = new ArrayList<>();
-
 
     public PassiveSkillInstance(PassiveSkillConfig cfg, BattleSession session) {
         this.cfg = cfg;
@@ -84,7 +85,6 @@ public class PassiveSkillInstance {
             session.getSightSystem().registerPassiveSightObject(this);
         }
 
-
         List<Integer> start = cfg.getStartNextEffectIds();
         if (start != null && !start.isEmpty()) {
             session.addEffectsFromCfg(start, owner, Collections.singletonList(owner), nowMillis);
@@ -104,7 +104,6 @@ public class PassiveSkillInstance {
         if (cfg.isHasStartEffect() && uniqueId > 0) {
             session.getSightSystem().unregisterPassiveSightObject(this);
         }
-
 
         List<Integer> end = cfg.getEndNextEffectIds();
         if (end != null && !end.isEmpty()) {
@@ -144,14 +143,13 @@ public class PassiveSkillInstance {
         }
     }
 
-
     public void trigger(PassiveSkillTriggerType type,
-                        GameUnit triggerTarget,
-                        int para1,
-                        int para2,
-                        int para3,
-                        long nowMillis,
-                        Random rng) {
+        GameUnit triggerTarget,
+        int para1,
+        int para2,
+        int para3,
+        long nowMillis,
+        Random rng) {
         if (expired) {
             return;
         }
@@ -208,8 +206,6 @@ public class PassiveSkillInstance {
             }
         }
 
-
-
         // 触发频率：每 N 次事件触发一次
         int interval = Math.max(1, cfg.getTriggerInterval());
         triggerTimesCounter++;
@@ -231,8 +227,6 @@ public class PassiveSkillInstance {
                 owner.takeFinalDamage(consumeHp, owner);
             }
         }
-
-
 
         // 刷新 CD
         if (cd > 0) {
@@ -304,7 +298,6 @@ public class PassiveSkillInstance {
                 }
             }
         }
-
 
     }
 

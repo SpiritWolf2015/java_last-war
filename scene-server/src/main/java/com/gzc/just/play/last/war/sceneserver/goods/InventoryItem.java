@@ -10,9 +10,13 @@ package com.gzc.just.play.last.war.sceneserver.goods;
 public class InventoryItem {
 
     private final int goodsId;
+
     private int quantity;
+
     private int level;              // 物品等级（装备可升级）
+
     private boolean equipped;       // 是否已装备
+
     private long obtainTime;        // 获得时间
 
     /**

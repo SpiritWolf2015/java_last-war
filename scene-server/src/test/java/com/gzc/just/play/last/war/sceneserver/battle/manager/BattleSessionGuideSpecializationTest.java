@@ -76,11 +76,11 @@ class BattleSessionGuideSpecializationTest {
 
     private static GCToSS.AskSSGuideStepComp guideStep(GCToSS.AskSSGuideStepComp.edotype type, int stepId) {
         return GCToSS.AskSSGuideStepComp.newBuilder()
-                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
-                        .setDtype(type)
-                        .setStepid(stepId)
-                        .build())
-                .build();
+            .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                .setDtype(type)
+                .setStepid(stepId)
+                .build())
+            .build();
     }
 
     private static GameUnit hero(long objGuid) {

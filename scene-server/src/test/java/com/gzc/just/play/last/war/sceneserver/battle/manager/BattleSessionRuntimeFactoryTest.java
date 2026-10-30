@@ -29,7 +29,8 @@ class BattleSessionRuntimeFactoryTest {
     @DisplayName("createStartedRuntime 应创建并启动 battle session")
     void createStartedRuntimeShouldStartSession() {
         NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
+        BattleSessionRuntimeFactory factory =
+            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
                 new RobotAiConfigManager(), new PassiveSkillConfigManager(),
@@ -37,15 +38,14 @@ class BattleSessionRuntimeFactoryTest {
                 new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
-                9401L,
-                BattleInfo.BattleType.MATCH, // 匹配战斗
-                0,
-                10,
-                null,
-                (battleId, msg, otherMsgId) -> {
-                },
-                (guid, otherMsgId, payload) -> true
-        );
+            9401L,
+            BattleInfo.BattleType.MATCH, // 匹配战斗
+            0,
+            10,
+            null,
+            (battleId, msg, otherMsgId) -> {
+            },
+            (guid, otherMsgId, payload) -> true);
 
         BattleSession session = runtime.getBattleSession();
         try {
@@ -63,7 +63,8 @@ class BattleSessionRuntimeFactoryTest {
     @DisplayName("refreshExistingRuntime 应刷新 battle 元信息")
     void refreshExistingRuntimeShouldRefreshBattleInfo() {
         NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
+        BattleSessionRuntimeFactory factory =
+            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
                 new RobotAiConfigManager(), new PassiveSkillConfigManager(),
@@ -75,16 +76,15 @@ class BattleSessionRuntimeFactoryTest {
         BattleSession session = new BattleSession(9402L, "runtime-refresh");
 
         factory.refreshExistingRuntime(
-                battleInfo,
-                session,
-                BattleInfo.BattleType.FREE, // 自由战斗（原 PVE）
-                0,
-                6,
-                null,
-                (battleId, msg, otherMsgId) -> {
-                },
-                (guid, otherMsgId, payload) -> true
-        );
+            battleInfo,
+            session,
+            BattleInfo.BattleType.FREE, // 自由战斗（原 PVE）
+            0,
+            6,
+            null,
+            (battleId, msg, otherMsgId) -> {
+            },
+            (guid, otherMsgId, payload) -> true);
 
         assertEquals(BattleInfo.BattleType.FREE, battleInfo.getBattleType());
         assertEquals(6, battleInfo.getMaxPlayers());
@@ -96,7 +96,8 @@ class BattleSessionRuntimeFactoryTest {
     @DisplayName("FREE/ROOM/MATCH 应创建普通 runtime 且不启用 guide 规则")
     void normalBattleTypesShouldCreatePlainRuntimeWithoutGuideRule() {
         NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
+        BattleSessionRuntimeFactory factory =
+            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
                 new RobotAiConfigManager(), new PassiveSkillConfigManager(),
@@ -104,21 +105,20 @@ class BattleSessionRuntimeFactoryTest {
                 new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
 
         for (BattleInfo.BattleType type : new BattleInfo.BattleType[]{
-                BattleInfo.BattleType.FREE,
-                BattleInfo.BattleType.ROOM,
-                BattleInfo.BattleType.MATCH,
-                BattleInfo.BattleType.GUIDE2
+            BattleInfo.BattleType.FREE,
+            BattleInfo.BattleType.ROOM,
+            BattleInfo.BattleType.MATCH,
+            BattleInfo.BattleType.GUIDE2
         }) {
             BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
-                    9500L + type.getCode(),
-                    type,
-                    0,
-                    10,
-                    null,
-                    (battleId, msg, otherMsgId) -> {
-                    },
-                    (guid, otherMsgId, payload) -> true
-            );
+                9500L + type.getCode(),
+                type,
+                0,
+                10,
+                null,
+                (battleId, msg, otherMsgId) -> {
+                },
+                (guid, otherMsgId, payload) -> true);
             BattleSession session = runtime.getBattleSession();
             try {
                 assertFalse(session.supportsGuideBattleSpecialization(), type + " 不应启用 guide runtime");
@@ -135,7 +135,8 @@ class BattleSessionRuntimeFactoryTest {
     @DisplayName("GUIDE1 应创建 GuideBattleSession 并启用 guide rule")
     void guide1ShouldCreateGuideRuntime() {
         NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
+        BattleSessionRuntimeFactory factory =
+            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
                 new RobotAiConfigManager(), new PassiveSkillConfigManager(),
@@ -143,15 +144,14 @@ class BattleSessionRuntimeFactoryTest {
                 new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
-                9511L,
-                BattleInfo.BattleType.GUIDE1,
-                0,
-                10,
-                null,
-                (battleId, msg, otherMsgId) -> {
-                },
-                (guid, otherMsgId, payload) -> true
-        );
+            9511L,
+            BattleInfo.BattleType.GUIDE1,
+            0,
+            10,
+            null,
+            (battleId, msg, otherMsgId) -> {
+            },
+            (guid, otherMsgId, payload) -> true);
 
         BattleSession session = runtime.getBattleSession();
         try {
@@ -169,7 +169,8 @@ class BattleSessionRuntimeFactoryTest {
     @DisplayName("runtime specialization 不匹配时应要求重建")
     void shouldRequireReplacementWhenSpecializationMismatches() {
         NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
+        BattleSessionRuntimeFactory factory =
+            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
                 new MapObjConfigManager(), new AltarBornNpcConfigManager(),
                 new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
                 new RobotAiConfigManager(), new PassiveSkillConfigManager(),

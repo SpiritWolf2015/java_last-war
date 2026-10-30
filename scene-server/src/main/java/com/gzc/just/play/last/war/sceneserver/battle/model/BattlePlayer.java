@@ -5,8 +5,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
  */
 public class BattlePlayer {
     private final long playerId;
+
     private final String playerName;
+
     private final long joinTime;
+
     private volatile boolean ready = false;
 
     public BattlePlayer(long playerId, String playerName) {

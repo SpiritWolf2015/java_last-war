@@ -26,8 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
-
-
 /**
  * 游戏单位基类 - 具有战斗属性的游戏对象
  *
@@ -53,29 +51,40 @@ public abstract class GameUnit extends GameObject {
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GameUnit.class);
+
     private static final long serialVersionUID = 1L;
 
     // 战斗属性
     private int maxHealth;              // 最大生命值
+
     private int currentHealth;          // 当前生命值
+
     private int maxMana;                // 最大魔力
+
     private int currentMana;            // 当前魔力
+
     private int personalCp;             // 个人CP（对齐 C++ PersonCP）
+
     private int teamCp;                 // 团队CP（对齐 C++ TeamCP）
 
     // 攻防属性
 
     private double attack;              // 攻击力
+
     private double defense;             // 防御力
+
     private double speed;               // 速度
+
     private double criticalRate;        // 暴击率（0-1）
 
     // 状态
     private boolean alive;              // 是否活着
-    private boolean dead;               // 是否已死亡
-    private boolean underControl;       // 是否被控制
-    private long deathTime;             // 死亡时间
 
+    private boolean dead;               // 是否已死亡
+
+    private boolean underControl;       // 是否被控制
+
+    private long deathTime;             // 死亡时间
 
     /** 回生/复活中的中间态（对齐 C++ BeginAction_Reliving/EndAction_Reliving 的最小语义）。 */
     private boolean reliving;
@@ -96,8 +105,8 @@ public abstract class GameUnit extends GameObject {
 
     // 移动
 
-
     private boolean moving;             // 是否正在移动
+
     private double moveSpeed;           // 移动速度
 
     /** battle 注入的导航网格（用于移动阶段静态阻挡预检）。 */
@@ -109,6 +118,7 @@ public abstract class GameUnit extends GameObject {
      * 说明：Java 的 A* 计算发生在输入处理链路（MoveTar），这里仅存时间戳供节流判断。
      */
     private static final long PATHFIND_FAIL_THROTTLE_MS = 150;
+
     private volatile long lastPathFailStartTimeMillis = 0;
 
     /**
@@ -133,16 +143,15 @@ public abstract class GameUnit extends GameObject {
     }
 
     private enum MoveMode {
-        NONE,
-        DIR,
-        TARGET,
-        FORCE
+        NONE, DIR, TARGET, FORCE
     }
 
     private transient MoveMode moveMode = MoveMode.NONE;
 
     private volatile boolean hasMoveTarget = false;
+
     private volatile double moveTargetX;
+
     private volatile double moveTargetZ;
 
     /**
@@ -159,7 +168,9 @@ public abstract class GameUnit extends GameObject {
     private static final double PATH_WAYPOINT_REACH_DIST2 = 0.25; // 0.5m
 
     private volatile long forceMoveEndTimeMillis = 0;
+
     private transient Vector3 forceMoveDirection = Vector3.ZERO;
+
     private volatile double forceMoveSpeed = 0;
 
     /** ForceMove 是否做碰撞检测（对齐 C++ AskStartMoveForced 的 ifImpact）。 */
@@ -213,21 +224,14 @@ public abstract class GameUnit extends GameObject {
      */
 
     public enum ImpactType {
-        NO_IMPACT,
-        GROUP,
-        ALL
+        NO_IMPACT, GROUP, ALL
     }
 
     /**
      * 对齐 C++ `SSImpactGruop`：动态碰撞分组。
      */
     public enum ImpactGroup {
-        NONE,
-        HERO,
-        SOLDIER,
-        ZHUZI,
-        WILD,
-        ALL
+        NONE, HERO, SOLDIER, ZHUZI, WILD, ALL
     }
 
     /**
@@ -292,9 +296,9 @@ public abstract class GameUnit extends GameObject {
         }
         Vector3 safeOffset = sanitizeOffset(offset);
         return new Position(
-                basePos.getX() + safeOffset.getX(),
-                basePos.getY() + safeOffset.getY(),
-                basePos.getZ() + safeOffset.getZ());
+            basePos.getX() + safeOffset.getX(),
+            basePos.getY() + safeOffset.getY(),
+            basePos.getZ() + safeOffset.getZ());
     }
 
     /**
@@ -360,16 +364,15 @@ public abstract class GameUnit extends GameObject {
         return Double.isNaN(v) ? DEFAULT_UNIT_RADIUS : v;
     }
 
-
     /**
      * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
      */
     public boolean ifCanImpact() {
         return isActive()
-                && !isDestroyed()
-                && !isDead()
-                && getCollisionRadius() > 0
-                && getImpactType() != ImpactType.NO_IMPACT;
+            && !isDestroyed()
+            && !isDead()
+            && getCollisionRadius() > 0
+            && getImpactType() != ImpactType.NO_IMPACT;
     }
 
     /**
@@ -403,10 +406,9 @@ public abstract class GameUnit extends GameObject {
         return true;
     }
 
-
-
     /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
     private static final long REPATH_THROTTLE_MS = 200;
+
     private volatile long lastRepathAttemptTimeMillis = 0;
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
@@ -421,7 +423,6 @@ public abstract class GameUnit extends GameObject {
         opt.nearTargetManhattanDist = 2;
         return opt;
     }
-
 
     // 战斗相关
 
@@ -444,7 +445,6 @@ public abstract class GameUnit extends GameObject {
         this.aiController = aiController;
     }
 
-
     /**
      * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
      * <p>
@@ -463,17 +463,17 @@ public abstract class GameUnit extends GameObject {
      * 默认按 NormalHurt；在实际扣血/恢复/技能消耗等入口处会覆盖。
      */
     private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastHpChangeReason =
-            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
 
     /** MP 最近一次变化原因（用于广播 reason）。 */
     private transient volatile com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason lastMpChangeReason =
-            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
     // ==================== 技能态 SyncState（Prepare/Releasing/Using/Lasting） ====================
 
     /** 当前技能态（用于对齐 C++ `SyncState` 的四类技能动作状态消息）。 */
     private transient volatile com.gzc.just.play.last.war.sceneserver.skill.SkillState skillSyncState =
-            com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
+        com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
 
     /** 当前技能态对应 skillId。 */
     private transient volatile int skillSyncSkillId = 0;
@@ -481,11 +481,12 @@ public abstract class GameUnit extends GameObject {
     /** 当前技能态对应 targuid（无目标时为 0）。 */
     private transient volatile long skillSyncTargetGuid = 0;
 
-
-
     private int totalDamageDealt;       // 总伤害输出
+
     private int totalDamageReceived;    // 总伤害承受
+
     private int killCount;              // 击杀数
+
     private int deathCount;             // 死亡次数
 
     // 监听器
@@ -493,34 +494,45 @@ public abstract class GameUnit extends GameObject {
 
     // 恢复管理
     private long lastHealthRecoverTime; // 最后恢复生命值的时间
+
     private long lastManaRecoverTime;   // 最后恢复魔力的时间
+
     private double healthRecoverRate;   // 生命恢复速率（每秒）
+
     private double manaRecoverRate;     // 魔力恢复速率（每秒）
 
     private long healthRecoverDelay = 5000; // 生命恢复延迟（ms）：受伤后多久开始恢复
+
     private long manaRecoverDelay = 3000;   // 魔力恢复延迟（ms）：消耗后多久开始恢复
 
     private volatile long lastDamageTakenTimeMillis = 0;
+
     private volatile long lastManaConsumeTimeMillis = 0;
 
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
     // 说明：C++ `CSSHero::GetHurtMeList(windowMs, &map)` 用于 AI 条件判断；Java 侧用一个小 ring buffer 记录最近受击事件。
     // 注意：该记录只用于 AI 条件（不参与战斗数值计算）。
     private transient final Object hurtRecordLock = new Object();
+
     private transient final long[] hurtTimesMillis = new long[16];
+
     private transient final int[] hurtAmounts = new int[16];
+
     /** 伤害来源类型：1 任意/未知, 2 兵, 3 英雄, 4 建筑（对齐 RobotAICfg 80013 参数语义） */
     private transient final int[] hurtSourceTypes = new int[16];
+
     /** 伤害来源 objGuid（用于 80020/80021 追溯“最近攻击友军的英雄”）。 */
     private transient final long[] hurtAttackerObjGuids = new long[16];
+
     private transient int hurtRecordPos = 0;
 
-
     private transient double healthRecoverAccumulator = 0;
+
     private transient double manaRecoverAccumulator = 0;
 
     // 护盾（吸收伤害）：与 BUFF/DEBUFF 不同，护盾需要接入最终扣血链路。
     private volatile int shieldValue = 0;
+
     /** 0 表示无护盾；>0 表示护盾到期时间戳（ms）。 */
     private volatile long shieldExpireTimeMillis = 0;
 
@@ -656,21 +668,12 @@ public abstract class GameUnit extends GameObject {
         this.underControl = underControl;
     }
 
-
-
-
-
-
     /**
      * 是否正在施法/读条（AI 使用，当前简化实现）
      */
     public boolean isCasting() {
         return false;
     }
-
-
-
-
 
     public long getDeathTime() {
         return deathTime;
@@ -719,7 +722,6 @@ public abstract class GameUnit extends GameObject {
     public boolean isMoving() {
         return moving;
     }
-
 
     public void setMoving(boolean moving) {
         this.moving = moving;
@@ -833,13 +835,13 @@ public abstract class GameUnit extends GameObject {
      * 构造函数
      */
     public GameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                    int maxHealth, int maxMana, double attack, double defense, double speed) {
+        int maxHealth, int maxMana, double attack, double defense, double speed) {
         this(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, null);
     }
 
     public GameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                    int maxHealth, int maxMana, double attack, double defense, double speed,
-                    BattleSession battleSession) {
+        int maxHealth, int maxMana, double attack, double defense, double speed,
+        BattleSession battleSession) {
         super(objectId, objectType, camp);
         this.battleSession = battleSession;
         this.maxHealth = maxHealth;
@@ -957,11 +959,10 @@ public abstract class GameUnit extends GameObject {
         int penetrationPercentPermille = (attacker != null) ? attacker.getArmorPenetrationPercentPermille() : 0;
 
         float afterDefense = AttributeCalculator.calculateDamageReductionCxx(
-                rawDamage,
-                physicalDefense,
-                penetration,
-                penetrationPercentPermille
-        );
+            rawDamage,
+            physicalDefense,
+            penetration,
+            penetrationPercentPermille);
 
         // 兼容历史字段：全局伤害减免率（万分比）。
         // 注意：C++ ApplyHurt 里主要是“分类型 ReduceNum/ReducePercent”，全局字段仅作为 Java 侧保留扩展。
@@ -978,9 +979,7 @@ public abstract class GameUnit extends GameObject {
         // 对齐 C++ ApplyHurt：即使不是通过 DamageEffect 进入，这里也应触发 Hurted/SkillHurt 等被动链。
         takeFinalDamageWithPassive(finalDamage, attacker, false, false, rawDamage, System.currentTimeMillis());
 
-
     }
-
 
     /**
      * 受到最终伤害（不再二次扣除防御）。
@@ -1017,7 +1016,8 @@ public abstract class GameUnit extends GameObject {
 
         if (actualDamage <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
-            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage, absorbed, shieldValue);
+            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage,
+                absorbed, shieldValue);
             return;
         }
 
@@ -1032,7 +1032,8 @@ public abstract class GameUnit extends GameObject {
             setCurrentEnemyObjGuid(attacker.getObjectId());
         }
 
-        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
+        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage,
+            currentHealth, absorbed);
 
         recordDamageTakenForRobotAi(actualDamage, attacker, now);
         notifyDamageTaken(actualDamage);
@@ -1049,7 +1050,6 @@ public abstract class GameUnit extends GameObject {
         recordKillIfNeeded(attacker, beforeHp, died);
     }
 
-
     public void takeFinalDamage(int damage) {
         takeFinalDamage(damage, null);
     }
@@ -1062,11 +1062,11 @@ public abstract class GameUnit extends GameObject {
      * - 是否普攻由 normalAttack 控制，用于区分 NormalAttackHurt/SkillHurt。
      */
     public int takeFinalDamageWithPassive(int damage,
-                                         GameUnit attacker,
-                                         boolean normalAttack,
-                                         boolean critical,
-                                         int rawHurtValue,
-                                         long currentTimeMillis) {
+        GameUnit attacker,
+        boolean normalAttack,
+        boolean critical,
+        int rawHurtValue,
+        long currentTimeMillis) {
 
         if (!alive || dead) {
             return 0;
@@ -1099,7 +1099,8 @@ public abstract class GameUnit extends GameObject {
 
         if (remaining <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
-            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage, absorbed, shieldValue);
+            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage,
+                absorbed, shieldValue);
             return 0;
         }
 
@@ -1139,8 +1140,8 @@ public abstract class GameUnit extends GameObject {
         if (actualDamage > 0) {
             if (normalAttack) {
                 lastHpChangeReason = critical
-                        ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.BloastHurt
-                        : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
+                    ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.BloastHurt
+                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
             } else {
                 lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
             }
@@ -1157,10 +1158,8 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
-
-
-        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage, currentHealth, absorbed);
-
+        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage,
+            currentHealth, absorbed);
 
         if (actualDamage > 0) {
             recordDamageTakenForRobotAi(actualDamage, attacker, now);
@@ -1190,12 +1189,11 @@ public abstract class GameUnit extends GameObject {
 
                 // 攻击者：NormalAttackHurt / SkillHurt
                 pm.trigger(attacker,
-                        normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
-                        this,
-                        raw, 0, 0, now);
+                    normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
+                    this,
+                    raw, 0, 0, now);
             }
         }
-
 
         recordKillIfNeeded(attacker, beforeHp, died);
         return actualDamage;
@@ -1203,17 +1201,18 @@ public abstract class GameUnit extends GameObject {
     }
 
     public int takeFinalDamageWithPassive(int damage, GameUnit attacker, boolean normalAttack, int rawHurtValue) {
-        return takeFinalDamageWithPassive(damage, attacker, normalAttack, false, rawHurtValue, System.currentTimeMillis());
+        return takeFinalDamageWithPassive(damage, attacker, normalAttack, false, rawHurtValue,
+            System.currentTimeMillis());
     }
 
     public int takeFinalDamageWithPassive(int damage,
-                                         GameUnit attacker,
-                                         boolean normalAttack,
-                                         boolean critical,
-                                         int rawHurtValue) {
-        return takeFinalDamageWithPassive(damage, attacker, normalAttack, critical, rawHurtValue, System.currentTimeMillis());
+        GameUnit attacker,
+        boolean normalAttack,
+        boolean critical,
+        int rawHurtValue) {
+        return takeFinalDamageWithPassive(damage, attacker, normalAttack, critical, rawHurtValue,
+            System.currentTimeMillis());
     }
-
 
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
 
@@ -1227,7 +1226,8 @@ public abstract class GameUnit extends GameObject {
         if (attacker.isHero()) {
             return 3;
         }
-        if (attacker.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING) {
+        if (attacker
+            .getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING) {
             return 4;
         }
         return 1;
@@ -1370,11 +1370,7 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
-
     // ==================== 护盾（吸收伤害） ====================
-
-
-
 
     public int getShieldValue() {
         updateShieldState(System.currentTimeMillis());
@@ -1433,7 +1429,8 @@ public abstract class GameUnit extends GameObject {
             shieldExpireTimeMillis = 0;
             return;
         }
-        if (shieldExpireTimeMillis > 0 && shieldExpireTimeMillis != Long.MAX_VALUE && currentTimeMillis >= shieldExpireTimeMillis) {
+        if (shieldExpireTimeMillis > 0 && shieldExpireTimeMillis != Long.MAX_VALUE
+            && currentTimeMillis >= shieldExpireTimeMillis) {
             shieldValue = 0;
             shieldExpireTimeMillis = 0;
         }
@@ -1450,7 +1447,8 @@ public abstract class GameUnit extends GameObject {
     /**
      * 恢复生命值，并指定 reason（用于对齐 C++ ChangeCurHP 的表现语义，例如吸血用 SkillConsume）。
      */
-    public void restoreHealth(int amount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+    public void restoreHealth(int amount,
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
         if (!alive || dead) {
             return;
         }
@@ -1465,8 +1463,8 @@ public abstract class GameUnit extends GameObject {
 
         if (actualRestore > 0) {
             lastHpChangeReason = (reason != null)
-                    ? reason
-                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+                ? reason
+                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             LOGGER.debug("Unit {} restored {} HP, current HP {}", getObjectId(), actualRestore, currentHealth);
             notifyHealthRestored(actualRestore);
         }
@@ -1479,7 +1477,7 @@ public abstract class GameUnit extends GameObject {
      * <p>用于对齐 C++ `ChangeCurHP(..., SkillConsume, -value)` 这类资源消耗语义。
      */
     public boolean consumeHealth(int amount,
-                                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
         if (!alive || dead) {
             return false;
         }
@@ -1497,15 +1495,14 @@ public abstract class GameUnit extends GameObject {
 
         currentHealth -= amount;
         lastHpChangeReason = (reason != null)
-                ? reason
-                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume;
+            ? reason
+            : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume;
         notifyDamageTaken(amount);
         if (currentHealth <= 0) {
             die();
         }
         return true;
     }
-
 
     /**
      * 恢复魔力值
@@ -1539,8 +1536,8 @@ public abstract class GameUnit extends GameObject {
         int delta = currentMana - oldMana;
         if (delta != 0) {
             lastMpChangeReason = (amount < 0)
-                    ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume
-                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
+                ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume
+                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             LOGGER.debug("Unit {} mana changed by {}, current mana {}", getObjectId(), delta, currentMana);
             notifyManaRestored(delta);
         }
@@ -1585,7 +1582,6 @@ public abstract class GameUnit extends GameObject {
         // 对齐 C++：死亡态不应保留技能动作状态。
         clearSkillSyncState();
 
-
         // 死亡时清理护盾与控制状态（避免复活后残留）。
         clearShield();
         this.underControl = false;
@@ -1600,6 +1596,7 @@ public abstract class GameUnit extends GameObject {
         lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
         notifyDead(killer);
     }
+
     /**
      * 复活
      */
@@ -1640,7 +1637,6 @@ public abstract class GameUnit extends GameObject {
                 setPosition(fixed);
             }
         }
-
 
         // 回生结束（若有）
         this.reliving = false;
@@ -1703,7 +1699,6 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
-
         // 回生结束（若有）
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
@@ -1737,7 +1732,6 @@ public abstract class GameUnit extends GameObject {
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
     }
-
 
     /**
      * 开始移动
@@ -1798,7 +1792,6 @@ public abstract class GameUnit extends GameObject {
 
     }
 
-
     /**
      * MoveTar：移动到目标点（服务端推进，不再直接 setPos 传送）。
      */
@@ -1827,7 +1820,8 @@ public abstract class GameUnit extends GameObject {
 
         this.moveSpeed = Math.min(speed, this.speed);
 
-        LOGGER.debug("Unit {} started moving (TARGET), target=({},{}), speed={}", getObjectId(), targetX, targetZ, moveSpeed);
+        LOGGER.debug("Unit {} started moving (TARGET), target=({},{}), speed={}", getObjectId(), targetX, targetZ,
+            moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
         BattleSession session = getSession();
@@ -1856,7 +1850,6 @@ public abstract class GameUnit extends GameObject {
 
     }
 
-
     /**
      * MoveTar（带寻路路径）：按 waypoint 逐段推进。
      * <p>
@@ -1864,9 +1857,9 @@ public abstract class GameUnit extends GameObject {
      */
     public void moveToPositionWithPath(java.util.List<WorldPoint> path,
 
-                                       double targetX,
-                                       double targetZ,
-                                       double speed) {
+        double targetX,
+        double targetZ,
+        double speed) {
         if (!alive || dead) {
             return;
         }
@@ -1892,7 +1885,7 @@ public abstract class GameUnit extends GameObject {
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("Unit {} started moving (TARGET+PATH), target=({},{}), speed={}, pathPoints={}",
-                    getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
+                getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
@@ -1921,7 +1914,6 @@ public abstract class GameUnit extends GameObject {
 
     }
 
-
     /**
      * ForceMove：强制位移（技能击退/冲刺等）。
      *
@@ -1942,11 +1934,11 @@ public abstract class GameUnit extends GameObject {
      * ForceMove（带 effectId/MoveHolder）：用于补齐下行协议 + Controlled/MoveHolder 边界。
      */
     public void startForceMove(int effectId,
-                              Vector3 direction,
-                              double speed,
-                              long durationMillis,
-                              boolean ifImpact,
-                              MoveHolder holder) {
+        Vector3 direction,
+        double speed,
+        long durationMillis,
+        boolean ifImpact,
+        MoveHolder holder) {
         // 兼容旧调用点：忽略返回值。
         tryStartForceMove(effectId, direction, speed, durationMillis, ifImpact, holder);
     }
@@ -1959,11 +1951,11 @@ public abstract class GameUnit extends GameObject {
      * @return true=成功进入 FORCE；false=未能启动（例如起步就会撞墙/撞人）
      */
     public boolean tryStartForceMove(int effectId,
-                                   Vector3 direction,
-                                   double speed,
-                                   long durationMillis,
-                                   boolean ifImpact,
-                                   MoveHolder holder) {
+        Vector3 direction,
+        double speed,
+        long durationMillis,
+        boolean ifImpact,
+        MoveHolder holder) {
         if (!alive || dead) {
             return false;
         }
@@ -2011,13 +2003,11 @@ public abstract class GameUnit extends GameObject {
 
         notifyMoved();
 
-        LOGGER.debug("Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
-                getObjectId(), effectId, dir, forceMoveSpeed, durationMillis, ifImpact);
+        LOGGER.debug(
+            "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
+            getObjectId(), effectId, dir, forceMoveSpeed, durationMillis, ifImpact);
         return true;
     }
-
-
-
 
     /**
      * 停止移动。
@@ -2052,19 +2042,19 @@ public abstract class GameUnit extends GameObject {
         this.movePath = null;
         this.movePathIndex = 0;
 
-
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
         if (prevMode == MoveMode.FORCE) {
             BattleSession session = getSession();
             if (session != null) {
 
                 com.gzc.just.play.last.war.sceneserver.gameobject.base.Position desired =
-                        new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ());
+                    new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(),
+                        getPosZ());
 
                 // ifImpact=false：允许穿过动态阻挡，但仍需避免落在静态阻挡（墙/不可走格）。
                 boolean checkDynamic = prevForceImpact;
                 com.gzc.just.play.last.war.sceneserver.gameobject.base.Position fixed =
-                        session.resetPos(desired, getObjectId(), true, checkDynamic, 8);
+                    session.resetPos(desired, getObjectId(), true, checkDynamic, 8);
                 if (fixed != null) {
                     setPosX(fixed.getX());
                     setPosY(fixed.getY());
@@ -2072,7 +2062,6 @@ public abstract class GameUnit extends GameObject {
                 }
             }
         }
-
 
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态
         if (prevMode == MoveMode.FORCE && forceMoveAppliedControl) {
@@ -2086,18 +2075,18 @@ public abstract class GameUnit extends GameObject {
             if (session != null) {
 
                 session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
-                        new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(), getPosZ()));
+                    new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(),
+                        getPosZ()));
             }
         }
-
-
 
         // MoveHolder 回调
         if (wasMoving && prevMode == MoveMode.FORCE && holder != null) {
             try {
                 holder.onForceMoveStopped(this, effectId, finished);
             } catch (Exception e) {
-                LOGGER.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}", getObjectId(), effectId, finished, e);
+                LOGGER.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}", getObjectId(),
+                    effectId, finished, e);
             }
         }
 
@@ -2106,8 +2095,6 @@ public abstract class GameUnit extends GameObject {
 
         LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", getObjectId(), prevMode, finished);
     }
-
-
 
     /**
      * 瞬移到指定位置：
@@ -2127,14 +2114,11 @@ public abstract class GameUnit extends GameObject {
             finalPos = session.resetPos(dst, getObjectId(), true, true, 8);
         }
 
-
         this.setPosition(finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         this.stopMove(false);
         notifyMoved();
     }
-
-
 
     public void setNavMap(GridNavMap navMap) {
         this.navMap = navMap;
@@ -2144,16 +2128,13 @@ public abstract class GameUnit extends GameObject {
         return navMap;
     }
 
-
     public boolean canAttemptPathFind(long nowMillis) {
         return (nowMillis - lastPathFailStartTimeMillis) >= PATHFIND_FAIL_THROTTLE_MS;
     }
 
-
     public void markPathFindFailed(long nowMillis) {
         this.lastPathFailStartTimeMillis = nowMillis;
     }
-
 
     /**
      * 设置目标
@@ -2210,7 +2191,8 @@ public abstract class GameUnit extends GameObject {
     /**
      * 更新技能态快照：用于对齐 C++ `SyncState` 的 Prepare/Releasing/Using/Lasting 下行。
      */
-    public void setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState state, int skillId, long targetGuid) {
+    public void setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState state, int skillId,
+        long targetGuid) {
         if (state == null || !state.isRunning()) {
             this.skillSyncState = com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
             this.skillSyncSkillId = 0;
@@ -2225,8 +2207,6 @@ public abstract class GameUnit extends GameObject {
     public void clearSkillSyncState() {
         setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE, 0, 0);
     }
-
-
 
     /**
      * 加入击杀统计
@@ -2471,7 +2451,6 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
-
         double moveDistance = spd * deltaTime / 1000.0;
 
         // 对齐 C++ CSSMoveMgr::CheckTargetMoveStatus（SSMoveMgr.cpp:502-534）：
@@ -2514,8 +2493,8 @@ public abstract class GameUnit extends GameObject {
         // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”。
         if (allowImpact && navMap != null) {
             double[] adjusted = (session != null)
-                    ? session.resetPosByPath(getObjectId(), startX, startZ, newX, newZ, true, false)
-                    : adjustMoveByStaticCollision(startX, startZ, newX, newZ);
+                ? session.resetPosByPath(getObjectId(), startX, startZ, newX, newZ, true, false)
+                : adjustMoveByStaticCollision(startX, startZ, newX, newZ);
             double ax = adjusted[0];
             double az = adjusted[1];
 
@@ -2559,7 +2538,6 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
-
         setPosX(newX);
         setPosY(rawY);
         setPosZ(newZ);
@@ -2573,10 +2551,10 @@ public abstract class GameUnit extends GameObject {
      * 对齐 C++ `TestNextStepMove` 的“保护性阈值”思路：先做 100ms 预检，避免刚起步/卡顿大步长导致穿模。
      */
     private boolean predictStepBlocked(Vector3 dir,
-                                      double speed,
-                                      BattleSession session,
-                                      boolean checkStatic,
-                                      boolean checkDynamic) {
+        double speed,
+        BattleSession session,
+        boolean checkStatic,
+        boolean checkDynamic) {
         if (dir == null) {
             return false;
         }
@@ -2597,7 +2575,8 @@ public abstract class GameUnit extends GameObject {
     /**
      * 对齐 C++ `TryTurnDir`：在 DIR 移动遇到阻挡时，尝试把方向对齐到 45 度栅格并做少量候选转向。
      */
-    private boolean tryTurnDirForBlocked(double speed, BattleSession session, boolean checkStatic, boolean checkDynamic) {
+    private boolean tryTurnDirForBlocked(double speed, BattleSession session, boolean checkStatic,
+        boolean checkDynamic) {
         Vector3 cur = getDirection();
         if (cur == null) {
             return false;
@@ -2611,7 +2590,8 @@ public abstract class GameUnit extends GameObject {
         int angleIndex = (int) Math.floor(angle / Math.PI * 4.0);
         double base = angleIndex * (Math.PI / 4.0);
 
-        double[] candidates = new double[] {base, base + (Math.PI / 4.0), base - (Math.PI / 4.0), base + (Math.PI / 2.0)};
+        double[] candidates =
+            new double[]{base, base + (Math.PI / 4.0), base - (Math.PI / 4.0), base + (Math.PI / 2.0)};
         for (double a : candidates) {
             double nx = Math.cos(a);
             double nz = Math.sin(a);
@@ -2625,24 +2605,23 @@ public abstract class GameUnit extends GameObject {
         return false;
     }
 
-
     /**
      * 对齐 C++ ResetPos/GetLastFreePosByPath 的最小实现：
      * 给定一段“起点 -> 终点”的移动轨迹，若中途撞到静态阻挡，则回退到最后一个可落点。
      */
     private double[] adjustMoveByStaticCollision(double startX, double startZ, double endX, double endZ) {
         if (navMap == null) {
-            return new double[] {endX, endZ};
+            return new double[]{endX, endZ};
         }
         if (isStaticBlockedAt(startX, startZ)) {
-            return new double[] {startX, startZ};
+            return new double[]{startX, startZ};
         }
 
         double dx = endX - startX;
         double dz = endZ - startZ;
         double dist2 = dx * dx + dz * dz;
         if (dist2 <= 1e-12) {
-            return new double[] {endX, endZ};
+            return new double[]{endX, endZ};
         }
 
         double dist = Math.sqrt(dist2);
@@ -2677,14 +2656,14 @@ public abstract class GameUnit extends GameObject {
                 }
                 double fx = lastFreeX + (x - lastFreeX) * lo;
                 double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[] {fx, fz};
+                return new double[]{fx, fz};
             }
 
             lastFreeX = x;
             lastFreeZ = z;
         }
 
-        return new double[] {endX, endZ};
+        return new double[]{endX, endZ};
     }
 
     /**
@@ -2750,10 +2729,6 @@ public abstract class GameUnit extends GameObject {
 
     }
 
-
-
-
-
     /**
      * Tar 模式遇阻时的重寻路（对齐 C++ `ReFindPath` 的最小闭环）。
      */
@@ -2816,7 +2791,6 @@ public abstract class GameUnit extends GameObject {
             }
         }
 
-
         AStarPathFinder.DynamicBlockProvider dynamic = new AStarPathFinder.CircleDynamicBlockProvider(map, obstacles);
 
         // 若终点格不可走，尝试找附近可落点（对齐 C++ ResetPos/找邻近可落点的思路）。
@@ -2848,10 +2822,10 @@ public abstract class GameUnit extends GameObject {
     }
 
     private int[] findNearestFreeCell(GridNavMap map,
-                                     AStarPathFinder.DynamicBlockProvider dynamic,
-                                     int tx,
-                                     int ty,
-                                     int maxRadius) {
+        AStarPathFinder.DynamicBlockProvider dynamic,
+        int tx,
+        int ty,
+        int maxRadius) {
         if (map == null || dynamic == null) {
             return null;
         }
@@ -2859,7 +2833,7 @@ public abstract class GameUnit extends GameObject {
             maxRadius = 0;
         }
         if (map.isInside(tx, ty) && !map.isStaticBlocked(tx, ty) && !dynamic.isBlocked(tx, ty)) {
-            return new int[] {tx, ty};
+            return new int[]{tx, ty};
         }
 
         for (int r = 1; r <= maxRadius; r++) {
@@ -2876,7 +2850,7 @@ public abstract class GameUnit extends GameObject {
                     if (map.isStaticBlocked(cx, cy) || dynamic.isBlocked(cx, cy)) {
                         continue;
                     }
-                    return new int[] {cx, cy};
+                    return new int[]{cx, cy};
                 }
             }
         }
@@ -2889,9 +2863,6 @@ public abstract class GameUnit extends GameObject {
         }
         return navMap.isStaticBlockedAt(worldX, worldZ);
     }
-
-
-
 
     /**
      * 检查死亡状态
@@ -3000,13 +2971,13 @@ public abstract class GameUnit extends GameObject {
                 this.speed += delta;
                 break;
             case MAX_HEALTH:
-                this.maxHealth = Math.max(1, (int)(maxHealth + delta));
+                this.maxHealth = Math.max(1, (int) (maxHealth + delta));
                 if (currentHealth > maxHealth) {
                     currentHealth = maxHealth;
                 }
                 break;
             case CURRENT_HEALTH:
-                this.currentHealth = Math.max(0, Math.min(maxHealth, (int)(currentHealth + delta)));
+                this.currentHealth = Math.max(0, Math.min(maxHealth, (int) (currentHealth + delta)));
                 break;
             case HEALTH_RECOVER_RATE:
                 this.healthRecoverRate = Math.max(0, healthRecoverRate + delta);
@@ -3015,13 +2986,13 @@ public abstract class GameUnit extends GameObject {
                 this.healthRecoverDelay = Math.max(0, healthRecoverDelay + (long) delta);
                 break;
             case MAX_MANA:
-                this.maxMana = Math.max(0, (int)(maxMana + delta));
+                this.maxMana = Math.max(0, (int) (maxMana + delta));
                 if (currentMana > maxMana) {
                     currentMana = maxMana;
                 }
                 break;
             case CURRENT_MANA:
-                this.currentMana = Math.max(0, Math.min(maxMana, (int)(currentMana + delta)));
+                this.currentMana = Math.max(0, Math.min(maxMana, (int) (currentMana + delta)));
                 break;
             case MANA_RECOVER_RATE:
                 this.manaRecoverRate = Math.max(0, manaRecoverRate + delta);
@@ -3065,9 +3036,13 @@ public abstract class GameUnit extends GameObject {
     // 扩展属性（用于技能系统）
 
     private int physicalAttack = 100;       // 物理攻击力
+
     private int magicAttack = 100;          // 魔法攻击力
+
     private int physicalDefense = 20;       // 物理防御力
+
     private int magicDefense = 20;          // 魔法防御力
+
     private int attackSpeed = 100;          // 攻击速度
 
     /** 冷却缩减（千分比 0..1000，对齐 C++ eEffectCate_CooldownReduce）。 */
@@ -3086,11 +3061,15 @@ public abstract class GameUnit extends GameObject {
      * 对齐 C++ `MagicSuckBlood`。
      */
     private float spellVamp = 0.0f;
+
     private int critRate = 500;             // 暴击率（万分比）
+
     private int critDamage = 2000;          // 暴击伤害（万分比）
+
     private int dodgeRate = 0;              // 闪避率（万分比）
 
     private int armorPenetration = 0;        // 护甲穿透（平值，对齐 C++ PhyPassNum 的最小实现）
+
     private int magicPenetration = 0;        // 法术穿透（平值，对齐 C++ MagicPassNum 的最小实现）
 
     /** 护甲穿透百分比（千分比，对齐 C++ PhyPassPercent；0..1000）。 */
@@ -3102,34 +3081,47 @@ public abstract class GameUnit extends GameObject {
     /** 全局伤害减免率（万分比）。 */
     private int damageReduceRate = 0;
 
-
     /** 分类型伤害减免：用于对齐 C++ ApplyHurt 的 (ReduceNum + ReducePercent) 语义。 */
     private int physicalDamageReduceNum = 0;
+
     private int physicalDamageReduceRate = 0; // 万分比
+
     private int magicDamageReduceNum = 0;
+
     private int magicDamageReduceRate = 0;    // 万分比
+
     private int trueDamageReduceNum = 0;
+
     private int trueDamageReduceRate = 0;     // 万分比
 
     // 控制状态
 
     private boolean stunned = false;        // 眩晕
-    private boolean silenced = false;       // 沉默
-    private boolean rooted = false;         // 定身
-    private boolean blinded = false;        // 致盲
-    private boolean disarmed = false;       // 缴械（禁止普攻）
-    private long stunEndTime = 0;
-    private long silenceEndTime = 0;
-    private long rootEndTime = 0;
-    private long blindEndTime = 0;
-    private long disarmEndTime = 0;
 
+    private boolean silenced = false;       // 沉默
+
+    private boolean rooted = false;         // 定身
+
+    private boolean blinded = false;        // 致盲
+
+    private boolean disarmed = false;       // 缴械（禁止普攻）
+
+    private long stunEndTime = 0;
+
+    private long silenceEndTime = 0;
+
+    private long rootEndTime = 0;
+
+    private long blindEndTime = 0;
+
+    private long disarmEndTime = 0;
 
     /**
      * 检查是否为敌人
      */
     public boolean isEnemy(GameUnit other) {
-        if (other == null) return false;
+        if (other == null)
+            return false;
         return GameObjectCamp.isEnemy(this.getCamp(), other.getCamp());
     }
 
@@ -3137,7 +3129,8 @@ public abstract class GameUnit extends GameObject {
      * 检查是否为友军
      */
     public boolean isAlly(GameUnit other) {
-        if (other == null) return false;
+        if (other == null)
+            return false;
         return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
     }
 
@@ -3145,7 +3138,8 @@ public abstract class GameUnit extends GameObject {
      * 治疗
      */
     public void heal(int amount) {
-        if (amount <= 0 || isDead()) return;
+        if (amount <= 0 || isDead())
+            return;
 
         int oldHealth = currentHealth;
         currentHealth = Math.min(maxHealth, currentHealth + amount);
@@ -3307,7 +3301,6 @@ public abstract class GameUnit extends GameObject {
         this.disarmEndTime = System.currentTimeMillis() + duration;
     }
 
-
     // 控制状态检查方法
     public boolean isStunned() {
         if (stunned && System.currentTimeMillis() >= stunEndTime) {
@@ -3344,7 +3337,6 @@ public abstract class GameUnit extends GameObject {
         return disarmed;
     }
 
-
     // 设置控制状态的方法
     public void setStunned(boolean stunned, long endTime) {
         this.stunned = stunned;
@@ -3371,42 +3363,98 @@ public abstract class GameUnit extends GameObject {
         this.disarmEndTime = endTime;
     }
 
-
     // Getter方法
-    public int getPhysicalDefense() { return physicalDefense; }
-    public int getMagicDefense() { return magicDefense; }
-    public int getAttackSpeed() { return attackSpeed; }
-    public int getCritRate() { return critRate; }
-    public int getCritDamage() { return critDamage; }
-    public int getDodgeRate() { return dodgeRate; }
-    public int getArmorPenetration() { return armorPenetration; }
-    public int getMagicPenetration() { return magicPenetration; }
+    public int getPhysicalDefense() {
+        return physicalDefense;
+    }
 
-    public int getArmorPenetrationPercentPermille() { return armorPenetrationPercentPermille; }
-    public int getMagicPenetrationPercentPermille() { return magicPenetrationPercentPermille; }
+    public int getMagicDefense() {
+        return magicDefense;
+    }
 
-    public int getDamageReduceRate() { return damageReduceRate; }
+    public int getAttackSpeed() {
+        return attackSpeed;
+    }
 
+    public int getCritRate() {
+        return critRate;
+    }
 
-    public int getPhysicalDamageReduceNum() { return physicalDamageReduceNum; }
-    public int getPhysicalDamageReduceRate() { return physicalDamageReduceRate; }
-    public int getMagicDamageReduceNum() { return magicDamageReduceNum; }
-    public int getMagicDamageReduceRate() { return magicDamageReduceRate; }
-    public int getTrueDamageReduceNum() { return trueDamageReduceNum; }
-    public int getTrueDamageReduceRate() { return trueDamageReduceRate; }
+    public int getCritDamage() {
+        return critDamage;
+    }
+
+    public int getDodgeRate() {
+        return dodgeRate;
+    }
+
+    public int getArmorPenetration() {
+        return armorPenetration;
+    }
+
+    public int getMagicPenetration() {
+        return magicPenetration;
+    }
+
+    public int getArmorPenetrationPercentPermille() {
+        return armorPenetrationPercentPermille;
+    }
+
+    public int getMagicPenetrationPercentPermille() {
+        return magicPenetrationPercentPermille;
+    }
+
+    public int getDamageReduceRate() {
+        return damageReduceRate;
+    }
+
+    public int getPhysicalDamageReduceNum() {
+        return physicalDamageReduceNum;
+    }
+
+    public int getPhysicalDamageReduceRate() {
+        return physicalDamageReduceRate;
+    }
+
+    public int getMagicDamageReduceNum() {
+        return magicDamageReduceNum;
+    }
+
+    public int getMagicDamageReduceRate() {
+        return magicDamageReduceRate;
+    }
+
+    public int getTrueDamageReduceNum() {
+        return trueDamageReduceNum;
+    }
+
+    public int getTrueDamageReduceRate() {
+        return trueDamageReduceRate;
+    }
 
     // Setter方法
 
-    public void setPhysicalAttack(int physicalAttack) { this.physicalAttack = physicalAttack; }
-    public void setMagicAttack(int magicAttack) { this.magicAttack = magicAttack; }
-    public void setPhysicalDefense(int physicalDefense) { this.physicalDefense = physicalDefense; }
-    public void setMagicDefense(int magicDefense) { this.magicDefense = magicDefense; }
+    public void setPhysicalAttack(int physicalAttack) {
+        this.physicalAttack = physicalAttack;
+    }
+
+    public void setMagicAttack(int magicAttack) {
+        this.magicAttack = magicAttack;
+    }
+
+    public void setPhysicalDefense(int physicalDefense) {
+        this.physicalDefense = physicalDefense;
+    }
+
+    public void setMagicDefense(int magicDefense) {
+        this.magicDefense = magicDefense;
+    }
+
     public void setAttackSpeed(int attackSpeed) {
         int oldAttackSpeed = this.attackSpeed;
         this.attackSpeed = attackSpeed;
         notifyAttackSpeedChanged(oldAttackSpeed, this.attackSpeed);
     }
-
 
     /**
      * 设置生命偷取（千分比 permille）。
@@ -3443,10 +3491,22 @@ public abstract class GameUnit extends GameObject {
         this.critRate = Math.max(0, Math.min(10000, critRate));
         this.criticalRate = this.critRate / 10000.0;
     }
-    public void setCritDamage(int critDamage) { this.critDamage = Math.max(0, critDamage); }
-    public void setDodgeRate(int dodgeRate) { this.dodgeRate = dodgeRate; }
-    public void setArmorPenetration(int armorPenetration) { this.armorPenetration = Math.max(0, armorPenetration); }
-    public void setMagicPenetration(int magicPenetration) { this.magicPenetration = Math.max(0, magicPenetration); }
+
+    public void setCritDamage(int critDamage) {
+        this.critDamage = Math.max(0, critDamage);
+    }
+
+    public void setDodgeRate(int dodgeRate) {
+        this.dodgeRate = dodgeRate;
+    }
+
+    public void setArmorPenetration(int armorPenetration) {
+        this.armorPenetration = Math.max(0, armorPenetration);
+    }
+
+    public void setMagicPenetration(int magicPenetration) {
+        this.magicPenetration = Math.max(0, magicPenetration);
+    }
 
     public void setArmorPenetrationPercentPermille(int armorPenetrationPercentPermille) {
         this.armorPenetrationPercentPermille = Math.max(0, Math.min(1000, armorPenetrationPercentPermille));
@@ -3456,15 +3516,33 @@ public abstract class GameUnit extends GameObject {
         this.magicPenetrationPercentPermille = Math.max(0, Math.min(1000, magicPenetrationPercentPermille));
     }
 
-    public void setDamageReduceRate(int damageReduceRate) { this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate)); }
+    public void setDamageReduceRate(int damageReduceRate) {
+        this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate));
+    }
 
+    public void setPhysicalDamageReduceNum(int physicalDamageReduceNum) {
+        this.physicalDamageReduceNum = Math.max(0, physicalDamageReduceNum);
+    }
 
-    public void setPhysicalDamageReduceNum(int physicalDamageReduceNum) { this.physicalDamageReduceNum = Math.max(0, physicalDamageReduceNum); }
-    public void setPhysicalDamageReduceRate(int physicalDamageReduceRate) { this.physicalDamageReduceRate = Math.max(0, Math.min(10000, physicalDamageReduceRate)); }
-    public void setMagicDamageReduceNum(int magicDamageReduceNum) { this.magicDamageReduceNum = Math.max(0, magicDamageReduceNum); }
-    public void setMagicDamageReduceRate(int magicDamageReduceRate) { this.magicDamageReduceRate = Math.max(0, Math.min(10000, magicDamageReduceRate)); }
-    public void setTrueDamageReduceNum(int trueDamageReduceNum) { this.trueDamageReduceNum = Math.max(0, trueDamageReduceNum); }
-    public void setTrueDamageReduceRate(int trueDamageReduceRate) { this.trueDamageReduceRate = Math.max(0, Math.min(10000, trueDamageReduceRate)); }
+    public void setPhysicalDamageReduceRate(int physicalDamageReduceRate) {
+        this.physicalDamageReduceRate = Math.max(0, Math.min(10000, physicalDamageReduceRate));
+    }
+
+    public void setMagicDamageReduceNum(int magicDamageReduceNum) {
+        this.magicDamageReduceNum = Math.max(0, magicDamageReduceNum);
+    }
+
+    public void setMagicDamageReduceRate(int magicDamageReduceRate) {
+        this.magicDamageReduceRate = Math.max(0, Math.min(10000, magicDamageReduceRate));
+    }
+
+    public void setTrueDamageReduceNum(int trueDamageReduceNum) {
+        this.trueDamageReduceNum = Math.max(0, trueDamageReduceNum);
+    }
+
+    public void setTrueDamageReduceRate(int trueDamageReduceRate) {
+        this.trueDamageReduceRate = Math.max(0, Math.min(10000, trueDamageReduceRate));
+    }
 
     /**
      * 对齐 C++ `IfInvisible()` 的统一入口：
@@ -3516,7 +3594,6 @@ public abstract class GameUnit extends GameObject {
         return buffManager;
     }
 
-
     /**
      * 心跳更新（包含Buff更新）
      */
@@ -3532,7 +3609,6 @@ public abstract class GameUnit extends GameObject {
         // 更新控制状态（使用 battle tick 的 currentTime）
         updateControlStates(currentTime);
     }
-
 
     /**
      * 更新控制状态
@@ -3559,11 +3635,10 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
-
     @Override
     public String toString() {
         return String.format("GameUnit{id=%d, type=%s, camp=%s, hp=%d/%d, alive=%b, dead=%b, kill=%d, death=%d}",
-                getObjectId(), getObjectType(), getCamp(), currentHealth, maxHealth, alive, dead, killCount, deathCount);
+            getObjectId(), getObjectType(), getCamp(), currentHealth, maxHealth, alive, dead, killCount, deathCount);
     }
 
     // ===== 位置相关方法 =====
@@ -3604,7 +3679,8 @@ public abstract class GameUnit extends GameObject {
      * 获取当前血量百分比
      */
     public float getHpPercent() {
-        if (maxHealth <= 0) return 0.0f;
+        if (maxHealth <= 0)
+            return 0.0f;
         return (float) currentHealth / maxHealth;
     }
 

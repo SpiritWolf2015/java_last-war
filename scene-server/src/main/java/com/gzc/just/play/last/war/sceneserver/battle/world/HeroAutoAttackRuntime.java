@@ -10,16 +10,21 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 public class HeroAutoAttackRuntime {
 
     public enum AttackState {
-        PURSUE,
-        USE_SKILL
+        PURSUE, USE_SKILL
     }
 
     private final long playerGuid;
+
     private long targetObjGuid;
+
     private long startedAtMillis;
+
     private AttackState attackState;
+
     private double targetX;
+
     private double targetZ;
+
     private long lastMoveIssueTimeMillis;
 
     public HeroAutoAttackRuntime(long playerGuid, long targetObjGuid, long startedAtMillis) {

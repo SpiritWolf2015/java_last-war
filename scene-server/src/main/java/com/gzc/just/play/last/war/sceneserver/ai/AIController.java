@@ -24,8 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-
-
 /**
  * AI控制器
  *
@@ -41,13 +39,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class AIController {
     public enum NpcStrategyType {
-        DEFAULT,
-        SOLDIER,
-        WILD,
-        BUILDING
+        DEFAULT, SOLDIER, WILD, BUILDING
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AIController.class);
+
     private static final float MIN_THREAT_EPSILON = 0.01f;
 
     /**
@@ -58,32 +54,44 @@ public class AIController {
 
     // 基本属性
     private final GameUnit owner;
+
     private AIConfig config;
+
     private final NpcStrategyType npcStrategyType;
 
     // 状态管理
     private AIState currentState;
+
     private long stateStartTime;
 
     // 目标和威胁管理
     private GameUnit currentTarget;
+
     private final Set<GameUnit> enemiesInRange = new HashSet<>();
+
     private final Map<GameUnit, Float> threatTable = new HashMap<>();
 
     // 行为控制
     private long lastActionTime;
+
     private long lastSkillTime;
+
     private long lastMoveTime;
 
     // 巡逻相关（战斗平面使用 X/Z）
     private float patrolCenterX, patrolCenterZ;
+
     private float patrolRadius;
+
     private boolean isPatrolling;
 
     // Soldier/Wild 长尾语义补齐
     private int soldierPathIndex;
+
     private boolean soldierHasReturnTarget;
+
     private float soldierReturnTargetX, soldierReturnTargetZ;
+
     private float combatAnchorX, combatAnchorZ;
 
     public AIController(GameUnit owner, AIConfig config) {
@@ -139,7 +147,6 @@ public class AIController {
             case DEFAULT -> NpcStrategyType.DEFAULT;
         };
     }
-
 
     /**
      * AI心跳更新
@@ -214,7 +221,6 @@ public class AIController {
             }
         }
     }
-
 
     /**
      * 更新威胁表
@@ -300,10 +306,10 @@ public class AIController {
             float threat = entry.getValue();
 
             if (threat > highestThreat
-                    && enemy != null
-                    && !enemy.isDead()
-                    && !shouldIgnoreEnemyForStrategy(enemy)
-                    && getDistance(owner, enemy) <= maxLockRange) {
+                && enemy != null
+                && !enemy.isDead()
+                && !shouldIgnoreEnemyForStrategy(enemy)
+                && getDistance(owner, enemy) <= maxLockRange) {
                 highestThreat = threat;
                 bestTarget = enemy;
             }
@@ -311,12 +317,11 @@ public class AIController {
 
         // 如果当前目标已死亡、超出范围或不符合策略过滤，清除目标
         if (currentTarget != null
-                && (currentTarget.isDead()
+            && (currentTarget.isDead()
                 || getDistance(owner, currentTarget) > maxLockRange
                 || shouldIgnoreEnemyForStrategy(currentTarget))) {
             currentTarget = null;
         }
-
 
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
@@ -339,9 +344,9 @@ public class AIController {
 
         GameUnit candidate = session.getUnit(enemyGuid);
         if (candidate == null
-                || candidate.isDead()
-                || !GameObjectCamp.isEnemy(owner.getCamp(), candidate.getCamp())
-                || !candidate.isHero()) {
+            || candidate.isDead()
+            || !GameObjectCamp.isEnemy(owner.getCamp(), candidate.getCamp())
+            || !candidate.isHero()) {
             owner.setCurrentEnemyObjGuid(0);
             currentTarget = null;
             return;
@@ -349,9 +354,6 @@ public class AIController {
 
         currentTarget = candidate;
     }
-
-
-
 
     /**
      * 状态机处理
@@ -418,7 +420,7 @@ public class AIController {
 
             case RETURN:
                 if (currentTarget != null && npcStrategyType != NpcStrategyType.SOLDIER
-                        && getDistance(owner, currentTarget) <= config.getAttackRange()) {
+                    && getDistance(owner, currentTarget) <= config.getAttackRange()) {
                     newState = AIState.COMBAT;
                 } else if (isAtReturnAnchor()) {
                     newState = AIState.IDLE;
@@ -450,7 +452,6 @@ public class AIController {
             changeState(newState, currentTime);
         }
     }
-
 
     private boolean shouldIgnoreEnemyForStrategy(GameUnit enemy) {
         if (enemy == null) {
@@ -514,7 +515,7 @@ public class AIController {
             // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
             if (!isNear(owner.getX(), owner.getZ(), currentPoint.getX(), currentPoint.getZ(),
-                    SOLDIER_PATH_POINT_WATCH_DIST)) {
+                SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
             soldierPathIndex++;
@@ -610,10 +611,9 @@ public class AIController {
 
     private java.util.Random getBattleRandom() {
         BattleSession session =
-                owner != null ? owner.getSession() : null;
+            owner != null ? owner.getSession() : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
-
 
     /**
      * 改变AI状态
@@ -672,7 +672,6 @@ public class AIController {
         }
     }
 
-
     /**
      * 退出状态时的处理
      */
@@ -718,7 +717,6 @@ public class AIController {
                 // 被控状态由外部控制，这里不执行行为
                 break;
 
-
             case CHASE:
                 executeChase(currentTime);
                 break;
@@ -761,8 +759,6 @@ public class AIController {
         lastMoveTime = currentTime;
     }
 
-
-
     /**
      * 执行战斗行为
      */
@@ -796,7 +792,6 @@ public class AIController {
             return;
         }
 
-
         // 尝试释放技能
         if (currentTime - lastSkillTime >= config.getSkillInterval()) {
             if (tryUseSkill(currentTime)) {
@@ -811,7 +806,6 @@ public class AIController {
             lastActionTime = currentTime;
         }
     }
-
 
     /**
      * 执行返回行为
@@ -830,7 +824,6 @@ public class AIController {
 
         lastMoveTime = currentTime;
     }
-
 
     /**
      * 执行追击行为
@@ -906,13 +899,14 @@ public class AIController {
             }
         }
         candidates.sort(Comparator
-                .comparingInt((Skill skill) -> resolveNpcSkillPriority(skill.getConfig()))
-                .thenComparingInt(skill -> skill.getConfig() != null ? skill.getConfig().getCooldownTime() : Integer.MAX_VALUE)
-                .thenComparing(Comparator.comparingDouble((Skill skill) -> {
-                    SkillConfig cfg = skill.getConfig();
-                    return cfg != null ? cfg.getCastRange() : 0d;
-                }).reversed())
-                .thenComparingInt(Skill::getSkillId));
+            .comparingInt((Skill skill) -> resolveNpcSkillPriority(skill.getConfig()))
+            .thenComparingInt(
+                skill -> skill.getConfig() != null ? skill.getConfig().getCooldownTime() : Integer.MAX_VALUE)
+            .thenComparing(Comparator.comparingDouble((Skill skill) -> {
+                SkillConfig cfg = skill.getConfig();
+                return cfg != null ? cfg.getCastRange() : 0d;
+            }).reversed())
+            .thenComparingInt(Skill::getSkillId));
 
         // 对齐 C++：技能释放走 SkillManager/startCastSkill，避免旁路写战斗状态；同时不再依赖 HashMap 枚举顺序。
         for (Skill skill : candidates) {
@@ -925,13 +919,12 @@ public class AIController {
             boolean ok;
             try {
                 ok = sm.startCastSkill(
-                        skill.getSkillId(),
-                        request.target,
-                        request.x,
-                        request.y,
-                        request.z,
-                        now
-                );
+                    skill.getSkillId(),
+                    request.target,
+                    request.x,
+                    request.y,
+                    request.z,
+                    now);
             } catch (Exception e) {
                 ok = false;
             }
@@ -940,7 +933,7 @@ public class AIController {
                 if (LOGGER.isDebugEnabled()) {
                     long targetGuid = request.target != null ? request.target.getObjectId() : 0L;
                     LOGGER.debug("AI {} cast skill={} target={} priorityBucket={}",
-                            owner.getObjectId(), skill.getSkillId(), targetGuid, resolveNpcSkillPriority(cfg));
+                        owner.getObjectId(), skill.getSkillId(), targetGuid, resolveNpcSkillPriority(cfg));
                 }
                 return true;
             }
@@ -949,16 +942,14 @@ public class AIController {
         return false;
     }
 
-
-
     private boolean isNpcSkillCandidate(Skill skill) {
         if (skill == null || skill.getSkillId() <= 0) {
             return false;
         }
         SkillConfig cfg = skill.getConfig();
         return cfg != null
-                && cfg.getSkillType() != SkillType.NORMAL_ATTACK
-                && buildSkillCastRequest(cfg) != null;
+            && cfg.getSkillType() != SkillType.NORMAL_ATTACK
+            && buildSkillCastRequest(cfg) != null;
     }
 
     private int resolveNpcSkillPriority(SkillConfig cfg) {
@@ -974,9 +965,9 @@ public class AIController {
             return 1;
         }
         if (skillType == SkillType.BUFF
-                || skillType == SkillType.DEBUFF
-                || skillType == SkillType.UTILITY
-                || skillType == SkillType.HEAL) {
+            || skillType == SkillType.DEBUFF
+            || skillType == SkillType.UTILITY
+            || skillType == SkillType.HEAL) {
             return 2;
         }
         if (skillType == SkillType.AOE) {
@@ -990,11 +981,11 @@ public class AIController {
 
     private boolean isStrategicSkillType(SkillType skillType) {
         return skillType == SkillType.ULTIMATE
-                || skillType == SkillType.CONTROL
-                || skillType == SkillType.BUFF
-                || skillType == SkillType.DEBUFF
-                || skillType == SkillType.UTILITY
-                || skillType == SkillType.HEAL;
+            || skillType == SkillType.CONTROL
+            || skillType == SkillType.BUFF
+            || skillType == SkillType.DEBUFF
+            || skillType == SkillType.UTILITY
+            || skillType == SkillType.HEAL;
     }
 
     private boolean isSelfOrNoTargetSkill(SkillConfig cfg) {
@@ -1003,9 +994,9 @@ public class AIController {
         }
         SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
         return targetCate == SkillConfig.SkillTargetCate.SELF
-                || !cfg.isRequiresTarget()
-                || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET
-                || (!cfg.isCanTargetEnemy() && cfg.isCanTargetSelf());
+            || !cfg.isRequiresTarget()
+            || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET
+            || (!cfg.isCanTargetEnemy() && cfg.isCanTargetSelf());
     }
 
     private SkillCastRequest buildSkillCastRequest(SkillConfig cfg) {
@@ -1014,7 +1005,8 @@ public class AIController {
         }
 
         if (currentTarget != null && !currentTarget.isDead() && cfg.isTargetAllowed(owner, currentTarget)) {
-            return new SkillCastRequest(currentTarget, currentTarget.getX(), currentTarget.getY(), currentTarget.getZ());
+            return new SkillCastRequest(currentTarget, currentTarget.getX(), currentTarget.getY(),
+                currentTarget.getZ());
         }
 
         SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
@@ -1063,13 +1055,12 @@ public class AIController {
         boolean ok;
         try {
             ok = sm.startCastSkill(
-                    normalAttackSkillId,
-                    target,
-                    target.getX(),
-                    target.getY(),
-                    target.getZ(),
-                    currentTime > 0 ? currentTime : System.currentTimeMillis()
-            );
+                normalAttackSkillId,
+                target,
+                target.getX(),
+                target.getY(),
+                target.getZ(),
+                currentTime > 0 ? currentTime : System.currentTimeMillis());
         } catch (Exception e) {
             ok = false;
         }
@@ -1079,15 +1070,14 @@ public class AIController {
         }
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), normalAttackSkillId, target.getObjectId());
+            LOGGER.debug("AI {} normalAttack(skill={}) target={}", owner.getObjectId(), normalAttackSkillId,
+                target.getObjectId());
         }
 
         // 增加威胁值（被攻击的目标威胁值增加）
         float currentThreat = threatTable.getOrDefault(target, 0f);
         threatTable.put(target, currentThreat + config.getAttackThreatIncrease());
     }
-
-
 
     /**
      * 移动到指定位置
@@ -1107,7 +1097,6 @@ public class AIController {
             return;
         }
 
-
         // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
         double speed = Math.max(0.1, owner.getMoveSpeed());
         owner.moveToPosition(x, z, speed);
@@ -1116,8 +1105,6 @@ public class AIController {
             LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);
         }
     }
-
-
 
     /**
      * 移动接近目标
@@ -1163,12 +1150,10 @@ public class AIController {
      */
     private boolean isAtPatrolCenter() {
         float distance = (float) Math.sqrt(
-                Math.pow(owner.getX() - patrolCenterX, 2) +
-                        Math.pow(owner.getZ() - patrolCenterZ, 2)
-        );
+            Math.pow(owner.getX() - patrolCenterX, 2) +
+                Math.pow(owner.getZ() - patrolCenterZ, 2));
         return distance <= 10.0f; // 10像素内认为到达
     }
-
 
     /**
      * 添加威胁值
@@ -1201,7 +1186,9 @@ public class AIController {
 
     private static final class PathReturnTarget {
         private final float x;
+
         private final float z;
+
         private final int nextIndex;
 
         private PathReturnTarget(float x, float z, int nextIndex) {
@@ -1213,8 +1200,11 @@ public class AIController {
 
     private static final class SkillCastRequest {
         private final GameUnit target;
+
         private final float x;
+
         private final float y;
+
         private final float z;
 
         private SkillCastRequest(GameUnit target, float x, float y, float z) {
@@ -1227,7 +1217,6 @@ public class AIController {
 
     // ==================== Getter方法 ====================
 
-
     public GameUnit getOwner() {
         return owner;
     }
@@ -1239,7 +1228,6 @@ public class AIController {
     public AIConfig getConfig() {
         return config;
     }
-
 
     public void setConfig(AIConfig config) {
         this.config = config;

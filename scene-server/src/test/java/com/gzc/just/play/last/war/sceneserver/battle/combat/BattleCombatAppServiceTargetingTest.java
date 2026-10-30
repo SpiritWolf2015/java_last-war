@@ -50,13 +50,15 @@ class BattleCombatAppServiceTargetingTest {
     void setUp() {
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
+            enhancedBattleSessionManager);
 
         battleCombatAppService = new BattleCombatAppService();
         Object service = battleCombatAppService;
         ReflectionTestUtils.setField(service, "battleService", battleService);
         ReflectionTestUtils.setField(service, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(service, "targetSelectionService", new TargetSelectionService(new DefaultHatePolicy()));
+        ReflectionTestUtils.setField(service, "targetSelectionService",
+            new TargetSelectionService(new DefaultHatePolicy()));
 
     }
 
@@ -230,7 +232,6 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(hero.isMoving(), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
-
     @Test
     @DisplayName("锁敌切换时：已有自动普攻运行态应重绑到新目标")
     void lockTargetShouldRetargetExistingAutoAttackRuntime() {
@@ -374,17 +375,18 @@ class BattleCombatAppServiceTargetingTest {
     }
 
     private Hero createHero(long heroGuid,
-                            long playerGuid,
-                            int heroTypeId,
-                            GameObjectCamp camp,
-                            double x,
-                            double z) {
+        long playerGuid,
+        int heroTypeId,
+        GameObjectCamp camp,
+        double x,
+        double z) {
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H" + heroGuid, "P" + playerGuid, camp, 1000, 1000);
         hero.setPosition(new Position(x, 0, z));
         return hero;
     }
 
-    private void registerSkill(BattleSession session, int skillId, java.util.function.Consumer<SkillConfig> configurer) {
+    private void registerSkill(BattleSession session, int skillId,
+        java.util.function.Consumer<SkillConfig> configurer) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
         if (configurer != null) {
             configurer.accept(cfg);

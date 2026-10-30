@@ -35,6 +35,7 @@ class BattleSightTickSystemTickTest {
 
     private static final class RecordingBattleSightTickSystem extends BattleSightTickSystem {
         private final List<String> calls = new ArrayList<>();
+
         private final boolean failSightStage;
 
         private RecordingBattleSightTickSystem(boolean failSightStage) {

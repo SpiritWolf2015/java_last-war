@@ -24,7 +24,6 @@ public class BattleGuideEventService {
         session.enableGuideBattleEventRule();
         int mapId = session.getMapId() == null ? 0 : session.getMapId();
 
-
         for (GCToSS.AskSSGuideStepComp.taskinfo info : msg.getInfoList()) {
             if (info == null || !info.hasDtype()) {
                 continue;
@@ -66,7 +65,8 @@ public class BattleGuideEventService {
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
-        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : session.getGuideHurtBuildConfig().getConfigs(mapId, stepId)) {
+        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : session.getGuideHurtBuildConfig().getConfigs(mapId,
+            stepId)) {
             session.allowGuideBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
         }
     }

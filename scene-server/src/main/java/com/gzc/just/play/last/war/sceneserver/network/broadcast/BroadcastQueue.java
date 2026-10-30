@@ -18,6 +18,7 @@ public class BroadcastQueue {
 
     private static class PrioritizedMessage implements Comparable<PrioritizedMessage> {
         BroadcastMessage message;
+
         long sequenceNumber;
 
         PrioritizedMessage(BroadcastMessage message, long sequenceNumber) {
@@ -38,10 +39,15 @@ public class BroadcastQueue {
     }
 
     private final PriorityBlockingQueue<PrioritizedMessage> queue;
+
     private final AtomicLong sequenceNumber = new AtomicLong(0);
+
     private final AtomicLong totalEnqueued = new AtomicLong(0);
+
     private final AtomicLong totalDequeued = new AtomicLong(0);
+
     private final int maxQueueSize;
+
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
     /**
@@ -72,9 +78,8 @@ public class BroadcastQueue {
             }
 
             PrioritizedMessage prioritized = new PrioritizedMessage(
-                    message,
-                    sequenceNumber.incrementAndGet()
-            );
+                message,
+                sequenceNumber.incrementAndGet());
 
             boolean success = queue.offer(prioritized);
             if (success) {
@@ -211,7 +216,7 @@ public class BroadcastQueue {
         lock.readLock().lock();
         try {
             return String.format("BroadcastQueue{size=%d, maxSize=%d, totalEnqueued=%d, totalDequeued=%d}",
-                               queue.size(), maxQueueSize, totalEnqueued.get(), totalDequeued.get());
+                queue.size(), maxQueueSize, totalEnqueued.get(), totalDequeued.get());
         } finally {
             lock.readLock().unlock();
         }

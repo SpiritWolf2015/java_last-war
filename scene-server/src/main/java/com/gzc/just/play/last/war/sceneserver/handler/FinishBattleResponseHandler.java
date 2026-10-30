@@ -26,16 +26,17 @@ public class FinishBattleResponseHandler implements SimpleMessageHandler {
         } else if (message instanceof CSToSS.FinishBattleResponse msg) {
             response = msg;
         } else {
-            LOGGER.warn("Unexpected message type for FinishBattleResponse: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for FinishBattleResponse: {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 
         long battleId = response.hasBattleid() ? response.getBattleid() : -1L;
         boolean ok = response.hasRst() && response.getRst();
         LOGGER.info("[BATTLE_FINISH] Received FinishBattleResponse from Central: battleId={}, ok={}, remote={}",
-                battleId,
-                ok,
-                ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
+            battleId,
+            ok,
+            ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
     }
 
     @Override

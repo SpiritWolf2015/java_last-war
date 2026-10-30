@@ -26,6 +26,7 @@ class AIControllerNpcStrategyTest {
 
     private static final class StateAwareNpc extends NPC {
         private boolean casting;
+
         private boolean stunned;
 
         private StateAwareNpc(long objectId, int npcTypeId, String name, GameObjectCamp camp) {
@@ -33,7 +34,7 @@ class AIControllerNpcStrategyTest {
         }
 
         private StateAwareNpc(long objectId, int npcTypeId, String name, GameObjectCamp camp,
-                              BattleSession session) {
+            BattleSession session) {
             super(objectId, npcTypeId, name, camp, 1000, 0, 30, 10, 4, session);
         }
 
@@ -107,9 +108,8 @@ class AIControllerNpcStrategyTest {
         soldier.setObjectType(GameObjectType.SOLDIER);
         soldier.setPosition(new Position(0, 0, 0));
         soldier.setOccupyPath(List.of(
-                new Position(20, 0, 0),
-                new Position(40, 0, 0)
-        ));
+            new Position(20, 0, 0),
+            new Position(40, 0, 0)));
 
         AIConfig cfg = AIConfig.createSoldierDefault();
         cfg.setMoveInterval(0);
@@ -468,9 +468,7 @@ class AIControllerNpcStrategyTest {
         return cfg;
     }
 
-
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
-
 
         return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4, session) {
             // 匿名内部类

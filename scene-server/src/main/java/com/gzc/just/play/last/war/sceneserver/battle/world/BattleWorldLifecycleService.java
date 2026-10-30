@@ -22,27 +22,36 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 public class BattleWorldLifecycleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
+
     private static final long SUMMON_DESPAWN_DELAY_MS = 800;
 
     private final BattleSession session;
+
     private final UnitRegistry unitRegistry;
+
     private final PlayerRegistry playerRegistry;
+
     private final PassiveSkillManager passiveSkillManager;
+
     private final RobotAiSystem robotAiSystem;
+
     private final SightSystem sightSystem;
+
     private final MovementSyncSystem movementSyncSystem;
+
     private final ActionStateSyncSystem actionStateSyncSystem;
+
     private final SkillStateSyncSystem skillStateSyncSystem;
 
     public BattleWorldLifecycleService(BattleSession session,
-                                       UnitRegistry unitRegistry,
-                                       PlayerRegistry playerRegistry,
-                                       PassiveSkillManager passiveSkillManager,
-                                       RobotAiSystem robotAiSystem,
-                                       SightSystem sightSystem,
-                                       MovementSyncSystem movementSyncSystem,
-                                       ActionStateSyncSystem actionStateSyncSystem,
-                                       SkillStateSyncSystem skillStateSyncSystem) {
+        UnitRegistry unitRegistry,
+        PlayerRegistry playerRegistry,
+        PassiveSkillManager passiveSkillManager,
+        RobotAiSystem robotAiSystem,
+        SightSystem sightSystem,
+        MovementSyncSystem movementSyncSystem,
+        ActionStateSyncSystem actionStateSyncSystem,
+        SkillStateSyncSystem skillStateSyncSystem) {
         this.session = session;
         this.unitRegistry = unitRegistry;
         this.playerRegistry = playerRegistry;
@@ -78,14 +87,14 @@ public class BattleWorldLifecycleService {
         sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
-
         if (unit.isNPC() && unit.getAiController() == null) {
             unit.setAiController(AIController.createForUnit(unit));
         }
 
         if (isSummon) {
             try {
-                sightSystem.onSummonAdded(unit, visibleSeedSnapshot, playerRegistry.getPlayerToHeroObjGuidMap(), unitRegistry.getUnitsMap());
+                sightSystem.onSummonAdded(unit, visibleSeedSnapshot, playerRegistry.getPlayerToHeroObjGuidMap(),
+                    unitRegistry.getUnitsMap());
             } catch (Exception e) {
                 LOGGER.debug("onSummonAdded failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
             }
@@ -115,16 +124,16 @@ public class BattleWorldLifecycleService {
             try {
                 removed.destroy();
             } catch (Exception ex) {
-                LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", session.getBattleId(), objGuid, reason, ex);
+                LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", session.getBattleId(),
+                    objGuid, reason, ex);
             }
         }
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
-                    session.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
+                session.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
         }
     }
-
 
     public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {

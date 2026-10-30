@@ -26,13 +26,13 @@ class SightBuffSyncTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed,
-                            BattleSession session) {
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
@@ -61,7 +61,8 @@ class SightBuffSyncTest {
 
         long ownerGuid = 9001L;
         long ownerPlayerGuid = 901L;
-        TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit owner =
+            new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);
@@ -77,20 +78,21 @@ class SightBuffSyncTest {
 
         BuffInstance buff = owner.getBuffManager().getAllBuffs().iterator().next();
         boolean registered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
-                .filter(BuffSightObject.class::isInstance)
-                .map(BuffSightObject.class::cast)
-                .anyMatch(obj -> obj.getBuffId() == buff.getBuffId() && obj.getEffectId() == 7011 && obj.getParentObjGuid() == ownerGuid);
+            .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+            .filter(BuffSightObject.class::isInstance)
+            .map(BuffSightObject.class::cast)
+            .anyMatch(obj -> obj.getBuffId() == buff.getBuffId() && obj.getEffectId() == 7011
+                && obj.getParentObjGuid() == ownerGuid);
 
         assertTrue(registered, "Buff 应注册为显式 BuffSightObject");
 
         assertTrue(owner.getBuffManager().removeBuff(buff.getBuffId(), nowMillis + 500));
 
         boolean stillRegistered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
-                .filter(BuffSightObject.class::isInstance)
-                .map(BuffSightObject.class::cast)
-                .anyMatch(obj -> obj.getBuffId() == buff.getBuffId());
+            .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+            .filter(BuffSightObject.class::isInstance)
+            .map(BuffSightObject.class::cast)
+            .anyMatch(obj -> obj.getBuffId() == buff.getBuffId());
 
         assertFalse(stillRegistered, "Buff 移除后对应的 BuffSightObject 也应从 registry 清理");
 
@@ -101,7 +103,6 @@ class SightBuffSyncTest {
     @DisplayName("目标进入视野时，应补发其当前 buff 列表；离开视野时应发送移除")
     void shouldSyncBuffSnapshotOnAppearAndDisappear() throws Exception {
         BattleSession session = new BattleSession(1L, "test");
-
 
         long playerGuid = 101L;
         long heroGuid = 1001L;
@@ -121,9 +122,9 @@ class SightBuffSyncTest {
             return true;
         });
 
-
         // 观察者英雄
-        TestGameUnit hero = new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero =
+            new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -131,7 +132,8 @@ class SightBuffSyncTest {
         hero.setPosZ(0);
 
         // 目标英雄
-        TestGameUnit target = new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
+        TestGameUnit target =
+            new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         target.initialize();
         target.setVisible(true);
         target.setActive(true);
@@ -149,21 +151,20 @@ class SightBuffSyncTest {
 
         // 跑一次视野 tick：触发 target Appear，并补发 buff 快照
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.BuffEffect> msgs = received.get(playerGuid);
         assertNotNull(msgs);
 
         GSToGC.BuffEffect addMsg = msgs.stream()
-                .filter(m -> m.getEffectid() == 7001
-                        && m.getTarguid() == targetGuid
-                        && m.getState() == 0)
-                .findFirst()
-                .orElse(null);
+            .filter(m -> m.getEffectid() == 7001
+                && m.getTarguid() == targetGuid
+                && m.getState() == 0)
+            .findFirst()
+            .orElse(null);
         assertNotNull(addMsg, "Expect BUFF add snapshot sent on appear");
         assertEquals(10_000, addMsg.getTime(), "BuffEffect.time 应按 remainingMs 下发给迟到 watcher");
-
 
         // 移出视野：把 hero 拉远
         received.clear();
@@ -173,15 +174,15 @@ class SightBuffSyncTest {
         long t1 = 1600;
 
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.BuffEffect> msgs2 = received.get(playerGuid);
         assertNotNull(msgs2);
 
         boolean hasRemove = msgs2.stream().anyMatch(m -> m.getEffectid() == 7001
-                && m.getTarguid() == targetGuid
-                && m.getState() == 1);
+            && m.getTarguid() == targetGuid
+            && m.getState() == 1);
         assertTrue(hasRemove, "Expect BUFF remove sent on disappear");
     }
 }

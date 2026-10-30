@@ -6,9 +6,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-
-
-
 /**
  * 对齐 C++ `SSBTreeCon_SkillOutDist(80022)`：技能/普攻是否“距离外”。
  * <p>
@@ -48,7 +45,6 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         }
 
         double d2 = RobotBtUtil.dist2(unit, target);
-
 
         // 普攻距离外
         if (mode == 1) {

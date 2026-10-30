@@ -15,7 +15,9 @@ class BattleEffectManagerTest {
 
     private static final class TestEffect extends SkillEffect {
         private int beginCount;
+
         private int updateCount;
+
         private long beginStartTime;
 
         private TestEffect(EffectConfig config, long startTime) {

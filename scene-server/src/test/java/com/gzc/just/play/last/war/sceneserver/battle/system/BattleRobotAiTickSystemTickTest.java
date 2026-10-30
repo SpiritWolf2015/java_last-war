@@ -35,6 +35,7 @@ class BattleRobotAiTickSystemTickTest {
 
     private static final class RecordingBattleRobotAiTickSystem extends BattleRobotAiTickSystem {
         private final List<String> calls = new ArrayList<>();
+
         private final boolean failRobotAiStage;
 
         private RecordingBattleRobotAiTickSystem(boolean failRobotAiStage) {

@@ -15,32 +15,39 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 public final class RangeSightObject implements ISSightObject, ISSightLight {
 
     private final long rangeObjGuid;
+
     private final long casterGuid;
+
     private final int effectId;
+
     private final int uniqueId;
+
     private final Vector3 dir;
+
     private final Position pos;
+
     private final int campGroup;
+
     private final int specialGroup;  // 0 表示非专用 sight，>0 表示专用 sight 的分组 ID
 
     public RangeSightObject(long rangeObjGuid,
-                            long casterGuid,
-                            int effectId,
-                            int uniqueId,
-                            Vector3 dir,
-                            Position pos,
-                            int campGroup) {
+        long casterGuid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos,
+        int campGroup) {
         this(rangeObjGuid, casterGuid, effectId, uniqueId, dir, pos, campGroup, 0);
     }
 
     public RangeSightObject(long rangeObjGuid,
-                            long casterGuid,
-                            int effectId,
-                            int uniqueId,
-                            Vector3 dir,
-                            Position pos,
-                            int campGroup,
-                            int specialGroup) {
+        long casterGuid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos,
+        int campGroup,
+        int specialGroup) {
         this.rangeObjGuid = rangeObjGuid;
         this.casterGuid = casterGuid;
         this.effectId = effectId;

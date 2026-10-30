@@ -50,8 +50,11 @@ class MoveManagerTest {
     private MoveListener mockListener;
 
     private MoveManager moveManager;
+
     private Position initialPosition;
+
     private Position targetPosition;
+
     private Vector3 moveDirection;
 
     @BeforeEach
@@ -108,10 +111,9 @@ class MoveManagerTest {
 
         // 验证方向指向目标位置
         Vector3 expectedDirection = new Vector3(
-            (float)((targetPosition.getX() - initialPosition.getX()) / initialPosition.distance(targetPosition)),
+            (float) ((targetPosition.getX() - initialPosition.getX()) / initialPosition.distance(targetPosition)),
             0.0f,
-            (float)((targetPosition.getZ() - initialPosition.getZ()) / initialPosition.distance(targetPosition))
-        );
+            (float) ((targetPosition.getZ() - initialPosition.getZ()) / initialPosition.distance(targetPosition)));
         assertEquals(expectedDirection.getX(), moveManager.getDirection().getX(), 0.001f);
         assertEquals(expectedDirection.getY(), moveManager.getDirection().getY(), 0.001f);
         assertEquals(expectedDirection.getZ(), moveManager.getDirection().getZ(), 0.001f);
@@ -132,7 +134,7 @@ class MoveManagerTest {
 
         // 验证最终状态 - 要么有目标位置，要么仍在移动
         assertTrue(moveManager.isMoving() || moveManager.getTargetPosition() != null,
-                   "应该设置目标位置或仍在移动");
+            "应该设置目标位置或仍在移动");
     }
 
     @Test

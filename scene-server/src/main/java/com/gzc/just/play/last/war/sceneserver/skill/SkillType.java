@@ -8,19 +8,14 @@ package com.gzc.just.play.last.war.sceneserver.skill;
  * @since 2025-11-22
  */
 public enum SkillType {
-    NORMAL_ATTACK(1, "普通攻击", "单体伤害"),
-    SINGLE_TARGET(2, "单体技能", "对单个目标造成伤害"),
-    AOE(3, "群体技能", "对范围内所有敌方造成伤害"),
-    BUFF(4, "增强技能", "增强友方单位属性"),
-    DEBUFF(5, "减弱技能", "削弱敌方单位属性"),
-    HEAL(6, "治疗技能", "恢复生命值"),
-    CONTROL(7, "控制技能", "对敌方造成控制效果"),
-    UTILITY(8, "辅助技能", "其他辅助效果"),
-    ULTIMATE(9, "大招技能", "终极技能"),
-    UNKNOWN(0, "未知技能", "未知");
+    NORMAL_ATTACK(1, "普通攻击", "单体伤害"), SINGLE_TARGET(2, "单体技能", "对单个目标造成伤害"), AOE(3, "群体技能", "对范围内所有敌方造成伤害"), BUFF(4,
+        "增强技能", "增强友方单位属性"), DEBUFF(5, "减弱技能", "削弱敌方单位属性"), HEAL(6, "治疗技能", "恢复生命值"), CONTROL(7, "控制技能",
+            "对敌方造成控制效果"), UTILITY(8, "辅助技能", "其他辅助效果"), ULTIMATE(9, "大招技能", "终极技能"), UNKNOWN(0, "未知技能", "未知");
 
     private final int code;
+
     private final String name;
+
     private final String description;
 
     SkillType(int code, String name, String description) {

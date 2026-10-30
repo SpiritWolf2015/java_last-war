@@ -61,7 +61,8 @@ public class BattleMessageService {
             int maxPlayers = Math.max(declaredPlayers, 10);
 
             // 按下发的 battleId 创建战斗
-            BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
+            BattleInfo battle =
+                enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
             long now = System.currentTimeMillis();
             battle.setStatus(BattleState.SELECTING_HERO);
             battle.setStateStartTime(now);
@@ -89,12 +90,12 @@ public class BattleMessageService {
                 bu.setUserId(guid);
 
                 // 建立/刷新 guid -> (gsid,gcnid) 映射（后续所有回推必须依赖它）
-                if (u.hasGuid() && u.hasUsernetinfo() && u.getUsernetinfo().hasN32GSID() && u.getUsernetinfo().hasN32GCNSID()) {
+                if (u.hasGuid() && u.hasUsernetinfo() && u.getUsernetinfo().hasN32GSID()
+                    && u.getUsernetinfo().hasN32GCNSID()) {
                     enhancedBattleSessionManager.updateUserNetInfo(
-                            u.getGuid(),
-                            u.getUsernetinfo().getN32GSID(),
-                            u.getUsernetinfo().getN32GCNSID()
-                    );
+                        u.getGuid(),
+                        u.getUsernetinfo().getN32GSID(),
+                        u.getUsernetinfo().getN32GCNSID());
                 }
 
                 bu.setNickname(u.hasNickName() ? u.getNickName() : "");
@@ -125,7 +126,8 @@ public class BattleMessageService {
             }
 
             sendCreateBattleResponse(ctx, battle.getBattleId(), true, "Battle created successfully");
-            LOGGER.info("Created battle {} (mapId={}, type={}, players={})", battle.getBattleId(), mapId, battleType, declaredPlayers);
+            LOGGER.info("Created battle {} (mapId={}, type={}, players={})", battle.getBattleId(), mapId, battleType,
+                declaredPlayers);
             return true;
         } catch (Exception e) {
             LOGGER.error("Error handling create battle message for user: " + userId, e);
@@ -138,7 +140,8 @@ public class BattleMessageService {
     private void sendCreateBattleResponse(ChannelHandlerContext ctx, long battleId, boolean success, String message) {
         try {
             var rsp = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.CreateBattleResponse.newBuilder()
-                .setMgsid(com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
+                .setMgsid(
+                    com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
                 .setBattleid(battleId)
                 .setRst(success)
                 .build();
@@ -147,18 +150,19 @@ public class BattleMessageService {
             // 注意：8300 是 SS->CS 协议（SSToCS.CreateBattleResponse），不应该发到 Gate。
             // all-in-one 下我们通过 Scene->Central 的 server-to-server 连接直接发送给 Central。
             boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-                    ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                    com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE,
-                    rsp
-            );
+                ServerConnectionManager.ServerType.CENTRAL_SERVER,
+                com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE,
+                rsp);
             if (!ok) {
-                LOGGER.warn("CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}", battleId, success);
+                LOGGER.warn(
+                    "CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}",
+                    battleId, success);
             }
         } catch (Exception e) {
-            LOGGER.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success, message, e);
+            LOGGER.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success,
+                message, e);
         }
     }
-
 
     private BattleInfo.BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
         if (type == null) {
@@ -183,7 +187,8 @@ public class BattleMessageService {
         var gsInfo = gsId >= 0 ? gateServerManager.getGateServer(gsId) : null;
         boolean useBroadcast = (gsInfo == null || gsInfo.getChannel() == null);
         if (useBroadcast) {
-            LOGGER.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo, fallback to broadcast", gsId);
+            LOGGER.warn("GateServer channel not found for gsId={} when sending BattleBaseInfo, fallback to broadcast",
+                gsId);
         }
 
         GSToGC.BattleBaseInfo baseInfo = GSToGC.BattleBaseInfo.newBuilder()
@@ -200,7 +205,6 @@ public class BattleMessageService {
             .setGsid(gsId)
             .setGcnid(gcNsId)
             .build();
-
 
         SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
             .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)

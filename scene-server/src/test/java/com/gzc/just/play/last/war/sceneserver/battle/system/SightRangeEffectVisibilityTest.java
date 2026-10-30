@@ -24,7 +24,7 @@ class SightRangeEffectVisibilityTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -58,7 +58,8 @@ class SightRangeEffectVisibilityTest {
             return true;
         });
 
-        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit watcherHero =
+            new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -66,7 +67,8 @@ class SightRangeEffectVisibilityTest {
         watcherHero.setPosZ(0);
 
         // caster 放很远，确保 watcher 看不到 caster
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit caster =
+            new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -111,7 +113,8 @@ class SightRangeEffectVisibilityTest {
             return true;
         });
 
-        TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit watcherHero =
+            new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -119,7 +122,8 @@ class SightRangeEffectVisibilityTest {
         watcherHero.setPosX(5000);
         watcherHero.setPosZ(0);
 
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit caster =
+            new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -142,8 +146,8 @@ class SightRangeEffectVisibilityTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.RangeEffect> msgs = received.get(playerGuid);
         assertNotNull(msgs, "进入视野后应补发 RangeEffect");
@@ -177,14 +181,16 @@ class SightRangeEffectVisibilityTest {
             return true;
         });
 
-        TestGameUnit nearHero = new TestGameUnit(nearHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit nearHero =
+            new TestGameUnit(nearHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         nearHero.initialize();
         nearHero.setVisible(true);
         nearHero.setActive(true);
         nearHero.setPosX(0);
         nearHero.setPosZ(0);
 
-        TestGameUnit farHero = new TestGameUnit(farHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit farHero =
+            new TestGameUnit(farHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         farHero.initialize();
         farHero.setVisible(true);
         farHero.setActive(true);
@@ -193,7 +199,8 @@ class SightRangeEffectVisibilityTest {
         farHero.setPosZ(0);
 
         // caster 放远一点，不影响 range 的可见性（range 以位置判定）
-        TestGameUnit caster = new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit caster =
+            new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         caster.initialize();
         caster.setVisible(true);
         caster.setActive(true);
@@ -221,7 +228,6 @@ class SightRangeEffectVisibilityTest {
         assertNull(ends.get(farPlayer), "farPlayer 不在视野内不应收到 RangeEnd");
     }
 
-
     @Test
     @DisplayName("OB：无可控英雄也应具备全图视野")
     void obWatcherShouldSeeAllObjectsEvenWithoutHero() throws Exception {
@@ -248,7 +254,8 @@ class SightRangeEffectVisibilityTest {
             return true;
         });
 
-        TestGameUnit normalHero = new TestGameUnit(normalHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit normalHero =
+            new TestGameUnit(normalHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         normalHero.initialize();
         normalHero.setVisible(true);
         normalHero.setActive(true);
@@ -256,7 +263,8 @@ class SightRangeEffectVisibilityTest {
         normalHero.setPosZ(0);
 
         // 敌人放很远：普通玩家默认看不到，但 OB 应该能看到
-        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit enemy =
+            new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -272,8 +280,8 @@ class SightRangeEffectVisibilityTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.GOAppear> obAppears = appearMsgs.get(obPlayer);
         assertNotNull(obAppears, "OB 应收到 GOAppear");
@@ -316,14 +324,16 @@ class SightRangeEffectVisibilityTest {
         });
 
         // 两个同阵营英雄相距很远
-        TestGameUnit hero1 = new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 =
+            new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 =
+            new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -331,7 +341,8 @@ class SightRangeEffectVisibilityTest {
         hero2.setPosZ(0);
 
         // 敌人在 hero2 附近：hero1 自己的视野看不到，但 CAMP sight 的 light 并集应让 p1 也能看到
-        TestGameUnit enemy = new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit enemy =
+            new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         enemy.initialize();
         enemy.setVisible(true);
         enemy.setActive(true);
@@ -347,8 +358,8 @@ class SightRangeEffectVisibilityTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.GOAppear> p1Appears = appearMsgs.get(p1);
         assertNotNull(p1Appears, "p1 应收到 GOAppear");

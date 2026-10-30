@@ -25,7 +25,7 @@ class SightDisconnectWatcherCleanupTest {
 
     static class TestGameUnit extends GameUnit {
         protected TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                               int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -37,12 +37,12 @@ class SightDisconnectWatcherCleanupTest {
 
     private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
         return GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(1)
-                .setUniqueid(1)
-                .setState(0)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            .setGuid(guid)
+            .setEffectid(1)
+            .setUniqueid(1)
+            .setState(0)
+            .build();
     }
 
     @Test
@@ -99,8 +99,8 @@ class SightDisconnectWatcherCleanupTest {
         SightSystem sightSystem = session.getSightSystem();
         long t0 = 1000L;
         sightSystem.tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         Set<Long> watchersBeforeDisconnect = sightSystem.getWatchersForObject(npcGuid);
         assertTrue(watchersBeforeDisconnect.contains(p2), "断线前 watcher 应在可见对象索引中");
@@ -112,8 +112,8 @@ class SightDisconnectWatcherCleanupTest {
         appears.remove(p2);
         long t1 = 1300L;
         sightSystem.tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         Set<Long> watchersAfterOfflineTick = sightSystem.getWatchersForObject(npcGuid);
         assertFalse(watchersAfterOfflineTick.contains(p2), "断线 watcher 不应在下一帧被 tick 自动补回");
@@ -121,9 +121,9 @@ class SightDisconnectWatcherCleanupTest {
 
         appears.remove(p2);
         sightSystem.rebuildWatcherVisibilityForReconnect(
-                p2,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            p2,
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         Set<Long> watchersAfterReconnect = sightSystem.getWatchersForObject(npcGuid);
         assertTrue(watchersAfterReconnect.contains(p2), "重连重建后 watcher 应重新进入 AOI 索引");
@@ -186,42 +186,42 @@ class SightDisconnectWatcherCleanupTest {
         sightSystem.onPlayerDisconnected(p1);
 
         long rangeObjGuid = session.notifySkillModelRangeInSpecialSight(
-                specialGroup,
-                h2,
-                78011,
-                88011,
-                new Vector3(1, 0, 0),
-                new Position(10_000, 0, 0));
+            specialGroup,
+            h2,
+            78011,
+            88011,
+            new Vector3(1, 0, 0),
+            new Position(10_000, 0, 0));
         long specialObjGuid = sightSystem.registerOrUpdateSpecialLevelObjectModel(
-                specialGroup,
-                70011,
-                99011,
-                new Position(10_000, 0, 0));
+            specialGroup,
+            70011,
+            99011,
+            new Position(10_000, 0, 0));
 
         assertTrue(rangeObjGuid > 0);
         assertTrue(specialObjGuid > 0);
         assertFalse(rangeReceivers.contains(p1), "断线 SPECIAL watcher 不应收到即时 RangeEffect seed");
 
         sightSystem.aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
         assertFalse(leadingReceivers.contains(p1), "断线 SPECIAL watcher 不应被 scoped level object 重新种回可见索引");
 
         rangeReceivers.clear();
         leadingReceivers.clear();
         sightSystem.rebuildWatcherVisibilityForReconnect(
-                p1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            p1,
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         assertTrue(rangeReceivers.contains(p1), "重连重建后，SPECIAL watcher 应重新收到已有 Range 的可见补齐");
 
         leadingReceivers.clear();
         sightSystem.aoiSendToVisibleWatchers(
-                specialObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(specialObjGuid));
+            specialObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(specialObjGuid));
         assertTrue(leadingReceivers.contains(p1), "重连重建后，SPECIAL watcher 应重新可见 scoped level object");
 
         sightSystem.unregisterSpecialLevelObjectModel(specialGroup, 99011);
@@ -273,8 +273,8 @@ class SightDisconnectWatcherCleanupTest {
         SightSystem sightSystem = session.getSightSystem();
         long t0 = 1000L;
         sightSystem.tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // p1 在线时应该能看到 npc
         Set<Long> watchersBefore = sightSystem.getWatchersForObject(npcGuid);
@@ -286,9 +286,9 @@ class SightDisconnectWatcherCleanupTest {
         assertFalse(watchersAfter.contains(p1), "断线后 watcher 应从可见集移除");
 
         sightSystem.rebuildWatcherVisibilityForReconnect(
-                p1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            p1,
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 重连后应恢复可见集
         Set<Long> watchersAfterReconnect = sightSystem.getWatchersForObject(npcGuid);

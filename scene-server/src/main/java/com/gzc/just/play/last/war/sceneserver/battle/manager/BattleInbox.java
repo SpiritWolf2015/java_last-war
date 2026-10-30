@@ -13,9 +13,13 @@ public class BattleInbox {
 
     public static class NetMessage {
         private final long playerId;
+
         private final int messageId;
+
         private final byte[] messageBytes;
+
         private final long timestamp;
+
         private final ChannelHandlerContext ctx;
 
         public NetMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
@@ -48,6 +52,7 @@ public class BattleInbox {
     }
 
     private final ConcurrentLinkedQueue<NetMessage> messages = new ConcurrentLinkedQueue<>();
+
     private final ConcurrentLinkedQueue<BattleCommand> commands = new ConcurrentLinkedQueue<>();
 
     public boolean offerMessage(NetMessage msg) {

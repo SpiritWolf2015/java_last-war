@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class RobotFriendHeroHurtedCondition extends ConditionNode {
 
     private static final long HURT_WINDOW_MS = 3000;
+
     private final int radiusFactor;
 
     public RobotFriendHeroHurtedCondition(String name, int radiusFactor) {

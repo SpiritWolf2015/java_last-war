@@ -58,7 +58,9 @@ public class BattlePhaseAppService {
             try {
                 boolean success = battleService.trySelectHero(uid, hid);
                 if (!success) {
-                    LOGGER.warn("handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid, hid);
+                    LOGGER.warn(
+                        "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,
+                        hid);
                 }
             } catch (Exception e) {
                 LOGGER.error("Exception in try-select-hero", e);
@@ -116,7 +118,7 @@ public class BattlePhaseAppService {
 
                 BattleInfo currentBattle = battleService.getUserBattle(uid);
                 boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
-                        || (currentBattle != null && currentBattle.getStatus() == BattleState.IN_PROGRESS);
+                    || (currentBattle != null && currentBattle.getStatus() == BattleState.IN_PROGRESS);
                 if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                     session.sendReconnectWorldSnapshots(uid);
                     if (userInfo != null) {

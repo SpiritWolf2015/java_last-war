@@ -80,7 +80,7 @@ class BattleStateDurationTest {
 
         long u1 = 101L;
         long u2 = 202L;
-        for (long uid : new long[] {u1, u2}) {
+        for (long uid : new long[]{u1, u2}) {
             BattleUserInfo bu = new BattleUserInfo();
             bu.setBattleId(123L);
             bu.setUserId(uid);
@@ -97,6 +97,6 @@ class BattleStateDurationTest {
         assertEquals(BattleState.LOADING, battle.getStatus(), "全员选择后应推进到 LOADING");
         long loadingDuration = battle.getLoadingDeadline() - before;
         assertTrue(loadingDuration >= 3_000L && loadingDuration < 4_000L,
-                "加载 deadline 应按配置的 3 秒计算，实际=" + loadingDuration);
+            "加载 deadline 应按配置的 3 秒计算，实际=" + loadingDuration);
     }
 }

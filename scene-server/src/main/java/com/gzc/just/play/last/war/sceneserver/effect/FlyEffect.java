@@ -36,8 +36,11 @@ public class FlyEffect extends SkillEffect {
         int projectileId;
 
         double x;
+
         double z;
+
         double dirX;
+
         double dirZ;
 
         long launchTimeMillis;
@@ -46,6 +49,7 @@ public class FlyEffect extends SkillEffect {
         long nextAreaEffectTimeMillis;
 
         boolean ended;
+
         boolean destroyNotified;
 
         // Follow/Bounce/AutoFind
@@ -64,7 +68,7 @@ public class FlyEffect extends SkillEffect {
 
         /** 已命中目标集合：仅用于 BOUNCE_NO_REPEAT（以及 Direct/Boomerang 的"同目标不重复命中"）。 */
         final Set<Long> hitTargets = new HashSet<>();
-     }
+    }
 
     private static final class PendingHit {
         final GameUnit target;
@@ -75,9 +79,10 @@ public class FlyEffect extends SkillEffect {
     }
 
     private transient BattleSession session;
-    private final List<Projectile> projectiles = new ArrayList<>();
-    private final List<PendingHit> pendingHits = new ArrayList<>();
 
+    private final List<Projectile> projectiles = new ArrayList<>();
+
+    private final List<PendingHit> pendingHits = new ArrayList<>();
 
     public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
@@ -100,10 +105,9 @@ public class FlyEffect extends SkillEffect {
         this.projectiles.clear();
         this.pendingHits.clear();
 
-
         EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
-                ? config.getFlyEmitType()
-                : EffectConfig.FlyEmitType.FOLLOW;
+            ? config.getFlyEmitType()
+            : EffectConfig.FlyEmitType.FOLLOW;
 
         int num = Math.max(1, config.getProjectileNum());
         int angleDeg = config.getProjectileAngleDeg();
@@ -128,21 +132,20 @@ public class FlyEffect extends SkillEffect {
         }
 
         if ((emitType == EffectConfig.FlyEmitType.DIRECT || emitType == EffectConfig.FlyEmitType.BOOMERANG)
-                && startSkillUnit != null
-                && resolveEmitPosition(startSkillUnit) != null) {
+            && startSkillUnit != null
+            && resolveEmitPosition(startSkillUnit) != null) {
             startUnit = startSkillUnit;
             startPos = resolveEmitPosition(startSkillUnit);
         }
 
-
         boolean bounceStartFromTarget = (emitType == EffectConfig.FlyEmitType.BOUNCE
-                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
-                && config.getFlyPar3() == 2;
+            || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
+            && config.getFlyPar3() == 2;
 
         // 对齐 C++：Bounce 系列当 flyPar3==2 时，"从目标身上开始弹跳"（先结算一次，再寻找下一跳）。
         if (bounceStartFromTarget) {
             if (primaryTarget == null || primaryTarget.isDead() || primaryTarget.isDestroyed()
-                    || !isTargetAllowed(primaryTarget)) {
+                || !isTargetAllowed(primaryTarget)) {
                 return;
             }
             Position hitPos = resolveOnHitPosition(primaryTarget);
@@ -178,7 +181,6 @@ public class FlyEffect extends SkillEffect {
             }
 
             Vector3 nd = directionTo(p.x, p.z, nextOnHitPos);
-
 
             p.dirX = nd.getX();
             p.dirZ = nd.getZ();
@@ -246,10 +248,10 @@ public class FlyEffect extends SkillEffect {
 
             // 无目标的跟踪/弹跳/AutoFind：不生成该投射物。
             if ((emitType == EffectConfig.FlyEmitType.FOLLOW
-                    || emitType == EffectConfig.FlyEmitType.BOUNCE
-                    || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT
-                    || emitType == EffectConfig.FlyEmitType.AUTO_FIND)
-                    && (p.target == null || p.target.isDead() || p.target.isDestroyed())) {
+                || emitType == EffectConfig.FlyEmitType.BOUNCE
+                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT
+                || emitType == EffectConfig.FlyEmitType.AUTO_FIND)
+                && (p.target == null || p.target.isDead() || p.target.isDestroyed())) {
                 continue;
             }
 
@@ -279,8 +281,8 @@ public class FlyEffect extends SkillEffect {
 
         EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
 
-                ? config.getFlyEmitType()
-                : EffectConfig.FlyEmitType.FOLLOW;
+            ? config.getFlyEmitType()
+            : EffectConfig.FlyEmitType.FOLLOW;
 
         final float speed = Math.max(0f, config.getProjectileSpeed());
         final double moveDist = (speed <= 0f) ? 0.0 : (speed * Math.max(0, tickSpan) / 1000.0);
@@ -364,7 +366,6 @@ public class FlyEffect extends SkillEffect {
         pendingHits.clear();
     }
 
-
     private void updateFollow(Projectile p, long nowMillis, double moveDist) {
         GameUnit target = p.target;
         if (target == null || target.isDead() || target.isDestroyed() || !isTargetAllowed(target)) {
@@ -377,7 +378,6 @@ public class FlyEffect extends SkillEffect {
             p.ended = true;
             return;
         }
-
 
         double dx = tp.getX() - p.x;
         double dz = tp.getZ() - p.z;
@@ -402,7 +402,6 @@ public class FlyEffect extends SkillEffect {
             p.ended = true;
             return;
         }
-
 
         // 继续追踪
         if (dist <= 1e-9) {
@@ -430,7 +429,6 @@ public class FlyEffect extends SkillEffect {
             p.ended = true;
             return;
         }
-
 
         double dx = tp.getX() - p.x;
         double dz = tp.getZ() - p.z;
@@ -470,17 +468,16 @@ public class FlyEffect extends SkillEffect {
     }
 
     private void onBounceHit(Projectile p,
-                             GameUnit hitTarget,
-                             Position hitPos,
-                             EffectConfig.FlyEmitType emitType,
-                             long nowMillis) {
+        GameUnit hitTarget,
+        Position hitPos,
+        EffectConfig.FlyEmitType emitType,
+        long nowMillis) {
         if (p == null || hitTarget == null || hitPos == null) {
             return;
         }
 
         // 1) 命中结算（对齐 C++：先入命中队列，下一帧统一展开）
         queueHit(hitTarget);
-
 
         // 2) 判断是否需要继续弹跳（对齐 C++：判断发生在"把本次命中写入历史"之前）
         int maxBounce = Math.max(0, config.getBounceMaxCount());
@@ -497,7 +494,8 @@ public class FlyEffect extends SkillEffect {
                 nextHitSet = new HashSet<>(p.hitTargets);
             }
 
-            GameUnit next = findNextBounceTarget(hitPos, hitTarget, nextHitSet != null ? nextHitSet : p.hitTargets, canRepeat);
+            GameUnit next =
+                findNextBounceTarget(hitPos, hitTarget, nextHitSet != null ? nextHitSet : p.hitTargets, canRepeat);
             Position nextOnHitPos = resolveOnHitPosition(next);
             if (next != null && !next.isDead() && !next.isDestroyed() && nextOnHitPos != null) {
                 Projectile np = new Projectile();
@@ -508,7 +506,6 @@ public class FlyEffect extends SkillEffect {
                 Vector3 nd = directionTo(np.x, np.z, nextOnHitPos);
                 np.dirX = nd.getX();
                 np.dirZ = nd.getZ();
-
 
                 np.launchTimeMillis = nowMillis;
                 np.nextAreaEffectTimeMillis = nowMillis;
@@ -533,10 +530,10 @@ public class FlyEffect extends SkillEffect {
     }
 
     private void updateDirect(Projectile p,
-                              long nowMillis,
-                              double moveDist,
-                              boolean penetrate,
-                              boolean canRepeatHit) {
+        long nowMillis,
+        double moveDist,
+        boolean penetrate,
+        boolean canRepeatHit) {
         if (p == null || p.ended) {
             return;
         }
@@ -580,15 +577,16 @@ public class FlyEffect extends SkillEffect {
                 if (session != null && caster != null && config != null) {
                     long guid = caster.getObjectId();
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn msg =
-                            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn.newBuilder()
-                            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
+                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn.newBuilder()
+                            .setMsgid(
+                                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn)
                             .setGuid(guid)
                             .setEffectid(config.getEffectId())
                             .setProgectid(p.projectileId)
                             .build();
 
                     session.sendMsgToAllWatcher(guid, msg,
-                            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
+                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
                 }
                 return;
             }
@@ -603,7 +601,6 @@ public class FlyEffect extends SkillEffect {
             p.ended = true;
             return;
         }
-
 
         double dx = cp.getX() - p.x;
         double dz = cp.getZ() - p.z;
@@ -687,10 +684,10 @@ public class FlyEffect extends SkillEffect {
     }
 
     private List<GameUnit> collectHitTargetsAtPoint(double x,
-                                                    double z,
-                                                    boolean penetrate,
-                                                    boolean canRepeatHit,
-                                                    Projectile p) {
+        double z,
+        boolean penetrate,
+        boolean canRepeatHit,
+        Projectile p) {
         if (session == null || caster == null || config == null || p == null) {
             return Collections.emptyList();
         }
@@ -779,7 +776,6 @@ public class FlyEffect extends SkillEffect {
         triggerHitNextEffects(hitTarget, nowMillis);
     }
 
-
     private void notifyNewEmitObject(GameUnit startUnit, Projectile p, Vector3 dir, GameUnit target) {
         if (session == null || startUnit == null || p == null || dir == null || config == null) {
             return;
@@ -791,8 +787,9 @@ public class FlyEffect extends SkillEffect {
         // 对齐 C++：构建 EmitSkill 协议并调用 SendMsgToAllWatcher
         int angle = com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.calcAngleRadTimes10000(dir);
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.Builder b =
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
+                .setMsgid(
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
                 .setGuid(guid)
                 .setEffectid(config.getEffectId())
                 .setUniqueid(p.projectileId)
@@ -804,13 +801,13 @@ public class FlyEffect extends SkillEffect {
         }
         if (tarPos != null) {
             b.setTarpos(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Pos.newBuilder()
-                    .setX((int) Math.round(tarPos.getX()))
-                    .setZ((int) Math.round(tarPos.getZ()))
-                    .build());
+                .setX((int) Math.round(tarPos.getX()))
+                .setZ((int) Math.round(tarPos.getZ()))
+                .build());
         }
 
         session.sendMsgToAllWatcher(guid, b.build(),
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
     }
 
     private void notifyDestroyIfNeeded(Projectile p, EffectConfig.FlyEmitType emitType) {
@@ -820,9 +817,9 @@ public class FlyEffect extends SkillEffect {
 
         // 对齐 C++：只有 Direct/Boomerang/Area/AutoFind 才会下行 Destroy。
         boolean should = (emitType == EffectConfig.FlyEmitType.DIRECT
-                || emitType == EffectConfig.FlyEmitType.BOOMERANG
-                || emitType == EffectConfig.FlyEmitType.AREA
-                || emitType == EffectConfig.FlyEmitType.AUTO_FIND);
+            || emitType == EffectConfig.FlyEmitType.BOOMERANG
+            || emitType == EffectConfig.FlyEmitType.AREA
+            || emitType == EffectConfig.FlyEmitType.AUTO_FIND);
 
         if (!should) {
             return;
@@ -831,13 +828,14 @@ public class FlyEffect extends SkillEffect {
         // 对齐 C++：构建 DestroyEmitEffect 协议并调用 SendMsgToAllWatcher
         long anchorGuid = caster.getObjectId();
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect msg =
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.DestroyEmitEffect.newBuilder()
+                .setMsgid(
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy)
                 .setUniqueid(p.projectileId)
                 .build();
 
         session.sendMsgToAllWatcher(anchorGuid, msg,
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
         p.destroyNotified = true;
     }
 
@@ -903,9 +901,9 @@ public class FlyEffect extends SkillEffect {
     }
 
     private GameUnit findNextBounceTarget(Position from,
-                                         GameUnit except,
-                                         Set<Long> hitSet,
-                                         boolean canRepeat) {
+        GameUnit except,
+        Set<Long> hitSet,
+        boolean canRepeat) {
         if (session == null || caster == null || config == null || from == null) {
             return null;
         }
@@ -978,7 +976,6 @@ public class FlyEffect extends SkillEffect {
             }
         }
 
-
         // 3) 默认向 +X
         return new Vector3(1, 0, 0);
     }
@@ -1036,7 +1033,6 @@ public class FlyEffect extends SkillEffect {
         return config != null && config.isTargetAllowed(caster, target);
     }
 
-
     private static Position resolveEmitPosition(GameUnit unit) {
         if (unit == null) {
             return null;
@@ -1052,7 +1048,6 @@ public class FlyEffect extends SkillEffect {
         Position onHitPos = unit.getOnHitPosition();
         return onHitPos != null ? onHitPos : unit.getPosition();
     }
-
 
     private static double safeCollisionRadius(GameUnit u) {
         if (u == null) {

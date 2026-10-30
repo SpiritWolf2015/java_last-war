@@ -29,7 +29,9 @@ public class UnitRegistry {
     private final BattleSession session;
 
     private final ConcurrentHashMap<Long, GameUnit> units = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, SkillManager> unitSkillManagers = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, StatusEffectManager> unitStatusEffectManagers = new ConcurrentHashMap<>();
 
     public UnitRegistry(BattleSession session) {
@@ -97,14 +99,14 @@ public class UnitRegistry {
                 return true;
             }
             LOGGER.error("[UNIT_REGISTRY] duplicate objGuid={} rejected, previous unit kept "
-                    + "(check MapObjCfg objIdx uniqueness or guid generator)", objGuid);
+                + "(check MapObjCfg objIdx uniqueness or guid generator)", objGuid);
             return false;
         }
 
         units.put(objGuid, unit);
 
         unitSkillManagers.computeIfAbsent(objGuid,
-                k -> new SkillManager(unit, this::getAllUnits, session.getSkillConfig()));
+            k -> new SkillManager(unit, this::getAllUnits, session.getSkillConfig()));
         unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
 
         if (listener != null) {

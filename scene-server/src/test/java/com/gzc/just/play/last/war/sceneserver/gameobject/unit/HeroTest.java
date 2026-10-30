@@ -81,7 +81,6 @@ class HeroTest {
         assertEquals(Hero.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
         assertEquals(1, hero.getBuyRebornTimes());
 
-
         // 验证战斗统计
         assertEquals(0, hero.getKillStreak());
         assertEquals(0, hero.getMaxKillStreak());
@@ -415,7 +414,7 @@ class HeroTest {
         long simNextLevelExp = 1000;
         for (int level = 1; level < hero.getLevel(); level++) {
             usedExp += simNextLevelExp;
-            simNextLevelExp = (long)(simNextLevelExp * 1.2);
+            simNextLevelExp = (long) (simNextLevelExp * 1.2);
         }
 
         long expectedRemainingExp = 5000 - usedExp;

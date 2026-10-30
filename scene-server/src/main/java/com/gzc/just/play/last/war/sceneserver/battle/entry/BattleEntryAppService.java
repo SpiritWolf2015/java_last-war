@@ -24,7 +24,9 @@ public class BattleEntryAppService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
 
     private static final int ERR_OK = 0;
+
     private static final int ERR_INVALID_BATTLE = 2;
+
     private static final int ERR_JOIN_FAILED = 3;
 
     @Autowired
@@ -43,11 +45,12 @@ public class BattleEntryAppService {
     private BattleMovementAppService battleMovementAppService;
 
     public VirtualThreadBattleMessageHandler.EnterBattleResult enterBattle(Long userId,
-                                                                          Long battleId,
-                                                                          String nickname,
-                                                                          Long characterId,
-                                                                          Long clientTimeMillis) {
-        VirtualThreadBattleMessageHandler.EnterBattleResult result = new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        Long battleId,
+        String nickname,
+        Long characterId,
+        Long clientTimeMillis) {
+        VirtualThreadBattleMessageHandler.EnterBattleResult result =
+            new VirtualThreadBattleMessageHandler.EnterBattleResult();
         result.setErrorCode(ERR_OK);
 
         if (battleId == null || battleId <= 0) {

@@ -70,7 +70,8 @@ class TeleportResetPosTest {
             assertFalse(cx == 2 && cy == 2, "should not stay in blocked cell");
 
             // 应该确实发生了修正（多数情况下会移动到相邻格中心）
-            assertTrue(Math.abs(actual.getX() - desired.getX()) > 1e-6 || Math.abs(actual.getZ() - desired.getZ()) > 1e-6);
+            assertTrue(
+                Math.abs(actual.getX() - desired.getX()) > 1e-6 || Math.abs(actual.getZ() - desired.getZ()) > 1e-6);
         } finally {
             session.unregisterUnit(u.getObjectId(), "test-cleanup");
         }

@@ -37,6 +37,7 @@ public class BattleFinishRulesService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
 
     private final MapBaseConfigManager mapBaseConfig;
+
     private final BattleFinishProtectConfig protectConfig;
 
     /** battleId -> 全员离线保护的到期时刻（对齐 C++ m_BattleFinishProtectTime）。 */
@@ -47,7 +48,7 @@ public class BattleFinishRulesService {
 
     @Autowired
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
-                                    BattleFinishProtectConfig protectConfig) {
+        BattleFinishProtectConfig protectConfig) {
         this.mapBaseConfig = mapBaseConfig;
         this.protectConfig = protectConfig;
     }
@@ -73,20 +74,20 @@ public class BattleFinishRulesService {
         int pathId = mapBaseConfig.findBasePathId(mapId != null ? mapId : 0, objIdx);
         if (pathId <= 0) {
             LOGGER.warn("[BATTLE_FINISH] base building dead but not registered in SS_MapBaseConfig: "
-                    + "battleId={}, mapId={}, objIdx={}, objGuid={}", session.getBattleId(), mapId, objIdx,
-                    deadNpc.getObjectId());
+                + "battleId={}, mapId={}, objIdx={}, objGuid={}", session.getBattleId(), mapId, objIdx,
+                deadNpc.getObjectId());
             return 0;
         }
         if (killer == null) {
             LOGGER.warn("[BATTLE_FINISH] base building destroyed without killer: battleId={}, objIdx={}",
-                    session.getBattleId(), objIdx);
+                session.getBattleId(), objIdx);
             return 0;
         }
 
         GameObjectCamp camp = killer.getCamp();
         int winnerCamp = camp != null ? camp.getCode() : 0;
         LOGGER.info("[BATTLE_FINISH] base destroyed: battleId={}, objIdx={}, pathId={}, winnerCamp={}",
-                session.getBattleId(), objIdx, pathId, winnerCamp);
+            session.getBattleId(), objIdx, pathId, winnerCamp);
         return winnerCamp;
     }
 
@@ -143,11 +144,11 @@ public class BattleFinishRulesService {
         }
 
         long deadline = allOfflineDeadlineByBattle.computeIfAbsent(battleId,
-                k -> now + protectConfig.getFinishProtectMillis());
+            k -> now + protectConfig.getFinishProtectMillis());
         boolean expired = now > deadline;
         if (expired) {
             LOGGER.info("[BATTLE_FINISH] all users offline beyond protect window: battleId={}, protectMs={}",
-                    battleId, protectConfig.getFinishProtectMillis());
+                battleId, protectConfig.getFinishProtectMillis());
         }
         return expired;
     }

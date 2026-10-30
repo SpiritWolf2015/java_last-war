@@ -35,6 +35,7 @@ public final class AStarPathFinder {
     public static final class CircleDynamicBlockProvider implements DynamicBlockProvider {
 
         private final GridNavMap map;
+
         private final List<CircleObstacle> obstacles;
 
         public CircleDynamicBlockProvider(GridNavMap map, List<CircleObstacle> obstacles) {
@@ -63,8 +64,8 @@ public final class AStarPathFinder {
         }
 
         private static boolean circleIntersectsAabb(double cx, double cz, double r,
-                                                   double minX, double minZ,
-                                                   double maxX, double maxZ) {
+            double minX, double minZ,
+            double maxX, double maxZ) {
             // clamp 圆心到 AABB 上的最近点
             double closestX = clamp(cx, minX, maxX);
             double closestZ = clamp(cz, minZ, maxZ);
@@ -87,10 +88,13 @@ public final class AStarPathFinder {
     public static final class Options {
         /** 最大展开节点数（防止极端情况卡死 battle 线程）。 */
         public int maxExpandedNodes = 3000;
+
         /** 最大 open 表大小（对齐 C++ c_maxLength 的思想）。 */
         public int maxOpenSize = 200;
+
         /** 最大路径长度（格子点个数）。 */
         public int maxPathLength = 120;
+
         /** ifToTarget=false 时，允许与目标的曼哈顿距离阈值。 */
         public int nearTargetManhattanDist = 2;
 
@@ -99,15 +103,17 @@ public final class AStarPathFinder {
     }
 
     private static final int[] NDX = {1, 0, -1, 0, 1, 1, -1, -1};
+
     private static final int[] NDY = {0, 1, 0, -1, 1, -1, 1, -1};
+
     private static final int[] NCOST = {10, 10, 10, 10, 14, 14, 14, 14};
 
     public AStarPathResult findPath(GridNavMap map,
-                                   int startX, int startY,
-                                   int targetX, int targetY,
-                                   boolean ifToTarget,
-                                   DynamicBlockProvider dynamic,
-                                   Options options) {
+        int startX, int startY,
+        int targetX, int targetY,
+        boolean ifToTarget,
+        DynamicBlockProvider dynamic,
+        Options options) {
         if (map == null) {
             return new AStarPathResult(false, List.of(), 0);
         }
@@ -145,7 +151,6 @@ public final class AStarPathFinder {
             tx = near[0];
             ty = near[1];
         }
-
 
         NodeMap nodes = new NodeMap();
         BinaryHeap open = new BinaryHeap(options.maxOpenSize);
@@ -254,7 +259,8 @@ public final class AStarPathFinder {
      * <p>
      * 说明：对齐 C++ 的 GetAroundFreePos 思路（ring 搜索），避免起点/终点落在阻挡格导致寻路直接失败。
      */
-    private static int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY, int maxRadius) {
+    private static int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
+        int maxRadius) {
         if (map == null || dynamic == null) {
             return null;
         }
@@ -262,7 +268,7 @@ public final class AStarPathFinder {
             return null;
         }
         if (!isBlocked(map, dynamic, baseX, baseY)) {
-            return new int[] {baseX, baseY};
+            return new int[]{baseX, baseY};
         }
 
         int radius = Math.max(0, maxRadius);
@@ -321,16 +327,15 @@ public final class AStarPathFinder {
             }
 
             if (bestX >= 0) {
-                return new int[] {bestX, bestY};
+                return new int[]{bestX, bestY};
             }
         }
 
         return null;
     }
 
-
     private static boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
-                                        int fromX, int fromY, int toX, int toY) {
+        int fromX, int fromY, int toX, int toY) {
         if (isBlocked(map, dynamic, toX, toY)) {
             return false;
         }
@@ -399,14 +404,19 @@ public final class AStarPathFinder {
 
     private static final class Node {
         final int x;
+
         final int y;
+
         int g;
+
         int h;
+
         int f;
 
         Node parent;
 
         boolean opened;
+
         boolean closed;
 
         int heapIndex = -1;
@@ -433,6 +443,7 @@ public final class AStarPathFinder {
 
     private static final class BinaryHeap {
         private final Node[] heap;
+
         private int size = 0;
 
         BinaryHeap(int capacity) {

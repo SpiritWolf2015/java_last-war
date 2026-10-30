@@ -54,7 +54,6 @@ public class RobotAiSystem {
         return playerGuid > 0 && Boolean.TRUE.equals(playerIsAiRobot.get(playerGuid));
     }
 
-
     /**
      * 当 hero unit 注册到战斗时，如果其 owner 被标记为 AI，则创建行为树。
      */

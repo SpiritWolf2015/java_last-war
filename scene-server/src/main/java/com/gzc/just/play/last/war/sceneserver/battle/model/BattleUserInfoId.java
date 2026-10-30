@@ -12,6 +12,7 @@ public class BattleUserInfoId implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long battleId;
+
     private Long userId;
 
     public BattleUserInfoId() {
@@ -40,11 +41,13 @@ public class BattleUserInfoId implements Serializable {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
         BattleUserInfoId that = (BattleUserInfoId) o;
         return Objects.equals(battleId, that.battleId) &&
-               Objects.equals(userId, that.userId);
+            Objects.equals(userId, that.userId);
     }
 
     @Override

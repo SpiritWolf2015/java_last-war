@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 public final class SightContext {
 
     private final BattleSession session;
+
     private final LongSupplier nowMillisSupplier;
 
     public SightContext(BattleSession session, LongSupplier nowMillisSupplier) {

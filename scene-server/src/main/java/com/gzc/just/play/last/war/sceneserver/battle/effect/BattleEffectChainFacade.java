@@ -22,8 +22,11 @@ public class BattleEffectChainFacade {
     private static final int EFFECT_CHAIN_MAX_DEPTH = 8;
 
     private final BattleSession session;
+
     private final BattleEffectChainService effectChainService;
+
     private final BooleanSupplier shouldEnqueueToBattleThread;
+
     private final Predicate<BattleCommand> enqueueWriteIfNeeded;
 
     /**
@@ -32,9 +35,9 @@ public class BattleEffectChainFacade {
     private transient Boolean overrideAddEffectsFromCfg4Args;
 
     public BattleEffectChainFacade(BattleSession session,
-                                   BattleEffectChainService effectChainService,
-                                   BooleanSupplier shouldEnqueueToBattleThread,
-                                   Predicate<BattleCommand> enqueueWriteIfNeeded) {
+        BattleEffectChainService effectChainService,
+        BooleanSupplier shouldEnqueueToBattleThread,
+        Predicate<BattleCommand> enqueueWriteIfNeeded) {
         this.session = session;
         this.effectChainService = effectChainService;
         this.shouldEnqueueToBattleThread = shouldEnqueueToBattleThread;
@@ -42,30 +45,32 @@ public class BattleEffectChainFacade {
     }
 
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                  GameUnit caster,
-                                  List<GameUnit> targets,
-                                  long nowMillis,
-                                  GameUnit startSkillUnit,
-                                  Skill sourceSkill,
-                                  Position chainPos,
-                                  Vector3 chainDir) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
         // 兼容测试/扩展：若子类仅覆写了 4 参版本，则优先让其接管（避免触发不到录制逻辑）。
         if (isAddEffectsFromCfg4ArgsOverridden()) {
             session.addEffectsFromCfg(effectIds, caster, targets, nowMillis);
             return;
         }
-        addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, EFFECT_CHAIN_MAX_DEPTH);
+        addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos,
+            chainDir, EFFECT_CHAIN_MAX_DEPTH);
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                       GameUnit caster,
-                                       List<GameUnit> targets,
-                                       long nowMillis,
-                                       GameUnit startSkillUnit,
-                                       Skill sourceSkill,
-                                       Position chainPos,
-                                       Vector3 chainDir) {
-        addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, EFFECT_CHAIN_MAX_DEPTH);
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
+        addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos,
+            chainDir, EFFECT_CHAIN_MAX_DEPTH);
     }
 
     public GameUnit resolveMasterAsHero(GameUnit master) {
@@ -80,11 +85,11 @@ public class BattleEffectChainFacade {
         boolean overridden;
         try {
             java.lang.reflect.Method m = session.getClass().getMethod(
-                    "addEffectsFromCfg",
-                    java.util.List.class,
-                    com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class,
-                    java.util.List.class,
-                    long.class);
+                "addEffectsFromCfg",
+                java.util.List.class,
+                com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class,
+                java.util.List.class,
+                long.class);
             overridden = m.getDeclaringClass() != BattleSession.class;
         } catch (NoSuchMethodException ignore) {
             overridden = false;
@@ -94,42 +99,46 @@ public class BattleEffectChainFacade {
     }
 
     private void addEffectsFromCfgInternal(List<Integer> effectIds,
-                                           GameUnit caster,
-                                           List<GameUnit> targets,
-                                           long nowMillis,
-                                           GameUnit startSkillUnit,
-                                           Skill sourceSkill,
-                                           Position chainPos,
-                                           Vector3 chainDir,
-                                           int depth) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir,
+        int depth) {
         if (effectIds == null || effectIds.isEmpty() || depth <= 0) {
             return;
         }
         if (shouldEnqueueToBattleThread.getAsBoolean()) {
             int nextDepth = depth - 1;
-            enqueueWriteIfNeeded.test(s -> addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            enqueueWriteIfNeeded.test(s -> addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis,
+                startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
-        effectChainService.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
+        effectChainService.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill,
+            chainPos, chainDir);
     }
 
     private void addEffectsFromNextCfgsInternal(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                                GameUnit caster,
-                                                List<GameUnit> targets,
-                                                long nowMillis,
-                                                GameUnit startSkillUnit,
-                                                Skill sourceSkill,
-                                                Position chainPos,
-                                                Vector3 chainDir,
-                                                int depth) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir,
+        int depth) {
         if (nextCfgs == null || nextCfgs.isEmpty() || depth <= 0) {
             return;
         }
         if (shouldEnqueueToBattleThread.getAsBoolean()) {
             int nextDepth = depth - 1;
-            enqueueWriteIfNeeded.test(s -> addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            enqueueWriteIfNeeded.test(s -> addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis,
+                startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
-        effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
+        effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,
+            chainPos, chainDir);
     }
 }

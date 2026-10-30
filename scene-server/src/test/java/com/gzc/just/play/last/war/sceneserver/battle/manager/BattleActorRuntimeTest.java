@@ -33,7 +33,8 @@ class BattleActorRuntimeTest {
         assertTrue(runtime.offerMessage(new BattleInbox.NetMessage(101L, 2001, new byte[0], null)));
         assertTrue(runtime.offerCommand(s -> events.add("command")));
 
-        runtime.drainOneFrame(message -> events.add("message-" + message.getMessageId()), nowMillis -> events.add("tick"));
+        runtime.drainOneFrame(message -> events.add("message-" + message.getMessageId()),
+            nowMillis -> events.add("tick"));
 
         assertEquals(List.of("command", "message-2001", "tick"), events);
         assertEquals(0, runtime.getQueueSize());

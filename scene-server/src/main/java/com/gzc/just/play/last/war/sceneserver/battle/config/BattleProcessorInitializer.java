@@ -10,10 +10,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.VirtualThreadBatt
 public class BattleProcessorInitializer {
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     private final VirtualThreadBattleMessageProcessor virtualThreadBattleMessageProcessor;
 
     public BattleProcessorInitializer(EnhancedBattleSessionManager enhancedBattleSessionManager,
-                                      VirtualThreadBattleMessageProcessor virtualThreadBattleMessageProcessor) {
+        VirtualThreadBattleMessageProcessor virtualThreadBattleMessageProcessor) {
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.virtualThreadBattleMessageProcessor = virtualThreadBattleMessageProcessor;
     }

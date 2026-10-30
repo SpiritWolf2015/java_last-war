@@ -45,9 +45,13 @@ import org.openjdk.jmh.runner.options.OptionsBuilder;
 public class AIDecisionBenchmark {
 
     private Random random = new Random();
+
     private Map<Integer, AIUnit> aiUnits = new ConcurrentHashMap<>();
+
     private Map<Integer, Player> players = new HashMap<>();
+
     private Map<Integer, NPC> npcs = new HashMap<>();
+
     private AIManager aiManager;
 
     @BeforeEach
@@ -288,18 +292,24 @@ public class AIDecisionBenchmark {
     // 简化的内部类
     private static class AIUnit {
         int id;
+
         NPCBehavior behavior;
+
         float sightRange;
+
         long lastActionTime;
+
         long cooldownTime;
+
         long lastUpdateTime;
+
         AIDecision lastAction;
 
         public AIUnit(int id, NPCBehavior behavior, float sightRange) {
             this.id = id;
             this.behavior = behavior;
             this.sightRange = sightRange;
-            this.cooldownTime = 1000 + (long)(Math.random() * 2000); // 1-3秒冷却
+            this.cooldownTime = 1000 + (long) (Math.random() * 2000); // 1-3秒冷却
             this.lastActionTime = 0;
             this.lastUpdateTime = System.currentTimeMillis();
             this.lastAction = AIDecision.IDLE;
@@ -308,10 +318,15 @@ public class AIDecisionBenchmark {
 
     private static class Player {
         int id;
+
         String name;
+
         int level;
+
         int health;
+
         float x;
+
         float y;
 
         public Player(int id, String name, int level, int health, float x, float y) {
@@ -326,9 +341,13 @@ public class AIDecisionBenchmark {
 
     private static class NPC {
         int id;
+
         String name;
+
         int level;
+
         int health;
+
         NPCBehavior behavior;
 
         public NPC(int id, String name, int level, int health, NPCBehavior behavior) {

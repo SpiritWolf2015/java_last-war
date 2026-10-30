@@ -78,10 +78,10 @@ public class BuffManager {
     }
 
     public boolean addBuff(EffectConfig effectConfig,
-                           GameUnit caster,
-                           long currentTime,
-                           GameUnit startSkillUnit,
-                           com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill) {
+        GameUnit caster,
+        long currentTime,
+        GameUnit startSkillUnit,
+        com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill) {
         if (effectConfig == null || owner == null) {
             return false;
         }
@@ -89,7 +89,6 @@ public class BuffManager {
             // 兜底：缺少施法者时，按 self 处理（至少保证客户端可展示/可移除）。
             caster = owner;
         }
-
 
         // 基础可加性检查（免疫等）
         if (!canAddBuff(effectConfig)) {
@@ -130,8 +129,9 @@ public class BuffManager {
                     continue;
                 }
                 if (replaceCandidate == null
-                        || b.getStartTime() > replaceCandidate.getStartTime()
-                        || (b.getStartTime() == replaceCandidate.getStartTime() && b.getBuffId() > replaceCandidate.getBuffId())) {
+                    || b.getStartTime() > replaceCandidate.getStartTime()
+                    || (b.getStartTime() == replaceCandidate.getStartTime()
+                        && b.getBuffId() > replaceCandidate.getBuffId())) {
                     replaceCandidate = b;
                 }
             }
@@ -140,8 +140,6 @@ public class BuffManager {
                 hasReplaced = true;
             }
         }
-
-
 
         // 3) 同 Buff（模型 ID 相同）：仅当“未发生覆盖”时，按 ReplaceType 处理。
         // 注意：allBuffs 是 ConcurrentHashMap，遍历顺序不稳定；这里必须做确定性选择，避免随机刷新到某个实例。
@@ -212,9 +210,8 @@ public class BuffManager {
                         session.getSightSystem().refreshBuffSightObject(newest, currentTime);
                     }
 
-
                     LOGGER.debug("Refreshed Buff of unit {}: {} (effectId={}, stacks={})",
-                            owner.getObjectId(), effectConfig.getEffectName(), modelId, newest.getCurrentStacks());
+                        owner.getObjectId(), effectConfig.getEffectName(), modelId, newest.getCurrentStacks());
                 }
                 return true;
             }
@@ -229,17 +226,14 @@ public class BuffManager {
             }
         }
 
-
-
-
         // ==================== 创建新 Buff 实例 ====================
 
         // 生成实例 uniqueId（uint32，客户端用它作为 buff 实例 id）
         int instId = (session != null) ? session.nextUniqueEffectId() : nextBuffId++;
 
         // 创建 Buff 实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
-        BuffInstance buffInstance = new BuffInstance(instId, effectConfig, caster, owner, currentTime, startSkillUnit, sourceSkill);
-
+        BuffInstance buffInstance =
+            new BuffInstance(instId, effectConfig, caster, owner, currentTime, startSkillUnit, sourceSkill);
 
         // 添加到管理器
         allBuffs.put(buffInstance.getBuffId(), buffInstance);
@@ -258,11 +252,10 @@ public class BuffManager {
             session.getSightSystem().registerBuffSightObject(buffInstance, currentTime);
         }
 
-
-        LOGGER.debug("Added Buff to unit {}: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(), modelId);
+        LOGGER.debug("Added Buff to unit {}: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(),
+            modelId);
         return true;
     }
-
 
     /**
      * 移除 Buff。
@@ -309,17 +302,15 @@ public class BuffManager {
             session.getSightSystem().unregisterBuffSightObject(buff);
         }
 
-
         // 移除 Buff 效果（在 remove 内部触发 endModelList/卸载属性/状态等）
         buff.remove(currentTime);
 
         if (config != null) {
-            LOGGER.debug("Removed Buff from unit {}: {} (effectId={})", owner.getObjectId(), config.getEffectName(), modelId);
+            LOGGER.debug("Removed Buff from unit {}: {} (effectId={})", owner.getObjectId(), config.getEffectName(),
+                modelId);
         }
         return true;
     }
-
-
 
     /**
      * 移除指定类型的所有Buff
@@ -579,7 +570,6 @@ public class BuffManager {
 
         return toRemove.size();
     }
-
 
     /**
      * 清除所有Buff

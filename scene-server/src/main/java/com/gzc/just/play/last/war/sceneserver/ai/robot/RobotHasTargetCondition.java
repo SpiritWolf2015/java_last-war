@@ -87,7 +87,7 @@ public class RobotHasTargetCondition extends ConditionNode {
 
         return switch (targetType) {
             case 1 -> other.getObjectType() == GameObjectType.BUILDING
-                    && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
+                && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
             case 2 -> other.isHero() && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
             case 3 -> other.isSoldier() && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
             case 4 -> other.getObjectType() == GameObjectType.MONSTER;

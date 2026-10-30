@@ -37,7 +37,8 @@ class DamageEffectPassiveTriggerTest {
         }
 
         @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
+            long nowMillis) {
             if (effectIds != null) {
                 triggeredEffectIds.addAll(effectIds);
             }
@@ -101,7 +102,6 @@ class DamageEffectPassiveTriggerTest {
         // 1) 护盾全吸收
         // 注意：护盾内部用 System.currentTimeMillis() 判定过期，因此这里也传真实时间；duration<=0 表示“直到被打破”。
         defender.applyShield(999999, System.currentTimeMillis(), 0, true);
-
 
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
         DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
@@ -173,7 +173,6 @@ class DamageEffectPassiveTriggerTest {
 
         Skill skill = mock(Skill.class);
         when(skill.getSkillType()).thenReturn(SkillType.SINGLE_TARGET);
-
 
         EffectConfig dmgCfg = directPhysicalDamage(92021, 100);
         DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);

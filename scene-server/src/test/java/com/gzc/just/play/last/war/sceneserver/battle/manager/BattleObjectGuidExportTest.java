@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 class BattleObjectGuidExportTest {
 
     private static final long BATTLE_ID = 8801L;
+
     private static final long MINI_BATTLE_OBJ_NUM = 112L;
 
     @Test
@@ -76,7 +77,7 @@ class BattleObjectGuidExportTest {
 
         // 1001 图：objIdx 1 = 基地（21006），objIdx 4 = 炮塔（21004）
         NPC base = new NPC(session.nextStaticNpcObjGuid(1), 21006, "base", GameObjectCamp.CAMP_1, 5000, 0, 30, 10, 4,
-                session) {
+            session) {
             // 匿名实现（NPC 是抽象类，与 BattleMapNpcManager#createStaticNpc 一致）
         };
         base.initialize();
@@ -86,7 +87,7 @@ class BattleObjectGuidExportTest {
         base.setPosZ(0);
 
         NPC tower = new NPC(session.nextStaticNpcObjGuid(4), 21004, "tower", GameObjectCamp.CAMP_1, 3000, 0, 30, 10, 4,
-                session) {
+            session) {
         };
         tower.initialize();
         tower.setVisible(true);
@@ -102,8 +103,8 @@ class BattleObjectGuidExportTest {
         session.registerUnit(tower);
 
         session.getSightSystem().tick(1000L,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // GOAppear 是发给「观察者」的：自己不会 appear 给自己，因此汇总所有玩家的视野快照
         Set<Long> exported = new HashSet<>();
@@ -113,7 +114,7 @@ class BattleObjectGuidExportTest {
                 Set<Long> inOneMessage = new HashSet<>();
                 for (GSToGC.GOAppear.AppearInfo info : msg.getInfoList()) {
                     assertTrue(inOneMessage.add(info.getObjguid()),
-                            "同一条 GOAppear 内 objguid 不应重复下发：" + info.getObjguid());
+                        "同一条 GOAppear 内 objguid 不应重复下发：" + info.getObjguid());
                     exported.add(info.getObjguid());
                 }
             }
@@ -126,10 +127,10 @@ class BattleObjectGuidExportTest {
 
         // 动态单位：下发战斗内序号，且不落进静态段
         assertTrue(exported.contains(hero1Guid) || exported.contains(hero2Guid),
-                "英雄应下发其战斗内 objguid（" + hero1Guid + "/" + hero2Guid + "），实际下发 " + exported);
+            "英雄应下发其战斗内 objguid（" + hero1Guid + "/" + hero2Guid + "），实际下发 " + exported);
         for (Long guid : exported) {
             assertFalse(guid > 20L && guid <= MINI_BATTLE_OBJ_NUM,
-                    "下发的 objguid 落在静态段与动态起点之间的空隙，需核对分段：" + guid);
+                "下发的 objguid 落在静态段与动态起点之间的空隙，需核对分段：" + guid);
         }
     }
 }

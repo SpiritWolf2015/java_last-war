@@ -33,6 +33,7 @@ public class BattleEffectManager {
 
     private static final class WaitingEntry {
         private final SkillEffect effect;
+
         private final long triggerAtMillis;
 
         private WaitingEntry(SkillEffect effect, long triggerAtMillis) {
@@ -68,14 +69,13 @@ public class BattleEffectManager {
             effect.bindBattleSession(session);
         }
         LOGGER.info("[SKILL_EFFECT] add: battleId={} effect={} effectId={} uniqueId={}",
-                session != null ? session.getBattleId() : 0L,
-                effect.getClass().getSimpleName(),
-                effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
-                effect.getUniqueId());
+            session != null ? session.getBattleId() : 0L,
+            effect.getClass().getSimpleName(),
+            effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
+            effect.getUniqueId());
         if (effect.getUniqueId() == 0 && session != null) {
             effect.setUniqueId(session.nextUniqueEffectId());
         }
-
 
         int delayMs;
         if (triggerDelayOverrideMs >= 0) {
@@ -98,7 +98,6 @@ public class BattleEffectManager {
         effect.setStartTime(nowMillis);
         beginAndActivate(effect);
     }
-
 
     /**
      * 统一心跳驱动效果：
@@ -148,11 +147,11 @@ public class BattleEffectManager {
             } catch (Exception ex) {
                 remove = true;
                 LOGGER.debug("[BATTLE_EFFECT] update failed: battleId={} effectId={} uniqueId={} caster={}",
-                        session != null ? session.getBattleId() : 0,
-                        e.getConfig() != null ? e.getConfig().getEffectId() : 0,
-                        e.getUniqueId(),
-                        e.getCaster() != null ? e.getCaster().getObjectId() : 0,
-                        ex);
+                    session != null ? session.getBattleId() : 0,
+                    e.getConfig() != null ? e.getConfig().getEffectId() : 0,
+                    e.getUniqueId(),
+                    e.getCaster() != null ? e.getCaster().getObjectId() : 0,
+                    ex);
             }
 
             if (!remove) {
@@ -163,11 +162,11 @@ public class BattleEffectManager {
                 e.end();
             } catch (Exception ex) {
                 LOGGER.debug("[BATTLE_EFFECT] end failed: battleId={} effectId={} uniqueId={} caster={}",
-                        session != null ? session.getBattleId() : 0,
-                        e.getConfig() != null ? e.getConfig().getEffectId() : 0,
-                        e.getUniqueId(),
-                        e.getCaster() != null ? e.getCaster().getObjectId() : 0,
-                        ex);
+                    session != null ? session.getBattleId() : 0,
+                    e.getConfig() != null ? e.getConfig().getEffectId() : 0,
+                    e.getUniqueId(),
+                    e.getCaster() != null ? e.getCaster().getObjectId() : 0,
+                    ex);
             }
             activeEffects.remove(i);
         }
@@ -181,11 +180,11 @@ public class BattleEffectManager {
             effect.checkAndApplyCooldown(effectTime);
         } catch (Exception e) {
             LOGGER.debug("[BATTLE_EFFECT] begin failed: battleId={} effectId={} uniqueId={} caster={}",
-                    session != null ? session.getBattleId() : 0,
-                    effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
-                    effect.getUniqueId(),
-                    effect.getCaster() != null ? effect.getCaster().getObjectId() : 0,
-                    e);
+                session != null ? session.getBattleId() : 0,
+                effect.getConfig() != null ? effect.getConfig().getEffectId() : 0,
+                effect.getUniqueId(),
+                effect.getCaster() != null ? effect.getCaster().getObjectId() : 0,
+                e);
             try {
                 effect.checkAndApplyCooldown(effectTime);
             } catch (Exception ignore) {
@@ -198,7 +197,6 @@ public class BattleEffectManager {
             }
         }
     }
-
 
     public int getActiveEffectCount() {
         return activeEffects.size();

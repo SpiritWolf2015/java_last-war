@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 public class AddChildSightObjectCallTest {
 
     private BattleSession session;
+
     private SightSystem sightSystem;
 
     @BeforeEach

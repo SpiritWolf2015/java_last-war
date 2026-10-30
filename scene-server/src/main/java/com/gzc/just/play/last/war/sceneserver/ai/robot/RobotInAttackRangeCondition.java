@@ -14,7 +14,6 @@ public class RobotInAttackRangeCondition extends ConditionNode {
 
     private static final double FALLBACK_ATTACK_RANGE = 4.5;
 
-
     public RobotInAttackRangeCondition(String name) {
         super(name);
     }

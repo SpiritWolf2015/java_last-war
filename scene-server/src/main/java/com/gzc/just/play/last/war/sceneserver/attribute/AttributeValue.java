@@ -12,8 +12,11 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
 public class AttributeValue {
 
     private final AttributeType type;
+
     private double baseValue;
+
     private double modificationValue;  // 加成值
+
     private double percentModification; // 百分比加成
 
     /**

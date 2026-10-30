@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 public class AddSightLightCallTest {
 
     private SightSystem sightSystem;
+
     private BattleSession mockSession;
 
     @BeforeEach
@@ -144,7 +145,8 @@ public class AddSightLightCallTest {
 
         // 打桩 session.getUnitRegistry() 使 resolveUnit 能找到 unit
         UnitRegistry mockRegistry = mock(UnitRegistry.class);
-        java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap =
+            new java.util.concurrent.ConcurrentHashMap<>();
         unitsMap.put(1001L, mockUnit);
         when(mockRegistry.getUnitsMap()).thenReturn(unitsMap);
         when(mockSession.getUnitRegistry()).thenReturn(mockRegistry);
@@ -173,7 +175,8 @@ public class AddSightLightCallTest {
 
         // 打桩 session.getUnitRegistry()
         UnitRegistry mockRegistry = mock(UnitRegistry.class);
-        java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap2 = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap2 =
+            new java.util.concurrent.ConcurrentHashMap<>();
         unitsMap2.put(1001L, mockUnit);
         when(mockRegistry.getUnitsMap()).thenReturn(unitsMap2);
         when(mockSession.getUnitRegistry()).thenReturn(mockRegistry);

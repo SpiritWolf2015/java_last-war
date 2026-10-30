@@ -29,12 +29,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 class BattleFinishRulesServiceTest {
 
     private static final int MAP_ID = 1001;
+
     private static final long BATTLE_ID = 4242L;
+
     /** 静态建筑 objguid 就是配置的 objIdx，见 BattleRuntimeContext#nextStaticNpcObjGuid */
     private static final long BASE_OBJ_GUID = 1L;
+
     private static final long TOWER_OBJ_GUID = 4L;
 
     private BattleFinishRulesService rules;
+
     private BattleSession session;
 
     @BeforeEach

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 class GuideBattleEventRuleTest {
 
     private static final int TEST_ARROW_BUILDING_TYPE = 921019;
+
     private static final int TEST_SOLDIER_TYPE = 922001;
 
     /** 进程级单例在测试中显式 new 一份，并挂到 BattleSession 上供规则查询。 */
@@ -133,7 +134,6 @@ class GuideBattleEventRuleTest {
 
         rule.allowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE, 1, 2);
 
-
         assertFalse(rule.test(building, soldier), "atkType=用户时，NPC 攻击不应放开");
         assertTrue(rule.test(building, hero), "atkType=用户时，英雄攻击应放开");
     }
@@ -155,7 +155,8 @@ class GuideBattleEventRuleTest {
 
         int before = defender.getCurrentHealth();
 
-        DamageEffect passed = new DamageEffect(directDamage(94201, 200), attacker, Collections.singletonList(defender), 3000);
+        DamageEffect passed =
+            new DamageEffect(directDamage(94201, 200), attacker, Collections.singletonList(defender), 3000);
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
@@ -167,7 +168,6 @@ class GuideBattleEventRuleTest {
     @Test
     @DisplayName("英雄无敌开关：开启后阻止伤害，关闭后恢复")
     void heroInvincibleShouldBlockDamageInSession() {
-
 
         BattleSession session = new BattleSession(41L, "guide-rule-session");
 
@@ -181,13 +181,15 @@ class GuideBattleEventRuleTest {
         int before = defender.getCurrentHealth();
 
         rule.setHeroInvincible(defender.getObjectId(), true);
-        DamageEffect blocked = new DamageEffect(directDamage(94101, 200), attacker, Collections.singletonList(defender), 1000);
+        DamageEffect blocked =
+            new DamageEffect(directDamage(94101, 200), attacker, Collections.singletonList(defender), 1000);
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
         assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
 
         rule.setHeroInvincible(defender.getObjectId(), false);
-        DamageEffect passed = new DamageEffect(directDamage(94102, 200), attacker, Collections.singletonList(defender), 2000);
+        DamageEffect passed =
+            new DamageEffect(directDamage(94102, 200), attacker, Collections.singletonList(defender), 2000);
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");

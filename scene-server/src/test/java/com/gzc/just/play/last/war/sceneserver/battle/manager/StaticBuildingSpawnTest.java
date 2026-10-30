@@ -22,9 +22,12 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 class StaticBuildingSpawnTest {
 
     private static final long BATTLE_ID = 9101L;
+
     private static final int MAP_ID = 1001;
+
     /** C++ NPCCfg.xml：21006/21007 = Base_A/Base_B（child=11）；21008/21009 = 祭坛（child=10） */
     private static final int BASE_NPC_TYPE = 21006;
+
     private static final int ALTAR_NPC_TYPE = 21008;
 
     @Test
@@ -36,7 +39,7 @@ class StaticBuildingSpawnTest {
         session.setMapObjConfig(new MapObjConfigManager());
 
         BattleMapNpcManager manager = new BattleMapNpcManager(session,
-                mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
+            mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
 
         int created = manager.loadMapConfigNpc();
 
@@ -62,7 +65,7 @@ class StaticBuildingSpawnTest {
         session.setMapObjConfig(new MapObjConfigManager());
 
         BattleMapNpcManager manager = new BattleMapNpcManager(session,
-                mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
+            mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）

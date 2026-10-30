@@ -29,6 +29,7 @@ public class DamageEffect extends SkillEffect {
     private static final Logger LOGGER = LoggerFactory.getLogger(DamageEffect.class);
 
     private long lastTriggerTime;
+
     private int triggerCount;
 
     public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
@@ -113,26 +114,27 @@ public class DamageEffect extends SkillEffect {
 
             // 对齐 C++：普攻结算前/受击（Attacked）触发点在“伤害结算模块 Begin”阶段
             if (pm != null && caster != null && normalAttack) {
-                pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, target, 0, 0, 0, currentTime);
+                pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, target, 0, 0, 0,
+                    currentTime);
                 pm.trigger(target, PassiveSkillTriggerType.ATTACKED, caster, 0, 0, 0, currentTime);
             }
 
             // 计算伤害（包含闪避/暴击/防御/减伤）
             DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config, normalAttack);
 
-
             // 闪避：视为“未命中”，不扣血也不触发命中后效果链
             if (damageResult.isDodged()) {
                 triggerCount++;
                 if (LOGGER.isDebugEnabled()) {
                     LOGGER.debug("Damage effect triggered (dodged): {} -> {} HP={}",
-                            caster != null ? caster.getObjectId() : 0,
-                            target.getObjectId(),
-                            target.getCurrentHealth());
+                        caster != null ? caster.getObjectId() : 0,
+                        target.getObjectId(),
+                        target.getCurrentHealth());
                 }
 
                 if (pm != null && caster != null && normalAttack) {
-                    pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, target, 0, 0, 0, currentTime);
+                    pm.trigger(caster, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, target, 0, 0, 0,
+                        currentTime);
                 }
                 continue;
             }
@@ -144,13 +146,12 @@ public class DamageEffect extends SkillEffect {
             int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
                 actualDamage = target.takeFinalDamageWithPassive(
-                        damageResult.getFinalDamage(),
-                        caster,
-                        normalAttack,
-                        damageResult.isCritical(),
-                        rawHurtValue,
-                        currentTime
-                );
+                    damageResult.getFinalDamage(),
+                    caster,
+                    normalAttack,
+                    damageResult.isCritical(),
+                    rawHurtValue,
+                    currentTime);
 
             }
 
@@ -161,12 +162,12 @@ public class DamageEffect extends SkillEffect {
             // 记录日志
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Damage effect triggered: {} -> {} damage={} actual={} HP {}->{}{}",
-                        caster != null ? caster.getObjectId() : 0,
-                        target.getObjectId(),
-                        damageResult.getFinalDamage(),
-                        actualDamage,
-                        beforeHp, afterHp,
-                        damageResult.isCritical() ? " [CRIT]" : "");
+                    caster != null ? caster.getObjectId() : 0,
+                    target.getObjectId(),
+                    damageResult.getFinalDamage(),
+                    actualDamage,
+                    beforeHp, afterHp,
+                    damageResult.isCritical() ? " [CRIT]" : "");
             }
 
             // 触发伤害事件（吸血等应基于实际扣血值）
@@ -180,7 +181,6 @@ public class DamageEffect extends SkillEffect {
             // 对齐 C++ AddEffectsFromCfg：命中后触发下一段效果链（即使实际扣血为 0，也视为“命中”）
             triggerHitNextEffects(target, currentTime);
 
-
         }
     }
 
@@ -190,7 +190,6 @@ public class DamageEffect extends SkillEffect {
     private boolean canDamageTarget(GameUnit target) {
         return config != null && config.isTargetAllowed(caster, target);
     }
-
 
     /**
      * 伤害造成后的回调
@@ -206,23 +205,26 @@ public class DamageEffect extends SkillEffect {
         // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准；按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
             float lifeStealPermille = caster.getLifeSteal();
-            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateLifeSteal(actualDamage, lifeStealPermille);
+            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
+                .calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
-                caster.restoreHealth(healAmount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
+                caster.restoreHealth(healAmount,
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
 
         // 法术吸血（按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
             float spellVampPermille = caster.getSpellVamp();
-            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateSpellVamp(actualDamage, spellVampPermille);
+            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
+                .calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
-                caster.restoreHealth(healAmount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
+                caster.restoreHealth(healAmount,
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
 
     }
-
 
     public int getTriggerCount() {
         return triggerCount;

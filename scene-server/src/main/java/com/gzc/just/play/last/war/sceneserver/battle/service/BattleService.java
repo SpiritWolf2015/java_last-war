@@ -26,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
-
 /**
  * 战斗业务服务层
  * 重构版本：使用EnhancedBattleSessionManager管理战斗会话
@@ -71,12 +70,8 @@ public class BattleService {
     @Autowired
     private BattleFinishRulesService finishRules;
 
-
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
-
-
-
 
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.network.broadcast.MessageBroadcaster messageBroadcaster;
@@ -161,7 +156,6 @@ public class BattleService {
         return success;
     }
 
-
     /**
      * 确保战斗存在（用于处理遗漏的 CreateBattle 场景）。
      */
@@ -173,11 +167,10 @@ public class BattleService {
         // 兜底创建占位战斗，防止进入战斗流程缺 session
         int defaultMapId = 1002;
         BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(
-                battleId,
-                BattleInfo.BattleType.MATCH, // 默认匹配战斗
-                defaultMapId,
-                10
-        );
+            battleId,
+            BattleInfo.BattleType.MATCH, // 默认匹配战斗
+            defaultMapId,
+            10);
         long now = System.currentTimeMillis();
         battle.setStatus(BattleState.SELECTING_HERO);
         battle.setStateStartTime(now);
@@ -186,7 +179,6 @@ public class BattleService {
         battle.setSelectRuneDeadline(0L);
         battle.setLoadingDeadline(null);
         battle.setStartTime(now);
-
 
         // 将当前用户加入战斗，保证后续路由可用
         if (userId != null) {
@@ -244,11 +236,11 @@ public class BattleService {
             session.getSightSystem().onPlayerDisconnected(userId);
         }
 
-        LOGGER.info("Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
-                userId, battle.getBattleId(), battle.getStatus());
+        LOGGER.info(
+            "Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
+            userId, battle.getBattleId(), battle.getStatus());
 
     }
-
 
     /**
      * 玩家尝试选择英雄 (广播给其他人但不锁定)
@@ -267,8 +259,10 @@ public class BattleService {
         }
 
         if (!canSelectHero(battle, userInfo, heroId, true)) {
-            LOGGER.warn("[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
-                    battle.getBattleId(), battle.getStatus(), userId, heroId, userInfo.getHeroChoosed(), userInfo.getCharacterTypeId());
+            LOGGER.warn(
+                "[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
+                battle.getBattleId(), battle.getStatus(), userId, heroId, userInfo.getHeroChoosed(),
+                userInfo.getCharacterTypeId());
             return false;
         }
 
@@ -276,24 +270,26 @@ public class BattleService {
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_FLOW] trySelectHero ok: battleId={}, userId={}, pos={}, heroId={}",
-                    battle.getBattleId(), userId, userInfo.getPosition(), heroId);
+                battle.getBattleId(), userId, userInfo.getPosition(), heroId);
         }
 
         // 广播 TryToChooseHero 消息给所有战斗参与者
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.Builder builder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.newBuilder();
-        builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
+        builder
+            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
         builder.setPos(userInfo.getPosition());
         builder.setHeroid(heroId);
 
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero msg = builder.build();
-        broadcastToBattle(battle, msg, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+        broadcastToBattle(battle, msg,
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
 
         // 单独通知 OB 观众（对齐 C++ BroadMsgToGC_TrySelectHero -> SendMsgToOB）
         BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
         if (session != null) {
             session.sendMsgToOB(msg,
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
         }
 
         return true;
@@ -328,7 +324,8 @@ public class BattleService {
         // 广播 HeroInfo (NotifyBattleHeroInfo) 消息
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.Builder builder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.newBuilder();
-        builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo);
+        builder
+            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo);
 
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.Builder posBuilder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.newBuilder();
@@ -337,24 +334,27 @@ public class BattleService {
 
         builder.setHeroposinfo(posBuilder);
 
-        broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
+        broadcastToBattle(battle, builder.build(),
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
 
         // 如果所有玩家均已锁定英雄，进入“选符文”阶段（对齐 C++ 状态机：SelectHero -> SelectRune -> Loading）。
-        boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        boolean allChosen =
+            battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
 
         if (allChosen && battle.getStatus() == BattleState.SELECTING_HERO) {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
             battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
-            broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
+                calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         } else {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen, battle.getStatus());
+                LOGGER.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen,
+                    battle.getStatus());
             }
         }
-
 
         return true;
     }
@@ -365,7 +365,8 @@ public class BattleService {
         if (battle.getStatus() != BattleState.SELECTING_HERO) {
             // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO", battle.getBattleId(), battle.getStatus());
+                LOGGER.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO",
+                    battle.getBattleId(), battle.getStatus());
             }
             return false;
         }
@@ -397,7 +398,8 @@ public class BattleService {
         enhancedBattleSessionManager.onHeartbeat();
         long now = System.currentTimeMillis();
         for (BattleInfo battle : enhancedBattleSessionManager.getAllBattleInfos()) {
-            if (battle == null) continue;
+            if (battle == null)
+                continue;
             switch (battle.getStatus()) {
                 case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
                 case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
@@ -445,36 +447,39 @@ public class BattleService {
         userInfo.setRunePage(pageIndex);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}", battle.getBattleId(), userId, pageIndex);
+            LOGGER.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}", battle.getBattleId(),
+                userId, pageIndex);
         }
 
         // 若全员已选完，允许提前推进到 Loading（对齐 C++ 收敛逻辑）
         boolean allSelected = battle.getBattleUsers().values().stream()
-                .filter(u -> u != null)
-                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
-                .allMatch(u -> u.getRunePage() != null);
+            .filter(u -> u != null)
+            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+            .allMatch(u -> u.getRunePage() != null);
 
         if (allSelected) {
             long now = System.currentTimeMillis();
             battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + battlePhaseDurations.getLoadingMillis());
-            broadcastBattleStateChange(battle, BattleState.LOADING, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.LOADING,
+                calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
 
         return true;
     }
 
-
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
         Long deadline = battle.getSelectHeroDeadline();
-        boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+        boolean allChosen =
+            battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
         if ((deadline != null && now >= deadline) || allChosen) {
             // 进入选符文阶段（对齐 C++）
             battle.setStatus(BattleState.SELECTING_RUNE);
             battle.setStateStartTime(now);
             battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
-            broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE, calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
+                calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
         }
     }
 
@@ -483,33 +488,31 @@ public class BattleService {
         boolean timeout = deadline > 0 && now >= deadline;
 
         boolean allSelected = battle.getBattleUsers().values().stream()
-                .filter(u -> u != null)
-                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
-                .allMatch(u -> u.getRunePage() != null);
+            .filter(u -> u != null)
+            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+            .allMatch(u -> u.getRunePage() != null);
 
         if (timeout || allSelected) {
             // 进入加载阶段
             battle.setStatus(BattleState.LOADING);
             battle.setStateStartTime(now);
             battle.setLoadingDeadline(now + battlePhaseDurations.getLoadingMillis());
-            broadcastBattleStateChange(battle, BattleState.LOADING, calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+            broadcastBattleStateChange(battle, BattleState.LOADING,
+                calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
     }
 
-
-
     private void handleLoadingPhase(BattleInfo battle, long now) {
         boolean allLoaded = battle.getBattleUsers().values().stream()
-                .filter(u -> u != null)
-                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
-                .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+            .filter(u -> u != null)
+            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+            .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
         long loadingDeadline = battle.getLoadingDeadline();
         boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
             enterInProgress(battle, now, allLoaded ? "allLoaded" : "timeout");
         }
     }
-
 
     private void handleInProgressPhase(BattleInfo battle, long now) {
         if (battle == null || battle.getBattleId() <= 0) {
@@ -573,12 +576,13 @@ public class BattleService {
             //    因此这里要剥掉内部 GUID 的 battleId 高位。
             long loserBaseObjGuid = resolveLoserBaseObjGuid(session, winnerCamp);
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish finish =
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish.newBuilder()
-                            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                            .setBulidguid(loserBaseObjGuid)
-                            .build();
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish.newBuilder()
+                    .setMsgid(
+                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+                    .setBulidguid(loserBaseObjGuid)
+                    .build();
             broadcastToBattle(battle, finish,
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
             // 3) 广播战绩 BroadcastBatteleRes（MsgId 57，对齐 C++ PostMsgToGC_BattleResultHeroInfo）
             broadcastBattleResult(battle, winnerCamp);
@@ -586,11 +590,11 @@ public class BattleService {
             // 4) 单独通知 OB 观众（对齐 C++ PostMsgToGC_BattleResult -> SendMsgToOB）
             if (session != null) {
                 session.sendMsgToOB(finish,
-                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
             }
 
             LOGGER.info("[BATTLE_FINISH] broadcasted: battleId={}, winnerCamp={}, bulidguid={}, reason={}",
-                    battleId, winnerCamp, loserBaseObjGuid, reason);
+                battleId, winnerCamp, loserBaseObjGuid, reason);
 
         } catch (Exception e) {
             LOGGER.error("[BATTLE_FINISH] broadcast failed: battleId={} reason={}", battleId, reason, e);
@@ -607,7 +611,7 @@ public class BattleService {
 
         // 6) battle 对象会在 manager 内被移除；此处仅记日志
         LOGGER.info("[BATTLE_FINISH] ended: battleId={}, winnerCamp={}, reason={}, now={}",
-                battleId, winnerCamp, reason, now);
+            battleId, winnerCamp, reason, now);
     }
 
     /**
@@ -635,7 +639,7 @@ public class BattleService {
      */
     private void broadcastBattleResult(BattleInfo battle, int winnerCamp) {
         var builder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BroadcastBatteleRes.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult);
+            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult);
 
         BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
         for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
@@ -643,20 +647,20 @@ public class BattleService {
                 continue;
             }
             var resInfo = builder.addResinfoBuilder()
-                    .setNickname(userInfo.getNickname() != null ? userInfo.getNickname() : "");
+                .setNickname(userInfo.getNickname() != null ? userInfo.getNickname() : "");
             int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
             resInfo.setCamgpid(campId);
 
             GameUnit unit = session != null ? session.getUnit(resolveHeroObjGuid(session, userInfo)) : null;
             if (unit instanceof Hero hero) {
                 resInfo.setObjguid(hero.getObjectId())
-                        .setHeroid(hero.getHeroTypeId())
-                        .setCurlevel(Math.max(1, hero.getLevel()))
-                        .setKilltimes(Math.max(0, userInfo.getKills()))
-                        .setDeadtimes(Math.max(0, userInfo.getDeaths()))
-                        .setAsstimes(Math.max(0, userInfo.getAssists()))
-                        .setTotalcp(Math.max(0, hero.getPersonalCp()))
-                        .setLasthit(Math.max(0, userInfo.getLastHitCount()));
+                    .setHeroid(hero.getHeroTypeId())
+                    .setCurlevel(Math.max(1, hero.getLevel()))
+                    .setKilltimes(Math.max(0, userInfo.getKills()))
+                    .setDeadtimes(Math.max(0, userInfo.getDeaths()))
+                    .setAsstimes(Math.max(0, userInfo.getAssists()))
+                    .setTotalcp(Math.max(0, hero.getPersonalCp()))
+                    .setLasthit(Math.max(0, userInfo.getLastHitCount()));
             }
         }
 
@@ -667,11 +671,11 @@ public class BattleService {
             int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
             builder.setIfwin(winnerCamp > 0 && campId == winnerCamp);
             sendToSingleUser(battle, userInfo.getUserId(), builder.build(),
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult_VALUE);
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult_VALUE);
         }
 
         LOGGER.info("[BATTLE_FINISH] battle result broadcasted: battleId={}, winnerCamp={}, resinfo={}",
-                battle.getBattleId(), winnerCamp, builder.getResinfoCount());
+            battle.getBattleId(), winnerCamp, builder.getResinfoCount());
     }
 
     /** 按单个用户回推消息（战绩的 ifwin 因人而异，不能走批量同一条消息）。 */
@@ -690,17 +694,17 @@ public class BattleService {
         }
         String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
         var order = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addUsernetinfo(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                        .setGsid(gateServerId)
-                        .setGcnid(netInfo.getGameClientNetId())
-                        .build())
-                .setOthermsgid(otherMsgId)
-                .setOthermsg(msgStr)
-                .build();
+            .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+            .addUsernetinfo(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGsid(gateServerId)
+                .setGcnid(netInfo.getGameClientNetId())
+                .build())
+            .setOthermsgid(otherMsgId)
+            .setOthermsg(msgStr)
+            .build();
         gateServerManager.sendToGateServer(gsInfo.getChannel(),
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
-                order.toByteArray());
+            com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+            order.toByteArray());
     }
 
     private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason) {
@@ -710,36 +714,36 @@ public class BattleService {
 
         SSToCS.FinishBattle finishBattle = buildFinishBattleReport(battle, now);
         boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-                ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE,
-                finishBattle
-        );
+            ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE,
+            finishBattle);
 
         if (ok) {
             LOGGER.info("[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
-                    battle.getBattleId(),
-                    finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
-                    finishBattle.getBattelUserDataListCount(),
-                    reason);
+                battle.getBattleId(),
+                finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
+                finishBattle.getBattelUserDataListCount(),
+                reason);
         } else {
-            LOGGER.warn("[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
-                    battle.getBattleId(),
-                    finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
-                    finishBattle.getBattelUserDataListCount(),
-                    reason);
+            LOGGER.warn(
+                "[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
+                battle.getBattleId(),
+                finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
+                finishBattle.getBattelUserDataListCount(),
+                reason);
         }
     }
 
     private SSToCS.FinishBattle buildFinishBattleReport(BattleInfo battle, long now) {
         SSToCS.FinishBattle.Builder builder = SSToCS.FinishBattle.newBuilder()
-                .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
-                .setBattleid(battle.getBattleId())
-                .setWinGrpID(Math.max(0, battle.getWinnerTeamId() != null ? battle.getWinnerTeamId() : 0));
+            .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
+            .setBattleid(battle.getBattleId())
+            .setWinGrpID(Math.max(0, battle.getWinnerTeamId() != null ? battle.getWinnerTeamId() : 0));
 
         BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
         long battleDurationSeconds = battle.getStartTime() > 0
-                ? Math.max(0L, (now - battle.getStartTime()) / 1000L)
-                : 0L;
+            ? Math.max(0L, (now - battle.getStartTime()) / 1000L)
+            : 0L;
         int safeDurationSeconds = (int) Math.min(Integer.MAX_VALUE, battleDurationSeconds);
 
         for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
@@ -756,8 +760,8 @@ public class BattleService {
             }
 
             int heroTypeId = userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() > 0
-                    ? userInfo.getCharacterTypeId()
-                    : Math.max(0, userInfo.getCharacterId());
+                ? userInfo.getCharacterTypeId()
+                : Math.max(0, userInfo.getCharacterId());
             int heroLevel = 1;
             int totalCp = 0;
             long diamondUsed = 0L;
@@ -776,26 +780,25 @@ public class BattleService {
                 }
             }
 
-
             builder.addBattelUserDataList(SSToCS.FinishBattle.BattleUserData.newBuilder()
-                    .setGuid(userInfo.getUserId())
-                    .setHeroguid(heroObjGuid)
-                    .setTimeinsecond(safeDurationSeconds)
-                    .setIfEnd(true)
-                    .setHeroid(Math.max(0, heroTypeId))
-                    .setRunepage(Math.max(0, userInfo.getRunePage() != null ? userInfo.getRunePage() : 0))
-                    .setDeadtimes(Math.max(0, userInfo.getDeaths()))
-                    .setHerokills(Math.max(0, userInfo.getKills()))
-                    .setDestorybuilding(Math.max(0, userInfo.getDestroyBuildingCount()))
-                    .setDiamondused(diamondUsed)
-                    .setGoldused(goldUsed)
-                    .setLasthitnum(Math.max(0, userInfo.getLastHitCount()))
-                    .setAsskillnum(Math.max(0, userInfo.getAssists()))
+                .setGuid(userInfo.getUserId())
+                .setHeroguid(heroObjGuid)
+                .setTimeinsecond(safeDurationSeconds)
+                .setIfEnd(true)
+                .setHeroid(Math.max(0, heroTypeId))
+                .setRunepage(Math.max(0, userInfo.getRunePage() != null ? userInfo.getRunePage() : 0))
+                .setDeadtimes(Math.max(0, userInfo.getDeaths()))
+                .setHerokills(Math.max(0, userInfo.getKills()))
+                .setDestorybuilding(Math.max(0, userInfo.getDestroyBuildingCount()))
+                .setDiamondused(diamondUsed)
+                .setGoldused(goldUsed)
+                .setLasthitnum(Math.max(0, userInfo.getLastHitCount()))
+                .setAsskillnum(Math.max(0, userInfo.getAssists()))
 
-                    .setHerolv(Math.max(1, heroLevel))
-                    .setTotalcp(Math.max(0, totalCp))
-                    .setIfAiRobot(Boolean.TRUE.equals(userInfo.getIsAI()))
-                    .build());
+                .setHerolv(Math.max(1, heroLevel))
+                .setTotalcp(Math.max(0, totalCp))
+                .setIfAiRobot(Boolean.TRUE.equals(userInfo.getIsAI()))
+                .build());
         }
         return builder.build();
     }
@@ -818,7 +821,6 @@ public class BattleService {
         userInfo.setHeroId(heroObjGuid);
         return heroObjGuid;
     }
-
 
     /**
      * 进入 IN_PROGRESS 的统一入口（收敛心跳推进与事件推进），保证：
@@ -884,8 +886,8 @@ public class BattleService {
 
             // 注册结束出口：battle 线程内判定出结束条件（如基地被摧毁）后回调本服务执行结束
             if (session != null) {
-                session.setBattleFinishSink((finishedBattleId, winnerCamp, finishReason) ->
-                        finishBattleById(finishedBattleId, winnerCamp, finishReason));
+                session.setBattleFinishSink((finishedBattleId, winnerCamp,
+                    finishReason) -> finishBattleById(finishedBattleId, winnerCamp, finishReason));
             }
 
             // 对齐 C++ LoadMapConfigNpc（SSBattle.cpp:324 / SSBattle_Scene.cpp:21-33）：
@@ -897,15 +899,17 @@ public class BattleService {
 
             // 1) GOAppear（对象出现）
             var appearBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.newBuilder()
-                    .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
+                .setMsgid(
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
 
             // 2) HP/MP 信息
             var hpBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHPInfo.newBuilder()
-                    .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo);
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo);
             var mpBuilder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyMPInfo.newBuilder()
-                    .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo);
+                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo);
 
-            java.util.List<com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHeroInfo> heroInfos = new java.util.ArrayList<>();
+            java.util.List<com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHeroInfo> heroInfos =
+                new java.util.ArrayList<>();
 
             int mapId = battle.getMapId();
             // 对齐 C++：m_asBattleUserInfo 是数组，下标 i 即座位顺序；Java 侧是 HashMap，
@@ -916,8 +920,8 @@ public class BattleService {
 
             // 英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取（同一 seed 结果可复现）
             int[] assignedHeroTypeIds = heroTypeAssigner != null
-                    ? heroTypeAssigner.assign(session != null ? session.getRandomSeed() : battleId, sortedUsers)
-                    : null;
+                ? heroTypeAssigner.assign(session != null ? session.getRandomSeed() : battleId, sortedUsers)
+                : null;
 
             int idx = 0;
             for (BattleUserInfo u : sortedUsers) {
@@ -955,43 +959,46 @@ public class BattleService {
                 int curMp = 100;
 
                 appearBuilder.addInfo(
-                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.AppearInfo.newBuilder()
-                                // 对齐 C++ SSBattle.cpp:375/380：masterguid 是英雄所属玩家的 userGuid，
-                                // 客户端用它做 PlayerManager.AccountDic 的 key 并判定 LocalPlayer；
-                                // 缺省 0 会让所有英雄归并到同一个账号且永远建不出 LocalPlayer。
-                                .setMasterguid(playerGuid)
-                                .setObjguid(objGuid)
-                                .setCamp(camp)
-                                .setPos(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
-                                .setDir(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Dir.newBuilder().setAngle(angle).build())
-                                .setHp(curHp)
-                                .setMp(curMp)
-                                .setObjType(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.ObjType.ObjType_Hero)
-                                .setObjTypeId(heroTypeId)
-                                .build()
-                );
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GOAppear.AppearInfo.newBuilder()
+                        // 对齐 C++ SSBattle.cpp:375/380：masterguid 是英雄所属玩家的 userGuid，
+                        // 客户端用它做 PlayerManager.AccountDic 的 key 并判定 LocalPlayer；
+                        // 缺省 0 会让所有英雄归并到同一个账号且永远建不出 LocalPlayer。
+                        .setMasterguid(playerGuid)
+                        .setObjguid(objGuid)
+                        .setCamp(camp)
+                        .setPos(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Pos.newBuilder().setX(x).setZ(z)
+                            .build())
+                        .setDir(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.Dir.newBuilder().setAngle(angle)
+                            .build())
+                        .setHp(curHp)
+                        .setMp(curMp)
+                        .setObjType(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.ObjType.ObjType_Hero)
+                        .setObjTypeId(heroTypeId)
+                        .build());
 
-                hpBuilder.addHpinfo(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHPInfo.HPInfo.newBuilder()
+                hpBuilder
+                    .addHpinfo(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHPInfo.HPInfo.newBuilder()
                         .setGuid(objGuid)
                         .setCurhp(curHp)
                         .setMaxhp(maxHp)
                         .build());
 
-                mpBuilder.addMpinfo(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyMPInfo.MPInfo.newBuilder()
+                mpBuilder
+                    .addMpinfo(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyMPInfo.MPInfo.newBuilder()
                         .setGuid(objGuid)
                         .setCurmp(curMp)
                         .setMaxmp(maxMp)
                         .build());
 
                 heroInfos.add(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHeroInfo.newBuilder()
-                        .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
-                        .setGuid(objGuid)
-                        .setLevel(1)
-                        .setExp(0)
-                        .setFury(0)
-                        .setAbsorb1(0)
-                        .setAbsorb2(0)
-                        .build());
+                    .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo)
+                    .setGuid(objGuid)
+                    .setLevel(1)
+                    .setExp(0)
+                    .setFury(0)
+                    .setAbsorb1(0)
+                    .setAbsorb2(0)
+                    .build());
 
                 // 将 hero 的运行时数据同步回 battle 用户信息（供胜负判定/统计使用）
                 u.setMaxHealth(maxHp);
@@ -1013,25 +1020,23 @@ public class BattleService {
                     session.setPlayerObserver(playerGuid, false);
                     session.initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
 
-
                     // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
                     // 对齐 C++：teamId == 2 对应 CAMP_2，teamId == 1 对应 CAMP_1
                     com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp campEnum =
-                            (teamId == 2)
-                                    ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_2
-                                    : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1;
+                        (teamId == 2)
+                            ? com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_2
+                            : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1;
 
                     com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
-                            new com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero(
-                                    objGuid,
-                                    playerGuid,
-                                    heroTypeId,
-                                    "Hero_" + heroTypeId,
-                                    u.getNickname() != null ? u.getNickname() : ("Player_" + playerGuid),
-                                    campEnum,
-                                    maxHp,
-                                    maxMp
-                            );
+                        new com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero(
+                            objGuid,
+                            playerGuid,
+                            heroTypeId,
+                            "Hero_" + heroTypeId,
+                            u.getNickname() != null ? u.getNickname() : ("Player_" + playerGuid),
+                            campEnum,
+                            maxHp,
+                            maxMp);
                     // 对齐 C++ CSSHero 构造参数 sMasterGUID（SSGameObject.cpp:24 唯一赋值点）：
                     // 英雄的 masterGuid 就是所属玩家 userGuid，SightNotifyService 的 GOAppear 直接用它
                     heroUnit.setMasterGuid(playerGuid);
@@ -1044,30 +1049,32 @@ public class BattleService {
                     heroUnit.resetFuryOnEnterBattle();
 
                     if (!session.registerUnit(heroUnit)) {
-                        LOGGER.error("[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
-                                battleId, objGuid, playerGuid);
+                        LOGGER.error(
+                            "[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
+                            battleId, objGuid, playerGuid);
                         continue;
                     }
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
-                    LOGGER.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
-                            battleId, playerGuid, objGuid, camp, heroTypeId, x, y, z, angle);
+                    LOGGER.info(
+                        "[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
+                        battleId, playerGuid, objGuid, camp, heroTypeId, x, y, z, angle);
                 }
             }
 
             broadcastToBattle(battle, appearBuilder.build(),
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE);
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE);
             broadcastToBattle(battle, hpBuilder.build(),
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE);
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE);
             broadcastToBattle(battle, mpBuilder.build(),
-                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE);
+                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE);
 
             for (var hi : heroInfos) {
                 broadcastToBattle(battle, hi,
-                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
             }
 
             LOGGER.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",
-                    battleId, reason, idx, battle.getBattleUsers() != null ? battle.getBattleUsers().size() : 0);
+                battleId, reason, idx, battle.getBattleUsers() != null ? battle.getBattleUsers().size() : 0);
 
         } catch (Exception e) {
             LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
@@ -1092,7 +1099,8 @@ public class BattleService {
      * @param heroIndex           当前座位在 sortedUsers 中的下标
      */
     private int resolveAssignedHeroTypeId(BattleUserInfo u, int[] assignedHeroTypeIds, int heroIndex) {
-        if (assignedHeroTypeIds != null && heroIndex < assignedHeroTypeIds.length && assignedHeroTypeIds[heroIndex] > 0) {
+        if (assignedHeroTypeIds != null && heroIndex < assignedHeroTypeIds.length
+            && assignedHeroTypeIds[heroIndex] > 0) {
             return assignedHeroTypeIds[heroIndex];
         }
         return (u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) ? u.getCharacterTypeId() : 10001;
@@ -1115,10 +1123,10 @@ public class BattleService {
         double z = born.pos().z + Math.sin(bornAngle) * HERO_BORN_SCATTER_RADIUS;
         int angle = BattleMath.calcAngleRadTimes10000(born.dir());
         return new int[]{
-                (int) Math.round(x),
-                (int) Math.round(born.pos().y),
-                (int) Math.round(z),
-                angle
+            (int) Math.round(x),
+            (int) Math.round(born.pos().y),
+            (int) Math.round(z),
+            angle
         };
     }
 
@@ -1140,9 +1148,9 @@ public class BattleService {
         }
 
         boolean allLoaded = battle.getBattleUsers().values().stream()
-                .filter(u -> u != null)
-                .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
-                .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+            .filter(u -> u != null)
+            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+            .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
         if (allLoaded && battle.getStatus() == BattleState.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete");
@@ -1159,55 +1167,61 @@ public class BattleService {
      * 命中，表现为加载进度条走完后停在加载界面、不进战斗场景。
      */
     private void broadcastBattleStateChange(BattleInfo battle, BattleState state, int timeLeftSec) {
-        LOGGER.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}", battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
+        LOGGER.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}",
+            battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
 
-        if (battle == null || state == null) return;
+        if (battle == null || state == null)
+            return;
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-                .setState(state.getCode())
-                .setStatetimeleft(Math.max(0, timeLeftSec))
-                .build();
+            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
+            .setState(state.getCode())
+            .setStatetimeleft(Math.max(0, timeLeftSec))
+            .build();
 
         broadcastToBattle(battle, msg,
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
     }
 
     /**
      * 正式开打后：广播 HPChange（对应 C++ SSGUParameterMgr::SynHP）。
      */
-    public void broadcastHpChange(BattleInfo battle, long objGuid, int hp, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+    public void broadcastHpChange(BattleInfo battle, long objGuid, int hp,
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
         if (battle == null || objGuid <= 0) {
             return;
         }
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPChange.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
-                .setGuid(objGuid)
-                .setHp(hp)
-                .setReason(reason != null ? reason : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt)
-                .build();
+            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange)
+            .setGuid(objGuid)
+            .setHp(hp)
+            .setReason(reason != null ? reason
+                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt)
+            .build();
 
         broadcastToBattle(battle, msg,
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
     }
 
-    public void broadcastMpChange(BattleInfo battle, long objGuid, int mp, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
+    public void broadcastMpChange(BattleInfo battle, long objGuid, int mp,
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
         if (battle == null || objGuid <= 0) {
             return;
         }
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MpChange.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
-                .setGuid(objGuid)
-                .setMp(mp)
-                .setReason(reason != null ? reason : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)
-                .build();
+            .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange)
+            .setGuid(objGuid)
+            .setMp(mp)
+            .setReason(reason != null ? reason
+                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)
+            .build();
 
         broadcastToBattle(battle, msg,
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
     }
 
-
     private int calcTimeLeftSeconds(Long deadline, long now) {
-        if (deadline == null) return 0;
+        if (deadline == null)
+            return 0;
         long left = deadline - now;
         return (int) Math.max(0, left / 1000);
     }
@@ -1233,16 +1247,19 @@ public class BattleService {
     }
 
     private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int otherMsgId) {
-        if (battle == null) return;
+        if (battle == null)
+            return;
 
         String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
 
         // 对齐 C++：回推只依赖 guid -> (gsid,gcnid) + GateServerManager(gsid->channel)
-        java.util.Map<Integer, java.util.List<com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo>> byGsid = new java.util.HashMap<>();
+        java.util.Map<Integer, java.util.List<com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo>> byGsid =
+            new java.util.HashMap<>();
         int missingNetInfo = 0;
 
         for (BattleUserInfo u : battle.getBattleUsers().values()) {
-            if (u == null) continue;
+            if (u == null)
+                continue;
             long guid = u.getUserId();
 
             var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
@@ -1255,11 +1272,10 @@ public class BattleService {
             int gameClientNetId = netInfo.getGameClientNetId();
 
             byGsid.computeIfAbsent(gateServerId, k -> new java.util.ArrayList<>()).add(
-                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                            .setGsid(gateServerId)
-                            .setGcnid(gameClientNetId)
-                            .build()
-            );
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                    .setGsid(gateServerId)
+                    .setGcnid(gameClientNetId)
+                    .build());
         }
 
         int sentGsCount = 0;
@@ -1268,7 +1284,8 @@ public class BattleService {
         for (var entry : byGsid.entrySet()) {
             int gsid = entry.getKey();
             var users = entry.getValue();
-            if (users == null || users.isEmpty()) continue;
+            if (users == null || users.isEmpty())
+                continue;
 
             var gsInfo = gateServerManager.getGateServer(gsid);
             if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
@@ -1276,24 +1293,26 @@ public class BattleService {
             }
 
             var order = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
-                    .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                    .addAllUsernetinfo(users)
-                    .setOthermsgid(otherMsgId)
-                    .setOthermsg(msgStr)
-                    .build();
+                .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
+                .addAllUsernetinfo(users)
+                .setOthermsgid(otherMsgId)
+                .setOthermsg(msgStr)
+                .build();
 
             gateServerManager.sendToGateServer(gsInfo.getChannel(),
-                    com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
-                    order.toByteArray());
+                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
+                order.toByteArray());
             sentGsCount++;
             sentGsUsers += users.size();
         }
 
         if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE
-                || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
-                || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
-            LOGGER.info("[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
-                    battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);
+            || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
+            || otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
+            LOGGER.info(
+                "[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
+                battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers,
+                missingNetInfo);
         }
     }
 

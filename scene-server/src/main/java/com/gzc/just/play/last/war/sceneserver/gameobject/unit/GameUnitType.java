@@ -8,16 +8,13 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
  * @since 2025-11-22
  */
 public enum GameUnitType {
-    HERO(1, "英雄", "Hero"),
-    MONSTER(2, "野怪", "Monster"),
-    NPC(3, "NPC", "NPC"),
-    SOLDIER(4, "士兵", "Soldier"),
-    MINION(5, "小兵", "Minion"),
-    TOWER(6, "防御塔", "Tower"),
-    UNKNOWN(0, "未知", "Unknown");
+    HERO(1, "英雄", "Hero"), MONSTER(2, "野怪", "Monster"), NPC(3, "NPC", "NPC"), SOLDIER(4, "士兵", "Soldier"), MINION(5,
+        "小兵", "Minion"), TOWER(6, "防御塔", "Tower"), UNKNOWN(0, "未知", "Unknown");
 
     private final int code;          // 类型编码
+
     private final String chineseName; // 中文名称
+
     private final String englishName; // 英文名称
 
     GameUnitType(int code, String chineseName, String englishName) {

@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
-
 /**
  * Buff实例
  *
@@ -22,8 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 public class BuffInstance {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
-    private static final int EFFECT_CATE_PASSIVE_SKILL = 26;
 
+    private static final int EFFECT_CATE_PASSIVE_SKILL = 26;
 
     /**
      * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
@@ -31,7 +30,9 @@ public class BuffInstance {
     private final int buffId;
 
     private final EffectConfig effectConfig;     // 效果配置（模型）
+
     private final GameUnit caster;               // 施法者
+
     private final GameUnit target;               // 目标
 
     /** 对齐 C++ m_pcStartSkillGU：上一层传入的“技能开始对象”。 */
@@ -39,7 +40,6 @@ public class BuffInstance {
 
     /** 触发该 Buff 的“源技能上下文”（用于被动触发口径对齐）。 */
     private final transient Skill sourceSkill;
-
 
     /**
      * 运行时开始时间（battle tick 时间源）。
@@ -54,12 +54,14 @@ public class BuffInstance {
     private long endTime;
 
     private long lastTickTime;                   // 上次触发时间
+
     private int currentStacks;                   // 当前叠加层数
+
     private boolean applied;                     // 是否已应用
+
     private boolean expired;                     // 是否已过期
+
     private long passiveSkillUniqueId;           // 被动技能实例ID（仅 eEffectCAte_PassitiveSkill 使用）
-
-
 
     // 属性修改记录（用于恢复）
     private AttributeModificationRecord modificationRecord;
@@ -68,12 +70,12 @@ public class BuffInstance {
      * 构造函数
      */
     public BuffInstance(int buffId,
-                        EffectConfig effectConfig,
-                        GameUnit caster,
-                        GameUnit target,
-                        long startTime,
-                        GameUnit startSkillUnit,
-                        Skill sourceSkill) {
+        EffectConfig effectConfig,
+        GameUnit caster,
+        GameUnit target,
+        long startTime,
+        GameUnit startSkillUnit,
+        Skill sourceSkill) {
         this.buffId = buffId;
         this.effectConfig = effectConfig;
         this.caster = caster;
@@ -81,7 +83,6 @@ public class BuffInstance {
         this.startSkillUnit = startSkillUnit;
         this.sourceSkill = sourceSkill;
         this.startTime = startTime;
-
 
         long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
         this.endTime = durationMs > 0 ? (startTime + durationMs) : 0L;
@@ -96,7 +97,6 @@ public class BuffInstance {
         this.passiveSkillUniqueId = 0L;
         this.modificationRecord = new AttributeModificationRecord();
     }
-
 
     /**
      * 应用Buff效果
@@ -147,7 +147,6 @@ public class BuffInstance {
         LOGGER.debug("Removed Buff effect {} from unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
 
-
     /**
      * 心跳更新
      */
@@ -195,7 +194,6 @@ public class BuffInstance {
 
         }
 
-
         return true;
     }
 
@@ -206,8 +204,6 @@ public class BuffInstance {
     private boolean shouldExpireBecauseDeadTarget() {
         return effectConfig != null && effectConfig.isClearAtDie() && target != null && target.isDead();
     }
-
-
 
     /**
      * 应用Buff效果
@@ -392,8 +388,9 @@ public class BuffInstance {
 
         // 对齐 C++：Interval 的“真实业务效果”通常由 asSkillIntervalModelList 驱动。
         // Java 侧若已经配置了 intervalNextEffects/Ids，则不要再走 baseValue 的兜底结算，避免双触发。
-        boolean hasIntervalChain = (effectConfig.getIntervalNextEffects() != null && !effectConfig.getIntervalNextEffects().isEmpty())
-                || (effectConfig.getIntervalNextEffectIds() != null && !effectConfig.getIntervalNextEffectIds().isEmpty());
+        boolean hasIntervalChain = (effectConfig.getIntervalNextEffects() != null
+            && !effectConfig.getIntervalNextEffects().isEmpty())
+            || (effectConfig.getIntervalNextEffectIds() != null && !effectConfig.getIntervalNextEffectIds().isEmpty());
         if (hasIntervalChain) {
             return;
         }
@@ -420,7 +417,6 @@ public class BuffInstance {
         }
     }
 
-
     /**
      * 对齐 C++：Interval 时触发 asSkillIntervalModelList。
      */
@@ -440,9 +436,11 @@ public class BuffInstance {
         GameUnit startUnit = (startSkillUnit != null) ? startSkillUnit : target;
 
         if (effectConfig.getIntervalNextEffects() != null && !effectConfig.getIntervalNextEffects().isEmpty()) {
-            session.addEffectsFromNextCfgs(effectConfig.getIntervalNextEffects(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+            session.addEffectsFromNextCfgs(effectConfig.getIntervalNextEffects(), caster, singletonTarget, currentTime,
+                startUnit, sourceSkill);
         } else {
-            session.addEffectsFromCfg(effectConfig.getIntervalNextEffectIds(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+            session.addEffectsFromCfg(effectConfig.getIntervalNextEffectIds(), caster, singletonTarget, currentTime,
+                startUnit, sourceSkill);
         }
     }
 
@@ -465,9 +463,11 @@ public class BuffInstance {
         GameUnit startUnit = (startSkillUnit != null) ? startSkillUnit : target;
 
         if (effectConfig.getEndNextEffects() != null && !effectConfig.getEndNextEffects().isEmpty()) {
-            session.addEffectsFromNextCfgs(effectConfig.getEndNextEffects(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+            session.addEffectsFromNextCfgs(effectConfig.getEndNextEffects(), caster, singletonTarget, currentTime,
+                startUnit, sourceSkill);
         } else {
-            session.addEffectsFromCfg(effectConfig.getEndNextEffectIds(), caster, singletonTarget, currentTime, startUnit, sourceSkill);
+            session.addEffectsFromCfg(effectConfig.getEndNextEffectIds(), caster, singletonTarget, currentTime,
+                startUnit, sourceSkill);
         }
     }
 
@@ -497,7 +497,6 @@ public class BuffInstance {
         }
         return true;
     }
-
 
     /**
      * 应用叠加效果
@@ -553,8 +552,6 @@ public class BuffInstance {
             endTime = currentTime;
         }
     }
-
-
 
     // ==================== Getter方法 ====================
 
@@ -620,10 +617,9 @@ public class BuffInstance {
         return (int) rem;
     }
 
-
     @Override
     public String toString() {
         return String.format("BuffInstance{id=%d, effect='%s', stacks=%d, applied=%b, expired=%b}",
-                buffId, effectConfig.getEffectName(), currentStacks, applied, expired);
+            buffId, effectConfig.getEffectName(), currentStacks, applied, expired);
     }
 }

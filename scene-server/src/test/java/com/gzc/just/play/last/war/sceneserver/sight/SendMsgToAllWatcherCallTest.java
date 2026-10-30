@@ -98,16 +98,13 @@ class SendMsgToAllWatcherCallTest {
     @Test
     void testOverload1_objGuidInvalid_doesNotThrow() {
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        assertDoesNotThrow(() ->
-                sightSystem.sendMsgToAllWatcher(0L, mockMsg, 999));
-        assertDoesNotThrow(() ->
-                sightSystem.sendMsgToAllWatcher(-1L, mockMsg, 999));
+        assertDoesNotThrow(() -> sightSystem.sendMsgToAllWatcher(0L, mockMsg, 999));
+        assertDoesNotThrow(() -> sightSystem.sendMsgToAllWatcher(-1L, mockMsg, 999));
     }
 
     @Test
     void testOverload1_msgNull_doesNotThrow() {
-        assertDoesNotThrow(() ->
-                sightSystem.sendMsgToAllWatcher(1001L, null, 999));
+        assertDoesNotThrow(() -> sightSystem.sendMsgToAllWatcher(1001L, null, 999));
     }
 
     // --------------------------------------------------------------------------
@@ -123,7 +120,7 @@ class SendMsgToAllWatcherCallTest {
         sightSystem.sendMsgToAllWatcher(mockMsg, msgId);
 
         verify(mockBattleOutbound, times(1))
-                .broadcast(TEST_BATTLE_ID, mockMsg, msgId);
+            .broadcast(TEST_BATTLE_ID, mockMsg, msgId);
     }
 
     @Test
@@ -156,7 +153,7 @@ class SendMsgToAllWatcherCallTest {
     void testSendMsgToWatchers_sendsToEachWatcher() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {1, 2, 3};
+        byte[] payload = new byte[]{1, 2, 3};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         Set<Long> watcherGuids = new HashSet<>();
@@ -173,7 +170,7 @@ class SendMsgToAllWatcherCallTest {
     void testSendMsgToWatchers_filtersInvalidGuids() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {1};
+        byte[] payload = new byte[]{1};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         Set<Long> watcherGuids = new HashSet<>();
@@ -192,16 +189,14 @@ class SendMsgToAllWatcherCallTest {
     @Test
     void testSendMsgToWatchers_emptySet_doesNotThrow() {
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        assertDoesNotThrow(() ->
-                sightSystem.sendMsgToWatchers(mockMsg, 777, Collections.emptySet()));
+        assertDoesNotThrow(() -> sightSystem.sendMsgToWatchers(mockMsg, 777, Collections.emptySet()));
         verify(mockUnicastOutbound, never()).sendToUser(anyLong(), anyInt(), any());
     }
 
     @Test
     void testSendMsgToWatchers_nullSet_doesNotThrow() {
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        assertDoesNotThrow(() ->
-                sightSystem.sendMsgToWatchers(mockMsg, 777, null));
+        assertDoesNotThrow(() -> sightSystem.sendMsgToWatchers(mockMsg, 777, null));
         verify(mockUnicastOutbound, never()).sendToUser(anyLong(), anyInt(), any());
     }
 

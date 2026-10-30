@@ -42,7 +42,6 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         ReflectionTestUtils.setField(handler, "battleEntryAppService", battleEntryAppService);
     }
 
-
     @Test
     @DisplayName("WAITING：自动切到 SELECTING_HERO 后仍应成功补位进入")
     void askEnterBattleShouldAutoAdvanceWaitingAndJoinSuccessfully() {
@@ -50,7 +49,8 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         long userId = 2001L;
         long fixedTime = 1774942756134L; // Fixed timestamp to avoid mismatch
 
-        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult = new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult =
+            new VirtualThreadBattleMessageHandler.EnterBattleResult();
         mockResult.setErrorCode(0);
         mockResult.setReconnect(false);
 
@@ -58,7 +58,7 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
             .thenReturn(mockResult);
 
         VirtualThreadBattleMessageHandler.EnterBattleResult result =
-                handler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
+            handler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
 
         assertTrue(result.isSuccess());
         verify(battleEntryAppService).enterBattle(userId, battleId, "alice", 70001L, fixedTime);
@@ -70,7 +70,8 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         long battleId = 1002L;
         long userId = 2002L;
 
-        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult = new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult =
+            new VirtualThreadBattleMessageHandler.EnterBattleResult();
         mockResult.setErrorCode(0);
         mockResult.setReconnect(true);
 
@@ -78,7 +79,7 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
             .thenReturn(mockResult);
 
         VirtualThreadBattleMessageHandler.EnterBattleResult result =
-                handler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
+            handler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
 
         assertTrue(result.isSuccess());
         assertTrue(result.isReconnect());

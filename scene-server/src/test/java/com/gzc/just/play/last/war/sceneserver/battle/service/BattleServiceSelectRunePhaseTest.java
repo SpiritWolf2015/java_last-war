@@ -27,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
-
 @DisplayName("BattleService：SelectRune 阶段对齐测试")
 class BattleServiceSelectRunePhaseTest {
 
@@ -196,8 +195,6 @@ class BattleServiceSelectRunePhaseTest {
         verify(mgr, never()).removePlayerFromBattle(userId);
         verify(sightSystem).onPlayerDisconnected(userId);
     }
-
-
 
     @Test
     @DisplayName("markPlayerLoadComplete：observer 未加载时也不应阻塞进入 IN_PROGRESS")

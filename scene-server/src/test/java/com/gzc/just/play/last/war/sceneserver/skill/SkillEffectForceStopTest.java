@@ -62,7 +62,6 @@ class SkillEffectForceStopTest {
         assertFalse(e.isActive());
         assertEquals(0L, e.getUniqueId());
 
-
         // 再次 forceStop 不应重复 end。
         e.forceStop();
         assertEquals(1, endCalled.get());

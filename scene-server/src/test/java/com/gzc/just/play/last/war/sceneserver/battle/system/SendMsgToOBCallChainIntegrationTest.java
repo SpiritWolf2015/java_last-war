@@ -50,7 +50,7 @@ class SendMsgToOBCallChainIntegrationTest {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE) {
                     receivedMsgs.computeIfAbsent(guid, k -> new ArrayList<>())
-                            .add(GSToGC.TryToChooseHero.parseFrom(payload));
+                        .add(GSToGC.TryToChooseHero.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -60,10 +60,10 @@ class SendMsgToOBCallChainIntegrationTest {
 
         // 模拟英雄选择阶段调用 sendMsgToOB（对齐 C++ BroadMsgToGC_TrySelectHero）
         GSToGC.TryToChooseHero msg = GSToGC.TryToChooseHero.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero)
-                .setPos(1)
-                .setHeroid(13001)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero)
+            .setPos(1)
+            .setHeroid(13001)
+            .build();
         session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
 
         // 验证 OB 观众收到消息
@@ -95,7 +95,7 @@ class SendMsgToOBCallChainIntegrationTest {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE) {
                     receivedMsgs.computeIfAbsent(guid, k -> new ArrayList<>())
-                            .add(GSToGC.BattleFinish.parseFrom(payload));
+                        .add(GSToGC.BattleFinish.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -105,9 +105,9 @@ class SendMsgToOBCallChainIntegrationTest {
 
         // 模拟战斗结果通知调用 sendMsgToOB（对齐 C++ PostMsgToGC_BattleResult -> SyncMsgToGC）
         GSToGC.BattleFinish msg = GSToGC.BattleFinish.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                .setBulidguid(42L)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+            .setBulidguid(42L)
+            .build();
         session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
         // 验证 OB 观众收到消息
@@ -137,9 +137,9 @@ class SendMsgToOBCallChainIntegrationTest {
 
         // 调用 sendMsgToOB
         GSToGC.BattleFinish msg = GSToGC.BattleFinish.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                .setBulidguid(43L)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+            .setBulidguid(43L)
+            .build();
         session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
         // 验证没有发送任何消息
@@ -172,9 +172,9 @@ class SendMsgToOBCallChainIntegrationTest {
         // 多次调用 sendMsgToOB
         for (int i = 0; i < 3; i++) {
             GSToGC.BattleFinish msg = GSToGC.BattleFinish.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
-                    .setBulidguid(44L)
-                    .build();
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
+                .setBulidguid(44L)
+                .build();
             session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
         }
 

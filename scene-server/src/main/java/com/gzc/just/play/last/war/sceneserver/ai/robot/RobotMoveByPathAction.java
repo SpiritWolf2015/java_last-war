@@ -30,7 +30,8 @@ public class RobotMoveByPathAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        RobotPathRuntimeSupport.PathSelection selection = RobotPathRuntimeSupport.selectInitialPathTarget(session, unit, mode);
+        RobotPathRuntimeSupport.PathSelection selection =
+            RobotPathRuntimeSupport.selectInitialPathTarget(session, unit, mode);
         if (selection == null || selection.getTarget() == null) {
             session.clearMoveByPath(playerGuid);
             return Result.FAILURE;
@@ -38,10 +39,10 @@ public class RobotMoveByPathAction extends ActionNode {
 
         session.clearWantUseSkill(playerGuid);
         session.setMoveByPath(playerGuid,
-                selection.getPathIndex(),
-                selection.getNodeIndex(),
-                selection.isForward(),
-                RobotBtUtil.nowMillis(session, unit));
+            selection.getPathIndex(),
+            selection.getNodeIndex(),
+            selection.isForward(),
+            RobotBtUtil.nowMillis(session, unit));
 
         if (!submitMove(session, playerGuid, selection.getTarget())) {
             session.clearMoveByPath(playerGuid);
@@ -56,8 +57,8 @@ public class RobotMoveByPathAction extends ActionNode {
             return false;
         }
         GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
-                .setPos(GCToSS.Pos.newBuilder().setX((float) target.getX()).setZ((float) target.getZ()).build())
-                .build();
+            .setPos(GCToSS.Pos.newBuilder().setX((float) target.getX()).setZ((float) target.getZ()).build())
+            .build();
         return session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
     }
 }

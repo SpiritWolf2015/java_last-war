@@ -119,7 +119,8 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveEffectCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectBloodSeekCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectBloodSeekCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -147,7 +148,8 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveEffectCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectReboundCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectReboundCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -175,7 +177,8 @@ public class PassiveSkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SPassiveEffectCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectReliveCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[PassiveConfig] failed to decode PassiveEffectReliveCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }

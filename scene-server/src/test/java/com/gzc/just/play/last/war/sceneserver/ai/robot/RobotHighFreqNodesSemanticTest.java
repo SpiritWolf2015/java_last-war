@@ -52,8 +52,11 @@ class RobotHighFreqNodesSemanticTest {
 
     private static final class RecordingSession extends TestSession {
         private long lastPlayerId;
+
         private int lastMessageId;
+
         private byte[] lastMessageBytes;
+
         private int submitCount;
 
         private RecordingSession(long battleId, String battleName) {
@@ -70,21 +73,21 @@ class RobotHighFreqNodesSemanticTest {
         }
     }
 
-
-
     private static final class TestUnit extends GameUnit {
 
         private final boolean hero;
+
         private final boolean soldier;
+
         private final boolean npc;
 
         private TestUnit(long objectId,
-                         GameObjectType type,
-                         GameObjectCamp camp,
-                         int maxHealth,
-                         boolean hero,
-                         boolean soldier,
-                         boolean npc) {
+            GameObjectType type,
+            GameObjectCamp camp,
+            int maxHealth,
+            boolean hero,
+            boolean soldier,
+            boolean npc) {
             super(objectId, type, camp, maxHealth, 0, 0, 0, 0);
             this.hero = hero;
             this.soldier = soldier;
@@ -167,7 +170,8 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("AutoAttack：不应额外叠加 850ms 节点节流，且应建立自动普攻运行态")
     void autoAttackShouldNotAddNodeCooldown() {
-        RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 931L;
         long heroGuid = 1931L;
@@ -188,14 +192,12 @@ class RobotHighFreqNodesSemanticTest {
         assertNotNull(autoAttack, "90006 起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAttack.getTargetObjGuid());
 
-
         assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
         assertEquals(2, session.submitCount, "同一短时间窗口内再次 tick 也应继续提交 AskAttack");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
     }
-
 
     @Test
     @DisplayName("HasTarget(80025)：应在范围内按类型选最近并写入 LockedTarget")
@@ -218,7 +220,8 @@ class RobotHighFreqNodesSemanticTest {
         Hero e2 = new Hero(enemyHeroFar, 998L, 2, "E2", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
         e2.setPosition(new Position(30, 0, 0));
 
-        TestUnit b = new TestUnit(enemyBuilding, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
+        TestUnit b =
+            new TestUnit(enemyBuilding, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         b.setPosition(new Position(5, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -346,7 +349,8 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("AcquireTarget：应复用共享 TargetSelectionService 按仇恨规则锁定目标")
     void acquireTargetShouldUseSharedTargetSelectionService() throws Exception {
-        RecordingSession session = new RecordingSession(20004L, "robot-acquire-target"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20004L, "robot-acquire-target");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 902L;
         long heroGuid = 1902L;
@@ -360,7 +364,8 @@ class RobotHighFreqNodesSemanticTest {
         enemyHero.setPosition(new Position(25, 0, 0));
         enemyHero.setCurrentAttackerObjGuid(heroGuid);
 
-        TestUnit enemyBuilding = new TestUnit(enemyBuildingGuid, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
+        TestUnit enemyBuilding =
+            new TestUnit(enemyBuildingGuid, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         enemyBuilding.setPosition(new Position(5, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -369,9 +374,9 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(enemyBuilding);
 
         RobotAcquireTargetAction action = new RobotAcquireTargetAction(
-                "AcquireTarget",
-                new com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService(
-                        new com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy()));
+            "AcquireTarget",
+            new com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService(
+                new com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy()));
 
         assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16));
         assertEquals(playerGuid, session.lastPlayerId);
@@ -392,7 +397,8 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
         hero.setPosition(new Position(0, 0, 0));
 
-        TestUnit enemySoldier = new TestUnit(enemySoldierGuid, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
+        TestUnit enemySoldier =
+            new TestUnit(enemySoldierGuid, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
         enemySoldier.setPosition(new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -463,7 +469,6 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1905L;
         long monsterGuid = 2905L;
 
-
         UnitConfigManager.UnitConfig monsterCfg = new UnitConfigManager.UnitConfig();
         monsterCfg.absorbConsumeCp = 2;
         session.getUnitConfig().registerNpcConfig(30002, monsterCfg);
@@ -500,7 +505,6 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(monsterGuid, "end");
     }
 
-
     @Test
     @DisplayName("HasSelfAltar(80028)：应按己方祭坛与有无怪状态过滤并锁定目标")
     void hasSelfAltarShouldFilterByCampAndAltarMonsterState() {
@@ -520,14 +524,16 @@ class RobotHighFreqNodesSemanticTest {
         altarCfg.npcCateChild = 10;
         session.getUnitConfig().registerNpcConfig(altarNpcTypeId, altarCfg);
 
-        NPC enemyAltar = new NPC(enemyAltarGuid, altarNpcTypeId, "EnemyAltar", GameObjectCamp.CAMP_2, 1000, 0, 0, 0, 0, session) {
-            // 匿名内部类
-        };
+        NPC enemyAltar =
+            new NPC(enemyAltarGuid, altarNpcTypeId, "EnemyAltar", GameObjectCamp.CAMP_2, 1000, 0, 0, 0, 0, session) {
+                // 匿名内部类
+            };
         enemyAltar.setPosition(new Position(5, 0, 0));
 
-        NPC allyAltar = new NPC(allyAltarGuid, altarNpcTypeId, "AllyAltar", GameObjectCamp.CAMP_1, 1000, 0, 0, 0, 0, session) {
-            // 匿名内部类
-        };
+        NPC allyAltar =
+            new NPC(allyAltarGuid, altarNpcTypeId, "AllyAltar", GameObjectCamp.CAMP_1, 1000, 0, 0, 0, 0, session) {
+                // 匿名内部类
+            };
         allyAltar.setPosition(new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -609,7 +615,8 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(enemy);
         session.setLockedTarget(playerGuid, enemyGuid);
 
-        RobotEnemyTargetHpLowerThanHitCondition cond = new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
+        RobotEnemyTargetHpLowerThanHitCondition cond =
+            new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
 
         enemy.setCurrentHealth(40);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "目标血量低于普攻阈值应成功");
@@ -661,7 +668,8 @@ class RobotHighFreqNodesSemanticTest {
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
         mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
 
-        RobotSkillTypeCheckCondition cond = new RobotSkillTypeCheckCondition("SkillTypeCheck", SkillType.HEAL.getCode());
+        RobotSkillTypeCheckCondition cond =
+            new RobotSkillTypeCheckCondition("SkillTypeCheck", SkillType.HEAL.getCode());
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
         assertEquals(java.util.List.of(healSkillId), mem.getCandidates(), "应仅保留匹配类型的技能");
         assertEquals(healSkillId, mem.getSelectedSkillId(), "应选择过滤后的首个技能");
@@ -752,7 +760,6 @@ class RobotHighFreqNodesSemanticTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
 
-
         int smallNpcTypeId = 39002;
         UnitConfigManager.UnitConfig smallCfg = new UnitConfigManager.UnitConfig();
         smallCfg.npcCate = 1;
@@ -765,9 +772,10 @@ class RobotHighFreqNodesSemanticTest {
         bigCfg.npcCateChild = 4;
         session.getUnitConfig().registerNpcConfig(bigNpcTypeId, bigCfg);
 
-        NPC small = new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
-            // 匿名内部类
-        };
+        NPC small =
+            new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
+                // 匿名内部类
+            };
         NPC big = new NPC(bigMonsterGuid, bigNpcTypeId, "Big", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
@@ -820,7 +828,6 @@ class RobotHighFreqNodesSemanticTest {
             fail("测试线程被中断", e);
         }
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "等待窗口超时应失败");
-
 
         session.unregisterUnit(heroGuid, "end");
     }
@@ -941,8 +948,6 @@ class RobotHighFreqNodesSemanticTest {
         session.unregisterUnit(1921L, "end");
     }
 
-
-
     @Test
     @DisplayName("Restrain(80008)：应按 rooted 状态判定")
     void restrainShouldFollowRootedState() {
@@ -1014,7 +1019,8 @@ class RobotHighFreqNodesSemanticTest {
 
         friend.takeFinalDamageWithPassive(60, enemy, false, false, 60, System.currentTimeMillis() - 150L);
 
-        RobotEnemyHeroAttackFriendHeroCondition cond = new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", 1);
+        RobotEnemyHeroAttackFriendHeroCondition cond =
+            new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", 1);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "敌方攻击者在观察圈内应成功");
 
         enemy.setPosition(new Position(300, 0, 0));
@@ -1133,7 +1139,8 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("MoveToTarget：应向 LockedTarget 当前位置发送 AskMovePos")
     void moveToLockedTargetShouldSendAskMovePosToLockedTargetPosition() throws Exception {
-        RecordingSession session = new RecordingSession(20020L, "robot-move-to-target"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20020L, "robot-move-to-target");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 934L;
         long heroGuid = 1934L;
@@ -1164,7 +1171,8 @@ class RobotHighFreqNodesSemanticTest {
     @Test
     @DisplayName("TransHome(80010/90004)：应固定使用脚本常量技能")
     void transHomeNodesShouldUseFixedScriptSkillId() throws Exception {
-        RecordingSession session = new RecordingSession(20021L, "robot-trans-home"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20021L, "robot-trans-home");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 935L;
         long heroGuid = 1935L;
@@ -1180,7 +1188,8 @@ class RobotHighFreqNodesSemanticTest {
         RobotTransHomeAction action = new RobotTransHomeAction("TransHome");
         assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16), "回城动作应发起 AskUseSkill");
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId);
-        assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID, GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
+        assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
+            GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
 
         hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
@@ -1196,11 +1205,12 @@ class RobotHighFreqNodesSemanticTest {
     void moveByPathShouldAdvanceToNextNodeDuringHeartbeat() throws Exception {
         aiCfg.clear();
         aiCfg.loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
-                .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
-                .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
-                .build());
+            .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
+            .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
+            .build());
 
-        RecordingSession session = new RecordingSession(20023L, "robot-move-by-path-heartbeat"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20023L, "robot-move-by-path-heartbeat");
+        session.setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 937L;

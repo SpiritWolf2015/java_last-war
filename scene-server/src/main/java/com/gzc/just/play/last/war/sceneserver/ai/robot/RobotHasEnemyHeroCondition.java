@@ -15,7 +15,6 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
     /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
     private final int radiusFactor;
 
-
     public RobotHasEnemyHeroCondition(String name, int radiusFactor) {
         super(name);
         this.radiusFactor = radiusFactor;
@@ -36,7 +35,8 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         // 已有锁定目标且有效，则认为满足
         Long locked = session.getLockedTarget(playerGuid);
         GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
-        if (lockedUnit != null && !lockedUnit.isDead() && lockedUnit.isHero() && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+        if (lockedUnit != null && !lockedUnit.isDead() && lockedUnit.isHero()
+            && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 

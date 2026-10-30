@@ -16,9 +16,13 @@ import com.google.protobuf.Message;
 public abstract class BattlePlayerConnection {
 
     protected long playerId;
+
     protected long battleId;
+
     protected int teamId;
+
     protected String sessionId;
+
     protected volatile boolean connected = true;
 
     /**
@@ -122,6 +126,6 @@ public abstract class BattlePlayerConnection {
      */
     public String getConnectionInfo() {
         return String.format("BattlePlayerConnection{playerId=%d, battleId=%d, teamId=%d, sessionId=%s, connected=%s}",
-                           playerId, battleId, teamId, sessionId, connected);
+            playerId, battleId, teamId, sessionId, connected);
     }
 }

@@ -53,14 +53,17 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE) {
                     furyValMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.FuryVal.parseFrom(payload));
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE) {
-                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifySkillInfo.parseFrom(payload));
+                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifySkillInfo.parseFrom(payload));
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE) {
-                    goodsInfos.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
+                    goodsInfos.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE) {
                     rebornMsgCount.computeIfAbsent(guid, k -> 0);
                     rebornMsgCount.put(guid, rebornMsgCount.get(guid) + 1);
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE) {
-                    killNpcMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifyKillNPC.parseFrom(payload));
+                    killNpcMsgs.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifyKillNPC.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -69,10 +72,12 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         });
 
         // 创建英雄并设置初始状态
-        Hero ownerHero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroOwner", "P10", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero ownerHero =
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroOwner", "P10", GameObjectCamp.CAMP_1, 1000, 100);
         ownerHero.setExperience(1000L);
 
-        Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroVisible", "P11", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero visibleHero =
+            new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroVisible", "P11", GameObjectCamp.CAMP_1, 1000, 100);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, visibleHeroGuid);

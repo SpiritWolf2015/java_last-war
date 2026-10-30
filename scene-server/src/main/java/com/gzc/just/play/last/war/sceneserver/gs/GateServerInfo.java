@@ -10,9 +10,13 @@ import io.netty.channel.Channel;
  */
 public class GateServerInfo {
     private int serverId;
+
     private Channel channel;
+
     private String password;
+
     private long lastPingTime;
+
     private boolean authenticated = false;
 
     /**

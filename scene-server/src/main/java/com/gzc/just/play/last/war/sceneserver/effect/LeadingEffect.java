@@ -19,16 +19,21 @@ public class LeadingEffect extends SkillEffect {
 
     // NotifySkillModelLeading.state：0=开始，1=结束，2=失败（对齐客户端注释）
     private static final int STATE_BEGIN = 0;
+
     private static final int STATE_END = 1;
+
     private static final int STATE_FAIL = 2;
 
     private long endAtMillis;
 
     private transient BattleSession session;
+
     private transient GameUnit leadingTarget;
 
     private int modelUniqueId;
+
     private boolean success;
+
     private boolean beginNotified;
 
     /**
@@ -42,7 +47,9 @@ public class LeadingEffect extends SkillEffect {
     private boolean usingSkill = true;
 
     private long casterGuid;
+
     private int effectId;
+
     private long leadingTargetGuid;
 
     public LeadingEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
@@ -104,8 +111,7 @@ public class LeadingEffect extends SkillEffect {
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
         if (caster.isDead() || caster.isReliving() || caster.isUnderControl()
-                || caster.isStunned() || caster.isSilenced()) {
-
+            || caster.isStunned() || caster.isSilenced()) {
 
             success = false;
             return true;
@@ -168,8 +174,9 @@ public class LeadingEffect extends SkillEffect {
         // 对齐 C++：构建 NotifySkillModelLeading 协议并调用 SendMsgToAllWatcher
         int state = success ? STATE_END : STATE_FAIL;
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.Builder b =
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.newBuilder()
+                .setMsgid(
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
                 .setGuid(casterGuid)
                 .setEffectid(effectId)
                 .setUniqueid(modelUniqueId)
@@ -179,7 +186,7 @@ public class LeadingEffect extends SkillEffect {
         }
 
         session.sendMsgToAllWatcher(casterGuid, b.build(),
-                com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
+            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
     }
 
     @Override
@@ -202,7 +209,6 @@ public class LeadingEffect extends SkillEffect {
     private int calcModelUniqueId() {
         return (int) getUniqueId();
     }
-
 
     private GameUnit selectTarget() {
         if (targets == null || targets.isEmpty()) {

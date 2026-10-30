@@ -52,13 +52,13 @@ class HeroBirthConfigManagerTest {
         HeroBirthConfigManager.HeroBornPos unknownMap = manager.getHeroBornPos(9999, 1);
         assertNotNull(unknownMap);
         assertTrue(unknownMap.pos().x != 0.0 && unknownMap.pos().z != 0.0,
-                "回退 SHALL 给出可用坐标，零坐标会让英雄全叠在地图原点");
+            "回退 SHALL 给出可用坐标，零坐标会让英雄全叠在地图原点");
 
         HeroBirthConfigManager.HeroBornPos unknownCamp = manager.getHeroBornPos(1001, 9);
         assertNotNull(unknownCamp);
         assertTrue(unknownCamp.pos().x != 0.0 && unknownCamp.pos().z != 0.0,
-                "回退 SHALL 给出可用坐标");
+            "回退 SHALL 给出可用坐标");
         assertTrue(unknownCamp.dir().x != 0.0 || unknownCamp.dir().z != 0.0,
-                "回退 SHALL 给出非零朝向");
+            "回退 SHALL 给出非零朝向");
     }
 }

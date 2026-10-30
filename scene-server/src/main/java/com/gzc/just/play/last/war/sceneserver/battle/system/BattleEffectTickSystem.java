@@ -14,6 +14,7 @@ public class BattleEffectTickSystem {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectTickSystem.class);
 
     private final BattleSession session;
+
     private final BattleEffectManager effectManager;
 
     public BattleEffectTickSystem(BattleSession session, BattleEffectManager effectManager) {

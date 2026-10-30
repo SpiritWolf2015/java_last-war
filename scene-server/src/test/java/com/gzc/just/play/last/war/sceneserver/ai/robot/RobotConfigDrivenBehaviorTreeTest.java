@@ -61,26 +61,26 @@ class RobotConfigDrivenBehaviorTreeTest {
         }
     }
 
-
     @Test
     @DisplayName("配置树生效：满足技能链时发 AskUseSkill，且不会额外发 AskStopMove")
     void configDrivenTreeShouldSendUseSkillWithoutStopMove() {
         // 1) 下发一棵最小配置树：Root(Selector)->UseSkill(Sequence: Prepare->NotCD->InDist->UseSkill) + Idle
         //    注意：刻意不包含 StopMove 节点，用于区分是否走硬编码树。
         CSToSS.NotifyRobotAICfgList msg = CSToSS.NotifyRobotAICfgList.newBuilder()
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80034, 2, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80015, 2, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80018, 2, 2, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 90003, 3, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80034, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80015, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80018, 2, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 90003, 3, 2, 2))
 
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 90001, 3, 1))
-                .build();
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 90001, 3, 1))
+            .build();
 
         robotAiCfg.loadRobotAICfgList(msg);
 
-        RecordingSession session = new RecordingSession(992L, "robot-cfg"); session.setRobotAiConfig(robotAiCfg);
+        RecordingSession session = new RecordingSession(992L, "robot-cfg");
+        session.setRobotAiConfig(robotAiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -97,20 +97,19 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.registerUnit(hero);
         session.registerUnit(enemy);
 
-
         // 注入一个可对敌释放且距离足够的技能（复用已有测试筛选逻辑）
         var cfgMgr = session.getSkillConfig();
         int injectedSkillId = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(c -> c.getSkillId() != 100001) // 回城脚本技能由 TransHome 专用节点处理，不参与通用 UseSkill 链路
-                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
-                .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .filter(c -> c.getSkillId() != 100001) // 回城脚本技能由 TransHome 专用节点处理，不参与通用 UseSkill 链路
+            .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+            .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
 
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置"));
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置"));
 
         var sm = session.getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");
@@ -123,7 +122,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE), "配置树不应额外发送 AskStopMove（用于区分硬编码树）");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE),
+            "配置树不应额外发送 AskStopMove（用于区分硬编码树）");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
@@ -134,19 +134,20 @@ class RobotConfigDrivenBehaviorTreeTest {
     void configDrivenTreeMoveByPathShouldSendMovePos() throws Exception {
         // 1) 配置树：Root(Selector) -> MoveByPath(mode=1)
         CSToSS.NotifyRobotAICfgList aiCfg = CSToSS.NotifyRobotAICfgList.newBuilder()
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90005, 3, 1, 1))
-                .build();
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90005, 3, 1, 1))
+            .build();
         robotAiCfg.loadRobotAICfgList(aiCfg);
 
         // 2) 路径点：mapId=1, camp=RED(1), pathId=1, 两个节点 (10,0,0) -> (20,0,0)
         CSToSS.NotifyRobotAIPathCfgList pathCfg = CSToSS.NotifyRobotAIPathCfgList.newBuilder()
-                .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
-                .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
-                .build();
+            .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
+            .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
+            .build();
         robotAiCfg.loadRobotAIPathCfgList(pathCfg);
 
-        RecordingSession session = new RecordingSession(993L, "robot-path"); session.setRobotAiConfig(robotAiCfg);
+        RecordingSession session = new RecordingSession(993L, "robot-path");
+        session.setRobotAiConfig(robotAiCfg);
         session.setMapId(1);
 
         long playerGuid = 111L;
@@ -183,10 +184,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         // 配置树：Root(Selector) -> HasTarget(modelId=80025, p0=20 米, p1=2 敌英雄) / Idle
         // 真值来源：C++ conf/CSBattleMgr/RobotAICfg.xml 中 n32FunctionID=80025 的 8 处 n32Value 全为 20,<类型>。
         CSToSS.NotifyRobotAICfgList msg = CSToSS.NotifyRobotAICfgList.newBuilder()
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 80025, 2, 1, 20, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 90001, 3, 1))
-                .build();
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 80025, 2, 1, 20, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 90001, 3, 1))
+            .build();
         robotAiCfg.loadRobotAICfgList(msg);
 
         // 15 米（1500 世界单位）在 20 米内 -> 应锁定

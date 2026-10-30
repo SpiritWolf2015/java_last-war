@@ -32,6 +32,7 @@ public final class MapFileNavMapLoader {
 
     /** 对齐 C++：默认地图坐标以 (0,0) 为原点，格子索引按 x/z 正方向增长。 */
     public static final double DEFAULT_ORIGIN_X = 0.0;
+
     public static final double DEFAULT_ORIGIN_Z = 0.0;
 
     public GridNavMap tryLoad(int mapId) {
@@ -64,7 +65,8 @@ public final class MapFileNavMapLoader {
 
         int expectLen = width * height;
         if (buf.remaining() < expectLen) {
-            throw new IOException("invalid map file payload length, expect=" + expectLen + ", actual=" + buf.remaining() + ", file=" + file);
+            throw new IOException("invalid map file payload length, expect=" + expectLen + ", actual=" + buf.remaining()
+                + ", file=" + file);
         }
 
         if (expectedMapId > 0 && mapId != expectedMapId) {
@@ -82,14 +84,13 @@ public final class MapFileNavMapLoader {
         TriBlockDir[] triDirs = deriveTriBlocks(width, height, staticBlocked);
 
         return new GridNavMap(
-                DEFAULT_ORIGIN_X,
-                DEFAULT_ORIGIN_Z,
-                DEFAULT_CELL_SIZE,
-                width,
-                height,
-                staticBlocked,
-                triDirs
-        );
+            DEFAULT_ORIGIN_X,
+            DEFAULT_ORIGIN_Z,
+            DEFAULT_CELL_SIZE,
+            width,
+            height,
+            staticBlocked,
+            triDirs);
     }
 
     /**

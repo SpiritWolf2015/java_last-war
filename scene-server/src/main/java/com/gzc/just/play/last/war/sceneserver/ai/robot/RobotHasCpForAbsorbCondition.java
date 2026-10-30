@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
-
     public RobotHasCpForAbsorbCondition(String name) {
         super(name);
     }

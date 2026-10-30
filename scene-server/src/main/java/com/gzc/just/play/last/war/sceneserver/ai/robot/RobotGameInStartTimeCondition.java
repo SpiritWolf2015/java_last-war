@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class RobotGameInStartTimeCondition extends ConditionNode {
 
     private static final int START_WAIT_MIN_MS = 1000;
+
     private static final int START_WAIT_MAX_MS = 15000;
 
     public RobotGameInStartTimeCondition(String name) {

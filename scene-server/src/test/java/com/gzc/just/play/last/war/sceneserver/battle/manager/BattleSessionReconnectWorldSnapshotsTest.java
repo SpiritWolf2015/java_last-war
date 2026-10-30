@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
-
 @DisplayName("BattleSession：重连世界恢复")
 class BattleSessionReconnectWorldSnapshotsTest {
 
@@ -73,7 +72,6 @@ class BattleSessionReconnectWorldSnapshotsTest {
 
         session.sendReconnectWorldSnapshots(playerGuid);
 
-
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE));
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE));
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE));
@@ -86,7 +84,6 @@ class BattleSessionReconnectWorldSnapshotsTest {
         assertFalse(heroBroadcasts.isEmpty());
         assertEquals(2, heroBroadcasts.get(heroBroadcasts.size() - 1).getHeroinfo(0).getAssist());
     }
-
 
     @Test
     @DisplayName("应在冲线未解锁时补 BattleDelayTime")

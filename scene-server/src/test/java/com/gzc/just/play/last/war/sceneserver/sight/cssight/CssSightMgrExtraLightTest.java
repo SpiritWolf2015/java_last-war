@@ -257,7 +257,8 @@ class CssSightMgrExtraLightTest {
 
             @Override
             public double getLightRange(long lightObjGuid) {
-                if (lightObjGuid == observer1 || lightObjGuid == observer2 || lightObjGuid == observer3 || lightObjGuid == observer4) {
+                if (lightObjGuid == observer1 || lightObjGuid == observer2 || lightObjGuid == observer3
+                    || lightObjGuid == observer4) {
                     return 200.0;
                 }
                 return 0.0;
@@ -283,16 +284,20 @@ class CssSightMgrExtraLightTest {
         mgr.tick(1000, true, ws, os, sink, new SightContext(null, () -> 1000L));
 
         assertTrue(appearedByWatcher.getOrDefault(1L, List.of()).contains(objectGuid),
-                "watcher1 应先占用第 1 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked=" + mgr.getTrackedSightsForObject(objectGuid));
+            "watcher1 应先占用第 1 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked="
+                + mgr.getTrackedSightsForObject(objectGuid));
         assertTrue(appearedByWatcher.getOrDefault(2L, List.of()).contains(objectGuid),
-                "watcher2 应先占用第 2 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked=" + mgr.getTrackedSightsForObject(objectGuid));
+            "watcher2 应先占用第 2 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked="
+                + mgr.getTrackedSightsForObject(objectGuid));
         assertTrue(appearedByWatcher.getOrDefault(3L, List.of()).contains(objectGuid),
-                "watcher3 应先占用第 3 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked=" + mgr.getTrackedSightsForObject(objectGuid));
+            "watcher3 应先占用第 3 个 sight 槽位，当前 appeared=" + appearedByWatcher + ", tracked="
+                + mgr.getTrackedSightsForObject(objectGuid));
         assertFalse(appearedByWatcher.getOrDefault(4L, List.of()).contains(objectGuid),
-                "第 4 个 sight 容器应被拒绝，当前 appeared=" + appearedByWatcher + ", tracked=" + mgr.getTrackedSightsForObject(objectGuid));
+            "第 4 个 sight 容器应被拒绝，当前 appeared=" + appearedByWatcher + ", tracked="
+                + mgr.getTrackedSightsForObject(objectGuid));
         assertEquals(3, mgr.getTrackedSightsForObject(objectGuid).size(),
-                "对象最多只能记录 3 个 sight 槽位，当前 tracked=" + mgr.getTrackedSightsForObject(objectGuid));
+            "对象最多只能记录 3 个 sight 槽位，当前 tracked=" + mgr.getTrackedSightsForObject(objectGuid));
         assertFalse(mgr.getWatchersForObject(objectGuid).contains(4L),
-                "第 4 个 sight 的 watcher 不应进入对象反向索引，当前 watchers=" + mgr.getWatchersForObject(objectGuid));
+            "第 4 个 sight 的 watcher 不应进入对象反向索引，当前 watchers=" + mgr.getWatchersForObject(objectGuid));
     }
 }

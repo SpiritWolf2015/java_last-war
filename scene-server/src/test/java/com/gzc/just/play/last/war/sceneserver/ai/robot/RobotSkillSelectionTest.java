@@ -43,8 +43,11 @@ class RobotSkillSelectionTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
+
         private final List<Integer> useSkillIds = new ArrayList<>();
+
         private byte[] lastMessageBytes;
+
         private int lastMessageId;
 
         private RecordingSession(long battleId, String battleName) {
@@ -72,7 +75,8 @@ class RobotSkillSelectionTest {
     @DisplayName("PrepareSkill->NotCD->InDist->UseSkill：满足条件时会发 AskUseSkill")
     void shouldSendAskUseSkillWhenHasEnemyAndSkillAvailable() {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(991L, "robot-skill"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(991L, "robot-skill");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -94,15 +98,15 @@ class RobotSkillSelectionTest {
         assertTrue(all != null && !all.isEmpty(), "测试前置：SkillConfigManager 应已加载技能配置");
 
         int injectedSkillId = all.values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)
-                .filter(c -> c.getSkillId() != RobotAiConstants.TRANS_HOME_SKILL_ID)
-                .filter(SkillConfig::isCanTargetEnemy)
-                .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
-                .mapToInt(SkillConfig::getSkillId)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置（需能对敌释放且 castRange>=10 或无限制）"));
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != SkillType.NORMAL_ATTACK)
+            .filter(c -> c.getSkillId() != RobotAiConstants.TRANS_HOME_SKILL_ID)
+            .filter(SkillConfig::isCanTargetEnemy)
+            .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
+            .mapToInt(SkillConfig::getSkillId)
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置（需能对敌释放且 castRange>=10 或无限制）"));
 
         var sm = session.getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");
@@ -125,7 +129,8 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：低血且无敌时应优先走 TransHome")
     void fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy() throws Exception {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
@@ -141,9 +146,10 @@ class RobotSkillSelectionTest {
         assertEquals(BehaviorNode.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId, "低血且无敌时应优先回城");
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
-                GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid(),
-                "回城分支应固定使用脚本回城技能");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "命中 TransHome 时不应改走路径撤退");
+            GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid(),
+            "回城分支应固定使用脚本回城技能");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
+            "命中 TransHome 时不应改走路径撤退");
 
         session.unregisterUnit(heroGuid, "end");
     }
@@ -152,7 +158,8 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：低血但周围有敌时应优先走 MoveByPath 撤退而不是继续放技能")
     void fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby() throws Exception {
         loadRetreatPathCfg();
-        RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path");
+        session.setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 202L;
@@ -189,7 +196,8 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：技能已准备但超距时应先追击锁定目标")
     void fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange() throws Exception {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 203L;
         long heroGuid = 2103L;
@@ -215,7 +223,8 @@ class RobotSkillSelectionTest {
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(30f, move.getPos().getX(), 1e-3);
         assertEquals(skillId, RobotSkillMemory.of(heroGuid).getSelectedSkillId(), "PrepareSkill 链应保留本轮选中的技能");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "超距追击阶段不应提前提交 AskUseSkill");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE),
+            "超距追击阶段不应提前提交 AskUseSkill");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
@@ -226,7 +235,8 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：处于自动普攻运行态时应优先续打而不是转入追击移动")
     void fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget() {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 204L;
         long heroGuid = 2104L;
@@ -247,12 +257,12 @@ class RobotSkillSelectionTest {
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
         assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "续打分支命中后不应再落到 MoveToLockedTarget");
+        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
+            "续打分支命中后不应再落到 MoveToLockedTarget");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
     }
-
 
     private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
@@ -273,9 +283,9 @@ class RobotSkillSelectionTest {
     private void loadRetreatPathCfg() {
         aiCfg.clear();
         aiCfg.loadRobotAIPathCfgList(CSToSS.NotifyRobotAIPathCfgList.newBuilder()
-                .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
-                .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
-                .build());
+            .addCfgBytes(pathBytes(1, 1, 1, 1, 10f, 0f, 0f))
+            .addCfgBytes(pathBytes(2, 1, 1, 1, 20f, 0f, 0f))
+            .build());
     }
 
     private static ByteString pathBytes(int id, int mapId, int campId, int pathId, float x, float y, float z) {

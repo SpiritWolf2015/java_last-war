@@ -16,8 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.config.ShopConfigManager;
  * 移植 C++ SSCfgMgr::OnMsgFromCS_NotifyShopCfgList → AddShopCfg。
  */
 @Component
-@MessageHandler(name = "NotifyShopCfgListHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
-        peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "NotifyShopCfgListHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyShopCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyShopCfgListHandler.class);
@@ -36,7 +35,7 @@ public class NotifyShopCfgListHandler implements SimpleMessageHandler {
             shopConfigManager.loadShopCfgList(CSToSS.NotifyShopCfgList.parseFrom(bytes));
         } else {
             LOGGER.error("NotifyShopCfgListHandler received unsupported payload: {}",
-                    message == null ? "null" : message.getClass().getName());
+                message == null ? "null" : message.getClass().getName());
         }
     }
 

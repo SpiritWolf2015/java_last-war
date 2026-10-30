@@ -17,12 +17,17 @@ public class BattleActorRuntime {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleActorRuntime.class);
 
     static final long TICK_INTERVAL_MS = 50L;
+
     static final int MAX_MESSAGES_PER_TICK = 256;
+
     static final int MAX_COMMANDS_PER_TICK = 1024;
 
     private final BattleSession session;
+
     private final BattleInbox inbox = new BattleInbox();
+
     private final AtomicBoolean running = new AtomicBoolean(false);
+
     private final AtomicBoolean started = new AtomicBoolean(false);
 
     private volatile Thread processingThread;
@@ -36,14 +41,15 @@ public class BattleActorRuntime {
         Objects.requireNonNull(tickConsumer, "tickConsumer");
 
         if (!started.compareAndSet(false, true)) {
-            LOGGER.warn("Battle actor runtime already started: {} ({})", session.getBattleId(), session.getBattleName());
+            LOGGER.warn("Battle actor runtime already started: {} ({})", session.getBattleId(),
+                session.getBattleName());
             return false;
         }
 
         running.set(true);
         processingThread = Thread.ofVirtual()
-                .name("BattleSession-" + session.getBattleId())
-                .start(() -> processBattleLogicLoop(messageConsumer, tickConsumer));
+            .name("BattleSession-" + session.getBattleId())
+            .start(() -> processBattleLogicLoop(messageConsumer, tickConsumer));
         return true;
     }
 
@@ -67,7 +73,7 @@ public class BattleActorRuntime {
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
         if (!running.get()) {
             LOGGER.warn("Battle {} is not running, ignoring message: {} from player {}",
-                    session.getBattleId(), messageId, playerId);
+                session.getBattleId(), messageId, playerId);
             return false;
         }
         return offerMessage(new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx));
@@ -148,7 +154,7 @@ public class BattleActorRuntime {
 
     private void processBattleLogicLoop(Consumer<BattleInbox.NetMessage> messageConsumer, LongConsumer tickConsumer) {
         LOGGER.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
-                session.getBattleId(), session.getBattleName(), Thread.currentThread().getName());
+            session.getBattleId(), session.getBattleName(), Thread.currentThread().getName());
 
         long nextTickAt = System.currentTimeMillis();
 
@@ -174,7 +180,7 @@ public class BattleActorRuntime {
         } finally {
             drainRemainingInputs(messageConsumer);
             LOGGER.info("Stopped battle logic processing loop for battle: {} ({})",
-                    session.getBattleId(), session.getBattleName());
+                session.getBattleId(), session.getBattleName());
         }
     }
 
@@ -188,7 +194,8 @@ public class BattleActorRuntime {
 
             BattleInbox.NetMessage message = inbox.pollMessage();
             if (message != null) {
-                dispatchMessage(messageConsumer, message, "Error processing remaining message {} from player {} in battle {}");
+                dispatchMessage(messageConsumer, message,
+                    "Error processing remaining message {} from player {} in battle {}");
             }
 
         }
@@ -203,8 +210,8 @@ public class BattleActorRuntime {
     }
 
     private void dispatchMessage(Consumer<BattleInbox.NetMessage> messageConsumer,
-                                 BattleInbox.NetMessage message,
-                                 String errorPattern) {
+        BattleInbox.NetMessage message,
+        String errorPattern) {
         try {
             messageConsumer.accept(message);
         } catch (Exception e) {

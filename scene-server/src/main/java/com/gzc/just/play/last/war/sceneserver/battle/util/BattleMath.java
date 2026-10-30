@@ -41,9 +41,9 @@ public final class BattleMath {
      * width：到中心线的最大垂距（注意：不是全宽，而是半宽阈值）
      */
     public static boolean isInRect(double px, double pz,
-                                  double cx, double cz,
-                                  double length, double width,
-                                  Vector3 dir) {
+        double cx, double cz,
+        double length, double width,
+        Vector3 dir) {
         if (length <= 0 || width <= 0) {
             return false;
         }
@@ -84,10 +84,10 @@ public final class BattleMath {
      * theta：半角（弧度）
      */
     public static boolean isInCircularSector(double px, double pz,
-                                             double ox, double oz,
-                                             double theta,
-                                             double radius,
-                                             Vector3 dir) {
+        double ox, double oz,
+        double theta,
+        double radius,
+        Vector3 dir) {
         if (radius <= 0) {
             return false;
         }

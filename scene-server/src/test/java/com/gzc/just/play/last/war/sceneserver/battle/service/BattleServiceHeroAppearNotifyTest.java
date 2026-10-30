@@ -54,8 +54,11 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 class BattleServiceHeroAppearNotifyTest {
 
     private static final long BATTLE_ID = 1792915673104L;
+
     private static final int MAP_ID = 1001;
+
     private static final long REAL_USER_ID = 1L;
+
     private static final long AI_GUID_BASE = 900_000_000L;
 
     private static void setField(Object target, String fieldName, Object value) {
@@ -71,7 +74,7 @@ class BattleServiceHeroAppearNotifyTest {
     private static void invokeBootstrap(BattleService svc, BattleInfo battle) {
         try {
             Method m = BattleService.class.getDeclaredMethod("bootstrapBattleWorldIfNeeded",
-                    BattleInfo.class, String.class);
+                BattleInfo.class, String.class);
             m.setAccessible(true);
             m.invoke(svc, battle, "test");
         } catch (Exception e) {
@@ -105,7 +108,7 @@ class BattleServiceHeroAppearNotifyTest {
 
     /** 装配 BattleService：真人挂到 gsid=1 的 Gate 上，AI 没有真实连接。 */
     private static BattleService buildService(BattleInfo battle, EnhancedBattleSessionManager mgr,
-                                              GateServerManager gateServerManager) {
+        GateServerManager gateServerManager) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
@@ -174,7 +177,7 @@ class BattleServiceHeroAppearNotifyTest {
         for (GSToGC.GOAppear.AppearInfo info : appear.getInfoList()) {
             assertTrue(info.getMasterguid() > 0, "masterguid SHALL NOT 为 0：" + info);
             assertNotEquals(info.getObjguid(), info.getMasterguid(),
-                    "masterguid 是玩家 guid，SHALL NOT 等于英雄自己的 objguid");
+                "masterguid 是玩家 guid，SHALL NOT 等于英雄自己的 objguid");
             actual.add(info.getMasterguid());
         }
         assertEquals(expected, actual, "6 个英雄的 masterguid SHALL 分别等于各自玩家的 userId");
@@ -195,7 +198,7 @@ class BattleServiceHeroAppearNotifyTest {
 
         // 客户端 IsLocalPlayer(guid) == (guid == GameUserGUID)，GameUserGUID 来自 UserBaseInfo.guid
         boolean hasLocalPlayer = appear.getInfoList().stream()
-                .anyMatch(info -> info.getMasterguid() == REAL_USER_ID);
+            .anyMatch(info -> info.getMasterguid() == REAL_USER_ID);
         assertTrue(hasLocalPlayer, "SHALL 有一条 masterguid 等于真人 userId=" + REAL_USER_ID + " 的英雄");
     }
 
@@ -254,11 +257,11 @@ class BattleServiceHeroAppearNotifyTest {
 
         // C++ bornAngle = ((i / 2) % 3) * (2π/3)：同一 i/2 分组的两点重合，组间方位不同
         assertEquals(appear.getInfo(0).getPos().getX(), appear.getInfo(1).getPos().getX(),
-                "i=0 与 i=1 SHALL 落在同一方位");
+            "i=0 与 i=1 SHALL 落在同一方位");
         assertNotEquals(appear.getInfo(0).getPos().getX(), appear.getInfo(2).getPos().getX(),
-                "i=2 SHALL 落在另一个方位");
+            "i=2 SHALL 落在另一个方位");
         assertEquals(appear.getInfo(4).getPos().getX(), appear.getInfo(5).getPos().getX(),
-                "i=4 与 i=5 SHALL 落在同一方位");
+            "i=4 与 i=5 SHALL 落在同一方位");
     }
 
     private static void assertSpawnOnRing(List<GSToGC.GOAppear.AppearInfo> infos, double baseX, double baseZ) {
@@ -267,7 +270,7 @@ class BattleServiceHeroAppearNotifyTest {
             double dz = info.getPos().getZ() - baseZ;
             double dist = Math.sqrt(dx * dx + dz * dz);
             assertEquals(200.0, dist, 1.5,
-                    "出生点 SHALL 落在泉水点半径 200 的环上（C++ bornMoveVec * 200）");
+                "出生点 SHALL 落在泉水点半径 200 的环上（C++ bornMoveVec * 200）");
         }
     }
 
@@ -291,9 +294,9 @@ class BattleServiceHeroAppearNotifyTest {
                 assertEquals(0, info.getDir().getAngle(), "camp1 朝向 SHALL 为 atan2(0,1)*10000 = 0");
             } else {
                 assertEquals(expectedCamp2, info.getDir().getAngle(), 2,
-                        "camp2 朝向 SHALL 为 atan2(-0.2,-1)*10000");
+                    "camp2 朝向 SHALL 为 atan2(-0.2,-1)*10000");
                 assertTrue(Math.abs(info.getDir().getAngle()) > 10000,
-                        "朝向量纲 SHALL 是 *10000，不应是 180 这类角度值");
+                    "朝向量纲 SHALL 是 *10000，不应是 180 这类角度值");
             }
         }
     }

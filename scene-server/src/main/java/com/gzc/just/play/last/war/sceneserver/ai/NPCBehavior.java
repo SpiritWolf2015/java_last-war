@@ -18,12 +18,19 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 public class NPCBehavior {
 
     private NPC npc;
+
     private BehaviorTree behaviorTree;
+
     private AIState currentState = AIState.IDLE;
+
     private Position homePosition;
+
     private long lastStateChangeTime = 0;
+
     private float patrolRadius = 100f;
+
     private float chaseRadius = 300f;
+
     private float maxChaseDistance = 500f;
 
     // 行为监听器

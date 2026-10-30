@@ -29,6 +29,7 @@ public final class HeroAutoAttackSupport {
      * 该常量仅为兼容既有 robot-AI 判定链路保留，战斗主链路不得再直接使用。
      */
     public static final int NORMAL_ATTACK_SKILL_ID = 1001;
+
     public static final long AUTO_ATTACK_MOVE_REFRESH_MS = 500L;
 
     private HeroAutoAttackSupport() {
@@ -69,8 +70,8 @@ public final class HeroAutoAttackSupport {
         // 兜底：单位配置表尚未下发（离线/单测环境）时回退到历史常量，
         // 但仅当该技能确实存在于配置表时才采用 —— 生产配置表（268 条）里没有 1001，不会命中。
         return (skillConfig != null && skillConfig.getSkillConfig(NORMAL_ATTACK_SKILL_ID) != null)
-                ? NORMAL_ATTACK_SKILL_ID
-                : 0;
+            ? NORMAL_ATTACK_SKILL_ID
+            : 0;
     }
 
     /**
@@ -96,11 +97,11 @@ public final class HeroAutoAttackSupport {
     }
 
     public static void processAutoAttack(BattleSession session,
-                                         long playerGuid,
-                                         GameUnit attacker,
-                                         SkillManager skillManager,
-                                         Skill normalAttackSkill,
-                                         long nowMillis) {
+        long playerGuid,
+        GameUnit attacker,
+        SkillManager skillManager,
+        Skill normalAttackSkill,
+        long nowMillis) {
         if (session == null || playerGuid <= 0 || attacker == null) {
             return;
         }
@@ -110,18 +111,19 @@ public final class HeroAutoAttackSupport {
             return;
         }
 
-        SkillManager effectiveSkillManager = skillManager != null ? skillManager : session.getSkillManager(attacker.getObjectId());
+        SkillManager effectiveSkillManager =
+            skillManager != null ? skillManager : session.getSkillManager(attacker.getObjectId());
         int normalAttackSkillId = resolveNormalAttackSkillId(session, attacker);
         Skill effectiveNormalAttackSkill = normalAttackSkill != null
-                ? normalAttackSkill
-                : (effectiveSkillManager != null && normalAttackSkillId > 0
-                        ? effectiveSkillManager.ensureSkill(normalAttackSkillId) : null);
+            ? normalAttackSkill
+            : (effectiveSkillManager != null && normalAttackSkillId > 0
+                ? effectiveSkillManager.ensureSkill(normalAttackSkillId)
+                : null);
         if (effectiveSkillManager == null || effectiveNormalAttackSkill == null
-                || !isAutoAttackAllowed(attacker, effectiveSkillManager, effectiveNormalAttackSkill)) {
+            || !isAutoAttackAllowed(attacker, effectiveSkillManager, effectiveNormalAttackSkill)) {
             clearAutoAttack(session, playerGuid, attacker);
             return;
         }
-
 
         GameUnit target = resolveCurrentTarget(session, playerGuid, attacker, runtime, nowMillis);
         if (target == null) {
@@ -134,15 +136,15 @@ public final class HeroAutoAttackSupport {
             if (attacker.isMoving()) {
                 attacker.stopMove(false);
             }
-            if (!effectiveNormalAttackSkill.isRunning() && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
+            if (!effectiveNormalAttackSkill.isRunning()
+                && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
                 effectiveSkillManager.startCastSkill(
-                        effectiveNormalAttackSkill.getSkillId(),
-                        target,
-                        (float) target.getPosX(),
-                        (float) target.getPosY(),
-                        (float) target.getPosZ(),
-                        nowMillis
-                );
+                    effectiveNormalAttackSkill.getSkillId(),
+                    target,
+                    (float) target.getPosX(),
+                    (float) target.getPosY(),
+                    (float) target.getPosZ(),
+                    nowMillis);
             }
             return;
         }
@@ -155,8 +157,8 @@ public final class HeroAutoAttackSupport {
     }
 
     private static boolean isAutoAttackAllowed(GameUnit attacker,
-                                               SkillManager skillManager,
-                                               Skill normalAttackSkill) {
+        SkillManager skillManager,
+        Skill normalAttackSkill) {
         if (attacker == null || skillManager == null || normalAttackSkill == null || attacker.isDead()) {
             return false;
         }
@@ -170,10 +172,10 @@ public final class HeroAutoAttackSupport {
     }
 
     private static GameUnit resolveCurrentTarget(BattleSession session,
-                                                 long playerGuid,
-                                                 GameUnit attacker,
-                                                 HeroAutoAttackRuntime runtime,
-                                                 long nowMillis) {
+        long playerGuid,
+        GameUnit attacker,
+        HeroAutoAttackRuntime runtime,
+        long nowMillis) {
         if (session == null || attacker == null || runtime == null) {
             return null;
         }
@@ -189,7 +191,8 @@ public final class HeroAutoAttackSupport {
         }
 
         GameUnit target = session.getUnit(desiredTargetObjGuid);
-        if (target == null || target.isDead() || target.isReliving() || !GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
+        if (target == null || target.isDead() || target.isReliving()
+            || !GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
             return null;
         }
 
@@ -200,9 +203,9 @@ public final class HeroAutoAttackSupport {
     }
 
     private static boolean shouldRefreshPursueMove(GameUnit attacker,
-                                                   HeroAutoAttackRuntime runtime,
-                                                   GameUnit target,
-                                                   long nowMillis) {
+        HeroAutoAttackRuntime runtime,
+        GameUnit target,
+        long nowMillis) {
         if (attacker == null || runtime == null || target == null) {
             return false;
         }
@@ -213,7 +216,7 @@ public final class HeroAutoAttackSupport {
             return false;
         }
         return Double.compare(target.getPosX(), runtime.getTargetX()) != 0
-                || Double.compare(target.getPosZ(), runtime.getTargetZ()) != 0;
+            || Double.compare(target.getPosZ(), runtime.getTargetZ()) != 0;
     }
 
     private static void clearAutoAttack(BattleSession session, long playerGuid, GameUnit attacker) {

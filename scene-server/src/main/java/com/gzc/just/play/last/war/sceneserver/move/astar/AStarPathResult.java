@@ -8,6 +8,7 @@ import java.util.List;
 public final class AStarPathResult {
 
     private final boolean success;
+
     /**
      * 路径格子序列（包含起点与终点/终止点）。
      */

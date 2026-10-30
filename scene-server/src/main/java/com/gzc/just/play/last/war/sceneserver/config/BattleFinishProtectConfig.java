@@ -32,6 +32,7 @@ public class BattleFinishProtectConfig {
     public static final long DEFAULT_OFFLINE_CHECK_INTERVAL_MS = 10_000L;
 
     private final long finishProtectMillis;
+
     private final long offlineCheckIntervalMillis;
 
     /** 缺省构造：取 C++ 线上默认值（单测与未装配场景使用） */
@@ -42,11 +43,11 @@ public class BattleFinishProtectConfig {
 
     @Autowired
     public BattleFinishProtectConfig(
-            @Value("${lastwar.battle.finish-protect-ms:6000}") long finishProtectMs,
-            @Value("${lastwar.battle.offline-check-interval-ms:10000}") long offlineCheckIntervalMs) {
+        @Value("${lastwar.battle.finish-protect-ms:6000}") long finishProtectMs,
+        @Value("${lastwar.battle.offline-check-interval-ms:10000}") long offlineCheckIntervalMs) {
         this.finishProtectMillis = positiveOr(finishProtectMs, DEFAULT_FINISH_PROTECT_MS, "finish-protect-ms");
         this.offlineCheckIntervalMillis = positiveOr(offlineCheckIntervalMs, DEFAULT_OFFLINE_CHECK_INTERVAL_MS,
-                "offline-check-interval-ms");
+            "offline-check-interval-ms");
     }
 
     public long getFinishProtectMillis() {

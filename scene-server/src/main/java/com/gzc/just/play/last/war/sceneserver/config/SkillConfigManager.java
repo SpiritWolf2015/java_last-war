@@ -29,7 +29,6 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-
 /**
  * 技能配置管理器
  *
@@ -100,7 +99,6 @@ public class SkillConfigManager {
         damageEffect.setBlastDamageRatePermille(0);
         damageEffect.setCanDodge(true);
 
-
         // 添加物理攻击力加成
         EffectConfig.AttributeModifier attackModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false);
@@ -132,7 +130,6 @@ public class SkillConfigManager {
         magicDamage.setBlastRatePermille(200);          // 20%（示例值）
         magicDamage.setBlastDamageRatePermille(0);      // 基准 2.0 倍
 
-
         // 添加魔法攻击力加成
         EffectConfig.AttributeModifier magicModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 1.5f, false);
@@ -156,7 +153,6 @@ public class SkillConfigManager {
 
         fireball.addEffect(magicDamage);
         addSkillConfig(fireball);
-
 
         // 3. 治疗术
         SkillConfig heal = new SkillConfig(3001, "治疗术");
@@ -210,7 +206,6 @@ public class SkillConfigManager {
         initialDamage.setBaseValue(300);
         initialDamage.setCanCrit(false);
 
-
         EffectConfig.AttributeModifier initialModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 2.0f, false);
         initialDamage.addAdditiveModifier(initialModifier);
@@ -226,7 +221,6 @@ public class SkillConfigManager {
         dotDamage.setDamageType(EffectConfig.DamageType.MAGIC);
         dotDamage.setBaseValue(100);
         dotDamage.setCanCrit(false);
-
 
         EffectConfig.AttributeModifier dotModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 0.5f, false);
@@ -283,7 +277,6 @@ public class SkillConfigManager {
         LOGGER.debug("Added skill config: name={}, skillId={}", config.getSkillName(), config.getSkillId());
     }
 
-
     /**
      * 获取技能配置
      */
@@ -313,7 +306,6 @@ public class SkillConfigManager {
         }
         return new ConcurrentHashMap<>(skillConfigs);
     }
-
 
     /**
      * 通过 effectId 获取效果配置。
@@ -430,8 +422,8 @@ public class SkillConfigManager {
         cfg.setAffectMonster(affectMonster);
         cfg.setInstant(instant);
         cfg.setRequiresTargetPreservingTargetCate(
-                cfg.getReleaseWay() != SkillConfig.ReleaseWay.NO_TARGET
-                        && cfg.getEffectiveSkillTargetCate() != SkillConfig.SkillTargetCate.SELF);
+            cfg.getReleaseWay() != SkillConfig.ReleaseWay.NO_TARGET
+                && cfg.getEffectiveSkillTargetCate() != SkillConfig.SkillTargetCate.SELF);
         if (rootEffects != null && rootEffects.ids != null && !rootEffects.ids.isEmpty()) {
             cfg.setEffectModelIds(rootEffects.ids);
         }
@@ -463,7 +455,6 @@ public class SkillConfigManager {
 
     // ==================== C++ 表配置加载：NotifySkillModelAccountCfgCfgList（msgpack 共享 POJO） ====================
 
-
     /**
      * 对齐 C++：CS 下发 `NotifySkillModelAccountCfgCfgList`，cfg[i] 为 msgpack 编码的共享 POJO `SSkillModelAccountCfg`。
      * <p>
@@ -486,7 +477,8 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelAccountCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[SkillConfig] failed to decode SkillModelAccountCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelAccountCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -626,7 +618,8 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelLeadingCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[SkillConfig] failed to decode SkillModelLeadingCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelLeadingCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -694,7 +687,8 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModuleSummonCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[SkillConfig] failed to decode SkillModelSummonCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelSummonCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -728,7 +722,8 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelSwitchCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[SkillConfig] failed to decode SkillModelSwitchCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelSwitchCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -762,7 +757,8 @@ public class SkillConfigManager {
             try {
                 src = codec.decode(msg.getCfgBytes(i).toByteArray(), SSkillModelPurificationCfg.class);
             } catch (ConfigPayloadFormatException e) {
-                LOGGER.error("[SkillConfig] failed to decode SkillModelPurificationCfg index={} reason={}", i, e.getMessage());
+                LOGGER.error("[SkillConfig] failed to decode SkillModelPurificationCfg index={} reason={}", i,
+                    e.getMessage());
                 bad++;
                 continue;
             }
@@ -812,7 +808,6 @@ public class SkillConfigManager {
         LOGGER.info("Load SkillModelLinkCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
-
     /** SSkillModelAccountCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
     private static EffectConfig toAccountEffectConfig(SSkillModelAccountCfg src) {
         if (src == null || src.skillModelID <= 0) {
@@ -832,14 +827,12 @@ public class SkillConfigManager {
         int blastAttPercent = effectInfo.blastAttPercent;
         int blastAttRate = effectInfo.blastAttRate;
 
-
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelAccount#" + effectId);
         cfg.setBaseValue(baseValue);
 
         applyBaseEffectCfg(src, cfg);
-
 
         // 对齐 C++：Account 模块的 effect cate 决定伤害/治疗/属性改变。
         applyEffectCateToConfig(effectCate, cfg);
@@ -848,7 +841,6 @@ public class SkillConfigManager {
         cfg.setBlastRatePermille(blastAttPercent);
         cfg.setBlastDamageRatePermille(blastAttRate);
         cfg.setCanCrit(ifBlastAttack || blastAttPercent > 0);
-
 
         // 加算（Add Cacu）：eEffectAddCacuCate[i] 与 eEffectAddCacuValue[i] 一一对应
         for (int i = 0; i < effectInfo.addCacuCate.length; i++) {
@@ -924,6 +916,7 @@ public class SkillConfigManager {
 
     private static final class NextListParsed {
         private final List<Integer> ids;
+
         private final List<EffectConfig.NextEffectCfg> cfgs;
 
         private NextListParsed(List<Integer> ids, List<EffectConfig.NextEffectCfg> cfgs) {
@@ -1000,8 +993,6 @@ public class SkillConfigManager {
         cfg.setTriggerDelay(Math.max(0, src.releaseTimeDelay));
     }
 
-
-
     /** SSkillModelLeadingCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
     private static EffectConfig toLeadingEffectConfig(SSkillModelLeadingCfg src) {
         if (src == null || src.skillModelID <= 0) {
@@ -1028,7 +1019,6 @@ public class SkillConfigManager {
         cfg.setEffectCanBreak(src.isCanBreak);
 
         applyBaseEffectCfg(src, cfg);
-
 
         if (!endNext.ids.isEmpty()) {
             cfg.setEndNextEffectIds(endNext.ids);
@@ -1057,7 +1047,6 @@ public class SkillConfigManager {
         cfg.setEffectType(EffectConfig.EffectType.FLY);
 
         applyBaseEffectCfg(src, cfg);
-
 
         cfg.setProjectileSpeed(Math.max(0f, (float) src.projFlySpeed));
 
@@ -1125,7 +1114,6 @@ public class SkillConfigManager {
         cfg.setEffectType(EffectConfig.EffectType.RANGE);
 
         applyBaseEffectCfg(src, cfg);
-
 
         // AOE 中心
         switch (src.skillAOECate) {
@@ -1403,7 +1391,6 @@ public class SkillConfigManager {
 
     private static void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {
 
-
         // 对齐 C++ enum EEffectCate（见 FBAll_Const.h）
         switch (effectCate) {
             case 1: // eEffectCate_PhyHurt
@@ -1427,7 +1414,6 @@ public class SkillConfigManager {
                 break;
         }
     }
-
 
     private void indexEffectConfigs(SkillConfig skillConfig) {
 

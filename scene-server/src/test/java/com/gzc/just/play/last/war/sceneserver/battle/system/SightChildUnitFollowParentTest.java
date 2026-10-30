@@ -23,7 +23,7 @@ class SightChildUnitFollowParentTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -68,7 +68,7 @@ class SightChildUnitFollowParentTest {
 
         // watcher hero（看得见 parent）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -77,7 +77,7 @@ class SightChildUnitFollowParentTest {
 
         // parent（在视野内）
         TestGameUnit parent = new TestGameUnit(parentGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         parent.initialize();
         parent.setVisible(true);
         parent.setActive(true);
@@ -86,7 +86,7 @@ class SightChildUnitFollowParentTest {
 
         // child（故意放很远：若错误地做独立距离 diff，则会出现/消失异常）
         TestGameUnit child = new TestGameUnit(childGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         child.initialize();
         child.setVisible(true);
         child.setActive(true);
@@ -101,8 +101,8 @@ class SightChildUnitFollowParentTest {
         // 1) tick 建立可见性：应看到 parent，但不应看到 child
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appeared0 = new HashSet<>();
         List<GSToGC.GOAppear> a0 = appears.get(playerGuid);
@@ -142,8 +142,8 @@ class SightChildUnitFollowParentTest {
         child.setPosX(20_000);
         long t1 = 1300;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         List<GSToGC.DisappearInfo> d1 = disappears.get(playerGuid);
         if (d1 != null) {

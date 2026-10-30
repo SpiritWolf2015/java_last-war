@@ -36,9 +36,9 @@ class NpcBelongAltarImpactGroupOverrideTest {
         npcCfg.collideRadius = 70;
 
         CSToSS.NotifyNPCCfgList npcMsg = CSToSS.NotifyNPCCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
-                .addCfgBytes(ByteString.copyFrom(codec.encode(npcCfg)))
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
+            .addCfgBytes(ByteString.copyFrom(codec.encode(npcCfg)))
+            .build();
         mgr.loadNpcCfgList(npcMsg);
 
         TestNpc npc = new TestNpc(93001L, npcTypeId);

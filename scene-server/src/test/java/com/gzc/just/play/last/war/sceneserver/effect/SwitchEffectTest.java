@@ -25,6 +25,7 @@ class SwitchEffectTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> triggeredEffectIds = new CopyOnWriteArrayList<>();
+
         private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
 
         private RecordingSession(long battleId, String battleName) {
@@ -32,7 +33,8 @@ class SwitchEffectTest {
         }
 
         @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
+            long nowMillis) {
             if (effectIds != null) {
                 triggeredEffectIds.addAll(effectIds);
             }

@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -78,11 +77,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
-
-
-
-
-
 /**
  * 战斗会话类，封装一个战斗的游戏逻辑处理
  * 每个战斗会话对应一个虚拟线程
@@ -112,13 +106,12 @@ public class BattleSession {
         boolean sendToUser(long guid, int otherMsgId, byte[] payload);
     }
 
-
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
     private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
 
-
     private final long battleId;
+
     private final String battleName;
 
     /** 战斗信息（对齐 C++ CSSBattle 的战斗元数据）。 */
@@ -142,15 +135,11 @@ public class BattleSession {
 
     /** 玩家运行态 / 英雄运行态服务。 */
 
-
     private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
-
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
 
     private final UnitRegistry unitRegistry = new UnitRegistry(this);
-
-
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
@@ -179,14 +168,9 @@ public class BattleSession {
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
     private final PassiveSkillManager passiveSkillManager = new PassiveSkillManager(this);
 
-
     /** 战斗内系统：机器人 AI 行为树 tick。 */
 
     private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
-
-
-
-
 
     // 消息处理器
     private volatile BattleMessageProcessor battleMessageProcessor;
@@ -221,20 +205,19 @@ public class BattleSession {
 
     /** 玩家成员与离场联动清理服务。 */
     private final BattlePlayerMembershipService playerMembershipService = new BattlePlayerMembershipService(
-            playerRuntimeService,
-            sightSystem,
-            robotAiSystem);
+        playerRuntimeService,
+        sightSystem,
+        robotAiSystem);
 
     /** 战斗内系统：动作状态同步（Dead/Reliving 等）。 */
     private final ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(this, sightSystem);
 
-
     /** 被动 tick 阶段系统：统一驱动被动心跳与被动后的动作态补同步。 */
     private final BattlePassiveTickSystem passiveTickSystem = new BattlePassiveTickSystem(
-            this,
-            passiveSkillManager,
-            unitRegistry,
-            actionStateSyncSystem);
+        this,
+        passiveSkillManager,
+        unitRegistry,
+        actionStateSyncSystem);
 
     /** 战斗内系统：技能态同步（Prepare/Releasing/Using/Lasting）。 */
 
@@ -257,34 +240,34 @@ public class BattleSession {
 
     /** 战斗世界生命周期服务。 */
     private final BattleWorldLifecycleService worldLifecycleService = new BattleWorldLifecycleService(
-            this,
-            unitRegistry,
-            playerRuntimeService.getPlayerRegistry(),
-            passiveSkillManager,
-            robotAiSystem,
-            sightSystem,
-            movementSyncSystem,
-            actionStateSyncSystem,
-            skillStateSyncSystem);
+        this,
+        unitRegistry,
+        playerRuntimeService.getPlayerRegistry(),
+        passiveSkillManager,
+        robotAiSystem,
+        sightSystem,
+        movementSyncSystem,
+        actionStateSyncSystem,
+        skillStateSyncSystem);
 
     /** 单位主流水线系统：统一驱动 unit heartbeat、技能、状态同步、移动同步与生命周期扫尾。 */
     private final BattleUnitTickSystem unitTickSystem = new BattleUnitTickSystem(
-            this,
-            unitRegistry,
-            worldLifecycleService,
-            skillStateSyncSystem,
-            actionStateSyncSystem,
-            movementSyncSystem);
+        this,
+        unitRegistry,
+        worldLifecycleService,
+        skillStateSyncSystem,
+        actionStateSyncSystem,
+        movementSyncSystem);
 
     /** 效果 tick 阶段系统：统一驱动 battle 级效果心跳。 */
     private final BattleEffectTickSystem effectTickSystem = new BattleEffectTickSystem(this, effectManager);
 
     /** 视野 tick 阶段系统：统一驱动 AOI/视野增量心跳。 */
     private final BattleSightTickSystem sightTickSystem = new BattleSightTickSystem(
-            this,
-            sightSystem,
-            playerRuntimeService,
-            unitRegistry);
+        this,
+        sightSystem,
+        playerRuntimeService,
+        unitRegistry);
 
     /** 机器人 AI tick 阶段系统：统一驱动 battle 内 AI 行为树心跳。 */
     private final BattleRobotAiTickSystem robotAiTickSystem = new BattleRobotAiTickSystem(this, robotAiSystem);
@@ -296,7 +279,8 @@ public class BattleSession {
     private final BattleHurtRuleService hurtRuleService = new BattleHurtRuleService(this);
 
     /** 单位事件桥：承接 unit listener 与死亡回写。 */
-    private final BattleUnitEventBridgeService unitEventBridgeService = new BattleUnitEventBridgeService(this, notifyService, spawnSystem);
+    private final BattleUnitEventBridgeService unitEventBridgeService =
+        new BattleUnitEventBridgeService(this, notifyService, spawnSystem);
 
     /**
      * 进程级单例（Guide 建筑可受击配置）：由 BattleSessionRuntimeFactory 注入容器里的 bean。
@@ -324,22 +308,21 @@ public class BattleSession {
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
     private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
 
-
     /** 效果链展开服务。 */
     private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
 
     /** 效果链 facade：收敛线程门禁/深度控制/覆写兼容。 */
     private final BattleEffectChainFacade effectChainFacade = new BattleEffectChainFacade(
-            this,
-            effectChainService,
-            this::shouldEnqueueToBattleThread,
-            this::enqueueWriteIfNeeded);
+        this,
+        effectChainService,
+        this::shouldEnqueueToBattleThread,
+        this::enqueueWriteIfNeeded);
 
     /** 线程门禁统一模板：收口 shouldEnqueue+submitCommand 的重复样板。 */
     private final BattleThreadGateHelper gateHelper = new BattleThreadGateHelper(
-            this::shouldEnqueueToBattleThread,
-            this::enqueueWriteIfNeeded,
-            this::enqueueWriteIfNeededWithResult);
+        this::shouldEnqueueToBattleThread,
+        this::enqueueWriteIfNeeded,
+        this::enqueueWriteIfNeededWithResult);
 
     /** 战斗创建时间（毫秒），用于超时判定与生命周期统计。 */
     private final long creationTime = System.currentTimeMillis();
@@ -350,16 +333,13 @@ public class BattleSession {
     // 战斗最大玩家数
     private final int maxPlayers = 10; // 默认最大玩家数为10
 
-
-
-
-
     /**
      * 动态单位 objguid 起点的默认值，与配置项
      * {@code lastwar.battle.mini-battle-obj-num} 的默认值保持一致；仅测试走两参构造时使用。
      * 取值必须大于所有地图配置里的静态 objIdx 最大值（当前为 111）。
      */
     public static final long DEFAULT_MINI_BATTLE_OBJ_NUM = 112L;
+
     /**
      * 构造函数
      * @param battleId 战斗ID
@@ -373,7 +353,8 @@ public class BattleSession {
         this.battleId = battleId;
         this.battleName = battleName;
         this.actorRuntime = new BattleActorRuntime(this);
-        this.lifecycleCoordinator = new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
+        this.lifecycleCoordinator =
+            new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
         this.runtimeContext = new BattleRuntimeContext(battleId, miniBattleObjNum);
         this.mapNpcManager = new BattleMapNpcManager(this, worldLifecycleService, spawnSystem);
     }
@@ -422,7 +403,7 @@ public class BattleSession {
             battleFinishSink.requestFinish(battleId, winnerCamp, reason);
         } else {
             LOGGER.warn("[BATTLE_FINISH] finish sink not registered: battleId={}, winnerCamp={}, reason={}",
-                    battleId, winnerCamp, reason);
+                battleId, winnerCamp, reason);
         }
     }
 
@@ -516,8 +497,6 @@ public class BattleSession {
         }
     }
 
-
-
     /**
      * 启动战斗会话
      */
@@ -528,10 +507,8 @@ public class BattleSession {
 
         lifecycleCoordinator.onSessionStarted();
         LOGGER.info("Started battle session: {} ({}) in thread: {}",
-                battleId, battleName, Thread.currentThread().getName());
+            battleId, battleName, Thread.currentThread().getName());
     }
-
-
 
     /**
      * 停止战斗会话。
@@ -543,8 +520,6 @@ public class BattleSession {
         LOGGER.info("Stopped battle session: {} ({})", battleId, battleName);
     }
 
-
-
     /**
      * 添加玩家到战斗
      * @param playerId 玩家ID
@@ -553,14 +528,14 @@ public class BattleSession {
      */
     public boolean addPlayer(long playerId, String playerName) {
         Boolean async = gateHelper.guardBoolean(playerId <= 0,
-                s -> s.addPlayer(playerId, playerName),
-                () -> playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName));
+            s -> s.addPlayer(playerId, playerName),
+            () -> playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId,
+                playerName));
         if (async != null) {
             return async;
         }
         return playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId, playerName);
     }
-
 
     /**
      * 从战斗中移除玩家
@@ -569,16 +544,13 @@ public class BattleSession {
      */
     public boolean removePlayer(long playerId) {
         Boolean async = gateHelper.guardBoolean(playerId <= 0,
-                s -> s.removePlayer(playerId),
-                () -> playerMembershipService.removePlayer(battleId, playerId));
+            s -> s.removePlayer(playerId),
+            () -> playerMembershipService.removePlayer(battleId, playerId));
         if (async != null) {
             return async;
         }
         return playerMembershipService.removePlayer(battleId, playerId);
     }
-
-
-
 
     /**
      * 提交战斗消息到处理队列
@@ -596,7 +568,7 @@ public class BattleSession {
         // 因此这里不再以 containsPlayer 作为“拒收条件”，仅作为诊断信息。
         if (!playerMembershipService.containsPlayer(playerId) && LOGGER.isDebugEnabled()) {
             LOGGER.debug("Player {} not yet in battle {} players membership, but message accepted: {}",
-                    playerId, battleId, messageId);
+                playerId, battleId, messageId);
         }
 
         if (actorRuntime.isRunning() && actorRuntime.isInBattleThread()) {
@@ -607,11 +579,10 @@ public class BattleSession {
         boolean accepted = actorRuntime.submitMessage(playerId, messageId, messageBytes, ctx);
         if (accepted && LOGGER.isDebugEnabled()) {
             LOGGER.debug("Submitted message {} from player {} to battle {} queue size: {}",
-                    messageId, playerId, battleId, actorRuntime.getMessageQueueSize());
+                messageId, playerId, battleId, actorRuntime.getMessageQueueSize());
         }
         return accepted;
     }
-
 
     /**
      * 提交战斗内命令（用于 battle 外线程的写入操作）。
@@ -631,7 +602,6 @@ public class BattleSession {
         }
         return actorRuntime.submitCommand(cmd);
     }
-
 
     /**
      * 方案A：当 battle 已启动且当前线程不是 battle 虚拟线程时，写操作应入队到 battle 线程执行。
@@ -666,12 +636,6 @@ public class BattleSession {
         }
         return submitCommand(command);
     }
-
-
-
-
-
-
 
     /**
      * 开始战斗
@@ -758,7 +722,6 @@ public class BattleSession {
         sightSystem.addUserToSight(playerGuid, camp, false);
     }
 
-
     /**
      * 暂停战斗
      */
@@ -772,7 +735,6 @@ public class BattleSession {
     public void resumeBattle() {
         lifecycleCoordinator.resumeBattle();
     }
-
 
     /**
      * 处理单个战斗消息
@@ -790,18 +752,13 @@ public class BattleSession {
                 battleMessageProcessor.process(playerId, messageId, messageBytes, ctx);
             } else {
                 LOGGER.error("No battleMessageProcessor set, dropping message {} from player {} in battle {}",
-                        messageId, playerId, battleId);
+                    messageId, playerId, battleId);
             }
         } catch (Exception e) {
             LOGGER.error("Error processing message {} from player {} in battle {}",
-                        messageId, playerId, battleId, e);
+                messageId, playerId, battleId, e);
         }
     }
-
-
-
-
-
 
     // ==================== AI 机器人（Hero 行为树） ====================
 
@@ -816,10 +773,6 @@ public class BattleSession {
     public boolean isPlayerAi(long playerGuid) {
         return playerMembershipService.isPlayerAi(playerGuid);
     }
-
-
-
-
 
     // Getter 方法
     public long getBattleId() {
@@ -864,7 +817,6 @@ public class BattleSession {
         this.battleState = battleState;
     }
 
-
     public Integer getMapId() {
         return mapId;
     }
@@ -889,7 +841,6 @@ public class BattleSession {
         this.navMap = navMap;
     }
 
-
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
 
     public boolean isStaticBlockedAt(double worldX, double worldZ) {
@@ -900,15 +851,16 @@ public class BattleSession {
         return spaceService.isDynamicBlockedAt(worldX, worldZ, ignoreObjGuid);
     }
 
-    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
+    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic,
+        boolean checkDynamic) {
         return spaceService.ifPosImpact(worldX, worldZ, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     public Position resetPos(Position desired,
-                             long ignoreObjGuid,
-                             boolean checkStatic,
-                             boolean checkDynamic,
-                             int maxRadiusCells) {
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic,
+        int maxRadiusCells) {
         return spaceService.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
     }
 
@@ -917,35 +869,34 @@ public class BattleSession {
     }
 
     public double[] resetPosByPath(long moverObjGuid,
-                                   double startX,
-                                   double startZ,
-                                   double endX,
-                                   double endZ,
-                                   boolean checkStatic,
-                                   boolean checkDynamic) {
+        double startX,
+        double startZ,
+        double endX,
+        double endZ,
+        boolean checkStatic,
+        boolean checkDynamic) {
         return spaceService.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
     }
 
     public Position getLastFreePosByPath(Position start,
-                                         Position end,
-                                         long ignoreObjGuid,
-                                         boolean checkStatic,
-                                         boolean checkDynamic) {
+        Position end,
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic) {
         return spaceService.getLastFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     public Position getFirstFreePosByPath(Position start,
-                                          Position end,
-                                          long ignoreObjGuid,
-                                          boolean checkStatic,
-                                          boolean checkDynamic) {
+        Position end,
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic) {
         return spaceService.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
         return spaceService.getAroundFreePos(desired, ignoreObjGuid, maxRadiusCells, checkDynamic);
     }
-
 
     // ==================== SendMsgToAllWatcher（对齐 C++ CSSBattle::SendMsgToAllWatcher） ====================
 
@@ -1038,7 +989,7 @@ public class BattleSession {
      * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
      */
     public void sendMsgToWatchersByType(SightMsgType sightType, Message msg, int msgId,
-                                          Set<Long> watcherGuids, long delayTimeMs) {
+        Set<Long> watcherGuids, long delayTimeMs) {
         sightSystem.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
     }
 
@@ -1074,22 +1025,22 @@ public class BattleSession {
     }
 
     public void notifySkillModelStartForceMoveTeleport(long guid,
-                                                       int effectId,
-                                                       Position beginPos,
-                                                       Vector3 beginDir,
-                                                       Position tarPos) {
+        int effectId,
+        Position beginPos,
+        Vector3 beginDir,
+        Position tarPos) {
         notifyService.notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
     }
 
     // ==================== 技能效果模型同步（对齐 GSToGC SkillModel* 协议） ====================
 
     public void notifySkillModelEmit(long guid,
-                                     int effectId,
-                                     int uniqueId,
-                                     Vector3 dir,
-                                     long targetGuid,
-                                     Position targetPos,
-                                     boolean ifAbsorbSkill) {
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        long targetGuid,
+        Position targetPos,
+        boolean ifAbsorbSkill) {
         notifyService.notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid, targetPos, ifAbsorbSkill);
     }
 
@@ -1118,11 +1069,11 @@ public class BattleSession {
      * SPECIAL sightKey 分组的 Range 路由入口（非 CAMP/OB）。
      */
     public long notifySkillModelRangeInSpecialSight(int specialGroup,
-                                                    long guid,
-                                                    int effectId,
-                                                    int uniqueId,
-                                                    Vector3 dir,
-                                                    Position pos) {
+        long guid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos) {
         return notifyService.notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
     }
 
@@ -1134,14 +1085,9 @@ public class BattleSession {
         notifySkillModelRangeEnd(guid, uniqueId, null);
     }
 
-
     public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
         notifyService.notifySkillModelRangeEnd(guid, uniqueId, pos);
     }
-
-
-
-
 
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
         notifyService.notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
@@ -1154,25 +1100,24 @@ public class BattleSession {
      * - `guid`：写入协议体的 guid 字段（对齐客户端表现锚点）
      */
     public void notifySkillModelLeadingByAnchor(long anchorGuid,
-                                                long guid,
-                                                int effectId,
-                                                int uniqueId,
-                                                long targetGuid,
-                                                int state) {
+        long guid,
+        int effectId,
+        int uniqueId,
+        long targetGuid,
+        int state) {
         notifyService.notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId, targetGuid, state);
     }
-
 
     public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
         notifyService.notifySkillModelSummonEffect(casterGuid, effectId, npcGuid);
     }
 
     public void notifySummonLifeTime(long anchorGuid,
-                                    long npcGuid,
-                                    int lifeTimeMs,
-                                    int restTimeMs,
-                                    Position pos,
-                                    Vector3 dir) {
+        long npcGuid,
+        int lifeTimeMs,
+        int restTimeMs,
+        Position pos,
+        Vector3 dir) {
         notifyService.notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
     }
 
@@ -1187,41 +1132,40 @@ public class BattleSession {
      * 对齐 C++ `SetHoldNPCState + SendAltarIco` 的最小闭环：更新祭坛建筑 icon 运行态，并向当前 watcher 同步 Add/Del。
      */
     public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
-        if (gateHelper.guardVoid(altarGuid <= 0, s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled))) {
+        if (gateHelper.guardVoid(altarGuid <= 0,
+            s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled))) {
             return;
         }
         notifyService.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
     }
 
-
     public long notifySkillModelStartLink(long guid,
 
-                                          Position beginPos,
-                                          long targetGuid,
-                                          int effectId,
-                                          int uniqueId,
-                                          boolean useCasterPosAsStartPoint) {
+        Position beginPos,
+        long targetGuid,
+        int effectId,
+        int uniqueId,
+        boolean useCasterPosAsStartPoint) {
         return notifyService.notifySkillModelStartLink(guid,
-                beginPos,
-                targetGuid,
-                effectId,
-                uniqueId,
-                useCasterPosAsStartPoint);
+            beginPos,
+            targetGuid,
+            effectId,
+            uniqueId,
+            useCasterPosAsStartPoint);
     }
 
     public long notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
         return notifySkillModelStartLink(guid,
-                beginPos,
-                targetGuid,
-                effectId,
-                uniqueId,
-                /*useCasterPosAsStartPoint=*/true);
+            beginPos,
+            targetGuid,
+            effectId,
+            uniqueId,
+            /*useCasterPosAsStartPoint=*/true);
     }
 
     public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
         notifyService.notifySkillModelStopLink(anchorGuid, uniqueId);
     }
-
 
     public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
         notifyService.notifySkillModelPurification(guid, targetGuid, effectId);
@@ -1231,18 +1175,11 @@ public class BattleSession {
         notifyService.notifyPassitiveSkillRelease(guid, passiveSkillId, timeLeftMillis);
     }
 
-
-
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         notifyService.notifyCurCp(targetGuid, personCp, teamCp);
     }
 
-
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
-
-
-
-
 
         this.battleMessageProcessor = battleMessageProcessor;
     }
@@ -1259,7 +1196,6 @@ public class BattleSession {
         this.playerBattleStatsProvider = playerBattleStatsProvider != null ? playerBattleStatsProvider : guid -> null;
         unitEventBridgeService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
     }
-
 
     /**
      * 仅供 battle 内系统层调用，避免把 outbound 下沉到每个 system 的构造参数中。
@@ -1283,8 +1219,6 @@ public class BattleSession {
         notifyService.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
     }
 
-
-
     public void notifyHeroInfoChanged(long heroObjGuid) {
         notifyService.notifyHeroInfoChanged(heroObjGuid);
     }
@@ -1297,11 +1231,9 @@ public class BattleSession {
         notifyService.notifyGoodsInfoChanged(heroObjGuid);
     }
 
-
     public void notifyFuryValueChanged(long heroObjGuid) {
         notifyService.notifyFuryValueChanged(heroObjGuid);
     }
-
 
     public void notifyFuryStateChanged(long heroObjGuid) {
         notifyService.notifyFuryStateChanged(heroObjGuid);
@@ -1313,7 +1245,6 @@ public class BattleSession {
     public void setBattleRushDelayMillis(long battleRushDelayMillis) {
         this.battleRushDelayMillis = Math.max(0L, battleRushDelayMillis);
     }
-
 
     /**
      * 对齐 C++ `CSSBattle::UserReconnectToBattleSS`：重连后先重建世界可见快照，再补自己英雄的私有快照。
@@ -1341,9 +1272,9 @@ public class BattleSession {
         sendReconnectBattleTimingSnapshots(playerGuid);
 
         sightSystem.rebuildWatcherVisibilityForReconnect(
-                playerGuid,
-                playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                unitRegistry.getUnitsMap());
+            playerGuid,
+            playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            unitRegistry.getUnitsMap());
 
         broadcastBattleHeroInfoSnapshot();
 
@@ -1390,9 +1321,9 @@ public class BattleSession {
 
     private void sendBattleDelayTimeSnapshotToUser(long playerGuid, long nowMillis) {
         if (battleUnicastOutbound == null
-                || battleInProgressStartTimeMillis <= 0
-                || battleRushNpcUnlocked
-                || battleRushDelayMillis <= 0) {
+            || battleInProgressStartTimeMillis <= 0
+            || battleRushNpcUnlocked
+            || battleRushDelayMillis <= 0) {
             return;
         }
 
@@ -1403,13 +1334,13 @@ public class BattleSession {
         }
 
         GSToGC.BattleDelayTime msg = GSToGC.BattleDelayTime.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime)
-                .setDelayTime(delayMillis)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime)
+            .setDelayTime(delayMillis)
+            .build();
         battleUnicastOutbound.sendToUser(
-                playerGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime_VALUE,
-                msg.toByteArray());
+            playerGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime_VALUE,
+            msg.toByteArray());
     }
 
     private void sendBattleSpanTimeSnapshotToUser(long playerGuid) {
@@ -1418,13 +1349,13 @@ public class BattleSession {
         }
 
         GSToGC.BattleSpanTime msg = GSToGC.BattleSpanTime.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime)
-                .setSpanTime(battleRushNpcTimeMillis)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime)
+            .setSpanTime(battleRushNpcTimeMillis)
+            .build();
         battleUnicastOutbound.sendToUser(
-                playerGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE,
-                msg.toByteArray());
+            playerGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE,
+            msg.toByteArray());
     }
 
     /**
@@ -1439,8 +1370,8 @@ public class BattleSession {
         GameUnit unit = getUnit(heroObjGuid);
         Hero hero = unit instanceof Hero h ? h : null;
         BattleUserInfo playerStats = playerGuid != null && playerGuid > 0 && playerBattleStatsProvider != null
-                ? playerBattleStatsProvider.apply(playerGuid)
-                : null;
+            ? playerBattleStatsProvider.apply(playerGuid)
+            : null;
 
         int assistCount;
         if (playerStats != null) {
@@ -1461,14 +1392,14 @@ public class BattleSession {
         }
 
         GSToGC.HeroAssist msg = GSToGC.HeroAssist.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist)
-                .setGuid(heroObjGuid)
-                .setAssist(assistCount)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist)
+            .setGuid(heroObjGuid)
+            .setAssist(assistCount)
+            .build();
         battleUnicastOutbound.sendToUser(
-                playerGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist_VALUE,
-                msg.toByteArray());
+            playerGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist_VALUE,
+            msg.toByteArray());
     }
 
     private void broadcastBattleHeroInfoSnapshot() {
@@ -1478,7 +1409,7 @@ public class BattleSession {
         }
 
         GSToGC.BroadcastBattleHeroInfo.Builder msg = GSToGC.BroadcastBattleHeroInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo);
 
         for (var entry : playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap().entrySet()) {
             Long playerGuid = entry.getKey();
@@ -1492,33 +1423,35 @@ public class BattleSession {
                 continue;
             }
 
-            BattleUserInfo playerStats = playerBattleStatsProvider != null ? playerBattleStatsProvider.apply(playerGuid) : null;
-            String nickname = playerStats != null && playerStats.getNickname() != null && !playerStats.getNickname().isBlank()
+            BattleUserInfo playerStats =
+                playerBattleStatsProvider != null ? playerBattleStatsProvider.apply(playerGuid) : null;
+            String nickname =
+                playerStats != null && playerStats.getNickname() != null && !playerStats.getNickname().isBlank()
                     ? playerStats.getNickname()
                     : hero.getNickname();
-            int heroTypeId = playerStats != null && playerStats.getCharacterTypeId() != null && playerStats.getCharacterTypeId() > 0
+            int heroTypeId =
+                playerStats != null && playerStats.getCharacterTypeId() != null && playerStats.getCharacterTypeId() > 0
                     ? playerStats.getCharacterTypeId()
                     : hero.getHeroTypeId();
             int assist = playerStats != null
-                    ? Math.max(0, playerStats.getAssists())
-                    : Math.max(0, hero.getAssistCount());
-
+                ? Math.max(0, playerStats.getAssists())
+                : Math.max(0, hero.getAssistCount());
 
             msg.addHeroinfo(GSToGC.BroadcastBattleHeroInfo.HeroInfo.newBuilder()
-                    .setGuid(hero.getObjectId())
-                    .setMasterguid(playerGuid)
-                    .setNickname(nickname != null ? nickname : "")
-                    .setLevel(Math.max(1, hero.getLevel()))
-                    .setCampid(hero.getCamp() != null ? hero.getCamp().getCode() : 0)
-                    .setKills(playerStats != null ? Math.max(0, playerStats.getKills()) : 0)
-                    .setDeadtimes(playerStats != null ? Math.max(0, playerStats.getDeaths()) : 0)
-                    .setHp(Math.max(0, hero.getCurrentHealth()))
-                    .setMp(Math.max(0, hero.getCurrentMana()))
-                    .setHeroid(Math.max(0, heroTypeId))
-                    .setHeadid(Math.max(0, heroTypeId))
-                    .setPos(playerStats != null ? Math.max(0, playerStats.getPosition()) : 0)
-                    .setAssist(Math.max(0, assist))
-                    .build());
+                .setGuid(hero.getObjectId())
+                .setMasterguid(playerGuid)
+                .setNickname(nickname != null ? nickname : "")
+                .setLevel(Math.max(1, hero.getLevel()))
+                .setCampid(hero.getCamp() != null ? hero.getCamp().getCode() : 0)
+                .setKills(playerStats != null ? Math.max(0, playerStats.getKills()) : 0)
+                .setDeadtimes(playerStats != null ? Math.max(0, playerStats.getDeaths()) : 0)
+                .setHp(Math.max(0, hero.getCurrentHealth()))
+                .setMp(Math.max(0, hero.getCurrentMana()))
+                .setHeroid(Math.max(0, heroTypeId))
+                .setHeadid(Math.max(0, heroTypeId))
+                .setPos(playerStats != null ? Math.max(0, playerStats.getPosition()) : 0)
+                .setAssist(Math.max(0, assist))
+                .build());
         }
 
         if (msg.getHeroinfoCount() <= 0) {
@@ -1526,9 +1459,9 @@ public class BattleSession {
         }
 
         battleOutbound.broadcast(
-                battleId,
-                msg.build(),
-                GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo_VALUE);
+            battleId,
+            msg.build(),
+            GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo_VALUE);
     }
 
     /**
@@ -1553,7 +1486,6 @@ public class BattleSession {
         notifyService.sendAbsorbInfoSnapshotToWatcher(playerGuid, unit);
     }
 
-
     /**
      * 对齐 C++ `CSSHero::UserAskReconnect`：仅给重连玩家单播自己英雄当前 FuryValue/FuryState。
      */
@@ -1572,12 +1504,10 @@ public class BattleSession {
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
     }
 
-
     public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
 
         notifyService.notifyHeroRebornTimes(userId, hero, remainTimes, includeGold);
     }
-
 
     /**
      * 对齐 C++ `CSSBattle::PostMsgToGC_NotifyHeroReborn()`：通知英雄复活
@@ -1595,7 +1525,6 @@ public class BattleSession {
         notifyService.notifyBuyRebornSuccess(heroObjGuid);
     }
 
-
     /**
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
      */
@@ -1604,14 +1533,12 @@ public class BattleSession {
         notifyService.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
     }
 
-
     /**
      * 给指定 watcher 补发某个祭坛建筑的当前 icon 快照（对齐 C++ `CheckGUnitNPCICO`）。
      */
     public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
         notifyService.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
     }
-
 
     /**
      * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
@@ -1621,16 +1548,10 @@ public class BattleSession {
         skillStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
     }
 
-
-
-
-
-
     public long getCreationTime() {
 
         return creationTime;
     }
-
 
     public long getCreateTime() {
         return creationTime;
@@ -1653,14 +1574,13 @@ public class BattleSession {
         playerRuntimeService.bindPlayerHeroObjGuid(playerId, heroObjGuid);
     }
 
-
     public Long getPlayerHeroObjGuid(long playerId) {
         return playerRuntimeService.getPlayerHeroObjGuid(playerId);
     }
 
-
     public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
-        if (gateHelper.guardVoid(heroObjGuid == 0, s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle))) {
+        if (gateHelper.guardVoid(heroObjGuid == 0,
+            s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle))) {
             return;
         }
 
@@ -1684,13 +1604,13 @@ public class BattleSession {
     }
 
     public void setWantUseSkill(long playerId,
-                                int skillId,
-                                long targetObjGuid,
-                                double targetX,
-                                double targetZ,
-                                long nowMillis) {
+        int skillId,
+        long targetObjGuid,
+        double targetX,
+        double targetZ,
+        long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0 || skillId <= 0 || targetObjGuid <= 0,
-                s -> s.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
+            s -> s.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
             return;
         }
         playerRuntimeService.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis);
@@ -1702,7 +1622,7 @@ public class BattleSession {
 
     public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0,
-                s -> s.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis))) {
+            s -> s.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis))) {
             return;
         }
         playerRuntimeService.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis);
@@ -1716,12 +1636,12 @@ public class BattleSession {
     }
 
     public void setMoveByPath(long playerId,
-                              int pathIndex,
-                              int nodeIndex,
-                              boolean forward,
-                              long nowMillis) {
+        int pathIndex,
+        int nodeIndex,
+        boolean forward,
+        long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0 || pathIndex < 0 || nodeIndex < 0,
-                s -> s.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
+            s -> s.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
             return;
         }
         playerRuntimeService.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
@@ -1740,7 +1660,7 @@ public class BattleSession {
 
     public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0 || targetObjGuid <= 0,
-                s -> s.setAutoAttack(playerId, targetObjGuid, nowMillis))) {
+            s -> s.setAutoAttack(playerId, targetObjGuid, nowMillis))) {
             return;
         }
         playerRuntimeService.setAutoAttack(playerId, targetObjGuid, nowMillis);
@@ -1777,16 +1697,10 @@ public class BattleSession {
 
     public int getPlayerCount() {
 
-
-
         return playerMembershipService.getPlayerCount();
     }
 
-
-
     // ==================== 战斗世界对象管理（正式开打后） ====================
-
-
 
     /** 对齐 C++ `EAltarBornNpcType`：祭坛 icon 添加。 */
     public static final int ALTAR_ICON_OP_ADD = 0;
@@ -1838,7 +1752,7 @@ public class BattleSession {
      */
     public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
         if (gateHelper.guardVoid(parentObjGuid <= 0 || childObjGuid <= 0,
-                s -> s.bindChildSightObject(parentObjGuid, childObjGuid))) {
+            s -> s.bindChildSightObject(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.bindChildSightObject(parentObjGuid, childObjGuid);
@@ -1846,14 +1760,11 @@ public class BattleSession {
 
     public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
         if (gateHelper.guardVoid(parentObjGuid <= 0 || childObjGuid <= 0,
-                s -> s.unbindChildSightObject(parentObjGuid, childObjGuid))) {
+            s -> s.unbindChildSightObject(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.unbindChildSightObject(parentObjGuid, childObjGuid);
     }
-
-
-
 
     /**
      * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
@@ -1863,8 +1774,6 @@ public class BattleSession {
         notifyService.notifyBlastHurt(objGuid, blastHp);
     }
 
-
-
     public GameUnitListener createUnitBroadcastListener(long objGuid) {
         return unitEventBridgeService.createListener(objGuid);
     }
@@ -1872,9 +1781,6 @@ public class BattleSession {
     public GuideBattleEventRule getGuideBattleEventRuleIfPresent() {
         return hurtRuleService.getGuideBattleEventRuleIfPresent();
     }
-
-
-
 
     /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
     public Random getRandom() {
@@ -1893,7 +1799,6 @@ public class BattleSession {
     public long getRandomSeed() {
         return runtimeContext.getRandomSeed();
     }
-
 
     /**
      * 设置受击合法性检查器。
@@ -1934,10 +1839,10 @@ public class BattleSession {
         BattleInfo.BattleType battleType = info == null ? BattleInfo.BattleType.FREE : info.getBattleType();
         if (!supportsGuideBattleSpecialization() || battleType != BattleInfo.BattleType.GUIDE1) {
             LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
-                    battleId,
-                    playerId,
-                    battleType,
-                    supportsGuideBattleSpecialization());
+                battleId,
+                playerId,
+                battleType,
+                supportsGuideBattleSpecialization());
             return;
         }
         guideEventService.handleGuideStepComp(playerId, msg);
@@ -1955,19 +1860,19 @@ public class BattleSession {
         // 默认 CSSBattle 路径没有仅引导使用的结束钩子
     }
 
-
-
     /**
      * 注册通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行时入口）。
      */
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
-                                                    int num, boolean random, Position bornPos, Vector3 bornDir,
-                                                    long refreshTimeMillis) {
+        int num, boolean random, Position bornPos, Vector3 bornDir,
+        long refreshTimeMillis) {
         if (gateHelper.guardVoid(pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty(),
-                s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis))) {
+            s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
+                refreshTimeMillis))) {
             return;
         }
-        spawnSystem.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir, refreshTimeMillis);
+        spawnSystem.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
+            refreshTimeMillis);
     }
 
     /**
@@ -2051,7 +1956,6 @@ public class BattleSession {
         return spawnSystem.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId);
     }
 
-
     /**
      * 兵线小兵出兵初始化：薄转发到 BattleSpawnSystem（对齐 C++ `InitBattleParamCfg()` 里
      * `m_SolderSev->SetNPCNextBornCDMisec(eDelay_Solder)` 那一段）。
@@ -2065,16 +1969,13 @@ public class BattleSession {
         notifyService.notifyBornSoler(objGuid, objType, campId, bornPos);
     }
 
-
-
-
     /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
 
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
         if (gateHelper.guardVoid(mapId <= 0 || stepId <= 0,
-                s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
+            s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
             return;
         }
         spawnSystem.enableGuideBornSoldierByStep(mapId, stepId);
@@ -2085,7 +1986,7 @@ public class BattleSession {
      */
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
         if (gateHelper.guardVoid(closeStepId <= 0,
-                s -> s.disableGuideBornSoldierByCloseStep(closeStepId))) {
+            s -> s.disableGuideBornSoldierByCloseStep(closeStepId))) {
             return;
         }
         spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
@@ -2112,8 +2013,6 @@ public class BattleSession {
         return spawnSystem.hasAltarBornSoldierState(altarId);
     }
 
-
-
     /**
      * 检查对象是否允许被攻击/扣血。
 
@@ -2125,8 +2024,6 @@ public class BattleSession {
         return hurtRuleService.checkObjCanBeHurt(beHurtObj, atkObj);
     }
 
-
-
     /**
      * 设置 battle 随机种子（测试/调试用）。
      * <p>
@@ -2134,11 +2031,8 @@ public class BattleSession {
      */
     public void setRandomSeed(long seed) {
 
-
         runtimeContext.setRandomSeed(seed);
     }
-
-
 
     /**
      * 生成召唤物 objguid。
@@ -2157,14 +2051,12 @@ public class BattleSession {
         return runtimeContext.nextStaticNpcObjGuid(objIdx);
     }
 
-
     /**
      * 生成战斗内唯一的效果实例 ID（对齐 C++ GetUniqueEffectID：战斗内 INT32 序号）。
      */
     public int nextUniqueEffectId() {
         return runtimeContext.nextUniqueEffectId();
     }
-
 
     /**
      * battle 内效果管理器（EffectMgr）。
@@ -2193,8 +2085,6 @@ public class BattleSession {
         return playerRuntimeService.getPlayerRegistry();
     }
 
-
-
     /**
      * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度。
      */
@@ -2213,9 +2103,6 @@ public class BattleSession {
         effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
 
-
-
-
     /**
      * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：通过 effectId 列表展开并创建效果实例。
      */
@@ -2227,10 +2114,10 @@ public class BattleSession {
      * 扩展入口：允许上层传入“上一层技能开始对象”（对齐 C++ m_pcStartSkillGU）。
      */
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                  GameUnit caster,
-                                  List<GameUnit> targets,
-                                  long nowMillis,
-                                  GameUnit startSkillUnit) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit) {
         addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, null);
     }
 
@@ -2240,11 +2127,11 @@ public class BattleSession {
      * 目的：让链式触发出来的子效果继承正确的 skill 语义，避免被动触发与暴击口径偏离。
      */
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                  GameUnit caster,
-                                  List<GameUnit> targets,
-                                  long nowMillis,
-                                  GameUnit startSkillUnit,
-                                  Skill sourceSkill) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill) {
         addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null);
     }
 
@@ -2252,24 +2139,25 @@ public class BattleSession {
      * 扩展入口：允许链路层显式传入 pos/dir（对齐 C++ AddEffectsFromCfg 的 m_cPos/m_cDir 快照语义）。
      */
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                  GameUnit caster,
-                                  List<GameUnit> targets,
-                                  long nowMillis,
-                                  GameUnit startSkillUnit,
-                                  Skill sourceSkill,
-                                  Position chainPos,
-                                  Vector3 chainDir) {
-        effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
+        effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill,
+            chainPos, chainDir);
     }
 
     /**
      * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：结构化 nextCfg（支持 delay/dependedArr）。
      */
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                       GameUnit caster,
-                                       List<GameUnit> targets,
-                                       long nowMillis,
-                                       GameUnit startSkillUnit) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit) {
         addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, null);
     }
 
@@ -2277,11 +2165,11 @@ public class BattleSession {
      * 扩展入口：结构化 nextCfg + 源技能上下文透传。
      */
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                       GameUnit caster,
-                                       List<GameUnit> targets,
-                                       long nowMillis,
-                                       GameUnit startSkillUnit,
-                                       Skill sourceSkill) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill) {
         addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null);
     }
 
@@ -2289,20 +2177,21 @@ public class BattleSession {
      * 扩展入口：结构化 nextCfg + 源技能上下文 + pos/dir 快照透传。
      */
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                       GameUnit caster,
-                                       List<GameUnit> targets,
-                                       long nowMillis,
-                                       GameUnit startSkillUnit,
-                                       Skill sourceSkill,
-                                       Position chainPos,
-                                       Vector3 chainDir) {
-        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir);
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,
+            chainPos, chainDir);
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                       GameUnit caster,
-                                       List<GameUnit> targets,
-                                       long nowMillis) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis) {
         addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, null);
     }
 
@@ -2315,13 +2204,9 @@ public class BattleSession {
         return effectChainFacade.resolveMasterAsHero(master);
     }
 
-
-
     public GameUnit getUnit(long objGuid) {
         return unitRegistry.getUnit(objGuid);
     }
-
-
 
     public java.util.Collection<GameUnit> getAllUnits() {
         return unitRegistry.getAllUnits();
@@ -2335,17 +2220,14 @@ public class BattleSession {
         return unitRegistry.getStatusEffectManager(objGuid);
     }
 
-
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
         return playerRuntimeService.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
     }
-
 
     public void setLockedTarget(long playerGuid, long targetObjGuid) {
         if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setLockedTarget(playerGuid, targetObjGuid))) {
             return;
         }
-
 
         playerRuntimeService.setLockedTarget(playerGuid, targetObjGuid);
     }
@@ -2361,12 +2243,9 @@ public class BattleSession {
         return playerGuid > 0 && playerRuntimeService.isPlayerObserver(playerGuid);
     }
 
-
     public Long getLockedTarget(long playerGuid) {
         return playerRuntimeService.getLockedTarget(playerGuid);
     }
-
-
 
     public int getMaxPlayers() {
         return maxPlayers;
@@ -2375,7 +2254,6 @@ public class BattleSession {
     public List<BattlePlayer> getPlayers() {
         return playerMembershipService.getPlayers();
     }
-
 
     public int getQueueSize() {
         return actorRuntime.getQueueSize();

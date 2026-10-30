@@ -30,7 +30,7 @@ class SceneServerHandlerRegistryTest {
     @DisplayName("16387 必须解析为 SceneReportGCMsgHandler")
     void reportGcMsgHandlerMustOwnMessageId16387() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         ReportGCMsgHandler reportHandler = new ReportGCMsgHandler();
         manager.registerHandler(reportHandler);
 
@@ -39,15 +39,15 @@ class SceneServerHandlerRegistryTest {
         SimpleMessageHandler resolved = manager.getHandler(GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE);
         assertNotNull(resolved, "16387 必须有注册者");
         assertEquals("SceneReportGCMsgHandler", resolved.getName(),
-                "16387 必须归属 SceneReportGCMsgHandler，否则 Gate 转发链再次被抢占");
+            "16387 必须归属 SceneReportGCMsgHandler，否则 Gate 转发链再次被抢占");
     }
 
     @Test
     @DisplayName("GC 直连时代的 AskMoveDirHandler / AskPingSSHandler 必须已被移除")
     void legacyDirectHandlersMustBeRemoved() {
         assertThrows(ClassNotFoundException.class, () -> Class.forName(
-                "com.gzc.just.play.last.war.sceneserver.handler.AskMoveDirHandler"));
+            "com.gzc.just.play.last.war.sceneserver.handler.AskMoveDirHandler"));
         assertThrows(ClassNotFoundException.class, () -> Class.forName(
-                "com.gzc.just.play.last.war.sceneserver.handler.AskPingSSHandler"));
+            "com.gzc.just.play.last.war.sceneserver.handler.AskPingSSHandler"));
     }
 }

@@ -31,8 +31,11 @@ public class StatusEffectManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
 
     private final GameUnit owner;
+
     private final List<StatusEffect> effects = new CopyOnWriteArrayList<>();
+
     private final Map<StatusType, StatusEffect> lastEffectMap = new HashMap<>();
+
     private int effectIdCounter = 0;
 
     /**

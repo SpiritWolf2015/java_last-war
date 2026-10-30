@@ -35,6 +35,7 @@ class BattleEffectTickSystemTickTest {
 
     private static final class RecordingBattleEffectTickSystem extends BattleEffectTickSystem {
         private final List<String> calls = new ArrayList<>();
+
         private final boolean failEffectStage;
 
         private RecordingBattleEffectTickSystem(boolean failEffectStage) {

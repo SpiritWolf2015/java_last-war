@@ -14,7 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class RobotBeHurtedCondition extends ConditionNode {
 
     private final int windowSeconds;
+
     private final int sourceFilter;
+
     private final int hpPercentThreshold;
 
     public RobotBeHurtedCondition(String name, int windowSeconds, int sourceFilter, int hpPercentThreshold) {

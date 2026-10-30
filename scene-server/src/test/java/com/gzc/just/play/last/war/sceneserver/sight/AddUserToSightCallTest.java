@@ -49,6 +49,7 @@ class AddUserToSightCallTest {
     private Hero hero;
 
     private final long playerGuid = 12345L;
+
     private final long heroObjGuid = 1001L;
 
     @Test
@@ -160,7 +161,8 @@ class AddUserToSightCallTest {
      * 模拟 BattleSession.addAllPlayersToSight() 方法的逻辑
      * 这是对齐 C++ CSSBattle::SetBattleState 的调用逻辑
      */
-    private void callAddAllPlayersToSight(PlayerRegistry playerRegistry, UnitRegistry unitRegistry, SightSystem sightSystem) {
+    private void callAddAllPlayersToSight(PlayerRegistry playerRegistry, UnitRegistry unitRegistry,
+        SightSystem sightSystem) {
         var playerToHeroObjGuidMap = playerRegistry.getPlayerToHeroObjGuidMap();
         for (Long pGuid : playerToHeroObjGuidMap.keySet()) {
             if (pGuid == null || pGuid <= 0) {
@@ -190,7 +192,8 @@ class AddUserToSightCallTest {
      * 模拟 BattleSession.addUserToSightForReconnect() 方法的逻辑
      * 这是对齐 C++ CSSBattle::UserReconnectToBattleSS 的调用逻辑
      */
-    private void callAddUserToSightForReconnect(long playerGuid, long heroObjGuid, UnitRegistry unitRegistry, SightSystem sightSystem) {
+    private void callAddUserToSightForReconnect(long playerGuid, long heroObjGuid, UnitRegistry unitRegistry,
+        SightSystem sightSystem) {
         if (playerGuid <= 0) {
             return;
         }

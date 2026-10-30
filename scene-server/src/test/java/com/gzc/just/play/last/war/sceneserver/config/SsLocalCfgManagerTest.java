@@ -49,7 +49,7 @@ class SsLocalCfgManagerTest {
     @DisplayName("条目 SHALL 保留属性与子元素字段")
     void rowsKeepFields() {
         assertTrue(manager.getTable("SS_MapBaseConfig").stream()
-                .anyMatch(row -> !row.isEmpty()), "每行应至少包含一个字段");
+            .anyMatch(row -> !row.isEmpty()), "每行应至少包含一个字段");
     }
 
     private static void assertNonEmpty(String table) {

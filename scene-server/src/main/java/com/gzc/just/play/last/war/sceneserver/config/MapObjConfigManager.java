@@ -49,14 +49,14 @@ public class MapObjConfigManager {
      * 静态 NPC 配置记录（对齐 C++ {@code SMapObjCfg}）。
      */
     public record MapStaticNpcCfg(
-            int mapId,
-            int objTypeId,       // 对齐 C++ eObjTypeID，即 unitTypeId
-            int objIdx,          // 对齐 C++ un32ObjIdx
-            int campId,          // 对齐 C++ n32CampID
-            Position bornPos,    // 对齐 C++ cBornPos
-            Vector3 bornDir,     // 对齐 C++ cBorDir
-            int visibility,      // 对齐 C++ n32Visibility，默认 1000
-            int attackMode       // 对齐 C++ eAttackMode
+        int mapId,
+        int objTypeId,       // 对齐 C++ eObjTypeID，即 unitTypeId
+        int objIdx,          // 对齐 C++ un32ObjIdx
+        int campId,          // 对齐 C++ n32CampID
+        Position bornPos,    // 对齐 C++ cBornPos
+        Vector3 bornDir,     // 对齐 C++ cBorDir
+        int visibility,      // 对齐 C++ n32Visibility，默认 1000
+        int attackMode       // 对齐 C++ eAttackMode
     ) {
     }
 
@@ -143,7 +143,7 @@ public class MapObjConfigManager {
                 if (cfg != null && cfg.mapId() > 0) {
                     if (!seenObjIdxByMap.computeIfAbsent(cfg.mapId(), k -> new HashSet<>()).add(cfg.objIdx())) {
                         LOGGER.error("Duplicate static NPC objIdx={} in mapId={} ({}), "
-                                + "later one would overwrite the earlier unit", cfg.objIdx(), cfg.mapId(), path);
+                            + "later one would overwrite the earlier unit", cfg.objIdx(), cfg.mapId(), path);
                         continue;
                     }
                     cfgByMap.computeIfAbsent(cfg.mapId(), k -> new ArrayList<>()).add(cfg);
@@ -177,11 +177,10 @@ public class MapObjConfigManager {
             Vector3 bornDir = parseVector3(getTagValue(elem, "Orientation"));
 
             return new MapStaticNpcCfg(
-                    mapId, objTypeId, objIdx, campId,
-                    bornPos, bornDir,
-                    Math.max(0, visibility) > 0 ? visibility : 1000,
-                    attackMode
-            );
+                mapId, objTypeId, objIdx, campId,
+                bornPos, bornDir,
+                Math.max(0, visibility) > 0 ? visibility : 1000,
+                attackMode);
         } catch (Exception e) {
             LOGGER.debug("Failed to parse MapObjConfig element", e);
             return null;
@@ -223,10 +222,9 @@ public class MapObjConfigManager {
             return new Position(0, 0, 0);
         }
         return new Position(
-                Integer.parseInt(parts[0].trim()),
-                Integer.parseInt(parts[1].trim()),
-                Integer.parseInt(parts[2].trim())
-        );
+            Integer.parseInt(parts[0].trim()),
+            Integer.parseInt(parts[1].trim()),
+            Integer.parseInt(parts[2].trim()));
     }
 
     private static Vector3 parseVector3(String dir) {
@@ -238,9 +236,8 @@ public class MapObjConfigManager {
             return new Vector3(1, 0, 0);
         }
         return new Vector3(
-                Double.parseDouble(parts[0].trim()),
-                Double.parseDouble(parts[1].trim()),
-                Double.parseDouble(parts[2].trim())
-        );
+            Double.parseDouble(parts[0].trim()),
+            Double.parseDouble(parts[1].trim()),
+            Double.parseDouble(parts[2].trim()));
     }
 }

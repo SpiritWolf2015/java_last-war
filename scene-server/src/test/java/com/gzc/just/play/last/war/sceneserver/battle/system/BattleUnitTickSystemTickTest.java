@@ -27,8 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
-
-
 @DisplayName("BattleUnitTickSystem tick 编排拆分回归")
 class BattleUnitTickSystemTickTest {
 
@@ -46,23 +44,23 @@ class BattleUnitTickSystemTickTest {
         system.tick(1000L, 50L);
 
         assertEquals(List.of(
-                "101:heartbeat",
-                "101:want-skill",
-                "101:auto-attack",
-                "101:stand-attack",
-                "101:move-by-path",
-                "101:skill",
-                "101:sync",
-                "101:lifecycle",
-                "102:heartbeat",
-                "102:want-skill",
-                "102:auto-attack",
-                "102:stand-attack",
-                "102:move-by-path",
-                "102:skill",
-                "102:sync",
-                "102:lifecycle",
-                "remove:101"), system.getCalls());
+            "101:heartbeat",
+            "101:want-skill",
+            "101:auto-attack",
+            "101:stand-attack",
+            "101:move-by-path",
+            "101:skill",
+            "101:sync",
+            "101:lifecycle",
+            "102:heartbeat",
+            "102:want-skill",
+            "102:auto-attack",
+            "102:stand-attack",
+            "102:move-by-path",
+            "102:skill",
+            "102:sync",
+            "102:lifecycle",
+            "remove:101"), system.getCalls());
 
     }
 
@@ -79,20 +77,20 @@ class BattleUnitTickSystemTickTest {
 
         assertDoesNotThrow(() -> system.tick(1000L, 50L));
         assertEquals(List.of(
-                "201:heartbeat",
-                "201:want-skill",
-                "201:auto-attack",
-                "201:stand-attack",
-                "201:move-by-path",
-                "201:skill",
-                "202:heartbeat",
-                "202:want-skill",
-                "202:auto-attack",
-                "202:stand-attack",
-                "202:move-by-path",
-                "202:skill",
-                "202:sync",
-                "202:lifecycle"), system.getCalls());
+            "201:heartbeat",
+            "201:want-skill",
+            "201:auto-attack",
+            "201:stand-attack",
+            "201:move-by-path",
+            "201:skill",
+            "202:heartbeat",
+            "202:want-skill",
+            "202:auto-attack",
+            "202:stand-attack",
+            "202:move-by-path",
+            "202:skill",
+            "202:sync",
+            "202:lifecycle"), system.getCalls());
 
     }
 
@@ -104,22 +102,22 @@ class BattleUnitTickSystemTickTest {
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-                session,
-                session.getUnitRegistry(),
-                session.getPlayerRegistry(),
-                session.getPassiveSkillManager(),
-                null,
-                session.getSightSystem(),
-                movementSyncSystem,
-                actionStateSyncSystem,
-                skillStateSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            session.getPlayerRegistry(),
+            session.getPassiveSkillManager(),
+            null,
+            session.getSightSystem(),
+            movementSyncSystem,
+            actionStateSyncSystem,
+            skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-                session,
-                session.getUnitRegistry(),
-                lifecycleService,
-                skillStateSyncSystem,
-                actionStateSyncSystem,
-                movementSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            lifecycleService,
+            skillStateSyncSystem,
+            actionStateSyncSystem,
+            movementSyncSystem);
 
         long playerGuid = 901L;
         long heroGuid = 902L;
@@ -134,7 +132,8 @@ class BattleUnitTickSystemTickTest {
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE) {
                     furyVals.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.FuryVal.parseFrom(payload));
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE) {
-                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifySkillInfo.parseFrom(payload));
+                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifySkillInfo.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -166,8 +165,8 @@ class BattleUnitTickSystemTickTest {
         assertNotNull(skill);
         skill.cast(1L);
         session.getSightSystem().tick(1L,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
         furyStates.clear();
         furyVals.clear();
         skillInfos.clear();
@@ -187,20 +186,19 @@ class BattleUnitTickSystemTickTest {
         assertNotNull(skillInfoMsgs, "Fury 超时退出后应补发实时 SkillInfo");
         assertEquals(5, skillInfoMsgs.size());
         GSToGC.NotifySkillInfo slot0Msg = skillInfoMsgs.stream()
-                .filter(msg -> msg.getSkillslot() == 0)
-                .findFirst()
-                .orElse(null);
+            .filter(msg -> msg.getSkillslot() == 0)
+            .findFirst()
+            .orElse(null);
         GSToGC.NotifySkillInfo slot1Msg = skillInfoMsgs.stream()
-                .filter(msg -> msg.getSkillslot() == 1)
-                .findFirst()
-                .orElse(null);
+            .filter(msg -> msg.getSkillslot() == 1)
+            .findFirst()
+            .orElse(null);
         assertNotNull(slot0Msg);
         assertNotNull(slot1Msg);
         assertEquals(93001, slot0Msg.getSkillid(), "退出 Fury 后 1 号槽应回到普通技能 ID");
         assertEquals(0, slot0Msg.getTime(), "退出 Fury 后重置的技能冷却应回到 0");
         assertEquals(93002, slot1Msg.getSkillid(), "退出 Fury 后 2 号槽应回到普通技能 ID");
     }
-
 
     @Test
     @DisplayName("tick 应驱动自动普攻从 Pursue 进入 UseSkill")
@@ -210,22 +208,22 @@ class BattleUnitTickSystemTickTest {
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-                session,
-                session.getUnitRegistry(),
-                session.getPlayerRegistry(),
-                session.getPassiveSkillManager(),
-                null,
-                session.getSightSystem(),
-                movementSyncSystem,
-                actionStateSyncSystem,
-                skillStateSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            session.getPlayerRegistry(),
+            session.getPassiveSkillManager(),
+            null,
+            session.getSightSystem(),
+            movementSyncSystem,
+            actionStateSyncSystem,
+            skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-                session,
-                session.getUnitRegistry(),
-                lifecycleService,
-                skillStateSyncSystem,
-                actionStateSyncSystem,
-                movementSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            lifecycleService,
+            skillStateSyncSystem,
+            actionStateSyncSystem,
+            movementSyncSystem);
 
         long playerGuid = 981L;
         long heroGuid = 982L;
@@ -341,7 +339,7 @@ class BattleUnitTickSystemTickTest {
 
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertTrue(normalAttack == null || normalAttack.getLastCastTime() == 0L,
-                "AI Hero 仍应由机器人 BT/auto-attack 主链驱动，不走 stand fallback");
+            "AI Hero 仍应由机器人 BT/auto-attack 主链驱动，不走 stand fallback");
         assertNull(session.getStandAttack(playerGuid), "AI Hero 不应残留 stand-attack runtime");
 
     }
@@ -378,29 +376,27 @@ class BattleUnitTickSystemTickTest {
     @DisplayName("tick 应按生命周期规则自动移除死亡超时召唤物")
     void tickShouldAutoRemoveDeadSummonByLifecycleRule() {
 
-
-
         BattleSession session = new BattleSession(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-                session,
-                session.getUnitRegistry(),
-                session.getPlayerRegistry(),
-                session.getPassiveSkillManager(),
-                null,
-                session.getSightSystem(),
-                movementSyncSystem,
-                actionStateSyncSystem,
-                skillStateSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            session.getPlayerRegistry(),
+            session.getPassiveSkillManager(),
+            null,
+            session.getSightSystem(),
+            movementSyncSystem,
+            actionStateSyncSystem,
+            skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-                session,
-                session.getUnitRegistry(),
-                lifecycleService,
-                skillStateSyncSystem,
-                actionStateSyncSystem,
-                movementSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            lifecycleService,
+            skillStateSyncSystem,
+            actionStateSyncSystem,
+            movementSyncSystem);
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             // 匿名内部类
@@ -423,22 +419,22 @@ class BattleUnitTickSystemTickTest {
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-                session,
-                session.getUnitRegistry(),
-                session.getPlayerRegistry(),
-                session.getPassiveSkillManager(),
-                null,
-                session.getSightSystem(),
-                movementSyncSystem,
-                actionStateSyncSystem,
-                skillStateSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            session.getPlayerRegistry(),
+            session.getPassiveSkillManager(),
+            null,
+            session.getSightSystem(),
+            movementSyncSystem,
+            actionStateSyncSystem,
+            skillStateSyncSystem);
         return new BattleUnitTickSystem(
-                session,
-                session.getUnitRegistry(),
-                lifecycleService,
-                skillStateSyncSystem,
-                actionStateSyncSystem,
-                movementSyncSystem);
+            session,
+            session.getUnitRegistry(),
+            lifecycleService,
+            skillStateSyncSystem,
+            actionStateSyncSystem,
+            movementSyncSystem);
     }
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
@@ -469,15 +465,16 @@ class BattleUnitTickSystemTickTest {
         session.getSkillConfig().addSkillConfig(cfg);
     }
 
-
-
     private static final class RecordingBattleUnitTickSystem extends BattleUnitTickSystem {
 
         private final List<String> calls = new ArrayList<>();
+
         private final long autoRemoveObjGuid;
+
         private final boolean failFirstUnitSkill;
 
-        private RecordingBattleUnitTickSystem(BattleSession session, long autoRemoveObjGuid, boolean failFirstUnitSkill) {
+        private RecordingBattleUnitTickSystem(BattleSession session, long autoRemoveObjGuid,
+            boolean failFirstUnitSkill) {
             super(session, session.getUnitRegistry(), null, null, null, null);
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;
@@ -516,7 +513,6 @@ class BattleUnitTickSystemTickTest {
             }
         }
 
-
         @Override
         protected void processUnitStateAndMovementSync(GameUnit unit, long nowMillis) {
             calls.add(unit.getObjectId() + ":sync");
@@ -542,7 +538,7 @@ class BattleUnitTickSystemTickTest {
 
     private static class TestGameUnit extends GameUnit {
         protected TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                               int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 

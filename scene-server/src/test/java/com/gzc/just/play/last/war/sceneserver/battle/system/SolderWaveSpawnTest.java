@@ -68,7 +68,7 @@ class SolderWaveSpawnTest {
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
         assertTrue(cd - before >= 15000L && cd - before <= 17000L,
-                "首兵延迟应为 BatmanDelay=15000ms，实际 " + (cd - before));
+            "首兵延迟应为 BatmanDelay=15000ms，实际 " + (cd - before));
 
         system.processSolderBorn(cd - 1);
         assertTrue(solderNpcs(session).isEmpty(), "未到首兵延迟不应出兵");
@@ -121,7 +121,7 @@ class SolderWaveSpawnTest {
         assertEquals(0, system.getSolderBornPos(1), "出满后 pos 归零");
         assertEquals(1, system.getSolderBornTimes(1), "出满后 times 递增");
         assertEquals(lastNow + 30000L, system.getSolderNextBornCdMillis(),
-                "出满一轮后 CD 应切 BatchBatmanInterval=30000");
+            "出满一轮后 CD 应切 BatchBatmanInterval=30000");
 
         long nextCd = system.getSolderNextBornCdMillis();
         // 轮间隔未到不出兵
@@ -207,7 +207,7 @@ class SolderWaveSpawnTest {
         // 2026-10-28 10:07 实测 battleId：低 32 位 = 2151820810 > 2^31
         long boundaryBattleId = 1793153183242L;
         assertTrue((boundaryBattleId & 0x80000000L) != 0L, "用例前提：该 battleId 会命中符号位" +
-                "（每 2^31 ms 翻转一次，约 24.86 天）");
+            "（每 2^31 ms 翻转一次，约 24.86 天）");
 
         BattleSession session = newSession(boundaryBattleId);
         BattleSpawnSystem system = new BattleSpawnSystem(session);

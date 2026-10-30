@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
-
 /**
  * NPC类 - 非玩家控制的单位
  *
@@ -29,10 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 public abstract class NPC extends GameUnit {
 
     public enum NpcAiKind {
-        DEFAULT,
-        SOLDIER,
-        WILD,
-        BUILDING
+        DEFAULT, SOLDIER, WILD, BUILDING
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NPC.class);
@@ -41,6 +37,7 @@ public abstract class NPC extends GameUnit {
 
     // NPC属性
     private int npcTypeId;              // NPC类型ID
+
     private String npcName;             // NPC名称
 
     /**
@@ -69,7 +66,6 @@ public abstract class NPC extends GameUnit {
     private long holdNpcOwnerGuid;
 
     // Getter和Setter方法
-
 
     public int getNpcTypeId() {
         return npcTypeId;
@@ -198,8 +194,8 @@ public abstract class NPC extends GameUnit {
         }
         UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
         return cfg != null
-                && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
-                && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
+            && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
+            && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
     }
 
     /**
@@ -221,8 +217,8 @@ public abstract class NPC extends GameUnit {
     public boolean isBaseBuilding() {
         UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
         return cfg != null
-                && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
-                && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
+            && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
+            && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
     }
 
     /**
@@ -250,27 +246,31 @@ public abstract class NPC extends GameUnit {
     // AI相关
 
     private boolean hasAI;              // 是否拥有AI
+
     private int aiState;                // AI状态
 
     // 掉落相关
     private int dropGoldMin;            // 掉落金币最小值
+
     private int dropGoldMax;            // 掉落金币最大值
+
     private int dropExpMin;             // 掉落经验最小值
+
     private int dropExpMax;             // 掉落经验最大值
 
     /**
      * 构造函数
      */
     public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
-               int maxHealth, int maxMana, double attack, double defense, double speed) {
+        int maxHealth, int maxMana, double attack, double defense, double speed) {
         this(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed, null);
     }
 
     public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
-               int maxHealth, int maxMana, double attack, double defense, double speed,
-               BattleSession battleSession) {
+        int maxHealth, int maxMana, double attack, double defense, double speed,
+        BattleSession battleSession) {
         super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed,
-                battleSession);
+            battleSession);
 
         this.npcTypeId = npcTypeId;
         this.npcName = npcName;
@@ -432,8 +432,9 @@ public abstract class NPC extends GameUnit {
         }
         int range = dropGoldMax - dropGoldMin;
         BattleSession session =
-                getSession();
-        java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+            getSession();
+        java.util.Random rng =
+            (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
         return dropGoldMin + rng.nextInt(range);
 
     }
@@ -447,8 +448,9 @@ public abstract class NPC extends GameUnit {
         }
         int range = dropExpMax - dropExpMin;
         BattleSession session =
-                getSession();
-        java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+            getSession();
+        java.util.Random rng =
+            (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
         return dropExpMin + rng.nextInt(range);
 
     }
@@ -541,7 +543,7 @@ public abstract class NPC extends GameUnit {
     @Override
     public String toString() {
         return String.format("NPC{id=%d, npcId=%d, npcName=%s, camp=%s, hp=%d/%d, hasAI=%b, alive=%b}",
-                getObjectId(), npcTypeId, npcName, getCamp(),
-                getCurrentHealth(), getMaxHealth(), hasAI, !isDead());
+            getObjectId(), npcTypeId, npcName, getCamp(),
+            getCurrentHealth(), getMaxHealth(), hasAI, !isDead());
     }
 }

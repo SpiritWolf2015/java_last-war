@@ -20,7 +20,9 @@ public enum DamageType {
     UNKNOWN(0, "未知伤害", 1.0f);       // 未知伤害
 
     private final int code;             // 伤害类型编码
+
     private final String name;          // 伤害类型名称
+
     private final float damageMultiplier; // 伤害倍数
 
     DamageType(int code, String name, float damageMultiplier) {

@@ -343,12 +343,15 @@ class NPCTest {
      */
     private static class TestNPC extends NPC {
         private boolean aiProcessed = false;
+
         private boolean deathProcessed = false;
+
         private int droppedGold = 0;
+
         private int droppedExp = 0;
 
         public TestNPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
-                       int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed);
         }
 

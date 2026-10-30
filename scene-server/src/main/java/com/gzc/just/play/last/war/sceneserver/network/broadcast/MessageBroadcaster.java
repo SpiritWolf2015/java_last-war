@@ -22,14 +22,18 @@ import org.springframework.stereotype.Component;
 public class MessageBroadcaster {
 
     private final String broadcasterId;
-    private final BroadcastQueue broadcastQueue;
-    private final Map<Long, BattlePlayerConnection> playerConnections = new ConcurrentHashMap<>();
-    private final AtomicBoolean running = new AtomicBoolean(false);
-    private volatile Thread broadcastThread;
 
+    private final BroadcastQueue broadcastQueue;
+
+    private final Map<Long, BattlePlayerConnection> playerConnections = new ConcurrentHashMap<>();
+
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    private volatile Thread broadcastThread;
 
     // 广播统计
     private volatile long totalBroadcasted = 0;
+
     private volatile long failedCount = 0;
 
     // 监听器
@@ -70,34 +74,32 @@ public class MessageBroadcaster {
         }
     }
 
-
     /**
      * 启动广播线程
      */
     private void startBroadcastThread() {
         this.broadcastThread = Thread.ofVirtual()
-                .name("BroadcastThread-" + broadcasterId)
-                .start(() -> {
-                    while (running.get()) {
-                        try {
-                            // 从队列获取消息并广播
-                            BroadcastMessage message = broadcastQueue.dequeue();
-                            if (message != null) {
-                                broadcastToTargets(message);
-                            } else {
-                                // 队列为空，等待
-                                Thread.sleep(10);
-                            }
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            break;
-                        } catch (Exception e) {
-                            notifyError(e);
+            .name("BroadcastThread-" + broadcasterId)
+            .start(() -> {
+                while (running.get()) {
+                    try {
+                        // 从队列获取消息并广播
+                        BroadcastMessage message = broadcastQueue.dequeue();
+                        if (message != null) {
+                            broadcastToTargets(message);
+                        } else {
+                            // 队列为空，等待
+                            Thread.sleep(10);
                         }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    } catch (Exception e) {
+                        notifyError(e);
                     }
-                });
+                }
+            });
     }
-
 
     /**
      * 广播消息到战斗中的所有玩家
@@ -109,11 +111,10 @@ public class MessageBroadcaster {
      */
     public boolean broadcastToAllPlayers(long battleId, Message message, int messageTypeId) {
         BroadcastMessage broadcastMsg = new BroadcastMessage(
-                battleId,
-                BroadcastMessage.BroadcastType.BROADCAST_TO_BATTLE,
-                message,
-                messageTypeId
-        );
+            battleId,
+            BroadcastMessage.BroadcastType.BROADCAST_TO_BATTLE,
+            message,
+            messageTypeId);
         return broadcastQueue.enqueue(broadcastMsg);
     }
 
@@ -128,11 +129,10 @@ public class MessageBroadcaster {
      */
     public boolean broadcastToTeam(long battleId, int teamId, Message message, int messageTypeId) {
         BroadcastMessage broadcastMsg = new BroadcastMessage(
-                battleId,
-                BroadcastMessage.BroadcastType.BROADCAST_TO_TEAM,
-                message,
-                messageTypeId
-        );
+            battleId,
+            BroadcastMessage.BroadcastType.BROADCAST_TO_TEAM,
+            message,
+            messageTypeId);
         broadcastMsg.setTeamId(teamId);
         return broadcastQueue.enqueue(broadcastMsg);
     }
@@ -148,11 +148,10 @@ public class MessageBroadcaster {
      */
     public boolean sendToPlayer(long battleId, long playerId, Message message, int messageTypeId) {
         BroadcastMessage broadcastMsg = new BroadcastMessage(
-                battleId,
-                BroadcastMessage.BroadcastType.SEND_TO_PLAYER,
-                message,
-                messageTypeId
-        );
+            battleId,
+            BroadcastMessage.BroadcastType.SEND_TO_PLAYER,
+            message,
+            messageTypeId);
         broadcastMsg.setTargetPlayerId(playerId);
         return broadcastQueue.enqueue(broadcastMsg);
     }
@@ -303,7 +302,7 @@ public class MessageBroadcaster {
      */
     public String getBroadcasterStatistics() {
         return String.format("MessageBroadcaster{id=%s, totalBroadcasted=%d, failed=%d, connections=%d}",
-                           broadcasterId, totalBroadcasted, failedCount, playerConnections.size());
+            broadcasterId, totalBroadcasted, failedCount, playerConnections.size());
     }
 
     /**
@@ -361,9 +360,13 @@ public class MessageBroadcaster {
      */
     public interface BroadcasterListener {
         void onMessageBroadcasted(BroadcastMessage message);
+
         void onBroadcastFailed(BroadcastMessage message, Exception e);
+
         void onConnectionAdded(long playerId, BattlePlayerConnection connection);
+
         void onConnectionRemoved(long playerId, BattlePlayerConnection connection);
+
         void onError(Exception e);
     }
 }

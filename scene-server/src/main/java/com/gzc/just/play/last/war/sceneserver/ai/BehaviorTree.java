@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-
 /**
  * 行为树类 - 管理AI的行为逻辑
  *
@@ -15,9 +14,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class BehaviorTree {
 
     private String treeId;
+
     private BehaviorNode rootNode;
+
     private GameUnit owner;
+
     private BehaviorNode.Result lastTickResult = BehaviorNode.Result.FAILURE;
+
     private long lastTickTime = 0;
 
     /**

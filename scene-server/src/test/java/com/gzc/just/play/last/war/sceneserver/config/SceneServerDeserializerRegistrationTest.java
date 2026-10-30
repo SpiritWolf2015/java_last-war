@@ -32,9 +32,9 @@ class SceneServerDeserializerRegistrationTest {
 
     private static MessageDeserializer find(int messageId) {
         return declared().stream()
-                .filter(a -> a.messageId() == messageId)
-                .findFirst()
-                .orElse(null);
+            .filter(a -> a.messageId() == messageId)
+            .findFirst()
+            .orElse(null);
     }
 
     @Test
@@ -60,6 +60,6 @@ class SceneServerDeserializerRegistrationTest {
         long distinct = all.stream().map(MessageDeserializer::messageId).distinct().count();
         assertEquals(all.size(), distinct, "反序列化登记表出现重复 msgId");
         assertTrue(all.stream().map(MessageDeserializer::name).distinct().count() == all.size(),
-                "反序列化登记表出现重复 name");
+            "反序列化登记表出现重复 name");
     }
 }

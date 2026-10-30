@@ -36,11 +36,11 @@ class ConfigPayloadDecodeFailureTest {
         byte[] broken = new byte[]{0x00, 0x01, 0x02};
 
         CSToSS.NotifyNPCCfgList msg = CSToSS.NotifyNPCCfgList.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
-                .addCfgBytes(ByteString.copyFrom(codec.encode(first)))
-                .addCfgBytes(ByteString.copyFrom(broken))
-                .addCfgBytes(ByteString.copyFrom(codec.encode(second)))
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList)
+            .addCfgBytes(ByteString.copyFrom(codec.encode(first)))
+            .addCfgBytes(ByteString.copyFrom(broken))
+            .addCfgBytes(ByteString.copyFrom(codec.encode(second)))
+            .build();
 
         mgr.loadNpcCfgList(msg);
 

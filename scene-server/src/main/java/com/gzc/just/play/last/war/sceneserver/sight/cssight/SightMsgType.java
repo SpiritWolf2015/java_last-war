@@ -13,8 +13,5 @@ package com.gzc.just.play.last.war.sceneserver.sight.cssight;
  * </ul>
  */
 public enum SightMsgType {
-    ALL,
-    SELF_AND_OB,
-    OB_ONLY,
-    DEFAULT
+    ALL, SELF_AND_OB, OB_ONLY, DEFAULT
 }

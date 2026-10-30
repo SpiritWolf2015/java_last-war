@@ -21,7 +21,6 @@ public class PlayerRegistry {
     /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
     private final ConcurrentHashMap<Long, Boolean> playerIsObserver = new ConcurrentHashMap<>();
 
-
     public ConcurrentHashMap<Long, Long> getPlayerToHeroObjGuidMap() {
         return playerToHeroObjGuid;
     }
@@ -38,7 +37,6 @@ public class PlayerRegistry {
         }
     }
 
-
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
         if (playerGuid <= 0) {
             return;
@@ -54,7 +52,6 @@ public class PlayerRegistry {
             heroObjGuidToPlayerGuid.put(heroObjGuid, playerGuid);
         }
     }
-
 
     public Long getPlayerHeroObjGuid(long playerGuid) {
         return playerToHeroObjGuid.get(playerGuid);
@@ -93,7 +90,6 @@ public class PlayerRegistry {
     public boolean isObserver(long playerGuid) {
         return Boolean.TRUE.equals(playerIsObserver.get(playerGuid));
     }
-
 
     /**
      * 清理所有 "锁定目标 == objGuid" 的记录。

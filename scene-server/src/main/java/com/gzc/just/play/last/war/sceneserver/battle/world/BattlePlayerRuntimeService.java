@@ -12,15 +12,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BattlePlayerRuntimeService {
 
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
+
     private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, HeroAutoAttackRuntime> heroAutoAttackRuntimes = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, HeroStandAttackRuntime> heroStandAttackRuntimes = new ConcurrentHashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
-
-
 
         return playerRegistry;
     }
@@ -42,7 +45,6 @@ public class BattlePlayerRuntimeService {
         }
 
     }
-
 
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
@@ -98,17 +100,17 @@ public class BattlePlayerRuntimeService {
     }
 
     public void setWantUseSkill(long playerGuid,
-                                int skillId,
-                                long targetObjGuid,
-                                double targetX,
-                                double targetZ,
-                                long nowMillis) {
+        int skillId,
+        long targetObjGuid,
+        double targetX,
+        double targetZ,
+        long nowMillis) {
         if (playerGuid <= 0 || skillId <= 0 || targetObjGuid <= 0) {
             clearWantUseSkill(playerGuid);
             return;
         }
         heroSkillChaseRuntimes.put(playerGuid,
-                new HeroSkillChaseRuntime(playerGuid, skillId, targetObjGuid, targetX, targetZ, nowMillis));
+            new HeroSkillChaseRuntime(playerGuid, skillId, targetObjGuid, targetX, targetZ, nowMillis));
     }
 
     public HeroSkillChaseRuntime getWantUseSkill(long playerGuid) {
@@ -132,16 +134,16 @@ public class BattlePlayerRuntimeService {
     }
 
     public void setMoveByPath(long playerGuid,
-                              int pathIndex,
-                              int nodeIndex,
-                              boolean forward,
-                              long nowMillis) {
+        int pathIndex,
+        int nodeIndex,
+        boolean forward,
+        long nowMillis) {
         if (playerGuid <= 0 || pathIndex < 0 || nodeIndex < 0) {
             clearMoveByPath(playerGuid);
             return;
         }
         heroMoveByPathRuntimes.put(playerGuid,
-                new HeroMoveByPathRuntime(playerGuid, pathIndex, nodeIndex, forward, nowMillis));
+            new HeroMoveByPathRuntime(playerGuid, pathIndex, nodeIndex, forward, nowMillis));
     }
 
     public HeroMoveByPathRuntime getMoveByPath(long playerGuid) {

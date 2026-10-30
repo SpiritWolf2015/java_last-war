@@ -53,10 +53,11 @@ public class RobotPutAltarMonsterAction extends ActionNode {
 
         int altarId = lockedTarget.intValue();
         GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
-                .setIndex(altarId)
-                .setType(monsterTypeId)
-                .build();
-        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE, msg.toByteArray());
+            .setIndex(altarId)
+            .setType(monsterTypeId)
+            .build();
+        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+            msg.toByteArray());
         return Result.RUNNING;
 
     }

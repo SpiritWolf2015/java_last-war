@@ -25,9 +25,13 @@ public class BuffEvent {
     }
 
     private final Type type;
+
     private final BuffInstance buffInstance;
+
     private final GameUnit target;
+
     private final GameUnit caster;
+
     private final long timestamp;
 
     public BuffEvent(Type type, BuffInstance buffInstance, GameUnit target, GameUnit caster) {
@@ -61,7 +65,7 @@ public class BuffEvent {
     @Override
     public String toString() {
         return String.format("BuffEvent{type=%s, buff=%s, target=%d, caster=%d, time=%d}",
-                type, buffInstance.getEffectConfig().getEffectName(),
-                target.getObjectId(), caster.getObjectId(), timestamp);
+            type, buffInstance.getEffectConfig().getEffectName(),
+            target.getObjectId(), caster.getObjectId(), timestamp);
     }
 }

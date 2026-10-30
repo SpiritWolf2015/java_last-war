@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 public class SimpleBenchmarkTest {
 
     private List<Integer> list;
+
     private static final int SIZE = 1000;
 
     @BeforeEach

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class UserNetRegistry {
 
     private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, Long> netInfoToGuid = new ConcurrentHashMap<>();
 
     private static long packNetInfoKey(int gateServerId, int gameClientNetId) {

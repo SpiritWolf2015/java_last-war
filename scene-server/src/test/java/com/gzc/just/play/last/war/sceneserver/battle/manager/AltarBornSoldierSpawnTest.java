@@ -24,8 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 class AltarBornSoldierSpawnTest {
 
     private static final long PLAYER_GUID = 401L;
+
     private static final long HERO_GUID = 6001L;
+
     private static final int ALTAR_GUID = 102;
+
     private static final int ALTAR_NPC_TYPE = 21023;
 
     private static final int ALTAR_SOLDIER_TYPE = 22001;
@@ -69,7 +72,7 @@ class AltarBornSoldierSpawnTest {
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-                GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
             // 匿名内部类
         };
         altar.setPosX(10);
@@ -120,7 +123,7 @@ class AltarBornSoldierSpawnTest {
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-                GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
             // 匿名内部类
         };
         altar.setPosX(10);

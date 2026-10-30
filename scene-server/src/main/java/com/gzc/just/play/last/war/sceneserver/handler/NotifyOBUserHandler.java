@@ -48,7 +48,8 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
             return;
         }
 
-        var session = enhancedBattleSessionManager != null ? enhancedBattleSessionManager.getBattleSession(battleId) : null;
+        var session =
+            enhancedBattleSessionManager != null ? enhancedBattleSessionManager.getBattleSession(battleId) : null;
         if (session == null) {
             LOGGER.warn("NotifyOBUser ignored: battle session not found, battleId={}", battleId);
             return;
@@ -76,14 +77,15 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
 
             // 2) 设置新 OB：确保进入 watcher 集合（允许 heroObjGuid==0）
             for (Long p : obPlayers) {
-                if (p == null || p <=0) {
+                if (p == null || p <= 0) {
                     continue;
                 }
                 s.bindPlayerHeroObjGuid(p, 0L);
                 s.setPlayerObserver(p, true);
 
                 // 对齐 C++ CSSBattle::SyncOBSystems：调用 AddISSUserToSight(piUser, eGOCamp_AllPeace, TRUE)
-                s.getSightSystem().addUserToSight(p, com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.ALL_PEACE, true);
+                s.getSightSystem().addUserToSight(p,
+                    com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.ALL_PEACE, true);
             }
         });
 

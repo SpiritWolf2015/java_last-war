@@ -21,7 +21,7 @@ class SightVirtualObjectNewWatcherTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -33,12 +33,12 @@ class SightVirtualObjectNewWatcherTest {
 
     private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
         return GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(1)
-                .setUniqueid(1)
-                .setState(0)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            .setGuid(guid)
+            .setEffectid(1)
+            .setUniqueid(1)
+            .setState(0)
+            .build();
     }
 
     @Test
@@ -72,13 +72,14 @@ class SightVirtualObjectNewWatcherTest {
 
         // 先创建一个 LEVEL_OBJECT（不依赖 seed，只用 tick 做可见性补齐）
         Position far = new Position(10_000, 0, 0);
-        long levelObjGuid = session.getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/50001, /*uniqueId=*/8001, far);
+        long levelObjGuid =
+            session.getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/50001, /*uniqueId=*/8001, far);
         assertTrue(levelObjGuid > 0);
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 再加入新 watcher
         session.bindPlayerHeroObjGuid(p2, h2);
@@ -92,13 +93,12 @@ class SightVirtualObjectNewWatcherTest {
 
         long t1 = 1200;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
-
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(levelObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(levelObjGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(levelObjGuid));
 
         assertTrue(received.contains(p1), "已有 watcher 应可见");
         assertTrue(received.contains(p2), "新加入 watcher 也应可见");
@@ -108,12 +108,12 @@ class SightVirtualObjectNewWatcherTest {
         session.getSightSystem().unregisterLevelObjectModel(8001);
         long t2 = 1600;
         session.getSightSystem().tick(t2,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(levelObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(levelObjGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(levelObjGuid));
 
         assertFalse(received.contains(p1));
         assertFalse(received.contains(p2));
@@ -134,7 +134,8 @@ class SightVirtualObjectNewWatcherTest {
 
         session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
 
-        TestGameUnit ownerUnit = new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit ownerUnit =
+            new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         ownerUnit.initialize();
         ownerUnit.setVisible(true);
         ownerUnit.setActive(true);
@@ -144,7 +145,8 @@ class SightVirtualObjectNewWatcherTest {
 
         // 同阵营其他玩家
         session.bindPlayerHeroObjGuid(otherPlayer, otherHero);
-        TestGameUnit otherUnit = new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit otherUnit =
+            new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         otherUnit.initialize();
         otherUnit.setVisible(true);
         otherUnit.setActive(true);
@@ -153,12 +155,13 @@ class SightVirtualObjectNewWatcherTest {
         session.registerUnit(otherUnit);
 
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 创建 Trap（owner 是 ownerHero）
         Position trapPos = new Position(5, 0, 5);
-        long trapGuid = session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9001, /*uniqueId=*/9001, trapPos);
+        long trapGuid =
+            session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9001, /*uniqueId=*/9001, trapPos);
         assertTrue(trapGuid > 0, "trap 应创建成功");
 
         Set<Long> ownerReceived = new HashSet<>();
@@ -175,13 +178,13 @@ class SightVirtualObjectNewWatcherTest {
         });
 
         session.getSightSystem().tick(1200,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 向 owner 下发 Leading（可见）
         session.getSightSystem().aoiSendToVisibleWatchers(trapGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(trapGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(trapGuid));
 
         assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 trap");
         assertFalse(otherReceived.contains(otherPlayer), "同阵营其他玩家不应看到 trap");
@@ -202,7 +205,8 @@ class SightVirtualObjectNewWatcherTest {
 
         session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
 
-        TestGameUnit ownerUnit = new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit ownerUnit =
+            new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         ownerUnit.initialize();
         ownerUnit.setVisible(true);
         ownerUnit.setActive(true);
@@ -212,7 +216,8 @@ class SightVirtualObjectNewWatcherTest {
 
         // 不同阵营玩家
         session.bindPlayerHeroObjGuid(enemyPlayer, enemyHero);
-        TestGameUnit enemyUnit = new TestGameUnit(enemyHero, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit enemyUnit =
+            new TestGameUnit(enemyHero, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         enemyUnit.initialize();
         enemyUnit.setVisible(true);
         enemyUnit.setActive(true);
@@ -221,12 +226,13 @@ class SightVirtualObjectNewWatcherTest {
         session.registerUnit(enemyUnit);
 
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 创建 Trap
         Position trapPos = new Position(5, 0, 5);
-        long trapGuid = session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9002, /*uniqueId=*/9002, trapPos);
+        long trapGuid =
+            session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9002, /*uniqueId=*/9002, trapPos);
         assertTrue(trapGuid > 0);
 
         Set<Long> ownerReceived = new HashSet<>();
@@ -243,12 +249,12 @@ class SightVirtualObjectNewWatcherTest {
         });
 
         session.getSightSystem().tick(1200,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(trapGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(trapGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(trapGuid));
 
         assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 trap");
         assertFalse(enemyReceived.contains(enemyPlayer), "不同阵营玩家不应看到 trap");
@@ -269,7 +275,8 @@ class SightVirtualObjectNewWatcherTest {
 
         session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
 
-        TestGameUnit ownerUnit = new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit ownerUnit =
+            new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         ownerUnit.initialize();
         ownerUnit.setVisible(true);
         ownerUnit.setActive(true);
@@ -279,7 +286,8 @@ class SightVirtualObjectNewWatcherTest {
 
         // 同阵营其他玩家
         session.bindPlayerHeroObjGuid(otherPlayer, otherHero);
-        TestGameUnit otherUnit = new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit otherUnit =
+            new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         otherUnit.initialize();
         otherUnit.setVisible(true);
         otherUnit.setActive(true);
@@ -288,12 +296,13 @@ class SightVirtualObjectNewWatcherTest {
         session.registerUnit(otherUnit);
 
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 创建 Private Effect
         Position effectPos = new Position(5, 0, 5);
-        long effectGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(ownerHero, /*effectId=*/95001, /*uniqueId=*/95001, effectPos);
+        long effectGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(ownerHero, /*effectId=*/95001,
+            /*uniqueId=*/95001, effectPos);
         assertTrue(effectGuid > 0, "private effect 应创建成功");
 
         Set<Long> ownerReceived = new HashSet<>();
@@ -310,12 +319,12 @@ class SightVirtualObjectNewWatcherTest {
         });
 
         session.getSightSystem().tick(1200,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         session.getSightSystem().aoiSendToVisibleWatchers(effectGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(effectGuid));
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(effectGuid));
 
         assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 private effect");
         assertFalse(otherReceived.contains(otherPlayer), "其他玩家不应看到 private effect");

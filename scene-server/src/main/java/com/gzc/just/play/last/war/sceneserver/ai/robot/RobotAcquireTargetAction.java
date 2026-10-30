@@ -26,7 +26,6 @@ public class RobotAcquireTargetAction extends ActionNode {
 
     private final TargetSelectionService targetSelectionService;
 
-
     public RobotAcquireTargetAction(String name) {
         this(name, new TargetSelectionService(new DefaultHatePolicy()));
     }
@@ -50,7 +49,8 @@ public class RobotAcquireTargetAction extends ActionNode {
 
         Long locked = session.getLockedTarget(playerGuid);
         GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
-        if (lockedUnit != null && !lockedUnit.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+        if (lockedUnit != null && !lockedUnit.isDead()
+            && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 
@@ -59,8 +59,8 @@ public class RobotAcquireTargetAction extends ActionNode {
         if (best == null) {
             if (locked != null && locked > 0) {
                 session.submitMessage(playerGuid,
-                        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
-                        GCToSS.LockTar.newBuilder().setGuid(0L).build().toByteArray());
+                    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+                    GCToSS.LockTar.newBuilder().setGuid(0L).build().toByteArray());
             }
             return Result.FAILURE;
         }

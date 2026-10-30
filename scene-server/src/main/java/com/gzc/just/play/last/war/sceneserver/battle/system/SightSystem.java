@@ -37,8 +37,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 
-
-
 /**
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
@@ -48,8 +46,10 @@ public class SightSystem {
 
     /** 对齐 C++：500ms 一次全量更新；非全量 tick 仅更新敏感对象（降低 O(players*units) 的压力）。 */
     private static final long SIGHT_FULL_UPDATE_INTERVAL_MS = 500;
+
     /** 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）。 */
     private static final double DEFAULT_SIGHT_RANGE = 3000.0;
+
     private static final double MAX_SIGHT_RANGE = 3000.0;
 
     private final BattleSession session;
@@ -72,6 +72,7 @@ public class SightSystem {
 
     /** Link 作为 SightObject（对齐 C++ `CSSSkillEffect_Link`）的注册表。 */
     private final AtomicLong linkObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 500_000_000L);
+
     private final ConcurrentHashMap<LinkKey, Long> linkKeyToObjGuid = new ConcurrentHashMap<>();
 
     /**
@@ -102,8 +103,6 @@ public class SightSystem {
 
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
 
-
-
     /**
      * 虚拟对象的 objGuid 分配器（必须为正数且与单位/Range 尽量区分）。
      * <p>
@@ -115,16 +114,20 @@ public class SightSystem {
 
     /** 第五阶段 child 对象化：Buff/Passive 作为显式 child sight object 的 guid 分段与注册表。 */
     private final AtomicLong buffChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_500_000_000L);
+
     private final AtomicLong passiveChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 2_000_000_000L);
+
     private final ConcurrentHashMap<Integer, Long> buffIdToChildObjGuid = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, BuffSightObject> buffChildObjects = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, Long> passiveUniqueIdToChildObjGuid = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, PassiveSightObject> passiveChildObjects = new ConcurrentHashMap<>();
 
     private volatile long lastSightSyncMillis = 0;
 
     private volatile long lastSightFullUpdateMillis = 0;
-
 
     /** 最近一次 tick 的时间戳（用于 Appear/Disappear 时发送 buff 剩余时间）。 */
     private volatile long lastTickNowMillis = 0;
@@ -138,9 +141,13 @@ public class SightSystem {
     /** 延迟消息数据结构：实现 Comparable，按到期时间排序（早到期的排在前面）。 */
     private static final class DelayedSendMsg implements Comparable<DelayedSendMsg> {
         final byte[] msgBytes;          // 序列化后的消息
+
         final int msgId;                // 消息 ID
+
         final long delayTimeMs;         // 延迟时间（毫秒）
+
         final long submitTimeMs;        // 提交时间（System.currentTimeMillis()）
+
         final Set<Long> targetPlayerGuids; // 目标玩家 GUID 集合
 
         DelayedSendMsg(byte[] msgBytes, int msgId, long delayTimeMs, Set<Long> targetPlayerGuids) {
@@ -167,7 +174,7 @@ public class SightSystem {
 
     /** 第一阶段接口化骨架：统一承载 guid -> sight object / sight light 注册。 */
     private final com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter sightRegistryCenter =
-            new com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter();
+        new com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter();
 
     /** 第一阶段接口化骨架：为视野对象提供 battle/runtime 访问上下文。 */
     private final com.gzc.just.play.last.war.sceneserver.sight.api.SightContext sightContext;
@@ -177,20 +184,27 @@ public class SightSystem {
 
     // 用于立即检查：存储当前的 watcher/object 快照（对齐 C++ AddWatcherAndCheck 的立即检查）
     private final List<Long> currentWatcherGuids = new ArrayList<>();
+
     private final List<Long> currentObjectGuids = new ArrayList<>();
+
     private ConcurrentHashMap<Long, Long> currentPlayerToHeroObjGuid = new ConcurrentHashMap<>();
+
     private ConcurrentHashMap<Long, GameUnit> currentUnits = new ConcurrentHashMap<>();
 
     // WatcherSource/ObjectSource/EventSink 作为字段，便于 addUserToSight() 触发立即检查
     private CssSightMgr.WatcherSource watcherSource;
+
     private CssSightMgr.ObjectSource objectSource;
+
     private CssSightMgr.EventSink legacySink;
+
     private CssSightSourceAdapter sourceAdapter;
 
     public SightSystem(BattleSession session) {
 
         this.session = session;
-        this.sightContext = new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
+        this.sightContext =
+            new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
         this.sightNotifyService = new SightNotifyService(session);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例
@@ -410,12 +424,12 @@ public class SightSystem {
 
         // 初始化 sourceAdapter
         this.sourceAdapter = new com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter(
-                sightContext,
-                sightRegistryCenter,
-                sightRegistryCenter,
-                watcherSource,
-                objectSource,
-                legacySink);
+            sightContext,
+            sightRegistryCenter,
+            sightRegistryCenter,
+            watcherSource,
+            objectSource,
+            legacySink);
     }
 
     public void onPlayerRemoved(long playerGuid) {
@@ -514,7 +528,8 @@ public class SightSystem {
             return;
         }
 
-        long childObjGuid = buffIdToChildObjGuid.computeIfAbsent(buff.getBuffId(), key -> buffChildObjGuidSeq.getAndDecrement());
+        long childObjGuid =
+            buffIdToChildObjGuid.computeIfAbsent(buff.getBuffId(), key -> buffChildObjGuidSeq.getAndDecrement());
         BuffSightObject sightObject = new BuffSightObject(childObjGuid, buff);
         buffChildObjects.put(childObjGuid, sightObject);
         sightRegistryCenter.registerObject(sightObject);
@@ -582,14 +597,16 @@ public class SightSystem {
     }
 
     public void registerPassiveSightObject(PassiveSkillInstance passive) {
-        if (passive == null || passive.getUniqueId() <= 0 || passive.getOwner() == null || passive.getCfg() == null || !passive.getCfg().isHasStartEffect()) {
+        if (passive == null || passive.getUniqueId() <= 0 || passive.getOwner() == null || passive.getCfg() == null
+            || !passive.getCfg().isHasStartEffect()) {
             return;
         }
         long parentObjGuid = passive.getOwner().getObjectId();
         if (parentObjGuid <= 0) {
             return;
         }
-        long childObjGuid = passiveUniqueIdToChildObjGuid.computeIfAbsent(passive.getUniqueId(), key -> passiveChildObjGuidSeq.getAndDecrement());
+        long childObjGuid = passiveUniqueIdToChildObjGuid.computeIfAbsent(passive.getUniqueId(),
+            key -> passiveChildObjGuidSeq.getAndDecrement());
         PassiveSightObject sightObject = new PassiveSightObject(childObjGuid, passive);
         passiveChildObjects.put(childObjGuid, sightObject);
         sightRegistryCenter.registerObject(sightObject);
@@ -663,19 +680,18 @@ public class SightSystem {
      */
 
     public void rebuildWatcherVisibilityForReconnect(long watcherGuid,
-                                                    ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
-                                                    ConcurrentHashMap<Long, GameUnit> units) {
+        ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
+        ConcurrentHashMap<Long, GameUnit> units) {
         if (watcherGuid <= 0
-                || playerToHeroObjGuid == null
-                || units == null
-                || !playerToHeroObjGuid.containsKey(watcherGuid)
-                || session.getBattleUnicastOutboundInternal() == null) {
+            || playerToHeroObjGuid == null
+            || units == null
+            || !playerToHeroObjGuid.containsKey(watcherGuid)
+            || session.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
         disconnectedWatchers.remove(watcherGuid);
         clearWatcherVisibility(watcherGuid, false);
-
 
         Long observerObjGuid = playerToHeroObjGuid.get(watcherGuid);
         if (observerObjGuid != null && observerObjGuid > 0) {
@@ -697,7 +713,6 @@ public class SightSystem {
         lastTickNowMillis = nowMillis;
         tick(nowMillis, playerToHeroObjGuid, units);
     }
-
 
     private void clearWatcherVisibility(long watcherGuid, boolean clearSightOverride) {
         if (watcherGuid <= 0) {
@@ -744,7 +759,6 @@ public class SightSystem {
      * 绑定 watcher 到专用 sightKey（非 CAMP/OB）。
      */
 
-
     public void bindWatcherToSpecialSight(long watcherGuid, int specialGroup) {
         if (watcherGuid <= 0 || specialGroup <= 0) {
             return;
@@ -785,10 +799,9 @@ public class SightSystem {
         lastSightFullUpdateMillis = 0;
     }
 
-
     public void tick(long nowMillis,
-                     ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
-                     ConcurrentHashMap<Long, GameUnit> units) {
+        ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
+        ConcurrentHashMap<Long, GameUnit> units) {
         if (session.getBattleUnicastOutboundInternal() == null) {
             return;
         }
@@ -868,7 +881,6 @@ public class SightSystem {
             }
         }
 
-
         // Link 绑定到 caster/target 之一被移除时，链路对象也应回收。
         ArrayList<Long> linkSnapshot = new ArrayList<>();
         for (var e : linkKeyToObjGuid.entrySet()) {
@@ -903,7 +915,6 @@ public class SightSystem {
             }
         }
 
-
         for (var e : playerVisibleObjGuids.entrySet()) {
 
             long playerGuid = e.getKey();
@@ -921,11 +932,9 @@ public class SightSystem {
                 }
             }
 
-
             if (removeVisibleObjectForWatcher(playerGuid, objGuid, visible)) {
                 toSend.add(objGuid);
             }
-
 
             if (!linkSnapshot.isEmpty()) {
                 for (Long lid : linkSnapshot) {
@@ -933,21 +942,20 @@ public class SightSystem {
                         continue;
                     }
 
-            if (removeVisibleObjectForWatcher(playerGuid, lid, visible)) {
-                // 从 sightRegistryCenter 获取 LinkSightObject（在 unregister 之前保存引用）
-                LinkSightObject removedLink = (LinkSightObject) sightRegistryCenter.getObject(lid);
-                if (removedLink != null) {
-                    sightNotifyService.sendLinkDisappear(playerGuid, removedLink);
+                    if (removeVisibleObjectForWatcher(playerGuid, lid, visible)) {
+                        // 从 sightRegistryCenter 获取 LinkSightObject（在 unregister 之前保存引用）
+                        LinkSightObject removedLink = (LinkSightObject) sightRegistryCenter.getObject(lid);
+                        if (removedLink != null) {
+                            sightNotifyService.sendLinkDisappear(playerGuid, removedLink);
+                        }
+                    }
                 }
             }
-                }
-            }
-
 
             if (!toSend.isEmpty()) {
                 sendDisappear(playerGuid,
-                        toSend,
-                        session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null);
+                    toSend,
+                    session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null);
             }
 
         }
@@ -1000,9 +1008,9 @@ public class SightSystem {
 
     public void onSummonAdded(GameUnit unit,
 
-                             Set<Long> visibleSeedSnapshot,
-                             ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
-                             ConcurrentHashMap<Long, GameUnit> units) {
+        Set<Long> visibleSeedSnapshot,
+        ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
+        ConcurrentHashMap<Long, GameUnit> units) {
         // 召唤物出生后，向当前在视野内的玩家定向发送 GOAppear（并更新 playerVisibleObjGuids）。
         if (unit == null || session.getBattleUnicastOutboundInternal() == null) {
             return;
@@ -1045,12 +1053,10 @@ public class SightSystem {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
                     if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)
-                            && !observer.canRevealInvisibleForSight()) {
+                        && !observer.canRevealInvisibleForSight()) {
                         continue;
                     }
                 }
-
-
 
                 double range = getSightRange(observer);
                 double r2 = range * range;
@@ -1063,10 +1069,8 @@ public class SightSystem {
                 }
             }
 
-
-
             Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,
-                    k -> (visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>()));
+                k -> (visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>()));
 
             if (addVisibleObjectForWatcher(playerGuid, objGuid, current)) {
                 sendAppear(playerGuid, single, units);
@@ -1109,7 +1113,6 @@ public class SightSystem {
             sendAppear(ownerFallback, single, units);
         }
 
-
     }
 
     public void unbindChildSightObject(long parentObjGuid, long childObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
@@ -1145,7 +1148,6 @@ public class SightSystem {
             sendDisappear(ownerFallback, single, units);
         }
 
-
     }
 
     private Set<Long> collectImmediateWatchersForParent(long parentObjGuid) {
@@ -1162,7 +1164,6 @@ public class SightSystem {
         Long ownerPlayerGuid = session.resolvePlayerGuidByHeroObjGuid(parentObjGuid);
         return ownerPlayerGuid != null && ownerPlayerGuid > 0 ? ownerPlayerGuid : 0L;
     }
-
 
     private List<Long> collectChildSightObjectSnapshot(long parentObjGuid) {
         if (parentObjGuid <= 0) {
@@ -1225,8 +1226,8 @@ public class SightSystem {
     }
 
     private GameUnit resolveRegisteredUnitForDispatch(ISSightObject sightObject,
-                                                      long objGuid,
-                                                      ConcurrentHashMap<Long, GameUnit> units) {
+        long objGuid,
+        ConcurrentHashMap<Long, GameUnit> units) {
         if (!(sightObject instanceof GameUnitSightAdapter) || objGuid <= 0) {
             return null;
         }
@@ -1269,8 +1270,6 @@ public class SightSystem {
     public com.gzc.just.play.last.war.sceneserver.sight.api.SightContext getSightContext() {
         return sightContext;
     }
-
-
 
     public com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry getSightObjectRegistry() {
         return sightRegistryCenter;
@@ -1566,7 +1565,7 @@ public class SightSystem {
      * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
      */
     public void sendMsgToWatchersByType(SightMsgType sightType, Message msg, int msgId,
-                                         Set<Long> watcherGuids, long delayTimeMs) {
+        Set<Long> watcherGuids, long delayTimeMs) {
         if (sightType == null) {
             return;
         }
@@ -1639,7 +1638,8 @@ public class SightSystem {
         return sightObject.getSightZ(sightContext);
     }
 
-    private boolean isPointCoveredBySightLight(Position pos, long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+    private boolean isPointCoveredBySightLight(Position pos, long lightObjGuid,
+        ConcurrentHashMap<Long, GameUnit> units) {
         if (pos == null || lightObjGuid <= 0) {
             return false;
         }
@@ -1665,7 +1665,8 @@ public class SightSystem {
             return Collections.emptySet();
         }
 
-        var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+        var playerToHero =
+            session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
         var units = session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null;
         if (playerToHero == null || playerToHero.isEmpty() || units == null || units.isEmpty()) {
             return Collections.emptySet();
@@ -1791,11 +1792,8 @@ public class SightSystem {
     private record RangeKey(long casterGuid, int uniqueId, int specialGroup) {
     }
 
-
     private record LinkKey(long casterGuid, int uniqueId) {
     }
-
-
 
     /**
      * 注册/更新一个普通 Range（非 SPECIAL 分组）。
@@ -1808,11 +1806,11 @@ public class SightSystem {
      * 注册/更新一个 SPECIAL 分组的 Range（非 CAMP/OB）。
      */
     public long registerOrUpdateSpecialRangeModel(int specialGroup,
-                                                  long casterGuid,
-                                                  int effectId,
-                                                  int uniqueId,
-                                                  Vector3 dir,
-                                                  Position pos) {
+        long casterGuid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos) {
         if (specialGroup <= 0) {
             return 0L;
         }
@@ -1820,11 +1818,11 @@ public class SightSystem {
     }
 
     private long registerOrUpdateRangeModelInternal(long casterGuid,
-                                                    int effectId,
-                                                    int uniqueId,
-                                                    Vector3 dir,
-                                                    Position pos,
-                                                    int specialGroup) {
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos,
+        int specialGroup) {
         if (casterGuid <= 0 || effectId <= 0 || uniqueId <= 0 || pos == null) {
             return 0L;
         }
@@ -1848,14 +1846,14 @@ public class SightSystem {
         // 获取旧的 RangeSightObject（替代从 rangeObjGuidToModel 获取旧 Model）
         RangeSightObject prev = (RangeSightObject) sightRegistryCenter.getObject(rangeObjGuid);
         RangeSightObject sightObject = new RangeSightObject(
-                rangeObjGuid,
-                casterGuid,
-                effectId,
-                uniqueId,
-                dir,
-                pos,
-                campGroup,
-                specialGroup);
+            rangeObjGuid,
+            casterGuid,
+            effectId,
+            uniqueId,
+            dir,
+            pos,
+            campGroup,
+            specialGroup);
         sightRegistryCenter.registerObject(sightObject);
         sightRegistryCenter.registerLight(sightObject);
 
@@ -1990,7 +1988,8 @@ public class SightSystem {
         if (specialGroup <= 0) {
             return Collections.emptySet();
         }
-        var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+        var playerToHero =
+            session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
         if (playerToHero == null || playerToHero.isEmpty()) {
             return Collections.emptySet();
         }
@@ -2023,8 +2022,8 @@ public class SightSystem {
             watchers.addAll(getWatchersBySpecialGroup(sightObject.getSpecialGroup()));
         } else {
             var playerToHero = session.getPlayerRegistry() != null
-                    ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
-                    : null;
+                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
+                : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
                 for (Long w : playerToHero.keySet()) {
                     long watcherGuid = w != null ? w : 0L;
@@ -2100,12 +2099,12 @@ public class SightSystem {
         }
 
         Long heroObjGuid = session.getPlayerRegistry() != null
-                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid)
-                : null;
+            ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid)
+            : null;
         if (heroObjGuid != null && heroObjGuid > 0) {
             GameUnit hero = session.getUnitRegistry() != null
-                    ? session.getUnitRegistry().getUnitsMap().get(heroObjGuid)
-                    : null;
+                ? session.getUnitRegistry().getUnitsMap().get(heroObjGuid)
+                : null;
             if (hero != null) {
                 GameObjectCamp camp = hero.getCamp();
                 if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
@@ -2120,9 +2119,6 @@ public class SightSystem {
 
         return cssSightMgr.getDefaultSight();
     }
-
-
-
 
     /**
      * 对齐 C++ {@code CSSBattle::GetSightByCamp(EGameObjectCamp eCamp, bool bIfAutoBuild, bool bIfOBSight)}。
@@ -2251,11 +2247,11 @@ public class SightSystem {
 
         // 获取当前的 playerToHeroObjGuid 和 units
         var playerToHeroObjGuid = session.getPlayerRegistry() != null
-                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
-                : null;
+            ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
+            : null;
         var units = session.getUnitRegistry() != null
-                ? session.getUnitRegistry().getUnitsMap()
-                : null;
+            ? session.getUnitRegistry().getUnitsMap()
+            : null;
 
         if (playerToHeroObjGuid == null || units == null) {
             return;
@@ -2344,7 +2340,7 @@ public class SightSystem {
 
             // 判断对象是否在该 sight 中可见（对齐 C++ pObject->GetOwner() == pSight || pSight->IsInSight(pObject)）
             boolean visible = obj.isInSightContainer(sight, sightContext)
-                    || sight.isInSight(sightContext, obj);
+                || sight.isInSight(sightContext, obj);
             if (!visible) {
                 continue;
             }
@@ -2437,11 +2433,11 @@ public class SightSystem {
     }
 
     public long registerOrUpdateLinkModel(long casterGuid,
-                                          Position beginPos,
-                                          long targetGuid,
-                                          int effectId,
-                                          int uniqueId,
-                                          boolean useCasterPosAsStartPoint) {
+        Position beginPos,
+        long targetGuid,
+        int effectId,
+        int uniqueId,
+        boolean useCasterPosAsStartPoint) {
         if (casterGuid <= 0 || targetGuid <= 0 || effectId <= 0 || uniqueId <= 0) {
             return 0L;
         }
@@ -2451,13 +2447,13 @@ public class SightSystem {
         // 获取旧的 LinkSightObject（替代从 linkObjGuidToModel 获取旧 Model）
         LinkSightObject prev = (LinkSightObject) sightRegistryCenter.getObject(linkObjGuid);
         LinkSightObject sightObject = new LinkSightObject(
-                linkObjGuid,
-                casterGuid,
-                targetGuid,
-                effectId,
-                uniqueId,
-                beginPos,
-                useCasterPosAsStartPoint);
+            linkObjGuid,
+            casterGuid,
+            targetGuid,
+            effectId,
+            uniqueId,
+            beginPos,
+            useCasterPosAsStartPoint);
         sightRegistryCenter.registerObject(sightObject);
         // 对齐 C++ CSSkillEffect_Link::Begin()：将 Link 注册为 target 的 child sight object
         bindChildSightObject(targetGuid, linkObjGuid, null);
@@ -2567,10 +2563,7 @@ public class SightSystem {
         return out.isEmpty() ? Collections.emptySet() : out;
     }
 
-
-
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
-
 
     private enum VirtualCategory {
         /** 典型：陷阱/地雷/机关（只对 owner 可见，且对 owner 恒可见）。 */
@@ -2584,30 +2577,26 @@ public class SightSystem {
     private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId, int specialGroup) {
     }
 
-
     public long registerOrUpdateTrapModel(long ownerObjGuid, int trapId, int uniqueId, Position pos) {
         return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos, 0);
     }
-
 
     public boolean unregisterTrapModel(long ownerObjGuid, int uniqueId) {
         return unregisterVirtualModel(VirtualCategory.TRAP, ownerObjGuid, uniqueId, /*scopedSightGroup=*/0);
     }
 
-
     public long registerOrUpdatePrivateEffectModel(long ownerObjGuid, int effectId, int uniqueId, Position pos) {
         return registerOrUpdateVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, effectId, uniqueId, pos, 0);
     }
-
 
     public boolean unregisterPrivateEffectModel(long ownerObjGuid, int uniqueId) {
         return unregisterVirtualModel(VirtualCategory.PRIVATE_EFFECT, ownerObjGuid, uniqueId, /*scopedSightGroup=*/0);
     }
 
-
     public long registerOrUpdateLevelObjectModel(int objectId, int uniqueId, Position pos) {
         // LEVEL_OBJECT 不强制要求 owner。
-        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, 0);
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos,
+            0);
     }
 
     /**
@@ -2617,11 +2606,13 @@ public class SightSystem {
         if (specialGroup <= 0) {
             return 0L;
         }
-        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos, specialGroup);
+        return registerOrUpdateVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, objectId, uniqueId, pos,
+            specialGroup);
     }
 
     public boolean unregisterLevelObjectModel(int uniqueId) {
-        return unregisterVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, uniqueId, /*scopedSightGroup=*/0);
+        return unregisterVirtualModel(VirtualCategory.LEVEL_OBJECT, /*ownerObjGuid=*/0L, uniqueId,
+            /*scopedSightGroup=*/0);
     }
 
     public boolean unregisterSpecialLevelObjectModel(int specialGroup, int uniqueId) {
@@ -2632,11 +2623,11 @@ public class SightSystem {
     }
 
     private long registerOrUpdateVirtualModel(VirtualCategory category,
-                                              long ownerObjGuid,
-                                              int typeId,
-                                              int uniqueId,
-                                              Position pos,
-                                              int specialGroup) {
+        long ownerObjGuid,
+        int typeId,
+        int uniqueId,
+        Position pos,
+        int specialGroup) {
         if (category == null || uniqueId <= 0 || pos == null) {
             return 0L;
         }
@@ -2651,13 +2642,13 @@ public class SightSystem {
         // 获取旧的 VirtualSightObject（替代从 virtualObjGuidToModel 获取旧 Model）
         VirtualSightObject prev = (VirtualSightObject) sightRegistryCenter.getObject(objGuid);
         VirtualSightObject sightObject = new VirtualSightObject(
-                objGuid,
-                VirtualSightObject.Category.valueOf(category.name()),
-                ownerObjGuid,
-                typeId,
-                uniqueId,
-                pos,
-                specialGroup);
+            objGuid,
+            VirtualSightObject.Category.valueOf(category.name()),
+            ownerObjGuid,
+            typeId,
+            uniqueId,
+            pos,
+            specialGroup);
         sightRegistryCenter.registerObject(sightObject);
 
         // 对齐 C++ AddSightObject：新对象加入时尽量让 owner 能立即定向发送（不等下一次 tick）。
@@ -2669,7 +2660,6 @@ public class SightSystem {
 
     }
 
-
     private void seedVirtualVisibility(VirtualSightObject sightObject) {
         if (sightObject == null || sightObject.getSightGuid() <= 0) {
             return;
@@ -2679,7 +2669,8 @@ public class SightSystem {
         // - 全局对象：对所有 watcher 恒可见
         // - SPECIAL 分组对象：仅对匹配专用 sight 的 watcher 可见
         if (sightObject.getCategory() == VirtualSightObject.Category.LEVEL_OBJECT) {
-            var playerToHero = session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+            var playerToHero =
+                session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
                 for (Long wg : playerToHero.keySet()) {
                     long watcherGuid = (wg != null) ? wg : 0L;
@@ -2702,9 +2693,9 @@ public class SightSystem {
             return;
         }
 
-
         // owner-only：把对象先 seed 到 owner 的 visible 集合里。
-        if (sightObject.getCategory() == VirtualSightObject.Category.TRAP || sightObject.getCategory() == VirtualSightObject.Category.PRIVATE_EFFECT) {
+        if (sightObject.getCategory() == VirtualSightObject.Category.TRAP
+            || sightObject.getCategory() == VirtualSightObject.Category.PRIVATE_EFFECT) {
             Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(sightObject.getOwnerObjGuid());
             if (playerGuid != null && isWatcherEligibleForAoi(playerGuid)) {
                 Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new HashSet<>());
@@ -2713,8 +2704,8 @@ public class SightSystem {
         }
     }
 
-
-    private boolean unregisterVirtualModel(VirtualCategory category, long ownerObjGuid, int uniqueId, int scopedSightGroup) {
+    private boolean unregisterVirtualModel(VirtualCategory category, long ownerObjGuid, int uniqueId,
+        int scopedSightGroup) {
         if (category == null || uniqueId <= 0) {
             return false;
         }
@@ -2780,9 +2771,9 @@ public class SightSystem {
     }
 
     private void sendAppear(long playerGuid,
-                            List<Long> objGuids,
-                            ConcurrentHashMap<Long, GameUnit> units,
-                            boolean includeSummonLifeSnapshot) {
+        List<Long> objGuids,
+        ConcurrentHashMap<Long, GameUnit> units,
+        boolean includeSummonLifeSnapshot) {
         if (objGuids == null || objGuids.isEmpty()) {
             return;
         }
@@ -2810,9 +2801,9 @@ public class SightSystem {
 
         if (!resolvedUnits.isEmpty()) {
             sightNotifyService.sendUnitsAppear(playerGuid,
-                    resolvedUnits,
-                    resolveSightNowMillis(lastTickNowMillis),
-                    includeSummonLifeSnapshot);
+                resolvedUnits,
+                resolveSightNowMillis(lastTickNowMillis),
+                includeSummonLifeSnapshot);
         }
     }
 

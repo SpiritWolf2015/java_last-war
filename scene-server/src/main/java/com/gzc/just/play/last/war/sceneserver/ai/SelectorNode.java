@@ -44,7 +44,7 @@ public class SelectorNode extends BehaviorNode {
             }
 
             if (existing.getNodeType() == NodeType.ACTION
-                    && (child.getNodeType() == NodeType.SELECTOR
+                && (child.getNodeType() == NodeType.SELECTOR
                     || child.getNodeType() == NodeType.SEQUENCE
                     || child.getNodeType() == NodeType.PARALLEL)) {
                 children.add(i, child);

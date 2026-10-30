@@ -28,7 +28,9 @@ class StatusEffectManagerTest {
     private GameUnit mockOwner;
 
     private StatusEffectManager effectManager;
+
     private StatusEffect testEffect;
+
     private StatusEffect testEffect2;
 
     /**
@@ -36,11 +38,12 @@ class StatusEffectManagerTest {
      */
     static class TestStatusEffect extends StatusEffect {
         private boolean periodicDamage;
+
         private boolean stackable;
 
         public TestStatusEffect(String id, StatusType statusType, GameUnit target,
-                                long duration, GameUnit source, int level, double power,
-                                boolean stackable, boolean periodicDamage) {
+            long duration, GameUnit source, int level, double power,
+            boolean stackable, boolean periodicDamage) {
             super(id, statusType, target, duration, source, level, power);
             this.stackable = stackable;
             this.periodicDamage = periodicDamage;
@@ -94,7 +97,7 @@ class StatusEffectManagerTest {
      */
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                           int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -152,7 +155,8 @@ class StatusEffectManagerTest {
     void testApplySameTypeEffect() {
         effectManager.applyEffect(testEffect);
 
-        StatusEffect sameTypeEffect = new TestStatusEffect("effect3", StatusType.POWER, mockOwner, 1500, null, 4, 1.3, false, false);
+        StatusEffect sameTypeEffect =
+            new TestStatusEffect("effect3", StatusType.POWER, mockOwner, 1500, null, 4, 1.3, false, false);
         effectManager.applyEffect(sameTypeEffect);
 
         List<StatusEffect> activeEffects = effectManager.getActiveEffects();
@@ -167,8 +171,10 @@ class StatusEffectManagerTest {
     @Test
     @DisplayName("测试5: 应用堆叠效果")
     void testApplyStackableEffect() {
-        TestStatusEffect stackableEffect1 = new TestStatusEffect("effect1", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
-        TestStatusEffect stackableEffect2 = new TestStatusEffect("effect2", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
+        TestStatusEffect stackableEffect1 =
+            new TestStatusEffect("effect1", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
+        TestStatusEffect stackableEffect2 =
+            new TestStatusEffect("effect2", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
 
         effectManager.applyEffect(stackableEffect1);
         effectManager.applyEffect(stackableEffect2);
@@ -200,7 +206,8 @@ class StatusEffectManagerTest {
     @DisplayName("测试7: 移除不存在的效果")
     void testRemoveNonExistentEffect() {
         effectManager.applyEffect(testEffect);
-        StatusEffect nonExistentEffect = new TestStatusEffect("effect99", StatusType.HASTE, mockOwner, 1000, null, 5, 1.5, false, false);
+        StatusEffect nonExistentEffect =
+            new TestStatusEffect("effect99", StatusType.HASTE, mockOwner, 1000, null, 5, 1.5, false, false);
 
         effectManager.removeEffect(nonExistentEffect);
         assertEquals(1, effectManager.getActiveEffects().size());
@@ -212,7 +219,7 @@ class StatusEffectManagerTest {
         effectManager.applyEffect(testEffect);
         assertEquals(1, effectManager.getActiveEffects().size());
 
-        effectManager.removeEffect((StatusEffect)null);
+        effectManager.removeEffect((StatusEffect) null);
         assertEquals(1, effectManager.getActiveEffects().size());
     }
 
@@ -222,7 +229,8 @@ class StatusEffectManagerTest {
         effectManager.applyEffect(testEffect);  // POWER
         effectManager.applyEffect(testEffect2); // FRAGILE
 
-        StatusEffect anotherPowerEffect = new TestStatusEffect("effect3", StatusType.POWER, mockOwner, 1500, null, 4, 1.3, false, false);
+        StatusEffect anotherPowerEffect =
+            new TestStatusEffect("effect3", StatusType.POWER, mockOwner, 1500, null, 4, 1.3, false, false);
         effectManager.applyEffect(anotherPowerEffect);
 
         assertEquals(2, effectManager.getActiveEffects().size());
@@ -252,8 +260,10 @@ class StatusEffectManagerTest {
     @DisplayName("测试11: 更新效果（部分过期）")
     void testUpdateEffectsSomeExpired() {
         // 创建一个持续时间很短的效果和一个持续时间较长的效果
-        TestStatusEffect shortEffect = new TestStatusEffect("short", StatusType.POWER, mockOwner, 100, null, 1, 1.2, false, false);
-        TestStatusEffect longEffect = new TestStatusEffect("long", StatusType.FRAGILE, mockOwner, 5000, null, 1, 0.8, false, false);
+        TestStatusEffect shortEffect =
+            new TestStatusEffect("short", StatusType.POWER, mockOwner, 100, null, 1, 1.2, false, false);
+        TestStatusEffect longEffect =
+            new TestStatusEffect("long", StatusType.FRAGILE, mockOwner, 5000, null, 1, 0.8, false, false);
 
         effectManager.applyEffect(shortEffect);
         effectManager.applyEffect(longEffect);
@@ -280,8 +290,10 @@ class StatusEffectManagerTest {
     @DisplayName("测试12: 更新效果（全部过期）")
     void testUpdateEffectsAllExpired() {
         // 创建两个持续时间很短的效果
-        TestStatusEffect shortEffect1 = new TestStatusEffect("short1", StatusType.POWER, mockOwner, 100, null, 1, 1.2, false, false);
-        TestStatusEffect shortEffect2 = new TestStatusEffect("short2", StatusType.FRAGILE, mockOwner, 100, null, 1, 0.8, false, false);
+        TestStatusEffect shortEffect1 =
+            new TestStatusEffect("short1", StatusType.POWER, mockOwner, 100, null, 1, 1.2, false, false);
+        TestStatusEffect shortEffect2 =
+            new TestStatusEffect("short2", StatusType.FRAGILE, mockOwner, 100, null, 1, 0.8, false, false);
 
         effectManager.applyEffect(shortEffect1);
         effectManager.applyEffect(shortEffect2);
@@ -362,7 +374,8 @@ class StatusEffectManagerTest {
         assertEquals(1.5, damageModifier, 0.01f);
 
         // 添加虚弱效果
-        StatusEffect weaknessEffect = new TestStatusEffect("weakness", StatusType.WEAKNESS, mockOwner, 2000, null, 1, 1.0, false, false);
+        StatusEffect weaknessEffect =
+            new TestStatusEffect("weakness", StatusType.WEAKNESS, mockOwner, 2000, null, 1, 1.0, false, false);
         effectManager.applyEffect(weaknessEffect);
 
         // 力量和虚弱同时存在，根据StatusEffectManager的实现会相乘
@@ -380,7 +393,8 @@ class StatusEffectManagerTest {
         assertEquals(0.7, defenseModifier, 0.01f);
 
         // 添加护盾效果
-        StatusEffect shieldEffect = new TestStatusEffect("shield", StatusType.SHIELD, mockOwner, 2000, null, 1, 1.0, false, false);
+        StatusEffect shieldEffect =
+            new TestStatusEffect("shield", StatusType.SHIELD, mockOwner, 2000, null, 1, 1.0, false, false);
         effectManager.applyEffect(shieldEffect);
 
         // 脆弱和护盾同时存在，效果可能叠加
@@ -392,7 +406,8 @@ class StatusEffectManagerTest {
     @DisplayName("测试19: 计算移动速度修正")
     void testCalculateSpeedModifier() {
         // 添加减速效果
-        StatusEffect slowEffect = new TestStatusEffect("slow", StatusType.SLOW, mockOwner, 1000, null, 1, 1.0, false, false);
+        StatusEffect slowEffect =
+            new TestStatusEffect("slow", StatusType.SLOW, mockOwner, 1000, null, 1, 1.0, false, false);
         effectManager.applyEffect(slowEffect);
 
         // 获取移动速度修正值
@@ -400,7 +415,8 @@ class StatusEffectManagerTest {
         assertEquals(0.5, speedModifier, 0.01f);
 
         // 添加加速效果
-        StatusEffect hasteEffect = new TestStatusEffect("haste", StatusType.HASTE, mockOwner, 1000, null, 1, 1.0, false, false);
+        StatusEffect hasteEffect =
+            new TestStatusEffect("haste", StatusType.HASTE, mockOwner, 1000, null, 1, 1.0, false, false);
         effectManager.applyEffect(hasteEffect);
 
         // 减速和加速同时存在，效果可能叠加
@@ -413,7 +429,8 @@ class StatusEffectManagerTest {
     @Test
     @DisplayName("测试20: 应用持续伤害效果")
     void testApplyPeriodicDamageEffect() {
-        TestStatusEffect poisonEffect = new TestStatusEffect("poison", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
+        TestStatusEffect poisonEffect =
+            new TestStatusEffect("poison", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
         effectManager.applyEffect(poisonEffect);
 
         List<StatusEffect> activeEffects = effectManager.getActiveEffects();
@@ -424,7 +441,8 @@ class StatusEffectManagerTest {
     @Test
     @DisplayName("测试21: 检查持续伤害效果")
     void testCheckPeriodicDamageEffect() {
-        TestStatusEffect poisonEffect = new TestStatusEffect("poison", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
+        TestStatusEffect poisonEffect =
+            new TestStatusEffect("poison", StatusType.POISON, mockOwner, 1000, null, 1, 10.0, true, true);
         effectManager.applyEffect(poisonEffect);
 
         // 检查效果是否活跃
@@ -439,7 +457,8 @@ class StatusEffectManagerTest {
     @Test
     @DisplayName("测试22: 持续伤害效果过期")
     void testExpiredPeriodicDamageEffect() {
-        TestStatusEffect poisonEffect = new TestStatusEffect("poison", StatusType.POISON, mockOwner, 100, null, 1, 10.0, true, true);
+        TestStatusEffect poisonEffect =
+            new TestStatusEffect("poison", StatusType.POISON, mockOwner, 100, null, 1, 10.0, true, true);
         effectManager.applyEffect(poisonEffect);
 
         // 等待效果过期
@@ -494,7 +513,8 @@ class StatusEffectManagerTest {
         assertFalse(effectManager.isControlled());
 
         // 添加眩晕效果
-        StatusEffect stunEffect = new TestStatusEffect("stun", StatusType.STUN, mockOwner, 1000, null, 1, 1.0, false, false);
+        StatusEffect stunEffect =
+            new TestStatusEffect("stun", StatusType.STUN, mockOwner, 1000, null, 1, 1.0, false, false);
         effectManager.applyEffect(stunEffect);
 
         assertTrue(effectManager.isControlled());

@@ -33,9 +33,9 @@ public class AttributeCalculator {
      * @return 最终属性值
      */
     public static float calculateFinalAttribute(float baseValue,
-                                              List<AttributeModifier> additiveModifiers,
-                                              List<AttributeModifier> multiplicativeModifiers,
-                                              GameUnit unit) {
+        List<AttributeModifier> additiveModifiers,
+        List<AttributeModifier> multiplicativeModifiers,
+        GameUnit unit) {
 
         // 1. 基础值
         float result = baseValue;
@@ -181,7 +181,6 @@ public class AttributeCalculator {
         return (100.0f - def) / (100.0f - 2.0f * def);
     }
 
-
     /**
      * 计算暴击
      *
@@ -214,7 +213,6 @@ public class AttributeCalculator {
         return new CriticalResult(isCritical, finalDamage);
     }
 
-
     /**
      * 计算闪避
      *
@@ -234,7 +232,6 @@ public class AttributeCalculator {
         return r.nextInt(10000) < rate;
     }
 
-
     /**
      * 计算生命偷取。
      * <p>
@@ -249,7 +246,8 @@ public class AttributeCalculator {
             return 0;
         }
 
-        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(damage * lifeStealPermille / 1000.0f);
+        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath
+            .truncToInt(damage * lifeStealPermille / 1000.0f);
     }
 
     /**
@@ -266,15 +264,16 @@ public class AttributeCalculator {
             return 0;
         }
 
-        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(damage * spellVampPermille / 1000.0f);
+        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath
+            .truncToInt(damage * spellVampPermille / 1000.0f);
     }
-
 
     /**
      * 暴击结果
      */
     public static class CriticalResult {
         private final boolean critical;
+
         private final float damage;
 
         public CriticalResult(boolean critical, float damage) {
@@ -296,12 +295,15 @@ public class AttributeCalculator {
      */
     public static class AttributeModifier {
         private final EffectConfig.AttributeType sourceAttribute;
+
         private final float coefficient;
+
         private final float flatValue;
+
         private final boolean percentage;
 
         public AttributeModifier(EffectConfig.AttributeType sourceAttribute,
-                               float coefficient, float flatValue, boolean percentage) {
+            float coefficient, float flatValue, boolean percentage) {
             this.sourceAttribute = sourceAttribute;
             this.coefficient = coefficient;
             this.flatValue = flatValue;
@@ -321,12 +323,25 @@ public class AttributeCalculator {
         }
 
         // Getter 方法
-        public EffectConfig.AttributeType getSourceAttribute() { return sourceAttribute; }
-        public float getCoefficient() { return coefficient; }
-        public float getFlatValue() { return flatValue; }
-        public boolean isPercentage() { return percentage; }
+        public EffectConfig.AttributeType getSourceAttribute() {
+            return sourceAttribute;
+        }
+
+        public float getCoefficient() {
+            return coefficient;
+        }
+
+        public float getFlatValue() {
+            return flatValue;
+        }
+
+        public boolean isPercentage() {
+            return percentage;
+        }
 
         // 兼容方法
-        public EffectConfig.AttributeType getAttributeType() { return sourceAttribute; }
+        public EffectConfig.AttributeType getAttributeType() {
+            return sourceAttribute;
+        }
     }
 }

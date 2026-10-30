@@ -43,8 +43,11 @@ class BattleServiceFinishRulesTest {
     private static final long BATTLE_ID = 7777L;
 
     private BattleService svc;
+
     private EnhancedBattleSessionManager mgr;
+
     private BattleSession session;
+
     private BattleMapNpcManager mapNpcManager;
 
     @BeforeEach
@@ -58,7 +61,7 @@ class BattleServiceFinishRulesTest {
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
         setField(svc, "finishRules", new BattleFinishRulesService(
-                new MapBaseConfigManager(), new BattleFinishProtectConfig()));
+            new MapBaseConfigManager(), new BattleFinishProtectConfig()));
     }
 
     @Test
@@ -97,7 +100,7 @@ class BattleServiceFinishRulesTest {
         when(session.getMapNpcManager()).thenReturn(mapNpcManager);
 
         java.lang.reflect.Method bootstrap = BattleService.class.getDeclaredMethod(
-                "bootstrapBattleWorldIfNeeded", BattleInfo.class, String.class);
+            "bootstrapBattleWorldIfNeeded", BattleInfo.class, String.class);
         bootstrap.setAccessible(true);
         bootstrap.invoke(svc, battle, "unitTest");
 
@@ -108,9 +111,9 @@ class BattleServiceFinishRulesTest {
     @DisplayName("BattleService 不应再残留 30 秒超时常量与全灭判定")
     void legacyFinishRules_shouldBeRemoved() {
         assertThrows(NoSuchFieldException.class,
-                () -> BattleService.class.getDeclaredField("IN_PROGRESS_AUTO_FINISH_MS"));
+            () -> BattleService.class.getDeclaredField("IN_PROGRESS_AUTO_FINISH_MS"));
         assertThrows(NoSuchMethodException.class,
-                () -> BattleService.class.getDeclaredMethod("determineWinnerTeamIfAny", BattleInfo.class));
+            () -> BattleService.class.getDeclaredMethod("determineWinnerTeamIfAny", BattleInfo.class));
     }
 
     @Test
@@ -126,7 +129,7 @@ class BattleServiceFinishRulesTest {
         svc.finishBattleById(BATTLE_ID, 2, "baseDestroyed:camp=2");
 
         ArgumentCaptor<com.google.protobuf.Message> captor =
-                ArgumentCaptor.forClass(com.google.protobuf.Message.class);
+            ArgumentCaptor.forClass(com.google.protobuf.Message.class);
         verify(session).sendMsgToOB(captor.capture(), anyInt());
         Object captured = captor.getValue();
         assertTrue(captured instanceof GSToGC.BattleFinish, "captured=" + captured);

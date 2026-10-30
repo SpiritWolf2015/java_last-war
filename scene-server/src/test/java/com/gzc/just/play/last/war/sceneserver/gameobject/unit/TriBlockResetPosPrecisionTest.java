@@ -43,7 +43,6 @@ class TriBlockResetPosPrecisionTest {
         // Java 的 GridNavMap.isStaticBlocked(x,y) 当前同样不会因为 tri-block 把整格判为不可走。
         assertFalse(map.isStaticBlocked(0, 0));
 
-
         BattleSession session = new BattleSession(7002L, "tri-block-reset");
         session.setNavMap(map);
 

@@ -17,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
-
 /**
  * 技能效果工厂类
  *
@@ -35,7 +34,7 @@ public class SkillEffectFactory {
      * 创建技能效果
      */
     public static SkillEffect createEffect(EffectConfig config, GameUnit caster,
-                                         List<GameUnit> targets, long currentTime) {
+        List<GameUnit> targets, long currentTime) {
         if (config == null || caster == null || targets == null) {
             return null;
         }
@@ -48,19 +47,18 @@ public class SkillEffectFactory {
                 return null;
             }
             BattleSession session = caster.getSession();
-            java.util.Random rng = (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+            java.util.Random rng =
+                (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
             if (chance < 1.0f && rng.nextFloat() > chance) {
                 return null;
             }
 
-
             // triggerDelay/延迟命中：由 battle 级 EffectMgr 负责调度（waiting 队列 -> active 队列）。
             return createEffectInternal(config, caster, targets, currentTime);
 
-
         } catch (Exception e) {
             LOGGER.error("Failed to create skill effect: effectId={}, effectName={}",
-                    config.getEffectId(), config.getEffectName(), e);
+                config.getEffectId(), config.getEffectName(), e);
             return null;
         }
     }
@@ -69,7 +67,7 @@ public class SkillEffectFactory {
      * 创建“立即触发”的效果实例（不处理 triggerDelay）。
      */
     private static SkillEffect createEffectInternal(EffectConfig config, GameUnit caster,
-                                                   List<GameUnit> targets, long currentTime) {
+        List<GameUnit> targets, long currentTime) {
         switch (config.getEffectType()) {
             case DAMAGE:
                 return new DamageEffect(config, caster, targets, currentTime);
@@ -113,9 +111,11 @@ public class SkillEffectFactory {
 
                         if (targets.isEmpty()) {
                             if (config.getStartNextEffects() != null && !config.getStartNextEffects().isEmpty()) {
-                                session.addEffectsFromNextCfgs(config.getStartNextEffects(), caster, targets, startTime, this.startSkillUnit, sourceSkill);
+                                session.addEffectsFromNextCfgs(config.getStartNextEffects(), caster, targets, startTime,
+                                    this.startSkillUnit, sourceSkill);
                             } else {
-                                session.addEffectsFromCfg(config.getStartNextEffectIds(), caster, targets, startTime, this.startSkillUnit, sourceSkill);
+                                session.addEffectsFromCfg(config.getStartNextEffectIds(), caster, targets, startTime,
+                                    this.startSkillUnit, sourceSkill);
                             }
                             return;
                         }
@@ -132,9 +132,11 @@ public class SkillEffectFactory {
                             List<GameUnit> singletonTarget = java.util.Collections.singletonList(t);
 
                             if (config.getStartNextEffects() != null && !config.getStartNextEffects().isEmpty()) {
-                                session.addEffectsFromNextCfgs(config.getStartNextEffects(), caster, singletonTarget, startTime, startSkillUnitForTarget, sourceSkill);
+                                session.addEffectsFromNextCfgs(config.getStartNextEffects(), caster, singletonTarget,
+                                    startTime, startSkillUnitForTarget, sourceSkill);
                             } else {
-                                session.addEffectsFromCfg(config.getStartNextEffectIds(), caster, singletonTarget, startTime, startSkillUnitForTarget, sourceSkill);
+                                session.addEffectsFromCfg(config.getStartNextEffectIds(), caster, singletonTarget,
+                                    startTime, startSkillUnitForTarget, sourceSkill);
                             }
                         }
 
@@ -180,33 +182,30 @@ public class SkillEffectFactory {
                     }
                 };
 
-
-
-
-
-
-
             case RANGE:
                 // 范围/场域：统一由 RangeEffect 扫描目标并触发 intervalNextEffectIds（最小闭环）。
-                return new com.gzc.just.play.last.war.sceneserver.effect.RangeEffect(config, caster, targets, currentTime);
+                return new com.gzc.just.play.last.war.sceneserver.effect.RangeEffect(config, caster, targets,
+                    currentTime);
 
             case FLY:
                 // 投射物/飞行：按 projectileSpeed 计算命中时刻，到点后触发 hitNextEffectIds（最小闭环）。
-                return new com.gzc.just.play.last.war.sceneserver.effect.FlyEffect(config, caster, targets, currentTime);
+                return new com.gzc.just.play.last.war.sceneserver.effect.FlyEffect(config, caster, targets,
+                    currentTime);
 
             case LEADING:
                 // 引导：持续 duration，成功结束触发 endNextEffectIds；被控/死亡等中断则 forceStop，不触发链。
-                return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets, currentTime);
+                return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets,
+                    currentTime);
 
             case LINK:
                 // 连线：距离/可打断/持续时间，结束时按 Break/Finish 分别触发两套 nextList。
-                return new com.gzc.just.play.last.war.sceneserver.effect.LinkEffect(config, caster, targets, currentTime);
+                return new com.gzc.just.play.last.war.sceneserver.effect.LinkEffect(config, caster, targets,
+                    currentTime);
 
             case SWITCH:
                 // 开关类效果：挂载/卸载被动技能（最小闭环版本）
-                return new com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect(config, caster, targets, currentTime);
-
-
+                return new com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect(config, caster, targets,
+                    currentTime);
 
             case PURIFY:
                 // Purify/净化：对齐 C++ `CSSSkillEffect_Purification`，按 PurificationCfg 的 ePurType/lPurParameters/n32MaxNum 驱散。
@@ -229,12 +228,13 @@ public class SkillEffectFactory {
 
                             if (removed > 0) {
                                 if (session != null) {
-                                    session.notifySkillModelPurification(caster.getObjectId(), t.getObjectId(), config.getEffectId());
+                                    session.notifySkillModelPurification(caster.getObjectId(), t.getObjectId(),
+                                        config.getEffectId());
                                 }
                                 if (LOGGER.isDebugEnabled()) {
                                     LOGGER.debug("PURIFY: caster={} target={} type={} removed={} effectId={} name={}",
-                                            caster.getObjectId(), t.getObjectId(), config.getPurificationType(), removed,
-                                            config.getEffectId(), config.getEffectName());
+                                        caster.getObjectId(), t.getObjectId(), config.getPurificationType(), removed,
+                                        config.getEffectId(), config.getEffectName());
                                 }
                             }
                         }
@@ -259,22 +259,23 @@ public class SkillEffectFactory {
                         BattleSession session = caster.getSession();
                         if (session == null) {
                             LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
-                                    caster.getObjectId(), config.getEffectId(), config.getEffectName());
+                                caster.getObjectId(), config.getEffectId(), config.getEffectName());
                             return;
                         }
 
                         int lifeTimeMs = Math.max(0, config.getDuration());
 
                         java.util.List<Integer> npcTypeIds = (config.getSummonNpcTypeIds() != null)
-                                ? config.getSummonNpcTypeIds()
-                                : java.util.Collections.emptyList();
+                            ? config.getSummonNpcTypeIds()
+                            : java.util.Collections.emptyList();
                         java.util.List<Integer> npcNums = (config.getSummonNums() != null)
-                                ? config.getSummonNums()
-                                : java.util.Collections.emptyList();
+                            ? config.getSummonNums()
+                            : java.util.Collections.emptyList();
 
                         // 兼容旧映射：若未解析到结构化数组，则回退 baseValue/maxTargets。
                         if (npcTypeIds.isEmpty() || npcNums.isEmpty()) {
-                            npcTypeIds = java.util.Collections.singletonList(Math.max(1, Math.round(config.getBaseValue())));
+                            npcTypeIds =
+                                java.util.Collections.singletonList(Math.max(1, Math.round(config.getBaseValue())));
                             npcNums = java.util.Collections.singletonList(Math.max(1, config.getMaxTargets()));
                         }
 
@@ -290,10 +291,9 @@ public class SkillEffectFactory {
                                 Vector3 nd = new Vector3(dirSnap.x, dirSnap.y, dirSnap.z);
                                 nd.normalize();
                                 tarPos = new Position(
-                                        masterPos.getX() + nd.getX() * distCfg,
-                                        masterPos.getY(),
-                                        masterPos.getZ() + nd.getZ() * distCfg
-                                );
+                                    masterPos.getX() + nd.getX() * distCfg,
+                                    masterPos.getY(),
+                                    masterPos.getZ() + nd.getZ() * distCfg);
                             }
                         } else if (wayType == 2) {
                             // Tarpos：目标位置（对齐 C++ eSummonType_Tarpos）
@@ -322,17 +322,17 @@ public class SkillEffectFactory {
                                 }
 
                                 NPC npc = new NPC(
-                                        objGuid,
-                                        npcTypeId,
-                                        (config.getEffectName() != null ? config.getEffectName() : "Summon") + "_" + npcTypeId,
-                                        caster.getCamp(),
-                                        200,
-                                        0,
-                                        20,
-                                        5,
-                                        4,
-                                        session
-                                ) {
+                                    objGuid,
+                                    npcTypeId,
+                                    (config.getEffectName() != null ? config.getEffectName() : "Summon") + "_"
+                                        + npcTypeId,
+                                    caster.getCamp(),
+                                    200,
+                                    0,
+                                    20,
+                                    5,
+                                    4,
+                                    session) {
                                 };
 
                                 npc.setMasterGuid(caster.getObjectId());
@@ -350,10 +350,9 @@ public class SkillEffectFactory {
                                 double angle = session.getRandom().nextDouble() * Math.PI * 2.0;
                                 double dist = 0.8 + (spawnIndex * 0.35);
                                 Position desired = new Position(
-                                        bx + Math.cos(angle) * dist,
-                                        by,
-                                        bz + Math.sin(angle) * dist
-                                );
+                                    bx + Math.cos(angle) * dist,
+                                    by,
+                                    bz + Math.sin(angle) * dist);
 
                                 Position fixed = session.resetPos(desired, objGuid, true, true, 8);
                                 npc.setPosition(fixed != null ? fixed : desired);
@@ -364,7 +363,8 @@ public class SkillEffectFactory {
                                 if (!session.registerUnit(npc)) {
                                     // 对齐 C++：召唤物创建失败时不再发 SummonEffect / SummonLife
                                     // （否则客户端会出现「有表现、世界内没有」的幽灵召唤物）
-                                    LOGGER.warn("[SUMMON] register summon npc failed (duplicate objGuid): objGuid={}", objGuid);
+                                    LOGGER.warn("[SUMMON] register summon npc failed (duplicate objGuid): objGuid={}",
+                                        objGuid);
                                     continue;
                                 }
 
@@ -372,22 +372,23 @@ public class SkillEffectFactory {
                                 // 直接调用 sendMsgToAllWatcher（对齐 C++ SendMsgToAllWatcher）
                                 long casterGuid = caster.getObjectId();
                                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect summonMsg =
-                                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect.newBuilder()
-                                        .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
+                                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.SummonEffect.newBuilder()
+                                        .setMsgid(
+                                            com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect)
                                         .setGuid(casterGuid)
                                         .setEffectid(config.getEffectId())
                                         .setNpcguid(objGuid)
                                         .build();
                                 session.sendMsgToAllWatcher(casterGuid, summonMsg,
-                                        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
+                                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelSummonEffect_VALUE);
 
                                 session.notifySummonLifeTime(
-                                        caster.getObjectId(),
-                                        objGuid,
-                                        lifeTimeMs,
-                                        lifeTimeMs,
-                                        npc.getPosition(),
-                                        npc.getDirection());
+                                    caster.getObjectId(),
+                                    objGuid,
+                                    lifeTimeMs,
+                                    lifeTimeMs,
+                                    npc.getPosition(),
+                                    npc.getDirection());
 
                                 spawnIndex++;
                             }
@@ -413,19 +414,24 @@ public class SkillEffectFactory {
                 // - FORCE 位移期间进入 Controlled，并通过 ForceMove 三件套协议同步
                 return new SkillEffect(config, caster, targets, currentTime) {
 
-
                     private static final int MOVE_TYPE_HOME = 1;
+
                     private static final int MOVE_TYPE_ABSOLUTE = 2;
+
                     private static final int MOVE_TYPE_OPPOSITE = 3;
 
                     private static final int MOVED_TARGET_TARGET = 2;
 
-
                     private static final int MOVE_TO_HIT_ANGER = 0;
+
                     private static final int MOVE_TO_SELF = 1;
+
                     private static final int MOVE_TO_TARGET = 2;
+
                     private static final int MOVE_TO_TARGET_ANGER = 3;
+
                     private static final int MOVE_TO_MASTER_ANGER = 4;
+
                     private static final int MOVE_TO_SKILL_TARGET = 5;
 
                     private GameUnit movedUnit;
@@ -462,7 +468,8 @@ public class SkillEffectFactory {
                             }
                             BattleSession session = movedUnit.getSession();
                             Position begin = movedUnit.getPosition();
-                            Position beginCopy = begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
+                            Position beginCopy =
+                                begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
                             Vector3 beginDir = movedUnit.getDirection();
 
                             int speed = config.getMoveSpeed();
@@ -472,17 +479,20 @@ public class SkillEffectFactory {
                             if (moveType == MOVE_TYPE_HOME) {
                                 if (session != null) {
                                     com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime rt =
-                                            session.getHeroRuntime(movedUnit.getObjectId());
+                                        session.getHeroRuntime(movedUnit.getObjectId());
                                     if (rt != null) {
 
-                                        Position desired = new Position(rt.getBornX(), movedUnit.getPosY(), rt.getBornZ());
+                                        Position desired =
+                                            new Position(rt.getBornX(), movedUnit.getPosY(), rt.getBornZ());
                                         Position finalPos = desired;
                                         if (session != null) {
-                                            finalPos = session.resetPos(desired, movedUnit.getObjectId(), true, true, 8);
+                                            finalPos =
+                                                session.resetPos(desired, movedUnit.getObjectId(), true, true, 8);
                                         }
 
                                         if (session != null && effectId > 0 && beginCopy != null) {
-                                            session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
+                                            session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(),
+                                                effectId, beginCopy, beginDir, finalPos);
                                         }
                                         movedUnit.teleportTo(finalPos);
 
@@ -553,7 +563,8 @@ public class SkillEffectFactory {
                                 if (session != null) {
                                     finalPos = resolveInstantMoveLanding(session, targetPos);
                                     if (effectId > 0 && beginCopy != null) {
-                                        session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
+                                        session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(),
+                                            effectId, beginCopy, beginDir, finalPos);
                                     }
                                 }
 
@@ -563,7 +574,6 @@ public class SkillEffectFactory {
                                 suppressEndNextEffects = true;
                                 return;
                             }
-
 
                             // speed>0：强制位移
                             forceSpeed = Math.max(0.0, speed);
@@ -586,7 +596,8 @@ public class SkillEffectFactory {
 
                             boolean ifImpact = (moveType == MOVE_TYPE_OPPOSITE);
 
-                            boolean started = movedUnit.tryStartForceMove(effectId, forceDir, forceSpeed, durationMs, ifImpact, this);
+                            boolean started =
+                                movedUnit.tryStartForceMove(effectId, forceDir, forceSpeed, durationMs, ifImpact, this);
                             if (!started) {
                                 // 起步即遇阻：视为中断，不触发结束链。
                                 interrupted = true;
@@ -595,14 +606,14 @@ public class SkillEffectFactory {
                             }
 
                             if (session != null && effectId > 0 && beginCopy != null) {
-                                session.notifySkillModelStartForceMove(movedUnit.getObjectId(), effectId, beginCopy, forceDir, speed);
+                                session.notifySkillModelStartForceMove(movedUnit.getObjectId(), effectId, beginCopy,
+                                    forceDir, speed);
                             }
-
 
                         } catch (Exception e) {
                             LOGGER.error("MOVE effect begin failed: effectId={}, effectName={}, caster={} moved={}",
-                                    config.getEffectId(), config.getEffectName(), caster.getObjectId(),
-                                    movedUnit != null ? movedUnit.getObjectId() : 0, e);
+                                config.getEffectId(), config.getEffectName(), caster.getObjectId(),
+                                movedUnit != null ? movedUnit.getObjectId() : 0, e);
                             suppressEndNextEffects = true;
                         }
                     }
@@ -639,9 +650,9 @@ public class SkillEffectFactory {
                                     BattleSession session = movedUnit.getSession();
                                     Position finalPos = absoluteTargetPos;
                                     if (session != null) {
-                                        finalPos = session.resetPos(absoluteTargetPos, movedUnit.getObjectId(), true, true, 8);
+                                        finalPos =
+                                            session.resetPos(absoluteTargetPos, movedUnit.getObjectId(), true, true, 8);
                                     }
-
 
                                     movedUnit.setPosX(finalPos.getX());
                                     movedUnit.setPosY(finalPos.getY());
@@ -656,7 +667,8 @@ public class SkillEffectFactory {
                         // 对齐 C++：若 FORCE 位移已停止（时间到/外部停止），则结束效果。
                         if (!movedUnit.isMoving()) {
                             // 如果不是我们主动 stop(true) 导致的停止，则视为中断
-                            if (config.getMoveType() == MOVE_TYPE_ABSOLUTE || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
+                            if (config.getMoveType() == MOVE_TYPE_ABSOLUTE
+                                || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
                                 // MoveHolder 回调会标记 interrupted；这里兜底一次。
                                 //（例如某些路径上 stopMove 先清理了 holder，再触发本 effect update）
                                 // 不做额外处理。
@@ -698,10 +710,10 @@ public class SkillEffectFactory {
                         }
                         if (config.getMoveType() == MOVE_TYPE_ABSOLUTE || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
                             Position byPath = session.getFirstFreePosByPath(targetPos,
-                                    currentPos,
-                                    movedUnit.getObjectId(),
-                                    true,
-                                    true);
+                                currentPos,
+                                movedUnit.getObjectId(),
+                                true,
+                                true);
                             if (byPath != null) {
                                 return byPath;
                             }
@@ -722,7 +734,6 @@ public class SkillEffectFactory {
                         double d = Math.sqrt(d2);
                         return new Vector3(dx / d, 0, dz / d);
                     }
-
 
                     private Position computeAbsoluteTargetPos() {
                         int t = config.getMoveToTargetType();
@@ -796,10 +807,12 @@ public class SkillEffectFactory {
 
                     private void triggerMoveEndChainInBegin(BattleSession session, long nowMillis) {
                         // MoveCfg 的 asSkillModelList 语义对应“结束链”，这里在 Begin 内显式触发并抑制 end() 重复触发。
-                        if (config != null && config.getEndNextEffects() != null && !config.getEndNextEffects().isEmpty()) {
+                        if (config != null && config.getEndNextEffects() != null
+                            && !config.getEndNextEffects().isEmpty()) {
                             triggerNextEffectCfgs(config.getEndNextEffects(), targets, nowMillis, startSkillUnit);
                         } else {
-                            triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis, startSkillUnit);
+                            triggerNextEffects(config != null ? config.getEndNextEffectIds() : null, targets, nowMillis,
+                                startSkillUnit);
                         }
                     }
                 };
@@ -838,11 +851,12 @@ public class SkillEffectFactory {
                                     }
                                     d.normalize();
                                     BattleSession s = caster.getSession();
-                                    boolean started = caster.tryStartForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+                                    boolean started = caster.tryStartForceMove(config.getEffectId(), d, speed,
+                                        durationMs, true, null);
                                     if (started && s != null) {
-                                        s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(), caster.getPosition(), d, (int) Math.round(speed));
+                                        s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(),
+                                            caster.getPosition(), d, (int) Math.round(speed));
                                     }
-
 
                                 } else {
                                     Position casterPos = caster.getPosition();
@@ -853,19 +867,22 @@ public class SkillEffectFactory {
                                         }
 
                                         Position tp = target.getPosition();
-                                        double dx = pushAway ? (tp.getX() - casterPos.getX()) : (casterPos.getX() - tp.getX());
-                                        double dz = pushAway ? (tp.getZ() - casterPos.getZ()) : (casterPos.getZ() - tp.getZ());
+                                        double dx =
+                                            pushAway ? (tp.getX() - casterPos.getX()) : (casterPos.getX() - tp.getX());
+                                        double dz =
+                                            pushAway ? (tp.getZ() - casterPos.getZ()) : (casterPos.getZ() - tp.getZ());
                                         Vector3 d = new Vector3((float) dx, 0f, (float) dz);
                                         if (d.getX() == 0 && d.getZ() == 0) {
                                             d = new Vector3(1, 0, 0);
                                         }
                                         d.normalize();
                                         BattleSession s = target.getSession();
-                                        boolean started = target.tryStartForceMove(config.getEffectId(), d, speed, durationMs, true, null);
+                                        boolean started = target.tryStartForceMove(config.getEffectId(), d, speed,
+                                            durationMs, true, null);
                                         if (started && s != null) {
-                                            s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(), target.getPosition(), d, (int) Math.round(speed));
+                                            s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(),
+                                                target.getPosition(), d, (int) Math.round(speed));
                                         }
-
 
                                     }
                                 }
@@ -889,7 +906,7 @@ public class SkillEffectFactory {
 
                         } catch (Exception e) {
                             LOGGER.error("TELEPORT effect failed: effectId={}, effectName={}, caster={}",
-                                    config.getEffectId(), config.getEffectName(), caster.getObjectId(), e);
+                                config.getEffectId(), config.getEffectName(), caster.getObjectId(), e);
                         }
                     }
 
@@ -915,9 +932,11 @@ public class SkillEffectFactory {
                         BattleSession s = unit.getSession();
                         if (s != null && config.getEffectId() > 0) {
                             Position begin = unit.getPosition();
-                            Position beginCopy = begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
+                            Position beginCopy =
+                                begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
                             Vector3 beginDir = unit.getDirection();
-                            s.notifySkillModelStartForceMoveTeleport(unit.getObjectId(), config.getEffectId(), beginCopy, beginDir, finalPos);
+                            s.notifySkillModelStartForceMoveTeleport(unit.getObjectId(), config.getEffectId(),
+                                beginCopy, beginDir, finalPos);
                         }
 
                         unit.teleportTo(finalPos);
@@ -986,7 +1005,6 @@ public class SkillEffectFactory {
                         return desired;
                     }
 
-
                     private Position computeForwardDestination(GameUnit unit, float distance) {
                         Position cur = unit.getPosition();
                         if (distance <= 0) {
@@ -1037,9 +1055,10 @@ public class SkillEffectFactory {
                             t.applyShield(shield, startTime, durationMs, stackable);
 
                             if (LOGGER.isDebugEnabled()) {
-                                LOGGER.debug("SHIELD applied: caster={} target={} shield={} durationMs={} stackable={} effectId={} name={}",
-                                        caster.getObjectId(), t.getObjectId(), shield, durationMs, stackable,
-                                        config.getEffectId(), config.getEffectName());
+                                LOGGER.debug(
+                                    "SHIELD applied: caster={} target={} shield={} durationMs={} stackable={} effectId={} name={}",
+                                    caster.getObjectId(), t.getObjectId(), shield, durationMs, stackable,
+                                    config.getEffectId(), config.getEffectName());
                             }
                         }
                     }
@@ -1056,7 +1075,6 @@ public class SkillEffectFactory {
                     }
                 };
 
-
             default:
                 LOGGER.warn("Unknown effect type: {}", config.getEffectType());
                 return null;
@@ -1066,7 +1084,6 @@ public class SkillEffectFactory {
     private static boolean isTargetAllowed(EffectConfig cfg, GameUnit caster, GameUnit target) {
         return cfg != null && cfg.isTargetAllowed(caster, target);
     }
-
 
     private static int computeShieldAmount(EffectConfig cfg, GameUnit caster, GameUnit target) {
         if (cfg == null || target == null) {
@@ -1085,15 +1102,15 @@ public class SkillEffectFactory {
         // 非百分比：允许按 caster 属性做加法/乘法加成（复用 AttributeCalculator 的 modifier 语义）。
         GameUnit unitForAttr = caster != null ? caster : target;
         float v = AttributeCalculator.calculateFinalAttribute(
-                base,
-                toAttributeModifiers(cfg.getAdditiveModifiers()),
-                toAttributeModifiers(cfg.getMultiplicativeModifiers()),
-                unitForAttr
-        );
+            base,
+            toAttributeModifiers(cfg.getAdditiveModifiers()),
+            toAttributeModifiers(cfg.getMultiplicativeModifiers()),
+            unitForAttr);
         return Math.max(0, Math.round(v));
     }
 
-    private static List<AttributeCalculator.AttributeModifier> toAttributeModifiers(List<EffectConfig.AttributeModifier> source) {
+    private static List<AttributeCalculator.AttributeModifier> toAttributeModifiers(
+        List<EffectConfig.AttributeModifier> source) {
         if (source == null || source.isEmpty()) {
             return java.util.Collections.emptyList();
         }
@@ -1106,6 +1123,5 @@ public class SkillEffectFactory {
         }
         return list;
     }
-
 
 }

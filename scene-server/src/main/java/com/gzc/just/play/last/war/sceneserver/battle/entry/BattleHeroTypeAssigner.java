@@ -67,7 +67,7 @@ public class BattleHeroTypeAssigner {
         boolean poolEmpty = pool.isEmpty();
         if (poolEmpty) {
             LOGGER.warn("[BATTLE_HERO_ASSIGN] Robot hero pool is empty (NotifyHeroCfgList not received?), "
-                    + "fall back to default hero {} for all, seats={}", DEFAULT_HERO_TYPE_ID, users.size());
+                + "fall back to default hero {} for all, seats={}", DEFAULT_HERO_TYPE_ID, users.size());
         }
 
         // 第一遍：真人自选优先并占坑（占坑必须先完成，否则随机会撞到玩家已选的英雄）
@@ -120,8 +120,9 @@ public class BattleHeroTypeAssigner {
         }
 
         if (duplicated) {
-            LOGGER.warn("[BATTLE_HERO_ASSIGN] Hero pool insufficient (pool={}, seats={}), some seats reuse the same hero",
-                    pool.size(), users.size());
+            LOGGER.warn(
+                "[BATTLE_HERO_ASSIGN] Hero pool insufficient (pool={}, seats={}), some seats reuse the same hero",
+                pool.size(), users.size());
         }
         return result;
     }

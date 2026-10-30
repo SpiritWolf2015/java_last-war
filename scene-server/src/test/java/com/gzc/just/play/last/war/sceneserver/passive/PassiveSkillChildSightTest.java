@@ -36,12 +36,13 @@ class PassiveSkillChildSightTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         @Override
-        protected void checkDeadState() {}
+        protected void checkDeadState() {
+        }
 
         @Override
         public boolean isHero() {
@@ -91,7 +92,7 @@ class PassiveSkillChildSightTest {
 
         // 注册 owner hero 并绑定到 playerGuid
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);
@@ -114,11 +115,13 @@ class PassiveSkillChildSightTest {
         long uid = pm.addPassiveSkill(owner, 5001);
         assertTrue(uid > 0, "addPassiveSkill 应返回有效 uniqueId");
 
-        boolean registeredPassiveSightObject = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
+        boolean registeredPassiveSightObject =
+            session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
                 .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
                 .filter(PassiveSightObject.class::isInstance)
                 .map(PassiveSightObject.class::cast)
-                .anyMatch(obj -> obj.getPassiveUniqueId() == uid && obj.getPassiveSkillId() == 5001 && obj.getParentObjGuid() == ownerGuid);
+                .anyMatch(obj -> obj.getPassiveUniqueId() == uid && obj.getPassiveSkillId() == 5001
+                    && obj.getParentObjGuid() == ownerGuid);
 
         assertTrue(registeredPassiveSightObject, "hasStartEffect=true 的被动应注册为显式 PassiveSightObject");
 
@@ -137,10 +140,10 @@ class PassiveSkillChildSightTest {
         pm.tick(1100, 100);
 
         boolean stillRegistered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
-                .filter(PassiveSightObject.class::isInstance)
-                .map(PassiveSightObject.class::cast)
-                .anyMatch(obj -> obj.getPassiveUniqueId() == uid);
+            .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+            .filter(PassiveSightObject.class::isInstance)
+            .map(PassiveSightObject.class::cast)
+            .anyMatch(obj -> obj.getPassiveUniqueId() == uid);
 
         assertFalse(stillRegistered, "被动卸载后对应的 PassiveSightObject 也应从 registry 清理");
 
@@ -184,7 +187,7 @@ class PassiveSkillChildSightTest {
         });
 
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);

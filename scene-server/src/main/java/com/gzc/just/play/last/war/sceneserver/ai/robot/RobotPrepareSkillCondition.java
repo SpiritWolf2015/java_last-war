@@ -14,8 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-
-
 /**
  * 对齐 C++ `PrepareSkill`：准备本帧候选技能表。
  * <p>
@@ -55,7 +53,6 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         // - Java 之前为避免链路不完整，强制只保留 canTargetEnemy。
         // - 现在 SkillInDist/UseSkill 已补齐 self/no-target 的最小链路，因此这里放开过滤：允许 enemy/ally/self/no-target。
 
-
         // 选择偏好：根据当前 lockedTarget 的阵营关系做弱排序偏好，避免“无意义候选”抢占优先级。
         final Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
         final Long locked = (playerGuid != null && playerGuid > 0) ? session.getLockedTarget(playerGuid) : null;
@@ -76,10 +73,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         final boolean targetIsSelf = hasTarget && lockedObjGuid == unit.getObjectId();
         final boolean targetIsEnemy = hasTarget
-                && com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(unit.getCamp(), lockedCamp);
-
-
-
+            && com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.isEnemy(unit.getCamp(),
+                lockedCamp);
 
         // 0) 运行时技能：优先纳入 SkillManager 已加载技能（对齐 Java battle 运行态口径）
         if (sm != null) {
@@ -129,49 +124,46 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         ArrayList<SkillConfig> tmp = new ArrayList<>(candidateBySkillId.values());
 
-
-
         // 排序策略：
         // 1) 优先“更匹配当前锁定目标语义”的技能（敌方锁定优先 enemy；无锁定优先 no-target/self）
         // 2) 更短 CD 优先
         // 3) 同 CD：更远施法距离优先
         // 4) 最后按 skillId 稳定
         tmp.sort(Comparator
-                .comparingInt((SkillConfig c) -> {
-                    if (!hasTarget) {
-                        if (!c.isRequiresTarget()) {
-                            return 0;
-                        }
-                        if (c.isCanTargetSelf()) {
-                            return 1;
-                        }
-                        return 2;
+            .comparingInt((SkillConfig c) -> {
+                if (!hasTarget) {
+                    if (!c.isRequiresTarget()) {
+                        return 0;
                     }
-                    if (targetIsSelf) {
-                        return c.isCanTargetSelf() ? 0 : 1;
+                    if (c.isCanTargetSelf()) {
+                        return 1;
                     }
-                    if (targetIsEnemy) {
-                        if (c.isCanTargetEnemy()) {
-                            return 0;
-                        }
-                        if (!c.isRequiresTarget()) {
-                            return 1;
-                        }
-                        return 2;
-                    }
-                    // 非敌方（友方/中立）：优先 ally/self
-                    if (c.isCanTargetAlly() || c.isCanTargetSelf()) {
+                    return 2;
+                }
+                if (targetIsSelf) {
+                    return c.isCanTargetSelf() ? 0 : 1;
+                }
+                if (targetIsEnemy) {
+                    if (c.isCanTargetEnemy()) {
                         return 0;
                     }
                     if (!c.isRequiresTarget()) {
                         return 1;
                     }
                     return 2;
-                })
-                .thenComparingInt(SkillConfig::getCooldownTime)
-                .thenComparing(Comparator.comparingDouble((SkillConfig c) -> c.getCastRange()).reversed())
-                .thenComparingInt(SkillConfig::getSkillId));
-
+                }
+                // 非敌方（友方/中立）：优先 ally/self
+                if (c.isCanTargetAlly() || c.isCanTargetSelf()) {
+                    return 0;
+                }
+                if (!c.isRequiresTarget()) {
+                    return 1;
+                }
+                return 2;
+            })
+            .thenComparingInt(SkillConfig::getCooldownTime)
+            .thenComparing(Comparator.comparingDouble((SkillConfig c) -> c.getCastRange()).reversed())
+            .thenComparingInt(SkillConfig::getSkillId));
 
         ArrayList<Integer> ids = new ArrayList<>();
         for (SkillConfig cfg : tmp) {

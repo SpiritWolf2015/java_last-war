@@ -35,6 +35,7 @@ class BattleSpawnSystemTickTest {
 
     private static final class RecordingBattleSpawnSystem extends BattleSpawnSystem {
         private final List<String> calls = new ArrayList<>();
+
         private final boolean failGuideStage;
 
         private RecordingBattleSpawnSystem(boolean failGuideStage) {

@@ -48,7 +48,8 @@ public class BattleGoodsService {
                 return;
             }
 
-            BattleGoodsRuleService.GoodsMutationResult result = session.getGoodsRuleService().moveGoods(hero, fromPos, toPos);
+            BattleGoodsRuleService.GoodsMutationResult result =
+                session.getGoodsRuleService().moveGoods(hero, fromPos, toPos);
             syncMutation(session, hero, result);
         });
     }
@@ -86,8 +87,8 @@ public class BattleGoodsService {
     }
 
     private void syncMutation(BattleSession session,
-                              Hero hero,
-                              BattleGoodsRuleService.GoodsMutationResult result) {
+        Hero hero,
+        BattleGoodsRuleService.GoodsMutationResult result) {
         if (session == null || hero == null || result == null || !result.success()) {
             return;
         }
@@ -109,8 +110,8 @@ public class BattleGoodsService {
     }
 
     private void syncUseResult(BattleSession session,
-                               Hero hero,
-                               BattleGoodsRuleService.GoodsUseResult result) {
+        Hero hero,
+        BattleGoodsRuleService.GoodsUseResult result) {
         if (session == null || hero == null || result == null || !result.success()) {
             return;
         }

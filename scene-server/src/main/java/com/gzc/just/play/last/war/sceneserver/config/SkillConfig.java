@@ -8,7 +8,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-
 /**
  * 技能配置类
  *
@@ -24,13 +23,7 @@ public class SkillConfig {
      * 对齐 C++ `ESkillTargetCate`。
      */
     public enum SkillTargetCate {
-        NONE(0),
-        SELF(1),
-        TEAM_MEMBER(2),
-        TEAM_MEMBER_WITHOUT_SELF(3),
-        ENEMY(4),
-        ALL_OBJECT(5),
-        ALL_FRIEND_UNIT(6);
+        NONE(0), SELF(1), TEAM_MEMBER(2), TEAM_MEMBER_WITHOUT_SELF(3), ENEMY(4), ALL_OBJECT(5), ALL_FRIEND_UNIT(6);
 
         private final int code;
 
@@ -57,11 +50,7 @@ public class SkillConfig {
      * LEGACY 表示沿用历史 Java 的 requiresTarget 规则，不额外施加 release-way 约束。
      */
     public enum ReleaseWay {
-        LEGACY(-1),
-        NO_TARGET(0),
-        NEED_TARGET_NO_TURN(1),
-        NEED_TARGET(2),
-        AUTO(3);
+        LEGACY(-1), NO_TARGET(0), NEED_TARGET_NO_TURN(1), NEED_TARGET(2), AUTO(3);
 
         private final int code;
 
@@ -85,67 +74,94 @@ public class SkillConfig {
 
     // 基础信息
 
-
     private int skillId;                    // 技能ID
+
     private String skillName;               // 技能名称
+
     private String description;             // 技能描述
+
     private int skillType;                  // 技能类型
+
     private int skillLevel;                 // 技能等级
 
     // 时间配置（毫秒）
     private int prepareDuration;            // 前摇时间
+
     private int releaseDuration;            // 释放时间
+
     private int usingDuration;              // 使用时间
+
     private int lastingDuration;            // 持续时间
+
     private int cooldownTime;               // 冷却时间
 
     // 消耗
     private int manaCost;                   // 法力消耗
-    private int healthCost;                 // 生命消耗
-    private int consumeCp;                  // 个人CP消耗（对齐 C++ n32UseCP）
-    private int goldCost;                   // 金币消耗
 
+    private int healthCost;                 // 生命消耗
+
+    private int consumeCp;                  // 个人CP消耗（对齐 C++ n32UseCP）
+
+    private int goldCost;                   // 金币消耗
 
     // 范围和目标
     private float castRange;                // 施法距离
+
     private float effectRange;              // 效果范围
+
     private int maxTargets;                 // 最大目标数
+
     private boolean canTargetEnemy;         // 可以目标敌方
+
     private boolean canTargetAlly;          // 可以目标友方
+
     private boolean canTargetSelf;          // 可以目标自己
+
     private boolean requiresTarget;         // 是否需要目标
+
     private SkillTargetCate skillTargetCate;// C++ eSkillTargetCate
+
     private ReleaseWay releaseWay;          // C++ eReleaseWay
+
     private boolean affectBuilding;         // C++ bIfAffectBuilding
+
     private boolean affectHero;             // C++ bIfAffectHero
+
     private boolean affectMonster;          // C++ bIfAffectMonster
-
-
-
 
     // 技能属性
     private boolean interruptible;          // 是否可被中断
+
     private boolean channeling;             // 是否为引导技能
+
     private boolean instant;                // 是否为瞬发技能
+
     /** 是否普通攻击（对齐 C++ SSNewSkillCfg::bIfNomalAttack，FBAll_Const.h:2395） */
     private boolean normalAttack;
+
     private boolean passive;                // 是否为被动技能
 
     // 效果配置
     private List<EffectConfig> effects;     // 技能效果列表
-    private List<EffectConfig> intervalEffects; // 间隔效果列表
-    private List<Integer> effectModelIds;   // C++ SSNewSkillCfg.asSkillModelList 根效果链
-    private int intervalTime;               // 间隔时间
 
+    private List<EffectConfig> intervalEffects; // 间隔效果列表
+
+    private List<Integer> effectModelIds;   // C++ SSNewSkillCfg.asSkillModelList 根效果链
+
+    private int intervalTime;               // 间隔时间
 
     // 动画和特效
     private String animationName;           // 动画名称
+
     private String effectName;              // 特效名称
+
     private String soundName;               // 音效名称
 
     // 升级配置
     private float damageGrowth;             // 伤害成长
+
     private float manaCostGrowth;           // 法力消耗成长
+
     private float cooldownReduction;        // 冷却缩减
 
     public SkillConfig() {
@@ -165,7 +181,6 @@ public class SkillConfig {
         this.affectMonster = true;
 
         this.interruptible = true;
-
 
         this.channeling = false;
         this.instant = false;
@@ -239,7 +254,6 @@ public class SkillConfig {
             return false;
         }
 
-
         if (castRange < 0 || effectRange < 0 || maxTargets < 0) {
             return false;
         }
@@ -250,11 +264,11 @@ public class SkillConfig {
     @Override
     public String toString() {
         return String.format("SkillConfig{id=%d, name='%s', type=%d, level=%d, " +
-                "prepare=%d, release=%d, using=%d, lasting=%d, cooldown=%d, " +
-                "manaCost=%d, castRange=%.1f, effects=%d}",
-                skillId, skillName, skillType, skillLevel,
-                prepareDuration, releaseDuration, usingDuration, lastingDuration, cooldownTime,
-                manaCost, castRange, effects.size());
+            "prepare=%d, release=%d, using=%d, lasting=%d, cooldown=%d, " +
+            "manaCost=%d, castRange=%.1f, effects=%d}",
+            skillId, skillName, skillType, skillLevel,
+            prepareDuration, releaseDuration, usingDuration, lastingDuration, cooldownTime,
+            manaCost, castRange, effects.size());
     }
 
     // ==================== Getter和Setter方法 ====================
@@ -363,7 +377,6 @@ public class SkillConfig {
         this.goldCost = goldCost;
     }
 
-
     public float getCastRange() {
         return castRange;
     }
@@ -430,7 +443,6 @@ public class SkillConfig {
     public void setRequiresTargetPreservingTargetCate(boolean requiresTarget) {
         this.requiresTarget = requiresTarget;
     }
-
 
     public SkillTargetCate getSkillTargetCate() {
         return skillTargetCate;
@@ -556,8 +568,8 @@ public class SkillConfig {
         }
 
         boolean monsterLike = target.isNPC()
-                || type == GameObjectType.MONSTER
-                || type == GameObjectType.SOLDIER;
+            || type == GameObjectType.MONSTER
+            || type == GameObjectType.SOLDIER;
         if (monsterLike) {
             return affectMonster;
         }
@@ -565,7 +577,6 @@ public class SkillConfig {
         // 其他非常规类型按“怪物过滤”处理，避免放行到 C++ 不可命中的对象。
         return affectMonster;
     }
-
 
     private SkillTargetCate inferFromLegacyFlags() {
         if (canTargetEnemy && !canTargetAlly && !canTargetSelf) {
@@ -628,7 +639,6 @@ public class SkillConfig {
                 break;
         }
     }
-
 
     public boolean isInterruptible() {
         return interruptible;
@@ -697,7 +707,6 @@ public class SkillConfig {
     public int getIntervalTime() {
         return intervalTime;
     }
-
 
     public void setIntervalTime(int intervalTime) {
         this.intervalTime = intervalTime;

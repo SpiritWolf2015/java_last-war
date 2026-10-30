@@ -33,7 +33,6 @@ class BattleHurtRuleServiceTest {
         service = new BattleHurtRuleService(session);
     }
 
-
     @Test
     @DisplayName("应惰性初始化 guide 规则并处理英雄无敌与死亡清理")
     void shouldLazyInitGuideRuleAndHandleHeroInvincibleLifecycle() {

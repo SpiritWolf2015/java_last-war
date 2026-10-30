@@ -27,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 @DisplayName("BattleNotifyService：协议通知收口")
 class BattleNotifyServiceTest {
 
-
     static class TestNpc extends NPC {
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10);
@@ -98,7 +97,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero ownerHero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero ownerHero =
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         ownerHero.initialize();
         ownerHero.setVisible(true);
         ownerHero.setActive(true);
@@ -107,7 +107,8 @@ class BattleNotifyServiceTest {
         ownerHero.setCurrentFuryValue(100);
         ownerHero.tryEnterFuryRunState(1000L);
 
-        Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
+            1000, 100, session);
         visibleHero.initialize();
         visibleHero.setVisible(true);
         visibleHero.setActive(true);
@@ -121,8 +122,8 @@ class BattleNotifyServiceTest {
         session.registerUnit(ownerHero);
         session.registerUnit(visibleHero);
         session.getSightSystem().tick(1000L,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         furyVals.clear();
         furyStates.clear();
@@ -150,7 +151,6 @@ class BattleNotifyServiceTest {
         assertEquals(ownerHeroGuid, observerValueMsgs.get(observerValueMsgs.size() - 1).getGuid());
     }
 
-
     @Test
     @DisplayName("castSkill/notifySkillInfoChanged：应仅向英雄本人和 OB watcher 实时同步 SkillInfo")
     void castSkillShouldSyncSkillInfoToSelfAndObserversOnly() throws Exception {
@@ -166,7 +166,8 @@ class BattleNotifyServiceTest {
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE) {
-                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifySkillInfo.parseFrom(payload));
+                    skillInfos.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifySkillInfo.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -183,7 +184,8 @@ class BattleNotifyServiceTest {
         registerSkillConfig(session, 92012, 5000);
         registerSkillConfig(session, 92003, 5000);
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000,
+            100, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -237,7 +239,8 @@ class BattleNotifyServiceTest {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE) {
                     cpMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.CurCP.parseFrom(payload));
                 } else if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE) {
-                    goodsMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
+                    goodsMsgs.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -245,7 +248,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100, session);
+        Hero hero =
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100, session);
         hero.setGoodsSlot(0, 93011, 93111, 2, false);
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
@@ -330,7 +334,8 @@ class BattleNotifyServiceTest {
                     skillInfos.add(GSToGC.NotifySkillInfo.parseFrom(payload));
                 } else if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf_VALUE) {
                     goodsInfos.add(GSToGC.NotifyGoodsInfo.parseFrom(payload));
-                } else if (guid == playerGuid && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE) {
+                } else if (guid == playerGuid
+                    && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult_VALUE) {
                     absorbInfos.add(GSToGC.AbsorbRes.parseFrom(payload));
                 }
             } catch (Exception e) {
@@ -350,13 +355,12 @@ class BattleNotifyServiceTest {
         registerSkillConfig(session, 93101, 3000);
         registerSkillConfig(session, 93102, 3000);
 
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero =
+            new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.setGoodsSlot(0, 93001, 93101, 2, true);
         hero.setGoodsComposedAt(0, true);
         hero.setGoodsStateAt(0, 2, 1234L);
         hero.setGoodsSlot(2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
-
-
 
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
@@ -424,16 +428,12 @@ class BattleNotifyServiceTest {
     @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
     void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
 
-
-
-
         BattleSession session = new BattleSession(21L, "notify-altar-icon");
 
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
         session.getUnitConfig().registerNpcConfig(21023, altarCfg);
-
 
         long playerGuid = 401L;
         long heroGuid = 6001L;
@@ -473,8 +473,8 @@ class BattleNotifyServiceTest {
 
         long nowMillis = 1000L;
         session.getSightSystem().tick(nowMillis,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         altarIcons.clear();
         session.updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
@@ -522,7 +522,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero =
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.setExperience(500L);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -560,7 +561,8 @@ class BattleNotifyServiceTest {
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE) {
-                    killNpcMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.NotifyKillNPC.parseFrom(payload));
+                    killNpcMsgs.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.NotifyKillNPC.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -568,7 +570,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000,
+            100, session);
         hero.addKillNPC();
         hero.addKillNPC();
         hero.addKillNPC();
@@ -614,7 +617,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000,
+            100, session);
         hero.die();
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -649,7 +653,8 @@ class BattleNotifyServiceTest {
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE) {
-                    rebornSuccessMsgs.computeIfAbsent(guid, k -> new ArrayList<>()).add(GSToGC.RebornSuccess.parseFrom(payload));
+                    rebornSuccessMsgs.computeIfAbsent(guid, k -> new ArrayList<>())
+                        .add(GSToGC.RebornSuccess.parseFrom(payload));
                 }
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -657,7 +662,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000,
+            100, session);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6602L);

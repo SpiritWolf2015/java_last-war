@@ -29,12 +29,12 @@ class BattleWorldLifecycleServiceTest {
 
     private static GSToGC.NotifySkillModelLeading dummyLeadingMsg(long guid) {
         return GSToGC.NotifySkillModelLeading.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
-                .setGuid(guid)
-                .setEffectid(1)
-                .setUniqueid(1)
-                .setState(0)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading)
+            .setGuid(guid)
+            .setEffectid(1)
+            .setUniqueid(1)
+            .setState(0)
+            .build();
     }
 
     private static boolean containsAppear(List<GSToGC.GOAppear> msgs, long objGuid) {
@@ -177,23 +177,24 @@ class BattleWorldLifecycleServiceTest {
 
         long t0 = 1000L;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
         assertFalse(containsAppear(appears.get(p2), enemyGuid), "前置：未加 extra light 前，远端同阵营 watcher 不应看到敌人");
 
-        session.notifySkillModelRange(h1, rangeEffectId, rangeUniqueId, new Vector3(1, 0, 0), new Position(10_000, 0, 0));
+        session.notifySkillModelRange(h1, rangeEffectId, rangeUniqueId, new Vector3(1, 0, 0),
+            new Position(10_000, 0, 0));
         long privateObjGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(
-                h1,
-                31031,
-                privateUniqueId,
-                new Position(10_000, 0, 0));
+            h1,
+            31031,
+            privateUniqueId,
+            new Position(10_000, 0, 0));
         assertTrue(privateObjGuid > 0);
 
         leadingReceivers.clear();
         session.getSightSystem().aoiSendToVisibleWatchers(
-                privateObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(privateObjGuid));
+            privateObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(privateObjGuid));
         assertTrue(leadingReceivers.contains(p1), "owner 删除前，owner-only 对象应仍可定向发送给 owner");
         assertFalse(leadingReceivers.contains(p2), "owner 删除前，owner-only 对象不应泄漏给队友");
 
@@ -202,8 +203,8 @@ class BattleWorldLifecycleServiceTest {
         rangeEndReceivers.clear();
         long t1 = 1200L;
         session.getSightSystem().tick(t1,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
         assertTrue(containsAppear(appears.get(p2), enemyGuid), "extra light 生效后，远端同阵营 watcher 应看到敌人");
 
         leadingReceivers.clear();
@@ -214,16 +215,16 @@ class BattleWorldLifecycleServiceTest {
         assertTrue(rangeEndReceivers.contains(p2), "owner 删除时应回收其 Range 并给可见 watcher 发送 RangeEnd");
 
         session.getSightSystem().aoiSendToVisibleWatchers(
-                privateObjGuid,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
-                dummyLeadingMsg(privateObjGuid));
+            privateObjGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
+            dummyLeadingMsg(privateObjGuid));
         assertFalse(leadingReceivers.contains(p1), "owner 删除后，owner-only 虚拟对象不应残留在旧可见索引中");
         assertFalse(leadingReceivers.contains(p2), "owner 删除后，owner-only 虚拟对象不应被任何 watcher 继续收到");
 
         long t2 = 1400L;
         session.getSightSystem().tick(t2,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
         assertTrue(containsDisappear(disappears.get(p2), enemyGuid), "owner 删除后，其额外 Light 应被回收，远端敌人应从队友视野中消失");
 
         session.unregisterUnit(h2, "cleanup");

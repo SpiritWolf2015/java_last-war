@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 public class AddSightObjectCallTest {
 
     private SightSystem sightSystem;
+
     private CssSight testSight;
 
     @BeforeEach
@@ -107,10 +108,10 @@ public class AddSightObjectCallTest {
 
         // 模拟对象在 sight 中可见
         when(mockObject.isInSightContainer(any(CssSight.class), any(SightContext.class)))
-                .thenAnswer(invocation -> {
-                    CssSight sight = invocation.getArgument(0);
-                    return sight != null;
-                });
+            .thenAnswer(invocation -> {
+                CssSight sight = invocation.getArgument(0);
+                return sight != null;
+            });
 
         // 添加观察者
         testSight.addWatcher(12345L);

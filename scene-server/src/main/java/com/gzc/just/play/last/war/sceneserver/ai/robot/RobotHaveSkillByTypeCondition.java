@@ -84,15 +84,15 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
     private static boolean matchesOneType(int type, SkillConfig.SkillTargetCate cate) {
         return switch (type) {
             case 1 -> cate == SkillConfig.SkillTargetCate.SELF
-                    || cate == SkillConfig.SkillTargetCate.TEAM_MEMBER
-                    || cate == SkillConfig.SkillTargetCate.ALL_OBJECT;
+                || cate == SkillConfig.SkillTargetCate.TEAM_MEMBER
+                || cate == SkillConfig.SkillTargetCate.ALL_OBJECT;
             case 2 -> true;
             case 3 -> cate == SkillConfig.SkillTargetCate.ENEMY
-                    || cate == SkillConfig.SkillTargetCate.ALL_OBJECT;
+                || cate == SkillConfig.SkillTargetCate.ALL_OBJECT;
             case 4 -> cate == SkillConfig.SkillTargetCate.TEAM_MEMBER
-                    || cate == SkillConfig.SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF
-                    || cate == SkillConfig.SkillTargetCate.ALL_OBJECT
-                    || cate == SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT;
+                || cate == SkillConfig.SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF
+                || cate == SkillConfig.SkillTargetCate.ALL_OBJECT
+                || cate == SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT;
             default -> false;
         };
     }

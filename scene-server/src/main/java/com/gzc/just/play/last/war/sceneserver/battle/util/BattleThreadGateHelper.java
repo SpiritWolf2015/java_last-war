@@ -18,12 +18,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 public final class BattleThreadGateHelper {
 
     private final BooleanSupplier shouldEnqueue;
+
     private final java.util.function.Predicate<BattleCommand> enqueueWrite;
+
     private final java.util.function.Function<BattleCommand, Boolean> enqueueWriteWithResult;
 
     public BattleThreadGateHelper(BooleanSupplier shouldEnqueue,
-                                  java.util.function.Predicate<BattleCommand> enqueueWrite,
-                                  java.util.function.Function<BattleCommand, Boolean> enqueueWriteWithResult) {
+        java.util.function.Predicate<BattleCommand> enqueueWrite,
+        java.util.function.Function<BattleCommand, Boolean> enqueueWriteWithResult) {
         this.shouldEnqueue = shouldEnqueue;
         this.enqueueWrite = enqueueWrite;
         this.enqueueWriteWithResult = enqueueWriteWithResult;

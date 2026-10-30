@@ -31,13 +31,13 @@ public class BattleEffectChainService {
     }
 
     public void addEffectsFromCfg(List<Integer> effectIds,
-                                  GameUnit caster,
-                                  List<GameUnit> targets,
-                                  long nowMillis,
-                                  GameUnit startSkillUnit,
-                                  Skill sourceSkill,
-                                  Position chainPos,
-                                  Vector3 chainDir) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
         if (effectIds == null || effectIds.isEmpty()) {
             return;
         }
@@ -71,7 +71,8 @@ public class BattleEffectChainService {
 
             applyChainContext(effect, master, startSkillUnit, sourceSkill, chainPos, chainDir);
 
-            if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty() && dependedArr.contains(effectId)) {
+            if (dependedOwner != null && dependedArr != null && !dependedArr.isEmpty()
+                && dependedArr.contains(effectId)) {
                 dependedOwner.addDependentEffect(effect);
             }
 
@@ -86,13 +87,13 @@ public class BattleEffectChainService {
     }
 
     public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
-                                       GameUnit caster,
-                                       List<GameUnit> targets,
-                                       long nowMillis,
-                                       GameUnit startSkillUnit,
-                                       Skill sourceSkill,
-                                       Position chainPos,
-                                       Vector3 chainDir) {
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
         if (nextCfgs == null || nextCfgs.isEmpty()) {
             return;
         }
@@ -171,11 +172,11 @@ public class BattleEffectChainService {
     }
 
     private void applyChainContext(SkillEffect effect,
-                                   GameUnit master,
-                                   GameUnit startSkillUnit,
-                                   Skill sourceSkill,
-                                   Position chainPos,
-                                   Vector3 chainDir) {
+        GameUnit master,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
         effect.setStartSkillUnit(startSkillUnit);
         effect.setSourceSkill(sourceSkill);
 

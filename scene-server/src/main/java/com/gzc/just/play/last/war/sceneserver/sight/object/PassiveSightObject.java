@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 public final class PassiveSightObject implements ISSightObject {
 
     private final long sightGuid;
+
     private final PassiveSkillInstance passive;
 
     public PassiveSightObject(long sightGuid, PassiveSkillInstance passive) {

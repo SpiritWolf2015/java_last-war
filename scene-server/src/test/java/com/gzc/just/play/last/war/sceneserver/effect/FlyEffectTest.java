@@ -32,19 +32,20 @@ class FlyEffectTest {
         }
 
         @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
+        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
+            long nowMillis) {
             recordTargets(targets);
         }
 
         @Override
         public void addEffectsFromCfg(List<Integer> effectIds,
-                                      GameUnit caster,
-                                      List<GameUnit> targets,
-                                      long nowMillis,
-                                      GameUnit startSkillUnit,
-                                      com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill,
-                                      Position chainPos,
-                                      Vector3 chainDir) {
+            GameUnit caster,
+            List<GameUnit> targets,
+            long nowMillis,
+            GameUnit startSkillUnit,
+            com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill,
+            Position chainPos,
+            Vector3 chainDir) {
             recordTargets(targets);
         }
 
@@ -70,15 +71,14 @@ class FlyEffectTest {
 
         @Override
         public void addEffect(com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effect,
-                              long nowMillis,
-                              int triggerDelayOverrideMs) {
+            long nowMillis,
+            int triggerDelayOverrideMs) {
             if (effect != null) {
                 effect.bindBattleSession(this);
             }
             super.addEffect(effect, nowMillis, triggerDelayOverrideMs);
         }
     }
-
 
     private static GameUnit mockUnit(long id, double x, double z) {
         GameUnit u = mock(GameUnit.class);
@@ -95,7 +95,6 @@ class FlyEffectTest {
         when(u.getOnHitPosition()).thenReturn(pos);
         return u;
     }
-
 
     @Test
     @DisplayName("FOLLOW：到达命中时刻后触发hitNextEffectIds（最小闭环）")
@@ -134,7 +133,6 @@ class FlyEffectTest {
         // 1.5s：下一帧消费命中队列（对齐 C++ m_lEmitHitTargetArr）
         session.getEffectManager().tick(2500, 500);
         assertEquals(List.of(30002L), session.triggeredTargets);
-
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(target.getObjectId(), "end");
@@ -227,7 +225,6 @@ class FlyEffectTest {
         // t1 在 x=5，先被命中；非穿透不应继续命中 t2
         assertEquals(List.of(50002L), session.triggeredTargets);
 
-
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(t1.getObjectId(), "end");
         session.unregisterUnit(t2.getObjectId(), "end");
@@ -279,7 +276,6 @@ class FlyEffectTest {
         // 2.0s：消费 B 命中队列
         session.getEffectManager().tick(3000, 500);
         assertEquals(List.of(60002L, 60003L), session.triggeredTargets);
-
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(a.getObjectId(), "end");
@@ -340,7 +336,6 @@ class FlyEffectTest {
         GameUnit t1 = mockUnit(80002L, 0, 0);
         when(caster.isEnemy(t1)).thenReturn(true);
 
-
         session.registerUnit(caster);
         session.registerUnit(t1);
 
@@ -368,8 +363,6 @@ class FlyEffectTest {
         session.getEffectManager().tick(2500, 500);
 
         assertEquals(List.of(80002L, 80002L), session.triggeredTargets);
-
-
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(t1.getObjectId(), "end");
@@ -448,7 +441,7 @@ class FlyEffectTest {
         session.getEffectManager().tick(2000, 500);
 
         assertEquals(List.of(93002L), session.triggeredTargets,
-                "AUTO_FIND 应只从搜索范围内合法目标里选择，不应误命中范围外单位");
+            "AUTO_FIND 应只从搜索范围内合法目标里选择，不应误命中范围外单位");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(inRange.getObjectId(), "end");
@@ -540,7 +533,6 @@ class FlyEffectTest {
     @DisplayName("DIRECT：施法者 emitPos 偏移应影响投射物起飞点")
     void directShouldStartFromCasterEmitPosition() {
         RecordingSession session = new RecordingSession(921L, "fly-direct-emit-pos");
-
 
         GameUnit caster = mockUnit(92101L, 0, 0);
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
@@ -669,7 +661,7 @@ class FlyEffectTest {
         }
 
         assertEquals(List.of(94003L), session.triggeredTargets,
-                "Fly 碰撞应跳过被 AffectBuilding 过滤掉的建筑，仅命中后续合法目标");
+            "Fly 碰撞应跳过被 AffectBuilding 过滤掉的建筑，仅命中后续合法目标");
 
         session.unregisterUnit(caster.getObjectId(), "end");
         session.unregisterUnit(building.getObjectId(), "end");

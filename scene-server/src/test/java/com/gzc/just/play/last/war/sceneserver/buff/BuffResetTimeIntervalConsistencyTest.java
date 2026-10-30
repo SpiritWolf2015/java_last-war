@@ -17,7 +17,7 @@ class BuffResetTimeIntervalConsistencyTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -93,12 +93,12 @@ class BuffResetTimeIntervalConsistencyTest {
         // 一次大步长心跳跨过多个 interval：对齐 C++，本拍只结算一次，但 lastTickTime 只前进一个 interval。
         target.getBuffManager().heartBeat(2500, 1500);
         assertEquals(1000, inst.getLastTickTime(),
-                "大步长 tick 后应只推进一个固定 interval，保留后续逐拍追平 backlog 的能力");
+            "大步长 tick 后应只推进一个固定 interval，保留后续逐拍追平 backlog 的能力");
 
         // 下一拍仍应继续追平 backlog，而不是因为 lastTickTime 被直接设为 now 而跳过。
         target.getBuffManager().heartBeat(2600, 100);
         assertEquals(2000, inst.getLastTickTime(),
-                "下一拍应继续按固定 interval 追平 backlog，而不是整体向后漂移");
+            "下一拍应继续按固定 interval 追平 backlog，而不是整体向后漂移");
     }
 
 }

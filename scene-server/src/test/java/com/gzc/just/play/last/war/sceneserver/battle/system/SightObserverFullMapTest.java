@@ -21,7 +21,7 @@ class SightObserverFullMapTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
@@ -58,7 +58,8 @@ class SightObserverFullMapTest {
         });
 
         // 一个离得非常远的对象：非 OB 理论上不可见
-        TestGameUnit farNpc = new TestGameUnit(farNpcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit farNpc =
+            new TestGameUnit(farNpcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         farNpc.initialize();
         farNpc.setVisible(true);
         farNpc.setActive(true);
@@ -69,8 +70,8 @@ class SightObserverFullMapTest {
 
         long t0 = 1000;
         session.getSightSystem().tick(t0,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         HashSet<Long> appearedToOb = new HashSet<>();
         List<GSToGC.GOAppear> msgs = appears.get(obPlayer);

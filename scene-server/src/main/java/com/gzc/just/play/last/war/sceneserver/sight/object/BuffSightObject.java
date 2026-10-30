@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 public final class BuffSightObject implements ISSightObject {
 
     private final long sightGuid;
+
     private final BuffInstance buff;
 
     public BuffSightObject(long sightGuid, BuffInstance buff) {

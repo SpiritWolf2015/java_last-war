@@ -15,17 +15,21 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * 与 C++ 一致：这是结构化消息（逐字段 set），不走 struct memcpy。
  */
 @Component
-@MessageHandler(name = "NotifySSGameSwitchHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
-        peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "NotifySSGameSwitchHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifySSGameSwitchHandler.class);
 
     private volatile int logSwitch;
+
     private volatile int gmSwitch;
+
     private volatile int solderSwitch;
+
     private volatile int monsterSwitch;
+
     private volatile int altarSolderSwitch;
+
     private volatile int logRefreshTime;
 
     @Override
@@ -37,7 +41,7 @@ public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
             msg = CSToSS.SSGameFuncSwitch.parseFrom(bytes);
         } else {
             LOGGER.error("NotifySSGameSwitchHandler received unsupported payload: {}",
-                    message == null ? "null" : message.getClass().getName());
+                message == null ? "null" : message.getClass().getName());
             return;
         }
         logSwitch = msg.getLogWitch();
@@ -47,7 +51,7 @@ public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
         altarSolderSwitch = msg.getAltarsolderwitch();
         logRefreshTime = msg.getLogrefshtime();
         LOGGER.info("[SSGameSwitch] log={} gm={} solder={} monster={} altarSolder={} refreshTime={}",
-                logSwitch, gmSwitch, solderSwitch, monsterSwitch, altarSolderSwitch, logRefreshTime);
+            logSwitch, gmSwitch, solderSwitch, monsterSwitch, altarSolderSwitch, logRefreshTime);
     }
 
     public int getLogSwitch() {

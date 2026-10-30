@@ -23,6 +23,7 @@ class RobotSelfNoTargetSkillChainTest {
 
     private static final class RecordingSession extends BattleSession {
         private final List<Integer> msgIds = new ArrayList<>();
+
         private byte[] lastUseGoodsPayload;
 
         private RecordingSession(long battleId, String battleName) {
@@ -51,7 +52,7 @@ class RobotSelfNoTargetSkillChainTest {
 
         int noTargetSkillId = 932401;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig noTargetSkill =
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(noTargetSkillId, "测试用 no-target 物品技能");
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(noTargetSkillId, "测试用 no-target 物品技能");
         noTargetSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.AOE);
         noTargetSkill.setCooldownTime(0);
         noTargetSkill.setManaCost(0);

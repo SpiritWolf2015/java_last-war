@@ -15,6 +15,5 @@ package com.gzc.just.play.last.war.sceneserver.sight.cssight;
  * </ul>
  */
 public enum SightType {
-    DEFAULT,
-    OB
+    DEFAULT, OB
 }

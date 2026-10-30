@@ -23,13 +23,13 @@ class LinkSightCouplingTest {
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed,
-                            BattleSession session) {
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
@@ -65,14 +65,16 @@ class LinkSightCouplingTest {
         session.bindPlayerHeroObjGuid(p1, h1);
         session.bindPlayerHeroObjGuid(p2, h2);
 
-        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero1 =
+            new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero2 =
+            new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
 
         hero2.initialize();
         hero2.setVisible(true);
@@ -85,8 +87,8 @@ class LinkSightCouplingTest {
 
         // 先跑一次 sight tick，建立“p1 看不到 h2”的基线。
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(95001);
@@ -106,8 +108,8 @@ class LinkSightCouplingTest {
         hero2.setPosX(10);
         hero2.setPosZ(0);
         session.getSightSystem().tick(1600,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         assertTrue(startReceivers.contains(p1), "目标进入视野后应给 watcher 下发 StartLink");
 
@@ -115,8 +117,8 @@ class LinkSightCouplingTest {
         hero2.setPosX(5000);
         hero2.setPosZ(0);
         session.getSightSystem().tick(2200,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         assertTrue(stopReceivers.contains(p1), "目标离开视野后应给 watcher 下发 StopLink");
 
@@ -147,14 +149,16 @@ class LinkSightCouplingTest {
 
         session.bindPlayerHeroObjGuid(p1, h1);
 
-        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero1 =
+            new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        TestGameUnit hero2 =
+            new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -164,8 +168,8 @@ class LinkSightCouplingTest {
         session.registerUnit(hero1);
         session.registerUnit(hero2);
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(95002);
@@ -187,8 +191,8 @@ class LinkSightCouplingTest {
 
         stopReceivers.clear();
         session.getSightSystem().tick(1600,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
         assertFalse(stopReceivers.contains(p1), "链路已清理后，不应在后续 sight tick 重复 StopLink");
 
         session.unregisterUnit(h1, "end");

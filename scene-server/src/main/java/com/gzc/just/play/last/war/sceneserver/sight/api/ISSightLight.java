@@ -39,7 +39,7 @@ public interface ISSightLight {
         double lightDist = getLightDistance(ctx);
 
         if (diffX > lightDist || diffX < -lightDist ||
-                diffY > lightDist || diffY < -lightDist) {
+            diffY > lightDist || diffY < -lightDist) {
             return false;
         }
 

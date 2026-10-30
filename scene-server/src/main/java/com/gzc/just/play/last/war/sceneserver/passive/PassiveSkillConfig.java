@@ -15,9 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
 public class PassiveSkillConfig {
 
     public enum PassiveSkillTargetType {
-        SELF,
-        TRIGGER,
-        BOTH
+        SELF, TRIGGER, BOTH
     }
 
     private int passiveSkillId;
@@ -55,7 +53,6 @@ public class PassiveSkillConfig {
     /** 资源消耗：HP（对齐 C++ ConsumeHP）。 */
     private int consumeHp;
 
-
     /** 资源消耗：MP（对齐 C++ ConsumeMP）。 */
     private int consumeMp;
 
@@ -80,7 +77,6 @@ public class PassiveSkillConfig {
     /** 挂载后是否作为 ChildSightObject 同步给 watcher（对齐 C++ bIfHasStartEffect）。 */
     private boolean hasStartEffect;
 
-
     public PassiveSkillConfig() {
         this.cooldownMs = 0;
         this.triggerRatePermille = 0;
@@ -103,7 +99,6 @@ public class PassiveSkillConfig {
         this.hasStartEffect = false;
 
     }
-
 
     public int getPassiveSkillId() {
         return passiveSkillId;
@@ -200,7 +195,6 @@ public class PassiveSkillConfig {
         return consumeHp;
     }
 
-
     public void setConsumeHp(int consumeHp) {
         this.consumeHp = Math.max(0, consumeHp);
     }
@@ -234,7 +228,6 @@ public class PassiveSkillConfig {
     public List<Integer> getStartNextEffectIds() {
         return startNextEffectIds;
     }
-
 
     public void setStartNextEffectIds(List<Integer> startNextEffectIds) {
         this.startNextEffectIds = startNextEffectIds != null ? startNextEffectIds : new ArrayList<>();

@@ -37,7 +37,8 @@ public class GateServerHandler implements SimpleMessageHandler {
         }
 
         if (reg == null) {
-            LOGGER.warn("Failed to parse GSToSS.AskRegiste from message type {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Failed to parse GSToSS.AskRegiste from message type {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 

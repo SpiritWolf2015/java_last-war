@@ -36,6 +36,5 @@ public class RobotAutoAttackAction extends ActionNode {
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, new byte[0]);
         return Result.RUNNING;
 
-
     }
 }

@@ -36,9 +36,9 @@ class BattleStateProtoCodeTest {
         BattleReconnectAssembler assembler = new BattleReconnectAssembler();
         for (BattleState state : BattleState.values()) {
             assertEquals(state.getCode(), assembler.mapBattleState(state),
-                    "mapBattleState 必须与 BattleState.getCode() 一致: " + state);
+                "mapBattleState 必须与 BattleState.getCode() 一致: " + state);
         }
         assertEquals(BattleState.SELECTING_HERO.getCode(), assembler.mapBattleState(null),
-                "null 状态回退到 selecthero");
+            "null 状态回退到 selecthero");
     }
 }

@@ -33,14 +33,23 @@ import org.openjdk.jmh.annotations.Warmup;
 public class DamageCalculatorBenchmark {
 
     private Random random = new Random();
+
     private int baseDamage = 100;
+
     private int attackerLevel = 50;
+
     private int targetLevel = 50;
+
     private int attackPower = 300;
+
     private int defense = 150;
+
     private float criticalChance = 0.25f;
+
     private float criticalMultiplier = 2.0f;
+
     private float dodgeChance = 0.15f;
+
     private float armorReduction = 0.1f;
 
     @Benchmark
@@ -76,7 +85,8 @@ public class DamageCalculatorBenchmark {
         // 护甲减伤计算
         int damage = baseDamage + (attackPower / 10);
         int reducedDamage = damage - defense;
-        if (reducedDamage < 0) reducedDamage = 1;
+        if (reducedDamage < 0)
+            reducedDamage = 1;
 
         // 应用护甲减免
         return (int) (reducedDamage * (1.0f - armorReduction));
@@ -94,7 +104,8 @@ public class DamageCalculatorBenchmark {
 
         // 护甲减伤
         int reducedDamage = damage - defense;
-        if (reducedDamage < 0) reducedDamage = 1;
+        if (reducedDamage < 0)
+            reducedDamage = 1;
         damage = (int) (reducedDamage * (1.0f - armorReduction));
 
         // 随机浮动

@@ -21,8 +21,10 @@ class VirtualThreadBattleMessageProcessorGuideStepTest {
 
     @Mock
     private VirtualThreadBattleMessageHandler battleMessageHandler;
+
     @Mock
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
     @Mock
     private GateServerManager gateServerManager;
 
@@ -30,27 +32,25 @@ class VirtualThreadBattleMessageProcessorGuideStepTest {
     @DisplayName("AskGuideStepComp 应路由到 handler.handleGuideStepComp")
     void shouldRouteGuideStepCompToHandler() throws Exception {
         VirtualThreadBattleMessageProcessor processor = new VirtualThreadBattleMessageProcessor(
-                battleMessageHandler,
-                enhancedBattleSessionManager,
-                gateServerManager
-        );
+            battleMessageHandler,
+            enhancedBattleSessionManager,
+            gateServerManager);
 
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
-                .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
-                        .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
-                        .setStepid(3101)
-                        .build())
-                .build();
+            .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
+                .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
+                .setStepid(3101)
+                .build())
+            .build();
 
         processor.process(1L,
-                GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE,
-                msg.toByteArray(),
-                null);
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE,
+            msg.toByteArray(),
+            null);
 
-        verify(battleMessageHandler).handleGuideStepComp(eq(1L), argThat(x ->
-                x != null
-                        && x.getInfoCount() == 1
-                        && x.getInfo(0).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ebornhero
-                        && x.getInfo(0).getStepid() == 3101));
+        verify(battleMessageHandler).handleGuideStepComp(eq(1L), argThat(x -> x != null
+            && x.getInfoCount() == 1
+            && x.getInfo(0).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ebornhero
+            && x.getInfo(0).getStepid() == 3101));
     }
 }

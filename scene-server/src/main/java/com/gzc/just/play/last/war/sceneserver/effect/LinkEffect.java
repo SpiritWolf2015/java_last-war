@@ -26,19 +26,23 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 public class LinkEffect extends SkillEffect {
 
     private enum LinkState {
-        BEGIN,
-        FINISH,
-        BREAK
+        BEGIN, FINISH, BREAK
     }
 
     private transient BattleSession session;
+
     private transient GameUnit linkTarget;
+
     private transient Position beginPos;
+
     private LinkState state = LinkState.BEGIN;
 
     private long casterGuid;
+
     private int effectId;
+
     private int modelUniqueId;
+
     private boolean startNotified;
 
     public LinkEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
@@ -69,11 +73,11 @@ public class LinkEffect extends SkillEffect {
 
         if (session != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
             session.notifySkillModelStartLink(casterGuid,
-                    beginPos,
-                    linkTarget.getObjectId(),
-                    effectId,
-                    modelUniqueId,
-                    config.isLinkUseCasterPosAsStartPoint());
+                beginPos,
+                linkTarget.getObjectId(),
+                effectId,
+                modelUniqueId,
+                config.isLinkUseCasterPosAsStartPoint());
             startNotified = true;
         }
 
@@ -97,9 +101,8 @@ public class LinkEffect extends SkillEffect {
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
         if (config.isLinkCanBeBreak()
-                && (caster.isReliving() || caster.isUnderControl()
+            && (caster.isReliving() || caster.isUnderControl()
                 || caster.isStunned() || caster.isSilenced())) {
-
 
             state = LinkState.BREAK;
             return true;
@@ -151,24 +154,30 @@ public class LinkEffect extends SkillEffect {
 
         if (state == LinkState.BREAK) {
             if (config.getLinkBreakNextEffects() != null && !config.getLinkBreakNextEffects().isEmpty()) {
-                session.addEffectsFromNextCfgs(config.getLinkBreakNextEffects(), caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
+                session.addEffectsFromNextCfgs(config.getLinkBreakNextEffects(), caster,
+                    Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime,
+                    linkTarget, sourceSkill);
                 return;
             }
 
             List<Integer> ids = config.getLinkBreakNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
-                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
+                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget),
+                    lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
 
         } else if (state == LinkState.FINISH) {
             if (config.getLinkFinishNextEffects() != null && !config.getLinkFinishNextEffects().isEmpty()) {
-                session.addEffectsFromNextCfgs(config.getLinkFinishNextEffects(), caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
+                session.addEffectsFromNextCfgs(config.getLinkFinishNextEffects(), caster,
+                    Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime,
+                    linkTarget, sourceSkill);
                 return;
             }
 
             List<Integer> ids = config.getLinkFinishNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
-                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
+                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget),
+                    lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
         }
 

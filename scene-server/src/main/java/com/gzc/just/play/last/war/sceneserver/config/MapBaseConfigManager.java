@@ -125,20 +125,19 @@ public class MapBaseConfigManager {
      * </ul>
      */
     public record SolderBornCfg(
-            int pathId,
-            int baseBuildIdx,
-            int totalSolder,
-            long solderTimeSpaceMillis,
-            long everyTimeSpaceMillis,
-            int chariotSolderBornTimes,
-            List<Integer> solderIdx,
-            int chariotSolderIdx,
-            List<Integer> superSolderIdx,
-            Vector3 bornDir,
-            Position bornPos,
-            List<Integer> superAltarIdx,
-            int superSolderPathId
-    ) {
+        int pathId,
+        int baseBuildIdx,
+        int totalSolder,
+        long solderTimeSpaceMillis,
+        long everyTimeSpaceMillis,
+        int chariotSolderBornTimes,
+        List<Integer> solderIdx,
+        int chariotSolderIdx,
+        List<Integer> superSolderIdx,
+        Vector3 bornDir,
+        Position bornPos,
+        List<Integer> superAltarIdx,
+        int superSolderPathId) {
         /** 按 {@code curtBornSolderPos} 取普通兵种。 */
         public int solderIdxAt(int pos) {
             return pick(solderIdx, pos);
@@ -222,23 +221,23 @@ public class MapBaseConfigManager {
 
                 // 同一条 info 里再解一份兵线出兵配置（对齐 C++ SMapSolderInfoCfg）
                 SolderBornCfg solderCfg = new SolderBornCfg(
-                        pathId,
-                        baseId,
-                        parseInt(getTagValue(elem, "BatmanTotal")),
-                        parseLong(getTagValue(elem, "BatchBatmanInterval")),
-                        parseLong(getTagValue(elem, "SingleBatmanInterval")),
-                        parseInt(getTagValue(elem, "SiegeVehicles")),
-                        parseIntList(getTagValue(elem, "BatmanID")),
-                        parseInt(getTagValue(elem, "SiegeVehiclesID")),
-                        parseIntList(getTagValue(elem, "SuperBatmanID")),
-                        parseVector(getTagValue(elem, "BatmanOrientation")),
-                        parsePosition(getTagValue(elem, "SoliderBornPoint")),
-                        parseIntList(getTagValue(elem, "SuperBatmanAltar")),
-                        parseInt(getTagValue(elem, "SuperBatmanWay")));
+                    pathId,
+                    baseId,
+                    parseInt(getTagValue(elem, "BatmanTotal")),
+                    parseLong(getTagValue(elem, "BatchBatmanInterval")),
+                    parseLong(getTagValue(elem, "SingleBatmanInterval")),
+                    parseInt(getTagValue(elem, "SiegeVehicles")),
+                    parseIntList(getTagValue(elem, "BatmanID")),
+                    parseInt(getTagValue(elem, "SiegeVehiclesID")),
+                    parseIntList(getTagValue(elem, "SuperBatmanID")),
+                    parseVector(getTagValue(elem, "BatmanOrientation")),
+                    parsePosition(getTagValue(elem, "SoliderBornPoint")),
+                    parseIntList(getTagValue(elem, "SuperBatmanAltar")),
+                    parseInt(getTagValue(elem, "SuperBatmanWay")));
                 solderBornCfgByPathByMap.computeIfAbsent(mapId, k -> new TreeMap<>()).putIfAbsent(pathId, solderCfg);
             }
             LOGGER.info("Loaded MapBaseConfig: {} maps, {} entries, solderWays={} ({})",
-                    baseIdByPathByMap.size(), countTotal(), countSolderWays(), RESOURCE);
+                baseIdByPathByMap.size(), countTotal(), countSolderWays(), RESOURCE);
         } catch (Exception e) {
             LOGGER.warn("Failed to load MapBaseConfig from {}", RESOURCE, e);
         }

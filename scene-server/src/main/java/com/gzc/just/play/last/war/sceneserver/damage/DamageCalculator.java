@@ -12,7 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-
 /**
  * 伤害计算器 - 处理所有伤害计算逻辑
  *
@@ -33,7 +32,6 @@ public class DamageCalculator {
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private static final AtomicBoolean LEGACY_DAMAGE_API_WARNED = new AtomicBoolean(false);
 
-
     /**
      * 计算最终伤害。
      *
@@ -47,15 +45,15 @@ public class DamageCalculator {
      */
     @Deprecated(forRemoval = true, since = "2026-03")
     public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
-                                             int baseDamage, DamageType damageType) {
+        int baseDamage, DamageType damageType) {
         if (LEGACY_DAMAGE_API_WARNED.compareAndSet(false, true)) {
-            LOGGER.warn("DamageCalculator.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
+            LOGGER.warn(
+                "DamageCalculator.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
         }
 
         // 兼容：旧入口的 baseDamage 多数语义为“已计算出的基础伤害（未包含 C++ 统一的 value++ 细节）”。
         // 对齐主链时，使用 baseValue=baseDamage-1 来抵消 calculateEffectDamage 的 raw+1 逻辑。
         int baseValue = Math.max(0, baseDamage - 1);
-
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
@@ -93,8 +91,6 @@ public class DamageCalculator {
         return r;
     }
 
-
-
     /**
      * 计算技能伤害
      *
@@ -105,7 +101,7 @@ public class DamageCalculator {
      * @return 伤害结果
      */
     public static DamageResult calculateSkillDamage(GameUnit attacker, GameUnit defender,
-                                                    int skillId, float skillDamageRate) {
+        int skillId, float skillDamageRate) {
         // 兼容入口：历史上该方法直接走 calculateDamage（与 C++ ApplyHurt 口径差异较大）。
         // 现在统一收敛到 calculateEffectDamage（对齐 C++ SSSkillEffect_Caculate + ApplyHurt）。
 
@@ -114,10 +110,10 @@ public class DamageCalculator {
 
         if (attacker == null || defender == null) {
             DamageResult result = new DamageResult(attackerId, defenderId,
-                    0, 0, 0, 0,
-                    DamageType.PHYSICAL, false, 1.0f,
-                    false, false, false,
-                    System.currentTimeMillis(), "无效攻击者/目标");
+                0, 0, 0, 0,
+                DamageType.PHYSICAL, false, 1.0f,
+                false, false, false,
+                System.currentTimeMillis(), "无效攻击者/目标");
             result.setDamageReason("技能 #" + skillId);
             return result;
         }
@@ -137,12 +133,10 @@ public class DamageCalculator {
         cfg.setCanDodge(true);
         cfg.setCanCrit(true);
 
-
         DamageResult result = calculateEffectDamage(attacker, defender, cfg, false);
         result.setDamageReason("技能 #" + skillId);
         return result;
     }
-
 
     /**
      * 计算普通攻击伤害
@@ -154,15 +148,14 @@ public class DamageCalculator {
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
         // 兼容入口：统一收敛到 calculateEffectDamage（对齐 C++ ApplyHurt/暴击基准 2.0 倍等口径）。
 
-
         if (attacker == null || defender == null) {
             long attackerId = attacker != null ? attacker.getObjectId() : 0;
             long defenderId = defender != null ? defender.getObjectId() : 0;
             DamageResult result = new DamageResult(attackerId, defenderId,
-                    0, 0, 0, 0,
-                    DamageType.PHYSICAL, false, 1.0f,
-                    false, false, false,
-                    System.currentTimeMillis(), "无效攻击者/目标");
+                0, 0, 0, 0,
+                DamageType.PHYSICAL, false, 1.0f,
+                false, false, false,
+                System.currentTimeMillis(), "无效攻击者/目标");
             result.setDamageReason("普通攻击");
             return result;
         }
@@ -187,19 +180,14 @@ public class DamageCalculator {
         return result;
     }
 
-
-
-
-
-
     /**
      * 计算真实伤害（不能被防御）
      */
     public static DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
         DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(),
-                                          damage, damage, damage, damage,
-                                          DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false,
-                                          System.currentTimeMillis(), "真实伤害");
+            damage, damage, damage, damage,
+            DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false,
+            System.currentTimeMillis(), "真实伤害");
         return result;
     }
 
@@ -212,7 +200,7 @@ public class DamageCalculator {
      * @return 伤害结果
      */
     public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
-                                                     EffectConfig effectConfig) {
+        EffectConfig effectConfig) {
         return calculateEffectDamage(attacker, defender, effectConfig, false);
     }
 
@@ -225,25 +213,25 @@ public class DamageCalculator {
      */
 
     public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
-                                                     EffectConfig effectConfig,
-                                                     boolean normalAttack) {
+        EffectConfig effectConfig,
+        boolean normalAttack) {
         long attackerId = attacker != null ? attacker.getObjectId() : 0;
         long defenderId = defender != null ? defender.getObjectId() : 0;
 
         if (attacker == null || defender == null) {
             return new DamageResult(attackerId, defenderId,
-                    0, 0, 0, 0,
-                    DamageType.PHYSICAL, false, 1.0f,
-                    false, false, false,
-                    System.currentTimeMillis(), "无效攻击者/目标");
+                0, 0, 0, 0,
+                DamageType.PHYSICAL, false, 1.0f,
+                false, false, false,
+                System.currentTimeMillis(), "无效攻击者/目标");
         }
 
         if (effectConfig == null || !effectConfig.isDamageEffect()) {
             return new DamageResult(attackerId, defenderId,
-                    0, 0, 0, 0,
-                    DamageType.PHYSICAL, false, 1.0f,
-                    false, false, false,
-                    System.currentTimeMillis(), "无效效果");
+                0, 0, 0, 0,
+                DamageType.PHYSICAL, false, 1.0f,
+                false, false, false,
+                System.currentTimeMillis(), "无效效果");
         }
 
         // 1) 转换伤害类型
@@ -252,21 +240,18 @@ public class DamageCalculator {
         // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
         // Java 侧用 battle session 的可插拔 checker 复刻该语义。
         BattleSession session =
-                attacker.getSession();
+            attacker.getSession();
         if (session != null && !session.checkObjCanBeHurt(defender, attacker)) {
             return new DamageResult(attackerId, defenderId,
-                    0, 0, 0, 0,
-                    damageType, false, 1.0f,
-                    false, true, false,
-                    System.currentTimeMillis(), "无效目标");
+                0, 0, 0, 0,
+                damageType, false, 1.0f,
+                false, true, false,
+                System.currentTimeMillis(), "无效目标");
         }
-
-
 
         java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
 
         // 2) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
-
 
         float raw;
         if (effectConfig.hasCaculateModifiers()) {
@@ -276,11 +261,10 @@ public class DamageCalculator {
 
             // 兼容旧实现：属性加成计算（仅支持“施法者自身属性”）
             raw = AttributeCalculator.calculateFinalAttribute(
-                    raw,
-                    convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
-                    convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
-                    attacker
-            );
+                raw,
+                convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
+                convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
+                attacker);
         }
 
         // 对齐 C++ `CSSSkillEffect_Caculate::CaculateSkillEffectOnce`：正数 value++
@@ -291,9 +275,6 @@ public class DamageCalculator {
             raw = raw + 1.0f;
         }
 
-
-
-
         // 2) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
 
         if (effectConfig.isCanDodge()) {
@@ -301,11 +282,11 @@ public class DamageCalculator {
 
             if (dodged) {
                 return new DamageResult(attackerId, defenderId,
-                        BattleMath.truncToInt(raw), BattleMath.truncToInt(raw), 0, 0,
+                    BattleMath.truncToInt(raw), BattleMath.truncToInt(raw), 0, 0,
 
-                        damageType, false, 1.0f,
-                        false, true, false,
-                        System.currentTimeMillis(), effectConfig.getEffectName());
+                    damageType, false, 1.0f,
+                    false, true, false,
+                    System.currentTimeMillis(), effectConfig.getEffectName());
             }
         }
 
@@ -314,7 +295,8 @@ public class DamageCalculator {
         float critMultiplier = 1.0f;
         float afterCrit = raw;
 
-        boolean targetIsBuilding = defender.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
+        boolean targetIsBuilding =
+            defender.getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
         if (!targetIsBuilding && (normalAttack || effectConfig.isCanCrit())) {
 
             int critRatePermille = effectConfig.getBlastRatePermille();
@@ -330,7 +312,6 @@ public class DamageCalculator {
             }
 
             critRatePermille = Math.max(0, Math.min(1000, critRatePermille));
-
 
             if (critRatePermille > 0) {
                 // 对齐 C++：rand ∈ [0,1000] 且 <= critRatePermille 视为暴击
@@ -349,38 +330,38 @@ public class DamageCalculator {
 
         if (hurtValue <= 0) {
             return new DamageResult(attackerId, defenderId,
-                    0, 0, 0, 0,
-                    damageType, critical, critMultiplier,
-                    false, false, false,
-                    System.currentTimeMillis(), effectConfig.getEffectName());
+                0, 0, 0, 0,
+                damageType, critical, critMultiplier,
+                false, false, false,
+                System.currentTimeMillis(), effectConfig.getEffectName());
         }
 
         // 6) 防御减伤（含穿透）
         float afterDefense;
         if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
             afterDefense = AttributeCalculator.calculateDamageReductionCxx(
-                    hurtValue,
-                    defender.getPhysicalDefense(),
-                    attacker.getArmorPenetration(),
-                    attacker.getArmorPenetrationPercentPermille());
+                hurtValue,
+                defender.getPhysicalDefense(),
+                attacker.getArmorPenetration(),
+                attacker.getArmorPenetrationPercentPermille());
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
             afterDefense = AttributeCalculator.calculateDamageReductionCxx(
-                    hurtValue,
-                    defender.getMagicDefense(),
-                    attacker.getMagicPenetration(),
-                    attacker.getMagicPenetrationPercentPermille());
+                hurtValue,
+                defender.getMagicDefense(),
+                attacker.getMagicPenetration(),
+                attacker.getMagicPenetrationPercentPermille());
         } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
             // C++ 没有 MIXED 类型，这里保留 50/50 近似（P0 验收以 PHYSICAL/MAGIC/TRUE 为主）。
             float physicalPart = AttributeCalculator.calculateDamageReductionCxx(
-                    hurtValue * 0.5f,
-                    defender.getPhysicalDefense(),
-                    attacker.getArmorPenetration(),
-                    attacker.getArmorPenetrationPercentPermille());
+                hurtValue * 0.5f,
+                defender.getPhysicalDefense(),
+                attacker.getArmorPenetration(),
+                attacker.getArmorPenetrationPercentPermille());
             float magicalPart = AttributeCalculator.calculateDamageReductionCxx(
-                    hurtValue * 0.5f,
-                    defender.getMagicDefense(),
-                    attacker.getMagicPenetration(),
-                    attacker.getMagicPenetrationPercentPermille());
+                hurtValue * 0.5f,
+                defender.getMagicDefense(),
+                attacker.getMagicPenetration(),
+                attacker.getMagicPenetrationPercentPermille());
             afterDefense = physicalPart + magicalPart;
         } else {
             // TRUE / PURE：不受防御影响
@@ -417,7 +398,6 @@ public class DamageCalculator {
         // C++ 在这里发生一次 float->int 截断（向 0 取整）
         int afterDefenseInt = BattleMath.truncToInt(afterDefense);
 
-
         // C++：先减 ReduceNum，再截断（ReduceNum 允许为负数，等价于增伤）
         int finalDamage = BattleMath.truncToInt(afterDefense - reduceNum);
 
@@ -445,21 +425,18 @@ public class DamageCalculator {
         }
 
         return new DamageResult(attackerId, defenderId,
-                hurtValue,
-                hurtValue,
-                afterDefenseInt,
-                finalDamage,
-                damageType,
-                critical,
-                critMultiplier,
-                false, false, false,
-                System.currentTimeMillis(),
-                effectConfig.getEffectName());
-
-
+            hurtValue,
+            hurtValue,
+            afterDefenseInt,
+            finalDamage,
+            damageType,
+            critical,
+            critMultiplier,
+            false, false, false,
+            System.currentTimeMillis(),
+            effectConfig.getEffectName());
 
     }
-
 
     private static float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
         float value = effectConfig.getBaseValue();
@@ -493,7 +470,6 @@ public class DamageCalculator {
         return value * (1.0f + multAdd);
     }
 
-
     private static float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
         if (cate == null) {
             return 0;
@@ -515,7 +491,7 @@ public class DamageCalculator {
                 return master != null ? master.getMaxHealth() : 0;
             case SELF_LOST_HP_PERCENT:
                 return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
-                        master != null ? master.getMaxHealth() : 0);
+                    master != null ? master.getMaxHealth() : 0);
             case SELF_NOW_MP:
                 return master != null ? master.getCurrentMana() : 0;
             case SELF_MAX_MP:
@@ -524,12 +500,12 @@ public class DamageCalculator {
                 // 对齐 C++（`SSSkillEffect_Caculate.cpp` 中疑似 copy-paste bug）：
                 // LostMpPercent 实际用 CurHP/MaxHP 来算。
                 return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
-                        master != null ? master.getMaxHealth() : 0);
+                    master != null ? master.getMaxHealth() : 0);
 
             case SELF_LEVEL:
                 return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
-                        ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
-                        : 0;
+                    ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
+                    : 0;
             case SELF_MOVE_SPEED:
                 return master != null ? (float) master.getMoveSpeed() : 0;
 
@@ -548,7 +524,7 @@ public class DamageCalculator {
                 return target != null ? target.getMaxHealth() : 0;
             case TAR_LOST_HP_PERCENT:
                 return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
-                        target != null ? target.getMaxHealth() : 0);
+                    target != null ? target.getMaxHealth() : 0);
             case TAR_NOW_MP:
                 return target != null ? target.getCurrentMana() : 0;
             case TAR_MAX_MP:
@@ -556,12 +532,12 @@ public class DamageCalculator {
             case TAR_LOST_MP_PERCENT:
                 // 对齐 C++（同 SELF_LOST_MP_PERCENT 说明）：用 CurHP/MaxHP 计算。
                 return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
-                        target != null ? target.getMaxHealth() : 0);
+                    target != null ? target.getMaxHealth() : 0);
 
             case TAR_LEVEL:
                 return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
-                        ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
-                        : 0;
+                    ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
+                    : 0;
             case TAR_MOVE_SPEED:
                 return target != null ? (float) target.getMoveSpeed() : 0;
 
@@ -587,7 +563,7 @@ public class DamageCalculator {
      */
 
     private static java.util.List<AttributeCalculator.AttributeModifier> convertToAttributeModifiers(
-            java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
+        java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
 
         java.util.List<AttributeCalculator.AttributeModifier> result = new java.util.ArrayList<>();
 
@@ -611,7 +587,7 @@ public class DamageCalculator {
      * @return 完整的战斗结果
      */
     public static CombatResult calculateCombatDamage(GameUnit attacker, GameUnit defender,
-                                                   EffectConfig effectConfig) {
+        EffectConfig effectConfig) {
 
         // 1. 计算基础伤害
         DamageResult damageResult = calculateEffectDamage(attacker, defender, effectConfig);
@@ -634,14 +610,13 @@ public class DamageCalculator {
             }
 
             if (lifeSteal > 0) {
-                attacker.restoreHealth(lifeSteal, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
+                attacker.restoreHealth(lifeSteal,
+                    com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
 
-
         return new CombatResult(damageResult, lifeSteal, defender.isDead());
     }
-
 
     /**
      * 转换伤害类型

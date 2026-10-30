@@ -13,6 +13,7 @@ public class BattleRobotAiTickSystem {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleRobotAiTickSystem.class);
 
     private final BattleSession session;
+
     private final RobotAiSystem robotAiSystem;
 
     public BattleRobotAiTickSystem(BattleSession session, RobotAiSystem robotAiSystem) {

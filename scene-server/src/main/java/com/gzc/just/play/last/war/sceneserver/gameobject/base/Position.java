@@ -14,7 +14,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Position {
     private double x;  // X坐标
+
     private double y;  // Y坐标
+
     private double z;  // Z坐标
 
     /**
@@ -95,7 +97,7 @@ public class Position {
         if (dist == 0) {
             return new Vector3(0, 0, 0);
         }
-        return new Vector3((float)(dx / dist), (float)(dy / dist), (float)(dz / dist));
+        return new Vector3((float) (dx / dist), (float) (dy / dist), (float) (dz / dist));
     }
 
     /**

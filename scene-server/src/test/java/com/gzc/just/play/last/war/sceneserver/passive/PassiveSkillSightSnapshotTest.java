@@ -40,17 +40,20 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 class PassiveSkillSightSnapshotTest {
 
     private static final int PASSIVE_ID_WITH_START_EFFECT = 6001;
+
     private static final int PASSIVE_ID_WITHOUT_START_EFFECT = 6002;
+
     private static final int PASSIVE_ID_WITH_START_EFFECT_2 = 6003;
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         @Override
-        protected void checkDeadState() {}
+        protected void checkDeadState() {
+        }
 
         @Override
         public boolean isHero() {
@@ -105,15 +108,12 @@ class PassiveSkillSightSnapshotTest {
 
     // ==================== 补发场景测试 ====================
 
-
     @Test
     @DisplayName("新 watcher 进入视野时，应收到 unit 身上已有 hasStartEffect=true 被动的 Load 补发")
     void newWatcherShouldReceivePassiveSkillLoadSnapshot() throws Exception {
         BattleSession session = new BattleSession(10L, "passive-snapshot-appear");
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
-
-
 
         long watcherPlayerGuid = 301L;
         long watcherHeroGuid = 3001L;
@@ -141,7 +141,7 @@ class PassiveSkillSightSnapshotTest {
 
         // 创建 unit owner（先进场，带被动技能）
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
@@ -162,7 +162,7 @@ class PassiveSkillSightSnapshotTest {
 
         // 创建 watcher hero（迟到进场）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -174,8 +174,8 @@ class PassiveSkillSightSnapshotTest {
 
         // tick 触发视野计算：新 watcher 应看到 unitOwner，并通过 sendAppear 补发被动技能快照
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 验证：watcherPlayerGuid 应收到 NotifyPassitiveSkillLoad 补发
         List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
@@ -197,8 +197,6 @@ class PassiveSkillSightSnapshotTest {
         BattleSession session = new BattleSession(11L, "passive-snapshot-disappear");
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
-
-
 
         long watcherPlayerGuid = 401L;
         long watcherHeroGuid = 4001L;
@@ -225,7 +223,7 @@ class PassiveSkillSightSnapshotTest {
 
         // 双方初始位置接近（互相可见）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -233,7 +231,7 @@ class PassiveSkillSightSnapshotTest {
         watcherHero.setPosZ(0);
 
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
@@ -252,8 +250,8 @@ class PassiveSkillSightSnapshotTest {
 
         // 初始 tick：建立可见性（watcher 看到 unitOwner + 收到 Load 补发）
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 清除所有已有消息
         loads.clear();
@@ -264,8 +262,8 @@ class PassiveSkillSightSnapshotTest {
 
         // tick 触发视野更新：unitOwner 应离开 watcher 视野
         session.getSightSystem().tick(2000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 验证：watcherPlayerGuid 应收到 NotifyPassitiveSkillUnLoad
         List<GSToGC.NotifyPassitiveSkillUnLoad> receivedUnloads = unloads.get(watcherPlayerGuid);
@@ -288,8 +286,6 @@ class PassiveSkillSightSnapshotTest {
 
         registerPassiveConfig(session, PASSIVE_ID_WITHOUT_START_EFFECT, false);
 
-
-
         long watcherPlayerGuid = 501L;
         long watcherHeroGuid = 5001L;
         long unitOwnerPlayerGuid = 502L;
@@ -311,7 +307,7 @@ class PassiveSkillSightSnapshotTest {
 
         // unitOwner 带 hasStartEffect=false 的被动
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
@@ -328,7 +324,7 @@ class PassiveSkillSightSnapshotTest {
 
         // watcher 迟到进场
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -340,8 +336,8 @@ class PassiveSkillSightSnapshotTest {
 
         // tick 触发视野计算
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 验证：不应收到任何 Load 补发
         List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
@@ -358,8 +354,6 @@ class PassiveSkillSightSnapshotTest {
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT_2, true);
-
-
 
         long watcherPlayerGuid = 601L;
         long watcherHeroGuid = 6001L;
@@ -381,7 +375,7 @@ class PassiveSkillSightSnapshotTest {
         });
 
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         unitOwner.initialize();
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
@@ -401,7 +395,7 @@ class PassiveSkillSightSnapshotTest {
 
         // watcher 迟到进场
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         watcherHero.initialize();
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
@@ -412,8 +406,8 @@ class PassiveSkillSightSnapshotTest {
         session.registerUnit(watcherHero);
 
         session.getSightSystem().tick(1000,
-                session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
-                session.getUnitRegistry().getUnitsMap());
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
 
         // 验证：应收到 2 条 Load 补发
         List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
@@ -443,14 +437,12 @@ class PassiveSkillSightSnapshotTest {
 
         registerPassiveConfig(session, PASSIVE_ID_WITHOUT_START_EFFECT, false);
 
-
-
         long ownerGuid = 7001L;
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
 
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);
@@ -486,14 +478,12 @@ class PassiveSkillSightSnapshotTest {
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 
-
-
         long ownerGuid = 8001L;
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
 
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
-                1000, 200, 10, 10, 10);
+            1000, 200, 10, 10, 10);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);

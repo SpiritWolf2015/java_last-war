@@ -12,10 +12,12 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class BattleInfo {
     private long battleId;
+
     /**
      * 默认对齐 C++ eBattleType_Free，避免临时构造的 BattleInfo 出现 null 类型。
      */
     private BattleType battleType = BattleType.FREE;
+
     private BattleState battleStatus;  // 已更新为 BattleState 枚举（与 C++ ESSBattleState 对齐）
 
     /**
@@ -24,17 +26,23 @@ public class BattleInfo {
     private Map<Long, BattleUserInfo> playerInfos = new ConcurrentHashMap<>();
 
     private long startTime;
+
     private long endTime;
+
     private long heartBeatTime;
 
     private int maxPlayers;
 
     private long selectHeroDeadline;
+
     private long selectRuneDeadline;
+
     private long loadingDeadline;
 
     private int mapId;
+
     private boolean inProgressInitialized;
+
     private Integer winnerTeamId;
 
     /**
@@ -47,6 +55,7 @@ public class BattleInfo {
      * 队伍预设（某些流程会提前下发两队玩家列表）
      */
     private List<Long> team1Players = new ArrayList<>();
+
     private List<Long> team2Players = new ArrayList<>();
 
     /**

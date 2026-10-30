@@ -37,7 +37,8 @@ public class RobotAutoAttackingCondition extends ConditionNode {
 
         Long lockedTarget = session.getLockedTarget(playerGuid);
         GameUnit target = (lockedTarget != null && lockedTarget > 0) ? session.getUnit(lockedTarget) : null;
-        if (target == null || target.isDead() || target.isReliving() || !GameObjectCamp.isEnemy(unit.getCamp(), target.getCamp())) {
+        if (target == null || target.isDead() || target.isReliving()
+            || !GameObjectCamp.isEnemy(unit.getCamp(), target.getCamp())) {
             session.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }

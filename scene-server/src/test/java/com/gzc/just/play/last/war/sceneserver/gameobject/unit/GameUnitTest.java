@@ -32,7 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-
 /**
  * GameUnit 单元测试 - 测试 15 个测试用例
  * 覆盖生命值管理、伤害、死亡、复活、移动、目标设定等功能
@@ -41,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 class GameUnitTest {
 
     private TestGameUnit gameUnit;
+
     private TestGameUnit enemy;
 
     /**
@@ -48,16 +48,15 @@ class GameUnitTest {
      */
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                           int maxHealth, int maxMana, double attack, double defense, double speed) {
+            int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
-                            int maxHealth, int maxMana, double attack, double defense, double speed,
-                            BattleSession session) {
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
-
 
         @Override
         protected void checkDeadState() {
@@ -74,12 +73,12 @@ class GameUnitTest {
 
         @Override
         public void trigger(GameUnit owner,
-                            PassiveSkillTriggerType type,
-                            GameUnit target,
-                            int para1,
-                            int para2,
-                            int para3,
-                            long nowMillis) {
+            PassiveSkillTriggerType type,
+            GameUnit target,
+            int para1,
+            int para2,
+            int para3,
+            long nowMillis) {
             triggerOrder.add(type);
         }
     }
@@ -107,7 +106,6 @@ class GameUnitTest {
             throw new RuntimeException(e);
         }
     }
-
 
     @BeforeEach
 
@@ -151,8 +149,7 @@ class GameUnitTest {
     void testTakeDamage() {
         int beforeHp = gameUnit.getCurrentHealth();
         int expectedDamage = Math.max(1, Math.round(
-                AttributeCalculator.calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)
-        ));
+            AttributeCalculator.calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)));
 
         gameUnit.takeDamage(100);
         assertEquals(beforeHp - expectedDamage, gameUnit.getCurrentHealth());
@@ -180,7 +177,8 @@ class GameUnitTest {
         int beforeHp = gameUnit.getCurrentHealth();
         int damage = 100;
 
-        int applied = gameUnit.takeFinalDamageWithPassive(damage, enemy, true, false, damage, System.currentTimeMillis());
+        int applied =
+            gameUnit.takeFinalDamageWithPassive(damage, enemy, true, false, damage, System.currentTimeMillis());
 
         assertTrue(applied > 0);
         assertEquals(beforeHp - applied, gameUnit.getCurrentHealth());
@@ -227,7 +225,6 @@ class GameUnitTest {
         assertEquals(0, gameUnit.getCurrentAttackerObjGuid());
         assertEquals(0, gameUnit.getCurrentEnemyObjGuid());
     }
-
 
     @Test
     @DisplayName("测试护盾2: 护盾到期后不再吸收伤害")
@@ -403,11 +400,10 @@ class GameUnitTest {
         gameUnit.takeFinalDamageWithPassive(5000, enemy, true, false, 5000, 1000L);
 
         assertEquals(List.of(
-                PassiveSkillTriggerType.DIE,
-                PassiveSkillTriggerType.TARGET_DIE,
-                PassiveSkillTriggerType.HURTED,
-                PassiveSkillTriggerType.NORMAL_ATTACK_HURT
-        ), session.recordingPassiveSkillManager.triggerOrder);
+            PassiveSkillTriggerType.DIE,
+            PassiveSkillTriggerType.TARGET_DIE,
+            PassiveSkillTriggerType.HURTED,
+            PassiveSkillTriggerType.NORMAL_ATTACK_HURT), session.recordingPassiveSkillManager.triggerOrder);
     }
 
     @Test
@@ -419,7 +415,6 @@ class GameUnitTest {
         assertEquals(1, enemy.getKillCount());
     }
 
-
     @Test
     @DisplayName("自损致死不应给自己记击杀")
     void testSelfInflictedDeathShouldNotRecordSelfKill() {
@@ -430,7 +425,6 @@ class GameUnitTest {
     }
 
     // ========== 移动与目标 ==========
-
 
     @Test
     @DisplayName("测试15: 设置目标")
@@ -580,7 +574,8 @@ class GameUnitTest {
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         unit.initialize();
         BattleSession staleSession = new BattleSession(1001L, "stale-session");
-        TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, staleSession);
+        TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000,
+            500, 100, 50, 100, staleSession);
         staleUnit.initialize();
         staleSession.registerUnit(staleUnit);
 
@@ -603,14 +598,15 @@ class GameUnitTest {
         }
     }
 
-
     @Test
     @DisplayName("测试AI: AIController 可在范围内自动普攻敌人")
     void testAIControllerAutoAttackInBattleSession() {
         BattleSession session = new BattleSession(999L, "ai-test");
 
-        TestGameUnit ai = new TestGameUnit(100L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
-        TestGameUnit target = new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 500, 100, 50, 100, session);
+        TestGameUnit ai =
+            new TestGameUnit(100L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
+        TestGameUnit target =
+            new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 500, 100, 50, 100, session);
 
         ai.initialize();
         target.initialize();
@@ -677,7 +673,8 @@ class GameUnitTest {
     @DisplayName("攻速属性入口：setAttackSpeed 应派发到 SkillManager 并回写普攻 release/CD")
     void testSetAttackSpeedShouldRewriteNormalAttackTimingThroughSkillManager() {
         BattleSession session = new BattleSession(1002L, "attack-speed-dispatch");
-        TestGameUnit unit = new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
+        TestGameUnit unit =
+            new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         unit.initialize();
         unit.setAttackSpeed(100);
         session.registerUnit(unit);
@@ -714,7 +711,7 @@ class GameUnitTest {
             skill.heartBeat(1300L, 1);
             assertEquals(SkillState.END, skill.getState());
             assertEquals(2200L, skill.getRemainingCooldown(1300L),
-                    "真实属性入口改攻速后，后续普攻冷却也应按新攻速回写");
+                "真实属性入口改攻速后，后续普攻冷却也应按新攻速回写");
         } finally {
             session.unregisterUnit(unit.getObjectId(), "test-end");
         }
@@ -744,7 +741,7 @@ class GameUnitTest {
         damageEffect.setCanCrit(false);
         damageEffect.setCanDodge(false);
         damageEffect.addAdditiveModifier(new EffectConfig.AttributeModifier(
-                EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false));
+            EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false));
         cfg.addEffect(damageEffect);
         return new Skill(cfg, caster);
     }

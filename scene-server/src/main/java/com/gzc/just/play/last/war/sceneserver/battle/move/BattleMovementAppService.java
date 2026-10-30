@@ -23,8 +23,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 public class BattleMovementAppService {
 
     private static final int ERR_OK = 0;
+
     private static final int ERR_NOT_IN_BATTLE = 4;
+
     private static final int ERR_INVALID_DIR = 5;
+
     private static final double EPS = 1e-6;
 
     @Autowired
@@ -73,8 +76,8 @@ public class BattleMovementAppService {
         }
 
         if (!battleCommandExecutor.executeInBattle(
-                userId,
-                session -> handleDirectionalMove(session, userId, normalizedDirX, normalizedDirZ, speed))) {
+            userId,
+            session -> handleDirectionalMove(session, userId, normalizedDirX, normalizedDirZ, speed))) {
             rememberDirectionalMoveIntent(userId, normalizedDirX, normalizedDirZ, speed);
             markUserActive(userId);
         }
@@ -97,9 +100,6 @@ public class BattleMovementAppService {
             session.clearAutoAttack(userId);
             session.clearStandAttack(userId);
             updateHeroRuntimeSnapshot(session, heroObjGuid, targetX, targetZ);
-
-
-
 
             GameUnit unit = session.getUnit(heroObjGuid);
             if (unit == null) {
@@ -153,16 +153,15 @@ public class BattleMovementAppService {
     }
 
     private void handleDirectionalMove(BattleSession session,
-                                       long userId,
-                                       double normalizedDirX,
-                                       double normalizedDirZ,
-                                       double speed) {
+        long userId,
+        double normalizedDirX,
+        double normalizedDirZ,
+        double speed) {
         markUserActive(userId);
         session.clearWantUseSkill(userId);
         session.clearMoveByPath(userId);
         session.clearAutoAttack(userId);
         session.clearStandAttack(userId);
-
 
         Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
 
@@ -207,7 +206,8 @@ public class BattleMovementAppService {
     }
 
     private void rememberDirectionalMoveIntent(long userId, double dirX, double dirZ, double speed) {
-        DirectionalMoveIntent intent = directionalMoveIntents.computeIfAbsent(userId, ignored -> new DirectionalMoveIntent());
+        DirectionalMoveIntent intent =
+            directionalMoveIntents.computeIfAbsent(userId, ignored -> new DirectionalMoveIntent());
         intent.setDirX(dirX);
         intent.setDirZ(dirZ);
         intent.setSpeed(speed);
@@ -244,8 +244,11 @@ public class BattleMovementAppService {
 
     private static class DirectionalMoveIntent {
         private double dirX;
+
         private double dirZ;
+
         private double speed;
+
         private long lastUpdateMillis;
 
         public void setDirX(double dirX) {

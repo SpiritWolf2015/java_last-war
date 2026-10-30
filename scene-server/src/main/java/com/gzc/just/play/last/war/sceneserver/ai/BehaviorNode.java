@@ -16,20 +16,14 @@ public abstract class BehaviorNode {
      * 节点类型
      */
     public enum NodeType {
-        SELECTOR,
-        SEQUENCE,
-        PARALLEL,
-        ACTION,
-        CONDITION
+        SELECTOR, SEQUENCE, PARALLEL, ACTION, CONDITION
     }
 
     /**
      * 节点执行结果
      */
     public enum Result {
-        SUCCESS,
-        FAILURE,
-        RUNNING
+        SUCCESS, FAILURE, RUNNING
     }
 
     /**
@@ -37,6 +31,7 @@ public abstract class BehaviorNode {
      */
     public static final class TraversalResult {
         private final boolean matched;
+
         private final ActionNode actionNode;
 
         private TraversalResult(boolean matched, ActionNode actionNode) {
@@ -62,7 +57,9 @@ public abstract class BehaviorNode {
     }
 
     protected String name;
+
     protected NodeType nodeType;
+
     protected Result lastResult = Result.FAILURE;
 
     public BehaviorNode(String name, NodeType nodeType) {

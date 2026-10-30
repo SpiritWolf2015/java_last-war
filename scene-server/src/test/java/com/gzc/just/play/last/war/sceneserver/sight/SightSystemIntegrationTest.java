@@ -77,7 +77,7 @@ class SightSystemIntegrationTest {
         // 模拟对象消失消息
         int msgId = 1001; // 假设是消失消息的 ID
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {1, 2, 3};
+        byte[] payload = new byte[]{1, 2, 3};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         Set<Long> watcherGuids = new HashSet<>();
@@ -119,7 +119,7 @@ class SightSystemIntegrationTest {
         // 调用 sendMsgToOB
         int msgId = 2001;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {4, 5, 6};
+        byte[] payload = new byte[]{4, 5, 6};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         sightSystem.sendMsgToOB(mockMsg, msgId);
@@ -144,7 +144,7 @@ class SightSystemIntegrationTest {
         // 调用 sendMsgToSelfAndOB
         int msgId = 3001;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        byte[] payload = new byte[] {7, 8, 9};
+        byte[] payload = new byte[]{7, 8, 9};
         when(mockMsg.toByteArray()).thenReturn(payload);
 
         long selfUserGuid = 1001L;

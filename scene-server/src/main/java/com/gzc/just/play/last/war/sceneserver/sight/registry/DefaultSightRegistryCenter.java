@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 public class DefaultSightRegistryCenter implements SightObjectRegistry, SightLightRegistry {
 
     private final ConcurrentHashMap<Long, ISSightObject> objects = new ConcurrentHashMap<>();
+
     private final ConcurrentHashMap<Long, ISSightLight> lights = new ConcurrentHashMap<>();
 
     @Override

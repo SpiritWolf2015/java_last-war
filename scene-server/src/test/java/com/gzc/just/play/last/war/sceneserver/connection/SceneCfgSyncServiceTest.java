@@ -32,14 +32,14 @@ class SceneCfgSyncServiceTest {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
         when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.CENTRAL_SERVER))
-                .thenReturn(true);
+            .thenReturn(true);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         invokeTryRegister(service);
 
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager).sendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
-                eq(SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE), payload.capture());
+            eq(SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE), payload.capture());
         assertInstanceOf(SSToCS.AskRegiste.class, payload.getValue());
     }
 
@@ -51,13 +51,13 @@ class SceneCfgSyncServiceTest {
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
+            CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
         service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
+            CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
 
         verify(connectionManager).sendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
-                eq(SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE),
-                org.mockito.ArgumentMatchers.any());
+            eq(SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE),
+            org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -66,14 +66,14 @@ class SceneCfgSyncServiceTest {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
         when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.CENTRAL_SERVER))
-                .thenReturn(false);
+            .thenReturn(false);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         invokeTryRegister(service);
 
         verify(connectionManager, never()).sendMsg(
-                eq(ServerConnectionManager.ServerType.CENTRAL_SERVER), anyInt(),
-                org.mockito.ArgumentMatchers.any());
+            eq(ServerConnectionManager.ServerType.CENTRAL_SERVER), anyInt(),
+            org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -82,25 +82,25 @@ class SceneCfgSyncServiceTest {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
         com.gzc.just.play.last.war.common.handler.MessageHandlerManager handlerManager =
-                mock(com.gzc.just.play.last.war.common.handler.MessageHandlerManager.class);
-          when(nettyServer.getHandlerManager()).thenReturn(handlerManager);
-          when(handlerManager.getHandler(eq(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE),
-                  org.mockito.ArgumentMatchers.any()))
-                  .thenReturn(mock(com.gzc.just.play.last.war.common.handler.SimpleMessageHandler.class));
+            mock(com.gzc.just.play.last.war.common.handler.MessageHandlerManager.class);
+        when(nettyServer.getHandlerManager()).thenReturn(handlerManager);
+        when(handlerManager.getHandler(eq(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE),
+            org.mockito.ArgumentMatchers.any()))
+            .thenReturn(mock(com.gzc.just.play.last.war.common.handler.SimpleMessageHandler.class));
 
-          SceneCfgSyncService service = newService(connectionManager, nettyServer);
-          assertTrue(service.owns(ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                  CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE), "SceneServer 拥有自己注册过的 CS 消息");
-          service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                  CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, new byte[]{1, 2}, null);
+        SceneCfgSyncService service = newService(connectionManager, nettyServer);
+        assertTrue(service.owns(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE), "SceneServer 拥有自己注册过的 CS 消息");
+        service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, new byte[]{1, 2}, null);
 
         ArgumentCaptor<com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer> peer =
-                ArgumentCaptor.forClass(com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.class);
+            ArgumentCaptor.forClass(com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.class);
         verify(handlerManager).processMessage(
-                eq(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.isNull(),
-                peer.capture());
+            eq(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.isNull(),
+            peer.capture());
         assertEquals(com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.CS, peer.getValue());
     }
 
@@ -110,19 +110,19 @@ class SceneCfgSyncServiceTest {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
         com.gzc.just.play.last.war.common.handler.MessageHandlerManager handlerManager =
-                mock(com.gzc.just.play.last.war.common.handler.MessageHandlerManager.class);
+            mock(com.gzc.just.play.last.war.common.handler.MessageHandlerManager.class);
         when(nettyServer.getHandlerManager()).thenReturn(handlerManager);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         // 24581 = CSToGS.OrderPostToGC（CS 下发给 Gate 的登录回包），SceneServer 无此 handler
         assertFalse(service.owns(ServerConnectionManager.ServerType.CENTRAL_SERVER, 24581),
-                "未注册的消息 SHALL NOT 归 SceneServer，应由 GateServer 路由命中");
+            "未注册的消息 SHALL NOT 归 SceneServer，应由 GateServer 路由命中");
         verify(handlerManager, never()).processMessage(anyInt(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     private static SceneCfgSyncService newService(ServerConnectionManager connectionManager,
-                                                  SceneNettyServer nettyServer) {
+        SceneNettyServer nettyServer) {
         return new SceneCfgSyncService(connectionManager, nettyServer, 1, "127.0.0.1", 51001, "pwd");
     }
 

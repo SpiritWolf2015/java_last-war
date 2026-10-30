@@ -41,10 +41,12 @@ public class AttributeCalculatorBenchmark {
 
     // 基础属性
     private Map<String, Integer> baseAttributes;
+
     private Map<String, Float> attributeModifiers;
 
     // 缓存系统
     private Map<String, Integer> cachedAttributes = new HashMap<>();
+
     private boolean cacheValid = false;
 
     @BeforeEach
@@ -125,7 +127,7 @@ public class AttributeCalculatorBenchmark {
         int agility = baseAttributes.get("agility");
 
         // 复杂属性计算（例如：攻击力 = 基础攻击力 + 力量*0.5 + 敏捷*0.2）
-        int attackPower = baseAttributes.get("attackPower") + (int)(strength * 0.5) + (int)(agility * 0.2);
+        int attackPower = baseAttributes.get("attackPower") + (int) (strength * 0.5) + (int) (agility * 0.2);
 
         return attackPower;
     }

@@ -13,6 +13,7 @@ public final class UserNetInfo {
      * Gate 服务器 ID（gsid）
      */
     private final int gateServerId;
+
     /**
      * Gate 上的 GC session id（gcnid / nsid）
      */

@@ -39,18 +39,25 @@ public class BroadcastMessage {
     }
 
     private long messageId;
+
     private long timestamp;
+
     private BroadcastType broadcastType;
+
     private Message protoMessage;
+
     private int messageTypeId;
 
     // 目标信息
     private long battleId;
+
     private int teamId = -1;
+
     private long targetPlayerId = -1;
 
     // 优先级和可靠性
     private int priority = 0;
+
     private boolean reliable = true;
 
     /**
@@ -73,7 +80,7 @@ public class BroadcastMessage {
      * @param messageTypeId 消息类型ID
      */
     public BroadcastMessage(long battleId, BroadcastType broadcastType,
-                           Message protoMessage, int messageTypeId) {
+        Message protoMessage, int messageTypeId) {
         this.messageId = System.nanoTime();
         this.timestamp = System.currentTimeMillis();
         this.battleId = battleId;
@@ -211,6 +218,6 @@ public class BroadcastMessage {
     @Override
     public String toString() {
         return String.format("BroadcastMessage{id=%d, type=%s, battleId=%d, msgTypeId=%d}",
-                           messageId, broadcastType, battleId, messageTypeId);
+            messageId, broadcastType, battleId, messageTypeId);
     }
 }

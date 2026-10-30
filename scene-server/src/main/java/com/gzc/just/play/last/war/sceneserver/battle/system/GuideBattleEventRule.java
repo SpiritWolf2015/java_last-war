@@ -28,14 +28,17 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
     /** 对齐 C++ EGuideHurtObjType。 */
     private static final int GUIDE_HURT_OBJ_ARROW = 1;
+
     private static final int GUIDE_HURT_OBJ_ALTAR = 2;
+
     private static final int GUIDE_HURT_OBJ_BASE = 3;
 
     /** 对齐 C++ EGuideAtkType。 */
     private static final int GUIDE_ATK_TYPE_SOLDIER = 1;
-    private static final int GUIDE_ATK_TYPE_USER = 2;
-    private static final int GUIDE_ATK_TYPE_ALL = 3;
 
+    private static final int GUIDE_ATK_TYPE_USER = 2;
+
+    private static final int GUIDE_ATK_TYPE_ALL = 3;
 
     /** 当前允许受击的建筑类型约束（npcTypeId + objType + atkType）。 */
     private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = ConcurrentHashMap.newKeySet();
@@ -75,7 +78,6 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
             invincibleHeroGuids.remove(heroGuid);
         }
     }
-
 
     /** 阶段事件：允许某个建筑类型受击（兼容旧调用，默认放开全部攻击者）。 */
     public void allowBuildingTypeBeHurt(int npcTypeId) {
@@ -177,7 +179,7 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
             case GUIDE_HURT_OBJ_ALTAR -> cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
             case GUIDE_HURT_OBJ_BASE -> cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
             case GUIDE_HURT_OBJ_ARROW -> cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_ALTAR
-                    && cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_BASE;
+                && cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_BASE;
             default -> true;
         };
     }

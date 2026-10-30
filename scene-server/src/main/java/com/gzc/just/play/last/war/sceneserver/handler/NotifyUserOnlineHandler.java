@@ -48,10 +48,10 @@ public class NotifyUserOnlineHandler implements SimpleMessageHandler {
 
         enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
         LOGGER.info("[NETINFO] OneUserOnline: guid={} battleId={} netInfo=({}, {})",
-                guid,
-                msg.hasBattleid() ? msg.getBattleid() : -1,
-                net.getN32GSID(),
-                net.getN32GCNSID());
+            guid,
+            msg.hasBattleid() ? msg.getBattleid() : -1,
+            net.getN32GSID(),
+            net.getN32GCNSID());
     }
 
     @Override

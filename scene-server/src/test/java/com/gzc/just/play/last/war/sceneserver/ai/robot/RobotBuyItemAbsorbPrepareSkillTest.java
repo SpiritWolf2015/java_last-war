@@ -54,15 +54,20 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         private final List<Integer> msgIds = new ArrayList<>();
 
         private byte[] lastBuyGoodsPayload;
+
         private byte[] lastAbsorbPayload;
+
         private byte[] lastUseSkillPayload;
+
         private byte[] lastUseGoodsPayload;
+
         private byte[] lastGasExplosionPayload;
+
         private byte[] lastReportAltarPayload;
 
         private Long lockedTargetAtUseSkill;
-        private Long lockedTargetAtUseGoods;
 
+        private Long lockedTargetAtUseGoods;
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
@@ -113,7 +118,6 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         }
     }
 
-
     @Test
     @DisplayName("BuyItem(90002)：按 HeroCfg 购买序列发送 AskBuyGoods(typeid)")
     void buyItemShouldSendAskBuyGoodsWithTypeIdFromHeroCfg() throws Exception {
@@ -127,12 +131,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         // 2) 配置树：Root(Selector)->BuyItem(Sequence: HasItemToBuy -> BuyItem) + Idle
         //    对齐新的 C++ 组合节点语义：避免在同一 selector 下直接并排多个 action。
         CSToSS.NotifyRobotAICfgList cfg = CSToSS.NotifyRobotAICfgList.newBuilder()
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80003, 2, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 90002, 3, 2))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 90001, 3, 1))
-                .build();
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80003, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 90002, 3, 2))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 90001, 3, 1))
+            .build();
         aiCfg.loadRobotAICfgList(cfg);
 
         RecordingSession session = new RecordingSession(20001L, "buy-item");
@@ -167,12 +171,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     void absorbShouldSendAskAbsorbMonsterWithRemoveSlot() throws Exception {
         // 配置树：Root(Selector)->Absorb
         CSToSS.NotifyRobotAICfgList cfg = CSToSS.NotifyRobotAICfgList.newBuilder()
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-                .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90009, 3, 1))
-                .build();
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90009, 3, 1))
+            .build();
         aiCfg.loadRobotAICfgList(cfg);
 
-        RecordingSession session = new RecordingSession(20002L, "absorb"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20002L, "absorb");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
@@ -197,7 +202,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE), "应发送 AskAbsorbMonster");
+        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE),
+            "应发送 AskAbsorbMonster");
 
         byte[] payload = session.getLastAbsorbPayload();
         assertNotNull(payload, "AskAbsorbMonster payload 应存在");
@@ -214,8 +220,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 9103;
         UnitConfigManager unitCfg = newUnitCfg();
         unitCfg.loadHeroCfgList(
-                mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0})
-        );
+            mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0}));
 
         RecordingSession session = new RecordingSession(20003L, "has-item-to-buy");
         session.setUnitConfig(unitCfg);
@@ -270,7 +275,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：parameters[0]=1 时临时锁定自己，释放后恢复旧锁定目标")
     void useSkillShouldTemporarilyLockSelfWhenParam0Is1() throws Exception {
 
-        RecordingSession session = new RecordingSession(20004L, "use-skill-self"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20004L, "use-skill-self");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 401L;
         long heroGuid = 4101L;
@@ -292,16 +298,15 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         // 选一个“可对自己释放/或不需要目标”的技能ID（UseSkill(parameters[0]=1) 需要该前置）
         var cfgMgr = session.getSkillConfig();
         int skillId = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(c -> !c.isRequiresTarget() || c.isCanTargetSelf())
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElse(0);
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .filter(c -> !c.isRequiresTarget() || c.isCanTargetSelf())
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElse(0);
 
         org.junit.jupiter.api.Assumptions.assumeTrue(skillId > 0, "未找到 canTargetSelf/requiresTarget=false 的技能配置，跳过该用例");
-
 
         RobotSkillMemory.clear(heroGuid);
         RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
@@ -320,7 +325,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("UseSkill(90003)：物品技能应走 AskUseGoods(16390)")
     void useSkillShouldSendAskUseGoodsWhenSkillIsFromGoodsSlot() throws Exception {
-        RecordingSession session = new RecordingSession(20005L, "use-goods"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20005L, "use-goods");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 501L;
         long heroGuid = 5101L;
@@ -340,17 +346,16 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         var cfgMgr = session.getSkillConfig();
         int goodsSkillId = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElseThrow();
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElseThrow();
 
         int goodsPos = 3;
         int goodsTypeId = 835001;
         hero.setGoodsSlot(goodsPos, goodsTypeId, goodsSkillId, 1);
-
 
         RobotSkillMemory.clear(heroGuid);
         RobotSkillMemory.of(heroGuid).setSelectedSkillId(goodsSkillId);
@@ -372,33 +377,34 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：按 Fury 槽位过滤英雄技能")
     void prepareSkillShouldRespectFurySlotsFromHeroCfg() {
-        RecordingSession session = new RecordingSession(20003L, "prepare-skill"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20003L, "prepare-skill");
+        session.setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
-
         int skillA = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElseThrow();
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElseThrow();
 
         int skillB = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillId() != skillA)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElseThrow();
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillId() != skillA)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElseThrow();
 
         int heroTypeId = 1;
         // 技能槽：[0]=skillA，[2]=skillB
         ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
-        session.getUnitConfig().loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
+        session.getUnitConfig()
+            .loadHeroCfgList(mockHeroCfgList(heroTypeId, new int[]{skillA, 0, skillB, 0}, new int[]{0}));
 
         long playerGuid = 301L;
         long heroGuid = 3101L;
@@ -432,7 +438,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：SkillManager 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
     void prepareSkillShouldMergeRuntimeHeroGoodsAndAbsorbCandidates() {
-        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged");
+        session.setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int runtimeSkillId = 934101;
@@ -449,8 +456,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 9341;
         ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
-                mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0})
-        );
+            mockHeroCfgList(heroTypeId, new int[]{runtimeSkillId, heroCfgSkillId, 0, 0}, new int[]{0}));
 
         long playerGuid = 701L;
         long heroGuid = 7101L;
@@ -464,7 +470,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         var skillManager = session.getSkillManager(heroGuid);
         assertNotNull(skillManager, "注册 Hero 后应初始化 SkillManager");
-        skillManager.learnSkill(new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero));
+        skillManager.learnSkill(
+            new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero));
 
         RobotSkillMemory.clear(heroGuid);
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
@@ -472,13 +479,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         var mem = RobotSkillMemory.of(heroGuid);
         assertNotNull(mem);
-        assertTrue(mem.getCandidates().containsAll(List.of(runtimeSkillId, heroCfgSkillId, goodsSkillId, absorbSkillId)),
-                "运行时技能、HeroCfg、物品槽和吸附槽候选都应被合并进本帧候选集");
+        assertTrue(
+            mem.getCandidates().containsAll(List.of(runtimeSkillId, heroCfgSkillId, goodsSkillId, absorbSkillId)),
+            "运行时技能、HeroCfg、物品槽和吸附槽候选都应被合并进本帧候选集");
         assertFalse(mem.getCandidates().contains(goodsTypeId), "物品候选应使用 skillId，而不是 goodsTypeId");
         assertEquals(4, mem.getCandidates().size(), "重复 skillId 应在候选集中去重");
 
         assertEquals(1L, mem.getCandidates().stream().filter(id -> id == runtimeSkillId).count(),
-                "SkillManager 与 HeroCfg 的重复技能只应保留一份");
+            "SkillManager 与 HeroCfg 的重复技能只应保留一份");
 
         session.unregisterUnit(heroGuid, "end");
     }
@@ -486,12 +494,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：脚本化回城技能(100001)不应进入通用候选")
     void prepareSkillShouldExcludeTransHomeScriptSkill() {
-        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome");
+        session.setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int transHomeSkillId = 100001;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig transHomeCfg =
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(transHomeSkillId, "脚本回城技能");
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(transHomeSkillId, "脚本回城技能");
         transHomeCfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         transHomeCfg.setCooldownTime(0);
         transHomeCfg.setManaCost(0);
@@ -500,20 +509,19 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         cfgMgr.addSkillConfig(transHomeCfg);
 
         int normalSkillId = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillId() != transHomeSkillId)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElseThrow();
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillId() != transHomeSkillId)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .filter(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::isCanTargetEnemy)
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElseThrow();
 
         int heroTypeId = 9303;
         ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
-                mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0})
-        );
+            mockHeroCfgList(heroTypeId, new int[]{transHomeSkillId, normalSkillId, 0, 0}, new int[]{0}));
 
         long playerGuid = 401L;
         long heroGuid = 4101L;
@@ -539,12 +547,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("SkillNotCD(80015)+SkillHasCost(80016)：应先按冷却过滤，再按消耗过滤")
     void skillHasCostShouldFilterCandidatesAfterCooldownCheck() {
-        RecordingSession session = new RecordingSession(20006L, "skill-has-cost"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20006L, "skill-has-cost");
+        session.setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int expensiveSkillId = 931601;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig expensiveSkill =
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(expensiveSkillId, "高耗蓝技能");
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(expensiveSkillId, "高耗蓝技能");
         expensiveSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         expensiveSkill.setCooldownTime(0);
         expensiveSkill.setManaCost(120);
@@ -556,7 +565,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int affordableSkillId = 931602;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig affordableSkill =
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(affordableSkillId, "低耗蓝技能");
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(affordableSkillId, "低耗蓝技能");
         affordableSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         affordableSkill.setCooldownTime(0);
         affordableSkill.setManaCost(20);
@@ -569,8 +578,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 9316;
         ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
-                mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0})
-        );
+            mockHeroCfgList(heroTypeId, new int[]{expensiveSkillId, affordableSkillId, 0, 0}, new int[]{0}));
 
         long playerGuid = 601L;
         long heroGuid = 6101L;
@@ -607,12 +615,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("SkillHasCost(80016)：currentHealth 等于 healthCost 时仍应保留技能候选")
     void skillHasCostShouldAllowHealthCostEqualCurrentHealth() {
-        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal");
+        session.setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int healthCostSkillId = 931603;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig healthCostSkill =
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(healthCostSkillId, "等血量耗血技能");
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(healthCostSkillId, "等血量耗血技能");
         healthCostSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         healthCostSkill.setCooldownTime(0);
         healthCostSkill.setManaCost(0);
@@ -625,8 +634,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int heroTypeId = 9317;
         ReflectionTestUtils.setField(session.getUnitConfig(), "codec", CODEC);
         session.getUnitConfig().loadHeroCfgList(
-                mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0})
-        );
+            mockHeroCfgList(heroTypeId, new int[]{healthCostSkillId, 0, 0, 0}, new int[]{0}));
 
         long playerGuid = 701L;
         long heroGuid = 7101L;
@@ -661,7 +669,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：parameters[0]=1 且无旧锁定时，释放后不应残留 self-lock")
 
     void useSkillShouldClearTemporarySelfLockWhenNoPreviousTarget() {
-        RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock"); session.setRobotAiConfig(aiCfg);
+        RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock");
+        session.setRobotAiConfig(aiCfg);
 
         long playerGuid = 801L;
         long heroGuid = 8101L;
@@ -675,13 +684,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         var cfgMgr = session.getSkillConfig();
         int skillId = cfgMgr.getAllSkillConfigs().values().stream()
-                .filter(c -> c != null)
-                .filter(c -> c.getSkillId() > 0)
-                .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
-                .filter(c -> !c.isRequiresTarget() || c.isCanTargetSelf())
-                .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
-                .findFirst()
-                .orElse(0);
+            .filter(c -> c != null)
+            .filter(c -> c.getSkillId() > 0)
+            .filter(c -> c.getSkillType() != com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK)
+            .filter(c -> !c.isRequiresTarget() || c.isCanTargetSelf())
+            .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
+            .findFirst()
+            .orElse(0);
 
         org.junit.jupiter.api.Assumptions.assumeTrue(skillId > 0, "未找到 canTargetSelf/requiresTarget=false 的技能配置，跳过该用例");
 
@@ -700,10 +709,11 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.unregisterUnit(heroGuid, "end");
     }
 
-    private static com.gzc.just.play.last.war.sceneserver.config.SkillConfig mockPrepareSkillConfig(int skillId, String name) {
+    private static com.gzc.just.play.last.war.sceneserver.config.SkillConfig mockPrepareSkillConfig(int skillId,
+        String name) {
 
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg =
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(skillId, name);
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(skillId, name);
         cfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -725,8 +735,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             cfg.buyItemList[i] = (buyItemsPrefix != null && i < buyItemsPrefix.length) ? buyItemsPrefix[i] : 0;
         }
         return CSToSS.NotifyHeroCfgList.newBuilder()
-                .addCfgBytes(ByteString.copyFrom(CODEC.encode(cfg)))
-                .build();
+            .addCfgBytes(ByteString.copyFrom(CODEC.encode(cfg)))
+            .build();
     }
 
     private static ByteString cfgBytes(int aiType, int id, int modelId, int nodeType, int parentId, int... params) {

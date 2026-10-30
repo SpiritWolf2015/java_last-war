@@ -33,12 +33,12 @@ public class HeroBirthConfigManager {
 
     /** C++ 里地图 id 缺省/兜底都围绕 mapId 1001 展开（SS_HeroBirthConfig.xml 的第一组）。 */
     private static final int DEFAULT_MAP_ID = 1001;
+
     private static final int DEFAULT_CAMP = 1;
 
     /** 与 C++ conf 中 mapId=1001 / camp=1 一致的最终兜底（只在资源缺失或解析失败时使用）。 */
     private static final HeroBornPos BUILTIN_FALLBACK =
-            new HeroBornPos(DEFAULT_MAP_ID, DEFAULT_CAMP, new Vector3(7069, 5971, 10018), new Vector3(1, 0, 0));
-
+        new HeroBornPos(DEFAULT_MAP_ID, DEFAULT_CAMP, new Vector3(7069, 5971, 10018), new Vector3(1, 0, 0));
 
     /**
      * 英雄出生点：{@code bPos} 为泉水坐标，{@code bPosDir} 为初始朝向。
@@ -74,7 +74,7 @@ public class HeroBirthConfigManager {
             fallback = BUILTIN_FALLBACK;
         }
         LOGGER.warn("[HeroBirthCfg] missing born pos for mapId={}, camp={}, fallback to mapId={}, camp={}",
-                mapId, camp, fallback.mapId(), fallback.camp());
+            mapId, camp, fallback.mapId(), fallback.camp());
         return fallback;
     }
 
@@ -102,7 +102,7 @@ public class HeroBirthConfigManager {
                     continue;
                 }
                 byMapAndCamp.computeIfAbsent(mapId, k -> new LinkedHashMap<>())
-                        .put(camp, new HeroBornPos(mapId, camp, pos, dir));
+                    .put(camp, new HeroBornPos(mapId, camp, pos, dir));
             }
             LOGGER.info("[HeroBirthCfg] loaded mapCount={} ({})", byMapAndCamp.size(), RESOURCE);
         } catch (Exception e) {
@@ -127,10 +127,9 @@ public class HeroBirthConfigManager {
             return null;
         }
         return new Vector3(
-                parseDouble(parts[0].trim()),
-                parseDouble(parts[1].trim()),
-                parseDouble(parts[2].trim())
-        );
+            parseDouble(parts[0].trim()),
+            parseDouble(parts[1].trim()),
+            parseDouble(parts[2].trim()));
     }
 
     private static int parseInt(String text, int defaultValue) {

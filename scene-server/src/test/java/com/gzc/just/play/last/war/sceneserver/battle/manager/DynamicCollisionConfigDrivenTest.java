@@ -124,7 +124,6 @@ class DynamicCollisionConfigDrivenTest {
         mover.setCollisionRadius(0.20);
         assertTrue(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
-
         session.unregisterUnit(mover.getObjectId(), "test-end");
         session.unregisterUnit(obstacle.getObjectId(), "test-end");
     }
