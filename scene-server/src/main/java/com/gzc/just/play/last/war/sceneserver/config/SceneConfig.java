@@ -12,7 +12,6 @@ public class SceneConfig {
     private String terrainType;
     private boolean enablePvp;
     private boolean aiEnabled;
-    private int miniBattleObjNum;
     private int aiUpdateInterval;
     private int maxBattleCount;
     
@@ -28,7 +27,6 @@ public class SceneConfig {
         this.terrainType = "PLAIN";
         this.enablePvp = true;
         this.aiEnabled = true;
-        this.miniBattleObjNum = 10;
         this.aiUpdateInterval = 100;
         this.maxBattleCount = 100;
     }
@@ -98,13 +96,7 @@ public class SceneConfig {
         this.aiEnabled = aiEnabled;
     }
     
-    public int getMiniBattleObjNum() {
-        return miniBattleObjNum;
-    }
     
-    public void setMiniBattleObjNum(int miniBattleObjNum) {
-        this.miniBattleObjNum = miniBattleObjNum;
-    }
     
     public int getAiUpdateInterval() {
         return aiUpdateInterval;
