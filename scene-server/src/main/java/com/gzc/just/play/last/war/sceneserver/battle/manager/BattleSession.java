@@ -1827,15 +1827,18 @@ public class BattleSession {
     /** 对齐 C++ `EAltarBornNpcType`：祭坛 icon 删除。 */
     public static final int ALTAR_ICON_OP_DEL = 1;
 
-    public void registerUnit(GameUnit unit) {
+    /**
+     * @return true 注册成功；false 参数非法或撞号被拒绝（对齐 C++ AddNPC / AddHero 返回 NULL）
+     */
+    public boolean registerUnit(GameUnit unit) {
         if (unit == null) {
-            return;
+            return false;
         }
         long objGuid = unit.getObjectId();
         if (gateHelper.guardVoid(objGuid <= 0, s -> s.registerUnit(unit))) {
-            return;
+            return false;
         }
-        worldLifecycleService.registerUnit(unit);
+        return worldLifecycleService.registerUnit(unit);
     }
 
     /**

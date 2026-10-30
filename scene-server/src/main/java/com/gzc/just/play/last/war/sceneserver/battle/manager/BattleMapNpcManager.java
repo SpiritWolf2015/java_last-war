@@ -217,7 +217,11 @@ public class BattleMapNpcManager {
             npc.setDirection(cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
-            session.registerUnit(npc);
+            if (!session.registerUnit(npc)) {
+                logger.error("[MAP_NPC] register static npc failed (duplicate objGuid): mapId={}, objIdx={}, objGuid={}",
+                        effectiveMapId, cfg.objIdx(), objGuid);
+                continue;
+            }
 
             // 对齐 C++ AddNPC 末尾：基地进 m_BuildingBaseSet（依赖 npcCateChild，须在注册后判定）
             staticNpcCfgMap.put(cfg.objIdx(), new StaticNpcCfg(cfg.objTypeId(), cfg.objIdx(),

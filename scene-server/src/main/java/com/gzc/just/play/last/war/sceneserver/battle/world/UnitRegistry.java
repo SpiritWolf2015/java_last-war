@@ -66,23 +66,41 @@ public class UnitRegistry {
         return unitStatusEffectManagers.get(objGuid);
     }
 
-    public void registerUnit(GameUnit unit, GameUnitListener listener) {
+    /**
+     * 注册单位到本场战斗世界。
+     *
+     * <p>对齐 C++ AddNPC / EnterBattle 的查重（eEC_GameObjectAlreadyExist）：objguid 已被另一个
+     * 单位占用时 SHALL NOT 覆盖，返回 false 由调用方跳过后续动作——C++ 是 delete 掉刚创建的对象后
+     * 返回 NULL（SSBattle.cpp:1440-1446），调用方据此 continue（兵线 SSBattle_Func.cpp:132-139、
+     * 野怪 SSBattle_Scene.cpp:295、祭坛兵 SSBattle_Scene.cpp:385-392）。
+     *
+     * <p>例外：占用的就是同一个单位对象时视为幂等成功（C++ 不存在二次注册，Java 装配流程可能出现）。
+     *
+     * @return true 注册成功（含幂等重复注册）；false 撞号，注册被拒绝
+     */
+    public boolean registerUnit(GameUnit unit, GameUnitListener listener) {
         if (unit == null) {
-            return;
+            return false;
         }
         long objGuid = unit.getObjectId();
         if (objGuid <= 0) {
-            return;
+            return false;
         }
 
         // 对齐 C++ AddNPC/EnterBattle 的查重（eEC_GameObjectAlreadyExist）：
         // 静态建筑的 objguid 由配置的 objIdx 决定，重复 objIdx 会让后注册的静默顶掉前一个，
         // 这里至少把覆盖暴露出来（C++ 是直接失败，Java 侧暂保持覆盖语义只加日志）。
-        GameUnit previous = units.put(objGuid, unit);
-        if (previous != null && previous != unit) {
-            logger.error("[UNIT_REGISTRY] duplicate objGuid={} registered, previous unit replaced "
+        GameUnit previous = units.get(objGuid);
+        if (previous != null) {
+            if (previous == unit) {
+                return true;
+            }
+            logger.error("[UNIT_REGISTRY] duplicate objGuid={} rejected, previous unit kept "
                     + "(check MapObjCfg objIdx uniqueness or guid generator)", objGuid);
+            return false;
         }
+
+        units.put(objGuid, unit);
 
         unitSkillManagers.computeIfAbsent(objGuid,
                 k -> new SkillManager(unit, this::getAllUnits, session.getSkillConfig()));
@@ -97,6 +115,7 @@ public class UnitRegistry {
         } catch (Exception e) {
             logger.error("registerUnit initialize failed: battleId={} unitId={}", session.getBattleId(), objGuid, e);
         }
+        return true;
     }
 
     /**

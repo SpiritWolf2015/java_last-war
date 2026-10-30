@@ -20,8 +20,8 @@ import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
-/**
+import org.springframework.test.util.ReflectionTestUtils;
+import java.util.Map;/**
  * {@link BattleMapNpcManager} 单元测试。
  *
  * <p>覆盖对齐 C++ {@code CSSBattle} 5.9 节中 5 个函数的边界场景。
@@ -42,9 +42,11 @@ class BattleMapNpcManagerTest {
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);
         when(mockSession.getNotifyService()).thenReturn(mockNotifyService);
-        // 静态 NPC 的 objguid 由 session 按 objIdx 生成（对齐 C++ AddNPC）；mock 场景显式给出同样规则
+        // 静态 NPC 的 objguid 就是配置的 objIdx（对齐 C++ AddNPC）；mock 场景显式给出同样规则
         lenient().when(mockSession.nextStaticNpcObjGuid(anyInt()))
-                .thenAnswer(inv -> 0x00000001_00000000L | (Integer) inv.getArgument(0));
+                .thenAnswer(inv -> (long) (Integer) inv.getArgument(0));
+        // 注册默认成功：撞号拒绝语义由 UnitRegistry 单测覆盖（mock session 不模拟撞号）
+        lenient().when(mockSession.registerUnit(any(com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class))).thenReturn(true);
         when(mockSession.getMapId()).thenReturn(null);  // 默认无 mapId
         // 进程级单例在容器里由 factory 注入；mock session 场景显式给真实配置
         lenient().when(mockSession.getMapObjConfig()).thenReturn(new MapObjConfigManager());
@@ -494,5 +496,34 @@ class BattleMapNpcManagerTest {
 
         notifyService.broadcastGameTips(BattleNotifyService.TIPS_NPC_BORN);
         verify(mockSession).sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
+    }
+
+    @Test
+    @DisplayName("注册被拒（撞号）时：不计入创建数，也不登记静态配置与基地集合")
+    void loadMapConfigNpc_registerRejected_shouldSkipRegistration() {
+        MapObjConfigManager mgr = mockSession.getMapObjConfig();
+        mgr.register(9998, new MapObjConfigManager.MapStaticNpcCfg(
+                9998,      // mapId
+                21006,     // objTypeId（基地）
+                1,         // objIdx
+                1,         // campId
+                new Position(5000, 6000, 8000),
+                new Vector3(1, 0, 0),
+                1000,      // visibility
+                0          // attackMode
+        ));
+        manager.ensureNavMapLoaded(9998, GridNavMap.createDefaultBattleMap());
+        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+                .thenReturn(new Position(5000, 6000, 8000));
+        // 模拟撞号：注册被拒绝（对齐 C++ AddNPC 返回 NULL）
+        when(mockSession.registerUnit(any(GameUnit.class))).thenReturn(false);
+
+        int created = manager.loadMapConfigNpc();
+
+        assertEquals(0, created, "撞号被拒时不应计入创建数");
+        Map<Integer, ?> cfgMap = (Map<Integer, ?>) ReflectionTestUtils.getField(manager, "staticNpcCfgMap");
+        assertTrue(cfgMap.isEmpty(), "被拒的静态建筑 SHALL NOT 登记配置");
+        Map<Long, ?> bases = (Map<Long, ?>) ReflectionTestUtils.getField(manager, "baseBuildingCampByGuid");
+        assertTrue(bases.isEmpty(), "被拒的基地 SHALL NOT 进入基地集合（对齐 C++ 不 insert m_BuildingBaseSet）");
     }
 }

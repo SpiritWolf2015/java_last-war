@@ -450,7 +450,11 @@ public class BattleSpawnSystem {
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        session.registerUnit(npc);
+        if (!session.registerUnit(npc)) {
+            // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
+            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            return null;
+        }
         npc.applyOccupyPathMoveIfNeeded();
         return npc;
     }
@@ -758,7 +762,11 @@ public class BattleSpawnSystem {
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        session.registerUnit(npc);
+        if (!session.registerUnit(npc)) {
+            // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
+            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            return null;
+        }
         npc.applyOccupyPathMoveIfNeeded();
         return npc;
     }
@@ -797,7 +805,11 @@ public class BattleSpawnSystem {
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        session.registerUnit(npc);
+        if (!session.registerUnit(npc)) {
+            // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
+            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            return;
+        }
         npc.applyOccupyPathMoveIfNeeded();
     }
 
@@ -833,7 +845,11 @@ public class BattleSpawnSystem {
         npc.setBelongPoint(belongPoint);
         registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
 
-        session.registerUnit(npc);
+        if (!session.registerUnit(npc)) {
+            // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
+            logger.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
+            return;
+        }
 
         var ai = npc.getAiController();
         if (ai != null) {

@@ -1043,7 +1043,11 @@ public class BattleService {
                     heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
                     heroUnit.resetFuryOnEnterBattle();
 
-                    session.registerUnit(heroUnit);
+                    if (!session.registerUnit(heroUnit)) {
+                        log.error("[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
+                                battleId, objGuid, playerGuid);
+                        continue;
+                    }
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
                     log.info("[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
                             battleId, playerGuid, objGuid, camp, heroTypeId, x, y, z, angle);

@@ -54,13 +54,16 @@ public class BattleWorldLifecycleService {
         this.skillStateSyncSystem = skillStateSyncSystem;
     }
 
-    public void registerUnit(GameUnit unit) {
+    /**
+     * @return true 注册成功；false 撞号被拒绝（调用方 SHALL 跳过后续装配动作）
+     */
+    public boolean registerUnit(GameUnit unit) {
         if (unit == null) {
-            return;
+            return false;
         }
         long objGuid = unit.getObjectId();
         if (objGuid <= 0) {
-            return;
+            return false;
         }
 
         session.getUnitConfig().applyTo(unit);
@@ -69,7 +72,9 @@ public class BattleWorldLifecycleService {
         Set<Long> visibleSeedSnapshot = isSummon ? unitRegistry.snapshotUnitIds() : null;
         GameUnitListener listener = session.createUnitBroadcastListener(objGuid);
 
-        unitRegistry.registerUnit(unit, listener);
+        if (!unitRegistry.registerUnit(unit, listener)) {
+            return false;
+        }
         sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
@@ -85,6 +90,7 @@ public class BattleWorldLifecycleService {
                 logger.debug("onSummonAdded failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
             }
         }
+        return true;
     }
 
     public void unregisterUnit(long objGuid, String reason) {
