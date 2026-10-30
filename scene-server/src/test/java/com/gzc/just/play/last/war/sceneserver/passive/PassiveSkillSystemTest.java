@@ -23,6 +23,12 @@ class PassiveSkillSystemTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                           int maxHealth, int maxMana, double attack, double defense, double speed,
+                           BattleSession session) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试实现
@@ -90,8 +96,8 @@ class PassiveSkillSystemTest {
         cfgMgr = session.getPassiveSkillConfig();
         cfgMgr.clearAll();
 
-        owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100);
-        target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 150, 80, 40, 80);
+        owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
+        target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 150, 80, 40, 80, session);
         owner.initialize();
         target.initialize();
     }
@@ -303,7 +309,7 @@ class PassiveSkillSystemTest {
         long now = 1000;
 
         // 非 Hero：即使配置了高额资源消耗，也不应拦截触发（对齐 C++）
-        TestGameUnit soldier = new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80);
+        TestGameUnit soldier = new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80, session);
         soldier.initialize();
 
         int soldierPassiveId = 9022;

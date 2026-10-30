@@ -33,6 +33,10 @@ class BattleNotifyServiceTest {
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10);
         }
+
+        public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, session);
+        }
     }
 
     @Test
@@ -457,7 +461,7 @@ class BattleNotifyServiceTest {
         hero.setPosX(0);
         hero.setPosZ(0);
 
-        TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2);
+        TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2, session);
         altar.initialize();
         altar.setVisible(true);
         altar.setActive(true);

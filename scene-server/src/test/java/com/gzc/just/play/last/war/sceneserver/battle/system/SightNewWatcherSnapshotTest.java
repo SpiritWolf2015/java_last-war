@@ -47,6 +47,10 @@ class SightNewWatcherSnapshotTest {
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10);
         }
+
+        public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, session);
+        }
     }
 
 
@@ -279,7 +283,7 @@ class SightNewWatcherSnapshotTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        TestNpc summon = new TestNpc(summonGuid, 23001, GameObjectCamp.CAMP_2);
+        TestNpc summon = new TestNpc(summonGuid, 23001, GameObjectCamp.CAMP_2, session);
         summon.initialize();
         summon.setVisible(true);
         summon.setActive(true);
@@ -391,7 +395,7 @@ class SightNewWatcherSnapshotTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2);
+        TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2, session);
 
         altar.initialize();
         altar.setVisible(true);

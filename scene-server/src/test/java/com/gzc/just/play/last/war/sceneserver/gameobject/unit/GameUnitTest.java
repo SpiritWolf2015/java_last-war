@@ -547,33 +547,41 @@ class GameUnitTest {
     @Test
     @DisplayName("测试移动: 静态阻挡回退到最后可落点")
     void testMoveStaticCollisionAdjustToLastFreePos() {
+        // 本用例只验证单位自身 navMap 的静态碰撞：不注入战斗上下文，
+        // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
+        TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
+        unit.initialize();
         // 构造一个 10x10 的网格地图，阻挡 (6,0)
         boolean[] blocked = new boolean[10 * 10];
         blocked[0 * 10 + 6] = true;
         GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
-        gameUnit.setNavMap(navMap);
-        gameUnit.setPosX(4.0);
-        gameUnit.setPosY(0.0);
-        gameUnit.setPosZ(0.5);
+        unit.setNavMap(navMap);
+        unit.setPosX(4.0);
+        unit.setPosY(0.0);
+        unit.setPosZ(0.5);
 
         // 以较大 deltaTime 推进，让轨迹跨过阻挡格：
         // startX=4.0, speed=10m/s, delta=300ms -> endX=7.0（会穿过 cellX=6）
-        gameUnit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+        unit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
 
         long now = System.currentTimeMillis();
-        gameUnit.onHeartBeat(now, 300);
+        unit.onHeartBeat(now, 300);
 
         // 应该在撞到静态阻挡后停止，并回退到 < 6 的最后可落点
-        assertFalse(gameUnit.isMoving());
-        assertTrue(gameUnit.getPosX() < 6.0, "期望回退到阻挡格之前");
+        assertFalse(unit.isMoving());
+        assertTrue(unit.getPosX() < 6.0, "期望回退到阻挡格之前");
     }
 
     @Test
     @DisplayName("测试移动: 旧 battle 绑定残留不能覆盖本地 navMap")
     void testMoveStaticCollisionShouldIgnoreStaleBattleBinding() {
+        // 本用例只验证单位自身 navMap 的静态碰撞：不注入战斗上下文，
+        // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
+        TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
+        unit.initialize();
         BattleSession staleSession = new BattleSession(1001L, "stale-session");
-        TestGameUnit staleUnit = new TestGameUnit(gameUnit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, staleSession);
+        TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, staleSession);
         staleUnit.initialize();
         staleSession.registerUnit(staleUnit);
 
@@ -582,15 +590,15 @@ class GameUnitTest {
             blocked[0 * 10 + 6] = true;
             GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
-            gameUnit.setNavMap(navMap);
-            gameUnit.setPosX(4.0);
-            gameUnit.setPosY(0.0);
-            gameUnit.setPosZ(0.5);
-            gameUnit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
-            gameUnit.onHeartBeat(System.currentTimeMillis(), 300);
+            unit.setNavMap(navMap);
+            unit.setPosX(4.0);
+            unit.setPosY(0.0);
+            unit.setPosZ(0.5);
+            unit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+            unit.onHeartBeat(System.currentTimeMillis(), 300);
 
-            assertFalse(gameUnit.isMoving());
-            assertTrue(gameUnit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
+            assertFalse(unit.isMoving());
+            assertTrue(unit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
         } finally {
             staleSession.getUnitRegistry().unregisterUnit(staleUnit.getObjectId());
         }
