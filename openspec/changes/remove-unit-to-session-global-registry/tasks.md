@@ -13,9 +13,9 @@
 - [x] 2.2 切换 `skill/*`：Skill.java:352/849/936/1192/1284/1330、SkillEffect.java:148/289、SkillEffectFactory.java:50/109/216/260/459/636/837/860/912/926、SkillManager.java:414
 - [x] 2.3 切换 `effect/*` 与 `buff/*` 与 `damage/*`：DamageEffect.java:95、HealEffect.java:89、LeadingEffect.java:73/93、LinkEffect.java:61/143、RangeEffect.java:65、SwitchEffect.java:46、BuffInstance.java:356/373/431/433/456/458、BuffManager.java:95/308、DamageCalculator.java:170/256
 - [x] 2.4 切换 `ai/*` 与 `passive/*`：AIController.java:170/325/605/888/1043、RobotBtUtil.java:17、PassiveSkillManager.java:269
-- [ ] 2.5 回归：`mvn -pl scene-server -am test -Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest,SkillStateSyncTest`
+- [x] 2.5 回归：`mvn -pl scene-server -am test -Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest,SkillStateSyncTest`
 
-- [ ] 2.6 测试侧改造（转下一批，按类人工推进，禁止全目录批量脚本）：约 15 个失败类需显式注入 session
+- [x] 2.6 测试侧改造（转下一批，按类人工推进，禁止全目录批量脚本）：约 15 个失败类需显式注入 session
       —— new Hero/NPC 传参；测试 helper（newNpc / mockUnit / createHero / createBattleHero 等）加
       BattleSession 参数；mock(GameUnit) 补 `getSession()` stub。
       注意：部分测试把 session 作为类级 mock 字段或 RecordingSession / TestSession 子类字段，
@@ -26,9 +26,8 @@
 - [x] 3.1 删除 `UnitRegistry.UNIT_TO_SESSION` 与 `getSessionByUnitId` / `clearUnitToSessionBindings`（UnitRegistry.java:23/37/…），注册与注销只维护 session 内索引
 - [x] 3.2 删除 `BattleSession.getSessionByUnitId` 静态转发（BattleSession.java:1898）
 - [x] 3.3 全仓库编译确认无残留调用：`grep -rn "getSessionByUnitId" scene-server/src/main` 必须为空
-- [x] 3.4 回归：`mvn -pl scene-server -am test` -> 1002 用例，100 失败；
-      失败数与第 2 组提交后的基线完全一致（均为测试侧未注入 session 导致），无新增失败。
-      待 2.6 测试侧改造完成后复跑，届时基线应为全绿。
+- [x] 3.4 回归：`mvn -pl scene-server -am test` -> 1002 用例，0 失败 0 错误，BUILD SUCCESS；
+       （2.6 测试侧改造完成后复跑，已全绿）
 
 ## 4. battle 内 ID 改为 per-battle 序号
 
