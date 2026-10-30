@@ -31,6 +31,12 @@ class SightNewWatcherSnapshotTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed,
+                            BattleSession session) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试实现
@@ -71,14 +77,14 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -86,7 +92,7 @@ class SightNewWatcherSnapshotTest {
         hero2.setPosZ(0);
 
         // 非敏感对象：静止 NPC（isSensitive=false）
-        TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         npc.initialize();
         npc.setVisible(true);
         npc.setActive(true);
@@ -160,7 +166,7 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
@@ -172,7 +178,7 @@ class SightNewWatcherSnapshotTest {
         hero1.setAbsorbSlot(0, 501, 0);
         hero1.setAbsorbSlot(1, 502, 0);
 
-        Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -259,14 +265,14 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -371,14 +377,14 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);

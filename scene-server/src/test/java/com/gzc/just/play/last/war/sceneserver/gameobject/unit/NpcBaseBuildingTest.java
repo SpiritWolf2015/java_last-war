@@ -46,7 +46,7 @@ class NpcBaseBuildingTest {
     void nonBuilding_shouldNotBeBaseBuilding() {
         BattleSession session = new BattleSession(BATTLE_ID, "npc-base-test");
         UnitConfigManager cfgMgr = new UnitConfigManager();
-        NPC monster = newNpc(20001, GameObjectCamp.CAMP_3);
+        NPC monster = newNpc(20001, GameObjectCamp.CAMP_3, session);
         UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
         // npcCate=1（C++ eNPCCate_WideAnimal）：即使子类型写成 11 也不是建筑
         cfg.npcCate = 1;
@@ -60,8 +60,8 @@ class NpcBaseBuildingTest {
     }
 
     /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */
-    private static NPC newNpc(int npcTypeId, GameObjectCamp camp) {
-        return new NPC(npcTypeId, npcTypeId, "npc-" + npcTypeId, camp, 100, 0, 30, 10, 4) {
+    private static NPC newNpc(int npcTypeId, GameObjectCamp camp, BattleSession session) {
+        return new NPC(npcTypeId, npcTypeId, "npc-" + npcTypeId, camp, 100, 0, 30, 10, 4, session) {
         };
     }
 
@@ -74,7 +74,7 @@ class NpcBaseBuildingTest {
         cfgMgr.registerNpcConfig(npcTypeId, cfg);
         session.setUnitConfig(cfgMgr);
 
-        NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1);
+        NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1, session);
         // 注册后 NPC 才会被装配配置（isBaseBuilding 依赖 UnitConfig 取配置）
 
         session.registerUnit(npc);

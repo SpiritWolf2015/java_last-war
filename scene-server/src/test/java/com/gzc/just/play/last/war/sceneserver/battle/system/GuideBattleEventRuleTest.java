@@ -67,14 +67,17 @@ class GuideBattleEventRuleTest {
     @Test
     @DisplayName("建筑受击开关：未放开前拦截，放开后允许")
     void buildingHurtSwitchShouldWork() {
+        BattleSession session = new BattleSession(1L, "guide-event-rule");
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         GameUnit building = mock(GameUnit.class);
+        when(building.getSession()).thenReturn(session);
         when(building.getObjectId()).thenReturn(90001L);
         when(building.isDead()).thenReturn(false);
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         GameUnit attacker = mock(GameUnit.class);
+        when(attacker.getSession()).thenReturn(session);
         when(attacker.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(rule.test(building, attacker), "默认不应允许建筑受击");
@@ -97,7 +100,7 @@ class GuideBattleEventRuleTest {
 
         building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
 
-        Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
 
         assertFalse(rule.test(building, attacker), "默认不应允许该建筑类型受击");
 
@@ -126,7 +129,7 @@ class GuideBattleEventRuleTest {
 
         soldier.setImpactGroupId(GameUnit.ImpactGroup.SOLDIER);
 
-        Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100, session);
 
         rule.allowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE, 1, 2);
 
@@ -141,8 +144,8 @@ class GuideBattleEventRuleTest {
         BattleSession session = new BattleSession(42L, "guide-rule-death-clear");
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();
 
-        Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
-        Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100, session);
         session.registerUnit(attacker);
         session.registerUnit(defender);
 
@@ -170,8 +173,8 @@ class GuideBattleEventRuleTest {
 
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();
 
-        Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
-        Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100, session);
         session.registerUnit(attacker);
         session.registerUnit(defender);
 

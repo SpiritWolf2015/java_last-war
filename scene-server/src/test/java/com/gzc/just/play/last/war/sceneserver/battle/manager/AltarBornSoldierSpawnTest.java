@@ -62,7 +62,7 @@ class AltarBornSoldierSpawnTest {
             }
         });
 
-        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.setPosX(0);
         hero.setPosZ(0);
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
@@ -113,7 +113,7 @@ class AltarBornSoldierSpawnTest {
             }
         });
 
-        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.setPosX(0);
         hero.setPosZ(0);
         hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);

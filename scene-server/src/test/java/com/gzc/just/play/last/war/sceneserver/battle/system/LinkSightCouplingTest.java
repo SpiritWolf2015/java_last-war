@@ -27,6 +27,12 @@ class LinkSightCouplingTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+                            int maxHealth, int maxMana, double attack, double defense, double speed,
+                            BattleSession session) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+        }
+
         @Override
         protected void checkDeadState() {
             // 测试桩
@@ -59,14 +65,14 @@ class LinkSightCouplingTest {
         session.bindPlayerHeroObjGuid(p1, h1);
         session.bindPlayerHeroObjGuid(p2, h2);
 
-        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
 
         hero2.initialize();
         hero2.setVisible(true);
@@ -141,14 +147,14 @@ class LinkSightCouplingTest {
 
         session.bindPlayerHeroObjGuid(p1, h1);
 
-        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
         hero1.initialize();
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         hero2.initialize();
         hero2.setVisible(true);
         hero2.setActive(true);

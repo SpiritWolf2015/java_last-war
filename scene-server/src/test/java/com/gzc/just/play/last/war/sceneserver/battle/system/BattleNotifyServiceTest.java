@@ -52,7 +52,7 @@ class BattleNotifyServiceTest {
         });
 
         BattleNotifyService notifyService = new BattleNotifyService(session, null);
-        Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.die();
         hero.setGems(20);
 
@@ -95,7 +95,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero ownerHero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero ownerHero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         ownerHero.initialize();
         ownerHero.setVisible(true);
         ownerHero.setActive(true);
@@ -104,7 +104,7 @@ class BattleNotifyServiceTest {
         ownerHero.setCurrentFuryValue(100);
         ownerHero.tryEnterFuryRunState(1000L);
 
-        Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 100, session);
         visibleHero.initialize();
         visibleHero.setVisible(true);
         visibleHero.setActive(true);
@@ -180,7 +180,7 @@ class BattleNotifyServiceTest {
         registerSkillConfig(session, 92012, 5000);
         registerSkillConfig(session, 92003, 5000);
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -242,7 +242,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100, session);
         hero.setGoodsSlot(0, 93011, 93111, 2, false);
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
@@ -291,7 +291,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100);
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
         hero.initialize();
         hero.setCurrentFuryValue(77);
         hero.setFuryState(Hero.FURY_STATE_FULL);
@@ -347,7 +347,7 @@ class BattleNotifyServiceTest {
         registerSkillConfig(session, 93101, 3000);
         registerSkillConfig(session, 93102, 3000);
 
-        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.setGoodsSlot(0, 93001, 93101, 2, true);
         hero.setGoodsComposedAt(0, true);
         hero.setGoodsStateAt(0, 2, 1234L);
@@ -450,7 +450,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200);
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);
@@ -519,7 +519,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.setExperience(500L);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -565,7 +565,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.addKillNPC();
         hero.addKillNPC();
         hero.addKillNPC();
@@ -611,7 +611,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.die();
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -654,7 +654,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000, 100, session);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6602L);
