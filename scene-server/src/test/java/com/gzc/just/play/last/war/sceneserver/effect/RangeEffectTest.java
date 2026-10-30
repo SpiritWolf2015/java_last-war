@@ -117,6 +117,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(2L, "range-test");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(20001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -127,11 +128,13 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(20002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
 
         GameUnit outRange = mock(GameUnit.class);
+        when(outRange.getSession()).thenReturn(session);
         when(outRange.getObjectId()).thenReturn(20003L);
         when(outRange.isDead()).thenReturn(false);
         when(outRange.getPosition()).thenReturn(new Position(10, 0, 0));
@@ -174,6 +177,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(3L, "range-times");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(30001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -184,6 +188,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(30002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
@@ -224,6 +229,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(4L, "range-has-effect");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(40001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -234,6 +240,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(40002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -277,6 +284,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(5L, "range-times-zero");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(50001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -287,6 +295,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(50002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -323,6 +332,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(6L, "range-structured-next");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(60001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -333,6 +343,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(60002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -368,6 +379,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(7L, "range-passive-only");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(70001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -378,6 +390,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(70002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -420,6 +433,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(8L, "sector-center-overlap");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(80001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -432,6 +446,7 @@ class RangeEffectTest {
 
         // 目标恰好站在 AOE 中心（与施法者位置重合）
         GameUnit targetAtCenter = mock(GameUnit.class);
+        when(targetAtCenter.getSession()).thenReturn(session);
         when(targetAtCenter.getObjectId()).thenReturn(80002L);
         when(targetAtCenter.isDead()).thenReturn(false);
         when(targetAtCenter.getPosition()).thenReturn(new Position(5, 0, 5));
@@ -469,6 +484,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(9L, "release-time-delay");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(90001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -479,6 +495,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(90002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -533,6 +550,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(10L, "times-exhausted-alive");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(100001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -543,6 +561,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
+        when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(100002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -598,6 +617,7 @@ class RangeEffectTest {
         RecordingSession session = new RecordingSession(11L, "range-filter-building");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(110001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -608,6 +628,7 @@ class RangeEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit building = mock(GameUnit.class);
+        when(building.getSession()).thenReturn(session);
         when(building.getObjectId()).thenReturn(110002L);
         when(building.isDead()).thenReturn(false);
         when(building.isDestroyed()).thenReturn(false);
@@ -615,6 +636,7 @@ class RangeEffectTest {
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         GameUnit monster = mock(GameUnit.class);
+        when(monster.getSession()).thenReturn(session);
         when(monster.getObjectId()).thenReturn(110003L);
         when(monster.isDead()).thenReturn(false);
         when(monster.isDestroyed()).thenReturn(false);

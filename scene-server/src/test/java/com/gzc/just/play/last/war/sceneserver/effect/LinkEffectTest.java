@@ -42,6 +42,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(6L, "link-test-break");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(60001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -54,6 +55,7 @@ class LinkEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
+        when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(60002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(10, 0, 0));
@@ -93,6 +95,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(7L, "link-test-finish");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(70001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -107,6 +110,7 @@ class LinkEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
+        when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(70002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -150,6 +154,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(9L, "link-test-under-control");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(90001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -164,6 +169,7 @@ class LinkEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
+        when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -202,6 +208,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(10L, "link-test-not-breakable");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(100001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -216,6 +223,7 @@ class LinkEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
+        when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
@@ -258,6 +266,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(11L, "link-test-silenced");
 
         GameUnit caster = mock(GameUnit.class);
+        when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(110001L);
         when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
@@ -272,6 +281,7 @@ class LinkEffectTest {
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
+        when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));

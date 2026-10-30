@@ -49,8 +49,9 @@ class SwitchEffectTest {
 
     // 注：被动配置改为进程级单例（Spring bean）后随 session 走，测试间不需要清理全局实例
 
-    private static GameUnit mockUnit(long id) {
+    private static GameUnit mockUnit(long id, BattleSession session) {
         GameUnit u = mock(GameUnit.class);
+        when(u.getSession()).thenReturn(session);
         when(u.getObjectId()).thenReturn(id);
         when(u.isDead()).thenReturn(false);
         when(u.isDestroyed()).thenReturn(false);
@@ -74,7 +75,7 @@ class SwitchEffectTest {
         RecordingSession session = new RecordingSession(11L, "switch-test");
         session.getPassiveSkillConfig().register(ps);
 
-        GameUnit caster = mockUnit(110001L);
+        GameUnit caster = mockUnit(110001L, session);
         session.registerUnit(caster);
 
         // 2) 第一次 SWITCH：开启
