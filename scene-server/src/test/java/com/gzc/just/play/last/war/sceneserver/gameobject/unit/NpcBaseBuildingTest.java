@@ -75,7 +75,7 @@ class NpcBaseBuildingTest {
         session.setUnitConfig(cfgMgr);
 
         NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1);
-        // 注册后 NPC 才能经 UNIT_TO_SESSION 反查到 session（isBaseBuilding 依赖它取配置）
+        // 注册后 NPC 才会被装配配置（isBaseBuilding 依赖 UnitConfig 取配置）
 
         session.registerUnit(npc);
         return npc;

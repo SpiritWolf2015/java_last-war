@@ -23,10 +23,12 @@
 
 ## 3. 删除全局反查表
 
-- [ ] 3.1 删除 `UnitRegistry.UNIT_TO_SESSION` 与 `getSessionByUnitId` / `clearUnitToSessionBindings`（UnitRegistry.java:23/37/…），注册与注销只维护 session 内索引
-- [ ] 3.2 删除 `BattleSession.getSessionByUnitId` 静态转发（BattleSession.java:1898）
-- [ ] 3.3 全仓库编译确认无残留调用：`grep -rn "getSessionByUnitId" scene-server/src/main` 必须为空
-- [ ] 3.4 回归：`mvn -pl scene-server -am test`（scene-server 984 个用例基线）
+- [x] 3.1 删除 `UnitRegistry.UNIT_TO_SESSION` 与 `getSessionByUnitId` / `clearUnitToSessionBindings`（UnitRegistry.java:23/37/…），注册与注销只维护 session 内索引
+- [x] 3.2 删除 `BattleSession.getSessionByUnitId` 静态转发（BattleSession.java:1898）
+- [x] 3.3 全仓库编译确认无残留调用：`grep -rn "getSessionByUnitId" scene-server/src/main` 必须为空
+- [x] 3.4 回归：`mvn -pl scene-server -am test` -> 1002 用例，100 失败；
+      失败数与第 2 组提交后的基线完全一致（均为测试侧未注入 session 导致），无新增失败。
+      待 2.6 测试侧改造完成后复跑，届时基线应为全绿。
 
 ## 4. battle 内 ID 改为 per-battle 序号
 

@@ -81,7 +81,6 @@ public class BattleLifecycleCoordinator {
         actorRuntime.markStoppedInBattleThread();
         battleState = SessionLifecycleState.FINISHED;
         session.onBattleFinished();
-        unitRegistry.clearUnitToSessionBindings();
     }
 
     private void updateBattleState(long nowMillis) {

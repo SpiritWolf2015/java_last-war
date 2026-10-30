@@ -1895,9 +1895,6 @@ public class BattleSession {
 
 
 
-    public static BattleSession getSessionByUnitId(long objGuid) {
-        return UnitRegistry.getSessionByUnitId(objGuid);
-    }
 
     /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
     public Random getRandom() {

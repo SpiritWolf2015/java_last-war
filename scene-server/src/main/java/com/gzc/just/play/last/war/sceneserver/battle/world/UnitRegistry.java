@@ -22,8 +22,6 @@ public class UnitRegistry {
 
     private static final Logger logger = LoggerFactory.getLogger(UnitRegistry.class);
 
-    private static final ConcurrentHashMap<Long, BattleSession> UNIT_TO_SESSION = new ConcurrentHashMap<>();
-
     private final BattleSession session;
 
     private final ConcurrentHashMap<Long, GameUnit> units = new ConcurrentHashMap<>();
@@ -32,13 +30,6 @@ public class UnitRegistry {
 
     public UnitRegistry(BattleSession session) {
         this.session = session;
-    }
-
-    public static BattleSession getSessionByUnitId(long objGuid) {
-        if (objGuid <= 0) {
-            return null;
-        }
-        return UNIT_TO_SESSION.get(objGuid);
     }
 
     public ConcurrentHashMap<Long, GameUnit> getUnitsMap() {
@@ -89,7 +80,6 @@ public class UnitRegistry {
             logger.error("[UNIT_REGISTRY] duplicate objGuid={} registered, previous unit replaced "
                     + "(check MapObjCfg objIdx uniqueness or guid generator)", objGuid);
         }
-        UNIT_TO_SESSION.put(objGuid, session);
 
         unitSkillManagers.computeIfAbsent(objGuid,
                 k -> new SkillManager(unit, this::getAllUnits, session.getSkillConfig()));
@@ -107,7 +97,7 @@ public class UnitRegistry {
     }
 
     /**
-     * 从注册表移除单位，并清理关联管理器与反查索引。
+     * 从注册表移除单位，并清理关联管理器。
      *
      * @return 被移除的 unit（可能为 null）
      */
@@ -118,18 +108,10 @@ public class UnitRegistry {
 
         GameUnit removed = units.remove(objGuid);
 
-        UNIT_TO_SESSION.remove(objGuid);
         unitSkillManagers.remove(objGuid);
         unitStatusEffectManagers.remove(objGuid);
 
         return removed;
     }
 
-    public void clearUnitToSessionBindings() {
-        for (Long objGuid : units.keySet()) {
-            if (objGuid != null) {
-                UNIT_TO_SESSION.remove(objGuid);
-            }
-        }
-    }
 }

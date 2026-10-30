@@ -88,7 +88,6 @@ class BattleLifecycleCoordinatorTest {
 
         assertEquals(SessionLifecycleState.FINISHED, coordinator.getBattleState());
         verify(actorRuntime).markStoppedInBattleThread();
-        verify(unitRegistry).clearUnitToSessionBindings();
     }
 
     private static class RecordingBattleSession extends BattleSession {

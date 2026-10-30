@@ -78,10 +78,11 @@ public class BattleRuntimeContext {
      * 静态建筑 NPC 的 objguid（对齐 C++ `AddNPC`：`un32ObjIdx >= 1` 时直接把 objIdx 当 objGUID 用，
      * `SSBattle.cpp:1428-1432`）。
      *
-     * <p>Java 侧额外保留 battleId 高位：`UnitRegistry#UNIT_TO_SESSION` 是进程级全局的
-     * objguid→session 反查表（约 45 处调用：伤害/AI选敌/buff/技能结算都走它），
-     * 若用裸 objIdx，多场同图战斗的基地 objIdx 相同会互相覆盖，导致跨战斗串台。
-     * 低 32 位恒 < 2^31，与动态单位的 `0x80000000 | seq` 仍天然分离。
+     * <p>注：Java 侧曾额外保留 battleId 高位，起因是当时存在进程级全局的 objguid→session
+     * 反查表（UnitRegistry 内的进程级静态表），需要 objguid 全局唯一。该表已在 change
+     * remove-unit-to-session-global-registry 中删除（单位改为构造注入 BattleSession，
+     * 对齐 C++ CSSGameObject::m_pcBattle），高位随之失去存在理由，将在同 change 的后续
+     * 批次改为 C++ 的 per-battle 序号（起点 MiniBattleObjNum）。
      *
      * <p>取 objIdx 一律走 {@link #staticObjIdxOf(long)}，不要直接用 `getObjectId()`。
      */
