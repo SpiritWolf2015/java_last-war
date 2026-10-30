@@ -1628,3 +1628,34 @@
 - **【待确认】**：客户端冒烟未做（下发值由大整数变为 113/114…）；`src/main` 无 `new Hero(` 生产路径，
   英雄侧「构造注入已验证」不成立。
 
+
+## 14. 单位注册撞号即创建失败（2026-10-30，change `port-cpp-object-guid-conflict-fail-fast`）
+
+> change 已实施、未归档（commit `fcb118ea`，回归 1010 用例 0 失败）。
+> **本节取代 §13 末行「撞号语义 ⚠️ 未对齐」的旧状态**；细节见
+> `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md` 第 11 节。
+
+| 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 注册查重总闸 | `EnterBattle` 命中已存在 GUID → `eEC_GameObjectAlreadyExist`（`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle_Scene.cpp:36/38/40`） | `UnitRegistry#registerUnit` 返回 `boolean`：另一对象占用 → 保留原单位 + error 日志 + `false`（`:81`/`:94-101`）；同一对象重复注册 → 幂等 `true`（`:95-96`） | ✅ 已对齐（原为「覆盖 + 一条 error 日志」） |
+| NPC 创建失败 | `AddNPC`：`EnterBattle` 非 eNormal → ELOG + `delete pcNPC` + `return NULL`（`.../SSBattle.cpp:1452/1455/1456/1458`） | 注册失败 ⇒ 调用方跳过后续装配（见下行各调用点）；新对象不被写入任何索引，等价于 C++ 的 delete | ✅ 已对齐 |
+| 英雄创建失败 | `AddHero` 同上（`.../SSBattle.cpp:1503/1506/1507/1509`） | `BattleService.java:1046` 失败 → error 日志 + `continue`，不绑定该英雄 | ✅ 已对齐 |
+| 成功才做的动作 | `m_BuildingBaseSet.insert`（`.../SSBattle.cpp:1462`）、`LoadPassitiveSkill`（`:1464` / `:1512`）、`SetOccupyPath`（`.../SSBattle_Func.cpp:143`）都在 return NULL 之后 | `UnitRegistry.java:103-117`（put / skillManager / statusEffectManager / listener / initialize 全在成功分支）；`BattleWorldLifecycleService.java:75`（失败即 return，跳过 `onUnitRegistered` / robotAi / `AIController` / 召唤物补发） | ✅ 已对齐 |
+| 静态建筑调用方 | `LoadMapConfigNpc` 的 `Assert(pcGO!=NULL && …)`（`.../SSBattle_Scene.cpp:29/30`） | `BattleMapNpcManager.java:220` 失败 → error 日志 + `continue`：不入 `baseBuildingCampByGuid`（`:231`）、不 `created++`（`:235`） | ⚠️ **刻意偏离**：C++ 用 `Assert` 崩溃，Java 记 error 日志不中断战斗装配 |
+| 兵线调用方 | 判空 → ELOG(`samething error…`) → `continue`，且**不推进** `SetNPCNextBornCDMisec`（`.../SSBattle_Func.cpp:136-140` vs `:150/159/166`） | `BattleSpawnSystem.java:453` 返回 null → 调用方 `:351-354` 复用 `skipSolderBorn`（`max(1000, everyTimeSpaceMillis)` 推进 CD + 按 pathId 只打一次 warn） | ⚠️ **刻意偏离**：Java 推进 CD，规避 C++「每 tick 重试 + 日志刷屏」缺陷 |
+| 野怪调用方 | `StartBornWildMonster` 判空 → ELOG(`add wild monster error` :298) → `continue`（`.../SSBattle_Scene.cpp:296-299`） | `BattleSpawnSystem.java:848` 失败 → return，不设置巡线中心 | ✅ 已对齐（次序差异见下） |
+| 祭坛兵调用方 | `if (NULL != pNpc)` 才发消息 / 更新祭坛 / 设置巡线（`.../SSBattle_Scene.cpp:386-392`） | `BattleSpawnSystem.java:765` 返回 null → 调用方 `:233-236` continue：不 `notifyBornSoler`、不推进 `nextBornTimeMillis`、不 `aliveBornNum++` | ✅ 已对齐 |
+| 引导兵调用方 | `.../SSGuideBattle.cpp:378-385`（判空 → ELOG → continue，`SetOccupyPath` 在判空之后） | `BattleSpawnSystem.java:808` 失败 → return，不 `applyOccupyPathMoveIfNeeded` | ✅ 已对齐 |
+| 召唤物调用方 | 本轮未核实 C++ 召唤物创建是否同样走 `AddNPC` 判空 | `SkillEffectFactory.java:364` **未判断返回值**，失败仍会发 `SummonEffect` / `notifySummonLifeTime` | ❌ 未收口（越界发现，见下） |
+
+- **本轮行号勘误**（旧口径来自 change 文档与 commit message）：`AddNPC` 失败分支实为 `SSBattle.cpp:1452-1458`
+  （旧写 `:1440-1446`）、`AddHero` 失败分支实为 `:1503-1509`（旧写 `:1508-1514`）、
+  野怪 ELOG 实为 `SSBattle_Scene.cpp:298`（旧写 `:295`）、静态 `Assert` 实为 `:30`（旧写 `:29-31`）。
+- **越界发现（未改代码，仅报告）**：① `SkillEffectFactory.java:364` 召唤物注册未判返回值，可能产生
+  「客户端有、服务端世界里没有」的幽灵召唤物；② `UnitRegistry.java:92` 注释仍写「Java 侧暂保持覆盖语义
+  只加日志」，与 `:94-101` 实现矛盾；③ 野怪 `registerWildMonsterBornInfo`（`BattleSpawnSystem.java:846`）
+  在 `:848` 注册**之前**执行，C++ 是判空之后才 `AddCurtWildMonsterBornInfo`（`SSBattle_Scene.cpp:301-303`），
+  注册失败时该刷新点已被标记为「有存活野怪」，是否需挪到成功分支待确认。
+- **回归测试**：`BattleUnitRegistrationConflictTest`（撞号拒绝 + 幂等重复注册）、
+  `BattleMapNpcManagerTest`（静态建筑注册被拒用例）。
+- **【待确认】**：撞号属配置错误、正常流程不触发，本 change 无运行日志实证，验收仅靠单测。

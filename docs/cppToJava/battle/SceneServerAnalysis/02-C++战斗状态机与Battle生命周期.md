@@ -294,3 +294,28 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 - 完整口径见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`；
   `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md` §5.1/5.1.1 同批作废。
 
+
+## 12. 补充（2026-10-30）：撞号即创建失败 —— C++「硬失败」语义已在 Java 落地
+
+> openspec change `port-cpp-object-guid-conflict-fail-fast`（已实施、未归档），commit `fcb118ea`。
+> 本节只登记结论与落点，完整细节见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md` 第 11 节。
+
+- **C++ 事实（三处出入口 + 四条调用方）**：
+  - `EnterBattle` 命中已存在 GUID 直接 `return eEC_GameObjectAlreadyExist`
+    （`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle_Scene.cpp:36/38/40`）；
+  - `AddNPC` / `AddHero` 见非 eNormal 即 `ELOG` + `delete` + `return NULL`
+    （`.../SSBattle.cpp:1452-1458` / `:1503-1509`）；
+  - 于是「基地入 `m_BuildingBaseSet`」「`LoadPassitiveSkill`」等**成功才做的动作**天然排在 return NULL 之后；
+  - 调用方一律判空跳过：静态建筑 `Assert`（`.../SSBattle_Scene.cpp:30`）、兵线 ELOG + `continue`
+    （`.../SSBattle_Func.cpp:136-140`）、野怪 ELOG + `continue`（`.../SSBattle_Scene.cpp:296-299`）、
+    祭坛兵 `if (NULL != pNpc)`（`:386-392`）、引导兵（`.../SSGuideBattle.cpp:378-385`）。
+- **Java 已落地**：`UnitRegistry#registerUnit` 返回 `boolean`（另一对象占用则拒绝并保留原单位，
+  同对象重复注册视为幂等成功）；`BattleWorldLifecycleService` / `BattleSession` 贯通返回值；
+  六类创建调用点按上表判空分支收口；初始化动作只在注册成功分支执行。
+  Java 原为「后注册静默顶掉前一个 + 一条 error 日志」，即 §11 所述覆盖语义，本 change 已废除。
+- **两处刻意偏离 C++**：① 兵线失败也推进出兵 CD（C++ 的 `continue` 跳过 `SetNPCNextBornCDMisec`
+  `.../SSBattle_Func.cpp:150/159/166`，会每 tick 重试刷屏）；② 静态建筑用 error 日志而非 `Assert` 崩溃。
+- **行号勘误**：本文 §10/§11 与 change 文档沿用的 `SSBattle.cpp:1440-1446`（AddNPC 失败）实为 **:1452-1458**；
+  `SSBattle.cpp:1508-1514`（AddHero 失败）实为 **:1503-1509**；野怪 ELOG 实为 `SSBattle_Scene.cpp:298`。
+- **【待确认】**：召唤物 `SkillEffectFactory.java:364` 未判断注册返回值；野怪出生信息登记
+  （`BattleSpawnSystem.java:846`）在注册之前、与 C++ 次序相反。均未在本轮改动，仅报告。
