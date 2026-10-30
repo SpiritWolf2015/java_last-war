@@ -39,7 +39,7 @@ class SkillEffectCooldownTimingTest {
     @DisplayName("delay effect：应在effect begin时才进入冷却并触发NotifySkillInfo")
     void delayedEffectShouldApplyCooldownAndNotifySkillInfoWhenEffectBegins() {
         RecordingSession session = new RecordingSession(97101L, "effect-cooldown-delay");
-        Hero hero = createHero(97102L, 101L);
+        Hero hero = createHero(97102L, 101L, session);
         session.registerUnit(hero);
 
         Skill skill = new Skill(buildSelfSkill(97111, 1000, List.of(buildDelayedHealEffect(97121, 500, true))), hero);
@@ -65,7 +65,7 @@ class SkillEffectCooldownTimingTest {
     @DisplayName("Switch effect：即使配置了bIsCoolDown，也不应进入冷却")
     void switchEffectShouldDisableCooldownForCurrentCast() {
         RecordingSession session = new RecordingSession(97201L, "effect-cooldown-switch");
-        Hero hero = createHero(97202L, 102L);
+        Hero hero = createHero(97202L, 102L, session);
         session.registerUnit(hero);
 
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
@@ -121,8 +121,8 @@ class SkillEffectCooldownTimingTest {
         return cfg;
     }
 
-    private static Hero createHero(long heroGuid, long playerGuid) {
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100);
+    private static Hero createHero(long heroGuid, long playerGuid, BattleSession session) {
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.initialize();
         hero.setVisible(true);
         hero.setActive(true);

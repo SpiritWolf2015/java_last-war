@@ -17,7 +17,7 @@ class BattleRandomInjectionTest {
     void skillEffectFactory_triggerChance_shouldUseBattleSessionRandomSeed() {
         BattleSession session = new BattleSession(777L, "rng-test");
 
-        Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
+        Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
         session.registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();

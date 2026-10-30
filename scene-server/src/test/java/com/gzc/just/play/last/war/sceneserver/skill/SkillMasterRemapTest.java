@@ -51,11 +51,11 @@ class SkillMasterRemapTest {
     void startCastShouldRemapSummonCasterToHeroForMainEffectsAndUseSkillPassive() {
         RecordingSession session = new RecordingSession(98100L, "skill-master-remap-main");
 
-        GameUnit hero = mockUnit(98101L, true, 0L);
+        GameUnit hero = mockUnit(98101L, true, 0L, session);
         when(hero.getPosition()).thenReturn(new Position(101, 0, 202));
         when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
 
-        GameUnit summon = mockUnit(98102L, false, hero.getObjectId());
+        GameUnit summon = mockUnit(98102L, false, hero.getObjectId(), session);
         when(summon.getPosition()).thenReturn(new Position(7, 0, 8));
         when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
@@ -101,11 +101,11 @@ class SkillMasterRemapTest {
     void heartBeatShouldRemapSummonCasterToHeroForIntervalEffects() {
         RecordingSession session = new RecordingSession(98200L, "skill-master-remap-interval");
 
-        GameUnit hero = mockUnit(98201L, true, 0L);
+        GameUnit hero = mockUnit(98201L, true, 0L, session);
         when(hero.getPosition()).thenReturn(new Position(0, 0, 0));
         when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
 
-        GameUnit summon = mockUnit(98202L, false, hero.getObjectId());
+        GameUnit summon = mockUnit(98202L, false, hero.getObjectId(), session);
         when(summon.getPosition()).thenReturn(new Position(3, 0, 4));
         when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
@@ -153,7 +153,7 @@ class SkillMasterRemapTest {
     void silencedShouldBlockNonNormalSkillStartCast() {
         RecordingSession session = new RecordingSession(98300L, "skill-silenced");
 
-        GameUnit caster = mockUnit(98301L, true, 0L);
+        GameUnit caster = mockUnit(98301L, true, 0L, session);
         when(caster.getPosition()).thenReturn(new Position(9, 0, 9));
         when(caster.getDirection()).thenReturn(new Vector3(0, 0, 1));
         when(caster.isSilenced()).thenReturn(true);
@@ -213,8 +213,9 @@ class SkillMasterRemapTest {
         return null;
     }
 
-    private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid) {
+    private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid, BattleSession session) {
         GameUnit unit = mock(GameUnit.class);
+        when(unit.getSession()).thenReturn(session);
         when(unit.getObjectId()).thenReturn(objGuid);
         when(unit.isHero()).thenReturn(hero);
         when(unit.getMasterGuid()).thenReturn(masterGuid);
